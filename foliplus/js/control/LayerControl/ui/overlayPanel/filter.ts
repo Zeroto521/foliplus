@@ -32,12 +32,13 @@ import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
 import {
+  type FilterBody,
+  type FilterBodyDeps,
   conditionTreeShapeKey,
   renderConditionTree,
 } from "./filterBody.js";
 import { EVENTS } from "#core/event/index.js";
 import type {
-  FilterDimension,
   LayerFilter,
   LayerFilterModel,
   LayerInfo,
@@ -114,9 +115,7 @@ type FilterView =
       kind: "rows";
       root: HTMLElement;
       model: LayerFilterModel;
-      /** The dimension the body renders (the owner's first dimension). */
-      dim: FilterDimension;
-      /** Signature of the dimension the body was mounted from. */
+      /** Signature of the condition tree the body was mounted from. */
       shapeKey: string;
       body: FilterBody;
       result: HTMLElement;
@@ -144,7 +143,6 @@ interface FilterPanelState {
   /** The dimension the range body edits. Derived per D8: the committed
    *  atom's field, else the first dimension — never persisted. */
   activeField: string | null;
-  multiDimWarned: boolean;
 }
 
 interface FilterViewHooks {
@@ -159,7 +157,7 @@ interface FilterViewHooks {
 const bodyDeps = (
   ui: LayerUI,
   hooks: FilterViewHooks,
-): Parameters<typeof renderBody>[2] => ({
+): FilterBodyDeps => ({
   T: ui.T,
   write: hooks.write,
   selectField: hooks.selectField,
@@ -276,16 +274,12 @@ const mountView = (
 ): void => {
   finishSlidersIn(state.content);
   if (state.view.kind === "rows") state.view.body.destroy();
-  const dim =
-    model?.dimensions.find(d => d.field === state.activeField) ??
-    model?.dimensions[0] ??
-    null;
-  if (!model || !dim) {
+  if (!model || model.dimensions.length === 0) {
     state.view = buildEmptyState(ui);
     state.content.replaceChildren(state.view.root);
     return;
   }
-  const body = renderBody(dim, model, bodyDeps(ui, hooks));
+  const body = renderConditionTree(model, bodyDeps(ui, hooks));
   const resultRow = buildResultRow(ui);
   const { footer, clear } = buildFooter(ui, hooks, () => closeFilterPanel(ui, true));
   const root = dom.el("div", {}, body.root, resultRow.row, footer);
@@ -293,8 +287,7 @@ const mountView = (
     kind: "rows",
     root,
     model,
-    dim,
-    shapeKey: dimensionShapeKey(dim),
+    shapeKey: conditionTreeShapeKey(model),
     body,
     result: resultRow.result,
     clear,
@@ -325,23 +318,13 @@ const reconcile = (
   ) {
     state.activeField = model?.dimensions[0]?.field ?? null;
   }
-  const dim =
-    model?.dimensions.find(d => d.field === state.activeField) ??
-    model?.dimensions[0] ??
-    null;
-  if (!model || !dim) {
+  if (!model || model.dimensions.length === 0) {
     // Nothing filterable: keep an already-mounted empty body instead of
     // rebuilding it on every owner signal.
     if (state.view.kind !== "empty") mountView(ui, state, hooks, null);
     return;
   }
-  if (model.dimensions.length > 1 && !state.multiDimWarned) {
-    state.multiDimWarned = true;
-    ui.log.warn(
-      `filter owner "${state.layerId}" reports ${model.dimensions.length} dimensions; rendering only the first`,
-    );
-  }
-  if (state.view.kind === "rows" && state.view.shapeKey === dimensionShapeKey(dim)) {
+  if (state.view.kind === "rows" && state.view.shapeKey === conditionTreeShapeKey(model)) {
     syncView(ui, state.view, model);
     return;
   }
@@ -442,7 +425,6 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
     view: buildEmptyState(ui),
     activeField: null,
     writing: false,
-    multiDimWarned: false,
   };
   content.appendChild(state.view.root);
 
