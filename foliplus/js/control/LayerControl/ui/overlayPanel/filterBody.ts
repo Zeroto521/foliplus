@@ -393,7 +393,7 @@ const dimensionShapeKey = (dimension: FilterDimension): string =>
  *  N>=2 -> { kind: and|or, children }.
  */
 
-type FilterLeaf = Exclude<LayerFilter, undefined>;
+type FilterLeaf = Extract<LayerFilter, { kind: "atom" | "enum" }>;
 type ConnectorKind = "and" | "or";
 
 /** The top-level connector of a committed tree, defaulting to AND. */
@@ -559,6 +559,9 @@ const renderConditionTree = (
           write: next => {
             if (next === undefined) {
               commit(leaves.filter((_, j) => j !== i));
+            } else if (next.kind === "and" || next.kind === "or") {
+              // A leaf body never writes a tree; guard the shared channel.
+              return;
             } else {
               const arr = leaves.slice();
               arr[i] = next;
@@ -607,4 +610,4 @@ const renderConditionTree = (
 };
 export { conditionTreeShapeKey, dimensionShapeKey, renderBody, renderConditionTree };
 
-export type { FilterBody };
+export type { FilterBody, FilterBodyDeps };
