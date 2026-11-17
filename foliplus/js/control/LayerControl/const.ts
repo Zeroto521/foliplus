@@ -357,6 +357,18 @@ const CLASSES = {
   FILTER_ENUM: "foliplus-filter-enum",
   /** Truncation hint under the enum dropdown (large discrete domain). */
   FILTER_ENUM_HINT: "foliplus-filter-enum-hint",
+  /** One condition row in the multi-condition tree. */
+  FILTER_CONDITION: "foliplus-filter-condition",
+  /** The connector toggle (AND/OR) between two condition rows. */
+  FILTER_CONNECTOR: "foliplus-filter-connector",
+  /** The connector toggle's row (two AND/OR buttons). */
+  FILTER_CONNECTOR_ROW: "foliplus-filter-connector-row",
+  /** Remove-condition button at the end of a condition row. */
+  FILTER_CONDITION_REMOVE: "foliplus-filter-condition-remove",
+  /** Add-condition button under the condition list. */
+  FILTER_ADD: "foliplus-filter-add",
+  /** Empty-conditions placeholder (no condition committed). */
+  FILTER_NO_CONDITIONS: "foliplus-filter-no-conditions",
 };
 
 /** Data attribute names. */

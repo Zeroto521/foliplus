@@ -31,6 +31,10 @@ import { displayName } from "../listPanel/rowView.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
+import {
+  conditionTreeShapeKey,
+  renderConditionTree,
+} from "./filterBody.js";
 import { EVENTS } from "#core/event/index.js";
 import type {
   FilterDimension,

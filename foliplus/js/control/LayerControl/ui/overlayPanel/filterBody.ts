@@ -23,7 +23,9 @@ import {
   type DropdownSurface,
   PANEL_CLASS,
   Slider,
+  buttonRow,
   createDropdown,
+  panelButton,
   selectInput,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -379,5 +381,230 @@ const renderBody = (
 const dimensionShapeKey = (dimension: FilterDimension): string =>
   JSON.stringify(dimension);
 
-export { dimensionShapeKey, renderBody };
+/** ── Multi-condition tree (v1 flat) ─────────────────────────────
+ *  The panel may render several condition rows from one filter tree.
+ *  v1 is a flat list: the top-level `and`/`or` connector applies to all
+ *  leaves, and a nested group (deferred v2 grouping; the AST already
+ *  supports it) is flattened on read so a legacy nested tree still renders
+ *  as its leaves rather than disappearing.
+ *
+ *  AST write rules (stated once here, pinned by the dead-man tests):
+ *  0 leaves -> undefined (no filter), 1 leaf -> the bare leaf (no wrapper),
+ *  N>=2 -> { kind: and|or, children }.
+ */
+
+type FilterLeaf = Exclude<LayerFilter, undefined>;
+type ConnectorKind = "and" | "or";
+
+/** The top-level connector of a committed tree, defaulting to AND. */
+const connectorOf = (filter: LayerFilter): ConnectorKind =>
+  filter?.kind === "or" ? "or" : "and";
+
+/** The leaf expressions of a committed tree in display order. */
+const leafAtoms = (filter: LayerFilter): FilterLeaf[] => {
+  if (!filter) return [];
+  if (filter.kind === "and" || filter.kind === "or") {
+    const out: FilterLeaf[] = [];
+    for (const child of filter.children) out.push(...leafAtoms(child));
+    return out;
+  }
+  return [filter];
+};
+
+/** The dimension a leaf edits: its own field's dimension when the owner
+ *  offers it, else the first dimension (a stale persisted field). */
+const dimensionOfLeaf = (
+  leaf: FilterLeaf,
+  model: LayerFilterModel,
+): FilterDimension =>
+  model.dimensions.find(d => d.field === leaf.field) ?? model.dimensions[0];
+
+/** The default condition for a dimension: full extent for a range, the
+ *  first option for an enum. */
+const defaultLeafFor = (dim: FilterDimension): FilterLeaf =>
+  dim.kind === "range"
+    ? { kind: "atom", field: dim.field, op: "between", range: [dim.range[0], dim.range[1]] }
+    : {
+        kind: "enum",
+        field: dim.field,
+        values: dim.options.length > 0 ? [dim.options[0].value] : [],
+      };
+
+/** Write a leaf set back through the AST rules above. */
+const writeLeaves = (
+  deps: FilterBodyDeps,
+  kind: ConnectorKind,
+  leaves: FilterLeaf[],
+): void => {
+  if (leaves.length === 0) deps.write(undefined);
+  else if (leaves.length === 1) deps.write(leaves[0]);
+  else deps.write({ kind, children: leaves });
+};
+
+/** A stable signature of the tree's shape: the dimension set, the connector
+ *  kind and each leaf's field + count. Values are excluded so a slider drag
+ *  syncs instead of rebuilding (a rebuild would drop focus mid-drag). */
+const conditionTreeShapeKey = (model: LayerFilterModel): string => {
+  const leaves = leafAtoms(model.filter);
+  return JSON.stringify({
+    dims: model.dimensions.map(dimensionShapeKey),
+    kind: connectorOf(model.filter),
+    fields: leaves.map(l => l.field),
+    count: leaves.length,
+  });
+};
+
+/** The connector row between two conditions: a two-state AND/OR toggle with
+ *  aria-pressed on the active side (the shared two-state pattern, no new UI
+ *  primitive). Clicking the inactive side flips the whole tree. */
+const buildConnector = (
+  deps: FilterBodyDeps,
+  kind: ConnectorKind,
+  onToggle: () => void,
+): HTMLElement => {
+  const option = (val: ConnectorKind): HTMLButtonElement => {
+    const b = dom.el(
+      "button",
+      {
+        type: "button",
+        class: CONST.CLASSES.FILTER_CONNECTOR,
+        "aria-pressed": String(kind === val),
+      },
+      deps.T(val === "and" ? "filter_connector_and" : "filter_connector_or"),
+    ) as HTMLButtonElement;
+    b.onclick = () => {
+      if (kind !== val) onToggle();
+    };
+    return b;
+  };
+  return dom.el(
+    "div",
+    { class: CONST.CLASSES.FILTER_CONNECTOR_ROW },
+    option("and"),
+    option("or"),
+  );
+};
+
+/** One condition row: the dimension body plus its remove affordance. */
+const buildConditionRow = (
+  bodyRoot: HTMLElement,
+  removeLabel: string,
+  onRemove: () => void,
+): HTMLElement => {
+  const remove = dom.el(
+    "button",
+    {
+      type: "button",
+      class: CONST.CLASSES.FILTER_CONDITION_REMOVE,
+      "aria-label": removeLabel,
+    },
+    "×",
+  ) as HTMLButtonElement;
+  remove.onclick = onRemove;
+  return dom.el(
+    "div",
+    { class: CONST.CLASSES.FILTER_CONDITION },
+    bodyRoot,
+    remove,
+  );
+};
+
+/** The multi-condition tree body. The panel mounts it instead of a single
+ *  renderBody; each leaf is one condition row (reusing renderBody), the
+ *  connector sits between rows, and an empty tree renders the no-conditions
+ *  placeholder plus an add button. */
+const renderConditionTree = (
+  model: LayerFilterModel,
+  deps: FilterBodyDeps,
+): FilterBody => {
+  let leaves = leafAtoms(model.filter);
+  let kind = connectorOf(model.filter);
+  const subs: FilterBody[] = [];
+  const root = dom.el("div", {});
+
+  /** Replace the leaf set and write it back through the AST rules. */
+  const commit = (next: FilterLeaf[]): void => {
+    leaves = next;
+    writeLeaves(deps, kind, next);
+  };
+
+  const rebuild = (): void => {
+    subs.forEach(s => s.destroy());
+    subs.length = 0;
+    root.replaceChildren();
+    if (leaves.length === 0) {
+      root.append(
+        dom.el(
+          "div",
+          { class: CONST.CLASSES.FILTER_NO_CONDITIONS },
+          deps.T("filter_no_conditions"),
+        ),
+      );
+    } else {
+      leaves.forEach((leaf, i) => {
+        if (i > 0) {
+          root.append(
+            buildConnector(deps, kind, () => {
+              kind = kind === "and" ? "or" : "and";
+              writeLeaves(deps, kind, leaves);
+            }),
+          );
+        }
+        const dim = dimensionOfLeaf(leaf, model);
+        // Each condition edits its own leaf: the sub-body's write and
+        // field-switch channels rewrite the whole tree through this wrapper
+        // (the leaf set is shared so a later write sees the latest leaves).
+        const subDeps: FilterBodyDeps = {
+          ...deps,
+          write: next => {
+            if (next === undefined) {
+              commit(leaves.filter((_, j) => j !== i));
+            } else {
+              const arr = leaves.slice();
+              arr[i] = next;
+              commit(arr);
+            }
+          },
+          selectField: field => {
+            const d = model.dimensions.find(dd => dd.field === field);
+            if (!d) return;
+            const arr = leaves.slice();
+            arr[i] = defaultLeafFor(d);
+            commit(arr);
+          },
+        };
+        const sub = renderBody(dim, { ...model, filter: leaf }, subDeps);
+        subs.push(sub);
+        root.append(
+          buildConditionRow(
+            sub.root,
+            deps.T("filter_condition_remove"),
+            () => commit(leaves.filter((_, j) => j !== i)),
+          ),
+        );
+      });
+    }
+    const add = panelButton({
+      label: deps.T("filter_add_condition"),
+      className: CONST.CLASSES.FILTER_ADD,
+    });
+    add.onclick = () => commit([...leaves, defaultLeafFor(model.dimensions[0])]);
+    root.append(buttonRow(add));
+  };
+
+  const sync = (next: LayerFilterModel): void => {
+    const nl = leafAtoms(next.filter);
+    subs.forEach((sub, i) => sub.sync({ ...next, filter: nl[i] }));
+  };
+
+  rebuild();
+  return {
+    root,
+    dimension: model.dimensions[0],
+    sync,
+    destroy: () => subs.forEach(s => s.destroy()),
+  };
+};
+export { conditionTreeShapeKey, dimensionShapeKey, renderBody, renderConditionTree };
+
 export type { FilterBody };
