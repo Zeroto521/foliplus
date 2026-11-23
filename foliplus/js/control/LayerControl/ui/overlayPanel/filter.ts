@@ -30,7 +30,7 @@
 import { displayName } from "../listPanel/rowView.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
-import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
+import { dimensionShapeKey, renderBody } from "./filterBody.js";
 import {
   type FilterBody,
   type FilterBodyDeps,
