@@ -27,6 +27,14 @@ const rangeDim = {
   step: 1,
 };
 
+/** A second range dimension so a distinct-field leaf resolves. */
+const typeDim = {
+  kind: "range" as const,
+  field: "type",
+  range: [0, 10] as readonly [number, number],
+  step: 1,
+};
+
 /** A range leaf for `field` with the given extent. */
 const leaf = (field: string, range: readonly [number, number] = [0, 10]) => ({
   kind: "atom" as const,
@@ -100,7 +108,7 @@ describe("renderConditionTree (multi-condition tree)", () => {
     const { deps, write } = makeDeps();
     const a = leaf("magnitude", [2, 5]);
     const b = leaf("type");
-    const body = renderConditionTree(model(andTree(a, b)), deps);
+    const body = renderConditionTree(model(andTree(a, b), [rangeDim, typeDim]), deps);
     // The slider's pointer capture needs a real document position.
     document.body.appendChild(body.root);
     try {
@@ -120,20 +128,22 @@ describe("renderConditionTree (multi-condition tree)", () => {
         y: 0,
         toJSON: () => ({}),
       }) as DOMRect;
-    const pointer = (type: string, clientX: number): MouseEvent =>
-      new MouseEvent(type, {
+    const pointer = (type: string, clientX: number): PointerEvent =>
+      new PointerEvent(type, {
         bubbles: true,
         cancelable: true,
         clientX,
         clientY: 7,
         button: 0,
-      } as MouseEventInit);
+        pointerId: 1,
+        pointerType: "mouse",
+        isPrimary: true,
+      });
     // The first leaf is magnitude [2,5]; drag the lower thumb off its
     // current 2 so the committed tree rewrites the children (AND write).
-    track.dispatchEvent(pointer("pointerdown", 30));
+    track.dispatchEvent(pointer("pointerdown", 10));
     track.dispatchEvent(pointer("pointermove", 30));
     track.dispatchEvent(pointer("pointerup", 30));
-    console.log("PROBE host?", !!host, "track?", !!track, "ptr? ", typeof host.ownerDocument);
     expect(write).toHaveBeenCalled();
     const last = write.mock.calls.at(-1)![0] as { kind: string; children: unknown[] };
     expect(last.kind).toBe("and");
