@@ -4,8 +4,8 @@
 // so they don't need to import each other.
 import { owningRow } from "../context.js";
 import type { LayerUI } from "../surface.js";
-import { ORDER_KIND } from "#core/layer/index.js";
 import { ListCursor } from "#core/interaction/index.js";
+import { ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** Ensure the shared ListCursor and re-apply ARIA / roving tabindex.
