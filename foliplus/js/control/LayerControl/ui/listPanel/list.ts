@@ -30,6 +30,7 @@ import {
 import {
   type LayerRole,
   NODE_KEY_PREFIX,
+  ORDER_KIND,
   type ProjectedEntry,
   ROLE,
   folderEntries,
@@ -349,7 +350,7 @@ const syncRowOrder = (ui: LayerUI): void => {
 
   const targets: HTMLElement[] = [];
   // The target sequence is the BLOCK order, not the registry order: a folder
-  // row is a block header, and a root layer can sit between two folder blocks.
+  // row is an entry header, and a root layer can sit between two folder entries.
   // Walking the registry alone left every folder row out of `targets`, so the
   // moves below pushed them to the end of the panel.
   const anchorSeen = new Set<string>();
@@ -360,7 +361,7 @@ const syncRowOrder = (ui: LayerUI): void => {
     if (anchor) targets.push(anchor);
     else ui.log?.warn("syncRowOrder: role rows present, anchor missing");
     // A stub surface (tests, a panel built before the layout exists) has no
-    // block order to walk: the registry order is the whole sequence.
+    // entry order to walk: the registry order is the whole sequence.
     if (!ui.c.folderView) {
       for (const layerInfo of ui.c.layers) {
         if (layerInfo.role !== role) continue;
@@ -369,18 +370,18 @@ const syncRowOrder = (ui: LayerUI): void => {
       }
       return;
     }
-    for (const block of displayEntries(ui, role)) {
-      if (block.kind === "folder") {
-        const row = folderRows.get(block.key);
+    for (const entry of displayEntries(ui, role)) {
+      if (entry.kind === ORDER_KIND.FOLDER) {
+        const row = folderRows.get(entry.key);
         if (row) targets.push(row);
-        // The block's members follow its header — a folder row without them
-        // would leave every member row behind at the panel's tail.
-        for (const member of block.members) {
+        // The entry's members follow its header — a folder entry without them
+        // would leave every member entry behind at the panel's tail.
+        for (const member of entry.members) {
           const memberRow = rows.get(member.id);
           if (memberRow) targets.push(memberRow);
         }
-      } else if (block.kind === "layer") {
-        const row = rows.get(block.layer.id);
+      } else if (entry.kind === ORDER_KIND.LAYER) {
+        const row = rows.get(entry.layer.id);
         if (row) targets.push(row);
       }
     }
@@ -434,32 +435,32 @@ const syncRowOrder = (ui: LayerUI): void => {
     active.focus();
   }
   // The rows moved, so the ├/└ connectors they carry may no longer match the
-  // block they sit in.
+  // entry they sit in.
   refreshTreeConnectors(ui);
 };
 
 /** Re-derive each member row's tree connector (├ vs └) from the layout.
  *
  *  The class is written at render time, but syncRowOrder moves rows without
- *  re-rendering them: a member that became its block's last kept its ├ and the
- *  stem ran past the block, and one that stopped being last kept its └ and
+ *  re-rendering them: a member that became its entry's last kept its ├ and the
+ *  stem ran past the entry, and one that stopped being last kept its └ and
  *  broke the line. Repeated drags accumulated both. One pass over the rows is
  *  cheap and self-healing. */
 const refreshTreeConnectors = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
   const layout = ui.c.folderView;
-  // One block map per role, built once. memberInfo() rebuilds the whole role's
-  // block map per row, which made every reorder O(rows × registry) — the one
+  // One entry map per role, built once. memberInfo() rebuilds the whole role's
+  // entry map per row, which made every reorder O(rows × registry) — the one
   // path that runs on every drag, not just on a full rebuild.
   const blocksByRole = new Map<string, ReturnType<typeof groupByFolder>>();
   const blocksFor = (role: string) => {
-    let blocks = blocksByRole.get(role);
-    if (!blocks) {
-      blocks = groupByFolder(ui.c.layers, role as LayerRole, layout);
-      blocksByRole.set(role, blocks);
+    let entries = blocksByRole.get(role);
+    if (!entries) {
+      entries = groupByFolder(ui.c.layers, role as LayerRole, layout);
+      blocksByRole.set(role, entries);
     }
-    return blocks;
+    return entries;
   };
   for (const row of container.querySelectorAll<HTMLElement>(CONST.SEL.LAYER_ITEM)) {
     const tree = row.querySelector<HTMLElement>(CONST.SEL.FOLD_TREE);
@@ -468,11 +469,11 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
     const info = id ? ui.c.layerRegistry.get(id) : undefined;
     if (!info) continue;
     const folderKey = folderOf(layout, info);
-    const block = folderKey ? blocksFor(info.role).get(folderKey) : undefined;
-    // Only a member row carries a tree guide, so a missing block means "not a
+    const entry = folderKey ? blocksFor(info.role).get(folderKey) : undefined;
+    // Only a member entry carries a tree guide, so a missing entry means "not a
     // member" and the connector is irrelevant.
-    const isLast = block
-      ? block.members[block.members.length - 1]?.id === info.id
+    const isLast = entry
+      ? entry.members[entry.members.length - 1]?.id === info.id
       : false;
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_LAST, isLast);
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_MID, !isLast);
@@ -502,7 +503,7 @@ const rolesWithHeader = (ui: LayerUI, role: string): boolean => {
  *  content and the role row gains divider/count/type-icon/more. */
 const hasAnyFolder = (ui: LayerUI): boolean => {
   const layout = ui.c.folderView;
-  // A folder exists if a role holds an ordered block key, OR any live member
+  // An entry exists if a role holds an ordered entry key, OR any live member
   // is assigned to a folder. Declared-only grouping (no persisted order yet)
   // materialises the folder row from the member assignments, so the gate must
   // read members too — checking only `order` leaves a declared folder invisible
@@ -514,7 +515,7 @@ const hasAnyFolder = (ui: LayerUI): boolean => {
   );
 };
 
-/** The panel's row sequence for one role: the shared block sequence, projected
+/** The panel's row sequence for one role: the shared entry sequence, projected
  *  into the shape the renderer walks. The ORDER lives in the derived folder
  *  same function the stacking order uses — so a row can never paint in one
  *  place and stack in another. */
@@ -540,7 +541,7 @@ const renderInitialList = (ui: LayerUI) => {
   // empty-folder cleanup button reachable (hard constraint 1 / builder-4 ②).
   const headerSeen = new Set<string>();
   // Folder-aware row order: for each role with a header, emit the role row,
-  // then each folder block (folder row + members) and the role's root layers
+  // then each folder entry (folder entry + members) and the role's root layers
   // in the exact derived folder-layout sequence.
   const roleLabel = (role: string) =>
     role === ROLE.BASE ? "base_map_label" : "data_layer_label";
@@ -557,37 +558,37 @@ const renderInitialList = (ui: LayerUI) => {
       ui.listPanel.authorDefaultFoldedRoles,
       role,
     );
-    for (const block of displayEntries(ui, role)) {
-      if (block.kind === "folder") {
+    for (const entry of displayEntries(ui, role)) {
+      if (entry.kind === ORDER_KIND.FOLDER) {
         const row = renderFolderRow(
           ui,
           role,
-          block.key,
-          block.name,
-          aggregates.folders.get(block.key) ?? { total: 0, on: 0 },
+          entry.key,
+          entry.name,
+          aggregates.folders.get(entry.key) ?? { total: 0, on: 0 },
         );
         const folderFolded = effectiveFolderFolded(
           ui.listPanel.authorFoldedFolders,
           ui.listPanel.foldedFolders,
           role,
-          block.key,
+          entry.key,
         );
         // The row paints its own fold state (renderFolderRow). A folded ROLE
-        // hides the whole block, header included — otherwise folding a role
+        // hides the whole entry, header included — otherwise folding a role
         // left its folder rows on screen and only their members went away.
         // The folder's own fold state is untouched, so unfolding the role
         // restores exactly the view the user had.
         if (roleFolded) row.classList.add(CONST.CLASSES.GROUP_FOLDED);
         frag.appendChild(row);
-        for (const member of block.members) {
+        for (const member of entry.members) {
           const item = renderLayerItem(ui, member);
           if (roleFolded || folderFolded) {
             item.classList.add(CONST.CLASSES.GROUP_FOLDED);
           }
           frag.appendChild(item);
         }
-      } else if (block.kind === "layer") {
-        const item = renderLayerItem(ui, block.layer);
+      } else if (entry.kind === ORDER_KIND.LAYER) {
+        const item = renderLayerItem(ui, entry.layer);
         if (roleFolded) {
           item.classList.add(CONST.CLASSES.GROUP_FOLDED);
         }
@@ -693,13 +694,13 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   }
   frag.appendChild(item);
 
-  // A folder member joins its folder block (renderInitialList's placement
+  // A folder entry joins its folder entry (renderInitialList's placement
   // rule), not the role's root-layer stream: the row is a flat sibling right
-  // after the folder row, at its rank among the block's members. The
+  // after the folder entry, at its rank among the entry's members. The
   // registry-depth anchor below would land it beside the root layers instead,
   // so a late-registered member declared into a folder shows fallen to root on
   // refresh. The folder row is already on the panel whenever the folder owns
-  // an order key or a live member (the block sequence), so the member-position
+  // an order key or a live member (the entry sequence), so the member-position
   // insert is the normal path; a folder row that is not on the panel yet falls
   // through to the registry-depth anchor.
   //
@@ -718,20 +719,20 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
       )
     : null;
   if (folderRow) {
-    const block = displayEntries(ui, role).find(
+    const entry = displayEntries(ui, role).find(
       (b): b is Extract<ProjectedEntry, { members: LayerInfo[] }> =>
-        b.kind !== "layer" && b.key === memberFolderKey,
+        b.kind !== ORDER_KIND.LAYER && b.key === memberFolderKey,
     );
     // Invariant: the folder row came from the role sequence, and displayEntries is
-    // the role sequence projected — a folder row on the panel means the block IS in
-    // the sequence with kind "folder". The block therefore always exists and
-    // is always a folder block; the non-null assertion pins that invariant
+    // the role sequence projected — a folder entry on the panel means the entry IS in
+    // the sequence with kind ORDER_KIND.FOLDER. The entry therefore always exists and
+    // is always a folder entry; the non-null assertion pins that invariant
     // (the old ?: [] fallback was a dead branch codecov could never see run).
-    const members = block!.members;
+    const members = entry!.members;
     const memberIdx = members.findIndex(m => m.id === layerInfo.id);
     let anchor: HTMLElement = folderRow;
     // Rows are added/removed only by insertLayerItem / retireRow, and retireRow
-    // also drops the member from the block — so every prior member's row is on
+    // also drops the member from the entry — so every prior member's row is on
     // the panel when this loop runs. The row lookup is a defensive check, not a
     // reachable branch; the anchor stays the folder row only if it ever misses.
     for (let i = 0; i < memberIdx; i++) {
@@ -799,7 +800,7 @@ const updateLayerItemLabel = (ui: LayerUI, layerInfo: LayerInfo) => {
  *  Called on every render — never cached (hard constraint 3). */
 const emptyFolderKeys = (ui: LayerUI, role: string): string[] => {
   const layout = ui.c.folderView;
-  // Only folder keys are candidates: the block order also carries root-layer
+  // Only folder keys are candidates: the entry order also carries root-layer
   // entries ("layer:<id>"), and a root layer has no folder, so treating those
   // as folder keys would report every root layer as an empty folder.
   const keys = folderEntries(layout.order[role as keyof typeof layout.order] ?? []);
@@ -968,7 +969,7 @@ const renderFolderRow = (
       [CONST.DATA.ROLE]: role,
       [CONST.DATA.FOLDER_KEY]: folderKey,
       [CONST.DATA.FOLDER_NAME]: folderName,
-      [CONST.DATA.ORDER_KEY]: `folder:${role}:${folderKey}`,
+      [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.FOLDER}${role}:${folderKey}`,
       "aria-expanded": folded ? "false" : "true",
       draggable: "true",
     },
@@ -1037,10 +1038,10 @@ const memberInfo = (
   const layout = ui.c.folderView;
   const folderKey = folderOf(layout, layerInfo);
   if (!folderKey) return { isMember: false, isLast: false };
-  const block = groupByFolder(ui.c.layers, layerInfo.role, layout).get(folderKey);
-  if (!block) return { isMember: false, isLast: false };
-  const idx = block.members.findIndex(m => m.id === layerInfo.id);
-  return { isMember: true, isLast: idx === block.members.length - 1 };
+  const entry = groupByFolder(ui.c.layers, layerInfo.role, layout).get(folderKey);
+  if (!entry) return { isMember: false, isLast: false };
+  const idx = entry.members.findIndex(m => m.id === layerInfo.id);
+  return { isMember: true, isLast: idx === entry.members.length - 1 };
 };
 
 /** Render a single layer row.

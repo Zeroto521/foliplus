@@ -2,7 +2,12 @@
 import { saveFoldState } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { displayEntries, rebuildList } from "./list.js";
-import { type LayerRole, isGroupRow, rootLayerEntry } from "#core/layer/index.js";
+import {
+  type LayerRole,
+  ORDER_KIND,
+  isGroupRow,
+  rootLayerEntry,
+} from "#core/layer/index.js";
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
@@ -191,17 +196,18 @@ const entryOfRow = (row: HTMLElement): string | null => {
  *  null when it is the last block. Used to place a layer AFTER a folder block:
  *  inserting before the next block is the same position. */
 const entryAfter = (ui: LayerUI, role: string, entry: string): string | null => {
-  const blocks = displayEntries(ui, role);
-  const idx = blocks.findIndex(block =>
-    block.kind === "folder"
-      ? block.key === entry
-      : block.kind === "layer" && rootLayerEntry(block.layer.id) === entry,
+  const entries = displayEntries(ui, role);
+  const idx = entries.findIndex(candidate =>
+    candidate.kind === ORDER_KIND.FOLDER
+      ? candidate.key === entry
+      : candidate.kind === ORDER_KIND.LAYER &&
+        rootLayerEntry(candidate.layer.id) === entry,
   );
-  if (idx < 0 || idx + 1 >= blocks.length) return null;
-  const next = blocks[idx + 1];
-  return next.kind === "folder"
+  if (idx < 0 || idx + 1 >= entries.length) return null;
+  const next = entries[idx + 1];
+  return next.kind === ORDER_KIND.FOLDER
     ? next.key
-    : next.kind === "layer"
+    : next.kind === ORDER_KIND.LAYER
       ? rootLayerEntry(next.layer.id)
       : null;
 };
@@ -240,7 +246,7 @@ const blockEntryBefore = (ui: LayerUI, clientY: number): string | null => {
 };
 
 const handleDragOver = (ui: LayerUI, event: DragEvent) => {
-  // A folder drag only ever reorders blocks: it never enters the layer-index
+  // A folder drag only ever reorders entries: it never enters the layer-index (entry sequence)
   // path below, which would resolve a folder row to no registry entry.
   const draggedFolder = ui.listPanel.dragFolder;
   if (draggedFolder) {
@@ -264,7 +270,7 @@ const handleDragOver = (ui: LayerUI, event: DragEvent) => {
       if (overId && isGroupDrag(ui, overId)) {
         showDragHint(ui, "no_nest");
       } else if (over?.getAttribute(CONST.DATA.FOLDER_KEY)) {
-        // A folder row of the OTHER role: blocks belong to one section.
+        // A folder entry of the OTHER role: entries belong to one section.
         showDragHint(ui, "same_role_only");
       } else if (overId && over) {
         // A layer row: a root layer is a block of its own, and a member row
@@ -553,7 +559,7 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
   }
 
   // No row under the pointer: the layer lands at that block position, which is
-  // how it gets between two folder blocks.
+  // how it gets between two folder branches.
   if (!target) {
     const before = blockEntryBefore(ui, event.clientY);
     try {

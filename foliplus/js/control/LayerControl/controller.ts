@@ -1111,7 +1111,13 @@ class LayerController implements LayerAPI {
           const out: OrderDoc = {
             nodes: {
               ...doc.nodes,
-              [fKey]: { kind: ORDER_KIND.FOLDER, parent: null, rank, name: folder, role },
+              [fKey]: {
+                kind: ORDER_KIND.FOLDER,
+                parent: null,
+                rank,
+                name: folder,
+                role,
+              },
             },
           };
           return {
@@ -1150,7 +1156,13 @@ class LayerController implements LayerAPI {
             ? doc.nodes[rootSiblings[rootSiblings.length - 1]].rank
             : null;
         const rank = prev === null ? orderRankStart() : orderRankAfter(prev);
-        out.nodes[fKey] = { kind: ORDER_KIND.FOLDER, parent: null, rank, name: folder, role };
+        out.nodes[fKey] = {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank,
+          name: folder,
+          role,
+        };
       }
       insertLeaf(fKey, base === "top");
     } else {
@@ -2374,7 +2386,7 @@ class LayerController implements LayerAPI {
     // goes (hard constraint 1 / builder-4 ④). Only FOLDER keys count — a
     // root-layer entry (`layer:<id>`) in the order mirror is not a folder.
     const roleKeys = (this.folderViewValue.order[role] ?? []).filter(
-      key => !key.startsWith("layer:"),
+      key => !key.startsWith(NODE_KEY_PREFIX.LAYER),
     );
     if (!container.querySelector(anchorSel) && roleKeys.length === 0) {
       container
@@ -2714,7 +2726,13 @@ class LayerController implements LayerAPI {
     if (duplicate) return { ok: false, reason: "duplicate" };
     // Materialise the empty folder at the root tail through the doc (the
     // single order source).
-    const next = orderCreateBranch(this.orderDoc, "folder", folderKey, name, role);
+    const next = orderCreateBranch(
+      this.orderDoc,
+      ORDER_KIND.FOLDER,
+      folderKey,
+      name,
+      role,
+    );
     this.applyDoc(next, { persist: opts?.persist !== false });
     if (this.ui) this.ui.rebuildAfterLayoutChange();
     // The key travels back: the caller opens the inline rename on the row it
@@ -2738,11 +2756,12 @@ class LayerController implements LayerAPI {
     // The drag passes panel-facing keys (bare folder names); the doc is
     // role-namespaced. Resolve both sides to doc keys.
     const docKey =
-      key.startsWith("layer:") || key.startsWith("folder:")
+      key.startsWith(NODE_KEY_PREFIX.LAYER) || key.startsWith(NODE_KEY_PREFIX.FOLDER)
         ? key
         : folderDocKey(role, key);
     const docTarget =
-      targetKey.startsWith("layer:") || targetKey.startsWith("folder:")
+      targetKey.startsWith(NODE_KEY_PREFIX.LAYER) ||
+      targetKey.startsWith(NODE_KEY_PREFIX.FOLDER)
         ? targetKey
         : folderDocKey(role, targetKey);
     const next = orderMoveBranch(this.orderDoc, docKey, docTarget, after);
@@ -2804,7 +2823,8 @@ class LayerController implements LayerAPI {
     const entryKey =
       beforeEntry === null
         ? null
-        : beforeEntry.startsWith("layer:") || beforeEntry.startsWith("folder:")
+        : beforeEntry.startsWith(NODE_KEY_PREFIX.LAYER) ||
+            beforeEntry.startsWith(NODE_KEY_PREFIX.FOLDER)
           ? beforeEntry
           : (() => {
               const roleKey = folderDocKey(layerInfo.role, beforeEntry);
