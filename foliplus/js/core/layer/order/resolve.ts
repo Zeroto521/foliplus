@@ -2,9 +2,9 @@
 //
 // The resolver knows no LayerRole and no LayerInfo: it walks the document tree
 // (layers, folders, groups are all "nodes") and produces rows, leaf keys, and
-// blocks. The adapter (core/layer/layout/project) maps node keys to LayerInfo and
+// branches. The adapter (core/layer/layout/project) maps node keys to LayerInfo and
 // partitions rows by role. The z ladder is a DFS leaf flatten of the whole subtree
-// — a block does not change z semantics, it is only panel grouping.
+// — a branch does not change z semantics, it is only panel grouping.
 import { ORDER_MAX_DEPTH, type OrderDoc, orderDepth } from "./doc.js";
 import { ORDER_KIND, type OrderKind } from "./kind.js";
 

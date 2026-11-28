@@ -133,7 +133,7 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
 
   if (event.ctrlKey || event.metaKey) {
     // Reorder by the row's order key so a folder/group row steps its whole
-    // block (its data-layer-id is absent — the folder key is not a layer id).
+    // branch (its data-layer-id is absent — the folder key is not a layer id).
     const rowKey = item.getAttribute(CONST.DATA.ORDER_KEY) ?? "";
     const up = event.key === "ArrowUp";
     const down = event.key === "ArrowDown";

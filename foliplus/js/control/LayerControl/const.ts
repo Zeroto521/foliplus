@@ -382,7 +382,7 @@ const DATA = {
   /** The folder's display name (folder rows only). */
   FOLDER_NAME: "data-folder-name",
   /** The order-document node key of a row (layer, folder, or group); the
-   *  keyboard reorder reads this so a folder row steps its whole block. */
+   *  keyboard reorder reads this so a folder row steps its whole branch. */
   ORDER_KEY: "data-order-key",
 };
 
@@ -397,7 +397,7 @@ const ACTION = {
   FILTER_LAYER: "filter-layer",
   ATTRS_LAYER: "layer-attributes",
   DELETE_LAYER: "delete-layer",
-  /** Explicitly delete the folder block a row belongs to. The row's layer keeps its folder until this fires; then every member is promoted to root and the folder key is removed. data-action value only — the menu renders the entry when the row's layer has a folder. */
+  /** Explicitly delete the folder branch a row belongs to. The row's layer keeps its folder until this fires; then every member is promoted to root and the folder key is removed. data-action value only — the menu renders the entry when the row's layer has a folder. */
   DELETE_FOLDER: "delete-folder",
   /** Role menu: create a new folder inside this role. */
   NEW_FOLDER: "new-folder",

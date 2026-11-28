@@ -458,7 +458,7 @@ class LayerController implements LayerAPI {
   declare ui: LayerUI | null;
   declare debouncedEnforce: Debounced;
   persistence: LayerPersistence;
-  /** The derived folder layout (folder identity, block order and member
+  /** The derived folder layout (folder identity, branch order and member
    *  assignment), projected from the order doc by projectFolderViewOf. The doc is
    *  the single source; this mirror is re-derived on every applyDoc and is
    *  never persisted. Reads go through `folderView` / `folderOf`. */
@@ -473,7 +473,7 @@ class LayerController implements LayerAPI {
   private declarations: LayerDeclaration[] = [];
   /** Whether the current orderDoc was loaded from storage (vs the default). */
   private orderDocPersisted = false;
-  /** The last derived OrderView (rows/blocks/z). Set by every applyDoc + the boot;
+  /** The last derived OrderView (rows/entries/z). Set by every applyDoc + the boot;
    *  the panel reads this — the UI and the registry share ONE projection. */
   private lastView!: OrderView;
   declare label: LabelManager;
@@ -1037,10 +1037,10 @@ class LayerController implements LayerAPI {
     this.orderDocPersisted = true;
   }
 
-  /** The single resolve: rows/blocks/z from one resolveView call (design note: rows, blocks and z come from one single resolveView call
+  /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call
    *  single-source). The UI + the registry read from it; the layout mirror is
    *  only for the legacy folder-metadata reads. */
-  /** The panel's view of the order: the LAST derived projection (rows/blocks/z).
+  /** The panel's view of the order: the LAST derived projection (rows/entries/z).
    *  Never recomputed here — applyDoc owns the projection, so a reader cannot
    *  see a stale row next to a fresh z. */
   orderView(): OrderView {
@@ -1230,7 +1230,7 @@ class LayerController implements LayerAPI {
 
   saveOrder() {
     // The tree is the single order source: persist the CURRENT registry order
-    // by re-ranking the doc's root-level blocks to match (a raw registry
+    // by re-ranking the doc's root-level branches to match (a raw registry
     // reorder that bypassed the doc must still survive the reload). The tree
     // structure (folders/groups) is preserved; only root ranks move.
     const z = this.layerRegistry.layers.map(l => layerKeyOf(l.id));
@@ -1474,7 +1474,7 @@ class LayerController implements LayerAPI {
     // 2. Every layer row's count column (a layer count may have shifted).
     ui.refreshAllCounts();
     // 3. The tree connectors: a member may have become / stopped being the
-    //    last of its block.
+    //    last of its branch.
     ui.refreshTreeConnectors();
     // 4. One notification per role the caller touched, deduplicated. The roles
     //    come from the caller, not from the registry: the retiring layer is
@@ -2547,9 +2547,9 @@ class LayerController implements LayerAPI {
    * @param {string} id - The layer ID previously passed to registerLayer().
    * @returns {boolean} true if the layer existed, false otherwise.
    */
-  /** Freeze a role's block order when a folder is about to lose its
+  /** Freeze a role's branch order when a folder is about to lose its
    *  LAST member. Called from the delete path with the
-   *  PRE-removal registry snapshot, so the emptied folder's own block is part
+   *  PRE-removal registry snapshot, so the emptied folder's own branch is part
    *  of the materialised order. Returns true when a freeze was written to
    *  the folder layout (the caller persists it). */
 
@@ -2604,16 +2604,16 @@ class LayerController implements LayerAPI {
       return true;
     }
 
-    // The tree is the single order source: the emptied folder's block survives
+    // The tree is the single order source: the emptied folder's branch survives
     // the drop by construction (dropLeaf removes only the leaf), so no freeze
-    // is owed — the block stays put for the clean button.
+    // is owed — the branch stays put for the clean button.
     const retired = this.retireEntry(id);
     if (!retired) return false;
 
     // The user delete marks the doc node hidden (the reversible tombstone) —
     // the ONLY path that hides a layer node; unregister keeps it as a
     // tombstone so a re-register restores the same slot. The emptied folder's
-    // block survives by construction (no block is removed here), so the folder
+    // branch survives by construction (no branch is removed here), so the folder
     // stays put for the clean button. The hidden marker IS the deleted id
     // record (no separate removedIds set / removed persistence).
     const key = layerKeyOf(id);
@@ -2677,11 +2677,11 @@ class LayerController implements LayerAPI {
     operation.throwIfFailed();
     return true;
   }
-  /** Explicitly create one (possibly empty) folder block in one role.
+  /** Explicitly create one (possibly empty) folder branch in one role.
    *
    *  This is the user-facing counterpart of the empty-folder freeze for the
    *  CREATE direction: a folder with no live member is materialised into the
-   *  folder layout so the block survives at the role tail.
+   *  folder layout so the branch survives at the role tail.
    *
    *  Returns `{ ok: false, reason }` (and writes nothing) when the name is
    *  blank after normalisation (`reason: "blank"`), when it exceeds the
@@ -2710,7 +2710,7 @@ class LayerController implements LayerAPI {
       );
       return { ok: false, reason: "too-long" };
     }
-    // Duplicate: a same-name folder block anywhere in the doc, or a layer
+    // Duplicate: a same-name folder branch anywhere in the doc, or a layer
     // already showing in that folder. The folder directory is name-keyed and
     // global (the doc has no role on a folder node — a folder's role is the
     // role of its members, so an empty folder carries no role until a member
@@ -2741,9 +2741,9 @@ class LayerController implements LayerAPI {
     return { ok: true, key };
   }
 
-  /** Move one folder block within its role's block order. The whole block
+  /** Move one folder branch within its role's branch order. The whole branch
    *  travels — the folder row and every member — because the panel renders
-   *  blocks in `layout.order[role]` order, so the order IS the block order.
+   *  branches in `layout.order[role]` order, so the order IS the branch order.
    *  A key or target the role does not list is a no-op, so a drag that outlived
    *  a rename or a delete cannot corrupt the order.
    *  @returns true when the order changed. */
@@ -2781,9 +2781,9 @@ class LayerController implements LayerAPI {
   moveLayerToFolder(layerId: string, folderKey: string): boolean {
     const layerInfo = this.layerRegistry.get(layerId);
     if (!layerInfo) return false;
-    // The folder must exist in the doc (a materialised block, an empty block,
+    // The folder must exist in the doc (a materialised branch, an empty branch,
     // or a seeded author folder). A key from another role is refused — the
-    // directory is name-keyed and global, so materialising a same-named block
+    // directory is name-keyed and global, so materialising a same-named branch
     // here would read as a duplicate.
     const layerKey = layerKeyOf(layerId);
     if (folderKey !== "") {
@@ -2809,12 +2809,12 @@ class LayerController implements LayerAPI {
     return true;
   }
 
-  /** Move a layer to its role's root at a block position: before
+  /** Move a layer to its role's root at a branch position: before
    *  `beforeEntry` (a folder key or `layer:<id>`), or at the tail when null.
-   *  This is what lets a layer land between two folder blocks.
+   *  This is what lets a layer land between two folder branches.
    *
    *  @param layerId - The layer to move.
-   *  @param beforeEntry - Block-order entry to insert before, or null.
+   *  @param beforeEntry - Branch-order entry to insert before, or null.
    *  @returns true when the layout changed.
    */
   moveLayerToRootAt(layerId: string, beforeEntry: string | null): boolean {
@@ -2852,13 +2852,13 @@ class LayerController implements LayerAPI {
     return true;
   }
 
-  /** Rename one folder block in one role.
+  /** Rename one folder branch in one role.
    *
    *  The rename changes the folder's identity key AND every live member's
-   *  `folder` display spelling, but NEVER moves the block: the old key is
+   *  `folder` display spelling, but NEVER moves the branch: the old key is
    *  replaced by the new key at the same position in `layout.order`. A
    *  rename of a folder that is not listed (anchor-ordered, never
-   *  frozen) leaves `layout.order` untouched — the block stays unlisted and
+   *  frozen) leaves `layout.order` untouched — the branch stays unlisted and
    *  its members move with it because their `folder` spelling changed.
    *
    *  Returns `{ ok: false, reason }` (and writes nothing) when the old folder
@@ -2897,7 +2897,7 @@ class LayerController implements LayerAPI {
     }
     // The doc keeps the folder's stable key (folder:<folded>); a rename
     // rekeys the node AND every member under it (the key IS the identity).
-    // The folder must exist as a block to rename.
+    // The folder must exist as a branch to rename.
     const oldDocKey = folderDocKey(role, oldKey);
     const newDocKey = folderDocKey(role, newKey);
     const inDoc = this.orderDoc.nodes[oldDocKey] !== undefined;
@@ -2915,11 +2915,11 @@ class LayerController implements LayerAPI {
     return { ok: true };
   }
 
-  /** Explicitly delete one folder block in one role.
+  /** Explicitly delete one folder branch in one role.
    *
    *  This is the user-facing counterpart of {@link freezeEmptyFolder} (#911):
    *  freeze is the AUTOMATIC keep (a folder that would lose its last member
-   *  is pinned so the block survives); this method is the EXPLICIT delete the
+   *  is pinned so the branch survives); this method is the EXPLICIT delete the
    *  row menu and the header's clean button call. The two are mutually
    *  exclusive — an explicit delete never routes through the freeze, and the
    *  freeze never hands control here.
@@ -2927,7 +2927,7 @@ class LayerController implements LayerAPI {
    *  Every member of the folder (same role + same normalize(name)) is
    *  PROMOTED to root, never retired: the layer stays registered and visible,
    *  only its folder association drops. The folder's key is then removed from
-   *  `layout.order`, and the materialised block order is re-derived. The
+   *  `layout.order`, and the materialised branch order is re-derived. The
    *  display name is not separately persisted, so no name cleanup is owed.
    *
    *  Returns false (and writes nothing) when the folder does not exist —
@@ -2945,7 +2945,7 @@ class LayerController implements LayerAPI {
     const docKey = folderDocKey(role, key);
     if (this.orderDoc.nodes[docKey] === undefined) return false;
     // The delete promotes every member to root (in the folder's slot) and
-    // removes the block; the registry re-derives the display order from the doc.
+    // removes the branch; the registry re-derives the display order from the doc.
     const next = orderDeleteBranch(this.orderDoc, docKey);
     this.commitFolderMove(next, opts?.persist);
     return true;
@@ -3517,7 +3517,7 @@ class LayerController implements LayerAPI {
     return node.kind === ORDER_KIND.FOLDER ? (node.role ?? null) : null;
   }
 
-  /** Step any panel row (layer, folder, or group block) one position within its
+  /** Step any panel row (layer, folder, or group branch) one position within its
    *  own parent's sibling order — the node-level move. The registry z order
    *  follows through applyDoc. `up` moves the node before its previous
    *  sibling; `down` after its next sibling. A root node never crosses the
@@ -3555,7 +3555,7 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if the layer was moved, false if already at top,
    *   at the base boundary, or unknown.
    */
-  /** Step any panel row (layer, folder, or group block) by its order key. */
+  /** Step any panel row (layer, folder, or group branch) by its order key. */
   moveRow(rowKey: string, up: boolean): boolean {
     return this.stepRow(rowKey, up);
   }

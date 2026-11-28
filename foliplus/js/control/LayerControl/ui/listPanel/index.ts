@@ -112,8 +112,8 @@ class ListPanel {
    *  re-resolved through the registry at every use, which also retires the
    *  session when the entry is unregistered or replaced under its id. */
   dragEntry: LayerInfo | null = null;
-  /** The folder block the in-flight drag started with, or null. A folder drag
-   *  moves the whole block (row + members), so it carries the block identity
+  /** The folder branch the in-flight drag started with, or null. A folder drag
+   *  moves the whole branch (row + members), so it carries the branch identity
    *  (role + normalized key) instead of a registry entry. */
   dragFolder: { role: string; key: string } | null = null;
   /** Whether the dragged folder was already folded when the gesture began, so

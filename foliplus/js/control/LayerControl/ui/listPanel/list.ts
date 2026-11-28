@@ -349,7 +349,7 @@ const syncRowOrder = (ui: LayerUI): void => {
   }
 
   const targets: HTMLElement[] = [];
-  // The target sequence is the BLOCK order, not the registry order: a folder
+  // The target sequence is the BRANCH order, not the registry order: a folder
   // row is an entry header, and a root layer can sit between two folder entries.
   // Walking the registry alone left every folder row out of `targets`, so the
   // moves below pushed them to the end of the panel.

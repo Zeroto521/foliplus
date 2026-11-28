@@ -47,14 +47,14 @@ const KINDS: readonly OrderKind[] = [
 /** An empty document (merge with defaults yields the default order). */
 const emptyOrderDoc = (): OrderDoc => ({ nodes: {} });
 
-/** The doc key of a folder block: role-scoped so the same name can exist in
+/** The doc key of a folder branch: role-scoped so the same name can exist in
  *  both roles (the old array model was per-role; the doc keeps that by keying
  *  the role into the folder identity). */
 const folderDocKey = (role: LayerRole, name: string): string =>
   `${NODE_KEY_PREFIX.FOLDER}${role}:${name}`;
 
 /** The role encoded in a folder doc key, or null when the key is not a folder
- *  block key (a layer key, a bare name, or a malformed folder key). */
+ *  branch key (a layer key, a bare name, or a malformed folder key). */
 const folderRoleOf = (key: string): LayerRole | null => {
   if (!key.startsWith(NODE_KEY_PREFIX.FOLDER)) return null;
   const rest = key.slice(NODE_KEY_PREFIX.FOLDER.length);
