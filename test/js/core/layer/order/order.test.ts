@@ -9,6 +9,7 @@ import {
   emptyOrderDoc,
   isOrderDoc,
   moveBefore,
+  moveBranch,
   moveInto,
   moveToIndex,
   renameBranch,
@@ -457,5 +458,49 @@ describe("command edge cases", () => {
   it("resetOrder falls back to empty for an invalid default", () => {
     const out = resetOrder({ nodes: {} } as unknown as OrderDoc);
     expect(out.nodes).toEqual({});
+  });
+
+  it("restore returns an unchanged clone for a visible layer", () => {
+    const d = base();
+    const out = restore(d, "layer:a");
+    expect(out).not.toBe(d);
+    expect(out.nodes["layer:a"]).toEqual(d.nodes["layer:a"]);
+    expect(out.nodes["layer:a"].hidden).toBeUndefined();
+  });
+
+  it("moveBranch ignores an undefined key or target", () => {
+    const d = base();
+    expect(moveBranch(d, "layer:nope", "layer:b", false)).toBe(d);
+    expect(moveBranch(d, "folder:overlay:f", "layer:nope", false)).toBe(d);
+  });
+
+  it("moveBranch ignores a non-branch key", () => {
+    const d = base();
+    expect(moveBranch(d, "layer:a", "layer:b", false)).toBe(d);
+  });
+
+  it("moveBranch ignores a target equal to the branch key", () => {
+    const d = base();
+    expect(moveBranch(d, "folder:overlay:f", "folder:overlay:f", true)).toBe(d);
+  });
+
+  it("moveBranch reorders within the root level", () => {
+    const d = base();
+    // after=true against layer:a inserts the branch after layer:a.
+    const afterA = moveBranch(d, "folder:overlay:f", "layer:a", true);
+    expect(childrenOf(afterA, null)).toEqual([
+      "layer:a",
+      "folder:overlay:f",
+      "layer:b",
+    ]);
+    // after=false against layer:b inserts the branch before layer:b (i.e. after
+    // its preceding sibling), which is already its position — the doc is cloned
+    // but the root order is unchanged.
+    const beforeB = moveBranch(d, "folder:overlay:f", "layer:b", false);
+    expect(childrenOf(beforeB, null)).toEqual([
+      "layer:a",
+      "layer:b",
+      "folder:overlay:f",
+    ]);
   });
 });
