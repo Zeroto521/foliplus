@@ -30,6 +30,7 @@ const download = (
   // cannot leak the object URL or strand the anchor in the DOM — the very
   // leak centralising the anchor here is meant to prevent.
   try {
+    // body-mount-exempt: transient anchor, display:none, removed same tick
     document.body.appendChild(anchor);
     anchor.click();
   } finally {

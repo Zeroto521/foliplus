@@ -9,6 +9,7 @@ import {
   rowOf,
 } from "./drag.fixture.js";
 import { describe, expect, it, vi } from "vitest";
+import { ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {
@@ -52,6 +53,48 @@ describe("entry-order gap drop", () => {
     // The gap before folder "a": the layer becomes a root entry before it.
     expect(move).toHaveBeenCalledWith("a1", "a");
     expect(ui.listPanel.dragEntry).toBeNull();
+  });
+
+  it("treats a group after a folder as the tail when placing a layer", () => {
+    const { manager, ui } = folderFixture(["a", "b"]);
+    const view = ui.c.orderView();
+    const folderA = view.entries.overlay.find(
+      entry => entry.kind === ORDER_KIND.FOLDER && entry.key === "a",
+    );
+    if (!folderA) throw new Error("folder fixture did not create folder a");
+    const grouped = manager.layers.find(layer => layer.id === "b1")!;
+    const orderView = vi.spyOn(ui.c, "orderView").mockReturnValue({
+      ...view,
+      entries: {
+        ...view.entries,
+        overlay: [
+          folderA,
+          {
+            kind: ORDER_KIND.GROUP,
+            key: "group:g",
+            name: "G",
+            depth: 1,
+            members: [grouped],
+          },
+        ],
+      },
+    });
+    const row = folderRowOf(ui, "a");
+    withRect(row, 100, 36);
+    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
+    try {
+      handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
+
+      handleDrop(ui, dragEvent(row, {}, 134));
+
+      // A group has no root-layer anchor for moveLayerToRootAt, so the
+      // resolver's defensive fallback is the entry tail.
+      expect(move).toHaveBeenCalledWith("a1", null);
+      expect(ui.listPanel.dragEntry).toBeNull();
+    } finally {
+      orderView.mockRestore();
+      move.mockRestore();
+    }
   });
 
   it("resolves a member row to the folder branch above it", () => {

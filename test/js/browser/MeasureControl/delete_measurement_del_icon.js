@@ -8,7 +8,8 @@
   );
   if (delMkr) {
     const icon = delMkr.getElement().querySelector("[data-del-icon]");
-    if (icon) icon.classList.add("visible");
+    // Drive the production del-icon path; never write the state class here.
+    window.foliplus.core.layer.toggleDelIcon(delMkr, true);
     delMkr.fire("click", { originalEvent: { target: icon } });
   }
 };
