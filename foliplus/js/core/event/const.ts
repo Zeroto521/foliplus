@@ -118,14 +118,14 @@ const EVENTS = {
    *  channel (unbindEvents calls the close functions directly so a
    *  third-party `off` cannot leave a panel open). */
   OVERLAY_CLEAR: "foliplus:layer:overlay-clear",
-  /** Component-internal filter signal (stage 2): the filter's owner (the
+  /** Component-internal filter signal: the filter's owner (the
    *  component that declared `filterProvider` / `filterSetter` — Heatmap
    *  today) applied a filter write from the LayerControl panel and has
    *  already re-rendered when this publishes. Observers pull the fresh
    *  model through the same `filterProvider`; the payload is id-only, a
    *  signal rather than a data pipe. This is *not* a public intent
    *  event — the public intent channel (LAYER_INTENT_CHANGE) carries
-   *  `{visible}` and stays untouched until stage 3 wires the full
+   *  `{visible}` and stays untouched until the full
    *  four-step protocol (LayerOverride / INTENT / LIVE / PARSE_OVERRIDE)
    *  for `filter` as its own dimension. Notification: the owner's local
    *  convergence (state + render) must never be interrupted by an
