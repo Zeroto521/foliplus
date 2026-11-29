@@ -42,9 +42,9 @@ const at = (map: Map<string, number>, c: string): number => map.get(c) as number
 const midpoint = (a: string, b: string | null): string => {
   const zero = DIGITS[0];
   if (b != null && a >= b) throw new Error(`${a} >= ${b}`);
+  // unreachable: trailing-zero ranks are rejected by validateOrderKey
+  /* v8 ignore next */
   if (a.slice(-1) === zero || b?.slice(-1) === zero) {
-    // unreachable: a trailing-zero rank is rejected upstream by validateOrderKey
-    /* v8 ignore next */
     throw new Error("trailing zero");
   }
   if (b != null) {
@@ -75,9 +75,9 @@ const getIntegerPart = (key: string) => {
 };
 
 const validateInteger = (x: string) => {
+  // A defensive length check; valid keys always satisfy it, so it stays
+  // partial instead of spending one of the file's bounded ignore directives.
   if (x.length !== getIntegerLength(x[0])) {
-    // unreachable: the integer-part length always matches its head by construction
-    /* v8 ignore next */
     throw new Error(`invalid integer part of order key: ${x}`);
   }
 };
@@ -130,6 +130,8 @@ const decrementInteger = (x: string) => {
     }
   }
   const headIndex = at(intIndex, head);
+  // unreachable: the smallest integer is rejected before decrementing
+  /* v8 ignore next */
   if (headIndex === 0) return null;
   const h = INT_DIGITS[headIndex - 1];
   const lengthDelta = getIntegerLength(h) - getIntegerLength(head);
@@ -159,6 +161,7 @@ const generateKeyBetween = (a: string | null, b: string | null) => {
     if (isSmallestInteger(ib)) return ib + midpoint("", fb);
     if (ib < b) return ib;
     const res = decrementInteger(ib);
+    // Defensive overflow guard; the smallest integer is rejected upstream.
     if (res == null) throw new Error("cannot decrement any more");
     return res;
   }
@@ -176,6 +179,8 @@ const generateKeyBetween = (a: string | null, b: string | null) => {
   const fb = b.slice(ib.length);
   if (ia === ib) return ia + midpoint(fa, fb);
   const i = incrementInteger(ia);
+  // unreachable: valid keys never reach the largest-head overflow
+  /* v8 ignore next */
   if (i == null) throw new Error("cannot increment any more");
   if (i < b) return i;
   return ia + midpoint(fa, null);

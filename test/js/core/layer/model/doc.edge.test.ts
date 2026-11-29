@@ -184,6 +184,37 @@ describe("doc edges", () => {
     expect(isOrderDoc({ nodes: null })).toBe(false);
   });
 
+  it("rankAfterLast uses the highest sibling rank when insertion order differs", () => {
+    const d = doc({
+      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
+      "folder:overlay:f": {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank: "a1",
+        name: "F",
+        role: "overlay",
+      },
+      "folder:overlay:g": {
+        kind: ORDER_KIND.FOLDER,
+        parent: "folder:overlay:f",
+        rank: "a1",
+        name: "G",
+        role: "overlay",
+      },
+      "folder:overlay:h": {
+        kind: ORDER_KIND.FOLDER,
+        parent: "folder:overlay:f",
+        rank: "a0",
+        name: "H",
+        role: "overlay",
+      },
+      "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:g", rank: "a0" },
+    });
+    const out = sanitizeOrderDoc(d)!;
+    expect(out.nodes["layer:x"].parent).toBe("folder:overlay:f");
+    expect(out.nodes["layer:x"].rank > "a1").toBe(true);
+  });
+
   it("sanitizeOrderDoc re-ranks two promoted leaves under one legal parent", () => {
     const d = doc({
       "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },

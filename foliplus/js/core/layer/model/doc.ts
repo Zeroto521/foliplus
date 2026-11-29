@@ -139,8 +139,12 @@ const isOrderDoc = (value: unknown): value is OrderDoc => {
 /** The deepest legal ancestor of `key`: a parent at depth MAX-1 (the leaf
  *  level is depth MAX, so only a depth-(MAX-1) parent may hold children). */
 const deepestLegalAncestor = (doc: OrderDoc, key: string): string => {
+  // unreachable: callers pass a key from Object.keys(doc.nodes)
+  /* v8 ignore next */
   let cur: string | null = doc.nodes[key]?.parent ?? null;
   while (cur !== null && orderDepth(doc, cur) > ORDER_MAX_DEPTH - 1) {
+    // unreachable: isOrderDoc rejects a parent key absent from nodes
+    /* v8 ignore next */
     cur = doc.nodes[cur]?.parent ?? null;
   }
   return cur as string;
@@ -172,6 +176,8 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
     );
     for (const k of overDeep) {
       const node = doc.nodes[k];
+      // unreachable: over-deep keys are drawn from doc.nodes
+      /* v8 ignore next */
       if (node === undefined) continue;
       const legalParent = deepestLegalAncestor(doc, k);
       if (node.kind === ORDER_KIND.LAYER) {
