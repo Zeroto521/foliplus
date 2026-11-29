@@ -13,7 +13,7 @@ import {
   type OrderNode,
   rankAfter,
   rankStart,
-} from "#core/layer/order/index.js";
+} from "./index.js";
 
 /** One layer declaration as the panel receives it (CONF.data row, folded). */
 interface LayerDeclaration {

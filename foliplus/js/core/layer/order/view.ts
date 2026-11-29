@@ -21,7 +21,7 @@ import {
   childrenOf,
   folderBareOf,
   resolveView,
-} from "#core/layer/order/index.js";
+} from "./index.js";
 
 /** The panel-facing folder key: the doc key without the \"folder:\" prefix. A
  *  folder's stable identity is the doc key; the panel and drag anchors use the

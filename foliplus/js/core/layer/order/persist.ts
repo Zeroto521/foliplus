@@ -8,7 +8,7 @@ import {
   type OrderDoc,
   isOrderDoc,
   sanitizeOrderDoc,
-} from "#core/layer/order/index.js";
+} from "./index.js";
 import {
   loadRecord,
   removeRecord,
