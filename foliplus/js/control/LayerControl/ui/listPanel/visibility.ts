@@ -8,18 +8,12 @@ import {
   notifyDeltas,
 } from "../apply.js";
 import { getIntent } from "../intent.js";
-import { currentOpacity, intentVisibleOf } from "../projection.js";
+import { paintsNow } from "../paintAdapter.js";
+import { intentVisibleOf } from "../projection.js";
 import { saveState, setVisibleIntent } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
-import {
-  type FolderView,
-  INTENT,
-  ROLE,
-  folderOf,
-  paintProjection,
-  paintsAtZoom,
-} from "#core/layer/index.js";
+import { type FolderView, INTENT, ROLE, folderOf } from "#core/layer/index.js";
 import { setCheckboxState, triStateOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
@@ -45,19 +39,12 @@ const getLayerItems = (ui: LayerUI, role: string): Element[] => {
   return Array.from(container.querySelectorAll(`${CONST.SEL.LEAF_ITEM}${inGroup}`));
 };
 
-/** Whether a base layer actually paints right now: on the map, inside its own
- *  zoom range, and not fully transparent. This is the observation the
- *  consumers asking "which basemap is on screen?" share — hatch, attribution
- *  and focus each used to assemble a different subset of these four facts. */
+/** Whether a base layer actually paints right now. The hatch, the attribution
+ *  and the focus pane must ask the same question of the same observation; the
+ *  six-factor gather lives in paintAdapter/visibilityQueryOf, so this name is
+ *  kept only as the local read point for those three callers. */
 const basePaints = (ui: LayerUI, layerInfo: LayerInfo): boolean =>
-  paintProjection({
-    declared: true,
-    container: true,
-    zoom: paintsAtZoom(ui.c.map, layerInfo.layer ?? ui.c.findLayer(layerInfo)),
-    opacity: currentOpacity(ui, layerInfo) > 0,
-    filter: true,
-    ancestor: true,
-  });
+  paintsNow(ui, layerInfo);
 
 /** A′ no-basemap hatch: paint on the map container and swap the role label
  *  to `no_base_map_label` when zero basemaps are visible. The hatch is CSS
