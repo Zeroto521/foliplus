@@ -25,12 +25,14 @@
   }
 }
 
-/* ── Result Panel (mounted on map container, shared by suggestions and history) ──
-   Shell + item hover/active live in common.css (Unified Dropdown / Menu). */
+/* ── Result Panel (covering-surface host, shared by suggestions and history) ──
+   Shell + item hover/active live in common.css (Unified Dropdown / Menu).
+   The panel is mounted on fullscreenSurface(map.getContainer()) and re-seated
+   on native/pseudo surface changes by mountFloating. */
 .foliplus-search-result-panel {
   position: fixed;
   /* Above other floating controls, including an expanded layer panel's
-     +9 segment: the panel is mounted on the map container. */
+     +9 segment: the panel is mounted on the covering surface. */
   z-index: var(--foliplus-z-index-overlay);
   width: var(--foliplus-panel-width);
   max-height: var(--foliplus-menu-max-height);
