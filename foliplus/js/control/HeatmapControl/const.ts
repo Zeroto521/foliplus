@@ -90,10 +90,13 @@ const SEL = {
   SCHEME_BAR_INNER: ".foliplus-heatmap-scheme-bar-inner",
 };
 
+/** The storage-key suffix for this component's persistent record. */
+const STORAGE_SUFFIX = "heatmap" as const;
+
 /** Persistent storage key for heatmap configuration + the record shape's
  * version stamp (positive integer, incremented only when the record shape
  * changes; readers accept older/unknown values and never migrate). */
-const STORAGE = { KEY: scopedStorageKey(map, "heatmap") };
+const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
 const RECORD_VERSION = 2;
 
 const DATA_ATTR = {

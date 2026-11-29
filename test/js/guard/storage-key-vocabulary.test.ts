@@ -1,0 +1,108 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// Storage-key suffix vocabulary guard. Each persisted record names its suffix
+// through a local `STORAGE_SUFFIX` constant in its own module — never a bare
+// string literal at a scopedStorageKey call site (a typo would silently create
+// a second record). The values are pinned to the historical literals so stored
+// records never move, and the guard keeps the vocabulary a closed set.
+
+const REPO_ROOT = process.cwd();
+const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
+
+// The historical suffix literals. Every module-local STORAGE_SUFFIX must equal
+// one of these, and the union of all module values must be exactly this set.
+const HISTORICAL_SUFFIXES = [
+  "export_rect",
+  "heatmap",
+  "layer_state",
+  "measure",
+  "search",
+  "filter_store",
+  "layer_order",
+];
+
+/** Walk foliplus/js (skipping runtime/type) recursively. */
+const walkTs = (dir: string): string[] => {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = resolve(dir, name);
+    if (statSync(p).isDirectory()) {
+      if (name === "runtime" || name === "type") continue;
+      out.push(...walkTs(p));
+    } else if (p.endsWith(".ts")) {
+      out.push(p);
+    }
+  }
+  return out;
+};
+
+/** Find a scopedStorageKey call whose suffix arg is a bare string literal. */
+const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] => {
+  const out: { line: number; suffix: string }[] = [];
+  const re = /scopedStorageKey\s*\(\s*[^,)]+\s*,\s*"([^"]+)"\s*\)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src)) !== null) {
+    const line = src.slice(0, m.index).split("\n").length;
+    out.push({ line, suffix: m[1] });
+  }
+  return out;
+};
+
+/** Collect every module-local STORAGE_SUFFIX constant value. */
+const collectLocalSuffixes = (
+  dir: string,
+): { file: string; line: number; value: string }[] => {
+  const out: { file: string; line: number; value: string }[] = [];
+  const re = /const STORAGE_SUFFIX\s*=\s*"([^"]+)"\s*as\s*const\s*;/g;
+  for (const file of walkTs(dir)) {
+    const src = readFileSync(file, "utf-8");
+    const rel = file.slice(dir.length).split(/[\\/]/).join("/");
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(src)) !== null) {
+      const line = src.slice(0, m.index).split("\n").length;
+      out.push({ file: rel, line, value: m[1] });
+    }
+  }
+  return out;
+};
+
+describe("storage-key suffixes stay local to their module", () => {
+  it("finds no bare suffix literal passed to scopedStorageKey", () => {
+    const violations: string[] = [];
+    for (const file of walkTs(JS_ROOT)) {
+      const src = readFileSync(file, "utf-8");
+      const rel = file.slice(JS_ROOT.length).split(/[\\/]/).join("/");
+      for (const hit of findBareSuffixCalls(src)) {
+        violations.push(
+          `${rel}:${hit.line}: scopedStorageKey(map, "${hit.suffix}") — use a local STORAGE_SUFFIX constant`,
+        );
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("pins the local constants to the historical set, pairwise distinct", () => {
+    const local = collectLocalSuffixes(JS_ROOT);
+    const values = local.map(l => l.value);
+    // Pairwise distinct: no two modules may claim the same suffix.
+    expect(new Set(values).size).toBe(values.length);
+    // Each value must be one of the historical literals.
+    for (const v of values) expect(HISTORICAL_SUFFIXES).toContain(v);
+    // The union must be exactly the 7 historical values (closed set).
+    expect([...new Set(values)].sort()).toEqual([...HISTORICAL_SUFFIXES].sort());
+    // Exactly 7 modules define one.
+    expect(local.length).toBe(7);
+  });
+
+  it("rejects a synthetic bare suffix call (RED proof)", () => {
+    const src = 'const k = scopedStorageKey(map, "export_rect");';
+    const hits = findBareSuffixCalls(src);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].suffix).toBe("export_rect");
+    expect(
+      findBareSuffixCalls("const k = scopedStorageKey(map, STORAGE_SUFFIX);"),
+    ).toHaveLength(0);
+  });
+});
