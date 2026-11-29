@@ -8,7 +8,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   computeProject,
   main,
@@ -300,6 +300,50 @@ describe("main", () => {
       lines.length = 0;
       expect(main(parseArgs(["--help"]), { log: line => lines.push(line) })).toBe(0);
       expect(lines.join("\n")).toContain("usage:");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("CLI boundary branches", () => {
+  it("rejects a bare token and a flag without a value", () => {
+    expect(() => parseArgs(["bogus"])).toThrow(/unknown option/);
+    expect(() => parseArgs(["--js"])).toThrow(/needs a value/);
+    expect(parseArgs(["--threshold=2"]).threshold).toBe(2);
+  });
+
+  it("reads an istanbul JSON report and uses the default deps", () => {
+    const dir = mkdtempSync(join(tmpdir(), "project-cov-json-"));
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      mkdirSync(join(dir, "coverage"));
+      mkdirSync(join(dir, "foliplus/js"), { recursive: true });
+      writeFileSync(join(dir, "foliplus/js/a.ts"), "export const a = 1;\n");
+      writeFileSync(join(dir, "codecov.yaml"), ["coverage:", "  status:", "    project:", "      default:", "        target: 95%", "        threshold: 2%", ""].join("\n"));
+      const file = join(dir, "foliplus/js/a.ts");
+      writeFileSync(join(dir, "coverage/coverage-final.json"), JSON.stringify({ [file]: { statementMap: { 0: { start: { line: 1 }, end: { line: 1 } } }, s: { 0: 1 }, branchMap: {}, b: {} } }));
+      const opts = parseArgs(["--cwd=" + dir, "--py=missing.xml"]);
+      expect(main(opts)).toBe(0);
+      expect(spy).toHaveBeenCalledWith(expect.stringContaining("100.00%"));
+    } finally {
+      spy.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("computes a Python-only total and names the missing JS side", () => {
+    const dir = mkdtempSync(join(tmpdir(), "project-cov-py-"));
+    try {
+      mkdirSync(join(dir, "foliplus"));
+      writeFileSync(join(dir, "foliplus/a.py"), "x = 1\n");
+      writeFileSync(join(dir, "codecov.yaml"), ["coverage:", "  status:", "    project:", "      default:", "        target: 95%", "        threshold: 2%", ""].join("\n"));
+      writeFileSync(join(dir, "coverage.xml"), ["<coverage>", "<sources><source>.</source></sources>", "<packages>", "<package>", "<classes>", "<class filename=\"foliplus/a.py\">", "<lines>", "<line number=\"1\" hits=\"1\"/>", "</lines>", "</class>", "</classes>", "</package>", "</packages>", "</coverage>", ""].join("\n"));
+      const lines = [];
+      const opts = parseArgs(["--cwd=" + dir, "--js=missing.info", "--py=coverage.xml"]);
+      expect(main(opts, { log: line => lines.push(line) })).toBe(0);
+      expect(lines.join("\n")).toContain("JS report missing");
+      expect(lines.join("\n")).toContain("100.00%");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
