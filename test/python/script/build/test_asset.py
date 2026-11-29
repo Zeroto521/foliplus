@@ -446,7 +446,7 @@ class TestLayerControlCssSplit:
             assert "@import" not in expanded
 
 
-# ── Cache freshness (task-190) ──────────────────────────────────────────────
+# ── Cache freshness — builders follow rebuilt artifacts ─────────────────────
 class TestAssetCacheFreshness:
     """Process-wide caches are keyed by artifact/locale bytes, not names alone."""
 
