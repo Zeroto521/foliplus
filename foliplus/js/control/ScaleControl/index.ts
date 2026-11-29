@@ -6,6 +6,7 @@ import { SCALE_CLASS } from "#ui/index.js";
 
 const ScaleControl = defineControl({
   config: CONFIG,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   buildDOM(this: any) {
     const scaleCtrl = L.control.scale({ metric: true, imperial: false });
     this.scaleCtrl = scaleCtrl;

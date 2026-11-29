@@ -13,6 +13,7 @@ type ExportScheduler = (fn: () => void, ms: number) => ReturnType<typeof setTime
 
 const ExportControl = defineControl<ExportManager>({
   config: CONFIG,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_CAMERA,
   setup: env => requireLayerAPI(env.config.name, env.T, map),
   createManager: () =>

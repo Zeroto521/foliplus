@@ -26,6 +26,7 @@ import { FORM_CLASS, PANEL_CLASS, closeButton } from "#ui/index.js";
 
 class SearchControl extends defineControl<unknown, ConfigSearch>({
   config: CONFIG as ConfigSearch,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_SEARCH,
   setup: () => ensureHint(map),
 }) {
