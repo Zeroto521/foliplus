@@ -55,7 +55,7 @@ export {
   folderDisplayName,
   folderNameLength,
   folderNameTooLong,
-} from "./folderName.js";
+} from "./model/folderName.js";
 export type { FolderView, FolderEntry, FolderMember } from "./folderView.js";
 // The class, not `type.ts`'s interface of the same name: it is what the manager
 // constructs, and its type already carries the surface contract (the interface
@@ -119,9 +119,9 @@ export type { LayerPaint, LeafPaint, PaintFace } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./capability.js";
 export { LayerRuntimeStore } from "./LayerRuntimeStore.js";
-export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./order/default.js";
-export type { LayerDeclaration } from "./order/default.js";
-export { mergeOrderDocs } from "./order/merge.js";
+export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./model/default.js";
+export type { LayerDeclaration } from "./model/default.js";
+export { mergeOrderDocs } from "./model/merge.js";
 export {
   childrenOfView,
   presentOf,
@@ -139,8 +139,29 @@ export {
   loadOrderDoc,
   orderKeyOf,
   saveOrderDoc,
-} from "./order/persist.js";
+} from "./model/persist.js";
 export * from "./order/index.js";
+// The public surface is preserved: model/ owns these implementations now.
+export { ORDER_KIND, NODE_KEY_PREFIX } from "./model/kind.js";
+export type { OrderKind } from "./model/kind.js";
+export {
+  ALPHABET,
+  rankAfter,
+  rankBetween,
+  rankFirst,
+  rankStart,
+} from "./model/order.js";
+export {
+  emptyOrderDoc,
+  isOrderDoc,
+  orderDepth,
+  sanitizeOrderDoc,
+  ORDER_MAX_DEPTH,
+  folderDocKey,
+  folderBareOf,
+} from "./model/doc.js";
+export type { OrderDoc, OrderNode } from "./model/doc.js";
+export { isNonEmptyString } from "./model/util.js";
 export {
   buildLayerSnapshot,
   extractMarkerFields,
@@ -199,7 +220,7 @@ export type {
   FilterFieldValue,
   LayerFilterFeatures,
 } from "./filterFeature.js";
-export type { Projection } from "./type.js";
+export type { Projection } from "./runtime/type.js";
 export type {
   StyleMode,
   LabelConfig,
@@ -214,27 +235,30 @@ export type {
 } from "./intent.js";
 export type {
   AuthorZoomRange,
+  LabelAwareLayer,
+  LayerDimKey,
+  LayerInfo,
+  LayerKind,
+} from "./model/layer.js";
+export type { LayerCapabilities } from "./runtime/capability.js";
+export type { LayerMutation, RegisterLayerOpts } from "./runtime/presence.js";
+export type {
   CreateCanvasAPI,
   CreateCanvasOpts,
   CreateColorAPI,
   CreateColorOpts,
   CreateLayersAPI,
   CreateLayersOpts,
-  LabelAwareLayer,
-  LayerAPI,
-  LayerCapabilities,
-  LayerDimKey,
-  LayerInfo,
-  LayerMutation,
-  LayerSnapshot,
-  LayerStyleSnapshot,
-  LayerKind,
   PaneHandle,
   PaneRole,
   PaneSpec,
   PinnableNode,
-  RegisterLayerOpts,
+  ZArgs,
+} from "./runtime/type.js";
+export type {
+  LayerAPI,
+  LayerSnapshot,
+  LayerStyleSnapshot,
   SnapshotPoint,
   StyleProvenance,
-  ZArgs,
-} from "./type.js";
+} from "./query/type.js";

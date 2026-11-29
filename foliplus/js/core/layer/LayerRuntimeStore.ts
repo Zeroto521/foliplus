@@ -7,7 +7,8 @@
 // on unregister. Derived state only: nothing here is user input, and every
 // entry is invalidatable (explicit invalidation, never a full re-scan).
 import type { LayerFilterFeatures } from "./filterFeature.js";
-import type { LayerSnapshot, Projection } from "./type.js";
+import type { LayerSnapshot } from "./query/type.js";
+import type { Projection } from "./runtime/type.js";
 import type { LabelField } from "#core/label/index.js";
 
 /** The executor's projection snapshot: the pure projection plus the carrier
