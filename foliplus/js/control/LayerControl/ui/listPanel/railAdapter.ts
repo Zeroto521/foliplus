@@ -17,7 +17,6 @@ import {
   RAIL_DROP_ZONE,
   RAIL_EVENT,
   RAIL_INTERACTION,
-  RAIL_PUSH,
   ROW_KEY_PREFIX,
   ROW_KIND,
   type RailDropZone,
@@ -46,7 +45,8 @@ interface RailAdapterState {
   rows: RailRow[];
   rowStates: ReadonlyMap<string, DerivedRailRowState>;
   elements: ReadonlyMap<string, HTMLElement>;
-  pushRow: HTMLElement | null;
+  /** Set only by View/render syncs; pointer frames reuse the cached lookup. */
+  elementsDirty: boolean;
   schedule: ReturnType<typeof throttleRaf>;
 }
 
@@ -145,6 +145,8 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
         hidden: false,
         draggable: true,
         foldable: entry.kind === ORDER_KIND.FOLDER,
+        // Only folders accept a new member; group membership is physical.
+        canContain: entry.kind === ORDER_KIND.FOLDER ? [ROW_KIND.LAYER] : [],
       });
       entry.members.forEach((member, memberIndex) => {
         rows.push({
@@ -250,81 +252,38 @@ const writeRailRow = (
   setAttribute(row, RAIL_ATTRIBUTE.RAISED, String(state.raised));
   setAttribute(row, RAIL_ATTRIBUTE.DRAGGABLE, String(state.capability.draggable));
   setAttribute(row, RAIL_ATTRIBUTE.FOLDABLE, String(state.capability.foldable));
-  setAttribute(row, RAIL_ATTRIBUTE.DROP, dropStateOf(state.key, interaction));
+  setAttribute(
+    row,
+    RAIL_ATTRIBUTE.DROP,
+    state.interaction === RAIL_INTERACTION.HIDDEN
+      ? null
+      : dropStateOf(state.key, interaction),
+  );
+  setAttribute(row, RAIL_ATTRIBUTE.PUSH, state.push);
+  setAttribute(row, RAIL_ATTRIBUTE.DRAG_FOLDED, state.dragFolded ? "" : null);
   setAttribute(row, "draggable", state.capability.draggable ? "true" : null);
 };
 
-const pushNeighbor = (
-  row: HTMLElement,
-  direction: -1 | 1,
-  sourceKey: string | null,
-  states: ReadonlyMap<string, DerivedRailRowState>,
-): HTMLElement | null => {
-  let candidate = (
-    direction < 0 ? row.previousElementSibling : row.nextElementSibling
-  ) as HTMLElement | null;
-  while (candidate) {
-    if (candidate.classList.contains(CONST.CLASSES.ROLE_ROW)) return null;
-    const key = rowKeyOf(candidate);
-    if (
-      key &&
-      key !== sourceKey &&
-      states.get(key)?.interaction !== RAIL_INTERACTION.HIDDEN
-    ) {
-      return candidate;
-    }
-    candidate = (
-      direction < 0 ? candidate.previousElementSibling : candidate.nextElementSibling
-    ) as HTMLElement | null;
-  }
-  return null;
-};
-
 const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
-  const elements = rowElements(ui);
   const nextStates = deriveRailRowStates(adapter.rows, adapter.interaction);
   const changed = new Set(changedRailRowKeys(adapter.rowStates, nextStates));
-  // A rebuild can replace a row while its semantic state is unchanged. Keyed
-  // state diffing alone would leave that new DOM node without rail attributes.
-  for (const [key, element] of elements) {
-    if (adapter.elements.get(key) !== element) changed.add(key);
+  if (adapter.elementsDirty) {
+    // One row scan per render/rebuild, never per pointer or drag frame. A
+    // replacement node is a changed row even when its semantic state is equal.
+    const fresh = rowElements(ui);
+    for (const [key, element] of fresh) {
+      if (adapter.elements.get(key) !== element) changed.add(key);
+    }
+    adapter.elements = fresh;
+    adapter.elementsDirty = false;
   }
-  adapter.elements = elements;
+  const elements = adapter.elements;
   adapter.rowStates = nextStates;
   for (const key of changed) {
     const state = nextStates.get(key);
     const row = elements.get(key);
     if (state && row) writeRailRow(row, state, adapter.interaction);
   }
-
-  if (adapter.pushRow) {
-    adapter.pushRow.removeAttribute(RAIL_ATTRIBUTE.PUSH);
-    adapter.pushRow = null;
-  }
-  const target = adapter.interaction.dropTarget;
-  if (
-    !target ||
-    !target.allowed ||
-    (target.zone !== RAIL_DROP_ZONE.BEFORE && target.zone !== RAIL_DROP_ZONE.AFTER)
-  ) {
-    return;
-  }
-  const row = elements.get(target.rowKey);
-  if (!row) return;
-  const direction = target.zone === RAIL_DROP_ZONE.BEFORE ? -1 : 1;
-  const neighbor = pushNeighbor(
-    row,
-    direction,
-    adapter.interaction.draggedRowKey,
-    adapter.rowStates,
-  );
-  if (!neighbor) return;
-  setAttribute(
-    neighbor,
-    RAIL_ATTRIBUTE.PUSH,
-    target.zone === RAIL_DROP_ZONE.BEFORE ? RAIL_PUSH.BOTTOM : RAIL_PUSH.TOP,
-  );
-  adapter.pushRow = neighbor;
 };
 
 const ensureAdapter = (ui: LayerUI): RailAdapterState => {
@@ -336,7 +295,7 @@ const ensureAdapter = (ui: LayerUI): RailAdapterState => {
     rows,
     rowStates: new Map(),
     elements: new Map(),
-    pushRow: null,
+    elementsDirty: true,
     schedule: throttleRaf(() => paintRailState(ui, adapter)),
   };
   adapters.set(ui, adapter);
@@ -372,15 +331,29 @@ const syncRailState = (ui: LayerUI): void => {
   }
   const owner = surfaceOwnerKey(ui);
   const openOwners = owner ? [owner] : [];
-  if (
-    openOwners.length !== interaction.openPanelOwners.length ||
-    openOwners.some((key, index) => key !== interaction.openPanelOwners[index])
-  ) {
-    interaction = { ...interaction, openPanelOwners: openOwners };
+  for (const previous of interaction.openPanelOwners) {
+    if (!openOwners.includes(previous)) {
+      interaction = reduceRailInteraction(rows, interaction, {
+        type: RAIL_EVENT.PANEL_CLOSE,
+        ownerKey: previous,
+      });
+    }
+  }
+  if (owner && !interaction.openPanelOwners.includes(owner)) {
+    interaction = reduceRailInteraction(rows, interaction, {
+      type: RAIL_EVENT.PANEL_OPEN,
+      ownerKey: owner,
+    });
   }
   adapter.rows = rows;
   adapter.interaction = interaction;
   adapter.schedule();
+};
+
+/** Invalidate the cached row lookup after a render changes DOM nodes. */
+const markRailRowsDirty = (ui: LayerUI): void => {
+  const adapter = adapters.get(ui);
+  if (adapter) adapter.elementsDirty = true;
 };
 
 const flushRailState = (ui: LayerUI): void => {
@@ -391,7 +364,6 @@ const disposeRailAdapter = (ui: LayerUI): void => {
   const adapter = adapters.get(ui);
   if (!adapter) return;
   adapter.schedule.cancel();
-  adapter.pushRow?.removeAttribute(RAIL_ATTRIBUTE.PUSH);
   setRailSurfaceSync(ui, null);
   adapters.delete(ui);
 };
@@ -465,17 +437,7 @@ const handleRailFocusOut = (ui: LayerUI, event: FocusEvent): void => {
 
 const startRailDrag = (ui: LayerUI, row: HTMLElement): void => {
   const key = rowKeyOf(row);
-  if (!key) return;
-  applyRailEvent(ui, { type: RAIL_EVENT.DRAG_START, rowKey: key });
-  const source = adapters.get(ui);
-  if (!source) return;
-  if (source.rows.find(candidate => candidate.key === key)?.kind !== ROW_KIND.FOLDER) {
-    return;
-  }
-  for (const candidate of source.rows) {
-    if (candidate.parentKey !== key) continue;
-    source.elements.get(candidate.key)?.setAttribute(RAIL_ATTRIBUTE.DRAG_FOLDED, "");
-  }
+  if (key) applyRailEvent(ui, { type: RAIL_EVENT.DRAG_START, rowKey: key });
 };
 
 const setRailDropTarget = (
@@ -525,17 +487,8 @@ const syncRailDragClasses = (ui: LayerUI): void => {
 };
 
 const clearRailDrag = (ui: LayerUI): void => {
+  // Drag paint (source, gap, push and folded children) is one reducer diff.
   applyRailEvent(ui, { type: RAIL_EVENT.DRAG_END });
-  const adapter = adapters.get(ui);
-  if (!adapter) return;
-  if (adapter.pushRow) {
-    adapter.pushRow.removeAttribute(RAIL_ATTRIBUTE.PUSH);
-    adapter.pushRow = null;
-  }
-  ui.uiContainer
-    ?.querySelectorAll(`[${RAIL_ATTRIBUTE.DRAG_FOLDED}]`)
-    .forEach(row => row.removeAttribute(RAIL_ATTRIBUTE.DRAG_FOLDED));
-  adapter.schedule();
 };
 
 const bindRailAdapter = (ui: LayerUI): (() => void) => {
@@ -562,6 +515,7 @@ export {
   flushRailState,
   handleRailFocusIn,
   handleRailFocusOut,
+  markRailRowsDirty,
   startRailDrag,
   syncRailDragClasses,
   syncRailState,

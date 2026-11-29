@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/ui/listPanel/railAdapter — DOM contract for the rail reducer adapter.
 import { attachedPanel, initFixture } from "../fixture.js";
-import { folderFixture, folderRowOf, rowOf } from "./drag.fixture.js";
+import { folderFixture, folderRowOf, folderViewDoc, rowOf } from "./drag.fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -165,8 +165,9 @@ describe("rail adapter DOM contract", () => {
     );
   });
 
-  it("drives #1365 source, insertion gap, push, and teardown attributes", () => {
+  it("drives source, insertion gap, push, and teardown attributes", () => {
     const { ui } = initFixture({
+      seedLayout: folderViewDoc(["f"]),
       data: [
         {
           id: "a",
@@ -181,10 +182,18 @@ describe("rail adapter DOM contract", () => {
           folder: "f",
           layer: { options: {}, eachLayer: vi.fn() },
         },
+        {
+          id: "f2",
+          name: "F2",
+          role: "overlay",
+          folder: "f",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
       ],
     });
     const root = rowOf(ui, "a");
-    const member = rowOf(ui, "f1");
+    const member = rowOf(ui, "f2");
+    const sibling = rowOf(ui, "f1");
     const folder = folderRowOf(ui, "f");
     startRailDrag(ui, root);
     member.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
@@ -193,7 +202,7 @@ describe("rail adapter DOM contract", () => {
     flushRailState(ui);
     expect(root.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.SOURCE);
     expect(member.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.BEFORE);
-    expect(folder.getAttribute(RAIL_ATTRIBUTE.PUSH)).toBe(RAIL_PUSH.BOTTOM);
+    expect(sibling.getAttribute(RAIL_ATTRIBUTE.PUSH)).toBe(RAIL_PUSH.BOTTOM);
 
     member.classList.remove(CONST.CLASSES.DRAG_OVER_TOP);
     folder.classList.add(CONST.CLASSES.DRAG_OVER_BLOCKED);
@@ -210,14 +219,30 @@ describe("rail adapter DOM contract", () => {
   });
 
   it("translates the existing drag classes into one reducer target", () => {
-    const { ui } = folderFixture(["f"]);
-    const { member } = railRows(ui);
-    startRailDrag(ui, folderRowOf(ui, "f"));
-    member.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
-    ui.listPanel.lastDragOverItem = member;
+    const { ui } = initFixture({
+      data: [
+        {
+          id: "a",
+          name: "A",
+          role: "overlay",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+        {
+          id: "b",
+          name: "B",
+          role: "overlay",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+      ],
+    });
+    const source = rowOf(ui, "a");
+    const target = rowOf(ui, "b");
+    startRailDrag(ui, source);
+    target.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
+    ui.listPanel.lastDragOverItem = target;
     syncRailDragClasses(ui);
     flushRailState(ui);
-    expect(member.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.BEFORE);
+    expect(target.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.BEFORE);
     clearRailDrag(ui);
   });
 
@@ -233,6 +258,137 @@ describe("rail adapter DOM contract", () => {
     expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
       RAIL_INTERACTION.HOVER,
     );
+  });
+
+  it("keeps a hidden target out of the insertion-gap channel", () => {
+    const { ui } = folderFixture(["f"]);
+    const root = rowOf(ui, "f1");
+    const folder = folderRowOf(ui, "f");
+    ui.listPanel.foldedFolders[folderFoldKey(ROLE.OVERLAY, "f")] = true;
+    rebuildList(ui);
+    const hidden = railRows(ui).member;
+    startRailDrag(ui, root);
+    hidden.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
+    ui.listPanel.lastDragOverItem = hidden;
+    syncRailDragClasses(ui);
+    flushRailState(ui);
+    expect(hidden.hasAttribute(RAIL_ATTRIBUTE.DROP)).toBe(false);
+    expect(hidden.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.HIDDEN,
+    );
+    expect(folder.hasAttribute(RAIL_ATTRIBUTE.PUSH)).toBe(false);
+  });
+
+  it("derives drag-folded rows from the reducer and clears without a full query", () => {
+    const { ui } = folderFixture(["f"]);
+    const folder = folderRowOf(ui, "f");
+    const member = rowOf(ui, "f1");
+    startRailDrag(ui, folder);
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.DRAG_FOLDED)).toBe("");
+    const query = vi.spyOn(ui.uiContainer!, "querySelectorAll");
+    clearRailDrag(ui);
+    flushRailState(ui);
+    expect(member.hasAttribute(RAIL_ATTRIBUTE.DRAG_FOLDED)).toBe(false);
+    expect(query).not.toHaveBeenCalledWith(CONST.SEL.ROW);
+    query.mockRestore();
+  });
+
+  it("caches row lookup across frames and invalidates it on a rebuild", () => {
+    const { ui } = folderFixture(["f"]);
+    const { member } = railRows(ui);
+    const query = vi.spyOn(ui.uiContainer!, "querySelectorAll");
+    pointerEvent("pointerover", member);
+    flushRailState(ui);
+    pointerEvent("pointerout", member);
+    flushRailState(ui);
+    expect(query).not.toHaveBeenCalledWith(CONST.SEL.ROW);
+    rebuildList(ui);
+    expect(query).toHaveBeenCalledWith(CONST.SEL.ROW);
+    query.mockRestore();
+  });
+
+  it("holds hover and drag writes to the structural performance budget", () => {
+    const { ui } = initFixture({
+      data: [
+        {
+          id: "a",
+          name: "A",
+          role: "overlay",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+        {
+          id: "f1",
+          name: "F1",
+          role: "overlay",
+          folder: "f",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+      ],
+      seedLayout: {
+        version: 2,
+        folders: [{ key: "f", name: "f" }],
+        order: { overlay: ["f"] },
+        members: {},
+      },
+    });
+    const root = rowOf(ui, "a");
+    const member = rowOf(ui, "f1");
+    const folder = folderRowOf(ui, "f");
+    const rows = [root, member, folder];
+    const writes = rows.map(row => vi.spyOn(row, "setAttribute"));
+    for (const spy of writes) spy.mockClear();
+    pointerEvent("pointerover", member);
+    flushRailState(ui);
+    const dirtyOnHover = writes.filter(spy => spy.mock.calls.length > 0);
+    expect(dirtyOnHover.length).toBeLessThanOrEqual(2);
+    expect(Math.max(...writes.map(spy => spy.mock.calls.length))).toBeLessThanOrEqual(
+      4,
+    );
+    writes.forEach(spy => spy.mockClear());
+    startRailDrag(ui, root);
+    member.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
+    ui.listPanel.lastDragOverItem = member;
+    syncRailDragClasses(ui);
+    flushRailState(ui);
+    const dirtyOnDrag = writes.filter(spy => spy.mock.calls.length > 0);
+    expect(dirtyOnDrag.length).toBeLessThanOrEqual(4); // D=2 plus source and neighbor
+    expect(Math.max(...writes.map(spy => spy.mock.calls.length))).toBeLessThanOrEqual(
+      4,
+    );
+    writes.forEach(spy => spy.mockRestore());
+  });
+
+  it("keeps the rail listener count constant and never binds a row", () => {
+    const calls: { target: EventTarget; type: string }[] = [];
+    const original = EventTarget.prototype.addEventListener;
+    const listen = vi
+      .spyOn(EventTarget.prototype, "addEventListener")
+      .mockImplementation(function (
+        this: EventTarget,
+        type: string,
+        listener: EventListenerOrEventListenerObject | null,
+        options?: boolean | AddEventListenerOptions,
+      ) {
+        calls.push({ target: this, type: String(type) });
+        return original.call(this, type, listener, options);
+      });
+    try {
+      folderFixture(["f"]);
+      const railListeners = calls.filter(call =>
+        ["pointerover", "pointerout"].includes(call.type),
+      );
+      expect(railListeners.filter(call => call.type === "pointerover")).toHaveLength(1);
+      expect(railListeners.filter(call => call.type === "pointerout")).toHaveLength(1);
+      expect(
+        railListeners.some(
+          call =>
+            call.target instanceof Element && call.target.matches?.(CONST.SEL.ROW),
+        ),
+      ).toBe(false);
+    } finally {
+      listen.mockRestore();
+    }
   });
 
   it("coalesces repeated View syncs into one animation frame", () => {

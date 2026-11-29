@@ -1,9 +1,14 @@
 // control/LayerControl/ui/listPanel/railState — Pure row interaction projection for the layer rail.
 import {
+  RAIL_DROP_REJECTION,
+  RAIL_DROP_ZONE,
   RAIL_EVENT,
   RAIL_FOLD,
   RAIL_INTERACTION,
   RAIL_OCCUPANT,
+  RAIL_PUSH,
+  ROW_KIND,
+  type RailDropRejection,
   type RailDropZone,
   type RailFold,
   type RailInteraction,
@@ -29,6 +34,9 @@ interface RailRow {
   /** Command / View capability; never inferred from a DOM attribute. */
   draggable: boolean;
   foldable: boolean;
+  /** Branch kinds this row accepts in the inside zone. Group membership is
+   *  physical and read-only, so a group row accepts nothing here. */
+  canContain?: readonly RowKind[];
 }
 
 interface RailDropTarget {
@@ -46,6 +54,8 @@ interface RailInteractionState {
   focusInsidePanelOwnerKey: string | null;
   draggedRowKey: string | null;
   dropTarget: RailDropTarget | null;
+  /** Structural reason the last drop target was cleared; null when legal. */
+  dropRejection: RailDropRejection | null;
   /** Owner-key snapshot of open surfaces; overlay rank stays in overlayRegistry. */
   openPanelOwners: readonly string[];
   /** UI-local branch fold state. Ancestor suppression is derived, not stored per row. */
@@ -80,6 +90,10 @@ interface RailRowState {
   fold: RailFold;
   hiddenByAncestor: string | null;
   raised: boolean;
+  /** Neighbor row that carries the insertion-gap push translation. */
+  push: (typeof RAIL_PUSH)[keyof typeof RAIL_PUSH] | null;
+  /** Child of a dragged folder branch: derived from the drag source key. */
+  dragFolded: boolean;
   capability: {
     draggable: boolean;
     foldable: boolean;
@@ -110,6 +124,69 @@ const foldedKeysWith = (
   if (folded) next.add(rowKey);
   else next.delete(rowKey);
   return next;
+};
+
+/** Parent chain of a row, excluding the row itself. Cycle-safe and O(depth). */
+const ancestorKeysOf = (
+  row: RailRow,
+  byKey: ReadonlyMap<string, RailRow>,
+): readonly string[] => {
+  const keys: string[] = [];
+  const visited = new Set<string>([row.key]);
+  let parentKey = row.parentKey;
+  while (parentKey !== null && !visited.has(parentKey)) {
+    keys.push(parentKey);
+    visited.add(parentKey);
+    parentKey = byKey.get(parentKey)?.parentKey ?? null;
+  }
+  return keys;
+};
+
+const acceptsInside = (target: RailRow, source: RailRow): boolean =>
+  (
+    target.canContain ?? (target.kind === ROW_KIND.FOLDER ? [ROW_KIND.LAYER] : [])
+  ).includes(source.kind);
+
+/** Structural drop legality. Command refusal (allowed=false) is kept as a
+ *  painted invalid target; a structurally illegal move clears the gap so no
+ *  insertion affordance is shown where the Command would reject it. */
+const legalDrop = (
+  byKey: ReadonlyMap<string, RailRow>,
+  source: RailRow,
+  target: RailRow,
+  zone: RailDropZone,
+  foldedKeys: ReadonlySet<string>,
+): RailDropRejection | null => {
+  if (source.key === target.key) return RAIL_DROP_REJECTION.SELF;
+  if (target.hidden || foldedAncestorOf(target, byKey, foldedKeys) !== null) {
+    return RAIL_DROP_REJECTION.HIDDEN;
+  }
+  if (ancestorKeysOf(target, byKey).includes(source.key)) {
+    return RAIL_DROP_REJECTION.DESCENDANT;
+  }
+  const sourceInGroup =
+    source.parentKey !== null && byKey.get(source.parentKey)?.kind === ROW_KIND.GROUP;
+  const targetInGroup =
+    target.parentKey !== null && byKey.get(target.parentKey)?.kind === ROW_KIND.GROUP;
+  if (zone === RAIL_DROP_ZONE.INSIDE) {
+    if (source.parentKey === target.key) {
+      return RAIL_DROP_REJECTION.CAPABILITY;
+    }
+    // Member ownership is physical: group children never change container.
+    if (sourceInGroup || targetInGroup) return RAIL_DROP_REJECTION.CROSS_CONTAINER;
+    if (!acceptsInside(target, source)) {
+      return RAIL_DROP_REJECTION.CAPABILITY;
+    }
+    return null;
+  }
+  // before / after insert into target's sibling sequence. A group child may
+  // only be reordered inside its own container (cross_container_move).
+  if (sourceInGroup || targetInGroup) {
+    return source.parentKey === target.parentKey
+      ? null
+      : RAIL_DROP_REJECTION.CROSS_CONTAINER;
+  }
+  return null;
 };
 
 /** Pure event reducer. Unknown / stale row identities are ignored. */
@@ -157,20 +234,51 @@ const reduceRailInteraction = (
         ...state,
         draggedRowKey: event.rowKey,
         dropTarget: null,
+        dropRejection: null,
         hoveredRowKey: null,
         hoveredPanelOwnerKey: null,
       };
     }
-    case RAIL_EVENT.DRAG_OVER:
-      if (!hasRow(byKey, state.draggedRowKey)) return state;
-      if (!hasRow(byKey, event.target.rowKey)) return state;
-      return { ...state, dropTarget: event.target };
+    case RAIL_EVENT.DRAG_OVER: {
+      const source =
+        state.draggedRowKey === null ? undefined : byKey.get(state.draggedRowKey);
+      const target = byKey.get(event.target.rowKey);
+      if (!source || !target) return state;
+      const rejection = legalDrop(
+        byKey,
+        source,
+        target,
+        event.target.zone,
+        state.foldedKeys,
+      );
+      if (rejection) {
+        if (state.dropTarget === null && state.dropRejection === rejection) {
+          return state;
+        }
+        return { ...state, dropTarget: null, dropRejection: rejection };
+      }
+      const previous = state.dropTarget;
+      if (
+        previous?.rowKey === event.target.rowKey &&
+        previous.zone === event.target.zone &&
+        previous.allowed === event.target.allowed
+      ) {
+        return state;
+      }
+      return { ...state, dropTarget: event.target, dropRejection: null };
+    }
     case RAIL_EVENT.DRAG_CLEAR:
-      if (state.dropTarget === null) return state;
-      return { ...state, dropTarget: null };
+      if (state.dropTarget === null && state.dropRejection === null) return state;
+      return { ...state, dropTarget: null, dropRejection: null };
     case RAIL_EVENT.DRAG_END:
-      if (state.draggedRowKey === null && state.dropTarget === null) return state;
-      return { ...state, draggedRowKey: null, dropTarget: null };
+      if (
+        state.draggedRowKey === null &&
+        state.dropTarget === null &&
+        state.dropRejection === null
+      ) {
+        return state;
+      }
+      return { ...state, draggedRowKey: null, dropTarget: null, dropRejection: null };
     case RAIL_EVENT.PANEL_OPEN:
       if (!hasRow(byKey, event.ownerKey)) return state;
       return {
@@ -204,6 +312,7 @@ const createRailInteractionState = (
   focusInsidePanelOwnerKey: null,
   draggedRowKey: null,
   dropTarget: null,
+  dropRejection: null,
   openPanelOwners: [],
   foldedKeys: new Set(foldedKeys),
 });
@@ -254,6 +363,39 @@ const deriveRailRowStates = (
   state: RailInteractionState,
 ): ReadonlyMap<string, RailRowState> => {
   const byKey = new Map(rows.map(row => [row.key, row]));
+  const dragSource =
+    state.draggedRowKey === null ? null : (byKey.get(state.draggedRowKey) ?? null);
+  // The insertion-gap push belongs to the visible sibling sequence of the
+  // target's parent, never to DOM neighbors. Hidden rows never take the gap.
+  const pushByKey = new Map<string, (typeof RAIL_PUSH)[keyof typeof RAIL_PUSH]>();
+  const siblingRows = new Map<string | null, RailRow[]>();
+  for (const row of rows) {
+    if (row.hidden || foldedAncestorOf(row, byKey, state.foldedKeys) !== null) {
+      continue;
+    }
+    const siblings = siblingRows.get(row.parentKey) ?? [];
+    siblings.push(row);
+    siblingRows.set(row.parentKey, siblings);
+  }
+  const target = state.dropTarget;
+  if (
+    target?.allowed &&
+    (target.zone === RAIL_DROP_ZONE.BEFORE || target.zone === RAIL_DROP_ZONE.AFTER)
+  ) {
+    const targetRow = byKey.get(target.rowKey);
+    if (targetRow) {
+      const siblings = siblingRows.get(targetRow.parentKey) ?? [];
+      const index = siblings.findIndex(row => row.key === targetRow.key);
+      const neighbor =
+        siblings[index + (target.zone === RAIL_DROP_ZONE.BEFORE ? -1 : 1)];
+      if (neighbor && neighbor.key !== state.draggedRowKey) {
+        pushByKey.set(
+          neighbor.key,
+          target.zone === RAIL_DROP_ZONE.BEFORE ? RAIL_PUSH.BOTTOM : RAIL_PUSH.TOP,
+        );
+      }
+    }
+  }
   const result = new Map<string, RailRowState>();
   for (const row of rows) {
     const hiddenByAncestor = foldedAncestorOf(row, byKey, state.foldedKeys);
@@ -300,6 +442,9 @@ const deriveRailRowStates = (
       fold,
       hiddenByAncestor,
       raised: state.openPanelOwners.includes(row.key),
+      push: pushByKey.get(row.key) ?? null,
+      dragFolded:
+        dragSource?.kind === ROW_KIND.FOLDER && row.parentKey === dragSource.key,
       capability: { draggable: row.draggable, foldable: row.foldable },
     });
   }
@@ -330,6 +475,8 @@ const changedRailRowKeys = (
       prev.fold !== next.fold ||
       prev.hiddenByAncestor !== next.hiddenByAncestor ||
       prev.raised !== next.raised ||
+      prev.push !== next.push ||
+      prev.dragFolded !== next.dragFolded ||
       prev.capability.draggable !== next.capability.draggable ||
       prev.capability.foldable !== next.capability.foldable ||
       prev.ancestorStems.length !== next.ancestorStems.length ||

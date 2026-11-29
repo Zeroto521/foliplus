@@ -83,6 +83,17 @@ const RAIL_PUSH = {
   BOTTOM: "bottom",
 } as const;
 
+/** Why the reducer cleared a structurally illegal drop target. */
+const RAIL_DROP_REJECTION = {
+  SELF: "self",
+  DESCENDANT: "descendant",
+  HIDDEN: "hidden",
+  CROSS_CONTAINER: "cross_container_move",
+  CAPABILITY: "capability",
+} as const;
+
+type RailDropRejection = (typeof RAIL_DROP_REJECTION)[keyof typeof RAIL_DROP_REJECTION];
+
 /** DOM contract shared by the future adapter, CSS, and browser probes. */
 const RAIL_ATTRIBUTE = {
   INTERACTION: "data-foliplus-rail-interaction",
@@ -101,9 +112,17 @@ const RAIL_ATTRIBUTE = {
   DRAG_FOLDED: "data-foliplus-drag-folded",
 } as const;
 
-export type { RailDropZone, RailFold, RailInteraction, RailOccupant, RowKind };
+export type {
+  RailDropRejection,
+  RailDropZone,
+  RailFold,
+  RailInteraction,
+  RailOccupant,
+  RowKind,
+};
 export {
   RAIL_ATTRIBUTE,
+  RAIL_DROP_REJECTION,
   RAIL_DROP_STATE,
   RAIL_DROP_ZONE,
   RAIL_EVENT,
