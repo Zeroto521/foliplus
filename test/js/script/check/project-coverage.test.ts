@@ -5,9 +5,13 @@
 // the same numbers on the reports `make test` writes, or a PR that changes no
 // new lines can look green locally and fail only after upload. Pure functions
 // keep the boundaries and the ignore rules testable without a full test run.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   computeProject,
+  main,
   formatReport,
   globToRegExp,
   mergeCoverage,
@@ -74,6 +78,13 @@ describe("globToRegExp", () => {
     expect(globToRegExp("foliplus/css/**").test("foliplus/js/a.ts")).toBe(false);
     expect(globToRegExp("test/**").test("foliplus/test/a.ts")).toBe(false);
   });
+
+  it("treats a single star as one segment and escapes regex punctuation", () => {
+    expect(globToRegExp("test/*.ts").test("test/a.ts")).toBe(true);
+    expect(globToRegExp("test/*.ts").test("test/nested/a.ts")).toBe(false);
+    expect(globToRegExp("a.b/**").test("a.b/x")).toBe(true);
+    expect(globToRegExp("a.b/**").test("axb/x")).toBe(false);
+  });
 });
 
 describe("mergeCoverage", () => {
@@ -91,6 +102,11 @@ describe("mergeCoverage", () => {
 });
 
 describe("statusFor and roundPct", () => {
+  it("keeps an empty tree at zero percent and a failing verdict", () => {
+    const result = computeProject();
+    expect(result.pct).toBe(0);
+    expect(result.status.ok).toBe(false);
+  });
   it("rounds down to codecov precision", () => {
     expect(roundPct(95.999)).toBe(95.99);
     expect(roundPct(94.001)).toBe(94);
@@ -169,5 +185,123 @@ describe("formatReport and parseArgs", () => {
       cwd: "/tmp/x",
     });
     expect(() => parseArgs(["--bogus"])).toThrow(/unknown option/);
+  });
+});
+
+describe("main", () => {
+  const lcov = covered => [
+    "SF:foliplus/js/a.ts",
+    ...Array.from({ length: 100 }, (_, i) => "DA:" + (i + 1) + "," + (i < covered ? 1 : 0)),
+    "end_of_record",
+    "",
+  ].join("\n");
+  const config = [
+    "coverage:",
+    "  ignore:",
+    '    - "test/**"',
+    "  status:",
+    "    project:",
+    "      default:",
+    "        target: 95%",
+    "        threshold: 2%",
+    "",
+  ].join("\n");
+  const setup = () => {
+    const dir = mkdtempSync(join(tmpdir(), "project-cov-"));
+    mkdirSync(join(dir, "coverage"));
+    writeFileSync(join(dir, "codecov.yaml"), config);
+    return dir;
+  };
+  const capture = dir => {
+    const lines = [];
+    const opts = parseArgs(["--cwd=" + dir, "--js=coverage/lcov.info", "--py=" + join(dir, "none.xml")]);
+    return { opts, lines };
+  };
+
+  it("passes at 96% and fails at 92%, the threshold boundary sample", () => {
+    const dir = setup();
+    try {
+      const { opts, lines } = capture(dir);
+      writeFileSync(join(dir, "coverage/lcov.info"), lcov(96));
+      expect(main(opts, { log: line => lines.push(line) })).toBe(0);
+      expect(lines.join("\n")).toContain("96.00%");
+      expect(lines.join("\n")).toContain("PASS");
+      lines.length = 0;
+      writeFileSync(join(dir, "coverage/lcov.info"), lcov(92));
+      expect(main(opts, { log: line => lines.push(line) })).toBe(1);
+      expect(lines.join("\n")).toContain("92.00%");
+      expect(lines.join("\n")).toContain("FAIL");
+      expect(lines.join("\n")).toContain("below floor");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("combines the JS and Python reports when both exist", () => {
+    const dir = setup();
+    try {
+      mkdirSync(join(dir, "foliplus"));
+      writeFileSync(join(dir, "foliplus/a.py"), "x = 1\n");
+      writeFileSync(join(dir, "coverage/lcov.info"), ["SF:foliplus/js/a.ts", "DA:1,1", "DA:2,0", "end_of_record", ""].join("\n"));
+      writeFileSync(join(dir, "coverage.xml"), [
+        "<coverage>",
+        "<sources><source>.</source></sources>",
+        "<packages>",
+        "<package>",
+        "<classes>",
+        "<class filename=\"foliplus/a.py\">",
+        "<lines>",
+        "<line number=\"1\" hits=\"1\"/>",
+        "<line number=\"2\" hits=\"0\"/>",
+        "</lines>",
+        "</class>",
+        "</classes>",
+        "</package>",
+        "</packages>",
+        "</coverage>",
+        "",
+      ].join("\n"));
+      const lines = [];
+      const opts = parseArgs(["--cwd=" + dir, "--js=coverage/lcov.info", "--py=coverage.xml"]);
+      expect(main(opts, { log: line => lines.push(line) })).toBe(1);
+      expect(lines.join("\n")).toContain("50.00% (2/4 lines)");
+      expect(lines.join("\n")).toContain("coverage.xml");
+      expect(lines.join("\n")).not.toContain("partial scope");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("applies CLI overrides and warns on a partial report set", () => {
+    const dir = setup();
+    try {
+      writeFileSync(join(dir, "coverage/lcov.info"), lcov(92));
+      const lines = [];
+      const opts = parseArgs(["--cwd=" + dir, "--js=coverage/lcov.info", "--py=missing.xml", "--target=90", "--threshold=0"]);
+      expect(main(opts, { log: line => lines.push(line) })).toBe(0);
+      expect(lines.join("\n")).toContain("partial scope");
+      expect(lines.join("\n")).toContain("target 90%");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("exits 2 for a missing config, missing reports, and prints help", () => {
+    const dir = setup();
+    try {
+      const lines = [];
+      const missingConfig = parseArgs(["--cwd=" + dir, "--config=missing.yaml"]);
+      expect(main(missingConfig, { log: line => lines.push(line) })).toBe(2);
+      expect(lines.join("\n")).toContain("config not found");
+      lines.length = 0;
+      const noReport = parseArgs(["--cwd=" + dir, "--py=missing.xml"]);
+      expect(main(noReport, { log: line => lines.push(line) })).toBe(2);
+      expect(lines.join("\n")).toContain("no coverage report found");
+      lines.length = 0;
+      expect(main(parseArgs(["--help"]), { log: line => lines.push(line) })).toBe(0);
+      expect(lines.join("\n")).toContain("usage:");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
