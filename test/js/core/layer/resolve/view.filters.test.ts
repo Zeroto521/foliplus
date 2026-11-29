@@ -1,4 +1,4 @@
-// test/js/core/layer/order/view.filters.test.ts — role-projection edge paths.
+// test/js/core/layer/resolve/view.filters.test.ts — role-projection edge paths.
 //
 // Pins the partial branches in projectRows / projectBlocks / resolveOrderView /
 // projectOrderKey that the aggregate scenario suite reaches only on one side:

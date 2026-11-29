@@ -1,7 +1,7 @@
 // core/leaflet/delicon — Delete-icon marker utilities, shared by LocateControl, SearchControl and
 // MeasureControl. A floating "✕" marker that can be shown/hidden and clicked
 // to delete.
-import { DEL_ICON_CLASS } from "./deliconClassName.js";
+import { DEL_ICON_CLASS, DEL_ICON_VISIBLE } from "./deliconClassName.js";
 import { stopEvent } from "#platform/dom.js";
 
 /** Click target data-role for the delete icon span. */
@@ -64,14 +64,14 @@ const toggleDelIcon = (marker: L.Layer, show: boolean) => {
   const el = (marker as L.Marker).getElement();
   if (!el) return;
   const icon = el.querySelector(`[data-${DEL_ICON_ROLE}]`);
-  if (icon) icon.classList.toggle("visible", show);
+  if (icon) icon.classList.toggle(DEL_ICON_VISIBLE, show);
 };
 
 /** Hide all visible delete icons on the page. */
 const hideDelIcons = () => {
   document
-    .querySelectorAll(`[data-${DEL_ICON_ROLE}].visible`)
-    .forEach(el => el.classList.remove("visible"));
+    .querySelectorAll(`[data-${DEL_ICON_ROLE}].${DEL_ICON_VISIBLE}`)
+    .forEach(el => el.classList.remove(DEL_ICON_VISIBLE));
 };
 
 /**

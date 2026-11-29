@@ -1,4 +1,4 @@
-// test/js/core/layer/order/scenario.test.ts — the layer-order design scenario matrix.
+// test/js/core/layer/resolve/scenario.test.ts — the layer-order design scenario matrix.
 // Default order comes from the Python declaration order (CONF.data), never from
 // registration timing: these tests drive defaultDoc -> mergeOrderDocs -> projectView
 // directly, so the six scenarios prove the doc model, not the registration sequence.

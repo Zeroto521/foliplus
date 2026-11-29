@@ -1,4 +1,4 @@
-// core/layer/folderView — the read-only folder-layout view (kept surface).
+// core/layer/resolve/folderView — the read-only folder-layout view (kept surface).
 //
 // These tests drive the pure view functions over a derived FolderView
 // (no DOM, no storage). The single-source invariant is the thread:

@@ -28,6 +28,16 @@ async () => {
     bus.publish("foliplus:layer:item-count-change", { id: ID });
   };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  // Computed opacity is the visible fact, but during the 0.15s transition it
+  // is an in-between value. Poll until every bubble reaches the settled value
+  // before the probe reports a state; a plain Boolean read would flap.
+  const settleOpacity = async (els, expected) => {
+    for (let i = 0; i < 20; i++) {
+      if (els.length > 0 && els.every(el => getComputedStyle(el).opacity === expected))
+        return;
+      await wait(20);
+    }
+  };
   const row = () =>
     document.querySelector(`.foliplus-layer-item[data-layer-id="${ID}"]`);
   const panel = () => row() && row().querySelector(".foliplus-layer-filter-panel");
@@ -104,7 +114,8 @@ async () => {
       .filter(visible)
       .map(el => {
         const r = el.getBoundingClientRect();
-        return { bbox: r.toJSON(), on: el.classList.contains("is-on") };
+        const opacity = getComputedStyle(el).opacity;
+        return { bbox: r.toJSON(), opacity, on: opacity === "1" };
       });
     out.fieldOverlappedAtRest = out.bubblesAtRest.some(b =>
       intersects(b.bbox, out.fieldRowBBox),
@@ -117,23 +128,34 @@ async () => {
     out.thumbCount = thumbs.length;
     if (thumbs.length > 0) {
       thumbs[0].dispatchEvent(new Event("focus"));
-      await wait(20);
+      await settleOpacity(bubbleEls(), "1");
       out.bubblesOnFocus = bubbleEls()
         .filter(visible)
         .map(el => {
           const r = el.getBoundingClientRect();
-          return { bbox: r.toJSON(), on: el.classList.contains("is-on") };
+          const opacity = getComputedStyle(el).opacity;
+          return { bbox: r.toJSON(), opacity, on: opacity === "1" };
         });
       out.fieldOverlappedOnFocus = out.bubblesOnFocus.some(b =>
         intersects(b.bbox, out.fieldRowBBox),
       );
       thumbs[0].dispatchEvent(new Event("blur"));
-      await wait(20);
+      await settleOpacity(bubbleEls(), "0");
       out.bubblesAfterBlur = bubbleEls()
         .filter(visible)
-        .map(el => ({
-          on: el.classList.contains("is-on"),
-        }));
+        .map(el => {
+          const opacity = getComputedStyle(el).opacity;
+          return { opacity, on: opacity === "1" };
+        });
+      // Negative control: the same computed-style read must also be able to
+      // report a visible bubble, so "hidden after blur" is not a tautology.
+      const control = document.createElement("div");
+      control.className = "foliplus-slider-bubble";
+      document.body.appendChild(control);
+      control.style.transition = "none";
+      control.style.opacity = "1";
+      out.negativeControlOpacity = getComputedStyle(control).opacity;
+      control.remove();
     }
 
     out.ok = true;
