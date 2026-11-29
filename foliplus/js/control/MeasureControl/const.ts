@@ -109,10 +109,13 @@ const SEL = {
   TOOL_BTN: ".foliplus-tool-btn[data-mode]",
 };
 
+/** The storage-key suffix for this component's persistent record. */
+const STORAGE_SUFFIX = "measure" as const;
+
 /** Persistent storage key + the record shape's version stamp (positive
  * integer, incremented only when the record shape changes; readers accept
  * older/unknown values and never migrate). */
-const STORAGE = { KEY: scopedStorageKey(map, "measure") };
+const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
 const RECORD_VERSION = 1;
 
 /** Filter capability: the one filterable field (the measurement type), and the

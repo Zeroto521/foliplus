@@ -58,6 +58,43 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     expect(hits).toEqual([]);
   });
 
+  it("accepts a STORAGE_SUFFIX declaration (storage key, not a filter source)", () => {
+    // The suffix is single-sourced in `const STORAGE_SUFFIX = "measure" as const;`.
+    // That declaration is the measure record's own storage key — the same word,
+    // a different record — so the scanner must not flag it.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-suffix-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      'const STORAGE_SUFFIX = "measure" as const;\n' +
+        "const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };\n",
+    );
+    expect(main(dir)).toBe(0);
+    expect(findBareFilterSourceKeys(dir)).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("still flags a bare literal outside the STORAGE_SUFFIX declaration", () => {
+    // The exemption is scoped to the single-source declaration form. A bare
+    // `"measure"` elsewhere (a typo drifting from FILTER_SOURCE.MEASURE) must
+    // still be flagged.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-suffix-bare-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
+      'const STORAGE_SUFFIX = "measure" as const;\nconst src = "measure";\n',
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits.length).toBe(1);
+    expect(hits[0].line).toBe(2);
+    expect(hits[0].text).toContain('const src = "measure";');
+  });
+
   it("flags a synthetic bare literal", () => {
     // A synthetic root with a bare literal must be flagged.
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-key-"));
