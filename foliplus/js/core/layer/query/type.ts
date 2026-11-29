@@ -327,7 +327,6 @@ interface LayerSnapshot {
   readonly ranges: Readonly<Record<string, readonly [number, number]>>;
 }
 
-
 export type {
   LayerAPI,
   StyleProvenance,

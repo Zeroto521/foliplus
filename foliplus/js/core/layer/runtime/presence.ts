@@ -142,5 +142,4 @@ type LayerMutation =
   | { kind: "insert"; entry: LayerInfo; index: number }
   | { kind: "replace-content"; previous: LayerInfo; entry: LayerInfo; index: number };
 
-
 export type { RegisterLayerOpts, LayerMutation };

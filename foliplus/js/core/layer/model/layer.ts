@@ -201,7 +201,6 @@ interface LabelAwareLayer extends L.Layer {
   isLabel?: boolean;
 }
 
-
 export type {
   LayerKind,
   LayerDimKey,

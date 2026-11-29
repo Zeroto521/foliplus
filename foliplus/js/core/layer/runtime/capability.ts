@@ -168,5 +168,4 @@ interface LayerCapabilities {
   bounds: boolean;
 }
 
-
 export type { LayerCarrier, LayerCapabilities };
