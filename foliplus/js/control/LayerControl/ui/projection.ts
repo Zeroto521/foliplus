@@ -11,7 +11,7 @@
 import type { Projection } from "../type.js";
 import { INTENT, getIntent } from "./intent.js";
 import type { LayerUI } from "./surface.js";
-import { type AuthorZoomRange, resolvePaintOpacity } from "#core/layer/index.js";
+import { type AuthorZoomRange, opacityOf } from "#core/layer/index.js";
 import {
   intersectsMapZoom,
   isZoomRange,
@@ -198,7 +198,7 @@ function currentOpacity(
 ): number | undefined {
   if (!layerInfo) return undefined;
   const focused = ui.focusController.focusingLayerId === layerInfo.id;
-  return resolvePaintOpacity({
+  return opacityOf({
     focused,
     intent: getIntent(ui, layerInfo.id, INTENT.OPACITY),
     declared: () =>

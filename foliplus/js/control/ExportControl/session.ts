@@ -6,7 +6,13 @@ import type { ExportManager } from "./manager.js";
 import { ExportRenderer, isCorsBlocked } from "./renderer/index.js";
 import type { CropRect } from "./type.js";
 import { resolveExportBackground } from "./util.js";
-import { EVENTS, SettledOperation, publish } from "#core/event/index.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  SettledOperation,
+  USER_VIA,
+  publish,
+} from "#core/event/index.js";
 import { type GeoBounds, boundsToRect } from "#core/geo/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -64,7 +70,7 @@ const doExport = function (this: ExportManager) {
     this.events,
     EVENTS.BEFORE_EXPORT,
     { component: CONFIG.name },
-    { kind: "user", via: "panel" },
+    { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
   );
   const r = Object.assign({}, this.cropState.rect);
   const geoBounds = this.cropState.geoBounds;
@@ -375,7 +381,7 @@ const endExport = function (this: ExportManager) {
   operation.emit(
     EVENTS.AFTER_EXPORT,
     { component: CONFIG.name },
-    { kind: "user", via: "panel" },
+    { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
   );
   operation.throwIfFailed();
 };

@@ -15,6 +15,7 @@ import {
   projectView,
   projectZ,
   rankAfter,
+  resolveView,
 } from "#core/layer/index.js";
 
 type Role = "overlay" | "base";
@@ -37,8 +38,10 @@ const defaultView = (
   ids: readonly string[],
 ) =>
   projectView(
-    mergeOrderDocs(emptyOrderDoc(), defaultDoc(declarations)),
-    presentOfIds(ids),
+    resolveView(
+      mergeOrderDocs(emptyOrderDoc(), defaultDoc(declarations)),
+      presentOfIds(ids),
+    ),
   );
 
 describe("layer-order scenario matrix (design)", () => {
@@ -126,14 +129,13 @@ describe("layer-order scenario matrix (design)", () => {
     const roleOf = (id: string): Role | null =>
       (({ a: "overlay", b: "base", c: "base" }) as const)[id] ?? null;
     // c joins base's end after b.
-    expect(projectZ(doc, present, roleOf, "base")).toEqual(["b", "c"]);
-    expect(projectZ(doc, present, roleOf, "overlay")).toEqual(["a"]);
+    expect(projectZ(resolveView(doc, present), roleOf, "base")).toEqual(["b", "c"]);
+    expect(projectZ(resolveView(doc, present), roleOf, "overlay")).toEqual(["a"]);
     // Typed rows (no role header in the projection): c after b.
-    expect(projectRows(doc, present, roleOf, "base").map(r => r.key)).toEqual([
-      "layer:b",
-      "layer:c",
-    ]);
-    expect(projectView(doc, present).rows.map(r => r.key)).toEqual([
+    expect(
+      projectRows(resolveView(doc, present), roleOf, "base").map(r => r.key),
+    ).toEqual(["layer:b", "layer:c"]);
+    expect(projectView(resolveView(doc, present)).rows.map(r => r.key)).toEqual([
       "layer:a",
       "layer:b",
       "layer:c",
@@ -159,9 +161,9 @@ describe("layer-order scenario matrix (design)", () => {
     // intent), so c's saved rank a0 leads. The default-only nodes (a, b) are
     // re-ranked after the last saved rank, in declaration order (a at index 0,
     // b at index 1) — so a stays before b.
-    expect(projectZ(doc, present, roleOf, "base")).toEqual(["c", "b"]);
-    expect(projectZ(doc, present, roleOf, "overlay")).toEqual(["a"]);
-    expect(projectView(doc, present).rows.map(r => r.key)).toEqual([
+    expect(projectZ(resolveView(doc, present), roleOf, "base")).toEqual(["c", "b"]);
+    expect(projectZ(resolveView(doc, present), roleOf, "overlay")).toEqual(["a"]);
+    expect(projectView(resolveView(doc, present)).rows.map(r => r.key)).toEqual([
       "layer:c",
       "layer:a",
       "layer:b",
