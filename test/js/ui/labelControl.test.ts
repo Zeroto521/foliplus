@@ -1,10 +1,10 @@
-// core/label/labelControl.ts — the shared label-control renderer that the heatmap
+// ui/labelControl.ts — the shared label-control renderer that the heatmap
 // panel and LayerControl's style drawer both build from. These tests pin its
 // contract: which rows a declaration renders, how changes dispatch, how the
 // refresh mirrors a remote write, and where its vocabulary resolves from.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderLabelControls } from "#core/label/index.js";
 import { createTranslator } from "#platform/locale.js";
+import { renderLabelControls } from "#ui/index.js";
 
 const STUB_OVERLAY = {
   register: () => () => {},
