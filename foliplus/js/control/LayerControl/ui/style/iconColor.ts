@@ -32,10 +32,9 @@ import { currentGlyph } from "./icon.js";
 import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { styleCapability } from "./styleCapability.js";
-import { DIM, walkLeaf } from "#core/layer/index.js";
+import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
 import {
   applyIconColorToLeaves,
-  authorGlyphColorOf,
   authorGlyphName as authorGlyphNameOnLayer,
   authorIconOf,
   coerceGlyphPrefix,
@@ -106,7 +105,7 @@ const authorIconColor = (ui: LayerUI, layerId: string): string | null => {
     // show the user's paint as the author's. The captured icon is what
     // reset restores, so the row and reset agree.
     const icon = authorIconOf(leaf);
-    const paint = authorGlyphColorOf(icon);
+    const paint = glyphColorOf(icon);
     if (paint) found = paint;
   });
   return found;
