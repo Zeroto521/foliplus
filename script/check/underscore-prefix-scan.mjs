@@ -20,8 +20,8 @@ const scan = (root = process.cwd()) => {
   for (const file of walk(js)) {
     const source = readFileSync(file, "utf8");
     for (const name of FORBIDDEN) {
-      if (new RegExp("\\b" + name + "\\b").test(source)) {
-        hits.push(relative(base, file).replace(/\\/g, "/") + " :: " + name);
+      if (new RegExp(`\\b${name}\\b`).test(source)) {
+        hits.push(`${relative(base, file).replace(/\\/g, "/")} :: ${name}`);
       }
     }
   }
