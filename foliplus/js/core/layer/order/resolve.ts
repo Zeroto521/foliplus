@@ -5,8 +5,8 @@
 // branches. The view adapter (core/layer/order/view) maps node keys to LayerInfo and
 // partitions rows by role. The z ladder is a DFS leaf flatten of the whole subtree
 // — a branch does not change z semantics, it is only panel grouping.
-import { ORDER_MAX_DEPTH, type OrderDoc, orderDepth } from "./doc.js";
-import { ORDER_KIND, type OrderKind } from "./kind.js";
+import { ORDER_MAX_DEPTH, type OrderDoc, orderDepth } from "../model/doc.js";
+import { ORDER_KIND, type OrderKind } from "../model/kind.js";
 
 /** A branch row: a folder or group header with its subtree leaves. */
 interface BranchRow {
