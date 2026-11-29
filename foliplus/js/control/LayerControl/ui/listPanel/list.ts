@@ -665,8 +665,8 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // insertion anchor, so the header stays adjacent to its rows.
   const firstRowSel =
     role === ROLE.BASE
-      ? `${CONST.SEL.LEAF_ITEM}[data-layer-type="${ROLE.BASE}"]`
-      : `${CONST.SEL.LEAF_ITEM}:not([data-layer-type="${ROLE.BASE}"])`;
+      ? `${CONST.SEL.LEAF_ITEM}[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`
+      : `${CONST.SEL.LEAF_ITEM}:not([${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"])`;
   const firstOfGroup = container.querySelector(firstRowSel);
   const header = container.querySelector(
     `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`,
@@ -747,7 +747,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     // OVERLAY inserts before the first base row; when none exists, append at
     // the end.
     const nextAnchor = container.querySelector(
-      `${CONST.SEL.LAYER_ITEM}[data-layer-type="${ROLE.BASE}"]`,
+      `${CONST.SEL.LAYER_ITEM}[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`,
     );
     if (nextAnchor) container.insertBefore(frag, nextAnchor);
     else container.appendChild(frag);
@@ -1126,7 +1126,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
       tabindex: "0",
       [CONST.DATA.LAYER_ID]: layerInfo.id,
       [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
-      "data-layer-type": layerInfo.role,
+      [CONST.DATA.LAYER_TYPE]: layerInfo.role,
     },
     ...children,
   );

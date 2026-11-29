@@ -37,8 +37,8 @@ const getLayerItems = (ui: LayerUI, role: string): Element[] => {
   if (!container) return [];
   const inGroup =
     role === ROLE.BASE
-      ? `[data-layer-type="${ROLE.BASE}"]`
-      : `:not([data-layer-type="${ROLE.BASE}"])`;
+      ? `[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`
+      : `:not([${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"])`;
   // Folder rows and role rows carry .foliplus-layer-item too,
   // but are group rows, not leaf layers — LEAF_ITEM excludes both so a role
   // count never counts a group as a layer.

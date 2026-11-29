@@ -17,6 +17,8 @@ const JS_ROOT = join(process.cwd(), "foliplus/js");
  *  until it is added here and the owner is updated. */
 const CONTRACT: Record<string, string[]> = {
   "data-role": ["control/LayerControl/const.ts"],
+  "data-layer-type": ["control/LayerControl/const.ts"],
+  "data-action": ["control/LayerControl/const.ts"],
 };
 
 const listTs = (dir: string): string[] => {

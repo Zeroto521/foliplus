@@ -380,6 +380,10 @@ const DATA = {
   TITLE: "data-item-title",
   /** The role (overlay/base) a row belongs to. */
   ROLE: "data-role",
+  /** The role stamped on a leaf layer row (overlay/base). */
+  LAYER_TYPE: "data-layer-type",
+  /** The overflow-menu action key; values come from ACTION. */
+  ACTION: "data-action",
   /** The normalized folder key a row belongs to (folder rows and their members). */
   FOLDER_KEY: "data-folder-key",
   /** The folder's display name (folder rows only). */

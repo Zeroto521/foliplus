@@ -100,7 +100,7 @@ const restoreCursor = (ui: LayerUI, ref: CursorRef): void => {
     // A layer row carries its role in data-layer-type; a folder row carries it
     // in data-role. Both fall back to the same role header.
     const role =
-      items[idx].getAttribute("data-layer-type") ??
+      items[idx].getAttribute(CONST.DATA.LAYER_TYPE) ??
       items[idx].getAttribute(CONST.DATA.ROLE);
     idx = items.findIndex(
       el =>
