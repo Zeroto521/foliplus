@@ -11,9 +11,9 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   computeProject,
-  main,
   formatReport,
   globToRegExp,
+  main,
   mergeCoverage,
   parseArgs,
   parseCodecovConfig,
@@ -21,34 +21,41 @@ import {
   statusFor,
 } from "#script/check/project-coverage.mjs";
 
-const lines = (...pairs) =>
-  new Map(pairs.map(([n, state]) => [n, state === 1 ? "covered" : "uncovered"]));
+const lines = (...pairs: number[][]) =>
+  new Map<number, string>(
+    pairs.map(([n, state]) => [n, state === 1 ? "covered" : "uncovered"]),
+  );
 
-const mapOf = (file, lineStates) => new Map([[file, { lines: lineStates, partials: [] }]]);
+const mapOf = (file: string, lineStates: Map<number, string>) =>
+  new Map<string, { lines: Map<number, string>; partials: unknown[] }>([
+    [file, { lines: lineStates, partials: [] }],
+  ]);
 
 describe("parseCodecovConfig", () => {
   it("reads project target, threshold and ignore globs from codecov.yaml", () => {
-    const cfg = parseCodecovConfig([
-      "coverage:",
-      "  ignore:",
-      '    - "foliplus/css/**"',
-      '    - "test/**"',
-      "  status:",
-      "    project:",
-      "      default:",
-      "        target: 95%",
-      "        threshold: 2%",
-      "    patch:",
-      "      default:",
-      "        target: 95%",
-      "bundle_analysis:",
-      "  status:",
-      "    project:",
-      "      default:",
-      "        target: auto",
-      "        threshold: 5%",
-      "",
-    ].join("\n"));
+    const cfg = parseCodecovConfig(
+      [
+        "coverage:",
+        "  ignore:",
+        '    - "foliplus/css/**"',
+        '    - "test/**"',
+        "  status:",
+        "    project:",
+        "      default:",
+        "        target: 95%",
+        "        threshold: 2%",
+        "    patch:",
+        "      default:",
+        "        target: 95%",
+        "bundle_analysis:",
+        "  status:",
+        "    project:",
+        "      default:",
+        "        target: auto",
+        "        threshold: 5%",
+        "",
+      ].join("\n"),
+    );
     expect(cfg.target).toBe(95);
     expect(cfg.threshold).toBe(2);
     expect(cfg.ignore).toEqual(["foliplus/css/**", "test/**"]);
@@ -142,7 +149,12 @@ describe("computeProject", () => {
 
   it("reports the delta to target and the distance to the pass floor", () => {
     const result = computeProject({
-      maps: [mapOf("foliplus/js/a.ts", lines(...Array.from({ length: 100 }, (_, i) => [i + 1, i < 94 ? 1 : 0])))],
+      maps: [
+        mapOf(
+          "foliplus/js/a.ts",
+          lines(...Array.from({ length: 100 }, (_, i) => [i + 1, i < 94 ? 1 : 0])),
+        ),
+      ],
       config: cfg,
     });
     expect(result.pct).toBe(94);
@@ -153,8 +165,11 @@ describe("computeProject", () => {
   });
 
   it("fails a 96% to 92% drop, the sample where the threshold stops helping", () => {
-    const make = covered =>
-      mapOf("foliplus/js/a.ts", lines(...Array.from({ length: 100 }, (_, i) => [i + 1, i < covered ? 1 : 0])));
+    const make = (covered: number) =>
+      mapOf(
+        "foliplus/js/a.ts",
+        lines(...Array.from({ length: 100 }, (_, i) => [i + 1, i < covered ? 1 : 0])),
+      );
     const before = computeProject({ maps: [make(96)], config: cfg });
     const after = computeProject({ maps: [make(92)], config: cfg });
     expect(before.pct).toBe(96);
@@ -178,7 +193,9 @@ describe("formatReport and parseArgs", () => {
   });
 
   it("parses overrides and rejects unknown flags", () => {
-    expect(parseArgs(["--config=x.yaml", "--js=a.info", "--py=b.xml", "--cwd=/tmp/x"])).toMatchObject({
+    expect(
+      parseArgs(["--config=x.yaml", "--js=a.info", "--py=b.xml", "--cwd=/tmp/x"]),
+    ).toMatchObject({
       config: "x.yaml",
       js: "a.info",
       py: "b.xml",
@@ -189,12 +206,13 @@ describe("formatReport and parseArgs", () => {
 });
 
 describe("main", () => {
-  const lcov = covered => [
-    "SF:foliplus/js/a.ts",
-    ...Array.from({ length: 100 }, (_, i) => "DA:" + (i + 1) + "," + (i < covered ? 1 : 0)),
-    "end_of_record",
-    "",
-  ].join("\n");
+  const lcov = (covered: number) =>
+    [
+      "SF:foliplus/js/a.ts",
+      ...Array.from({ length: 100 }, (_, i) => `DA:${i + 1},${i < covered ? 1 : 0}`),
+      "end_of_record",
+      "",
+    ].join("\n");
   const config = [
     "coverage:",
     "  ignore:",
@@ -212,9 +230,13 @@ describe("main", () => {
     writeFileSync(join(dir, "codecov.yaml"), config);
     return dir;
   };
-  const capture = dir => {
-    const lines = [];
-    const opts = parseArgs(["--cwd=" + dir, "--js=coverage/lcov.info", "--py=" + join(dir, "none.xml")]);
+  const capture = (dir: string) => {
+    const lines: string[] = [];
+    const opts = parseArgs([
+      `--cwd=${dir}`,
+      "--js=coverage/lcov.info",
+      `--py=${join(dir, "none.xml")}`,
+    ]);
     return { opts, lines };
   };
 
@@ -223,12 +245,12 @@ describe("main", () => {
     try {
       const { opts, lines } = capture(dir);
       writeFileSync(join(dir, "coverage/lcov.info"), lcov(96));
-      expect(main(opts, { log: line => lines.push(line) })).toBe(0);
+      expect(main(opts, { log: (line: string) => lines.push(line) })).toBe(0);
       expect(lines.join("\n")).toContain("96.00%");
       expect(lines.join("\n")).toContain("PASS");
       lines.length = 0;
       writeFileSync(join(dir, "coverage/lcov.info"), lcov(92));
-      expect(main(opts, { log: line => lines.push(line) })).toBe(1);
+      expect(main(opts, { log: (line: string) => lines.push(line) })).toBe(1);
       expect(lines.join("\n")).toContain("92.00%");
       expect(lines.join("\n")).toContain("FAIL");
       expect(lines.join("\n")).toContain("below floor");
@@ -242,28 +264,38 @@ describe("main", () => {
     try {
       mkdirSync(join(dir, "foliplus"));
       writeFileSync(join(dir, "foliplus/a.py"), "x = 1\n");
-      writeFileSync(join(dir, "coverage/lcov.info"), ["SF:foliplus/js/a.ts", "DA:1,1", "DA:2,0", "end_of_record", ""].join("\n"));
-      writeFileSync(join(dir, "coverage.xml"), [
-        "<coverage>",
-        "<sources><source>.</source></sources>",
-        "<packages>",
-        "<package>",
-        "<classes>",
-        "<class filename=\"foliplus/a.py\">",
-        "<lines>",
-        "<line number=\"1\" hits=\"1\"/>",
-        "<line number=\"2\" hits=\"0\"/>",
-        "</lines>",
-        "</class>",
-        "</classes>",
-        "</package>",
-        "</packages>",
-        "</coverage>",
-        "",
-      ].join("\n"));
-      const lines = [];
-      const opts = parseArgs(["--cwd=" + dir, "--js=coverage/lcov.info", "--py=coverage.xml"]);
-      expect(main(opts, { log: line => lines.push(line) })).toBe(1);
+      writeFileSync(
+        join(dir, "coverage/lcov.info"),
+        ["SF:foliplus/js/a.ts", "DA:1,1", "DA:2,0", "end_of_record", ""].join("\n"),
+      );
+      writeFileSync(
+        join(dir, "coverage.xml"),
+        [
+          "<coverage>",
+          "<sources><source>.</source></sources>",
+          "<packages>",
+          "<package>",
+          "<classes>",
+          '<class filename="foliplus/a.py">',
+          "<lines>",
+          '<line number="1" hits="1"/>',
+          '<line number="2" hits="0"/>',
+          "</lines>",
+          "</class>",
+          "</classes>",
+          "</package>",
+          "</packages>",
+          "</coverage>",
+          "",
+        ].join("\n"),
+      );
+      const lines: string[] = [];
+      const opts = parseArgs([
+        `--cwd=${dir}`,
+        "--js=coverage/lcov.info",
+        "--py=coverage.xml",
+      ]);
+      expect(main(opts, { log: (line: string) => lines.push(line) })).toBe(1);
       expect(lines.join("\n")).toContain("50.00% (2/4 lines)");
       expect(lines.join("\n")).toContain("coverage.xml");
       expect(lines.join("\n")).not.toContain("partial scope");
@@ -276,9 +308,15 @@ describe("main", () => {
     const dir = setup();
     try {
       writeFileSync(join(dir, "coverage/lcov.info"), lcov(92));
-      const lines = [];
-      const opts = parseArgs(["--cwd=" + dir, "--js=coverage/lcov.info", "--py=missing.xml", "--target=90", "--threshold=0"]);
-      expect(main(opts, { log: line => lines.push(line) })).toBe(0);
+      const lines: string[] = [];
+      const opts = parseArgs([
+        `--cwd=${dir}`,
+        "--js=coverage/lcov.info",
+        "--py=missing.xml",
+        "--target=90",
+        "--threshold=0",
+      ]);
+      expect(main(opts, { log: (line: string) => lines.push(line) })).toBe(0);
       expect(lines.join("\n")).toContain("partial scope");
       expect(lines.join("\n")).toContain("target 90%");
     } finally {
@@ -289,16 +327,18 @@ describe("main", () => {
   it("exits 2 for a missing config, missing reports, and prints help", () => {
     const dir = setup();
     try {
-      const lines = [];
-      const missingConfig = parseArgs(["--cwd=" + dir, "--config=missing.yaml"]);
-      expect(main(missingConfig, { log: line => lines.push(line) })).toBe(2);
+      const lines: string[] = [];
+      const missingConfig = parseArgs([`--cwd=${dir}`, "--config=missing.yaml"]);
+      expect(main(missingConfig, { log: (line: string) => lines.push(line) })).toBe(2);
       expect(lines.join("\n")).toContain("config not found");
       lines.length = 0;
-      const noReport = parseArgs(["--cwd=" + dir, "--py=missing.xml"]);
-      expect(main(noReport, { log: line => lines.push(line) })).toBe(2);
+      const noReport = parseArgs([`--cwd=${dir}`, "--py=missing.xml"]);
+      expect(main(noReport, { log: (line: string) => lines.push(line) })).toBe(2);
       expect(lines.join("\n")).toContain("no coverage report found");
       lines.length = 0;
-      expect(main(parseArgs(["--help"]), { log: line => lines.push(line) })).toBe(0);
+      expect(
+        main(parseArgs(["--help"]), { log: (line: string) => lines.push(line) }),
+      ).toBe(0);
       expect(lines.join("\n")).toContain("usage:");
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -320,10 +360,31 @@ describe("CLI boundary branches", () => {
       mkdirSync(join(dir, "coverage"));
       mkdirSync(join(dir, "foliplus/js"), { recursive: true });
       writeFileSync(join(dir, "foliplus/js/a.ts"), "export const a = 1;\n");
-      writeFileSync(join(dir, "codecov.yaml"), ["coverage:", "  status:", "    project:", "      default:", "        target: 95%", "        threshold: 2%", ""].join("\n"));
+      writeFileSync(
+        join(dir, "codecov.yaml"),
+        [
+          "coverage:",
+          "  status:",
+          "    project:",
+          "      default:",
+          "        target: 95%",
+          "        threshold: 2%",
+          "",
+        ].join("\n"),
+      );
       const file = join(dir, "foliplus/js/a.ts");
-      writeFileSync(join(dir, "coverage/coverage-final.json"), JSON.stringify({ [file]: { statementMap: { 0: { start: { line: 1 }, end: { line: 1 } } }, s: { 0: 1 }, branchMap: {}, b: {} } }));
-      const opts = parseArgs(["--cwd=" + dir, "--py=missing.xml"]);
+      writeFileSync(
+        join(dir, "coverage/coverage-final.json"),
+        JSON.stringify({
+          [file]: {
+            statementMap: { 0: { start: { line: 1 }, end: { line: 1 } } },
+            s: { 0: 1 },
+            branchMap: {},
+            b: {},
+          },
+        }),
+      );
+      const opts = parseArgs([`--cwd=${dir}`, "--py=missing.xml"]);
       expect(main(opts)).toBe(0);
       expect(spy).toHaveBeenCalledWith(expect.stringContaining("100.00%"));
     } finally {
@@ -337,11 +398,45 @@ describe("CLI boundary branches", () => {
     try {
       mkdirSync(join(dir, "foliplus"));
       writeFileSync(join(dir, "foliplus/a.py"), "x = 1\n");
-      writeFileSync(join(dir, "codecov.yaml"), ["coverage:", "  status:", "    project:", "      default:", "        target: 95%", "        threshold: 2%", ""].join("\n"));
-      writeFileSync(join(dir, "coverage.xml"), ["<coverage>", "<sources><source>.</source></sources>", "<packages>", "<package>", "<classes>", "<class filename=\"foliplus/a.py\">", "<lines>", "<line number=\"1\" hits=\"1\"/>", "</lines>", "</class>", "</classes>", "</package>", "</packages>", "</coverage>", ""].join("\n"));
-      const lines = [];
-      const opts = parseArgs(["--cwd=" + dir, "--js=missing.info", "--py=coverage.xml"]);
-      expect(main(opts, { log: line => lines.push(line) })).toBe(0);
+      writeFileSync(
+        join(dir, "codecov.yaml"),
+        [
+          "coverage:",
+          "  status:",
+          "    project:",
+          "      default:",
+          "        target: 95%",
+          "        threshold: 2%",
+          "",
+        ].join("\n"),
+      );
+      writeFileSync(
+        join(dir, "coverage.xml"),
+        [
+          "<coverage>",
+          "<sources><source>.</source></sources>",
+          "<packages>",
+          "<package>",
+          "<classes>",
+          '<class filename="foliplus/a.py">',
+          "<lines>",
+          '<line number="1" hits="1"/>',
+          "</lines>",
+          "</class>",
+          "</classes>",
+          "</package>",
+          "</packages>",
+          "</coverage>",
+          "",
+        ].join("\n"),
+      );
+      const lines: string[] = [];
+      const opts = parseArgs([
+        `--cwd=${dir}`,
+        "--js=missing.info",
+        "--py=coverage.xml",
+      ]);
+      expect(main(opts, { log: (line: string) => lines.push(line) })).toBe(0);
       expect(lines.join("\n")).toContain("JS report missing");
       expect(lines.join("\n")).toContain("100.00%");
     } finally {

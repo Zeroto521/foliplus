@@ -24,10 +24,9 @@
  * Parsers come from script/check/patch-coverage.mjs — one reader per report
  * format, so the two gates can never disagree about what a covered line is.
  */
+import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 
 const DEFAULT_CONFIG = "codecov.yaml";
 const DEFAULT_JS = ["coverage/coverage-final.json", "coverage/lcov.info"];
@@ -85,7 +84,7 @@ const parseCodecovConfig = text => {
 /** Translate one codecov glob (** spans directories, * does not) to a regex. */
 const globToRegExp = pattern => {
   const chars = [...slash(pattern)];
-  const special = ".+^$()|[]" + String.fromCharCode(92);
+  const special = `.+^$()|[]${String.fromCharCode(92)}`;
   let body = "";
   for (let i = 0; i < chars.length; i++) {
     const c = chars[i];
@@ -100,7 +99,7 @@ const globToRegExp = pattern => {
       body += c;
     }
   }
-  return new RegExp("^" + body + "$");
+  return new RegExp(`^${body}$`);
 };
 
 /** Merge reports by file; covered wins where two sides report the same line. */
@@ -145,7 +144,14 @@ const statusFor = (pct, target, threshold) => {
   return { ok: false, reason: "below floor" };
 };
 
-/** Total line coverage for the merged, ignore-filtered reports. */
+/**
+ * Total line coverage for the merged, ignore-filtered reports.
+ * @param {{
+ *   maps?: Map<string, { lines: Map<number, string>, partials: unknown[] }>[],
+ *   config?: { target?: number, threshold?: number, ignore?: string[] },
+ *   files?: string[],
+ * }} [options]
+ */
 const computeProject = ({ maps = [], config = {}, files = [] } = {}) => {
   const target = Number.isFinite(config.target) ? config.target : FALLBACK_TARGET;
   const threshold = Number.isFinite(config.threshold)
@@ -185,12 +191,21 @@ const computeProject = ({ maps = [], config = {}, files = [] } = {}) => {
 
 /** Human-readable verdict — delta is to target, margin is to the floor. */
 const formatReport = (result, files = result.files) => {
-  const { pct, covered, total, target, threshold, floor, delta, toFloor, status } = result;
+  const { pct, covered, total, target, threshold, floor, delta, toFloor, status } =
+    result;
   const verdict = status.ok ? "PASS" : "FAIL";
   return [
-    "[project-coverage] " + pct.toFixed(2) + "% (" + covered + "/" + total + " lines) — " + verdict + " (" + status.reason + ")",
-    "[project-coverage] target " + target + "%, threshold " + threshold + "pp → pass floor " + floor + "%; " + (delta >= 0 ? "+" : "") + delta.toFixed(2) + "pp vs target, " + (toFloor >= 0 ? "+" : "") + toFloor.toFixed(2) + "pp vs floor",
-    "[project-coverage] reports: " + (files.length ? files.join(", ") : "none") + "; ignored " + result.ignored.length + " file(s)",
+    `[project-coverage] ${pct.toFixed(2)}% (${covered}/${total} lines) — ${verdict} (${
+      status.reason
+    })`,
+    `[project-coverage] target ${target}%, threshold ${threshold}pp → pass floor ${
+      floor
+    }%; ${delta >= 0 ? "+" : ""}${delta.toFixed(2)}pp vs target, ${
+      toFloor >= 0 ? "+" : ""
+    }${toFloor.toFixed(2)}pp vs floor`,
+    `[project-coverage] reports: ${files.length ? files.join(", ") : "none"}; ignored ${
+      result.ignored.length
+    } file(s)`,
   ];
 };
 
@@ -211,12 +226,12 @@ const parseArgs = argv => {
       continue;
     }
     const m = /^--([\w-]+)(?:=(.*))?$/.exec(arg);
-    if (!m) throw new Error("unknown option " + arg);
+    if (!m) throw new Error(`unknown option ${arg}`);
     const [, name, value] = m;
     if (!["config", "js", "py", "cwd", "target", "threshold"].includes(name)) {
-      throw new Error("unknown option --" + name);
+      throw new Error(`unknown option --${name}`);
     }
-    if (value === undefined) throw new Error("--" + name + " needs a value");
+    if (value === undefined) throw new Error(`--${name} needs a value`);
     if (name === "config") opts.config = value;
     else if (name === "js") opts.js = value;
     else if (name === "py") opts.py = value;
@@ -243,21 +258,27 @@ const main = (opts = parseArgs(process.argv.slice(2)), deps = {}) => {
   const readFile = deps.readFile ?? fs.readFileSync;
   const exists = deps.exists ?? (p => fs.existsSync(p));
   if (opts.help) {
-    log("[project-coverage] usage: node script/check/project-coverage.mjs [--config=<yaml>] [--js=<report>] [--py=<coverage.xml>] [--cwd=<root>] [--target=<pct>] [--threshold=<pct>]");
+    log(
+      "[project-coverage] usage: node script/check/project-coverage.mjs [--config=<yaml>] [--js=<report>] [--py=<coverage.xml>] [--cwd=<root>] [--target=<pct>] [--threshold=<pct>]",
+    );
     return 0;
   }
   if (!exists(path.resolve(opts.cwd, opts.config))) {
-    log("[project-coverage] config not found: " + opts.config);
+    log(`[project-coverage] config not found: ${opts.config}`);
     return 2;
   }
-  const config = parseCodecovConfig(readFile(path.resolve(opts.cwd, opts.config), "utf8"));
+  const config = parseCodecovConfig(
+    readFile(path.resolve(opts.cwd, opts.config), "utf8"),
+  );
   if (opts.target !== null) config.target = opts.target;
   if (opts.threshold !== null) config.threshold = opts.threshold;
   const candidates = opts.js ? [opts.js] : DEFAULT_JS;
   const js = candidates.find(report => exists(path.resolve(opts.cwd, report))) ?? null;
   const py = opts.py && exists(path.resolve(opts.cwd, opts.py)) ? opts.py : null;
   if (!js && !py) {
-    log("[project-coverage] no coverage report found; run make test or npx vitest run --coverage first");
+    log(
+      "[project-coverage] no coverage report found; run make test or npx vitest run --coverage first",
+    );
     return 2;
   }
   const maps = [];
@@ -271,7 +292,11 @@ const main = (opts = parseArgs(process.argv.slice(2)), deps = {}) => {
     used.push(py);
   }
   if (used.length < 2) {
-    log("[project-coverage] partial scope — " + (js ? "Python" : "JS") + " report missing; total may differ from codecov");
+    log(
+      `[project-coverage] partial scope — ${
+        js ? "Python" : "JS"
+      } report missing; total may differ from codecov`,
+    );
   }
   const result = computeProject({ maps, config, files: used });
   for (const line of formatReport(result, used)) log(line);
