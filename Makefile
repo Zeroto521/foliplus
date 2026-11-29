@@ -82,8 +82,10 @@ build-js:
 build-js-dev:
 	npm run build:dev
 
+# Local default is the hard gate: a size breach that does not fail the build
+# gets merged, so the developer runs the same --enforce verdict CI runs.
 bundle-size-check: build-js
-	npm run bundle-size:check
+	npm run bundle-size:check -- --enforce
 
 bundle-gates: build-js
 	node script/build/bundle-fuse.mjs
