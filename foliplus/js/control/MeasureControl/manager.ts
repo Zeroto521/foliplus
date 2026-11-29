@@ -1,13 +1,10 @@
 // MeasureControl core manager — persistence, mode switching, layer management.
 import { mapProjector, placeLabels } from "./collision.js";
 import * as CONST from "./const.js";
-import * as Export from "./export.js";
+import * as CoordReadout from "./coordReadout.js";
+import * as ExportClick from "./exportClick.js";
 import * as SVGs from "./icon.js";
-import {
-  registerActiveEscape,
-  registerExportClick,
-  registerInteractions,
-} from "./interaction.js";
+import { registerActiveEscape, registerInteractions } from "./interaction.js";
 import { MODE_MAP, type MeasureMode } from "./mode/index.js";
 import { MeasureStore } from "./store.js";
 import type { CollidableLabel } from "./type.js";
@@ -33,12 +30,7 @@ import {
   matchesValues,
   parsePersistedFilter,
 } from "#core/layer/index.js";
-import {
-  adjustPanelZIndex,
-  bindMapEvents,
-  hideDelIcons,
-  unbindMapEvents,
-} from "#core/leaflet/index.js";
+import { adjustPanelZIndex, hideDelIcons } from "#core/leaflet/index.js";
 import {
   COMPONENTS,
   type ControlEnv,
@@ -54,7 +46,7 @@ import { finalize, finalizeEach } from "#platform/finalize.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
-import { PANEL_CLASS, placeSurface } from "#ui/index.js";
+import { PANEL_CLASS } from "#ui/index.js";
 
 /** Measurement types in toolbar order with the locale key of their tool name.
  *  This is the filter's whole domain and its option order: the panel offers
@@ -181,10 +173,10 @@ class MeasureManager {
   private onLabelMapMove: (() => void) | null = null;
   /** Cursor-following coordinate readout, live for the manager's lifetime.
    *  null when `show_live_coords` is off. */
-  private coordReadoutEl: HTMLElement | null = null;
+  coordReadoutEl: HTMLElement | null = null;
   /** The readout is only created while a mode is active (setMode), so its
    *  map listeners are only ever live inside that window. */
-  private coordReadoutEvents: [string, L.LeafletEventHandlerFn][] = [];
+  coordReadoutEvents: [string, L.LeafletEventHandlerFn][] = [];
   ctrl: HTMLElement | null;
   /** Whether the edit overlay is active: ✕ handles and node-drag enabled. */
   isEditMode: boolean;
@@ -200,14 +192,12 @@ class MeasureManager {
   onKeyDown!: (event: KeyboardEvent) => void;
   private onUnload!: () => void;
 
-  /** Handle export button click — delegates to the export module. */
-  onExportClick(event: Event) {
-    Export.handleExportClick(this)(event);
+  onExportClick(event: Event): void {
+    ExportClick.onExportClick(this, event);
   }
 
-  /** Register the export toolbar button click via the interaction manager. */
   bindExportClick(element: HTMLElement): void {
-    this.exportClickCleanup = registerExportClick(this, element);
+    this.exportClickCleanup = ExportClick.bindExportClick(this, element);
   }
 
   /**
@@ -776,70 +766,14 @@ class MeasureManager {
     this.handleFor(key).closeOverlay = close;
     return () => this.editHandles.delete(key);
   };
-
-  /** Build the cursor-following readout chip, appended to the map container.
-   *  It lives outside the Leaflet panes, so panning and zooming never move it.
-   *  Hidden until a drawing mode is active — nothing is measured while idle. */
   private buildCoordReadout(): HTMLElement {
-    const container = document.createElement("div");
-    container.className = CONST.READOUT.CLASS_PREFIX;
-    container.setAttribute("role", "status");
-    container.setAttribute("aria-live", "off");
-    container.hidden = true;
-    this.map.getContainer().appendChild(container);
-    return container;
+    return CoordReadout.buildCoordReadout(this);
   }
-
-  /** Start tracking the pointer. Only called from setMode, so the listeners
-   *  are live exactly while a drawing mode is active. The handler reads only
-   *  `event.latlng` — it is the one field present on both browser-driven and
-   *  programmatically dispatched mousemove events. */
   private showCoordReadout(): void {
-    if (!this.coordReadoutEl || this.coordReadoutEvents.length) return;
-    const container = this.coordReadoutEl;
-    const move = (event: L.LeafletMouseEvent): void => {
-      // Derive the pixel point from `latlng` rather than reading
-      // `event.containerPoint`: Leaflet fills that only for browser-driven
-      // events, while tests (and the mode's own mousemove handlers) dispatch
-      // a bare `{ latlng }`. `latlng` is the contract both share.
-      const { x, y } = this.map.latLngToContainerPoint(event.latlng);
-      const size = this.map.getSize();
-      // The chip is a point-anchored popup in the container's coordinate space:
-      // the shared DOM adapter runs the below-first flip, the horizontal clamp,
-      // the gap and the centre conversion the CSS transform expects.
-      placeSurface(container, {
-        anchor: { left: x, right: x, top: y, bottom: y },
-        bounds: { left: 0, top: 0, right: size.x, bottom: size.y },
-        gap: CONST.READOUT.ANCHOR_GAP,
-        align: "center",
-        prefer: "below",
-        origin: "center",
-        sideAttribute: "side",
-      });
-      container.textContent = Util.coordText(this.map, event.latlng, this.log);
-      // Reveal only once it has a real position. Showing it before the first
-      // mousemove would leave it at the container's default spot (by the hint)
-      // with no inline left/top.
-      container.hidden = false;
-    };
-    const handlers: [string, L.LeafletEventHandlerFn][] = [
-      ["mousemove", event => move(event as L.LeafletMouseEvent)],
-      ["mouseout", () => (container.hidden = true)],
-    ];
-    bindMapEvents(this.map, handlers);
-    this.coordReadoutEvents = handlers;
+    return CoordReadout.showCoordReadout(this);
   }
-
-  /** Stop tracking. Called by clearActiveMode, so a finalized measurement
-   *  reports nothing — the chip only ever describes a coordinate under the
-   *  cursor. */
   private hideCoordReadout(): void {
-    if (!this.coordReadoutEl) return;
-    if (this.coordReadoutEvents.length) {
-      unbindMapEvents(this.map, this.coordReadoutEvents);
-      this.coordReadoutEvents = [];
-    }
-    this.coordReadoutEl.hidden = true;
+    return CoordReadout.hideCoordReadout(this);
   }
 
   /** Close every open edit overlay except the one keyed by `exceptId`, so
