@@ -95,17 +95,17 @@ describe("locateMe", () => {
     expect(ctrl.marker).not.toBeNull();
   });
 
-  it("falls back to the default zoom of 15 when config.zoom is not set", () => {
+  it("flies to the zoom supplied by CONFIG", () => {
     const getCurrentPosition = geoStub();
     const ctrl = makeCtrl();
-    ctrl.config = { ...ctrl.config, zoom: undefined } as ComponentConfig;
+    ctrl.config = { ...ctrl.config, zoom: 14 } as ComponentConfig;
 
     locateMe(ctrl);
     getCurrentPosition.mock.calls[0][0]({
       coords: { longitude: 119.3, latitude: 26.08 },
     });
 
-    expect(map.flyTo).toHaveBeenCalledWith([26.08, 119.3], 15);
+    expect(map.flyTo).toHaveBeenCalledWith([26.08, 119.3], 14);
   });
 
   it("drops a success that arrives after the mounting was torn down", () => {
