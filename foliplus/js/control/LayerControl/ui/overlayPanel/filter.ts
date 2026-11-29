@@ -31,6 +31,7 @@ import { displayName } from "../listPanel/rowView.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
+import { conditionsShapeKey, deriveConditions } from "./filterCondition.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { EVENTS } from "#core/event/index.js";
 import type {
@@ -77,6 +78,9 @@ const fmtCount = (n: number): string => formatNumber(n, "comma", "en", 0);
  *  with float noise (0.30000000000000004) trimmed. */
 const fmtValue = (v: number): string => String(Number(v.toFixed(6)));
 
+/** No-op for an opaque nested group row: no body, no listeners to release. */
+const noop = (): void => undefined;
+
 /** The row registry entry viewed as a filter-capable component. */
 type FilterCapability = {
   filterProvider: () => LayerFilterModel | null;
@@ -116,6 +120,13 @@ type FilterView =
       /** Signature of the dimension the body was mounted from. */
       shapeKey: string;
       body: FilterBody;
+      /** Multi-condition rows (empty on the single-condition path). */
+      bodies: FilterBody[];
+      multi: boolean;
+      conditionsKey: string;
+      shapeKeys: string[];
+      add?: HTMLElement;
+      focusPath?: readonly number[];
       result: HTMLElement;
       clear: HTMLButtonElement;
     };
@@ -142,12 +153,19 @@ interface FilterPanelState {
    *  atom's field, else the first dimension — never persisted. */
   activeField: string | null;
   multiDimWarned: boolean;
+  /** Monotonic write token: the owner's synchronous self-signal is skipped. */
+  writeCounter: number;
+  lastWriteToken: number;
 }
 
 interface FilterViewHooks {
   write: (filter: LayerFilter | undefined) => void;
   /** Field-switch hook: re-select the dimension the range body edits. */
   selectField: (field: string) => void;
+  onCombiner?: (kind: "and" | "or") => void;
+  addCondition?: () => void;
+  removeCondition?: (path: readonly number[]) => void;
+  selectCondition?: (field: string, path: readonly number[]) => void;
 }
 
 /** The body deps: the panel's translator, its write bridge, its number
@@ -200,7 +218,7 @@ const syncReadout = (
  *  and the shared readout. */
 const syncView = (ui: LayerUI, view: FilterRowsView, model: LayerFilterModel): void => {
   view.model = model;
-  view.body.sync(model);
+  view.bodies.forEach(body => body.sync(model));
   syncReadout(ui, view, model);
 };
 
@@ -262,9 +280,6 @@ const buildEmptyState = (ui: LayerUI): FilterView => ({
   kind: "empty",
   root: dom.el("div", { class: CONST.CLASSES.FILTER_EMPTY }, ui.T("filter_empty")),
 });
-
-/** Swap the panel body, releasing the old condition control first so a drag
- *  that is in flight cannot keep a detached thumb's pointer capture. */
 const mountView = (
   ui: LayerUI,
   state: FilterPanelState,
@@ -272,7 +287,7 @@ const mountView = (
   model: LayerFilterModel | null,
 ): void => {
   finishSlidersIn(state.content);
-  if (state.view.kind === "rows") state.view.body.destroy();
+  if (state.view.kind === "rows") state.view.bodies.forEach(body => body.destroy());
   const dim =
     model?.dimensions.find(d => d.field === state.activeField) ??
     model?.dimensions[0] ??
@@ -282,22 +297,96 @@ const mountView = (
     state.content.replaceChildren(state.view.root);
     return;
   }
-  const body = renderBody(dim, model, bodyDeps(ui, hooks));
+  const deps = bodyDeps(ui, hooks);
+  const { conditions, combiner } = deriveConditions(model);
+  const multi = model.multiCondition === true;
+  let bodies: FilterBody[];
+  let conditionHost: HTMLElement;
+  let add: HTMLElement | undefined;
+  let combinerRow: HTMLElement | undefined;
+  if (multi) {
+    // Each condition is addressed by its AST path; bodies never look each
+    // other up by field. Nested groups are opaque and get no mutable body.
+    bodies = conditions.map(cond => {
+      if (cond.opaque) {
+        const root = dom.el(
+          "div",
+          { class: CONST.CLASSES.FILTER_EMPTY },
+          ui.T("filter_condition_group_pending"),
+        );
+        root.dataset.filterPath = cond.path.join(".");
+        return {
+          root,
+          dimension: dim,
+          sync: noop,
+          destroy: noop,
+        } as FilterBody;
+      }
+      const condDim = model.dimensions.find(d => d.field === cond.field) ?? dim;
+      const body = renderBody(condDim, model, deps);
+      body.root.dataset.filterPath = cond.path.join(".") || "root";
+      return body;
+    });
+    conditionHost = dom.el("div", {}, ...bodies.map(b => b.root));
+    const radiogroup = dom.el("div", { role: "radiogroup" });
+    for (const kind of ["and", "or"] as const) {
+      const btn = dom.el("button", {
+        type: "button",
+        role: "radio",
+        "aria-checked": String(combiner === kind),
+        title: ui.T(`combiner_${kind}`),
+      });
+      // listener-exempt: panel-owned combiner button toggles only its own AST root
+      btn.onclick = () => hooks.onCombiner?.(kind);
+      radiogroup.appendChild(btn);
+    }
+    combinerRow = radiogroup;
+    const addButton = dom.el("button", { type: "button" }, ui.T("add_condition"));
+    // listener-exempt: panel-owned Add button issues a single owner write
+    addButton.onclick = () => hooks.addCondition?.();
+    add = addButton;
+  } else {
+    bodies = [renderBody(dim, model, deps)];
+    conditionHost = bodies[0].root;
+  }
   const resultRow = buildResultRow(ui);
+  const footerParts: HTMLElement[] = [];
+  if (combinerRow) footerParts.push(combinerRow);
   const { footer, clear } = buildFooter(ui, hooks, () => closeFilterPanel(ui, true));
-  const root = dom.el("div", {}, body.root, resultRow.row, footer);
+  footerParts.push(footer);
+  if (add) footerParts.push(add);
+  const root = dom.el("div", {}, conditionHost, resultRow.row, ...footerParts);
   const view: FilterView = {
     kind: "rows",
     root,
     model,
     dim,
     shapeKey: dimensionShapeKey(dim),
-    body,
+    body: bodies[0],
+    bodies,
+    multi,
+    conditionsKey: conditionsShapeKey(conditions),
+    shapeKeys: bodies.map((_, index) =>
+      dimensionShapeKey(
+        model.dimensions.find(d => d.field === conditions[index]?.field) ?? dim,
+      ),
+    ),
+    add,
     result: resultRow.result,
     clear,
+    focusPath: state.view.kind === "rows" ? state.view.focusPath : undefined,
   };
   state.view = view;
   state.content.replaceChildren(root);
+  if (view.focusPath) {
+    const marker = root.querySelector<HTMLElement>(
+      `[data-path="${view.focusPath.join(".")}"]`,
+    );
+    const target =
+      marker?.querySelector<HTMLElement>("select, button, input") ?? marker;
+    target?.focus({ preventScroll: true });
+    view.focusPath = undefined;
+  }
   syncView(ui, view, model);
 };
 
@@ -369,9 +458,10 @@ const subscribeFilterSignals = (
   state: FilterPanelState,
   hooks: FilterViewHooks,
 ): (() => void) => {
-  const refresh = (): void => {
-    // Our own write already reconciled; rebuilding here would drop the
-    // slider session mid-drag.
+  const refresh = (payload?: { writeToken?: number }): void => {
+    // A self-signal carries the token minted by our own hook; rebuilding
+    // here would drop the slider session mid-drag.
+    if (payload?.writeToken === state.lastWriteToken) return;
     if (state.writing) return;
     const cap = resolveCapability(ui, state);
     if (!cap) {
@@ -440,11 +530,14 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
     activeField: null,
     writing: false,
     multiDimWarned: false,
+    writeCounter: 0,
+    lastWriteToken: 0,
   };
   content.appendChild(state.view.root);
 
   const hooks: FilterViewHooks = {
     write: filter => {
+      state.lastWriteToken = ++state.writeCounter;
       const live = resolveCapability(ui, state);
       if (!live) {
         closeFilterPanel(ui, false);
@@ -468,6 +561,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
       reconcile(ui, state, hooks, after);
     },
     selectField: field => {
+      state.lastWriteToken = ++state.writeCounter;
       const live = resolveCapability(ui, state);
       if (!live) {
         closeFilterPanel(ui, false);
@@ -488,6 +582,42 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
       if (freshCap) reconcile(ui, state, hooks, freshCap);
     },
   };
+  const mutate = (action: () => void, focusPath?: readonly number[]): void => {
+    state.lastWriteToken = ++state.writeCounter;
+    const live = resolveCapability(ui, state);
+    if (!live) {
+      closeFilterPanel(ui, false);
+      return;
+    }
+    const model = live.filterProvider();
+    if (!model?.multiCondition) return;
+    if (state.view.kind === "rows") state.view.focusPath = focusPath;
+    action();
+    if (ui.overlayPanel.activeFilterPanel !== state) return;
+    const fresh = resolveCapability(ui, state);
+    if (fresh) reconcile(ui, state, hooks, fresh);
+  };
+  hooks.onCombiner = kind =>
+    mutate(() => {
+      const model = resolveCapability(ui, state)?.filterProvider();
+      model?.onCombiner?.(kind);
+    });
+  hooks.addCondition = () => {
+    const model = resolveCapability(ui, state)?.filterProvider();
+    const count = deriveConditions(model ?? { dimensions: [], filter: undefined })
+      .conditions.length;
+    mutate(() => model?.onAddCondition?.(), [count]);
+  };
+  hooks.removeCondition = path =>
+    mutate(() => {
+      const model = resolveCapability(ui, state)?.filterProvider();
+      model?.onRemoveCondition?.(path);
+    });
+  hooks.selectCondition = (field, path) =>
+    mutate(() => {
+      const model = resolveCapability(ui, state)?.filterProvider();
+      model?.onSelectCondition?.(field, path);
+    });
 
   // Render the owner's current model (empty state when the owner reports no
   // filterable data — a stale row that still reached the panel).
@@ -574,7 +704,7 @@ const closeFilterPanel = (ui: LayerUI, setFocus: boolean): void => {
   // A live drag has already produced a value; finish it before the DOM
   // goes, or its change event is lost with the node (style-panel recipe).
   finishSlidersIn(panel);
-  if (state.view.kind === "rows") state.view.body.destroy();
+  if (state.view.kind === "rows") state.view.bodies.forEach(body => body.destroy());
   unpinRowPanel(item);
   panel.remove();
   if (setFocus) item.focus();

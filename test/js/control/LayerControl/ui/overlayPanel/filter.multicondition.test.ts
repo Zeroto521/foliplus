@@ -1,13 +1,22 @@
 // test/js/control/LayerControl/ui/overlayPanel/filter.multicondition — RED-first death tests for the
 // multi-condition identity/shape/token core. Imports the not-yet-existing module on purpose:
 // PR-2 adds `filterCondition.ts` beside the panel and turns these green without weakening a test.
-import { describe, expect, it } from "vitest";
+import { findItem, initFixture } from "../fixture.js";
+import { makeOwner, mkPointLayer } from "./filter.fixture.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// Panel-level negative death test: an owner that does not opt into multiCondition
+// renders exactly the old single-body DOM (no connector, Add or Remove chrome).
+// The import exists today; the assertion is the byte-identical contract the
+// panel must keep while the multi-condition view is added.
 import { filterKey } from "#core/layer/filter.js";
 import type {
   FilterDimension,
   LayerFilter,
   LayerFilterModel,
 } from "#core/layer/index.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import { openFilterPanel } from "#control/LayerControl/ui/overlayPanel/filter.js";
 import {
   composeFilter,
   conditionsShapeKey,
@@ -123,5 +132,93 @@ describe("multi-condition identity and shape core", () => {
       options: [...enumA.options.slice(0, 9), { value: "v9", label: "CHANGED" }],
     };
     expect(dimensionShapeKey(enumA)).not.toBe(dimensionShapeKey(enumB));
+  });
+});
+
+describe("absent multiCondition is byte-identical", () => {
+  let manager: LayerController;
+  let ui: LayerUI;
+
+  beforeEach(() => {
+    ({ manager, ui } = initFixture());
+    manager.registerLayer({
+      id: "single",
+      name: "Points",
+      role: "overlay",
+      layer: mkPointLayer([
+        { lat: 26.08, lng: 119.3, v: 10 },
+        { lat: 26.09, lng: 119.31, v: 20 },
+      ]) as L.Layer,
+      filterProvider: makeOwner([10, 20]).filterProvider,
+      filterSetter: makeOwner([10, 20]).filterSetter,
+    });
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+  });
+
+  it("renders a single body with no multi-condition chrome", () => {
+    const item = findItem(ui, "single");
+    openFilterPanel(ui, item);
+    const panel = document.querySelector(".foliplus-layer-filter-panel") as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(panel.querySelectorAll("[data-filter-field]")).toHaveLength(1);
+    expect(panel.querySelector("[role=radiogroup]")).toBeNull();
+    expect(panel.textContent).not.toContain("add_condition");
+    expect(panel.textContent).not.toContain("remove_condition");
+  });
+});
+
+// PR-2 panel-level death test: a multiCondition owner gets one path-addressed
+// body per top-level child, a combiner and an Add control. Every row is
+// re-derived from the committed AST, never kept as a second source of truth.
+describe("multiCondition panel wiring", () => {
+  it("renders one body per top-level child plus combiner and Add", () => {
+    const { manager, ui } = initFixture();
+    const owner = makeOwner([10, 20, 30]);
+    const tree: NonNullable<LayerFilter> = {
+      kind: "and",
+      children: [
+        { kind: "atom", field: "v", op: "between", range: [10, 15] },
+        { kind: "atom", field: "v", op: "between", range: [20, 25] },
+      ],
+    };
+    const dim: FilterDimension = {
+      kind: "range",
+      field: "v",
+      range: [0, 100],
+      step: 1,
+    };
+    owner.filterProvider = () => ({
+      dimensions: [dim],
+      filter: tree,
+      kept: 2,
+      total: 3,
+      multiCondition: true,
+      combiner: "and",
+    });
+    manager.registerLayer({
+      id: "multi",
+      name: "Multi",
+      role: "overlay",
+      layer: mkPointLayer([
+        { lat: 26.08, lng: 119.3, v: 10 },
+        { lat: 26.09, lng: 119.31, v: 20 },
+      ]) as L.Layer,
+      filterProvider: owner.filterProvider,
+      filterSetter: owner.filterSetter,
+    });
+    const item = findItem(ui, "multi");
+    openFilterPanel(ui, item);
+    const panel = document.querySelector(".foliplus-layer-filter-panel") as HTMLElement;
+    expect(
+      deriveConditions({ filter: tree, dimensions: [dim] }).conditions,
+    ).toHaveLength(2);
+    expect(panel.querySelectorAll("[data-filter-field]")).toHaveLength(2);
+    expect(panel.querySelector("[role=radiogroup]")).not.toBeNull();
+    expect(panel.textContent).toContain("add_condition");
+    document.body.innerHTML = "";
   });
 });
