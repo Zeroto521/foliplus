@@ -65,15 +65,13 @@ const beginDragSession = (
   let active = true;
   /** Set by the registration below; declared first so `finish` can call it. */
   let release: (() => void) | null = null;
-  /** Assigned before returning; `finish` clears the strong ref on teardown. */
-  let session: DragSession | null = null;
   const ownerId = options.pointerId ?? null;
 
   const finish = (): void => {
     if (!active) return;
     active = false;
     // Break the session -> callback cycle so an ended drag holds nothing.
-    if (session !== null) session[RETIRE] = null;
+    session[RETIRE] = null;
     release?.();
     release = null;
     onEnd();
@@ -97,7 +95,9 @@ const beginDragSession = (
   // keeps one page-level listener set for every live session.
   release = onGestureRetire(onInterrupt);
 
-  session = {
+  // A retire can only arrive after registration returns, so `finish` never
+  // sees an uninitialised session.
+  const session: DragSession = {
     get active() {
       return active;
     },
