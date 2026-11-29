@@ -11,6 +11,7 @@
   const row = document.querySelector('.foliplus-layer-item[data-layer-type="overlay"]');
   if (!row) return null;
   row.classList.remove("foliplus-is-focused-row");
+  row.setAttribute("data-foliplus-rail-interaction", "rest");
   const active = document.activeElement;
   if (active && typeof active.blur === "function") active.blur();
   const cs = getComputedStyle(row);

@@ -40,6 +40,11 @@ import {
   syncRowOrder,
   updateLayerItemLabel,
 } from "./listPanel/list.js";
+import {
+  bindRailAdapter,
+  handleRailFocusIn,
+  handleRailFocusOut,
+} from "./listPanel/railAdapter.js";
 import { applyRowView, buildRowCell } from "./listPanel/rowView.js";
 import {
   getLayerItems,
@@ -297,7 +302,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
 
   ui.onDragStart = event => handleDragStart(ui, event);
   ui.onDragOver = event => handleDragOver(ui, event);
-  ui.onDragLeave = event => handleDragLeave(event);
+  ui.onDragLeave = event => handleDragLeave(event, ui);
   ui.onDrop = event => handleDrop(ui, event);
   ui.onDragEnd = () => handleDragEnd(ui);
   // A real focus move is the cursor: once focus lands on a row (or a child
@@ -308,6 +313,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // more / fold) attribute to the row via closest(ROW). The CSS recipe
   // never keys on `:focus-visible`, so Escape is just "remove the class".
   ui.onFocusIn = event => {
+    handleRailFocusIn(ui, event);
     const el = event.target as Element | null;
     if (!el || inFloatingPanel(el)) return;
     const row = owningRow(el);
@@ -329,6 +335,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // task — they did not abandon it, so the cursor stays, and a native
   // <select> popup does not retract on losing focus.
   ui.onFocusOut = event => {
+    handleRailFocusOut(ui, event);
     const row = owningRow(event.target);
     if (!row || inFloatingPanel(event.target)) return;
     const next = event.relatedTarget as Element | null;
@@ -336,7 +343,12 @@ const bindLayerEvents = (ui: LayerUI): void => {
     if (inFloatingPanel(next)) return;
     row.classList.remove(CONST.CLASSES.FOCUSED);
   };
-  ui.listPanel.interactionCleanup = registerInteractions(ui);
+  const railCleanup = bindRailAdapter(ui);
+  const interactionCleanup = registerInteractions(ui);
+  ui.listPanel.interactionCleanup = () => {
+    railCleanup();
+    interactionCleanup?.();
+  };
   ui.geometryMarqueeCleanup = bindGeometryFocusMarquee(
     ui.c.map.getContainer(),
     ui.c.map,

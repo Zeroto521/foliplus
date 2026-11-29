@@ -1,0 +1,246 @@
+// test/js/control/LayerControl/ui/listPanel/railAdapter — DOM contract for the rail reducer adapter.
+import { attachedPanel, initFixture } from "../fixture.js";
+import { folderFixture, folderRowOf, rowOf } from "./drag.fixture.js";
+import { describe, expect, it, vi } from "vitest";
+import { ROLE } from "#core/layer/index.js";
+import * as CONST from "#control/LayerControl/const.js";
+import { folderFoldKey } from "#control/LayerControl/fold/index.js";
+import { rebuildList } from "#control/LayerControl/ui/listPanel/index.js";
+import {
+  clearRailDrag,
+  flushRailState,
+  startRailDrag,
+  syncRailDragClasses,
+  syncRailState,
+} from "#control/LayerControl/ui/listPanel/railAdapter.js";
+import {
+  RAIL_ATTRIBUTE,
+  RAIL_DROP_STATE,
+  RAIL_FOLD,
+  RAIL_INTERACTION,
+  RAIL_OCCUPANT,
+  RAIL_PUSH,
+} from "#control/LayerControl/ui/listPanel/railVocabulary.js";
+import {
+  closeSurface,
+  openSurface,
+} from "#control/LayerControl/ui/overlayPanel/openSurface.js";
+
+const pointerEvent = (
+  type: "pointerover" | "pointerout",
+  target: HTMLElement,
+  relatedTarget: EventTarget | null = null,
+): PointerEvent => {
+  const event = new Event(type, { bubbles: true }) as PointerEvent;
+  Object.defineProperty(event, "relatedTarget", { value: relatedTarget });
+  target.dispatchEvent(event);
+  return event;
+};
+
+const railRows = (ui: Parameters<typeof attachedPanel>[0]) => {
+  const panel = attachedPanel(ui);
+  return {
+    panel,
+    role: panel.querySelector<HTMLElement>(`.${CONST.CLASSES.ROLE_ROW}`)!,
+    folder: folderRowOf(ui, "f"),
+    member: rowOf(ui, "f1"),
+  };
+};
+
+describe("rail adapter DOM contract", () => {
+  it("projects View rows and writes the rest contract", () => {
+    const { ui } = folderFixture(["f"]);
+    const { role, folder, member } = railRows(ui);
+    expect(role.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+    expect(role.getAttribute(RAIL_ATTRIBUTE.GRIP)).toBe(RAIL_OCCUPANT.ABSENT);
+    expect(role.getAttribute(RAIL_ATTRIBUTE.TREE)).toBe(RAIL_OCCUPANT.ABSENT);
+    expect(role.getAttribute(RAIL_ATTRIBUTE.FOLD)).toBe(RAIL_FOLD.EXPANDED);
+    expect(role.getAttribute(RAIL_ATTRIBUTE.DRAGGABLE)).toBe("false");
+
+    expect(folder.getAttribute(RAIL_ATTRIBUTE.DEPTH)).toBe("1");
+    expect(folder.getAttribute(RAIL_ATTRIBUTE.FOLDABLE)).toBe("true");
+    expect(member.getAttribute(RAIL_ATTRIBUTE.DEPTH)).toBe("2");
+    expect(member.getAttribute(RAIL_ATTRIBUTE.GRIP)).toBe(RAIL_OCCUPANT.HIDDEN);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.TREE)).toBe(RAIL_OCCUPANT.SHOWN);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.STEMS)).toBe("0");
+  });
+
+  it("reprojects attributes onto replacement rows after a rebuild", () => {
+    const { ui } = folderFixture(["f"]);
+    const before = railRows(ui);
+    rebuildList(ui);
+    const after = railRows(ui);
+    expect(after.member).not.toBe(before.member);
+    expect(after.member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.REST,
+    );
+    expect(after.member.getAttribute(RAIL_ATTRIBUTE.GRIP)).toBe(RAIL_OCCUPANT.HIDDEN);
+    expect(after.member.getAttribute(RAIL_ATTRIBUTE.TREE)).toBe(RAIL_OCCUPANT.SHOWN);
+  });
+
+  it("delegates pointer hover and restores the resting row", () => {
+    const { ui } = folderFixture(["f"]);
+    const { member } = railRows(ui);
+    pointerEvent("pointerover", member);
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.HOVER,
+    );
+    expect(member.getAttribute(RAIL_ATTRIBUTE.GRIP)).toBe(RAIL_OCCUPANT.SHOWN);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.TREE)).toBe(RAIL_OCCUPANT.HIDDEN);
+
+    pointerEvent("pointerout", member);
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.GRIP)).toBe(RAIL_OCCUPANT.HIDDEN);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.TREE)).toBe(RAIL_OCCUPANT.SHOWN);
+  });
+
+  it("keeps panel hover out of the row cursor recipe", () => {
+    const { ui } = folderFixture(["f"]);
+    const { member } = railRows(ui);
+    const panel = document.createElement("div");
+    panel.className = CONST.CLASSES.STYLE_PANEL;
+    member.appendChild(panel);
+    const label = member.querySelector<HTMLElement>(`.${CONST.CLASSES.LAYER_LABEL}`)!;
+    pointerEvent("pointerover", label);
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.HOVER,
+    );
+    pointerEvent("pointerover", panel, label);
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.GRIP)).toBe(RAIL_OCCUPANT.HIDDEN);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.TREE)).toBe(RAIL_OCCUPANT.SHOWN);
+  });
+
+  it("tracks keyboard focus independently of the DOM focus-visible class", () => {
+    const { ui } = folderFixture(["f"]);
+    const { member } = railRows(ui);
+    const matches = member.matches.bind(member);
+    vi.spyOn(member, "matches").mockImplementation(selector =>
+      selector === ":focus-visible" ? true : matches(selector),
+    );
+    member.focus();
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.FOCUS,
+    );
+    member.blur();
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+  });
+
+  it("raises only the current surface owner", () => {
+    const { ui } = folderFixture(["f"]);
+    const { folder, member } = railRows(ui);
+    const panel = document.createElement("div");
+    openSurface(ui, {
+      kind: "attrs",
+      item: member,
+      panel,
+      layerId: "f1",
+    });
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.RAISED)).toBe("true");
+    expect(folder.getAttribute(RAIL_ATTRIBUTE.RAISED)).toBe("false");
+    closeSurface(ui);
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.RAISED)).toBe("false");
+  });
+
+  it("derives ancestor-hidden rows from the existing fold store", () => {
+    const { ui } = folderFixture(["f"]);
+    const { folder } = railRows(ui);
+    ui.listPanel.foldedFolders[folderFoldKey(ROLE.OVERLAY, "f")] = true;
+    rebuildList(ui);
+    const rebuilt = railRows(ui);
+    expect(rebuilt.folder.getAttribute(RAIL_ATTRIBUTE.FOLD)).toBe(RAIL_FOLD.COLLAPSED);
+    expect(rebuilt.member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.HIDDEN,
+    );
+    expect(rebuilt.member.getAttribute(RAIL_ATTRIBUTE.HIDDEN_BY)).toBe(
+      folder.getAttribute(CONST.DATA.ORDER_KEY),
+    );
+  });
+
+  it("drives #1365 source, insertion gap, push, and teardown attributes", () => {
+    const { ui } = initFixture({
+      data: [
+        {
+          id: "a",
+          name: "A",
+          role: "overlay",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+        {
+          id: "f1",
+          name: "F1",
+          role: "overlay",
+          folder: "f",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+      ],
+    });
+    const root = rowOf(ui, "a");
+    const member = rowOf(ui, "f1");
+    const folder = folderRowOf(ui, "f");
+    startRailDrag(ui, root);
+    member.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
+    ui.listPanel.lastDragOverItem = member;
+    syncRailDragClasses(ui);
+    flushRailState(ui);
+    expect(root.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.SOURCE);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.BEFORE);
+    expect(folder.getAttribute(RAIL_ATTRIBUTE.PUSH)).toBe(RAIL_PUSH.BOTTOM);
+
+    member.classList.remove(CONST.CLASSES.DRAG_OVER_TOP);
+    folder.classList.add(CONST.CLASSES.DRAG_OVER_BLOCKED);
+    ui.listPanel.lastDragOverItem = folder;
+    syncRailDragClasses(ui);
+    flushRailState(ui);
+    expect(folder.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.REFUSE);
+    expect(folder.hasAttribute(RAIL_ATTRIBUTE.PUSH)).toBe(false);
+
+    clearRailDrag(ui);
+    flushRailState(ui);
+    expect(root.hasAttribute(RAIL_ATTRIBUTE.DROP)).toBe(false);
+    expect(folder.hasAttribute(RAIL_ATTRIBUTE.DROP)).toBe(false);
+  });
+
+  it("translates the existing drag classes into one reducer target", () => {
+    const { ui } = folderFixture(["f"]);
+    const { member } = railRows(ui);
+    startRailDrag(ui, folderRowOf(ui, "f"));
+    member.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
+    ui.listPanel.lastDragOverItem = member;
+    syncRailDragClasses(ui);
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.BEFORE);
+    clearRailDrag(ui);
+  });
+
+  it("writes only the changed row on hover", () => {
+    const { ui } = folderFixture(["f"]);
+    const { folder, role, member } = railRows(ui);
+    const folderWrite = vi.spyOn(folder, "setAttribute");
+    const roleWrite = vi.spyOn(role, "setAttribute");
+    pointerEvent("pointerover", member);
+    flushRailState(ui);
+    expect(folderWrite).not.toHaveBeenCalled();
+    expect(roleWrite).not.toHaveBeenCalled();
+    expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.HOVER,
+    );
+  });
+
+  it("coalesces repeated View syncs into one animation frame", () => {
+    const { ui } = folderFixture(["f"]);
+    const raf = vi.spyOn(window, "requestAnimationFrame");
+    for (let index = 0; index < 50; index += 1) syncRailState(ui);
+    expect(raf).toHaveBeenCalledTimes(1);
+    flushRailState(ui);
+    raf.mockRestore();
+  });
+});

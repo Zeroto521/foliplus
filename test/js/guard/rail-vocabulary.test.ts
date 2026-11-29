@@ -22,6 +22,7 @@ const FORBIDDEN = [
   "blur-panel",
   "drag-start",
   "drag-over",
+  "drag-clear",
   "drag-end",
   "panel-open",
   "panel-close",

@@ -1,5 +1,5 @@
 // control/LayerControl/ui/listPanel/railVocabulary — Single-source row, rail-state, event, and DOM-attribute vocabulary.
-import { ORDER_KIND } from "#core/layer/order/kind.js";
+import { ORDER_KIND } from "#core/layer/index.js";
 
 /** Row kind = node kind. Nesting is expressed by parentKey/depth, never a fifth "child" kind. */
 const ROW_KIND = {
@@ -10,6 +10,11 @@ const ROW_KIND = {
 } as const;
 
 type RowKind = (typeof ROW_KIND)[keyof typeof ROW_KIND];
+
+/** Synthetic role-header keys are UI-local; layer/folder/group keys come from the order document. */
+const ROW_KEY_PREFIX = {
+  ROLE: "role:",
+} as const;
 
 const RAIL_INTERACTION = {
   REST: "rest",
@@ -57,6 +62,7 @@ const RAIL_EVENT = {
   BLUR_PANEL: "blur-panel",
   DRAG_START: "drag-start",
   DRAG_OVER: "drag-over",
+  DRAG_CLEAR: "drag-clear",
   DRAG_END: "drag-end",
   PANEL_OPEN: "panel-open",
   PANEL_CLOSE: "panel-close",
@@ -105,5 +111,6 @@ export {
   RAIL_INTERACTION,
   RAIL_OCCUPANT,
   RAIL_PUSH,
+  ROW_KEY_PREFIX,
   ROW_KIND,
 };

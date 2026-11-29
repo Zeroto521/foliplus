@@ -528,4 +528,20 @@ describe("rail state reducer", () => {
     });
     expect(RAIL_PUSH).toEqual({ TOP: "top", BOTTOM: "bottom" });
   });
+
+  it("clears a drop target without ending the drag session", () => {
+    const rows = [row("layer:a"), row("layer:b")];
+    const dragging = applyEvents(rows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
+      {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "layer:b", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+      },
+    ]);
+    const cleared = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_CLEAR,
+    });
+    expect(cleared.draggedRowKey).toBe("layer:a");
+    expect(cleared.dropTarget).toBeNull();
+  });
 });
