@@ -124,9 +124,7 @@ describe("build-chain inputs", () => {
 
   it("changes when a build script changes", () => {
     const after = { ...base, "script/build/build.mjs": "// build v2\n" };
-    expect(computeSourceHash(tree(base))).not.toBe(
-      computeSourceHash(tree(after)),
-    );
+    expect(computeSourceHash(tree(base))).not.toBe(computeSourceHash(tree(after)));
   });
 
   it("changes when esbuild config, package.json or tsconfig changes", () => {
