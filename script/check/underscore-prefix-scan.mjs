@@ -30,7 +30,7 @@ const scan = () => {
 const main = () => {
   const hits = scan();
   for (const hit of hits) console.log(hit);
-  console.log("underscore-prefix hits=" + hits.length);
+  console.log(`underscore-prefix hits=${hits.length}`);
   return hits.length ? 1 : 0;
 };
 
