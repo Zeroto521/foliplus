@@ -7,6 +7,11 @@ const CODE = "needs.classify.outputs.code == 'true'";
 const CODE_RE = /needs\.classify\.outputs\.code\s*==\s*['"]true['"]/;
 const SKIP_RE = /needs\.classify\.outputs\.code\s*!=\s*['"]true['"]/;
 
+/** @typedef {{head: string, ifLine: string | null}} ParsedStep */
+/** @typedef {{name: string, header: string[], headerIf: string | null, steps: ParsedStep[]}} ParsedJob */
+
+/** @param {string} raw
+ *  @returns {ParsedJob[]} */
 const parseJobs = raw => {
   const jobs = [];
   let inJobs = false;
