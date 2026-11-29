@@ -135,9 +135,42 @@ const addedLinesPreserved = (added, resultLines) => {
   return true;
 };
 
+/** Whether a line carries enough code to prove a deletion was reverted.
+ *  Punctuation-only lines (`};`, `}`, `{`, `);`) and blanks occur in every
+ *  file, so finding one elsewhere is not evidence of a merge revert. */
+const isEvidenceLine = line => line.trim().length >= 4 && /[\p{L}\p{N}]/u.test(line);
+
+/**
+ * A deletion-only hunk is preserved when its REMOVED BLOCK is not present in
+ * the merge result. Matching individual lines anywhere in the file produced
+ * false positives: a deleted block that contains `};` or `const layout = ...`
+ * was reported as reverted because those lines also exist elsewhere. Match the
+ * whole block as one contiguous, normalized sequence instead; only a single
+ * substantive line keeps the old substring test (a one-line deletion has no
+ * surrounding context to disambiguate it).
+ */
 const removedLinesAbsent = (removed, resultLines) => {
-  const needles = removed.map(line => line.trim()).filter(Boolean);
-  return needles.every(needle => !resultLines.some(line => line.includes(needle)));
+  const block = [...removed];
+  while (block.length > 0 && block[0].trim() === "") block.shift();
+  while (block.length > 0 && block[block.length - 1].trim() === "") block.pop();
+  const evidence = block.filter(isEvidenceLine);
+  if (evidence.length === 0) return true;
+  const result = resultLines.map(line => line.trim());
+  if (evidence.length === 1) {
+    return !result.some(line => line.includes(evidence[0].trim()));
+  }
+  const normalized = block.map(line => line.trim());
+  for (let i = 0; i <= result.length - normalized.length; i += 1) {
+    let found = true;
+    for (let j = 0; j < normalized.length; j += 1) {
+      if (result[i + j] !== normalized[j]) {
+        found = false;
+        break;
+      }
+    }
+    if (found) return false;
+  }
+  return true;
 };
 
 // A zero-context patch describes main's actual content changes. Added lines
