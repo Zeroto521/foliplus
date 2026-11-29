@@ -423,3 +423,144 @@ class TestRowInteractionParityBrowser(LayerControlBrowserBase):
             assert folded_hover_role["foldColor"] == accent
 
             assert not errors, f"console errors: {errors}"
+
+
+class TestRailStateMachineBrowser(LayerControlBrowserBase):
+    """The rail cell is one state machine: rest = tree guide (member) / empty
+    (root), grip hidden; hover OR keyboard focus = grip shown, tree hidden.
+
+    The user reported the asymmetry: a keyboard-focused folder member row showed
+    no grip (tree hidden, grip suppressed by the high-specificity hide rule),
+    while a root row showed its grip. Both row kinds must agree on every state,
+    and the hover/focus recipe must win over the rail hide rule.
+
+    Death test: RED on the old rule (show keyed on :hover only), GREEN after the
+    :is(:hover, .foliplus-is-focused-row) fix.
+    """
+
+    def _page(self, browser, tmp_path):
+        fc = load_geojson("LayerControl", "empty_feature_collection")
+        m = folium.Map(location=[26.08, 119.30], zoom_start=12)
+        folium.GeoJson(fc, name="Roads", foliplus={"folder": "Roads"}).add_to(m)
+        folium.GeoJson(fc, name="Water", foliplus={}).add_to(m)
+        LayerControl().add_to(m)
+        html = m.get_root().render()
+        page, errors = make_browser_page(browser, tmp_path, html, "rail_state")
+        page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)
+        return page, errors
+
+    def _rail(self, page, selector):
+        page.wait_for_timeout(350)
+        return page.evaluate(_js("LayerControl/read_rail_state"), [selector])
+
+    def test_rail_state_machine_agrees_between_root_and_member(self, browser, tmp_path):
+        with use_page(self._page, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            page.wait_for_selector(
+                ".foliplus-layer-item", state="attached", timeout=5000
+            )
+            page.mouse.move(0, 0)
+            page.wait_for_timeout(120)
+
+            # The member row is the one that carries a fold-tree guide; the root
+            # row is a plain overlay layer with no guide (semantic split, so the
+            # member and root cannot resolve to the same first overlay row).
+            member_sel = ".foliplus-layer-item:has(.foliplus-fold-tree)"
+            root_sel = (
+                ".foliplus-layer-item:not(:has(.foliplus-fold-tree))"
+                ":not(.foliplus-layer-item-folder)"
+            )
+
+            m_state = self._rail(page, member_sel)
+            r_state = self._rail(page, root_sel)
+
+            assert m_state is not None, "member rail probe failed"
+            assert r_state is not None, "root rail probe failed"
+            assert m_state["hasTree"] is True, (
+                f"member row must carry the fold-tree guide, got {m_state}"
+            )
+            assert r_state["hasTree"] is False, (
+                f"root row must have no fold-tree guide, got {r_state}"
+            )
+            assert m_state["rest"]["grip"] == "0", (
+                f"member rest grip must be hidden, got {m_state['rest']}"
+            )
+            assert r_state["rest"]["grip"] == "0", (
+                f"root rest grip must be hidden, got {r_state['rest']}"
+            )
+            assert m_state["rest"]["tree"] == "1", (
+                f"member rest tree must be visible, got {m_state['rest']}"
+            )
+            assert m_state["focused"] is True, "member row not focused"
+            assert m_state["focus"]["grip"] == "1", (
+                f"member focus grip must be shown (the bug: hidden under the high-specificity hide rule), got {m_state['focus']}"
+            )
+            assert r_state["focus"]["grip"] == "1", (
+                f"root focus grip must be shown, got {r_state['focus']}"
+            )
+            assert m_state["focus"]["tree"] == "0", (
+                f"member focus tree must be hidden, got {m_state['focus']}"
+            )
+
+            assert not errors, f"console errors: {errors}"
+
+    def test_rail_carveout_hover_and_panel_hover(self, browser, tmp_path):
+        """The panel-hover carve-out owns BOTH rail legs, not just the grip.
+
+        Plain row hover wakes the member row (grip shown, tree hidden); hovering
+        an inline panel that lives inside the same row is not a row interaction,
+        so the grip stays hidden and the fold-tree stays visible. Removing either
+        carve-out makes the panel-hover assertions RED.
+        """
+        with use_page(self._page, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            page.wait_for_selector(
+                ".foliplus-layer-item", state="attached", timeout=5000
+            )
+            member_sel = ".foliplus-layer-item:has(.foliplus-fold-tree)"
+
+            opened = page.evaluate(_js("LayerControl/open_style_panel"))
+            assert opened["ok"], f"style panel did not open: {opened}"
+
+            # The menu press leaves a keyboard cursor and DOM focus on the row;
+            # the cursor focus leg is deliberately not carved out, so clear it
+            # and let the 0.15s opacity transition settle before reading rest.
+            page.evaluate(_js("LayerControl/clear_row_cursor"))
+            page.mouse.move(0, 0)
+            page.wait_for_timeout(300)
+            rest = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            assert rest is not None and rest["hasPanel"] is True, (
+                f"style panel must mount on the member row, got {rest}"
+            )
+            assert rest["grip"] == "0" and rest["tree"] == "1", (
+                f"member rest must hide grip and show tree, got {rest}"
+            )
+
+            page.hover(member_sel + " .foliplus-layer-label")
+            page.wait_for_timeout(200)
+            hover = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            assert hover["grip"] == "1" and hover["tree"] == "0", (
+                f"plain row hover must show grip and hide tree, got {hover}"
+            )
+
+            page.hover(".foliplus-row-panel")
+            page.wait_for_timeout(200)
+            panel = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            assert panel["grip"] == "0", (
+                f"panel hover must keep the grip hidden, got {panel}"
+            )
+            assert panel["tree"] == "1", (
+                f"panel hover must keep the fold-tree visible, got {panel}"
+            )
+
+            assert not errors, f"console errors: {errors}"
