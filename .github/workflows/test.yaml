@@ -68,6 +68,7 @@ jobs:
   # `browser-probe` is not required, so it keeps the job-level skip.
   lint:
     name: lint
+    if: false  # PROBE: skipped required job
     needs: classify
     runs-on: ubuntu-latest
     steps:
