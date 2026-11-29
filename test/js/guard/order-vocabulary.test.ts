@@ -86,7 +86,7 @@ const ALLOW_ENTRIES: Record<string, string> = {
     'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
   "HeatmapControl/extract.ts:218":
     'warnDeclaration kind: "layer" | "field" — Heatmap declaration kind vocabulary',
-  "HeatmapControl/manager.ts:281":
+  "HeatmapControl/manager.ts:276":
     'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   "HeatmapControl/template.ts:23":
     'T("layer") — Heatmap locale key, not the order kind',
