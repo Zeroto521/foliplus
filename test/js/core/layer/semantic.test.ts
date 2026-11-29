@@ -155,6 +155,16 @@ describe("core/layer/semantic", () => {
       expect(answer.visible.map(r => r.id)).toEqual(["first"]);
     });
 
+    it("reports a row reached by several tokens only once", () => {
+      const layer = row("a", "Alias", "Author", "overlay");
+      const query = createSemanticQuery(sources([layer]));
+
+      const answer = query.visibilityOf(["a", "Alias", "Author", "a"]);
+      expect(answer.visible.map(r => r.id)).toEqual(["a"]);
+      expect(answer.missing).toEqual([]);
+      expect(answer.ambiguous).toEqual([]);
+    });
+
     it("an id token wins over another row's current name", () => {
       const owner = row("roads", "Roads", "Roads", "base");
       const named = row("other", "roads", "Other", "overlay");
