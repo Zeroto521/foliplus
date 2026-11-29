@@ -1556,7 +1556,9 @@ class LayerController implements LayerAPI {
    *
    *  Before attach (`this.ui` null) the panel has not been wired, so
    *  this returns null — callers that need a snapshot before the panel
-   *  is ready should wait for the control's attach. */
+   *  is ready should wait for the control's attach.
+   *
+   *  @public Host-visible LayerAPI read surface (registered on LayerAPI). */
   getStyle(id: string): LayerStyleSnapshot | null {
     if (!this.ui) return null;
     const layerInfo = this.layerRegistry.get(id);

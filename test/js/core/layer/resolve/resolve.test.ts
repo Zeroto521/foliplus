@@ -1,4 +1,4 @@
-// test/js/core/layer/order/resolve.test.ts — kind-generic projection over the order document.
+// test/js/core/layer/resolve/resolve.test.ts — kind-generic projection over the order document.
 import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,
