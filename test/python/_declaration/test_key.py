@@ -18,7 +18,8 @@ def test_the_js_reader_uses_the_same_cap() -> None:
     literal that would survive a change to either side.
     """
     source = (
-        Path(__file__).resolve().parents[3] / "foliplus/js/core/layer/folderName.ts"
+        Path(__file__).resolve().parents[3]
+        / "foliplus/js/core/layer/model/folderName.ts"
     ).read_text(encoding="utf-8")
     match = _JS_FOLDER_NAME_MAX_RE.search(source)
     assert match is not None, "FOLDER_NAME_MAX missing from folderName.ts"

@@ -1,4 +1,5 @@
-// core/layer/order/merge — merge the saved order document over the defaults.
+// core/layer/model/merge — merge the saved order document over the defaults.
+// Transient home; no new logic here.
 //
 // The saved doc (user intent) wins per node: for every key the saved doc has, the
 // saved node replaces the default node (rank / parent / name / hidden). Keys the
@@ -6,7 +7,8 @@
 // registered yet (dormant) or a layer removed from CONF but still re-registerable
 // (tombstone) must come back at its recorded position. The merged doc is sanitized
 // (over-depth subtrees dropped) so an invalid saved parent chain cannot poison it.
-import { type OrderDoc, rankAfter, sanitizeOrderDoc } from "./index.js";
+import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
+import { rankAfter } from "./order.js";
 
 /** The last (lexicographic max) rank across the saved doc's root-ranked nodes. */
 const orderLastRank = (saved: OrderDoc): string => {

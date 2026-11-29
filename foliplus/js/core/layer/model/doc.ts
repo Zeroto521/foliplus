@@ -1,4 +1,5 @@
-// core/layer/order/doc — the persisted layer-order document model.
+// core/layer/model/doc — the persisted layer-order document model.
+// Transient home; no new logic here.
 //
 // A document is a sparse tree of nodes (layers, folders, groups) keyed by a stable
 // node key. It is the single persisted intent record (localStorage: layer_order);
@@ -7,7 +8,7 @@
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
 import { NODE_KEY_PREFIX, ORDER_KIND, type OrderKind } from "./kind.js";
-import { rankAfter } from "./rank.js";
+import { rankAfter } from "./order.js";
 import { isNonEmptyString } from "./util.js";
 import type { LayerRole } from "#core/layer/index.js";
 
