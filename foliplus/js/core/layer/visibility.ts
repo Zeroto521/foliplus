@@ -88,11 +88,6 @@ const paintProjection = (f: VisibilityFactors): boolean =>
 const labelProjection = (f: VisibilityFactors, focused: boolean): boolean =>
   f.container && focused;
 
-/** How a layer's current intent has drifted from the author's declaration.
- *  Each member is a dimension where the user's stored intent differs from what
- *  the author declared (an empty list = exactly as declared). */
-type VisibilityDrift = "visible" | "opacity" | "filter";
-
 /** @internal - LayerControl-private composition; not part of the public LayerAPI. */
 export { labelProjection, paintProjection, resolveVisibility };
-export type { VisibilityDrift, VisibilityFactors, VisibilityQuery, VisibilityReason };
+export type { VisibilityFactors, VisibilityQuery, VisibilityReason };

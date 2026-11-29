@@ -5,23 +5,20 @@
 // `z` is the DFS leaf flatten of a role (branch does not change z semantics).
 import { ROLE } from "../const.js";
 import type { FolderView } from "../folderView.js";
+import { layerKeyOf } from "../model/default.js";
+import { type OrderDoc, type OrderKind, folderBareOf } from "../model/doc.js";
+import { NODE_KEY_PREFIX, ORDER_KIND } from "../model/kind.js";
+import type { LayerInfo } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
-import type { LayerInfo } from "../type.js";
-import { layerKeyOf } from "./default.js";
 import {
   type BranchRow,
-  NODE_KEY_PREFIX,
-  ORDER_KIND,
-  type OrderDoc,
-  type OrderKind,
   type OrderRow,
   type ParentView,
   type Present,
   type ResolvedView,
   childrenOf,
-  folderBareOf,
   resolveView,
-} from "./index.js";
+} from "./resolve.js";
 
 /** The panel-facing folder key: the doc key without the \"folder:\" prefix. A
  *  folder's stable identity is the doc key; the panel and drag anchors use the
