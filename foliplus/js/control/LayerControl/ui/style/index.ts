@@ -143,7 +143,7 @@ const bindStylePanel = (
   );
 
   const delegated = styleCapability(ui, layerId).styleDelegation;
-  // Annotation color/size commit live, same bindLive* recipe as the
+  // Label color/size commit live, same bindLive* recipe as the
   // heatmap panel and the delegated drawer.
   if (!delegated) {
     const colorEl = panel.querySelector(
