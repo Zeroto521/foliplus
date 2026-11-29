@@ -1095,7 +1095,7 @@ describe("main CLI error paths", () => {
     }
   }, 30000);
 
-  it("pluralizes the FAIL line when more than one added line is uncovered", () => {
+  it("pluralizes uncovered and partial FAIL counts", () => {
     if (!baseRef) return;
     // Grow x.ts to three lines and commit, so the diff against baseRef adds
     // lines 2 and 3; both are left uncovered -> "2 added lines not covered".
@@ -1125,6 +1125,28 @@ describe("main CLI error paths", () => {
       expect(code).toBe(1);
       const out = log.mock.calls.map(a => a.join(" ")).join("\n");
       expect(out).toContain("2 added lines not covered");
+
+      // The same two added lines can instead be statement-covered but carry
+      // untaken branches. The FAIL summary must pluralize that partial count.
+      cov[key].s["1"] = 1;
+      cov[key].s["2"] = 1;
+      cov[key].branchMap = {
+        "0": { line: 2, locations: [{}, {}] },
+        "1": { line: 3, locations: [{}, {}] },
+      };
+      cov[key].b = { "0": [1, 0], "1": [1, 0] };
+      writeFileSync(covPath, JSON.stringify(cov));
+      const partialCode = main(
+        parseArgs([
+          `--cwd=${repo}`,
+          `--base=${baseRef}`,
+          "--threshold=0.95",
+          "--coverage=coverage/coverage-final.json",
+        ]),
+      );
+      expect(partialCode).toBe(1);
+      const partialOut = log.mock.calls.map(a => a.join(" ")).join("\n");
+      expect(partialOut).toContain("0 added lines not covered plus 2 partial lines");
     } finally {
       log.mockRestore();
     }

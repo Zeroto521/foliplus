@@ -1,6 +1,7 @@
 """Pseudo-fullscreen and policy-reject browser tests for foliplus.FullscreenControl.
 
-These three tests exercise the non-native-Fullscreen-API paths:
+The pseudo/reject tests exercise the non-native-Fullscreen-API paths; the
+surface-scope tests additionally pin where production overlays land:
 
 * ``_make_pseudo_page`` disables the API before the control script runs, so
   the control falls back to pseudo-fullscreen mode.
@@ -19,7 +20,7 @@ from conftest import _js, make_browser_page, use_page
 
 from foliplus import FullscreenControl
 
-from .helper import _make_pseudo_page
+from .helper import _enter_fullscreen, _make_page, _make_pseudo_page
 
 
 def _native_html(locale: str | None = None) -> str:
@@ -154,4 +155,101 @@ class TestFullscreenPseudoBrowser:
             # And the user is told the truth instead of "entered fullscreen".
             hint = page.evaluate(_js("FullscreenControl/read_hint_text"))
             assert "maximized" in hint.lower(), f"unexpected reject hint: {hint!r}"
+            assert not errors, f"JS errors: {errors}"
+
+
+class TestFullscreenSurfaceScopeBrowser:
+    """Browser-level proof that a real overlay lands on the active covering surface.
+
+    The hint manager is the production overlay path: show_scoped_hint.js calls
+    map.foliplus.hint.set(), and the probe reads the hint's parentElement and
+    computed visibility after native/pseudo fullscreen and with two maps. No
+    diagnostic sentinel and no implementation-class write enter the browser.
+    """
+
+    def test_native_fullscreen_hosts_the_production_hint(self, browser, tmp_path):
+        with use_page(_make_page, browser, tmp_path) as (page, errors):
+            page.wait_for_selector(
+                ".foliplus-fullscreen-toggle", state="attached", timeout=10000
+            )
+            assert page.evaluate(_js("FullscreenControl/show_scoped_hint")) is True, (
+                "production hint not shown"
+            )
+            page.wait_for_function(_js("FullscreenControl/wait_hint_visible"))
+            before = page.evaluate(_js("FullscreenControl/read_scoped_hint"))
+            assert before is not None and before["parentIsBody"] is True, (
+                f"hint must start on body, got {before}"
+            )
+            _enter_fullscreen(page)
+            page.wait_for_function(_js("FullscreenControl/wait_hint_visible"))
+            after = page.evaluate(_js("FullscreenControl/read_scoped_hint"))
+            assert after is not None and after["parentIsNative"] is True, (
+                f"hint did not re-seat on the native surface: {after}"
+            )
+            assert after["visible"] is True, f"re-seated hint lost visibility: {after}"
+            assert not errors, f"JS errors: {errors}"
+
+    def test_pseudo_fullscreen_hosts_the_production_hint(self, browser, tmp_path):
+        with use_page(_make_pseudo_page, browser, tmp_path) as (page, errors):
+            page.wait_for_selector(
+                ".foliplus-fullscreen-toggle", state="attached", timeout=10000
+            )
+            assert page.evaluate(_js("FullscreenControl/show_scoped_hint")) is True, (
+                "production hint not shown"
+            )
+            page.click(".foliplus-fullscreen-toggle")
+            page.wait_for_function(_js("FullscreenControl/read_pseudo_fullscreen_on"))
+            page.wait_for_function(_js("FullscreenControl/wait_hint_visible"))
+            after = page.evaluate(_js("FullscreenControl/read_scoped_hint"))
+            assert after is not None and after["parentIsScope"] is True, (
+                f"hint did not re-seat on the pseudo surface: {after}"
+            )
+            assert "leaflet-pseudo-fullscreen" in after["parentClass"], (
+                f"hint host is not the pseudo map container: {after}"
+            )
+            assert after["visible"] is True, f"re-seated hint lost visibility: {after}"
+            assert not errors, f"JS errors: {errors}"
+
+    def test_scoped_hint_never_borrows_a_sibling_surface(self, browser, tmp_path):
+        with use_page(_make_pseudo_page, browser, tmp_path) as (page, errors):
+            page.wait_for_selector(
+                ".foliplus-fullscreen-toggle", state="attached", timeout=10000
+            )
+            page.click(".foliplus-fullscreen-toggle")
+            page.wait_for_function(_js("FullscreenControl/read_pseudo_fullscreen_on"))
+            assert page.evaluate(_js("FullscreenControl/add_sibling_map")) is True, (
+                "sibling map fixture not installed"
+            )
+            assert page.evaluate(_js("FullscreenControl/show_scoped_hint")) is True, (
+                "production hint not shown"
+            )
+            page.wait_for_function(_js("FullscreenControl/wait_hint_visible"))
+            state = page.evaluate(_js("FullscreenControl/read_scoped_hint"))
+            assert state is not None and state["parentIsScope"] is True, (
+                f"map A hint must stay in its own pseudo surface: {state}"
+            )
+            assert state["siblingHasHint"] is False, (
+                f"map B borrowed map A's hint: {state}"
+            )
+            assert state["visible"] is True, f"scoped hint lost visibility: {state}"
+            assert not errors, f"JS errors: {errors}"
+
+    def test_visibility_assertion_is_not_vacuous(self, browser, tmp_path):
+        """The computed-style predicate must also be able to report hidden."""
+        with use_page(_make_pseudo_page, browser, tmp_path) as (page, errors):
+            page.wait_for_selector(
+                ".foliplus-fullscreen-toggle", state="attached", timeout=10000
+            )
+            assert page.evaluate(_js("FullscreenControl/show_scoped_hint")) is True
+            page.wait_for_function(_js("FullscreenControl/wait_hint_visible"))
+            assert (
+                page.evaluate(_js("FullscreenControl/read_scoped_hint"))["visible"]
+                is True
+            )
+            assert page.evaluate(_js("FullscreenControl/force_hint_hidden")) is True
+            assert page.evaluate(_js("FullscreenControl/wait_hint_visible")) is False
+            assert (
+                page.evaluate(_js("FullscreenControl/read_scoped_hint"))["visible"]
+                is False
+            )
             assert not errors, f"JS errors: {errors}"

@@ -25,7 +25,7 @@ interface LayerIntentChangePayload {
   intent: { visible: boolean };
 }
 
-/** A layer's filter moved (stage 2, component-internal). Id-only signal —
+/** A layer's filter moved (component-internal). Id-only signal —
  *  the filter's owner (the component that declared `filterProvider`) has
  *  already applied and rendered the change when this publishes; observers
  *  that need the value pull it through the same `filterProvider`, never

@@ -16,7 +16,7 @@ const ROOTS = [
   {
     name: "layer",
     base: join(process.cwd(), "foliplus/js/core/layer"),
-    dirs: ["order"],
+    dirs: ["order", "resolve"],
   },
   {
     name: "LayerControl",

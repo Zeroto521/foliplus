@@ -21,6 +21,7 @@ const SLIDER_CLASS = {
   VALUE_CURRENT: "foliplus-slider-value-current",
   VALUE_CLAMP: "is-clamp",
   BUBBLE: "foliplus-slider-bubble",
+  ON: "is-on",
   LABEL_HIDDEN: "foliplus-slider-label-hidden",
   DRAGGING: "is-dragging",
   CAN_PAN: "is-can-pan",

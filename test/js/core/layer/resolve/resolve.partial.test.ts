@@ -1,4 +1,4 @@
-// test/js/core/layer/order/resolve.partial.test.ts — byRank tie-break arms.
+// test/js/core/layer/resolve/resolve.partial.test.ts — byRank tie-break arms.
 //
 // Complements resolve.branches.test.ts: the two arms of the ternaries on
 // lines 65-66 that the explicit-order cases do not reach (both keys found and

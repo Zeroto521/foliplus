@@ -1,4 +1,4 @@
-// test/js/core/layer/order/view.test.ts — the order view adapter (defaults/merge/persist/view).
+// test/js/core/layer/resolve/view.test.ts — the order view adapter (defaults/merge/persist/view).
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,

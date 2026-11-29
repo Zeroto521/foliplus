@@ -12,14 +12,14 @@
   const btn = document.querySelector(".foliplus-locate-btn");
   btn.click();
   const pending = {
-    loading: btn.classList.contains("loading"),
+    loading: visible(btn, ".locate-btn-loading"),
     iconVisible: visible(btn, ".locate-btn-icon"),
     spinnerVisible: visible(btn, ".locate-btn-loading"),
   };
   window.__rejectLocate();
   return {
     ...pending,
-    loadingAfter: btn.classList.contains("loading"),
+    loadingAfter: visible(btn, ".locate-btn-loading"),
     spinnerVisibleAfter: visible(btn, ".locate-btn-loading"),
   };
   function visible(el, sel) {
