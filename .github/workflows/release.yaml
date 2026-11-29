@@ -14,6 +14,18 @@ permissions:
   contents: read
 
 jobs:
+  # Required sdist check stays successful on docs-only PRs; only the classifier
+  # boots, while the packaging job skips every setup/build/smoke step.
+  classify:
+    name: classify-release
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/classify-diff
+        id: diff
+
   sdist:
     if: >-
       ${{
@@ -26,29 +38,34 @@ jobs:
           )
         )
       }}
+    needs: classify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           # Keep tags/history available for setuptools_scm versioning
           fetch-depth: 0
       - uses: ./.github/actions/setup-deps
+        if: needs.classify.outputs.code == 'true'
         with:
           python-version: "3.x"
 
       - name: Build dist for main TestPyPI (.postN)
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: needs.classify.outputs.code == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           SETUPTOOLS_SCM_OVERRIDES_FOR_FOLIPLUS: '{version_scheme="post-release", local_scheme="no-local-version"}'
         run: make dist
 
       - name: Build dist for PR/tag (default versioning)
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: needs.classify.outputs.code == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: make dist
 
       - run: pip install dist/*.whl
+        if: needs.classify.outputs.code == 'true'
 
       - name: Smoke-test the built wheel
+        if: needs.classify.outputs.code == 'true'
         # Render every control against the distribution under test. Install
         # into an isolated target and point PYTHONPATH there so the import
         # cannot resolve to the source checkout instead.
@@ -57,6 +74,7 @@ jobs:
           PYTHONPATH=./.wheelcheck python script/check/smoke_wheel.py
 
       - name: Smoke-test the built sdist
+        if: needs.classify.outputs.code == 'true'
         # The sdist is the artifact a user installs from pip when the tag
         # ships. A wheel smoke passes while the sdist breaks the build for
         # a real consumer — a pyproject drift or a missing MANIFEST entry
@@ -68,8 +86,10 @@ jobs:
           PYTHONPATH=./.sdistcheck python script/check/smoke_wheel.py
 
       - run: make info
+        if: needs.classify.outputs.code == 'true'
 
       - uses: actions/upload-artifact@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           name: release
           path: dist/

@@ -63,8 +63,8 @@ jobs:
   # `lint` / `typecheck` / `js` / `python` / `browser` are required status checks, and
   # GitHub's ruleset does NOT accept a skipped required check: the pull request stays
   # BLOCKED, so a job-level `if:` would make every documentation-only PR unmergeable.
-  # Those jobs therefore always run, and only their work steps are gated — a skipped
-  # docs-only run costs the bootstrap and nothing else, and the check reports success.
+  # Those jobs therefore always run, and every bootstrap/work step is gated — a
+  # docs-only run still reports success without installing dependencies or building.
   # `browser-probe` is not required, so it keeps the job-level skip.
   lint:
     name: lint
@@ -72,11 +72,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           # merge-fidelity compares the PR head with origin/main and inspects
           # merge commits, so the default shallow checkout is insufficient.
           fetch-depth: 0
       - uses: ./.github/actions/setup-deps
+        if: needs.classify.outputs.code == 'true'
       - run: npm run lint
         if: needs.classify.outputs.code == 'true'
 
@@ -86,7 +88,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        if: needs.classify.outputs.code == 'true'
       - uses: ./.github/actions/setup-deps
+        if: needs.classify.outputs.code == 'true'
       - run: npm run typecheck
         if: needs.classify.outputs.code == 'true'
 
@@ -135,7 +139,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        if: needs.classify.outputs.code == 'true'
       - uses: ./.github/actions/setup-deps
+        if: needs.classify.outputs.code == 'true'
 
       - run: make test-js
         if: needs.classify.outputs.code == 'true'
@@ -171,18 +177,21 @@ jobs:
             folium: "latest"
     steps:
       - uses: actions/checkout@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           # Full history needed for setuptools_scm to derive __version__ from tags.
           fetch-depth: 0
       - uses: ./.github/actions/setup-deps
+        if: needs.classify.outputs.code == 'true'
         with:
           python-version: "${{ matrix.python }}"
 
       - run: uv sync --group test --upgrade-package "folium==${{ matrix.folium }}"
-        if: ${{ matrix.folium != 'latest' }}
+        if: needs.classify.outputs.code == 'true' && matrix.folium != 'latest'
       - run: uv sync --group test
-        if: ${{ matrix.folium == 'latest' }}
+        if: needs.classify.outputs.code == 'true' && matrix.folium == 'latest'
       - run: uv run make info
+        if: needs.classify.outputs.code == 'true'
 
       # CONFIG contract gate: regenerate the schema from Python and assert the
       # committed `foliplus/js/config-schema.ts` is byte-identical (the file is
@@ -190,6 +199,7 @@ jobs:
       # snake_case. Cheap (~2 s) and runs before the suite so a drift fails loud
       # instead of surfacing as a type mismatch.
       - run: uv run make config-schema-verify
+        if: needs.classify.outputs.code == 'true'
 
       # `make test-python-fast` builds `foliplus/dist/` internally and runs the
       # non-browser pytest suite (matrix = version compatibility). Browser
@@ -224,24 +234,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           # Full history needed for setuptools_scm to derive __version__ from tags.
           fetch-depth: 0
       - uses: ./.github/actions/setup-deps
+        if: needs.classify.outputs.code == 'true'
         with:
           python-version: "3.15"
 
       - run: uv sync --group test
+        if: needs.classify.outputs.code == 'true'
 
       # Playwright browsers keyed by the resolved playwright version — no
       # lockfile needed, and `playwright install` still diffs against its own
       # browsers.json so a stale cache can never hide a required revision.
       - id: pwver
         name: Resolve Playwright version
+        if: needs.classify.outputs.code == 'true'
         run: |
           version=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
+        if: needs.classify.outputs.code == 'true'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}
@@ -249,12 +264,15 @@ jobs:
 
       # Persist the CDN cache proxy's download dir across runs (see conftest).
       - uses: actions/cache@v6
+        if: needs.classify.outputs.code == 'true'
         with:
           path: /tmp/foliplus-cdn-cache
           key: foliplus-cdn-cache-${{ runner.os }}-${{ hashFiles('foliplus/cdn.json') }}
 
       - run: uv run playwright install chromium
+        if: needs.classify.outputs.code == 'true'
       - run: uv run make info
+        if: needs.classify.outputs.code == 'true'
 
       - run: uv run make test-browser
         if: needs.classify.outputs.code == 'true'
