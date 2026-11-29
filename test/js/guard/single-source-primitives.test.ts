@@ -277,3 +277,105 @@ describe("scan primitives", () => {
     expect(new RegExp(patternOf("createPickerHolder", 0)).test(text)).toBe(true);
   });
 });
+
+// Platform exceptions are the handful of CSS declarations that deliberately
+// cannot be expressed with the shared tokens (Chromium longhand quirks,
+// gradient stops, Leaflet !important overrides). They used to live as scattered
+// comments; the registry pins each one to file:line + reason so a drifted
+// exception fails a guard instead of quietly becoming a second source of
+// truth. A new !important on any registered selector is an incremental alarm:
+// the baseline count is registered, anything above it is red.
+describe("CSS platform exception registry", () => {
+  interface Entry {
+    file: string;
+    from: number;
+    to: number;
+    /** One selector can own several rule blocks (grouped + pseudo); all count. */
+    selectors: string[];
+    anchor: string;
+    importantCount: number;
+    reason: string;
+  }
+  const registryPath = repoPath("test/js/guard/css-platform-exceptions.json");
+  const registry = JSON.parse(readFileSync(registryPath, "utf8")) as {
+    schema: number;
+    entries: Entry[];
+  };
+
+  const ruleBlocks = (
+    lines: string[],
+    selector: string,
+  ): Array<{ openAt: number; body: string[] }> => {
+    const blocks: Array<{ openAt: number; body: string[] }> = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      if (!lines[i].trim().startsWith(selector)) continue;
+      const body: string[] = [];
+      let depth = 0;
+      let openAt = -1;
+      for (let j = i; j < lines.length; j += 1) {
+        body.push(lines[j]);
+        for (const ch of lines[j]) {
+          if (ch === "{") {
+            if (openAt < 0) openAt = j;
+            depth += 1;
+          } else if (ch === "}") depth -= 1;
+        }
+        if (openAt >= 0 && depth === 0) {
+          blocks.push({ openAt, body });
+          break;
+        }
+      }
+    }
+    return blocks;
+  };
+
+  it("registers each exception exactly once with a reason", () => {
+    expect(registry.schema).toBe(1);
+    expect(registry.entries.length).toBeGreaterThan(0);
+    const keys = registry.entries.map(e => `${e.file}:${e.selectors.join(",")}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const entry of registry.entries) {
+      expect(entry.selectors.length).toBeGreaterThan(0);
+      expect(entry.reason.length, `${entry.file}: missing reason`).toBeGreaterThan(20);
+    }
+  });
+
+  it("keeps every exception on its declared file:line", () => {
+    for (const entry of registry.entries) {
+      const lines = readFileSync(repoPath(entry.file), "utf8").split(/\r?\n/);
+      const slice = lines.slice(entry.from - 1, entry.to);
+      const found = slice.findIndex(line => line.includes(entry.anchor));
+      expect(
+        found,
+        `${entry.file}:${entry.from}-${entry.to} no longer contains "${entry.anchor}" — re-register the exception, don't drift it`,
+      ).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("rejects a new !important on a registered selector", () => {
+    for (const entry of registry.entries) {
+      const lines = readFileSync(repoPath(entry.file), "utf8").split(/\r?\n/);
+      const seen = new Set<number>();
+      const bodies: string[] = [];
+      for (const selector of entry.selectors) {
+        for (const block of ruleBlocks(lines, selector)) {
+          if (seen.has(block.openAt)) continue;
+          seen.add(block.openAt);
+          bodies.push(block.body.join("\n"));
+        }
+      }
+      expect(
+        seen.size,
+        `${entry.file}: selectors ${entry.selectors.join(", ")} are gone`,
+      ).toBeGreaterThan(0);
+      // Comments explain an !important they do not declare; strip them so the
+      // count stays a declaration count.
+      const declarations = bodies.join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+      const count = declarations.split("!important").length - 1;
+      expect(
+        count,
+        `${entry.file}:${entry.selectors.join(", ")} gained an unregistered !important`,
+      ).toBe(entry.importantCount);
+    }
+  });
+});

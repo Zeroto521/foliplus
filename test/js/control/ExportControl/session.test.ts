@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
+import { announceFullscreenSurface } from "#platform/fullscreen.js";
 import { canvasToBlob } from "#control/ExportControl/manager.js";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
 
@@ -808,5 +809,83 @@ describe("sessionMethods — preview mount under fullscreen", () => {
     manager.showPreview(new Blob(["png"], { type: "image/png" }));
 
     expect(preview()!.parentElement).toBe(document.body);
+  });
+});
+
+// The export blocker is a body-level shield only when no covering surface is
+// active. Entering/exiting native or pseudo fullscreen mid-export must move it
+// with the surface, otherwise the shield is painted behind the opaque surface
+// and Leaflet's SVG paths resume receiving hover/click events.
+describe("sessionMethods — blocker mount under fullscreen", () => {
+  const blocker = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>(".foliplus-export-blocker");
+  const setNativeFullscreen = (el: Element | null): void => {
+    Object.defineProperty(document, "fullscreenElement", {
+      value: el,
+      configurable: true,
+      writable: true,
+    });
+  };
+
+  afterEach(() => {
+    setNativeFullscreen(null);
+    document.querySelectorAll(".foliplus-export-blocker").forEach(el => el.remove());
+    document
+      .querySelectorAll(".leaflet-pseudo-fullscreen")
+      .forEach(el => el.classList.remove("leaflet-pseudo-fullscreen"));
+    announceFullscreenSurface();
+  });
+
+  it("re-seats the blocker when pseudo fullscreen starts and ends", () => {
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    document.body.appendChild(container);
+
+    manager.mountExportBlocker();
+    expect(blocker()!.parentElement).toBe(document.body);
+
+    container.classList.add("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+    expect(blocker()!.parentElement).toBe(container);
+
+    container.classList.remove("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+    expect(blocker()!.parentElement).toBe(document.body);
+
+    manager.removeExportOverlay();
+    expect(blocker()).toBeNull();
+    container.remove();
+  });
+
+  it("follows the native fullscreen element during an export", () => {
+    const surface = document.createElement("div");
+    document.body.appendChild(surface);
+    setNativeFullscreen(surface);
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    surface.appendChild(container);
+
+    manager.mountExportBlocker();
+    expect(blocker()!.parentElement).toBe(surface);
+
+    setNativeFullscreen(null);
+    announceFullscreenSurface();
+    expect(blocker()!.parentElement).toBe(document.body);
+    manager.removeExportOverlay();
+    surface.remove();
+  });
+
+  it("stops following surface changes once the overlay is torn down", () => {
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    document.body.appendChild(container);
+    manager.mountExportBlocker();
+    manager.removeExportOverlay();
+
+    container.classList.add("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+
+    expect(blocker()).toBeNull();
+    container.remove();
   });
 });
