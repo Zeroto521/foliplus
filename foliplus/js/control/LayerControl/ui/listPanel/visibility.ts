@@ -37,8 +37,8 @@ const getLayerItems = (ui: LayerUI, role: string): Element[] => {
   if (!container) return [];
   const inGroup =
     role === ROLE.BASE
-      ? `[data-layer-type="${ROLE.BASE}"]`
-      : `:not([data-layer-type="${ROLE.BASE}"])`;
+      ? `[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`
+      : `:not([${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"])`;
   // Folder rows and role rows carry .foliplus-layer-item too,
   // but are group rows, not leaf layers — LEAF_ITEM excludes both so a role
   // count never counts a group as a layer.
@@ -80,7 +80,7 @@ const syncNoBasemap = (ui: LayerUI): void => {
   // thin stubs and teardown states have none) — the hatch is the contract,
   // the label is a cosmetic companion.
   const label = ui.uiContainer?.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[data-role="${ROLE.BASE}"] ${CONST.SEL.SEPARATOR_LABEL}`,
+    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${ROLE.BASE}"] ${CONST.SEL.SEPARATOR_LABEL}`,
   );
   if (label) {
     label.textContent = ui.T(anyBaseVisible ? "base_map_label" : "no_base_map_label");
@@ -162,7 +162,7 @@ const syncFolderRows = (
   const container = ui.uiContainer;
   if (!container) return;
   const rows = container.querySelectorAll(
-    `${CONST.SEL.FOLDER_ROW}[data-role="${role}"]`,
+    `${CONST.SEL.FOLDER_ROW}[${CONST.DATA.ROLE}="${role}"]`,
   );
   if (rows.length === 0) return;
   const agg = aggregates ?? roleAggregates(ui, role);
@@ -191,11 +191,11 @@ const syncFolderRows = (
  *  folder rows need the same table. */
 const syncToggleAll = (ui: LayerUI, role: string) => {
   const row = ui.uiContainer?.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[data-role="${role}"]`,
+    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`,
   );
   if (!row) return;
   const allCb = row.querySelector(
-    `[data-role="${CONST.TOGGLE_ALL_ROLE}"]`,
+    `[${CONST.DATA.ROLE}="${CONST.TOGGLE_ALL_ROLE}"]`,
   ) as HTMLInputElement | null;
   if (!allCb) return;
   writeToggleAllCheckbox(ui, allCb, role, roleAggregates(ui, role));

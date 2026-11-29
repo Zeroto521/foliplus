@@ -207,8 +207,10 @@ class TestLayerControlRendering:
         folium.FeatureGroup(name="Points", overlay=True, show=True).add_to(m)
         html = render(m)
 
-        # The row's data-layer-type is the layer's role field, verbatim.
-        assert '"data-layer-type": layerInfo.role' in html
+        # The row's data-layer-type is the layer's role field, verbatim; the
+        # attribute name comes from the single DATA owner (bundled namespace
+        # alias may differ, so match the member rather than the local alias).
+        assert re.search(r"\[\w+\.LAYER_TYPE\]: layerInfo.role", html)
 
     def test_drag_handle_present(self):
         """Drag handle SVG present for all layer items."""
