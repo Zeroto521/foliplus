@@ -11,10 +11,13 @@
 //     (*_KEY constants) — the two value SETS must be equal, derived from the
 //     source, never a hand-copied list;
 //   * a bare declaration-key string literal in a READ position (declared/,
-//     fold/, _declaration/) is a regression toward the old hand-written
-//     strings — the guard flags it. Definition sites (the DECLARED_KEY /
-//     *_KEY assignments), comments, and the nested face/fill/border/label/
-//     filter sub-key tables are exempt.
+//     fold/, control/LayerControl, _declaration/) is a regression toward the
+//     old hand-written strings — the guard flags it. Definition sites (the
+//     DECLARED_KEY / *_KEY assignments), comments, and the nested
+//     face/fill/border/label/filter sub-key tables are exempt;
+//   * Python's runtime accepted-key set (FOLIPLUS_KEYS) is the third linked
+//     set: it must equal both constant sets, so a key cannot be declared and
+//     then silently rejected by the control-side reader.
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readSource } from "./crossLangLiteral.js";
@@ -59,6 +62,7 @@ const OPACITY_SUBKEY_FILES = [
 const SCAN_ROOTS = [
   "foliplus/js/control/LayerControl/declared",
   "foliplus/js/control/LayerControl/fold",
+  "foliplus/control/LayerControl",
   "foliplus/_declaration",
 ] as const;
 
@@ -75,18 +79,20 @@ const jsDeclaredKeys = (): string[] => {
 };
 
 /** Pull the declaration-key value set out of the Python *_KEY constants. */
-const pyDeclaredKeys = (): string[] => {
+const pyDeclaredKeyMap = (): Record<string, string> => {
   const src = readSource("foliplus/_declaration/key.py");
-  const out: string[] = [];
+  const out: Record<string, string> = {};
   // Every *_KEY = "value" constant that is a declaration key (not a bound or a
   // measure-type field). The value is a plain string literal.
   for (const m of src.matchAll(/^([A-Z_]+_KEY)\s*=\s*"([^"]+)"/gm)) {
     const name = m[1];
     if (name === "MEASURE_TYPE_FIELD") continue; // not a foliplus namespace key
-    out.push(m[2]);
+    out[name] = m[2];
   }
   return out;
 };
+
+const pyDeclaredKeys = (): string[] => Object.values(pyDeclaredKeyMap());
 
 /** Strip line comments, block comments and Python docstrings crudely so only
  *  code remains. A Python docstring (`"""..."""` / `'''...'''`) is documentation,
@@ -100,6 +106,30 @@ const stripComments = (src: string): string =>
     .replace(/"""[\s\S]*?"""/g, "")
     .replace(/'''[\s\S]*?'''/g, "");
 
+/** Pull the runtime accepted-key set from LayerControl's FOLIPLUS_KEYS. */
+const pyRuntimeKeys = (): string[] => {
+  const src = stripComments(readSource("foliplus/control/LayerControl/_layer.py"));
+  const body = src.match(/FOLIPLUS_KEYS\s*=\s*frozenset\(\s*\{([\s\S]*?)\}\s*\)/);
+  if (!body) {
+    throw new Error(
+      "declared-key-sync: could not locate FOLIPLUS_KEYS in LayerControl/_layer.py",
+    );
+  }
+  const declared = pyDeclaredKeyMap();
+  const values = [...body[1].matchAll(/\b[A-Z_]+_KEY\b/g)].map(m => {
+    const value = declared[m[0]];
+    if (value === undefined) {
+      throw new Error(`declared-key-sync: FOLIPLUS_KEYS references unknown ${m[0]}`);
+    }
+    return value;
+  });
+  const residue = body[1].replace(/\b[A-Z_]+_KEY\b/g, "").replace(/[,\s]/g, "");
+  if (residue) {
+    throw new Error(`declared-key-sync: unsupported FOLIPLUS_KEYS entry: ${residue}`);
+  }
+  return values;
+};
+
 /** Is this line a definition site for a declaration key? A definition writes
  *  `NAME: "key"` (JS object) or `NAME_KEY = "key"` (Python constant), or is a
  *  line inside the face/fill/border/label/filter sub-key tables. */
@@ -109,7 +139,7 @@ const isDefinitionSite = (line: string, key: string): boolean =>
   // Python constant: FILL_KEY = "fill"
   new RegExp(`^\\s*[A-Z_]+_KEY\\s*=\\s*"${key}"`).test(line) ||
   // Sub-key table entry: "glyph": ("glyph",) or glyph: { spellings: ["glyph"] }
-  new RegExp(`\\b"${key}"\\s*:`).test(line) ||
+  new RegExp(`"${key}"\\s*:`).test(line) ||
   new RegExp(`\\b${key}\\s*:`).test(line);
 
 /** Is `"key"` a type-level union annotation (`: "fill" | "border"`) rather
@@ -131,6 +161,10 @@ const walk = (dir: string): string[] => {
 };
 
 describe("declared-key vocabulary stays in step across Python and JS", () => {
+  it("scans the Python control-side declaration readers", () => {
+    expect(SCAN_ROOTS).toContain("foliplus/control/LayerControl");
+  });
+
   it("carries the same declaration-key set on both sides", () => {
     const js = [...jsDeclaredKeys()].sort();
     const py = [...pyDeclaredKeys()].sort();
@@ -139,9 +173,21 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
     expect(py, "Python *_KEY set").toEqual(js);
   });
 
+  it("pins the Python runtime accepted-key set", () => {
+    const js = [...jsDeclaredKeys()].sort();
+    expect([...pyRuntimeKeys()].sort(), "Python FOLIPLUS_KEYS set").toEqual(js);
+  });
+
   it("flags a bare declaration-key literal in a read position", () => {
     const hits: string[] = [];
     for (const rootRel of SCAN_ROOTS) {
+      // Python's control package owns the role vocabulary itself; this guard
+      // targets declaration keys there. Role words remain scanned in the JS
+      // declaration/fold readers where a bare role literal is a drift.
+      const keys =
+        rootRel === "foliplus/control/LayerControl"
+          ? TOP_LEVEL_KEYS
+          : [...TOP_LEVEL_KEYS, ...ROLE_WORDS];
       const root = resolve(REPO_ROOT, rootRel);
       for (const file of walk(root)) {
         const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
@@ -150,7 +196,7 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
           const lineNo = i + 1;
-          for (const key of [...TOP_LEVEL_KEYS, ...ROLE_WORDS]) {
+          for (const key of keys) {
             if (!new RegExp(`"${key}"`).test(line)) continue;
             // Sub-key exemption for opacity inside the fill declaration modules.
             if (
