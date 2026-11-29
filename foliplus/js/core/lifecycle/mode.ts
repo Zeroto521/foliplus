@@ -2,7 +2,14 @@
 // Tracks the active mode of each participating component and emits
 // EVENTS.MODE_CHANGE on the per-map EventBus whenever a mode changes.
 // No DOM / CONFIG dependency.
-import { EVENTS, type EventBus, ensureEvents, publish } from "../event/index.js";
+import {
+  EVENTS,
+  type EventBus,
+  ORIGIN_KIND,
+  USER_VIA,
+  ensureEvents,
+  publish,
+} from "../event/index.js";
 import { COMPONENTS, assertComponentName } from "./component.js";
 import { suspendMapInteractions } from "#core/interaction/index.js";
 import { ensureMapFoliplus } from "#core/mapApi.js";
@@ -88,7 +95,7 @@ class ModeManager {
         component,
         mode,
       } satisfies ModeChangePayload,
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
   }
 

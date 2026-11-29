@@ -5,7 +5,7 @@ import {
   makeCtrl,
   makeManager,
   setupWithPoints,
-} from "./fixture.js";
+} from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { getLayerAlpha, setLayerAlpha } from "#core/layer/index.js";

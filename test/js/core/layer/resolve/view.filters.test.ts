@@ -13,6 +13,7 @@ import {
   projectBlocks,
   projectRows,
   resolveOrderView,
+  resolveView,
 } from "#core/layer/index.js";
 
 const info = (id: string, role: "base" | "overlay"): LayerInfo =>
@@ -62,7 +63,7 @@ describe("projectRows role filter", () => {
       },
     };
     const roleOf = (id: string) => (id === "x" || id === "y" ? "overlay" : null);
-    const rows = projectRows(d, present(d), roleOf, "overlay");
+    const rows = projectRows(resolveView(d, present(d)), roleOf, "overlay");
     // Both leaves and the branch header land in the role's row list.
     expect(rows.map(r => r.key)).toEqual(["folder:overlay:f", "layer:x", "layer:y"]);
   });
@@ -76,7 +77,7 @@ describe("projectRows role filter", () => {
     };
     const roleOf = (id: string) => (id === "x" ? "overlay" : null);
     // Base rows: the folder has no base members, so the header does not appear.
-    const rows = projectRows(d, present(d), roleOf, "base");
+    const rows = projectRows(resolveView(d, present(d)), roleOf, "base");
     expect(rows).toEqual([]);
   });
 
@@ -89,9 +90,9 @@ describe("projectRows role filter", () => {
     };
     const roleOf = (id: string) =>
       id === "a" ? "overlay" : id === "b" ? "base" : null;
-    const overlays = projectRows(d, present(d), roleOf, "overlay");
+    const overlays = projectRows(resolveView(d, present(d)), roleOf, "overlay");
     expect(overlays.map(r => r.key)).toEqual(["layer:a"]);
-    const bases = projectRows(d, present(d), roleOf, "base");
+    const bases = projectRows(resolveView(d, present(d)), roleOf, "base");
     expect(bases.map(r => r.key)).toEqual(["layer:b"]);
   });
 });
@@ -107,7 +108,7 @@ describe("projectBlocks empty-branch short-circuits", () => {
       },
     };
     const registry = [info("x", "overlay")];
-    const blocks = projectBlocks(d, present(d), registry, "base");
+    const blocks = projectBlocks(resolveView(d, present(d)), registry, "base");
     expect(blocks).toEqual([]);
   });
 
@@ -122,7 +123,7 @@ describe("projectBlocks empty-branch short-circuits", () => {
       },
     };
     const registry = [info("x", "overlay"), info("y", "overlay")];
-    const blocks = projectBlocks(d, present(d), registry, "overlay");
+    const blocks = projectBlocks(resolveView(d, present(d)), registry, "overlay");
     const folderBlock = blocks.find(b => "members" in b);
     expect(folderBlock).toBeDefined();
     expect(
@@ -141,7 +142,7 @@ describe("projectBlocks empty-branch short-circuits", () => {
       },
     };
     const registry = [info("a", "overlay"), info("b", "overlay")];
-    const blocks = projectBlocks(d, present(d), registry, "overlay");
+    const blocks = projectBlocks(resolveView(d, present(d)), registry, "overlay");
     expect(blocks.map(b => (b.kind === ORDER_KIND.LAYER ? b.layer.id : b.key))).toEqual(
       ["a", "b"],
     );
@@ -155,7 +156,7 @@ describe("projectBlocks empty-branch short-circuits", () => {
       },
     };
     const registry = [info("a", "overlay"), info("b", "base")];
-    const overlays = projectBlocks(d, present(d), registry, "overlay");
+    const overlays = projectBlocks(resolveView(d, present(d)), registry, "overlay");
     expect(
       overlays.map(b => (b.kind === ORDER_KIND.LAYER ? b.layer.id : b.key)),
     ).toEqual(["a"]);

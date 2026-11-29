@@ -13,7 +13,7 @@ import {
   seedable,
   snapshot,
   userWrite,
-} from "./fixture.js";
+} from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
 import { type LayerFilter, filterStoreKey } from "#core/layer/index.js";

@@ -5,11 +5,13 @@
  * the sources in front of it. A source edit without a rebuild therefore passed
  * the gate, and the Python tests rendered the previous bundle.
  *
- * Algorithm: walk foliplus/js and foliplus/css, skip build outputs (.build,
- * dist, node_modules) and sourcemaps, sort by POSIX relative path, then sha256
- * over `path \0 content \0` in that order. The path is part of the digest, so
- * renaming a module changes the hash even when no content byte does, and the
- * sorted order makes the result independent of directory enumeration order.
+ * Algorithm: walk foliplus/js, foliplus/css and script/build, plus the root
+ * config files that drive the build (package.json browserslist/deps and
+ * tsconfig.json), skip build outputs (.build, dist, node_modules) and sourcemaps,
+ * sort by POSIX relative path, then sha256 over `path \0 content \0` in that
+ * order. The path is part of the digest, so renaming a module changes the hash
+ * even when no content byte does, and the sorted order makes the result
+ * independent of directory enumeration order.
  *
  * Excludes dist/ because the manifest itself lives there (a hash that covered
  * its own output could never stabilize), and .build/ because those files are
@@ -23,8 +25,11 @@ import { createHash } from "crypto";
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { join, resolve, sep } from "path";
 
-/** The two source trees whose content defines a build. */
-const SOURCE_ROOTS = ["foliplus/js", "foliplus/css"];
+/** Source trees and the build-chain directory whose content defines a build. */
+const SOURCE_ROOTS = ["foliplus/js", "foliplus/css", "script/build"];
+
+/** Root config files read by the build (browserslist/deps, TS settings). */
+const CONFIG_FILES = ["package.json", "tsconfig.json"];
 
 /** Directories that are build outputs, never inputs. */
 const EXCLUDED_DIRS = new Set([".build", "dist", "node_modules"]);
@@ -48,6 +53,9 @@ const sourceFiles = root => {
     const dir = resolve(root, prefix);
     if (existsSync(dir)) walk(dir, prefix);
   }
+  for (const name of CONFIG_FILES) {
+    if (existsSync(resolve(root, name))) files.push(name);
+  }
   return files.sort();
 };
 
@@ -63,4 +71,11 @@ const computeSourceHash = root => {
   return hash.digest("hex");
 };
 
-export { EXCLUDED_DIRS, EXCLUDED_FILE, SOURCE_ROOTS, computeSourceHash, sourceFiles };
+export {
+  CONFIG_FILES,
+  EXCLUDED_DIRS,
+  EXCLUDED_FILE,
+  SOURCE_ROOTS,
+  computeSourceHash,
+  sourceFiles,
+};

@@ -3,7 +3,14 @@ import * as SVGs from "../icon.js";
 import type { HeatmapManager } from "../manager/index.js";
 import { saveSavedConfig as saveSavedConfigFn } from "../manager/persistence.js";
 import { type StyleDefaults } from "../type.js";
-import { EVENTS, SettledOperation, ensureEvents, publish } from "#core/event/index.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  SettledOperation,
+  USER_VIA,
+  ensureEvents,
+  publish,
+} from "#core/event/index.js";
 import {
   ensureFilterStore,
   filterStep,
@@ -58,7 +65,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: "user", via: "panel" },
+        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
       );
     },
     // Size/color only rewrite label paint — drop the cached style and
@@ -73,7 +80,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: "user", via: "panel" },
+        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
       );
     },
     labelSize: v => {
@@ -87,7 +94,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: "user", via: "panel" },
+        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
       );
     },
     // Format only rewrites the label text — redraw from cache, skip the
@@ -101,7 +108,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: "user", via: "panel" },
+        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
       );
     },
     // Border weight only redraws the hexagon strokes — the H3 aggregation
@@ -116,7 +123,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: "user", via: "panel" },
+        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
       );
     },
     borderColor: v => {
@@ -128,7 +135,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: "user", via: "panel" },
+        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
       );
     },
   };
@@ -248,7 +255,7 @@ const initFilterHost = (m: HeatmapManager) => {
       operation.emit(
         EVENTS.LAYER_FILTER_CHANGE,
         { id: m.layerId },
-        { kind: "user", via: "panel" },
+        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
       );
       operation.throwIfFailed();
     },

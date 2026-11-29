@@ -2,7 +2,12 @@
 import { updateFieldSelector } from "./field.js";
 import { syncSelect } from "./shared.js";
 import { type HeatmapControlUI, persist } from "./type.js";
-import { EVENTS, publish } from "#core/event/index.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  USER_VIA,
+  publish,
+} from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
 
 const bindSelectionHandlers = (ctrl: HeatmapControlUI): void => {
@@ -33,7 +38,7 @@ const bindSelectionHandlers = (ctrl: HeatmapControlUI): void => {
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
   };
 
@@ -59,7 +64,7 @@ const bindSelectionHandlers = (ctrl: HeatmapControlUI): void => {
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
     publish(
       ctrl.mgr.events,
@@ -67,7 +72,7 @@ const bindSelectionHandlers = (ctrl: HeatmapControlUI): void => {
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
   };
 

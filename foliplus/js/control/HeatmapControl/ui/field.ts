@@ -2,7 +2,12 @@
 import * as CONST from "../const.js";
 import { syncSelect } from "./shared.js";
 import { type HeatmapControlUI, persist } from "./type.js";
-import { EVENTS, publish } from "#core/event/index.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  USER_VIA,
+  publish,
+} from "#core/event/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, dropdownOf } from "#ui/index.js";
 
@@ -103,7 +108,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
     persist(ctrl);
   };

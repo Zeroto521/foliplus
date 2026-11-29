@@ -213,5 +213,29 @@ const VOID_EVENTS: ReadonlySet<string> = new Set(Object.keys(VOID_EVENT_FLAGS));
 /** Whether an event's payload contract is void. */
 const isVoidEvent = (event: string): boolean => VOID_EVENTS.has(event);
 
-export { EVENTS, EVENT_POLICY, EVENT_POLICY_KIND, isVoidEvent };
+/** Who initiated a semantic event. The union in ./type.ts is derived from
+ *  these values, so a publish site cannot introduce a new kind/via spelling. */
+const ORIGIN_KIND = {
+  USER: "user",
+  PROGRAMMATIC: "programmatic",
+  SYSTEM: "system",
+} as const;
+const USER_VIA = { PANEL: "panel" } as const;
+const PROGRAMMATIC_VIA = {
+  REFRESH: "refresh",
+  SELF: "self",
+  INIT: "init",
+} as const;
+const SYSTEM_VIA = { TEARDOWN: "teardown", RESET: "reset" } as const;
+
+export {
+  EVENTS,
+  EVENT_POLICY,
+  EVENT_POLICY_KIND,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  SYSTEM_VIA,
+  USER_VIA,
+  isVoidEvent,
+};
 export type { EventPolicy };

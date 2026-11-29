@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/extract — the extract mixin methods.
-import { loadGeometry, makeManager } from "./fixture.js";
+import { loadGeometry, makeManager } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { extractMarkerFields } from "#core/layer/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";

@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/init — the init mixin methods.
-import { installHeatmapGlobals, makeCtrl, makeManager } from "./fixture.js";
+import { installHeatmapGlobals, makeCtrl, makeManager } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { createScopedTranslator } from "#platform/locale.js";

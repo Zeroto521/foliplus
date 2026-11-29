@@ -2,7 +2,7 @@
 // `toSavedConfig` (write side) and validated in `parseSavedConfig` (read
 // side). These tests pin the two together: a field added on one side and
 // forgotten on the other must fail, not silently drift.
-import { makeManager } from "./fixture.js";
+import { makeManager } from "../fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   SAVED_FIELDS,

@@ -386,3 +386,16 @@ describe("main — CLI contract", () => {
     expect(result.stdout).toContain("files under test/js/browser");
   }, 30_000);
 });
+
+describe("CI coverage documentation", () => {
+  it("names the informational job and the required js backstop", () => {
+    const workflow = readFileSync(join(ROOT, ".github/workflows/test.yaml"), "utf8");
+    const script = readFileSync(join(ROOT, "script/check/browser-probe.mjs"), "utf8");
+    expect(workflow).toContain("continue-on-error: true");
+    expect(workflow).toContain("test/js/script/check/browser-probe.test.ts");
+    expect(workflow).toContain("required");
+    expect(script).toContain("informational");
+    expect(script).toContain("test/js/script/check/browser-probe.test.ts");
+    expect(script).toContain("--strict");
+  });
+});
