@@ -26,10 +26,7 @@ import type {
   LayerAPI as CoreLayerAPI,
   LayerInfo as CoreLayerInfo,
 } from "#core/layer/index.js";
-import {
-  type BuildIdentity as CoreBuildIdentity,
-  type ModeManager as CoreModeManager,
-} from "#core/lifecycle/index.js";
+import { type ModeManager as CoreModeManager } from "#core/lifecycle/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
@@ -147,9 +144,8 @@ declare global {
     isInitialized: boolean;
     /** Build version (`git describe`), set once by the shared runtime. */
     version: string;
-    /** Build-time identity of the shared runtime; component bundles compare */
-    /** their own inlined identity against this value before initialization. */
-    buildIdentity: CoreBuildIdentity;
+    /** Schema fingerprint string (not a schema object) built into this runtime. */
+    schema: string;
     /** Page-level diagnostic: the CONFIG contract fingerprint (a short SHA-256
      *  of the schema dump), written into this page's shared header by the
      *  Python package that rendered it. Not a CONF field — no component reads it;

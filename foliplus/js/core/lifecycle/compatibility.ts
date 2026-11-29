@@ -1,38 +1,49 @@
-// core/lifecycle/compatibility — rejects component bundles built against a different shared runtime.
+// core/lifecycle/compatibility — diagnoses component bundles built against a different shared runtime.
 import { createLogger } from "#platform/log.js";
 
-/** Build-time identity injected into every artifact by esbuild. */
-type BuildIdentity = {
+/** The build facts embedded in one component artifact. */
+type ExpectedIdentity = {
   version: string;
   schema: string;
 };
 
-/** The part of the global runtime used by the compatibility guard. */
+/** The flat runtime fields used by the compatibility guard. */
 type CompatibilityHost = {
-  buildIdentity?: BuildIdentity;
+  version?: string;
+  schema?: string;
   onError?: (event: string, error: unknown) => void;
 };
 
 const log = createLogger("runtime");
+const reportedComponents = new Set<string>();
 
-/** Report once when a component bundle does not match the initialized runtime. */
+/** Report once per component name when its bundle differs from the initialized runtime. */
 const assertCompatible = (
   componentName: string,
-  identity: BuildIdentity,
+  expectedVersion: string,
+  expectedSchema: string,
   host: CompatibilityHost = window.foliplus,
 ): void => {
-  const expected = host.buildIdentity;
-  // An older shared runtime predates this identity. Keep the component usable
+  const runtimeVersion = host.version;
+  const runtimeSchema = host.schema;
+  // An older shared runtime predates these fields. Keep the component usable
   // rather than turning a diagnostic upgrade into a breaking change.
-  if (!expected) return;
-  if (expected.version === identity.version && expected.schema === identity.schema) {
+  if (typeof runtimeVersion !== "string" || typeof runtimeSchema !== "string") {
+    return;
+  }
+  if (runtimeVersion === expectedVersion && runtimeSchema === expectedSchema) {
     return;
   }
 
+  if (reportedComponents.has(componentName)) return;
+  reportedComponents.add(componentName);
+
   const error = new Error(
-    `mixed foliplus builds: ${componentName} expects ${identity.version}/${identity.schema}, the page initialized ${expected.version}/${expected.schema}`,
+    `mixed foliplus builds: ${componentName} expects ${expectedVersion}/${expectedSchema}, the page initialized ${runtimeVersion}/${runtimeSchema}`,
   );
-  log.warn(`${error.message} — load a single foliplus version or clear the CDN cache`);
+  log.warn(
+    `${error.message} — diagnostic only; the control will still initialize. Load a single foliplus version or clear the CDN cache`,
+  );
   try {
     host.onError?.("component", error);
   } catch {
@@ -41,4 +52,4 @@ const assertCompatible = (
 };
 
 export { assertCompatible };
-export type { BuildIdentity };
+export type { ExpectedIdentity };

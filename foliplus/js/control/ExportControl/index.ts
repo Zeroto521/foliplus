@@ -3,7 +3,7 @@ import * as SVGs from "./icon.js";
 import { ExportManager } from "./manager.js";
 import { requireLayerAPI } from "#core/layer/index.js";
 import { createFoldControl } from "#core/leaflet/index.js";
-import { assertCompatible, defineControl } from "#core/lifecycle/index.js";
+import { defineControl } from "#core/lifecycle/index.js";
 
 // Browser tests inject a synchronous rafLoop scheduler on window before
 // instantiation to make rafLoop deterministic (see
@@ -11,15 +11,9 @@ import { assertCompatible, defineControl } from "#core/lifecycle/index.js";
 // global, because this hook is test-only.
 type ExportScheduler = (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
 
-if (window.foliplus.buildIdentity) {
-  assertCompatible("ExportControl", {
-    version: __FOLIPLUS_VERSION__,
-    schema: __FOLIPLUS_SCHEMA__,
-  });
-}
-
 const ExportControl = defineControl<ExportManager>({
   config: CONFIG,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_CAMERA,
   setup: env => requireLayerAPI(env.config.name, env.T, map),
   createManager: () =>

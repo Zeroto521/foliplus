@@ -9,25 +9,15 @@ import {
   bindFoldToggle,
   createFoldControl,
 } from "#core/leaflet/index.js";
-import {
-  type ControlEnv,
-  assertCompatible,
-  defineControl,
-} from "#core/lifecycle/index.js";
+import { type ControlEnv, defineControl } from "#core/lifecycle/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import { createIconButton } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
 import { PANEL_CLASS } from "#ui/index.js";
 
-if (window.foliplus.buildIdentity) {
-  assertCompatible("MeasureControl", {
-    version: __FOLIPLUS_VERSION__,
-    schema: __FOLIPLUS_SCHEMA__,
-  });
-}
-
 const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
   config: CONFIG as ConfigMeasure,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_RULER,
   setup: () => ensureLayerAPI(map),
   createManager: env => {

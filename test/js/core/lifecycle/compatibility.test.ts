@@ -1,11 +1,13 @@
-// test/js/core/lifecycle/compatibility — component bundles must reject a different shared-runtime identity.
+// test/js/core/lifecycle/compatibility — component bundles must diagnose a different shared-runtime identity.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type BuildIdentity, assertCompatible } from "#core/lifecycle/compatibility.js";
+import { assertCompatible } from "#core/lifecycle/index.js";
 
-const identity: BuildIdentity = { version: "2.0.0", schema: "bbbbbbbbbbbb" };
+const expectedVersion = "2.0.0";
+const expectedSchema = "bbbbbbbbbbbb";
 
-const host = (buildIdentity?: BuildIdentity, onError = vi.fn()) => ({
-  buildIdentity,
+const host = (version?: string, schema?: string, onError = vi.fn()) => ({
+  version,
+  schema,
   onError,
 });
 
@@ -17,15 +19,44 @@ describe("assertCompatible", () => {
   it("stays silent when the component matches the shared runtime", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const onError = vi.fn();
-    assertCompatible("ScaleControl", identity, host(identity, onError));
+    assertCompatible(
+      "MatchControl",
+      expectedVersion,
+      expectedSchema,
+      host(expectedVersion, expectedSchema, onError),
+    );
     expect(warn).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it("stays silent when an older shared runtime has no identity", () => {
+  it("stays silent when an older shared runtime has no flat identity", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const onError = vi.fn();
-    assertCompatible("ScaleControl", identity, host(undefined, onError));
+    assertCompatible(
+      "LegacyControl",
+      expectedVersion,
+      expectedSchema,
+      host(undefined, undefined, onError),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("stays silent when either runtime field is not a string", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onError = vi.fn();
+    assertCompatible(
+      "PartialControl",
+      expectedVersion,
+      expectedSchema,
+      host(expectedVersion, undefined, onError),
+    );
+    assertCompatible(
+      "PartialControl",
+      expectedVersion,
+      expectedSchema,
+      host(undefined, expectedSchema, onError),
+    );
     expect(warn).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
   });
@@ -34,14 +65,16 @@ describe("assertCompatible", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const onError = vi.fn();
     assertCompatible(
-      "ScaleControl",
-      identity,
-      host({ version: "1.0.0", schema: identity.schema }, onError),
+      "VersionMismatchControl",
+      expectedVersion,
+      expectedSchema,
+      host("1.0.0", expectedSchema, onError),
     );
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0][0])).toContain("ScaleControl");
-    expect(String(warn.mock.calls[0][0])).toContain("2.0.0");
+    expect(String(warn.mock.calls[0][0])).toContain("VersionMismatchControl");
+    expect(String(warn.mock.calls[0][0])).toContain(expectedVersion);
     expect(String(warn.mock.calls[0][0])).toContain("1.0.0");
+    expect(String(warn.mock.calls[0][0])).toContain("diagnostic only");
     expect(onError).toHaveBeenCalledWith("component", expect.any(Error));
   });
 
@@ -49,14 +82,26 @@ describe("assertCompatible", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const onError = vi.fn();
     assertCompatible(
-      "ScaleControl",
-      identity,
-      host({ version: identity.version, schema: "aaaaaaaaaaaa" }, onError),
+      "SchemaMismatchControl",
+      expectedVersion,
+      expectedSchema,
+      host(expectedVersion, "aaaaaaaaaaaa", onError),
     );
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0][0])).toContain("bbbbbbbbbbbb");
+    expect(String(warn.mock.calls[0][0])).toContain(expectedSchema);
     expect(String(warn.mock.calls[0][0])).toContain("aaaaaaaaaaaa");
     expect(onError).toHaveBeenCalledWith("component", expect.any(Error));
+  });
+
+  it("reports a mismatching component name only once per page", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onError = vi.fn();
+    const runtime = host("1.0.0", "aaaaaaaaaaaa", onError);
+    assertCompatible("RepeatedControl", expectedVersion, expectedSchema, runtime);
+    assertCompatible("RepeatedControl", expectedVersion, expectedSchema, runtime);
+    assertCompatible("OtherControl", expectedVersion, expectedSchema, runtime);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(2);
   });
 
   it("never lets a throwing diagnostic hook take the component down", () => {
@@ -66,9 +111,10 @@ describe("assertCompatible", () => {
     });
     expect(() =>
       assertCompatible(
-        "ScaleControl",
-        identity,
-        host({ version: "1.0.0", schema: "aaaaaaaaaaaa" }, onError),
+        "ThrowingHookControl",
+        expectedVersion,
+        expectedSchema,
+        host("1.0.0", "aaaaaaaaaaaa", onError),
       ),
     ).not.toThrow();
     expect(onError).toHaveBeenCalledTimes(1);

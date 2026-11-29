@@ -7,20 +7,14 @@ import {
   releasePseudo,
   toggleFullscreen,
 } from "./logic.js";
-import { assertCompatible, defineControl } from "#core/lifecycle/index.js";
+import { defineControl } from "#core/lifecycle/index.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createIconButton, dom } from "#platform/dom.js";
 import { PANEL_CLASS } from "#ui/index.js";
 
-if (window.foliplus.buildIdentity) {
-  assertCompatible("FullscreenControl", {
-    version: __FOLIPLUS_VERSION__,
-    schema: __FOLIPLUS_SCHEMA__,
-  });
-}
-
 const FullscreenControl = defineControl({
   config: CONFIG,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_MAXIMIZE,
   setup: () => ensureHint(map),
   buildDOM(this: any) {

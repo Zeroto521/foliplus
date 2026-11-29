@@ -8,21 +8,15 @@ import {
   bindFoldOverlay,
   createPanelControl,
 } from "#core/leaflet/index.js";
-import { assertCompatible, defineControl } from "#core/lifecycle/index.js";
+import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
-if (window.foliplus.buildIdentity) {
-  assertCompatible("HeatmapControl", {
-    version: __FOLIPLUS_VERSION__,
-    schema: __FOLIPLUS_SCHEMA__,
-  });
-}
-
 class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   config: CONFIG as ConfigHeatmap,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_HEXAGON,
   setup: () => ensureLayerAPI(map),
 }) {

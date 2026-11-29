@@ -49,6 +49,52 @@ const artifactsFor = (ext: string): string[] =>
 const JS_ARTIFACTS = artifactsFor("js");
 const CSS_ARTIFACTS = artifactsFor("css");
 
+describe("component compatibility wiring", () => {
+  it("runtime publishes each build fact from one canonical binding", () => {
+    const source = readFileSync(resolve(ROOT, "foliplus/js/runtime/index.ts"), "utf-8");
+    expect(source.match(/__FOLIPLUS_VERSION__/g)).toHaveLength(1);
+    expect(source.match(/__FOLIPLUS_SCHEMA__/g)).toHaveLength(1);
+    expect(source).toContain("const buildVersion = __FOLIPLUS_VERSION__;");
+    expect(source).toContain("const schemaFingerprint = __FOLIPLUS_SCHEMA__;");
+    expect(source).toContain("foliplus.version = buildVersion;");
+    expect(source).toContain("foliplus.schema = schemaFingerprint;");
+    expect(source).not.toContain("buildIdentity");
+  });
+
+  it("defineControl owns the compatibility check before env setup", () => {
+    const source = readFileSync(
+      resolve(ROOT, "foliplus/js/core/lifecycle/defineControl.ts"),
+      "utf-8",
+    );
+    const callAt = source.indexOf("assertCompatible(");
+    const envAt = source.indexOf("createControlEnv(");
+    const setupAt = source.indexOf("setup?.(env)");
+    expect(source).toContain("expectedIdentity?: ExpectedIdentity");
+    expect(callAt).toBeGreaterThanOrEqual(0);
+    expect(envAt).toBeGreaterThan(callAt);
+    expect(setupAt).toBeGreaterThan(callAt);
+  });
+
+  it("every component entry supplies identity data without check logic", () => {
+    const controlRoot = resolve(ROOT, "foliplus/js/control");
+    const components = readdirSync(controlRoot, { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name)
+      .sort();
+    for (const component of components) {
+      const source = readFileSync(resolve(controlRoot, component, "index.ts"), "utf-8");
+      expect(source.match(/__FOLIPLUS_VERSION__/g), component).toHaveLength(1);
+      expect(source.match(/__FOLIPLUS_SCHEMA__/g), component).toHaveLength(1);
+      expect(source, component).toContain(
+        "expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ }",
+      );
+      expect(source, component).not.toContain("assertCompatible");
+      expect(source, component).not.toContain("typeof window.foliplus.version");
+      expect(source, component).not.toContain("typeof window.foliplus.schema");
+    }
+  });
+});
+
 describe.skipIf(!distReady)("build artifacts", () => {
   it("all JS artifacts exist", () => {
     for (const artifact of JS_ARTIFACTS) {
@@ -106,18 +152,39 @@ describe.skipIf(!distReady)("build artifacts", () => {
 
   it("common JS exposes foliplus.version", () => {
     const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
-    // Assert the assigned value, not the identifier: the bundler renames the
-    // module-local `foliplus` binding under `build` (minified), so the bare
-    // text "foliplus.version" only held for a `build:dev` artifact. The value
-    // is a compile-time define and is never renamed.
-    //
-    // The value is read from the banner rather than assuming a shape: `git
-    // describe --tags --always` yields `v0.4.0-7-g43d90a9c` on a tagged
-    // checkout but a bare short hash (`ce0770b`) on CI's tagless detached
-    // checkout, so banner and runtime property are asserted as one pair.
+    // The bundler renames the module-local `foliplus` binding under `build`
+    // (minified), so assert the assignment shape rather than that identifier.
     const banner = /foliplus@([^\s*]+)/.exec(content)?.[1];
     expect(banner, "version banner missing").toBeTruthy();
-    expect(/\.version\s*=\s*["']([^"']+)["']/.exec(content)?.[1]).toBe(banner);
+    const assignments = [...content.matchAll(/\.version\s*=\s*([^,;]+)/g)].map(match =>
+      match[1].trim(),
+    );
+    expect(
+      assignments.some(
+        assignment =>
+          assignment === JSON.stringify(banner) ||
+          /^[A-Za-z_$][\w$]*\.version$/.test(assignment) ||
+          /^[A-Za-z_$][\w$]*$/.test(assignment),
+      ),
+      `unexpected version assignments: ${assignments.join(" | ")}`,
+    ).toBe(true);
+  });
+
+  it("common JS exposes the flat schema fingerprint", () => {
+    const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
+    const assignments = [...content.matchAll(/\.schema\s*=\s*([^,;]+)/g)].map(match =>
+      match[1].trim(),
+    );
+    expect(
+      assignments.some(
+        assignment =>
+          assignment === JSON.stringify(SCHEMA_FINGERPRINT) ||
+          assignment === `'${SCHEMA_FINGERPRINT}'` ||
+          /^[A-Za-z_$][\w$]*$/.test(assignment),
+      ),
+      `unexpected schema assignments: ${assignments.join(" | ")}`,
+    ).toBe(true);
+    expect(content).not.toContain("buildIdentity");
   });
 
   it("component JS externalizes the shared control factory", () => {
@@ -132,14 +199,25 @@ describe.skipIf(!distReady)("build artifacts", () => {
     expect(content).toContain("foliplus.core.lifecycle");
   });
 
-  it("every component gates its compatibility check on runtime identity", () => {
+  it("common JS owns the compatibility implementation", () => {
+    const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
+    expect(content).toContain("mixed foliplus builds");
+    expect(content).toContain("diagnostic only");
+    expect(content).not.toContain("buildIdentity");
+  });
+
+  it("every component carries only its expected identity data", () => {
     for (const artifact of JS_ARTIFACTS.filter(a => a !== "foliplus-common.min.js")) {
       const content = readFileSync(resolve(distDir, artifact), "utf-8");
-      const identityAt = content.indexOf("buildIdentity");
-      const schemaAt = content.indexOf(SCHEMA_FINGERPRINT);
-      expect(identityAt, artifact).toBeGreaterThanOrEqual(0);
-      expect(schemaAt, artifact).toBeGreaterThan(identityAt);
-      expect(content, artifact).toContain("assertCompatible");
+      const banner = /foliplus@([^\s*]+)/.exec(content)?.[1];
+      expect(banner, artifact).toBeTruthy();
+      expect(content, artifact).toContain("expectedIdentity");
+      expect(content, artifact).toContain(SCHEMA_FINGERPRINT);
+      expect(content.split(banner ?? "").length - 1, artifact).toBeGreaterThanOrEqual(
+        2,
+      );
+      expect(content, artifact).not.toContain("assertCompatible");
+      expect(content, artifact).not.toContain("buildIdentity");
     }
   });
 

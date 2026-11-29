@@ -7,18 +7,12 @@ import {
 import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
 import { createPanelControl } from "#core/leaflet/index.js";
-import { assertCompatible, defineControl } from "#core/lifecycle/index.js";
+import { defineControl } from "#core/lifecycle/index.js";
 import type { LayerData } from "#foliplus/config-schema.js";
-
-if (window.foliplus.buildIdentity) {
-  assertCompatible("LayerControl", {
-    version: __FOLIPLUS_VERSION__,
-    schema: __FOLIPLUS_SCHEMA__,
-  });
-}
 
 const LayerControl = defineControl<LayerController>({
   config: CONFIG,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_LAYERS,
   createManager: env => {
     // The registry seed is the CONF row plus the two author-payload fields.

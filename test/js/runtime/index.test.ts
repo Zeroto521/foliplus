@@ -57,10 +57,7 @@ describe("runtime mixed-build guard", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await loadRuntime("1.0.0");
     expect(window.foliplus.version).toBe("1.0.0");
-    expect(window.foliplus.buildIdentity).toEqual({
-      version: "1.0.0",
-      schema: DEFAULT_SCHEMA,
-    });
+    expect(window.foliplus.schema).toBe(DEFAULT_SCHEMA);
     expect(window.foliplus.isInitialized).toBe(true);
     expect(warn).not.toHaveBeenCalled();
   });
