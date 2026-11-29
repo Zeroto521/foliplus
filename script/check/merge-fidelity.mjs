@@ -117,6 +117,7 @@ const findMergeReverts = ({
   const allowed = allowlistSet(allowlist);
   const violations = [];
   const seen = new Set();
+  const combinedAtMain = new Map();
   const addViolation = (file, commit, summary, kind) => {
     if (seen.has(file)) return;
     seen.add(file);
@@ -139,9 +140,10 @@ const findMergeReverts = ({
       };
     }
     const changedBeforeMerge = filesChanged(preMergeBase.trim(), mainParent, repo);
-    if (changedBeforeMerge === null) {
+    const changedOnBranch = filesChanged(preMergeBase.trim(), branchParent, repo);
+    if (changedBeforeMerge === null || changedOnBranch === null) {
       return {
-        error: `git diff --name-only failed for ${preMergeBase.trim()}..${mainParent}`,
+        error: `git diff --name-only failed for parents of ${merge}`,
       };
     }
     for (const file of changedBeforeMerge) {
@@ -153,7 +155,22 @@ const findMergeReverts = ({
         };
       }
       const firstLine = summary.trim().split("\n")[0];
-      if (firstLine) addViolation(file, merge, firstLine, "merge-result");
+      if (!firstLine) continue;
+      if (changedOnBranch.has(file)) {
+        const branchSummary = diffSummary(branchParent, merge, file, repo);
+        if (branchSummary === null) {
+          return {
+            error: `git diff --numstat failed for ${branchParent}..${merge} -- ${file}`,
+          };
+        }
+        // A result different from both parents is a combined resolution, not
+        // a branch-side revert. Only an exact branch-parent result drops main.
+        if (branchSummary.trim()) {
+          combinedAtMain.set(file, mainParent);
+          continue;
+        }
+      }
+      addViolation(file, merge, firstLine, "merge-result");
     }
   }
 
@@ -163,6 +180,16 @@ const findMergeReverts = ({
   }
   for (const file of changedOnMain) {
     if (seen.has(file) || allowed.has(normalizeRepoPath(file))) continue;
+    const combinedMain = combinedAtMain.get(file);
+    if (combinedMain !== undefined) {
+      const laterMain = diffSummary(combinedMain, main, file, repo);
+      if (laterMain === null) {
+        return {
+          error: `git diff --numstat failed for ${combinedMain}..${main} -- ${file}`,
+        };
+      }
+      if (!laterMain.trim()) continue;
+    }
     const summary = diffSummary(main, branch, file, repo);
     if (summary === null) {
       return {

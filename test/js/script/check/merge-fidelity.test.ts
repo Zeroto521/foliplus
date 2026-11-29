@@ -144,6 +144,20 @@ describe("findMergeReverts (pure detection)", () => {
     expect(f?.summary).toContain("F.txt");
   }, 30000);
 
+  it("does not flag a conflict resolution that combines both sides", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchF: true,
+      mainTouchF: true,
+      resolve: (git, repo) => {
+        writeFileSync(join(repo, "F.txt"), "v1b+v2\n");
+        git(["add", "-A"]);
+        git(["commit", "-q", "--no-edit"]);
+      },
+    });
+    const violations = detect({ repo, base: baseRef, main: mainRef });
+    expect(violations).toEqual([]);
+  }, 30000);
+
   it("does not flag a clean merge that carries main's change forward", () => {
     const { repo, baseRef, mainRef } = buildMergedRepo({
       branchTouchG: true,
@@ -319,14 +333,18 @@ describe("CI wiring", () => {
 
 describe("runCli", () => {
   it("runs main only when entry matches the module URL", () => {
+    const { repo, mainRef } = buildMergedRepo({
+      branchTouchG: true,
+      mainTouchF: true,
+    });
     const self = resolve("script/check/merge-fidelity.mjs");
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      runCli([], self, self);
+      runCli([`--cwd=${repo}`, `--main=${mainRef}`], self, self);
       runCli([], "/some/other/entry.mjs", self);
       expect(log).toHaveBeenCalled();
     } finally {
       log.mockRestore();
     }
-  });
+  }, 30000);
 });
