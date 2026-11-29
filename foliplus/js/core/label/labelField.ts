@@ -54,7 +54,7 @@ const isLabelableKey = (key: string): boolean => !isInternalProperty(key);
  * the type is upgraded rather than frozen, so a mostly-empty first feature does
  * not hide the field's real type.
  *
- * Annotation label markers carry no `feature`, so they contribute nothing even
+ * Label markers carry no `feature`, so they contribute nothing even
  * when the caller walks a tree that still holds them.
  */
 const collectLabelFields = (leaves: Iterable<L.Layer>): LabelField[] => {
