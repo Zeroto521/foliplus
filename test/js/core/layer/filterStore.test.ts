@@ -729,3 +729,48 @@ describe("filterStore — invariants", () => {
     });
   });
 });
+
+describe("unregisterHost — control teardown without dropping stored filter state", () => {
+  it("removes only the host, keeping value, ownership and declaration", () => {
+    const store = createFilterStore(fakeMap());
+    const oldHost = makeEnumHost(["marker"]);
+    oldHost.dimensions = () => [{ key: "old", caption: "old" }] as never;
+    store.registerHost("L1", "filter", oldHost);
+    store.setDeclaration("L1", "filter", enumFilter("marker"));
+    store.setFilter("L1", "filter", enumFilter("distance"));
+    expect(store.sources("L1")).toEqual(["filter"]);
+    vi.mocked(oldHost.apply!).mockClear();
+    vi.mocked(oldHost.publish!).mockClear();
+
+    (store as any).unregisterHost("L1", "filter");
+
+    expect(store.sources("L1")).toEqual([]);
+    expect(store.filterModel("L1", "filter").dimensions).toEqual([]);
+    expect(store.isOwned("L1", "filter")).toBe(true);
+    expect(store.getFilter("L1", "filter")).toEqual(enumFilter("distance"));
+    expect(store.resolve("L1", "filter", enumFilter("marker"))).toEqual(
+      enumFilter("distance"),
+    );
+    expect(oldHost.apply).not.toHaveBeenCalled();
+    expect(oldHost.publish).not.toHaveBeenCalled();
+    // A fresh host on the same (layer, source) key answers with its OWN
+    // dimensions — the old closure cannot still be registered.
+    const freshHost = makeEnumHost(["marker"]);
+    freshHost.dimensions = () => [{ key: "fresh", caption: "fresh" }] as never;
+    store.registerHost("L1", "filter", freshHost);
+    expect(store.filterModel("L1", "filter").dimensions).toEqual([
+      { key: "fresh", caption: "fresh" },
+    ]);
+    expect(store.getFilter("L1", "filter")).toEqual(enumFilter("distance"));
+  });
+
+  it("is idempotent and leaves sibling hosts intact", () => {
+    const store = createFilterStore(fakeMap());
+    store.registerHost("L1", "filter", makeEnumHost(["marker"]));
+    store.registerHost("L1", "measure", makeEnumHost(["distance"]));
+    (store as any).unregisterHost("L1", "filter");
+    expect(() => (store as any).unregisterHost("L1", "filter")).not.toThrow();
+    expect(store.sources("L1")).toEqual(["measure"]);
+    expect(() => (store as any).unregisterHost("L2", "ghost")).not.toThrow();
+  });
+});

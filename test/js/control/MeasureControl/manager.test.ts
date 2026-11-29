@@ -3094,3 +3094,20 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
     expect(opts.filterProvider().filter).toBeUndefined();
   });
 });
+
+
+describe("MeasureManager destroy — filter host teardown", () => {
+  it("unregisters its host but keeps stored filter state", () => {
+    const manager = makeManager();
+    const store = (manager as any).filterStore as {
+      sources: (id: string) => readonly string[];
+      isOwned: (id: string, name: string) => boolean;
+    };
+    expect(store.sources(manager.layerId)).toContain(FILTER_SOURCE.MEASURE);
+
+    manager.destroy();
+
+    expect(store.sources(manager.layerId)).not.toContain(FILTER_SOURCE.MEASURE);
+    expect(store.isOwned(manager.layerId, FILTER_SOURCE.MEASURE)).toBe(false);
+  });
+});
