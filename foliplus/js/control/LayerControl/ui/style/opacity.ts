@@ -166,6 +166,7 @@ const OPACITY_DIMENSION = registerDimension<number>({
     // swatches, mirroring the vector-dimension landing point. Reset does
     // not publish — it restores the author value directly, like the
     // fill/border/size resets.
+    // origin-exempt: legacy style-intent signal has no producer vocabulary; adding an origin changes the payload subscribers receive.
     publish(ui.events, EVENTS.LAYER_STYLE_CHANGE, { id: layerId });
   },
   /** Cohesive reset: clear the override, save, re-project, hatch sync. Returns
