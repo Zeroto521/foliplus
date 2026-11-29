@@ -176,7 +176,7 @@ const glyphAvailable = (
   probe.style.display = "none";
   const host = document.body ?? document.documentElement;
   if (!host) {
-    availabilityCache.set(name, false);
+    availabilityCache.set(cacheKey, false);
     return false;
   }
   // body-mount-exempt: display:none probe, removed same tick after reading
