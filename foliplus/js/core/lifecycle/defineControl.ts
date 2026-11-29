@@ -22,7 +22,7 @@
 // Logic modules must not read them as module-level free variables; they
 // receive them via `env` / explicit parameters / the control instance
 // (`ctrl.map`-style access where a module needs the map). A public `map`
-// accessor on the factory's class is the phase-2 direction for the ctrl path;
+// accessor on the factory's class is the planned direction for the ctrl path;
 // until then the entry-layer `map` usage in index.ts and the logic layer's
 // ctrl-mediated reads are the two sanctioned shapes.
 //
