@@ -20,7 +20,7 @@
  *     (an optional hook re-encoded as a runtime conditional).
  *
  * Declaration sites: `ui/dropdown.ts` (defines DropdownOptions.overlay as
- * required) and `core/label/labelControl.ts` / `core/value/rampForm.ts` (the
+ * required) and `ui/labelControl.ts` / `ui/rampForm.ts` (the
  * three interfaces the design makes required). These are skipped; the guard
  * checks every OTHER production file.
  *
@@ -39,8 +39,8 @@ import ts from "typescript";
 /** Files that declare the overlay contract (required, not violations). */
 const DECLARE_FILES = new Set([
   "foliplus/js/ui/dropdown.ts",
-  "foliplus/js/core/label/labelControl.ts",
-  "foliplus/js/core/value/rampForm.ts",
+  "foliplus/js/ui/labelControl.ts",
+  "foliplus/js/ui/rampForm.ts",
 ]);
 
 const SKIP_DIR = new Set([
