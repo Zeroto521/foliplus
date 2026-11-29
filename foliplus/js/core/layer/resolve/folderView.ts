@@ -67,8 +67,7 @@ interface FolderBranch {
  *  used to be appended after every folder branch, so a layer could never sit
  *  between two folders; carrying the layer in the order is what makes that
  *  position expressible. The prefix keeps the two namespaces apart — a folder
- *  may legally be named like a layer id. The prefix is read straight from its
- *  single owner in model/kind.ts — no local alias that looks like a second owner. */
+ *  may legally be named like a layer id. */
 const rootLayerEntry = (layerId: string): string => NODE_KEY_PREFIX.LAYER + layerId;
 
 const isRootLayerEntry = (entry: string): boolean =>
