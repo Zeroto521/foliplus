@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/paintAdapter — the panel's one paint read.
 //
 // `observeLayerPaint` must not gather a second time: the six factors come from
-// `visibilityOf`, the values from `readLayerPaint`, and the provenance from the
+// `visibilityQueryOf`, the values from `readLayerPaint`, and the provenance from the
 // style snapshot. These tests pin that reuse plus the two facts the old ad-hoc
 // reads disagreed on (a layer off the map, and a layer at opacity 0).
 import { initFixture } from "./fixture.js";
@@ -36,12 +36,12 @@ describe("observeLayerPaint", () => {
     window.localStorage.clear();
   });
 
-  it("reuses the visibilityOf gather instead of a second one", () => {
+  it("reuses the visibilityQueryOf gather instead of a second one", () => {
     const { manager, ui, map } = initFixture({ data: dataOf() });
     map.hasLayer.mockReturnValue(true);
     const info = manager.layerRegistry.get("p1")!;
     const observation = observeLayerPaint(ui, info);
-    const query = manager.visibilityOf("p1")!;
+    const query = manager.visibilityQueryOf("p1")!;
     expect(observation.factors).toEqual(query.factors);
     expect(observation.paints).toBe(paintProjection(query.factors));
   });
@@ -136,8 +136,8 @@ describe("against the pre-observation read", () => {
     const { manager, ui, map } = initFixture({ data: dataOf() });
     map.hasLayer.mockReturnValue(true);
     const info = manager.layerRegistry.get("p1")!;
-    const bare = ui.c as unknown as { visibilityOf?: unknown; getStyle?: unknown };
-    bare.visibilityOf = undefined;
+    const bare = ui.c as unknown as { visibilityQueryOf?: unknown; getStyle?: unknown };
+    bare.visibilityQueryOf = undefined;
     bare.getStyle = undefined;
     const observation = observeLayerPaint(ui, info);
     expect(observation.factors).toBeNull();
