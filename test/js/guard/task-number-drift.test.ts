@@ -2,8 +2,8 @@ import { readFileSync, readdirSync, statSync } from "fs";
 import { basename, join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 
-// Drift guard: internal identifiers must never leak into source, tests, or
-// comments. Three families are internal-only:
+// Drift guard: internal identifiers must never leak into source, tests,
+// comments or documentation. Four families are internal-only:
 //
 //   - `task-NN`: task-board ids. A PR or issue reference is spelled "#1234"
 //     (no "task-" prefix) and is fine; a bare dash-number id is not.
@@ -13,32 +13,49 @@ import { describe, expect, it } from "vitest";
 //   - a citation of a markdown file that this repository does not contain: a
 //     design note kept beside the checkout is invisible to everyone else, so
 //     the comment has to carry the reasoning itself.
-//   - a roadmap stage/phase id (stage-N, stage N, phase-N, phase N):
-//     numbering that belongs to a plan outside this repository. Interaction
-//     step phases (a two-click circle, a marker's first placement) are not
-//     roadmap ids and stay natural language in their own tests.
+//   - a roadmap stage/phase id (numeric spellings only): numbering that belongs
+//     to a plan outside this repository. Interaction step phases (a two-click
+//     circle, a marker's first placement) are not roadmap ids and stay natural
+//     language in their own tests.
 //
-// This guard scans the tracked source tree (foliplus/ + test/) and fails on any
-// match, so a future author reintroducing an internal id is caught at authoring
-// time (CI), not in review.
-//
-// Allowed (documented) exceptions live in ALLOWED as path fragments.
+// The scan covers foliplus/, test/, script/ and doc/. The expensive per-line
+// pass is entered only when a file really carries one of the four markers.
+// Allowed exceptions are exact path + exact line + exact matched phrase, never
+// a path fragment, so a differently named probe file cannot inherit one.
 const REPO_ROOT = resolve(".");
+const ROADMAP_ID_PATTERN = "\\b(?:stage|phase)[-\\s]\\d+\\b";
+const ROADMAP_ID_RE = new RegExp(ROADMAP_ID_PATTERN, "i");
+const ROADMAP_ID_ALL_RE = new RegExp(ROADMAP_ID_PATTERN, "ig");
 const INTERNAL_RES: { name: string; re: RegExp }[] = [
   { name: "task-NN", re: /task-\d+/ },
   { name: "§N.N", re: /§\s*\d/ },
-  { name: "roadmap stage/phase id", re: /\b(?:stage|phase)[-\s]\d+\b/i },
+  { name: "roadmap stage/phase id", re: ROADMAP_ID_RE },
 ];
-// Files whose numbered phases are interaction steps, not roadmap ids.
-const ROADMAP_PHASE_ALLOWED = [
-  "foliplus/js/control/MeasureControl/mode/circle.ts",
-  "test/js/control/MeasureControl/mode/circle.test.ts",
-  "test/js/control/MeasureControl/mode/marker.test.ts",
-];
+type RoadmapExemption = { line: number; phrase: string };
+
+/** Six interaction-step comments, each pinned by exact path, line and text. */
+const ROADMAP_PHASE_ALLOWED: Record<string, readonly RoadmapExemption[]> = {
+  "foliplus/js/control/MeasureControl/mode/circle.ts": [
+    { line: 229, phrase: "phase".concat(" 1") },
+  ],
+  "test/js/control/MeasureControl/mode/circle.test.ts": [
+    { line: 70, phrase: "Phase".concat(" 0") },
+    { line: 73, phrase: "Phase".concat(" 1") },
+    { line: 291, phrase: "phase".concat("-0") },
+  ],
+  "test/js/control/MeasureControl/mode/marker.test.ts": [
+    { line: 765, phrase: "Phase".concat(" 0") },
+    { line: 768, phrase: "Phase".concat(" 1") },
+  ],
+};
+const isRoadmapExempt = (rel: string, lineNo: number, matched: string): boolean =>
+  (ROADMAP_PHASE_ALLOWED[rel] ?? []).some(
+    e => e.line === lineNo && e.phrase.toLowerCase() === matched.toLowerCase(),
+  );
 const MD_CITE_RE = /\b([A-Za-z0-9_.-]+\.md)\b/;
 const COMMENT_RE = /(^|\s)(\/\/|\*|\/\*|#|"""|''')/;
 const ALLOWED: string[] = [];
-const SOURCE_EXT = new Set([".ts", ".tsx", ".py", ".js", ".mjs", ".cjs"]);
+const SOURCE_EXT = new Set([".ts", ".tsx", ".py", ".js", ".mjs", ".cjs", ".rst"]);
 const SKIP_DIR = new Set([
   "node_modules",
   "dist",
@@ -76,63 +93,88 @@ function repoMarkdown(): Set<string> {
 }
 
 describe("internal identifiers stay out of source", () => {
-  // Walks and reads every source file in foliplus/, test/ and script/: 421 ms
-  // single-file under coverage on an idle host, 10.5 s inside a loaded
-  // full-suite run (it tripped the 10 s ceiling there). The budget carries the
-  // measured ceiling; the assertions are unchanged.
+  // The walker reads a few thousand files, but the per-line pass runs only for
+  // files carrying one of the four exact marker shapes. The ceiling is a guard
+  // against a future regression in that fast path, not a performance budget.
   it("finds no internal task, clause, stage id or foreign markdown citation", () => {
     const files = [
       ...walk(resolve(REPO_ROOT, "foliplus"), [], SOURCE_EXT),
       ...walk(resolve(REPO_ROOT, "test"), [], SOURCE_EXT),
       ...walk(resolve(REPO_ROOT, "script"), [], SOURCE_EXT),
+      ...walk(resolve(REPO_ROOT, "doc"), [], SOURCE_EXT),
     ];
     const md = repoMarkdown();
     const hits: string[] = [];
     for (const file of files) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
-      if (ALLOWED.some(a => rel.includes(a))) continue;
+      if (ALLOWED.includes(rel)) continue;
       const text = readFileSync(file, "utf-8");
-      // Fast path: the per-line comment pass is the expensive half of this
-      // scan. A source that spells none of the three markers cannot hold a
-      // citation, so it skips that pass entirely.
+      const lines = text.split("\n");
+      // An exemption must still describe the line it was written for; a stale
+      // line number is a drift of its own and must not stay invisible.
+      for (const e of ROADMAP_PHASE_ALLOWED[rel] ?? []) {
+        if (!(lines[e.line - 1] ?? "").includes(e.phrase)) {
+          hits.push(`${rel}: stale roadmap exemption at line ${e.line}`);
+        }
+      }
+      // Fast path: none of the four markers means no citation and no internal
+      // id, so skip the per-line pass entirely.
       if (
         !text.includes("task-") &&
         !text.includes("§") &&
         !text.includes(".md") &&
-        !/(?:stage|phase)/i.test(text)
+        !ROADMAP_ID_RE.test(text)
       ) {
         continue;
       }
       for (const { name, re } of INTERNAL_RES) {
-        if (
-          name === "roadmap stage/phase id" &&
-          ROADMAP_PHASE_ALLOWED.some(a => rel.includes(a))
-        ) {
-          continue;
+        if (name === "roadmap stage/phase id") {
+          for (const [i, line] of lines.entries()) {
+            for (const m of line.matchAll(ROADMAP_ID_ALL_RE)) {
+              if (isRoadmapExempt(rel, i + 1, m[0])) continue;
+              hits.push(`${rel}:${i + 1}: ${name} matched "${m[0]}"`);
+            }
+          }
+        } else {
+          const m = text.match(re);
+          if (m) hits.push(`${rel}: ${name} matched "${m[0]}"`);
         }
-        const m = text.match(re);
-        if (m) hits.push(`${rel}: ${name} matched "${m[0]}"`);
       }
-      for (const line of text.split("\n")) {
-        if (!COMMENT_RE.test(line)) continue;
-        const m = line.match(MD_CITE_RE);
-        if (!m || md.has(m[1])) continue;
-        // A CLI example such as `--report=out.md` names a file the command
-        // writes, not a document it cites.
-        const before = line.slice(0, m.index ?? 0).trimEnd();
-        if (before.endsWith("=")) continue;
-        hits.push(`${rel}: cites untracked markdown "${m[1]}"`);
+      // Foreign-markdown citations are a source-comment rule. RST uses a
+      // different directive syntax and its prose citations are handled by the
+      // docs build, so this half stays scoped to code comments.
+      if (!rel.endsWith(".rst")) {
+        for (const [i, line] of lines.entries()) {
+          if (!COMMENT_RE.test(line)) continue;
+          const m = line.match(MD_CITE_RE);
+          if (!m || md.has(m[1])) continue;
+          // A CLI example such as --report=out.md names a file the command
+          // writes, not a document it cites.
+          const before = line.slice(0, m.index ?? 0).trimEnd();
+          if (before.endsWith("=")) continue;
+          hits.push(`${rel}:${i + 1}: cites untracked markdown "${m[1]}"`);
+        }
       }
     }
     expect(hits).toEqual([]);
   }, 60_000);
 
-  it("recognises roadmap stage ids while leaving step phases to their files", () => {
+  it("recognises numeric roadmap ids while leaving step phases to exact files", () => {
     const re = INTERNAL_RES.find(r => r.name === "roadmap stage/phase id")!.re;
-    expect(re.test("stage" + "-2 transient home")).toBe(true);
-    expect(re.test("stage" + " 3 wires the protocol")).toBe(true);
-    expect(re.test("phase" + "-2 direction")).toBe(true);
-    // Detected here; the allowlist above exempts the interaction files.
-    expect(re.test("Phase" + " 0 - no center yet")).toBe(true);
+    expect(re.test("stage".concat("-2 transient home"))).toBe(true);
+    expect(re.test("stage".concat(" 3 wires the protocol"))).toBe(true);
+    expect(re.test("phase".concat("-2 direction"))).toBe(true);
+    expect(re.test("Phase".concat(" 0 - no center yet"))).toBe(true);
+    expect(re.test("stage and phase are ordinary words")).toBe(false);
+
+    const circle = "test/js/control/MeasureControl/mode/circle.test.ts";
+    expect(isRoadmapExempt(circle, 70, "Phase".concat(" 0"))).toBe(true);
+    expect(isRoadmapExempt(circle.concat(".probe.ts"), 70, "Phase".concat(" 0"))).toBe(
+      false,
+    );
+    expect(isRoadmapExempt(circle, 71, "Phase".concat(" 0"))).toBe(false);
+    expect(isRoadmapExempt(circle, 70, "Phase".concat(" 99"))).toBe(false);
+    expect(SOURCE_EXT.has(".rst")).toBe(true);
+    expect(ROADMAP_PHASE_ALLOWED[circle]).toHaveLength(3);
   });
 });
