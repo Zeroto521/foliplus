@@ -108,6 +108,13 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing list-cursor utility — keydown binding owned by the caller, no control in scope",
   },
   {
+    f: "control/LayerControl/ui/listPanel/railAdapter.ts",
+    n: 2,
+    pairedOff: 0,
+    reason:
+      "container-level pointerover/pointerout delegation for rail state: two listeners per panel regardless of row count, bound inside bindRailAdapter and paired in its teardown closure; the adapter is a control-local UI module with no BaseControl instance in scope, and routing through listenDOM would require threading the control through the whole listPanel",
+  },
+  {
     f: "core/overlay/overlayRegistry.ts",
     n: 4,
     pairedOff: 0,

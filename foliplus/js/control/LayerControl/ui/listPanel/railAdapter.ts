@@ -476,10 +476,15 @@ const bindRailAdapter = (ui: LayerUI): (() => void) => {
   if (!container) return () => disposeRailAdapter(ui);
   const onPointerOver = (event: PointerEvent) => handleRailPointerOver(ui, event);
   const onPointerOut = (event: PointerEvent) => handleRailPointerOut(ui, event);
+  // listener-exempt: two constant container-level delegated listeners own the
+  // rail; no control instance is in scope here, and the unbind below is paired.
   container.addEventListener("pointerover", onPointerOver);
+  // listener-exempt: paired delegated pointer listener, unpinned by the unbind below.
   container.addEventListener("pointerout", onPointerOut);
   return () => {
+    // listener-exempt: clear only the two delegated handlers above.
     container.removeEventListener("pointerover", onPointerOver);
+    // listener-exempt: clear only the two delegated handlers above.
     container.removeEventListener("pointerout", onPointerOut);
     disposeRailAdapter(ui);
   };
