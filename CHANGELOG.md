@@ -87,6 +87,7 @@
 - `ExportControl`: an exported image keeps a point marker's custom chassis colour instead of losing the pin body, because the sprite pass now reads the mask+colour channel as well as the background-image sprite ([#1333](https://github.com/Zeroto521/foliplus/pull/1333))
 - `ExportControl`: a DivIcon's HTML pin and an awesome-marker shadow sprite now reach the exported image, and an image the canvas cannot read back is reported and counted instead of silently leaving a hole ([#1333](https://github.com/Zeroto521/foliplus/pull/1333))
 - `MeasureControl`: stored and exported coordinates keep full precision instead of being rounded to 6 decimals on placement/drag — display (popup, live readout, labels) still rounds, and a legacy rounded record round-trips unchanged ([#1370](https://github.com/Zeroto521/foliplus/pull/1370))
+- `ExportControl`: an opened export preview now mounts on the covering fullscreen surface, so it stays visible in native and pseudo fullscreen instead of being hidden behind the fullscreen element ([#1455](https://github.com/Zeroto521/foliplus/pull/1455))
 
 ## [v0.4.1] (2026-10-18)
 
