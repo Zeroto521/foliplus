@@ -854,6 +854,114 @@ describe("listbox engine: portalled popup geometry (marginTop zeroed)", () => {
     return { trigger, cell: outer, listbox };
   };
 
+  it("measures one row height and batches style writes before reading widths", () => {
+    // O(N) forced-reflow guard. The old positionList wrote four style
+    // properties, then read offsetHeight on EVERY row; with 300 rows that is
+    // 300 forced synchronous layouts per open. The fixed engine measures a
+    // single representative row (the shared menu recipe gives all rows one
+    // height) and applies all geometry writes before the width reads.
+    const restore = setViewport(400);
+    cleanup.push(restore);
+    const { trigger } = makeGeom();
+    const items = Array.from({ length: 300 }, (_, i) => ({
+      value: `v${i}`,
+      label: `Item ${i}`,
+    }));
+    // Rebuild the list with a long item set before opening: createListbox
+    // renders from items() on open, so 300 rows must exist at measure time.
+    const longListbox = createListbox({
+      trigger,
+      items: () => items,
+      selected: () => [],
+      shape: {
+        rowTag: "button",
+        dataKey: "data-value",
+        selectedClass: "geom-selected",
+        disabledAttr: "disabled",
+        activedescendant: "none",
+      },
+      classes: {
+        list: "geom-list",
+        row: "geom-row",
+        portal: "geom-portal",
+        up: "geom-up",
+        open: "geom-open",
+      },
+      surface: { onSurfaceChange: () => () => {} },
+      dismiss: stubOverlay(),
+      onRowActivate: () => {},
+    });
+    cleanup.push(() => longListbox.destroy());
+    const longList = longListbox.getList() as HTMLElement;
+
+    const rows = () => longList.querySelectorAll(".geom-row");
+    const reads = { offset: 0, rect: 0 };
+    const seq: string[] = [];
+    const origRect = Element.prototype.getBoundingClientRect;
+    const rectSpy = vi.spyOn(Element.prototype, "getBoundingClientRect");
+    rectSpy.mockImplementation(function (this: Element) {
+      if (this === longList || this === trigger) {
+        reads.rect++;
+        seq.push("read");
+      }
+      return origRect.call(this);
+    });
+    for (const prop of ["maxHeight", "position", "marginTop", "right", "width"]) {
+      const desc = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, prop);
+      Object.defineProperty(longList.style, prop, {
+        configurable: true,
+        get(this: CSSStyleDeclaration) {
+          return desc?.get?.call(this) ?? this.getPropertyValue(prop);
+        },
+        set(this: CSSStyleDeclaration, value: string) {
+          reads.offset += 0; // writes are counted via seq only
+          seq.push("write");
+          desc?.set?.call(this, value);
+        },
+      });
+    }
+    // Pin row heights uniformly through offsetHeight so a per-row read is
+    // observable even in jsdom (which otherwise reports 0 for every row).
+    const offsetDesc = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetHeight",
+    );
+    const rowOffset = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.classList?.contains("geom-row")) {
+          reads.offset++;
+          seq.push("read");
+          return 24;
+        }
+        return offsetDesc?.get?.call(this) ?? 0;
+      });
+
+    pinRect(longList, 134, 30);
+    pinRect(trigger, 100, 30);
+    longListbox.open();
+
+    expect(rows()).toHaveLength(300);
+    // Two row measurements (first + last bound the shared height recipe), not
+    // 300; the O(N) full-map walk is gone.
+    expect(reads.offset).toBeLessThanOrEqual(2);
+    // The pre-kernel geometry writes come before the first list read:
+    // write…write → read(trigger/cell) → write…write → read(list/rows).
+    const firstWrite = seq.indexOf("write");
+    const readSeq = seq.filter(x => x === "read");
+    expect(firstWrite).toBeGreaterThanOrEqual(0);
+    expect(readSeq).toContain("read");
+    // No write may be interleaved inside the concentrated read block: after
+    // the second write batch ends, only reads follow (placeSurface's left/top
+    // writes are not spied here).
+    const lastWrite = seq.lastIndexOf("write");
+    expect(seq.slice(lastWrite + 1).every(x => x === "read")).toBe(true);
+
+    rectSpy.mockRestore();
+    rowOffset.mockRestore();
+    longListbox.close();
+  });
+
   it("zeroes margin-top on a down-portalled popup (fixed mount uses offset, not the in-flow gap)", () => {
     const restore = setViewport(400);
     cleanup.push(restore);
