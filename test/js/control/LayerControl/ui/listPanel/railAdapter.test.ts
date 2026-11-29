@@ -49,6 +49,65 @@ const railRows = (ui: Parameters<typeof attachedPanel>[0]) => {
   };
 };
 
+describe("rail adapter patch coverage branches", () => {
+  const twoRows = () =>
+    initFixture({
+      data: [
+        { id: "a", name: "A", role: "overlay", layer: { options: {}, eachLayer: vi.fn() } },
+        { id: "b", name: "B", role: "overlay", layer: { options: {}, eachLayer: vi.fn() } },
+      ],
+    });
+
+  it("ignores a pointer event with no row or a same-row move inside the row", () => {
+    const { ui } = twoRows();
+    const row = rowOf(ui, "a");
+    // no owning row: dispatch on the panel container itself
+    pointerEvent("pointerover", attachedPanel(ui));
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+    // same-row move within the same row (no panel on either side)
+    pointerEvent("pointerover", row, row);
+    pointerEvent("pointerout", row, row);
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+  });
+
+  it("translates the remaining drag zones and clears on an unkeyed target", () => {
+    const { ui } = twoRows();
+    const source = rowOf(ui, "a");
+    const target = rowOf(ui, "b");
+    startRailDrag(ui, source);
+    // INTO zone
+    target.classList.add(CONST.CLASSES.DRAG_OVER_INTO);
+    ui.listPanel.lastDragOverItem = target;
+    syncRailDragClasses(ui);
+    flushRailState(ui);
+    expect(target.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.JOIN);
+    // typed API with a row that has no order key -> DRAG_CLEAR
+    const anonymous = document.createElement("div");
+    // setRailDropTarget is internal; drive via syncRailDragClasses with a
+    // lastDragOverItem that carries a drag class but no key attribute.
+    anonymous.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
+    ui.listPanel.lastDragOverItem = anonymous;
+    syncRailDragClasses(ui);
+    flushRailState(ui);
+    expect(target.hasAttribute(RAIL_ATTRIBUTE.DROP)).toBe(false);
+    clearRailDrag(ui);
+  });
+
+  it("ignores focus-out with no row or a same-row focus move", () => {
+    const { ui } = twoRows();
+    const row = rowOf(ui, "a");
+    row.focus();
+    // focusout dispatched with relatedTarget inside the same row is ignored
+    const event = new FocusEvent("focusout", { bubbles: true });
+    Object.defineProperty(event, "relatedTarget", { value: row.querySelector(".foliplus-layer-label") ?? row });
+    row.dispatchEvent(event);
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.FOCUS);
+  });
+});
+
 describe("rail adapter DOM contract", () => {
   it("projects View rows and writes the rest contract", () => {
     const { ui } = folderFixture(["f"]);

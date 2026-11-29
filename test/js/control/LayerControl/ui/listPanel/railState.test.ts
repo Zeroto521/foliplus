@@ -66,6 +66,60 @@ const nestedRows: readonly RailRow[] = [
   row("layer:c", { parentKey: "group:g2", depth: 2, isLastSibling: true }),
 ];
 
+describe("rail reducer patch coverage branches", () => {
+  const dragOf = (rows: readonly RailRow[], key: string) =>
+    applyEvents(rows, [{ type: RAIL_EVENT.DRAG_START, rowKey: key }]);
+
+  it("rejects an inside drop on a non-folder, non-layer target", () => {
+    const rows = [row("src"), row("role", { kind: ROW_KIND.ROLE, foldable: true })];
+    const dragging = dragOf(rows, "src");
+    const state = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "role", zone: RAIL_DROP_ZONE.INSIDE, allowed: true },
+    });
+    expect(state.dropRejection).toBe(RAIL_DROP_REJECTION.CAPABILITY);
+    expect(state.dropTarget).toBeNull();
+  });
+
+  it("short circuits a repeated command refusal and a repeated structural rejection", () => {
+    const rows = [row("src"), row("dst")];
+    const dragging = dragOf(rows, "src");
+    const refused = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "dst", zone: RAIL_DROP_ZONE.BEFORE, allowed: false },
+    });
+    // same target/zone/allowed -> early return keeps the very same object
+    expect(
+      reduceRailInteraction(rows, refused, {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "dst", zone: RAIL_DROP_ZONE.BEFORE, allowed: false },
+      }),
+    ).toBe(refused);
+    const self = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "src", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+    });
+    expect(self.dropRejection).toBe(RAIL_DROP_REJECTION.SELF);
+    expect(
+      reduceRailInteraction(rows, self, {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "src", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+      }),
+    ).toBe(self);
+    // same valid target repeated -> early return
+    const valid = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "dst", zone: RAIL_DROP_ZONE.AFTER, allowed: true },
+    });
+    expect(
+      reduceRailInteraction(rows, valid, {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "dst", zone: RAIL_DROP_ZONE.AFTER, allowed: true },
+      }),
+    ).toBe(valid);
+  });
+});
+
 describe("rail state reducer", () => {
   it("keeps root and member rest / hover / focus / panel-hover states equivalent to #1453", () => {
     const rows = [
