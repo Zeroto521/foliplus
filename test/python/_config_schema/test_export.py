@@ -283,3 +283,18 @@ class TestSchemaFingerprint:
         first = schema_fingerprint()
         assert first == schema_fingerprint()
         assert re.fullmatch(r"[0-9a-f]{12}", first) is not None
+
+    def test_matches_the_committed_js_fingerprint(self) -> None:
+        # The JS build inlines the SCHEMA_FINGERPRINT embedded in the generated
+        # config-schema.ts as __FOLIPLUS_SCHEMA__ and the runtime compares it
+        # against this same page value. If the embedded value drifts, a bundle
+        # ships a stale schema id and every page warns about a mismatch that is
+        # really a stamp bug.
+        repo_root = Path(__file__).resolve().parents[3]
+        schema_ts = repo_root / "foliplus" / "js" / "config-schema.ts"
+        match = re.search(
+            r'const SCHEMA_FINGERPRINT = "([0-9a-f]{12})"',
+            schema_ts.read_text(encoding="utf-8"),
+        )
+        assert match is not None, "config-schema.ts has no SCHEMA_FINGERPRINT"
+        assert match.group(1) == schema_fingerprint()

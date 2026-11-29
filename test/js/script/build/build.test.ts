@@ -338,6 +338,14 @@ const gateTree = (files: Record<string, string>): string => {
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, content);
   }
+  // The build inlines __FOLIPLUS_SCHEMA__ from the SCHEMA_FINGERPRINT embedded
+  // in the generated config-schema.ts (esbuild-config.mjs reads it back); a
+  // gate tree that drives the real esbuildCfgFor must carry one too.
+  const schemaTs = resolve(root, "foliplus/js/config-schema.ts");
+  if (!existsSync(schemaTs)) {
+    mkdirSync(dirname(schemaTs), { recursive: true });
+    writeFileSync(schemaTs, 'const SCHEMA_FINGERPRINT = "0123456789ab";\n', "utf-8");
+  }
   return root;
 };
 

@@ -1,4 +1,4 @@
-// core/layer/layout/default — build the default order document from declarations.
+// core/layer/order/default — build the default order document from declarations.
 //
 // The default is a pure function of CONF.data (declaration order): each layer gets
 // a rank by its declaration index, so the default layout is independent of the JS
@@ -13,7 +13,7 @@ import {
   type OrderNode,
   rankAfter,
   rankStart,
-} from "#core/layer/order/index.js";
+} from "./index.js";
 
 /** One layer declaration as the panel receives it (CONF.data row, folded). */
 interface LayerDeclaration {

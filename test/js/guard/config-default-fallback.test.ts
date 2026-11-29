@@ -1,0 +1,200 @@
+// test/js/guard/config-default-fallback — no JS-side Python default on a required CONFIG field.
+//
+// BaseControl._build_config() writes every _config_fields attribute, so a JS
+// read of `CONFIG.x ?? <literal>` on a REQUIRED field never fires on a normal
+// page — it is dead code that hides Python/JS default drift (the #1440 class of
+// bug: border_color #333333 vs #999 shipped hidden behind a fallback). The
+// CONTRACT form is a direct read; only genuinely optional fields (locale_code,
+// data) keep a fallback.
+//
+// This guard bans the fallback shape on required fields for every MIGRATED
+// control. Controls still carrying fallbacks are listed in NOT_YET_MIGRATED
+// with the task that removes them (burn-down): once a control is migrated its
+// entry is deleted and any new `??` on a required key fails the guard.
+//
+// Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const REPO_ROOT = resolve(".");
+const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus/js/control");
+const SCHEMA_FILE = resolve(REPO_ROOT, "foliplus/js/config-schema.ts");
+
+/** Controls whose sources still carry required-key `??` fallbacks, and the task
+ *  that removes them. Batch A (Heatmap + Measure) is migrated and therefore
+ *  NOT here — a new fallback on a required key in either control is a guard
+ *  failure immediately. */
+const NOT_YET_MIGRATED: Record<string, string> = {
+  ExportControl: "batch 2 follow-up",
+  LayerControl: "#1402 rewrites its placement code first",
+  SearchControl: "batch 2 follow-up",
+};
+
+const controlDirs = (): string[] =>
+  readdirSync(CONTROL_ROOT)
+    .filter(name => statSync(join(CONTROL_ROOT, name)).isDirectory())
+    .sort();
+
+const sources = (dir: string): string[] => {
+  const out: string[] = [];
+  for (const entry of readdirSync(join(CONTROL_ROOT, dir), {
+    withFileTypes: true,
+  })) {
+    const rel = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...sources(rel));
+    else if (entry.name.endsWith(".ts")) out.push(rel);
+  }
+  return out;
+};
+
+/** Required schema keys for a control interface, derived from the generated
+ *  config-schema.ts (a field without `?` after its name is required). */
+const requiredKeys = (control: string): Set<string> => {
+  const iface = `Config${control.replace(/Control$/, "")}`;
+  const text = readFileSync(SCHEMA_FILE, "utf8");
+  const m = text.match(
+    new RegExp(`interface \\${iface} extends ConfigCommon \\{[\\s\\S]*?\\n\\}`),
+  );
+  if (!m) return new Set();
+  const keys = new Set<string>();
+  for (const line of m[0].split("\n")) {
+    const field = line.match(/^\s{2}([a-z_]+)(\?)?:/);
+    if (field && !field[2]) keys.add(field[1]);
+  }
+  return keys;
+};
+
+/* Every way a required field can acquire a JS-side default. A required field
+ * is written by BaseControl._build_config() on every page, so any of these on
+ * a required key is dead code hiding a Python/JS default drift. */
+const DEFAULT_IDIOM_RE =
+  /(?:\bCONFIG\b|\.config)\s*\.\s*([a-z_]+)\s*(\?\?=|\?\?|\|\||===?\s*undefined|!==?\s*undefined|!==\s*false|===\s*false)/g;
+
+/* Boolean idioms that deliberately mirror Python's default True. Each entry
+ * is keyed by file + exact source line so a line move cannot silently widen the
+ * exemption, and the reason names the Python default it mirrors. */
+const ALLOWED_BOOLEAN_DEFAULTS: Record<string, string> = {
+  "HeatmapControl/manager.ts|this.labelShow = this.config.label_show !== false;":
+    "label_show — Python default True; explicit false turns labels off",
+  "HeatmapControl/index.ts|canClose: () => this.config.collapse_on_outside !== false,":
+    "collapse_on_outside — Python default True",
+  "MeasureControl/index.ts|this.mgr.currentMode === null && this.config.collapse_on_outside !== false,":
+    "collapse_on_outside — Python default True",
+  "MeasureControl/manager.ts|this.labelCollide = env.config.label_collide !== false;":
+    "label_collide — Python default True",
+  "MeasureControl/manager.ts|this.labelShow = env.config.label_show !== false;":
+    "label_show — Python default True",
+  "MeasureControl/manager.ts|this.config.show_live_coords !== false ? this.buildCoordReadout() : null;":
+    "show_live_coords — Python default True",
+};
+
+/** Find required-key default idioms in one source text. */
+const findDefaultIdioms = (
+  rel: string,
+  text: string,
+  required: Set<string>,
+): string[] => {
+  const lines = text.split("\n");
+  const relKey = rel.replace(/\\/g, "/");
+  const hits: string[] = [];
+  for (const match of text.matchAll(DEFAULT_IDIOM_RE)) {
+    const key = match[1];
+    if (!required.has(key)) continue;
+    const lineNo = text.slice(0, match.index ?? 0).split("\n").length;
+    const line = lines[lineNo - 1].trim();
+    if (ALLOWED_BOOLEAN_DEFAULTS[`${relKey}|${line}`] !== undefined) continue;
+    hits.push(`${relKey}: ${key} ${match[2].trim()} <default>`);
+  }
+  return hits;
+};
+
+const findFallbacks = (rel: string, required: Set<string>): string[] =>
+  findDefaultIdioms(rel, readFileSync(join(CONTROL_ROOT, rel), "utf8"), required);
+
+describe("no JS-side default on a required CONFIG field", () => {
+  it("names only controls that exist", () => {
+    const dirs = controlDirs();
+    const unknown = Object.keys(NOT_YET_MIGRATED).filter(dir => !dirs.includes(dir));
+    expect(
+      unknown,
+      `NOT_YET_MIGRATED names a control directory that does not exist: \${unknown.join(", ")}`,
+    ).toEqual([]);
+  });
+
+  it("has no migrated control falling back on a required field", () => {
+    const violations: string[] = [];
+    for (const dir of controlDirs()) {
+      if (dir in NOT_YET_MIGRATED) continue;
+      const required = requiredKeys(dir);
+      for (const rel of sources(dir)) {
+        violations.push(...findFallbacks(rel, required));
+      }
+    }
+    expect(
+      violations,
+      `direct-read the required field instead of \`??\` (contract): ${violations.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("every boolean allowance still names a real source line", () => {
+    const stale = Object.entries(ALLOWED_BOOLEAN_DEFAULTS)
+      .filter(([key]) => {
+        const cut = key.indexOf("|");
+        const rel = key.slice(0, cut);
+        const line = key.slice(cut + 1);
+        const text = readFileSync(join(CONTROL_ROOT, rel), "utf8");
+        return !text.split("\n").some(actual => actual.trim() === line);
+      })
+      .map(([key]) => key);
+    expect(stale).toEqual([]);
+  });
+
+  it("rejects default idioms other than ?? on required fields", () => {
+    const required = requiredKeys("HeatmapControl");
+    expect(required.has("label_show")).toBe(true);
+    for (const source of [
+      "const show = CONFIG.label_show || true;",
+      "const show = CONFIG.label_show === undefined;",
+      "CONFIG.label_show ??= true;",
+    ]) {
+      expect(
+        findDefaultIdioms("HeatmapControl/manager.ts", source, required),
+        source,
+      ).toHaveLength(1);
+    }
+  });
+
+  it("does not exempt an unregistered boolean default", () => {
+    const required = requiredKeys("HeatmapControl");
+    expect(
+      findDefaultIdioms(
+        "HeatmapControl/ui.ts",
+        "const show = CONFIG.label_show !== false;",
+        required,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findDefaultIdioms(
+        "HeatmapControl/manager.ts",
+        "this.labelShow = this.config.label_show !== false;",
+        required,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps the burn-down list honest", () => {
+    // A control that no longer carries any required-key fallback must be
+    // removed from NOT_YET_MIGRATED (stale entry = red).
+    const stale = Object.keys(NOT_YET_MIGRATED)
+      .filter(dir => {
+        const required = requiredKeys(dir);
+        return sources(dir).every(rel => findFallbacks(rel, required).length === 0);
+      })
+      .map(
+        dir =>
+          `${dir} no longer uses a required-key fallback; delete it from NOT_YET_MIGRATED`,
+      );
+    expect(stale).toEqual([]);
+  });
+});

@@ -446,10 +446,14 @@ describe("Export.exportMeasurements", () => {
     expect(dl.anchors[0].blob.type).toBe("text/csv");
   });
 
-  it("uses the default filename prefix when CONFIG.filename is missing", () => {
+  it("uses the declared filename prefix directly (contract field)", () => {
+    // CONFIG.filename is a CONTRACT field (Python writes it); the runtime
+    // reads it directly instead of defaulting. A page missing it is a broken
+    // page, and the direct read surfaces that as "undefined.geojson" rather
+    // than silently shipping a library default.
     delete window.CONFIG.filename;
     Export.exportMeasurements(env, [markerData], "geojson");
-    expect(dl.anchors[0].filename).toBe("measurements.geojson");
+    expect(dl.anchors[0].filename).toBe("undefined.geojson");
   });
 });
 
@@ -711,10 +715,11 @@ describe("Export.handleExportClick", () => {
     delete window.CONFIG.export_format;
   });
 
-  it("falls back to the default filename when CONFIG.filename is missing", () => {
+  it("uses the declared filename prefix directly (contract field)", () => {
     delete window.CONFIG.filename;
     Export.handleExportClick(makeMgr() as any)({ stopPropagation: vi.fn() } as any);
-    expect(dl.anchors[0].filename).toBe("measurements.geojson");
+    // Direct read: undefined propagates instead of a library default.
+    expect(dl.anchors[0].filename).toBe("undefined.geojson");
   });
 
   it("warns instead of throwing when the export fails", () => {
