@@ -19,6 +19,7 @@ import {
   RAIL_OCCUPANT,
   RAIL_PUSH,
   ROW_KIND,
+  type RailDropZone,
 } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 
 const row = (key: string, overrides: Partial<RailRow> = {}): RailRow => ({
@@ -631,5 +632,227 @@ describe("rail state reducer", () => {
     });
     expect(cleared.draggedRowKey).toBe("layer:a");
     expect(cleared.dropTarget).toBeNull();
+  });
+});
+
+describe("rail paint contract for the DOM adapter", () => {
+  it("derives all five #1365 drop states into the row paint map", () => {
+    const dragging = applyEvents(nestedRows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
+    ]);
+    const dragPaint = deriveRailRowStates(nestedRows, dragging);
+    expect(dragPaint.get("layer:a")?.drop).toBe(RAIL_DROP_STATE.SOURCE);
+    expect(dragPaint.get("layer:b")?.drop).toBe(null);
+
+    const withDrop = (zone: RailDropZone, allowed: boolean) =>
+      deriveRailRowStates(
+        nestedRows,
+        reduceRailInteraction(nestedRows, dragging, {
+          type: RAIL_EVENT.DRAG_OVER,
+          target: { rowKey: "layer:b", zone, allowed },
+        }),
+      ).get("layer:b")?.drop;
+    expect(withDrop(RAIL_DROP_ZONE.BEFORE, true)).toBe(RAIL_DROP_STATE.BEFORE);
+    expect(withDrop(RAIL_DROP_ZONE.AFTER, true)).toBe(RAIL_DROP_STATE.AFTER);
+    // A group child's containment is physical: an inside zone on a group is
+    // rejected by the reducer. Join/refuse belong to a folder-branch target.
+    const folderRows = [
+      row("root"),
+      row("folder:f", { kind: ROW_KIND.FOLDER, foldable: true }),
+    ];
+    const folderDrag = applyEvents(folderRows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "root" },
+    ]);
+    const withFolderDrop = (zone: RailDropZone, allowed: boolean) =>
+      deriveRailRowStates(
+        folderRows,
+        reduceRailInteraction(folderRows, folderDrag, {
+          type: RAIL_EVENT.DRAG_OVER,
+          target: { rowKey: "folder:f", zone, allowed },
+        }),
+      ).get("folder:f")?.drop;
+    expect(withFolderDrop(RAIL_DROP_ZONE.INSIDE, true)).toBe(RAIL_DROP_STATE.JOIN);
+    expect(withFolderDrop(RAIL_DROP_ZONE.INSIDE, false)).toBe(RAIL_DROP_STATE.REFUSE);
+
+    const ended = reduceRailInteraction(nestedRows, dragging, {
+      type: RAIL_EVENT.DRAG_END,
+    });
+    expect(deriveRailRowStates(nestedRows, ended).get("layer:a")?.drop).toBe(null);
+  });
+
+  it("marks the panel focus owner without moving the row cursor", () => {
+    const rows = [row("owner"), row("other")];
+    const state = applyEvents(rows, [
+      { type: RAIL_EVENT.FOCUS_ROW, rowKey: "owner" },
+      { type: RAIL_EVENT.FOCUS_PANEL, ownerKey: "owner" },
+    ]);
+    const derived = deriveRailRowStates(rows, state);
+    expect(derived.get("owner")).toMatchObject({
+      interaction: RAIL_INTERACTION.FOCUS,
+      panelFocusOwner: true,
+    });
+    expect(derived.get("other")?.panelFocusOwner).toBe(false);
+    const blurred = reduceRailInteraction(rows, state, {
+      type: RAIL_EVENT.BLUR_PANEL,
+      ownerKey: "owner",
+    });
+    expect(deriveRailRowStates(rows, blurred).get("owner")?.panelFocusOwner).toBe(
+      false,
+    );
+  });
+
+  it("dirty-diffs the new paint fields and keyed additions", () => {
+    const rest = deriveRailRowStates(nestedRows, createRailInteractionState());
+    const dragging = deriveRailRowStates(
+      nestedRows,
+      applyEvents(nestedRows, [{ type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" }]),
+    );
+    expect(changedRailRowKeys(rest, dragging)).toEqual(["layer:a"]);
+
+    const withDrop = deriveRailRowStates(
+      nestedRows,
+      applyEvents(nestedRows, [
+        { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
+        {
+          type: RAIL_EVENT.DRAG_OVER,
+          target: { rowKey: "layer:b", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+        },
+      ]),
+    );
+    expect(changedRailRowKeys(dragging, withDrop)).toEqual(["layer:b"]);
+    const panelFocus = deriveRailRowStates(
+      nestedRows,
+      applyEvents(nestedRows, [{ type: RAIL_EVENT.FOCUS_PANEL, ownerKey: "layer:c" }]),
+    );
+    expect(changedRailRowKeys(rest, panelFocus)).toEqual(["layer:c"]);
+
+    const added = new Map(withDrop);
+    added.set("new:row", rest.get("layer:a")!);
+    expect(changedRailRowKeys(withDrop, added)).toEqual(["new:row"]);
+    expect(changedRailRowKeys(added, withDrop)).toEqual(["new:row"]);
+  });
+});
+
+describe("rail reducer stale and no-op paths", () => {
+  const rows = nestedRows;
+
+  it("returns the same state for stale identities and no-op transitions", () => {
+    const initial = createRailInteractionState(["group:g2"]);
+    const stale: readonly RailEvent[] = [
+      { type: RAIL_EVENT.POINTER_OVER, rowKey: "layer:a", panelOwnerKey: "missing" },
+      { type: RAIL_EVENT.POINTER_OUT, rowKey: "layer:a", panelOwnerKey: "missing" },
+      { type: RAIL_EVENT.FOCUS_ROW, rowKey: "missing" },
+      { type: RAIL_EVENT.BLUR_ROW, rowKey: "missing" },
+      { type: RAIL_EVENT.FOCUS_PANEL, ownerKey: "missing" },
+      { type: RAIL_EVENT.BLUR_PANEL, ownerKey: "missing" },
+      {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "layer:b", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+      },
+      { type: RAIL_EVENT.DRAG_END },
+      { type: RAIL_EVENT.PANEL_OPEN, ownerKey: "missing" },
+      { type: RAIL_EVENT.PANEL_CLOSE, ownerKey: "missing" },
+    ];
+    for (const event of stale) {
+      expect(reduceRailInteraction(rows, initial, event)).toBe(initial);
+    }
+    const folded = reduceRailInteraction(rows, initial, {
+      type: RAIL_EVENT.SET_FOLD,
+      rowKey: "group:g1",
+      folded: true,
+    });
+    const unfolded = reduceRailInteraction(rows, folded, {
+      type: RAIL_EVENT.SET_FOLD,
+      rowKey: "group:g1",
+      folded: false,
+    });
+    expect(unfolded.foldedKeys.has("group:g1")).toBe(false);
+  });
+
+  it("clears only the matching hover, focus and panel owner", () => {
+    const panelHover = applyEvents(rows, [
+      { type: RAIL_EVENT.POINTER_OVER, rowKey: "layer:a", panelOwnerKey: "layer:a" },
+    ]);
+    expect(
+      reduceRailInteraction(rows, panelHover, {
+        type: RAIL_EVENT.POINTER_OUT,
+        rowKey: "layer:a",
+        panelOwnerKey: "layer:b",
+      }),
+    ).toBe(panelHover);
+    expect(
+      reduceRailInteraction(rows, panelHover, {
+        type: RAIL_EVENT.POINTER_OUT,
+        rowKey: "layer:a",
+        panelOwnerKey: "layer:a",
+      }).hoveredPanelOwnerKey,
+    ).toBe(null);
+
+    const rowHover = applyEvents(rows, [
+      { type: RAIL_EVENT.POINTER_OVER, rowKey: "layer:a" },
+    ]);
+    expect(
+      reduceRailInteraction(rows, rowHover, {
+        type: RAIL_EVENT.POINTER_OUT,
+        rowKey: "layer:b",
+      }),
+    ).toBe(rowHover);
+    expect(
+      reduceRailInteraction(rows, rowHover, {
+        type: RAIL_EVENT.POINTER_OUT,
+        rowKey: "layer:a",
+      }).hoveredRowKey,
+    ).toBe(null);
+
+    const focused = applyEvents(rows, [
+      { type: RAIL_EVENT.FOCUS_ROW, rowKey: "layer:a" },
+    ]);
+    expect(
+      reduceRailInteraction(rows, focused, {
+        type: RAIL_EVENT.BLUR_ROW,
+        rowKey: "layer:b",
+      }),
+    ).toBe(focused);
+    expect(
+      reduceRailInteraction(rows, focused, {
+        type: RAIL_EVENT.BLUR_ROW,
+        rowKey: "layer:a",
+      }).focusedRowKey,
+    ).toBe(null);
+
+    const panelFocus = applyEvents(rows, [
+      { type: RAIL_EVENT.FOCUS_PANEL, ownerKey: "layer:a" },
+    ]);
+    expect(
+      reduceRailInteraction(rows, panelFocus, {
+        type: RAIL_EVENT.BLUR_PANEL,
+        ownerKey: "layer:b",
+      }),
+    ).toBe(panelFocus);
+    expect(
+      reduceRailInteraction(rows, panelFocus, {
+        type: RAIL_EVENT.BLUR_PANEL,
+        ownerKey: "layer:a",
+      }).focusInsidePanelOwnerKey,
+    ).toBe(null);
+
+    const opened = applyEvents(rows, [
+      { type: RAIL_EVENT.PANEL_OPEN, ownerKey: "layer:a" },
+    ]);
+    expect(
+      reduceRailInteraction(rows, opened, {
+        type: RAIL_EVENT.PANEL_CLOSE,
+        ownerKey: "layer:b",
+      }),
+    ).toBe(opened);
+    expect(
+      reduceRailInteraction(rows, opened, {
+        type: RAIL_EVENT.PANEL_CLOSE,
+        ownerKey: "layer:a",
+      }).openPanelOwners,
+    ).toEqual([]);
+    expect(reduceRailInteraction(rows, panelHover, { type: RAIL_EVENT.DRAG_END })).toBe(
+      panelHover,
+    );
   });
 });

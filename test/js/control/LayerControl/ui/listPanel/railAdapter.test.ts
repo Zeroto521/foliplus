@@ -1,6 +1,8 @@
 // test/js/control/LayerControl/ui/listPanel/railAdapter — DOM contract for the rail reducer adapter.
 import { attachedPanel, initFixture } from "../fixture.js";
 import { folderFixture, folderRowOf, folderViewDoc, rowOf } from "./drag.fixture.js";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -389,6 +391,34 @@ describe("rail adapter DOM contract", () => {
     } finally {
       listen.mockRestore();
     }
+  });
+
+  it("consumes reducer drop and panel-focus fields instead of re-deriving them", () => {
+    const source = readFileSync(
+      join(
+        process.cwd(),
+        "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts",
+      ),
+      "utf8",
+    );
+    expect(source).toContain("state.drop");
+    expect(source).toContain("state.panelFocusOwner");
+    expect(source).not.toMatch(/dropStateOf/);
+  });
+
+  it("writes the reducer panel-focus owner attribute without moving the cursor", () => {
+    const { ui } = folderFixture(["f"]);
+    const { member } = railRows(ui);
+    const panel = document.createElement("div");
+    panel.className = CONST.CLASSES.STYLE_PANEL;
+    member.appendChild(panel);
+    panel.dispatchEvent(new Event("focusin", { bubbles: true }));
+    flushRailState(ui);
+    expect(member.getAttribute(RAIL_ATTRIBUTE.PANEL_FOCUS)).toBe("true");
+    expect(member.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+    panel.dispatchEvent(new Event("focusout", { bubbles: true }));
+    flushRailState(ui);
+    expect(member.hasAttribute(RAIL_ATTRIBUTE.PANEL_FOCUS)).toBe(false);
   });
 
   it("coalesces repeated View syncs into one animation frame", () => {

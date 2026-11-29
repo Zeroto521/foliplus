@@ -5,6 +5,7 @@ import {
   type RailEvent,
   type RailInteractionState,
   type RailRow,
+  type RailRowState,
   changedRailRowKeys,
   createRailInteractionState,
   deriveRailRowStates,
@@ -13,7 +14,6 @@ import {
 import { setRailSurfaceSync } from "./railSurfaceSync.js";
 import {
   RAIL_ATTRIBUTE,
-  RAIL_DROP_STATE,
   RAIL_DROP_ZONE,
   RAIL_EVENT,
   RAIL_INTERACTION,
@@ -35,15 +35,10 @@ import {
   effectiveRoleFolded,
 } from "#control/LayerControl/fold/index.js";
 
-type DerivedRailRowState =
-  ReturnType<typeof deriveRailRowStates> extends ReadonlyMap<string, infer State>
-    ? State
-    : never;
-
 interface RailAdapterState {
   interaction: RailInteractionState;
   rows: RailRow[];
-  rowStates: ReadonlyMap<string, DerivedRailRowState>;
+  rowStates: ReadonlyMap<string, RailRowState>;
   elements: ReadonlyMap<string, HTMLElement>;
   /** Set only by View/render syncs; pointer frames reuse the cached lookup. */
   elementsDirty: boolean;
@@ -220,21 +215,7 @@ const setAttribute = (row: HTMLElement, name: string, value: string | null): voi
   if (row.getAttribute(name) !== value) row.setAttribute(name, value);
 };
 
-const dropStateOf = (key: string, state: RailInteractionState): string | null => {
-  if (state.draggedRowKey === key) return RAIL_DROP_STATE.SOURCE;
-  const target = state.dropTarget;
-  if (target?.rowKey !== key) return null;
-  if (!target.allowed) return RAIL_DROP_STATE.REFUSE;
-  if (target.zone === RAIL_DROP_ZONE.BEFORE) return RAIL_DROP_STATE.BEFORE;
-  if (target.zone === RAIL_DROP_ZONE.AFTER) return RAIL_DROP_STATE.AFTER;
-  return RAIL_DROP_STATE.JOIN;
-};
-
-const writeRailRow = (
-  row: HTMLElement,
-  state: DerivedRailRowState,
-  interaction: RailInteractionState,
-): void => {
+const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
   setAttribute(row, RAIL_ATTRIBUTE.INTERACTION, state.interaction);
   setAttribute(row, RAIL_ATTRIBUTE.GRIP, state.grip);
   setAttribute(row, RAIL_ATTRIBUTE.TREE, state.tree);
@@ -252,13 +233,10 @@ const writeRailRow = (
   setAttribute(row, RAIL_ATTRIBUTE.RAISED, String(state.raised));
   setAttribute(row, RAIL_ATTRIBUTE.DRAGGABLE, String(state.capability.draggable));
   setAttribute(row, RAIL_ATTRIBUTE.FOLDABLE, String(state.capability.foldable));
-  setAttribute(
-    row,
-    RAIL_ATTRIBUTE.DROP,
-    state.interaction === RAIL_INTERACTION.HIDDEN
-      ? null
-      : dropStateOf(state.key, interaction),
-  );
+  // The reducer owns the five drop states and panel-focus ownership; the
+  // adapter only writes them, never re-derives them from interaction state.
+  setAttribute(row, RAIL_ATTRIBUTE.DROP, state.drop);
+  setAttribute(row, RAIL_ATTRIBUTE.PANEL_FOCUS, state.panelFocusOwner ? "true" : null);
   setAttribute(row, RAIL_ATTRIBUTE.PUSH, state.push);
   setAttribute(row, RAIL_ATTRIBUTE.DRAG_FOLDED, state.dragFolded ? "" : null);
   setAttribute(row, "draggable", state.capability.draggable ? "true" : null);
@@ -282,7 +260,7 @@ const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
   for (const key of changed) {
     const state = nextStates.get(key);
     const row = elements.get(key);
-    if (state && row) writeRailRow(row, state, adapter.interaction);
+    if (state && row) writeRailRow(row, state);
   }
 };
 
