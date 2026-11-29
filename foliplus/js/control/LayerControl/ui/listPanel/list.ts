@@ -330,7 +330,7 @@ const syncRowOrder = (ui: LayerUI): void => {
       }
       rows.set(id, el);
     } else if (el.classList.contains(CONST.CLASSES.TOGGLE_ALL)) {
-      const role = el.getAttribute("data-role");
+      const role = el.getAttribute(CONST.DATA.ROLE);
       if (role) {
         const previous = anchors.get(role);
         if (previous) {
@@ -665,11 +665,11 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // insertion anchor, so the header stays adjacent to its rows.
   const firstRowSel =
     role === ROLE.BASE
-      ? `${CONST.SEL.LEAF_ITEM}[data-layer-type="${ROLE.BASE}"]`
-      : `${CONST.SEL.LEAF_ITEM}:not([data-layer-type="${ROLE.BASE}"])`;
+      ? `${CONST.SEL.LEAF_ITEM}[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`
+      : `${CONST.SEL.LEAF_ITEM}:not([${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"])`;
   const firstOfGroup = container.querySelector(firstRowSel);
   const header = container.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[data-role="${role}"]`,
+    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`,
   );
 
   const frag = document.createDocumentFragment();
@@ -747,7 +747,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     // OVERLAY inserts before the first base row; when none exists, append at
     // the end.
     const nextAnchor = container.querySelector(
-      `${CONST.SEL.LAYER_ITEM}[data-layer-type="${ROLE.BASE}"]`,
+      `${CONST.SEL.LAYER_ITEM}[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`,
     );
     if (nextAnchor) container.insertBefore(frag, nextAnchor);
     else container.appendChild(frag);
@@ -855,7 +855,7 @@ const renderToggleAllRow = (
     createCheckbox({
       triState: triStateOf(vis.total, vis.on),
       attributes: {
-        "data-role": CONST.TOGGLE_ALL_ROLE,
+        [CONST.DATA.ROLE]: CONST.TOGGLE_ALL_ROLE,
         title: ui.T("toggle_all_deselect_tooltip"),
       },
     }).host,
@@ -930,7 +930,7 @@ const renderToggleAllRow = (
       // active exactly like a checked layer row.
       class: `${CONST.CLASSES.ROW} ${CONST.CLASSES.FOLD_BTN_CTR} ${CONST.CLASSES.TOGGLE_ALL} ${CONST.CLASSES.ROLE_ROW}${isFolded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
       tabindex: "0",
-      "data-role": role,
+      [CONST.DATA.ROLE]: role,
       title: ui.T(isFolded ? "unfold_tooltip" : "fold_tooltip"),
     },
     ...children,
@@ -1126,7 +1126,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
       tabindex: "0",
       [CONST.DATA.LAYER_ID]: layerInfo.id,
       [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
-      "data-layer-type": layerInfo.role,
+      [CONST.DATA.LAYER_TYPE]: layerInfo.role,
     },
     ...children,
   );

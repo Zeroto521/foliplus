@@ -1,6 +1,7 @@
 import { CLASSES } from "./const.js";
 import * as SVGs from "./icon.js";
 import { ExportManager } from "./manager.js";
+import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
 import { requireLayerAPI } from "#core/layer/index.js";
 import { createFoldControl } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
@@ -32,7 +33,7 @@ const ExportControl = defineControl<ExportManager>({
     // Self-declare export DOM-copy opt-out via the data attribute (primary
     // carrier). Hide-pass still lists this bar in SEL.CONTROL (layout);
     // the attribute is for traversal skip (SKIP_EXPORT), same as delicon.
-    ctrl.setAttribute("data-foliplus-export", "exclude");
+    ctrl.setAttribute(EXPORT_ATTR, EXPORT_VALUE.EXCLUDE);
     this.mgr.attachUI(ctrl, toolBar);
     // listener-exempt: export toggle button handler; control-DOM, removed with the control
     toggleBtn.onclick = () => {

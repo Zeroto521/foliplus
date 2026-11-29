@@ -858,3 +858,14 @@ class TestMain:
                     mod.main()
         err = capsys.readouterr().err
         assert "cannot read" in err
+
+
+def test_help_names_the_ci_only_existence_job(capsys):
+    """Local help must point at the CI job that owns PR existence checks."""
+    with patch.object(sys, "argv", ["changelog_check.py", "--help"]):
+        with pytest.raises(SystemExit):
+            mod.main()
+    out = capsys.readouterr().out
+    assert ".github/workflows/test.yaml" in out
+    assert "changelog" in out
+    assert "GITHUB_TOKEN" in out

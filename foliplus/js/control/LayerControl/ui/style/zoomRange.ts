@@ -17,6 +17,7 @@ import {
 import { INTENT, getIntent } from "../intent.js";
 import { authorZoomRowRange } from "../projection.js";
 import type { LayerUI } from "../surface.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import {
   getDimension,
   registerDimension,
@@ -184,7 +185,7 @@ const buildZoomRangeRow = (ui: LayerUI, layerId: string): HTMLElement => {
     "div",
     {
       class: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_ZOOM_RANGE_ROW}`,
-      "data-style-dim": "zoomRange",
+      [STYLE_DIM_ATTR]: DIM.ZOOM_RANGE,
     },
     dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, ui.T("style_zoom_range")),
     dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, host),

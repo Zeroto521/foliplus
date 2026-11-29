@@ -95,6 +95,9 @@ jobs:
   # ── CHANGELOG existence check (needs GITHUB_TOKEN) ──
   # Sort-order is enforced by pre-commit.ci (language: system, --fix mode).
   # This job only checks that every referenced #NNN exists as a real PR/issue.
+  # Local/pre-commit runs use --fix --skip-exists; `changelog_check.py --help`
+  # names this job, and the "Guard runtime matrix" in script/README.md records
+  # the same boundary. Local green does not certify PR existence.
   changelog:
     name: changelog
     runs-on: ubuntu-latest
