@@ -31,19 +31,14 @@ import {
   parsePersistedFilter,
 } from "#core/layer/index.js";
 import { generateId } from "#core/lifecycle/index.js";
-import {
-  CLASS_COUNT,
-  type ClassifyMethod,
-  SCHEME_FALLBACK_COLOR,
-} from "#core/value/index.js";
+import { type ClassifyMethod } from "#core/value/index.js";
 import type { ConfigHeatmap, NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import type { Debounced } from "#platform/debounce.js";
-import { NUMBER_FORMAT } from "#platform/format.js";
 import { createLogger } from "#platform/log.js";
 import type { Persisted } from "#platform/storage.js";
 import type { Logger } from "#platform/type.js";
-import { BORDER_WEIGHT, type CanvasLabelStyle, clampLabelSize } from "#ui/index.js";
+import { type CanvasLabelStyle, clampLabelSize } from "#ui/index.js";
 
 /** A point layer collected from LayerControl. */
 interface PointLayerInfo {
@@ -342,7 +337,7 @@ class HeatmapManager {
   publishCount(operation?: SettledOperation): void {
     return canvasMethods.publishCount(this, operation);
   }
-  resetState(config: Partial<ConfigHeatmap>): void {
+  resetState(config: ConfigHeatmap): void {
     return stateMethods.resetState(this, config);
   }
   loadSavedConfig(): SavedConfig | null {
@@ -391,7 +386,7 @@ class HeatmapManager {
     // State management
     this.selectedLayerId = null;
     this.pointLayers = [];
-    this.agg = this.config.agg ?? CONST.AGG.COUNT;
+    this.agg = this.config.agg;
     this.field = "";
     this.availableFields = [];
     this.effectiveFieldCache = null;
@@ -412,20 +407,18 @@ class HeatmapManager {
     this.declaredFilter = parsePersistedFilter(rawDeclaredFilter);
     this.declaredFilterInvalid = rawDeclaredFilter != null && !this.declaredFilter;
     this.declarationWarned = new Set();
-    this.scheme = this.config.color_scheme ?? "Reds";
+    this.scheme = this.config.color_scheme;
     this.method = resolveClassifyMethod(this.config.method);
-    this.numClasses = this.config.num_classes ?? CLASS_COUNT.DEFAULT;
-    this.borderColor = this.config.border_color ?? SCHEME_FALLBACK_COLOR;
-    this.borderWeight = this.config.border_weight ?? BORDER_WEIGHT.DEFAULT;
+    this.numClasses = this.config.num_classes;
+    this.borderColor = this.config.border_color;
+    this.borderWeight = this.config.border_weight;
     // Python default is True; only an explicit false turns labels off — same
     // `!== false` rule MeasureControl uses for label_show / label_collide.
     this.labelShow = this.config.label_show !== false;
     // Color inputs require #rrggbb — normalize the short #fff Python default.
-    this.labelColor = normalizeHexColor(
-      this.config.label_color ?? CONST.LABEL.COLOR_DEFAULT,
-    );
-    this.labelSize = clampLabelSize(this.config.label_size ?? CONST.LABEL.SIZE_DEFAULT);
-    this.labelFormat = (this.config.label_format ?? NUMBER_FORMAT.AUTO) as NumberStyle;
+    this.labelColor = normalizeHexColor(this.config.label_color);
+    this.labelSize = clampLabelSize(this.config.label_size);
+    this.labelFormat = this.config.label_format;
     this.valueFallbackWarned = false;
     this.sourceMeta = {};
   }

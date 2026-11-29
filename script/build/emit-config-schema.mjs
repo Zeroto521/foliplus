@@ -18,7 +18,9 @@
  * The generated file is the single TS-side declaration surface for the CONFIG
  * contract. `global.d.ts` imports `ComponentConfig` from here instead of
  * defining it inline, so drift between Python and TS is a typecheck error
- * rather than a silent `unknown`.
+ * rather than a silent `unknown`. It also embeds `SCHEMA_FINGERPRINT` (the
+ * 12-hex sha256 of the dump) so esbuild-config.mjs can inline it as
+ * `__FOLIPLUS_SCHEMA__` without a separate stamp file or a Python spawn.
  *
  * Usage: node script/build/emit-config-schema.mjs [--json <path>] [--out <path>] [--verify]
  *
@@ -29,6 +31,8 @@
  */
 import { help, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
+import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
+import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { format, resolveConfig } from "prettier";
@@ -342,7 +346,7 @@ const collectNamedTypes = schema => {
 /** Generate the config-schema.ts text for one parsed schema JSON object.
  *  Formatted through Prettier with the repo config so the output byte-matches
  *  what format:check enforces on the committed file. */
-const buildConfigSchema = async schema => {
+const buildConfigSchema = async (schema, fingerprint) => {
   const namedTypes = collectNamedTypes(schema);
 
   const lines = [
@@ -362,6 +366,15 @@ const buildConfigSchema = async schema => {
   for (const imp of IMPORTS) {
     lines.push(`import type { ${imp.name} } from "${imp.from}";`);
   }
+  lines.push("");
+
+  // Schema fingerprint: sha256 of the canonical dump ([:12]), byte-identical
+  // to Python schema_fingerprint(). esbuild-config.mjs reads this constant to
+  // inline __FOLIPLUS_SCHEMA__ (no Python spawn) and --verify checks the
+  // committed value against the dump hash. Declared without `export` and
+  // re-exported in the single value export block at the bottom (the repo lint
+  // rule forbids inline `export const`).
+  lines.push(`const SCHEMA_FINGERPRINT = "${fingerprint}";`);
   lines.push("");
 
   // Named type aliases — generated from FieldSpec.name + shape/values.
@@ -442,11 +455,33 @@ const buildConfigSchema = async schema => {
   ];
   lines.push(`export type { ${allTypes.join(", ")} };`);
   lines.push("");
+  // The value export stays separate from the type block (consistent-type-exports
+  // rejects a mixed `export { SCHEMA_FINGERPRINT, type X }`).
+  lines.push("export { SCHEMA_FINGERPRINT };");
+  lines.push("");
 
   return format(lines.join("\n"), { ...PrettierOptions, parser: "typescript" });
 };
 
 // ── CLI entry ──────────────────────────────────────────────────────────────
+
+/** Schema fingerprint, byte-identical to Python `schema_fingerprint()`.
+ *
+ * The Python layer hashes `schema_to_json()` (sha256(...)[:12]) and writes the
+ * result as `window.foliplus.schema_fingerprint` in the page header. This is
+ * the same hash over the same bytes (the `--json` file *is* the dump text), so
+ * the JS build can compare a committed stamp against the page value without
+ * ever spawning Python. Kept here rather than in esbuild-config so `--verify`
+ * can also check the committed stamp for staleness. */
+const schemaFingerprint = jsonText =>
+  // Normalize line endings: git autocrlf re-emits CRLF on Windows checkouts
+  // while Python's schema_to_json() is LF (in-memory), so a raw byte hash of
+  // the on-disk dump diverges from schema_fingerprint() on Windows. Same rule
+  // as the config-schema.ts comparison below.
+  createHash("sha256")
+    .update(jsonText.replace(/\r\n/g, "\n"), "utf-8")
+    .digest("hex")
+    .slice(0, 12);
 
 /** Read the schema JSON, render the TS, then write or verify `out`.
  *  `o` is injectable so tests can drive every branch against temp paths. */
@@ -459,7 +494,8 @@ const main = async (o = opts) => {
     jsonText = readFileSync(0, "utf-8");
   }
 
-  const text = await buildConfigSchema(JSON.parse(jsonText));
+  const fp = schemaFingerprint(jsonText);
+  const text = await buildConfigSchema(JSON.parse(jsonText), fp);
 
   // `--verify` is what the JS build calls: the generated content must equal the
   // committed file, or the build fails loudly instead of silently rewriting a
@@ -469,6 +505,32 @@ const main = async (o = opts) => {
   // locally and passed in CI.
   if (o.verify) {
     const existing = readFileSync(o.out, "utf-8").replace(/\r\n/g, "\n");
+    // The embedded fingerprint must match the dump hash. A hand-edited or
+    // stale value (even in an otherwise unchanged file) would make the runtime
+    // schema check compare the wrong build, so it fails with its own targeted
+    // message — checked before the byte compare, which would otherwise report a
+    // generic "out of date" for the same drift. The value lives in the
+    // generated config-schema.ts itself (no separate stamp file), read back
+    // with the same extractor esbuild-config.mjs uses.
+    const existingFp = extractSchemaFingerprint(existing);
+    if (existingFp !== fp) {
+      console.error(
+        `foliplus/js/config-schema.ts carries a stale SCHEMA_FINGERPRINT: committed ${existingFp ?? "(missing)"}, dump hashes to ${fp}. Regenerate with:`,
+      );
+      console.error(
+        "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+      );
+      console.error(
+        "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
+      );
+      process.exit(1);
+    }
+    // With the fingerprint verified, the remaining generated content must equal
+    // the committed file too, or the build fails loudly instead of silently
+    // rewriting a committed source artifact. Writing mode stays for manual
+    // regeneration. CRLF is normalized before the comparison: git's autocrlf
+    // re-emits CRLF on Windows checkouts while prettier emits LF, so a raw byte
+    // compare failed locally and passed in CI.
     if (existing !== text) {
       console.error(
         `foliplus/js/config-schema.ts is out of date with the foliplus._config_schema dump. Regenerate with:`,

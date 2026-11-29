@@ -51,6 +51,28 @@ if (!foliplus.isInitialized) {
   // as the artifact banner.
   foliplus.version = __FOLIPLUS_VERSION__;
 
+  // Schema-generation consistency: the page header stamps
+  // `window.foliplus.schema_fingerprint` (Python schema_fingerprint() over the
+  // same dump) and this bundle inlines its own build-time __FOLIPLUS_SCHEMA__.
+  // A mismatch means the rendered CONF and this bundle were built against
+  // different schema generations — a control can silently ignore an option the
+  // Python layer emits. The page value is optional (an older shared header
+  // predates the stamp), so the check only fires when both sides are present.
+  const pageSchema = foliplus.schema_fingerprint;
+  if (pageSchema !== undefined && pageSchema !== __FOLIPLUS_SCHEMA__) {
+    const error = new Error(
+      `schema generation mismatch: this bundle expects ${__FOLIPLUS_SCHEMA__}, the page CONF was built with ${pageSchema}`,
+    );
+    log.warn(
+      `${error.message} — page CONF and bundle schema differ; reinstall foliplus or clear the CDN cache`,
+    );
+    try {
+      foliplus.onError?.("runtime", error);
+    } catch {
+      // Ignore: the warning above is already recorded.
+    }
+  }
+
   Object.assign(window.foliplus, {
     // Global geocoding (shared bidirectional cache + throttle).
     geocode,

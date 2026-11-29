@@ -178,10 +178,12 @@ const geocodeAddress = async (
   mgr: { map: L.Map },
   lng: number,
   lat: number,
-  code: string,
+  code: string | undefined,
   previous: string | null,
 ): Promise<string | null> => {
   try {
+    // locale_code is OPTIONAL on the schema (empty when unset), so the core
+    // reverseGeocode default ("en") applies when the page did not resolve one.
     return (await reverseGeocode(mgr.map, lng, lat, code)) ?? previous;
   } catch {
     return previous;

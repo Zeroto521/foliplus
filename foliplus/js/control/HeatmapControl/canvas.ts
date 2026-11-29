@@ -276,7 +276,15 @@ const drawHexagon = (
   ctx: CanvasRenderingContext2D,
   feat: HexFeature,
 ) => {
-  drawHexagonFn(ctx, feat, m.map, m.borderWeight, m.borderColor);
+  drawHexagonFn(
+    ctx,
+    feat,
+    m.map,
+    m.borderWeight,
+    m.borderColor,
+    m.config.fill_opacity,
+    m.config.border_opacity,
+  );
 };
 
 const buildFeatures = (m: HeatmapManager, agg: AggregatedData) => {

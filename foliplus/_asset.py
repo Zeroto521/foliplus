@@ -84,16 +84,24 @@ def _build_shared_header() -> str:
     css = (dist_dir / "foliplus-common.min.css").read_text(encoding="utf-8")
     js = (dist_dir / "foliplus-common.min.js").read_text(encoding="utf-8")
 
+    # Page data must be in place BEFORE the bundle IIFE runs: the shared
+    # runtime reads window.foliplus.schema_fingerprint synchronously during
+    # initialization, so a stamp written after {js} is invisible to the guard.
+    # Keep both tables in the same pre-bundle script — they are page data too,
+    # and a future consumer must not have to guess which stamps come first.
+    # test/python/script/build/test_asset.py pins this order for every marker.
     return (
         "<style>\n"
         f"{css}\n"
         "</style>\n"
         "<script>\n"
-        f"{js}\n"
         "window.foliplus = window.foliplus || {};\n"
         f"window.foliplus._TABLES = {_safe_json(_load_tables('common.*.json'))};\n"
         f"window.foliplus._COMPONENT_TABLES = {_safe_json(_load_component_tables())};\n"
         f"window.foliplus.schema_fingerprint = {_safe_json(schema_fingerprint())};\n"
+        "</script>\n"
+        "<script>\n"
+        f"{js}\n"
         "</script>"
     )
 
