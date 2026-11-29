@@ -292,6 +292,9 @@ jobs:
   # headless-Chromium smoke. It is NOT a required check: `continue-on-error`
   # keeps a red run from blocking a PR, and the pass/fail summary lands in the
   # job summary plus the `browser-probe` artifact.
+  # Corpus corruption still blocks a PR through the required `js` job:
+  # `test/js/script/check/browser-probe.test.ts` runs this gate with --strict
+  # over the real tree. Local `make test-browser-probe` is --strict as well.
   browser-probe:
     name: browser-probe
     needs: classify
