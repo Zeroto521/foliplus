@@ -74,10 +74,11 @@
   box-sizing: border-box;
 }
 
-/* Full-screen blocker during export: placed on document.body so it sits
-  above all map content (including Leaflet's SVG path elements that use
-  JS event listeners).  The cursor:wait gives visual feedback that the
-  export is in progress. */
+/* Full-screen blocker during export: mounted on the covering surface
+  (fullscreenSurface of the map container, re-seated on enter/exit) so it sits
+  above all map content — including Leaflet's SVG path elements that use
+  JS event listeners — in native and pseudo fullscreen alike. The cursor:wait
+  gives visual feedback that the export is in progress. */
 .foliplus-export-blocker {
   position: fixed;
   inset: 0;
