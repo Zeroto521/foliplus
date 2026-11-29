@@ -90,18 +90,17 @@ describe("createDropdown overlay contract", () => {
     // labelControl.ts / rampForm.ts — the guard must not flag the declaration.
     const dir = mkdtempSync(join(tmpdir(), "overlay-guard-"));
     mkdirSync(join(dir, "foliplus", "js", "ui"), { recursive: true });
-    mkdirSync(join(dir, "foliplus", "js", "core", "label"), { recursive: true });
-    mkdirSync(join(dir, "foliplus", "js", "core", "value"), { recursive: true });
+    mkdirSync(join(dir, "foliplus", "js", "ui"), { recursive: true });
     writeFileSync(
       join(dir, "foliplus", "js", "ui", "dropdown.ts"),
       "interface DropdownOptions { overlay: DropdownOverlay }\n",
     );
     writeFileSync(
-      join(dir, "foliplus", "js", "core", "label", "labelControl.ts"),
+      join(dir, "foliplus", "js", "ui", "labelControl.ts"),
       "interface RenderLabelControlsOptions { overlay: DropdownOverlay }\n",
     );
     writeFileSync(
-      join(dir, "foliplus", "js", "core", "value", "rampForm.ts"),
+      join(dir, "foliplus", "js", "ui", "rampForm.ts"),
       "interface ClassesRowOptions { overlay: DropdownOverlay }\n",
     );
     const hits = findOverlayContractViolations(dir);

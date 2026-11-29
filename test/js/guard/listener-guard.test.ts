@@ -99,7 +99,7 @@ const FILE_WHITELIST: readonly { file: string; reason: string }[] = [
     reason: "layer factory owns map move/resize",
   },
   {
-    file: "foliplus/js/core/label/labelControl.ts",
+    file: "foliplus/js/ui/labelControl.ts",
     reason: "label control owns its own refresh listeners",
   },
   // ── Control: Leaflet interaction ──

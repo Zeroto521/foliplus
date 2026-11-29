@@ -1,4 +1,4 @@
-// core/label/labelControl — Shared label-style controls: one renderer for the heatmap panel's label
+// ui/labelControl — Shared label-style controls: one renderer for the heatmap panel's label
 // section and LayerControl's delegated style drawer. Both render the same
 // toggle + color/size + format + collide vocabulary, dispatch changes to the
 // same styleSetters, and refresh from the same styleProvider on
@@ -8,24 +8,22 @@
 // (`foliplus.label*`), which is why `T` here must be an *unscoped* translator
 // (createTranslator) — both callers pass their own `_` rather than their
 // component-scoped `T`, so no component carries a private copy of the keys.
-import { dom } from "#platform/dom.js";
-import { NUMBER_FORMAT } from "#platform/format.js";
+import { type DropdownOverlay, createDropdown, dropdownOf } from "./dropdown.js";
 import {
   DEFAULT_LABEL_COLOR,
-  type DropdownOverlay,
-  type DropdownSurface,
-  FORM_CLASS,
-  LABEL_CLASS,
   LABEL_SIZE,
-  PANEL_CLASS,
   bindLiveColor,
   bindLiveNumber,
-  createDropdown,
-  dropdownOf,
   colorInput as formColorInput,
   numberInput as formNumberInput,
   inlineControls,
-} from "#ui/index.js";
+} from "./form.js";
+import { FORM_CLASS } from "./formClassName.js";
+import { LABEL_CLASS } from "./labelClassName.js";
+import { PANEL_CLASS } from "./panelClassName.js";
+import type { DropdownSurface } from "./type.js";
+import { dom } from "#platform/dom.js";
+import { NUMBER_FORMAT } from "#platform/format.js";
 
 /** CSS class names — the same vocabulary the label panel and the
  *  delegated drawer use. Single-sourced in ui/labelClassName so the shared

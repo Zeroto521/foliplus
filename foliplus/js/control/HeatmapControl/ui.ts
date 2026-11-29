@@ -13,11 +13,10 @@ import {
 } from "#core/overlay/index.js";
 import {
   CLASS_COUNT,
+  CLASS_COUNT_VALUES,
   type ClassifyMethod,
   METHOD,
-  buildClassesRow,
-  buildFieldRow,
-  buildSchemeRow,
+  METHOD_ORDER,
   isClassifyMethod,
   safeColorScale,
 } from "#core/value/index.js";
@@ -33,6 +32,9 @@ import type { Timers } from "#platform/type.js";
 import {
   PANEL_CLASS,
   type SchemePicker,
+  buildClassesRow,
+  buildFieldRow,
+  buildSchemeRow,
   createDropdown,
   createSchemePicker,
   dropdownOf,
@@ -141,7 +143,7 @@ const bindControls = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
     ...surface,
     overlay: dropdownOverlayHook,
   });
-  // Field / Classes / Scheme are shared row primitives (core/rampForm),
+  // Field / Classes / Scheme are shared row primitives (ui/rampForm),
   // mounted into the template's placeholder. The rows keep the heatmap's
   // data-* seams and classes; only the structure is shared with LayerControl.
   const rampHost = panelContent.querySelector(
@@ -164,6 +166,8 @@ const bindControls = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
     label: ctrl._("foliplus.classification_method"),
     methodAriaLabel: ctrl._("foliplus.classification_method"),
     classesAriaLabel: ctrl.T("class_count"),
+    methodOrder: METHOD_ORDER,
+    classCountValues: CLASS_COUNT_VALUES,
     methodValue: ctrl.mgr.method as ClassifyMethod,
     classesValue: ctrl.mgr.numClasses,
     // Written as literal _() calls rather than `_("foliplus.classification_" + method)`:
