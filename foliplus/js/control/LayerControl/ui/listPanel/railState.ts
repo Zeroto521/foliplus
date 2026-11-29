@@ -1,10 +1,23 @@
 // control/LayerControl/ui/listPanel/railState — Pure row interaction projection for the layer rail.
+import {
+  RAIL_EVENT,
+  RAIL_FOLD,
+  RAIL_INTERACTION,
+  RAIL_OCCUPANT,
+  type RailDropZone,
+  type RailFold,
+  type RailInteraction,
+  type RailOccupant,
+  type RowKind,
+} from "./railVocabulary.js";
 
-/** Row facts supplied by View / RowModel. No DOM or Leaflet object is accepted. */
+/** Row facts supplied by View / RowModel. No DOM or Leaflet object is accepted.
+ *  The shape is ready for the future #1347 RowModel without importing it here. */
 interface RailRow {
   /** Stable row identity; role headers use their own key. */
   key: string;
-  kind: "role" | "folder" | "group" | "layer" | "child";
+  /** Node kind only. A nested layer is still a layer; parentKey/depth carry nesting. */
+  kind: RowKind;
   /** Null for a role-root row. Role headers are not synthetic parents. */
   parentKey: string | null;
   /** 1-based render depth (root children = 1). */
@@ -17,8 +30,6 @@ interface RailRow {
   draggable: boolean;
   foldable: boolean;
 }
-
-type RailDropZone = "before" | "inside" | "after";
 
 interface RailDropTarget {
   rowKey: string;
@@ -42,24 +53,18 @@ interface RailInteractionState {
 }
 
 type RailEvent =
-  | { type: "pointer-over"; rowKey: string; panelOwnerKey?: string }
-  | { type: "pointer-out"; rowKey: string; panelOwnerKey?: string }
-  | { type: "focus-row"; rowKey: string }
-  | { type: "blur-row"; rowKey: string }
-  | { type: "focus-panel"; ownerKey: string }
-  | { type: "blur-panel"; ownerKey: string }
-  | { type: "drag-start"; rowKey: string }
-  | { type: "drag-over"; target: RailDropTarget }
-  | { type: "drag-end" }
-  | { type: "panel-open"; ownerKey: string }
-  | { type: "panel-close"; ownerKey: string }
-  | { type: "set-fold"; rowKey: string; folded: boolean };
-
-type RailInteraction =
-  "rest" | "hover" | "focus" | "drag-source" | "drop-valid" | "drop-invalid" | "hidden";
-
-type RailFold = "none" | "expanded" | "collapsed" | "hidden";
-type RailOccupant = "absent" | "hidden" | "shown";
+  | { type: typeof RAIL_EVENT.POINTER_OVER; rowKey: string; panelOwnerKey?: string }
+  | { type: typeof RAIL_EVENT.POINTER_OUT; rowKey: string; panelOwnerKey?: string }
+  | { type: typeof RAIL_EVENT.FOCUS_ROW; rowKey: string }
+  | { type: typeof RAIL_EVENT.BLUR_ROW; rowKey: string }
+  | { type: typeof RAIL_EVENT.FOCUS_PANEL; ownerKey: string }
+  | { type: typeof RAIL_EVENT.BLUR_PANEL; ownerKey: string }
+  | { type: typeof RAIL_EVENT.DRAG_START; rowKey: string }
+  | { type: typeof RAIL_EVENT.DRAG_OVER; target: RailDropTarget }
+  | { type: typeof RAIL_EVENT.DRAG_END }
+  | { type: typeof RAIL_EVENT.PANEL_OPEN; ownerKey: string }
+  | { type: typeof RAIL_EVENT.PANEL_CLOSE; ownerKey: string }
+  | { type: typeof RAIL_EVENT.SET_FOLD; rowKey: string; folded: boolean };
 
 /** One immutable paint contract for a row. CSS only reads these semantics. */
 interface RailRowState {
@@ -114,7 +119,7 @@ const reduceRailInteraction = (
 ): RailInteractionState => {
   const byKey = new Map(rows.map(row => [row.key, row]));
   switch (event.type) {
-    case "pointer-over":
+    case RAIL_EVENT.POINTER_OVER:
       if (!hasRow(byKey, event.rowKey)) return state;
       if (event.panelOwnerKey !== undefined) {
         if (!hasRow(byKey, event.panelOwnerKey)) return state;
@@ -125,26 +130,26 @@ const reduceRailInteraction = (
         };
       }
       return { ...state, hoveredRowKey: event.rowKey, hoveredPanelOwnerKey: null };
-    case "pointer-out":
+    case RAIL_EVENT.POINTER_OUT:
       if (event.panelOwnerKey !== undefined) {
         if (state.hoveredPanelOwnerKey !== event.panelOwnerKey) return state;
         return { ...state, hoveredPanelOwnerKey: null };
       }
       if (state.hoveredRowKey !== event.rowKey) return state;
       return { ...state, hoveredRowKey: null };
-    case "focus-row":
+    case RAIL_EVENT.FOCUS_ROW:
       if (!hasRow(byKey, event.rowKey)) return state;
       return { ...state, focusedRowKey: event.rowKey };
-    case "blur-row":
+    case RAIL_EVENT.BLUR_ROW:
       if (state.focusedRowKey !== event.rowKey) return state;
       return { ...state, focusedRowKey: null };
-    case "focus-panel":
+    case RAIL_EVENT.FOCUS_PANEL:
       if (!hasRow(byKey, event.ownerKey)) return state;
       return { ...state, focusInsidePanelOwnerKey: event.ownerKey };
-    case "blur-panel":
+    case RAIL_EVENT.BLUR_PANEL:
       if (state.focusInsidePanelOwnerKey !== event.ownerKey) return state;
       return { ...state, focusInsidePanelOwnerKey: null };
-    case "drag-start": {
+    case RAIL_EVENT.DRAG_START: {
       const row = byKey.get(event.rowKey);
       if (!row?.draggable) return state;
       return {
@@ -155,26 +160,26 @@ const reduceRailInteraction = (
         hoveredPanelOwnerKey: null,
       };
     }
-    case "drag-over":
+    case RAIL_EVENT.DRAG_OVER:
       if (!hasRow(byKey, state.draggedRowKey)) return state;
       if (!hasRow(byKey, event.target.rowKey)) return state;
       return { ...state, dropTarget: event.target };
-    case "drag-end":
+    case RAIL_EVENT.DRAG_END:
       if (state.draggedRowKey === null && state.dropTarget === null) return state;
       return { ...state, draggedRowKey: null, dropTarget: null };
-    case "panel-open":
+    case RAIL_EVENT.PANEL_OPEN:
       if (!hasRow(byKey, event.ownerKey)) return state;
       return {
         ...state,
         openPanelOwners: panelOwnersWith(state.openPanelOwners, event.ownerKey),
       };
-    case "panel-close":
+    case RAIL_EVENT.PANEL_CLOSE:
       if (!state.openPanelOwners.includes(event.ownerKey)) return state;
       return {
         ...state,
         openPanelOwners: panelOwnersWithout(state.openPanelOwners, event.ownerKey),
       };
-    case "set-fold": {
+    case RAIL_EVENT.SET_FOLD: {
       const row = byKey.get(event.rowKey);
       if (!row?.foldable) return state;
       return {
@@ -235,8 +240,8 @@ const foldedAncestorOf = (
 };
 
 const occupantFor = (present: boolean, active: boolean): RailOccupant => {
-  if (!present) return "absent";
-  return active ? "hidden" : "shown";
+  if (!present) return RAIL_OCCUPANT.ABSENT;
+  return active ? RAIL_OCCUPANT.HIDDEN : RAIL_OCCUPANT.SHOWN;
 };
 
 /** Derive every row's paint contract from one UI-local state snapshot. */
@@ -256,30 +261,35 @@ const deriveRailRowStates = (
     const hovered = !panelHover && state.hoveredRowKey === row.key;
     const active = isDragSource || focused || hovered;
     const interaction: RailInteraction = hidden
-      ? "hidden"
+      ? RAIL_INTERACTION.HIDDEN
       : isDragSource
-        ? "drag-source"
+        ? RAIL_INTERACTION.DRAG_SOURCE
         : isDropTarget
           ? state.dropTarget?.allowed
-            ? "drop-valid"
-            : "drop-invalid"
+            ? RAIL_INTERACTION.DROP_VALID
+            : RAIL_INTERACTION.DROP_INVALID
           : focused
-            ? "focus"
+            ? RAIL_INTERACTION.FOCUS
             : hovered
-              ? "hover"
-              : "rest";
+              ? RAIL_INTERACTION.HOVER
+              : RAIL_INTERACTION.REST;
     const fold: RailFold = hidden
-      ? "hidden"
+      ? RAIL_FOLD.HIDDEN
       : !row.foldable
-        ? "none"
+        ? RAIL_FOLD.NONE
         : state.foldedKeys.has(row.key)
-          ? "collapsed"
-          : "expanded";
+          ? RAIL_FOLD.COLLAPSED
+          : RAIL_FOLD.EXPANDED;
     result.set(row.key, {
       key: row.key,
       interaction,
-      grip: hidden || !row.draggable ? "absent" : active ? "shown" : "hidden",
-      tree: hidden ? "absent" : occupantFor(row.parentKey !== null, active),
+      grip:
+        hidden || !row.draggable
+          ? RAIL_OCCUPANT.ABSENT
+          : active
+            ? RAIL_OCCUPANT.SHOWN
+            : RAIL_OCCUPANT.HIDDEN,
+      tree: hidden ? RAIL_OCCUPANT.ABSENT : occupantFor(row.parentKey !== null, active),
       depth: row.depth,
       ancestorStems: ancestorStemsOf(row, byKey),
       isLastSibling: row.isLastSibling,

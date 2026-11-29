@@ -8,10 +8,21 @@ import {
   deriveRailRowStates,
   reduceRailInteraction,
 } from "#control/LayerControl/ui/listPanel/railState.js";
+import {
+  RAIL_ATTRIBUTE,
+  RAIL_DROP_STATE,
+  RAIL_DROP_ZONE,
+  RAIL_EVENT,
+  RAIL_FOLD,
+  RAIL_INTERACTION,
+  RAIL_OCCUPANT,
+  RAIL_PUSH,
+  ROW_KIND,
+} from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 
 const row = (key: string, overrides: Partial<RailRow> = {}): RailRow => ({
   key,
-  kind: "layer",
+  kind: ROW_KIND.LAYER,
   parentKey: null,
   depth: 1,
   isLastSibling: true,
@@ -32,16 +43,16 @@ const applyEvents = (
   );
 
 const nestedRows: readonly RailRow[] = [
-  row("role:overlay", { kind: "role", draggable: false }),
+  row("role:overlay", { kind: ROW_KIND.ROLE, draggable: false }),
   row("group:g1", {
-    kind: "group",
+    kind: ROW_KIND.GROUP,
     depth: 1,
     isLastSibling: false,
     draggable: true,
     foldable: true,
   }),
   row("group:g2", {
-    kind: "group",
+    kind: ROW_KIND.GROUP,
     depth: 1,
     isLastSibling: true,
     draggable: true,
@@ -57,104 +68,104 @@ describe("rail state reducer", () => {
     const rows = [
       row("root"),
       row("member", { parentKey: "folder:f", depth: 2 }),
-      row("folder:f", { kind: "folder", foldable: true }),
+      row("folder:f", { kind: ROW_KIND.FOLDER, foldable: true }),
     ];
     const rest = deriveRailRowStates(rows, createRailInteractionState());
     expect(rest.get("root")).toMatchObject({
-      interaction: "rest",
-      grip: "hidden",
-      tree: "absent",
+      interaction: RAIL_INTERACTION.REST,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.ABSENT,
     });
     expect(rest.get("member")).toMatchObject({
-      interaction: "rest",
-      grip: "hidden",
-      tree: "shown",
+      interaction: RAIL_INTERACTION.REST,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.SHOWN,
     });
 
     const hover = deriveRailRowStates(
       rows,
-      applyEvents(rows, [{ type: "pointer-over", rowKey: "member" }]),
+      applyEvents(rows, [{ type: RAIL_EVENT.POINTER_OVER, rowKey: "member" }]),
     );
     expect(hover.get("member")).toMatchObject({
-      interaction: "hover",
-      grip: "shown",
-      tree: "hidden",
+      interaction: RAIL_INTERACTION.HOVER,
+      grip: RAIL_OCCUPANT.SHOWN,
+      tree: RAIL_OCCUPANT.HIDDEN,
     });
-    expect(hover.get("root")).toMatchObject({ interaction: "rest" });
+    expect(hover.get("root")).toMatchObject({ interaction: RAIL_INTERACTION.REST });
 
     const focus = deriveRailRowStates(
       rows,
-      applyEvents(rows, [{ type: "focus-row", rowKey: "member" }]),
+      applyEvents(rows, [{ type: RAIL_EVENT.FOCUS_ROW, rowKey: "member" }]),
     );
     expect(focus.get("member")).toMatchObject({
-      interaction: "focus",
-      grip: "shown",
-      tree: "hidden",
+      interaction: RAIL_INTERACTION.FOCUS,
+      grip: RAIL_OCCUPANT.SHOWN,
+      tree: RAIL_OCCUPANT.HIDDEN,
     });
 
     const panel = deriveRailRowStates(
       rows,
       applyEvents(rows, [
-        { type: "pointer-over", rowKey: "member", panelOwnerKey: "member" },
+        { type: RAIL_EVENT.POINTER_OVER, rowKey: "member", panelOwnerKey: "member" },
       ]),
     );
     expect(panel.get("member")).toMatchObject({
-      interaction: "rest",
-      grip: "hidden",
-      tree: "shown",
+      interaction: RAIL_INTERACTION.REST,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.SHOWN,
     });
   });
 
   it("preserves the row cursor while focus moves into an owned panel", () => {
     const rows = [row("root"), row("member", { parentKey: "folder:f", depth: 2 })];
     const state = applyEvents(rows, [
-      { type: "focus-row", rowKey: "member" },
-      { type: "focus-panel", ownerKey: "member" },
-      { type: "pointer-over", rowKey: "member", panelOwnerKey: "member" },
+      { type: RAIL_EVENT.FOCUS_ROW, rowKey: "member" },
+      { type: RAIL_EVENT.FOCUS_PANEL, ownerKey: "member" },
+      { type: RAIL_EVENT.POINTER_OVER, rowKey: "member", panelOwnerKey: "member" },
     ]);
     const derived = deriveRailRowStates(rows, state);
     expect(state.focusedRowKey).toBe("member");
     expect(state.focusInsidePanelOwnerKey).toBe("member");
     expect(derived.get("member")).toMatchObject({
-      interaction: "focus",
-      grip: "shown",
-      tree: "hidden",
+      interaction: RAIL_INTERACTION.FOCUS,
+      grip: RAIL_OCCUPANT.SHOWN,
+      tree: RAIL_OCCUPANT.HIDDEN,
     });
   });
 
   it("marks drag source and valid / invalid targets without waking ancestors", () => {
     const dragging = applyEvents(nestedRows, [
-      { type: "drag-start", rowKey: "layer:a" },
+      { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
       {
-        type: "drag-over",
-        target: { rowKey: "layer:b", zone: "before", allowed: true },
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "layer:b", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
       },
     ]);
     const derived = deriveRailRowStates(nestedRows, dragging);
     expect(derived.get("layer:a")).toMatchObject({
-      interaction: "drag-source",
-      grip: "shown",
-      tree: "hidden",
+      interaction: RAIL_INTERACTION.DRAG_SOURCE,
+      grip: RAIL_OCCUPANT.SHOWN,
+      tree: RAIL_OCCUPANT.HIDDEN,
     });
     expect(derived.get("layer:b")).toMatchObject({
-      interaction: "drop-valid",
-      grip: "hidden",
-      tree: "shown",
+      interaction: RAIL_INTERACTION.DROP_VALID,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.SHOWN,
     });
     expect(derived.get("group:g1")).toMatchObject({
-      interaction: "rest",
-      grip: "hidden",
-      tree: "absent",
+      interaction: RAIL_INTERACTION.REST,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.ABSENT,
     });
 
     const refused = reduceRailInteraction(nestedRows, dragging, {
-      type: "drag-over",
-      target: { rowKey: "layer:c", zone: "inside", allowed: false },
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "layer:c", zone: RAIL_DROP_ZONE.INSIDE, allowed: false },
     });
     expect(deriveRailRowStates(nestedRows, refused).get("layer:c")).toMatchObject({
-      interaction: "drop-invalid",
-      grip: "hidden",
-      tree: "shown",
+      interaction: RAIL_INTERACTION.DROP_INVALID,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.SHOWN,
     });
   });
 
@@ -162,15 +173,18 @@ describe("rail state reducer", () => {
     const rows = [row("read-only", { draggable: false })];
     const initial = createRailInteractionState();
     expect(
-      reduceRailInteraction(rows, initial, { type: "drag-start", rowKey: "read-only" }),
+      reduceRailInteraction(rows, initial, {
+        type: RAIL_EVENT.DRAG_START,
+        rowKey: "read-only",
+      }),
     ).toBe(initial);
     const hovered = reduceRailInteraction(rows, initial, {
-      type: "pointer-over",
+      type: RAIL_EVENT.POINTER_OVER,
       rowKey: "read-only",
     });
     expect(deriveRailRowStates(rows, hovered).get("read-only")).toMatchObject({
-      interaction: "hover",
-      grip: "absent",
+      interaction: RAIL_INTERACTION.HOVER,
+      grip: RAIL_OCCUPANT.ABSENT,
     });
   });
 
@@ -178,7 +192,7 @@ describe("rail state reducer", () => {
     const rows = [
       ...nestedRows,
       row("group:inner", {
-        kind: "group",
+        kind: ROW_KIND.GROUP,
         parentKey: "group:g1",
         depth: 2,
         isLastSibling: true,
@@ -191,26 +205,26 @@ describe("rail state reducer", () => {
       }),
     ];
     const outerFolded = applyEvents(rows, [
-      { type: "set-fold", rowKey: "group:g1", folded: true },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", folded: true },
     ]);
     const derived = deriveRailRowStates(rows, outerFolded);
     expect(derived.get("group:g1")).toMatchObject({
-      fold: "collapsed",
+      fold: RAIL_FOLD.COLLAPSED,
       hiddenByAncestor: null,
     });
     expect(derived.get("layer:a")).toMatchObject({
-      interaction: "hidden",
-      fold: "hidden",
+      interaction: RAIL_INTERACTION.HIDDEN,
+      fold: RAIL_FOLD.HIDDEN,
       hiddenByAncestor: "group:g1",
     });
     expect(derived.get("layer:deep")).toMatchObject({
-      interaction: "hidden",
+      interaction: RAIL_INTERACTION.HIDDEN,
       hiddenByAncestor: "group:g1",
     });
 
     const bothFolded = applyEvents(rows, [
-      { type: "set-fold", rowKey: "group:g1", folded: true },
-      { type: "set-fold", rowKey: "group:inner", folded: true },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", folded: true },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:inner", folded: true },
     ]);
     expect(deriveRailRowStates(rows, bothFolded).get("layer:deep")).toMatchObject({
       hiddenByAncestor: "group:inner",
@@ -222,7 +236,7 @@ describe("rail state reducer", () => {
     const initial = createRailInteractionState();
     expect(
       reduceRailInteraction(rows, initial, {
-        type: "set-fold",
+        type: RAIL_EVENT.SET_FOLD,
         rowKey: "leaf",
         folded: true,
       }),
@@ -233,7 +247,7 @@ describe("rail state reducer", () => {
     const rows = [
       ...nestedRows,
       row("group:inner", {
-        kind: "group",
+        kind: ROW_KIND.GROUP,
         parentKey: "group:g1",
         depth: 2,
         isLastSibling: true,
@@ -254,9 +268,9 @@ describe("rail state reducer", () => {
 
   it("keeps open panel owners raised and de-duplicates repeated opens", () => {
     const state = applyEvents(nestedRows, [
-      { type: "panel-open", ownerKey: "group:g1" },
-      { type: "panel-open", ownerKey: "group:g1" },
-      { type: "panel-open", ownerKey: "layer:a" },
+      { type: RAIL_EVENT.PANEL_OPEN, ownerKey: "group:g1" },
+      { type: RAIL_EVENT.PANEL_OPEN, ownerKey: "group:g1" },
+      { type: RAIL_EVENT.PANEL_OPEN, ownerKey: "layer:a" },
     ]);
     expect(state.openPanelOwners).toEqual(["group:g1", "layer:a"]);
     const derived = deriveRailRowStates(nestedRows, state);
@@ -264,7 +278,7 @@ describe("rail state reducer", () => {
     expect(derived.get("layer:a")?.raised).toBe(true);
     expect(derived.get("group:g2")?.raised).toBe(false);
     const closed = reduceRailInteraction(nestedRows, state, {
-      type: "panel-close",
+      type: RAIL_EVENT.PANEL_CLOSE,
       ownerKey: "group:g1",
     });
     expect(closed.openPanelOwners).toEqual(["layer:a"]);
@@ -280,18 +294,18 @@ describe("rail state reducer", () => {
     };
     expect(
       reduceRailInteraction(rows, initial, {
-        type: "pointer-over",
+        type: RAIL_EVENT.POINTER_OVER,
         rowKey: "missing",
       }),
     ).toBe(initial);
     expect(
       reduceRailInteraction(rows, initial, {
-        type: "drag-over",
-        target: { rowKey: "missing", zone: "before", allowed: true },
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "missing", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
       }),
     ).toBe(initial);
     const next = reduceRailInteraction(rows, initial, {
-      type: "set-fold",
+      type: RAIL_EVENT.SET_FOLD,
       rowKey: "group:g1",
       folded: true,
     });
@@ -304,17 +318,17 @@ describe("rail state reducer", () => {
     const before = deriveRailRowStates(nestedRows, createRailInteractionState());
     const hovered = deriveRailRowStates(
       nestedRows,
-      applyEvents(nestedRows, [{ type: "pointer-over", rowKey: "layer:a" }]),
+      applyEvents(nestedRows, [{ type: RAIL_EVENT.POINTER_OVER, rowKey: "layer:a" }]),
     );
     expect(changedRailRowKeys(before, hovered)).toEqual(["layer:a"]);
 
     const dragging = deriveRailRowStates(
       nestedRows,
       applyEvents(nestedRows, [
-        { type: "drag-start", rowKey: "layer:a" },
+        { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
         {
-          type: "drag-over",
-          target: { rowKey: "layer:b", zone: "before", allowed: true },
+          type: RAIL_EVENT.DRAG_OVER,
+          target: { rowKey: "layer:b", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
         },
       ]),
     );
@@ -323,7 +337,7 @@ describe("rail state reducer", () => {
     const deepRows = [
       ...nestedRows,
       row("group:inner", {
-        kind: "group",
+        kind: ROW_KIND.GROUP,
         parentKey: "group:g1",
         depth: 2,
         isLastSibling: true,
@@ -339,10 +353,10 @@ describe("rail state reducer", () => {
     const deepDrag = deriveRailRowStates(
       deepRows,
       applyEvents(deepRows, [
-        { type: "drag-start", rowKey: "layer:deep" },
+        { type: RAIL_EVENT.DRAG_START, rowKey: "layer:deep" },
         {
-          type: "drag-over",
-          target: { rowKey: "layer:a", zone: "after", allowed: false },
+          type: RAIL_EVENT.DRAG_OVER,
+          target: { rowKey: "layer:a", zone: RAIL_DROP_ZONE.AFTER, allowed: false },
         },
       ]),
     );
@@ -353,10 +367,165 @@ describe("rail state reducer", () => {
     const rows = [row("gone", { hidden: true }), ...nestedRows];
     const derived = deriveRailRowStates(rows, createRailInteractionState());
     expect(derived.get("gone")).toMatchObject({
-      interaction: "hidden",
-      fold: "hidden",
-      grip: "absent",
-      tree: "absent",
+      interaction: RAIL_INTERACTION.HIDDEN,
+      fold: RAIL_FOLD.HIDDEN,
+      grip: RAIL_OCCUPANT.ABSENT,
+      tree: RAIL_OCCUPANT.ABSENT,
     });
+  });
+
+  it("matches the #1453 four-state matrix for root and member rows", () => {
+    const rows = [
+      row("root"),
+      row("member", { parentKey: "folder:f", depth: 2 }),
+      row("folder:f", { kind: ROW_KIND.FOLDER, foldable: true }),
+    ];
+    const rootStates = {
+      rest: deriveRailRowStates(rows, createRailInteractionState()).get("root"),
+      hover: deriveRailRowStates(
+        rows,
+        applyEvents(rows, [{ type: RAIL_EVENT.POINTER_OVER, rowKey: "root" }]),
+      ).get("root"),
+      focus: deriveRailRowStates(
+        rows,
+        applyEvents(rows, [{ type: RAIL_EVENT.FOCUS_ROW, rowKey: "root" }]),
+      ).get("root"),
+      panelHover: deriveRailRowStates(
+        rows,
+        applyEvents(rows, [
+          {
+            type: RAIL_EVENT.POINTER_OVER,
+            rowKey: "root",
+            panelOwnerKey: "root",
+          },
+        ]),
+      ).get("root"),
+    };
+    expect(rootStates.rest).toMatchObject({
+      interaction: RAIL_INTERACTION.REST,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.ABSENT,
+    });
+    expect(rootStates.hover).toMatchObject({
+      interaction: RAIL_INTERACTION.HOVER,
+      grip: RAIL_OCCUPANT.SHOWN,
+      tree: RAIL_OCCUPANT.ABSENT,
+    });
+    expect(rootStates.focus).toMatchObject({
+      interaction: RAIL_INTERACTION.FOCUS,
+      grip: RAIL_OCCUPANT.SHOWN,
+      tree: RAIL_OCCUPANT.ABSENT,
+    });
+    expect(rootStates.panelHover).toMatchObject({
+      interaction: RAIL_INTERACTION.REST,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.ABSENT,
+    });
+
+    const memberStates = {
+      rest: deriveRailRowStates(rows, createRailInteractionState()).get("member"),
+      hover: deriveRailRowStates(
+        rows,
+        applyEvents(rows, [{ type: RAIL_EVENT.POINTER_OVER, rowKey: "member" }]),
+      ).get("member"),
+      focus: deriveRailRowStates(
+        rows,
+        applyEvents(rows, [{ type: RAIL_EVENT.FOCUS_ROW, rowKey: "member" }]),
+      ).get("member"),
+      panelHover: deriveRailRowStates(
+        rows,
+        applyEvents(rows, [
+          {
+            type: RAIL_EVENT.POINTER_OVER,
+            rowKey: "member",
+            panelOwnerKey: "member",
+          },
+        ]),
+      ).get("member"),
+    };
+    expect(memberStates.rest).toMatchObject({
+      interaction: RAIL_INTERACTION.REST,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.SHOWN,
+    });
+    expect(memberStates.hover).toMatchObject({
+      interaction: RAIL_INTERACTION.HOVER,
+      grip: RAIL_OCCUPANT.SHOWN,
+      tree: RAIL_OCCUPANT.HIDDEN,
+    });
+    expect(memberStates.focus).toMatchObject({
+      interaction: RAIL_INTERACTION.FOCUS,
+      grip: RAIL_OCCUPANT.SHOWN,
+      tree: RAIL_OCCUPANT.HIDDEN,
+    });
+    expect(memberStates.panelHover).toMatchObject({
+      interaction: RAIL_INTERACTION.REST,
+      grip: RAIL_OCCUPANT.HIDDEN,
+      tree: RAIL_OCCUPANT.SHOWN,
+    });
+  });
+
+  it("keeps nested rows as their node kind and folds by container identity", () => {
+    const rows = [
+      row("group:g", { kind: ROW_KIND.GROUP, foldable: true }),
+      row("folder:f", { kind: ROW_KIND.FOLDER, foldable: true }),
+      row("layer:group-child", {
+        parentKey: "group:g",
+        depth: 2,
+        isLastSibling: true,
+      }),
+      row("layer:folder-child", {
+        parentKey: "folder:f",
+        depth: 2,
+        isLastSibling: true,
+      }),
+    ];
+    expect(rows[2]?.kind).toBe(ROW_KIND.LAYER);
+    expect(rows[3]?.kind).toBe(ROW_KIND.LAYER);
+    expect(rows[2]?.parentKey).not.toBe(rows[3]?.parentKey);
+
+    const groupFolded = deriveRailRowStates(
+      rows,
+      applyEvents(rows, [
+        { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g", folded: true },
+      ]),
+    );
+    expect(groupFolded.get("layer:group-child")).toMatchObject({
+      interaction: RAIL_INTERACTION.HIDDEN,
+      hiddenByAncestor: "group:g",
+    });
+    expect(groupFolded.get("layer:folder-child")).toMatchObject({
+      interaction: RAIL_INTERACTION.REST,
+      hiddenByAncestor: null,
+    });
+
+    const folderFolded = deriveRailRowStates(
+      rows,
+      applyEvents(rows, [
+        { type: RAIL_EVENT.SET_FOLD, rowKey: "folder:f", folded: true },
+      ]),
+    );
+    expect(folderFolded.get("layer:folder-child")).toMatchObject({
+      interaction: RAIL_INTERACTION.HIDDEN,
+      hiddenByAncestor: "folder:f",
+    });
+    expect(folderFolded.get("layer:group-child")).toMatchObject({
+      interaction: RAIL_INTERACTION.REST,
+      hiddenByAncestor: null,
+    });
+  });
+
+  it("keeps the insertion-gap attribute and state vocabulary aligned with #1365", () => {
+    expect(RAIL_ATTRIBUTE.DROP).toBe("data-foliplus-drop");
+    expect(RAIL_ATTRIBUTE.PUSH).toBe("data-foliplus-push");
+    expect(RAIL_ATTRIBUTE.DRAG_FOLDED).toBe("data-foliplus-drag-folded");
+    expect(RAIL_DROP_STATE).toEqual({
+      SOURCE: "source",
+      BEFORE: "before",
+      AFTER: "after",
+      JOIN: "join",
+      REFUSE: "refuse",
+    });
+    expect(RAIL_PUSH).toEqual({ TOP: "top", BOTTOM: "bottom" });
   });
 });

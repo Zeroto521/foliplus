@@ -428,6 +428,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "no test file reaches outside its own subtree with three or more ../ segments",
   "order-vocabulary":
     "the order-domain kind/key-prefix vocabulary is single-sourced in order/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
+  "rail-vocabulary":
+    "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
