@@ -10,11 +10,16 @@ import { bindBorderRowShell, buildBorderRowShell } from "./border.js";
 import { DELEGATED_DIM_ORDER } from "./dimTable.js";
 import { appendResetFooter } from "./frame.js";
 import { gatedRows } from "./registry.js";
-import { type LabelStyleValues, renderLabelControls } from "#core/label/index.js";
 import { createRowPanel } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
-import { BORDER_WEIGHT, PANEL_CLASS, dropdownOverlay } from "#ui/index.js";
+import {
+  BORDER_WEIGHT,
+  type LabelStyleValues,
+  PANEL_CLASS,
+  dropdownOverlay,
+  renderLabelControls,
+} from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 

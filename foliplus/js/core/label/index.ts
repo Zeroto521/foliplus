@@ -2,8 +2,6 @@
 // resolution. Consumers import one barrel instead of three sibling modules.
 export { HIDE_OVERLAP, hides, planVisible, withinRect } from "./labelCollision.js";
 export type { Box } from "./labelCollision.js";
-export { numberFormatOptions, renderLabelControls } from "./labelControl.js";
-export type { LabelStyleValues } from "./labelControl.js";
 export {
   bareFieldName,
   collectLabelFields,

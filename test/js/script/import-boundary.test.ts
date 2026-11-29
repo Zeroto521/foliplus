@@ -18,7 +18,7 @@ import { SHARED_MODULE_PREFIXES } from "#script/build/build-path.mjs";
 //     primitives (dropdown, listbox, schemePicker, form, slider, placement).
 //     It MUST NOT import core: chrome cannot know the layer domain.
 //   - core: domain logic and assembly. It MAY import ui — core composes
-//     widgets (rampForm, labelControl, leaflet/panel) and that is the whole
+//     widgets (leaflet/panel, filter/folder) and that is the whole
 //     reason ui sits below core. core MUST NOT import control.
 //   - control/<Feature>: depends on every layer plus its OWN #control alias.
 //
@@ -693,8 +693,8 @@ describe("JS import boundaries", () => {
   });
 
   it("core consumes the ui chrome layer (the allowance is live, not vacuous)", () => {
-    // ui/ is the chrome layer; core assembles widgets with it (rampForm,
-    // labelControl, leaflet/panel). If this drops to zero, either core stopped
+    // ui/ is the chrome layer; core assembles widgets with it (leaflet/panel,
+    // filter/folder). If this drops to zero, either core stopped
     // composing chrome or the rule silently forbade a legitimate edge.
     const users = walkOnce(JS_ROOT)
       .filter(f => f.split("\\").join("/").includes("/js/core/"))

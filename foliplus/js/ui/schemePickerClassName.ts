@@ -3,7 +3,7 @@
 //
 // The picker has two shapes in the product: the full dropdown/inline picker
 // (ui/schemePicker.ts) and the compact hidden select baked into the Field/
-// Classes row (core/value/rampForm.ts). Both render the same CSS contract
+// Classes row (ui/rampForm.ts). Both render the same CSS contract
 // (common/scheme-picker.css), so the names belong to one list rather than
 // one const in each caller — two spellings drift independently and the
 // stylesheet only ever sees one of them. core cannot import a component

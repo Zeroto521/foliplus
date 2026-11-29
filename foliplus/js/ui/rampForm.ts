@@ -1,28 +1,23 @@
-// core/value/rampForm — the shared Field / Classes / Scheme rows used by both
+// ui/rampForm — the shared Field / Classes / Scheme rows used by both
 // classified schemes in the product: LayerControl's value-based fill detail
 // and HeatmapControl's classification panel.
 //
 // Shared here: the row structure (label + control cell), the native control
 // types (field + class count are selects, never number inputs), the method
-// order and class-count options come from #core/classify, the scheme trigger
-// markup the shared schemePicker expects, and the option builders. Consumers
-// keep their own panel shell, their own labels (passed in, translated by the
-// component's translator) and their own change wiring: the heatmap recomputes
-// hexagons, the layer repaints leaves. Only the DOM row + control references
-// are shared, so no cross-component innerHTML template exists.
-import { CLASS_COUNT_VALUES, type ClassifyMethod, METHOD_ORDER } from "./classify.js";
+// order and class-count options (passed in by the caller from core/value),
+// the scheme trigger markup the shared schemePicker expects, and the option
+// builders. Consumers keep their own panel shell, their own labels (passed in,
+// translated by the component's translator) and their own change wiring: the
+// heatmap recomputes hexagons, the layer repaints leaves. Only the DOM row +
+// control references are shared, so no cross-component innerHTML template
+// exists. As a ui/ module it never imports the core domain: the method order
+// and class-count vocabulary arrive as parameters, not as a hidden dependency.
+import { type DropdownOverlay, createDropdown } from "./dropdown.js";
+import { formRow, inlineControls, selectInput } from "./form.js";
+import { FORM_CLASS } from "./formClassName.js";
+import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
+import type { Dropdown, DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
-import {
-  type Dropdown,
-  type DropdownOverlay,
-  type DropdownSurface,
-  FORM_CLASS,
-  SCHEME_PICKER_CLASS,
-  createDropdown,
-  formRow,
-  inlineControls,
-  selectInput,
-} from "#ui/index.js";
 
 /** Extra HTML attributes applied to the row/control, e.g. the heatmap's
  *  data-* seams that Python rendering tests pin. */
@@ -88,7 +83,7 @@ const buildFieldRow = (opts: FieldRowOptions): FieldRow => {
   return { row, select, dropdown };
 };
 
-type ClassesRowOptions = {
+type ClassesRowOptions<M extends string> = {
   /** Visible row label. Both panels name the method + class-count row by its
    *  primary control ("Method" / 分类方法); the class count is announced by the
    *  count select's own aria label. */
@@ -97,17 +92,21 @@ type ClassesRowOptions = {
   methodAriaLabel: string;
   /** Accessible name for the class-count select. */
   classesAriaLabel: string;
-  methodValue: ClassifyMethod;
+  /** Method order and class counts come from the caller (core/value owns the
+   *  vocabulary); ui/ only paints the options, so it has no core dependency. */
+  methodOrder: readonly M[];
+  classCountValues: readonly number[];
+  methodValue: M;
   classesValue: number;
   /** Method display label resolver (each component owns its locale keys). */
-  methodLabel: (method: ClassifyMethod) => string;
+  methodLabel: (method: M) => string;
   rowClass?: string;
   methodClass?: string;
   classesClass?: string;
   rowAttributes?: Attributes;
   methodAttributes?: Attributes;
   classesAttributes?: Attributes;
-  onChange?: (next: { method?: ClassifyMethod; classes?: number }) => void;
+  onChange?: (next: { method?: M; classes?: number }) => void;
   /** Popup host contract for both bridged dropdowns (see FieldRowOptions). */
   surface?: DropdownSurface;
   /** Overlay-registry hook (single Escape dispatcher). Shared by both lists. */
@@ -123,15 +122,17 @@ type ClassesRow = {
 };
 
 /** Method + class-count row. Both are shared dropdowns bridged to the native
- *  selects the panels and the Python-rendered markup still expect: the count
- *  comes from the shared 2..9 vocabulary, the method order from the shared
- *  classifier. */
-const buildClassesRow = (opts: ClassesRowOptions): ClassesRow => {
+ *  selects the panels and the Python-rendered markup still expect: the method
+ *  order and the 2..9 count vocabulary are supplied by the caller (core/value),
+ *  so this renderer stays a pure ui/ primitive. */
+const buildClassesRow = <M extends string = string>(
+  opts: ClassesRowOptions<M>,
+): ClassesRow => {
   const methodSelect = selectInput({
     className: opts.methodClass,
     ariaLabel: opts.methodAriaLabel,
     value: opts.methodValue,
-    options: METHOD_ORDER.map(method => ({
+    options: opts.methodOrder.map(method => ({
       value: method,
       label: opts.methodLabel(method),
     })),
@@ -147,7 +148,7 @@ const buildClassesRow = (opts: ClassesRowOptions): ClassesRow => {
       : FORM_CLASS.CLASSES_SELECT,
     ariaLabel: opts.classesAriaLabel,
     value: String(opts.classesValue),
-    options: CLASS_COUNT_VALUES.map(count => ({
+    options: opts.classCountValues.map(count => ({
       value: String(count),
       label: String(count),
     })),
@@ -157,7 +158,7 @@ const buildClassesRow = (opts: ClassesRowOptions): ClassesRow => {
     const onChange = opts.onChange;
     // listener-exempt: ramp-form method select handler on ephemeral form elements
     methodSelect.onchange = () => {
-      onChange({ method: methodSelect.value as ClassifyMethod });
+      onChange({ method: methodSelect.value as M });
     };
     // listener-exempt: ramp-form classes select handler on ephemeral form elements
     classesSelect.onchange = () => {

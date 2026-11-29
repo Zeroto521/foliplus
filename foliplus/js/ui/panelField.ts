@@ -8,7 +8,7 @@
 // of the value (a caption, a method label, a class-count label) stays at the
 // call site because it names the specific readout.
 //
-// The form row / label / control builders are NOT here: `core/rampForm` (the
+// The form row / label / control builders are NOT here: `ui/rampForm` (the
 // Heatmap + LayerControl shared field/classes/scheme rows) depends on the
 // `platform/form.ts` ones, so those stay in platform and ui/ only adds what a
 // panel needs and core never imports.
