@@ -702,6 +702,156 @@ describe("ui/list row placement", () => {
   });
 });
 
+describe("late registration keeps the persisted folder placement", () => {
+  const FOLDER = "数据分析";
+  const folderKey = normalizeFolderName(FOLDER);
+  const folderDocKey = `folder:${ROLE.OVERLAY}:${folderKey}`;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    document.body.innerHTML = "";
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.useRealTimers();
+  });
+
+  /** An order document whose folder owns the listed members — the shape
+   *  a drag into the folder persists and a later page load reads back. */
+  const orderSeed = (members: string[]) => ({
+    roles: {
+      [ROLE.OVERLAY]: [
+        { kind: "layer", id: "A" },
+        { kind: "layer", id: "B" },
+        {
+          kind: "folder",
+          key: folderKey,
+          children: members.map(id => ({ kind: "layer", id })),
+        },
+      ],
+    },
+    blocks: { [folderKey]: { kind: "folder", name: FOLDER } },
+  });
+
+  const declaredRows = () => [
+    { id: "A", name: "A", role: ROLE.OVERLAY, folder: "", layer: polygonLayer() },
+    { id: "B", name: "B", role: ROLE.OVERLAY, folder: "", layer: polygonLayer() },
+  ];
+
+  const rowTokens = (ui: LayerUI): string[] =>
+    Array.from(attachedPanel(ui).children).map(el => {
+      const key = el.getAttribute(CONST.DATA.FOLDER_KEY);
+      if (key !== null) return `folder:${key}`;
+      const id = el.getAttribute(CONST.DATA.LAYER_ID);
+      if (id !== null) return `layer:${id}`;
+      return `row:${el.className}`;
+    });
+
+  it("puts a late layer with a persisted folder parent directly after the folder row", () => {
+    // A third-party layer is registered after attach with folder=null: its only
+    // folder information is the parent in the persisted order document. The
+    // incremental row insert must read the same placement as the initial render.
+    const { ui } = initFixture({
+      seedOrderTree: orderSeed(["H"]),
+      data: declaredRows(),
+      afterAttach: m => {
+        m.registerLayer({ id: "H", name: "Heat", role: ROLE.OVERLAY, folder: null });
+      },
+    });
+
+    const children = Array.from(attachedPanel(ui).children);
+    const folderIdx = children.findIndex(
+      el => el.getAttribute(CONST.DATA.FOLDER_KEY) === folderKey,
+    );
+    const hIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "H");
+    expect(folderIdx).toBeGreaterThanOrEqual(0);
+    expect(hIdx).toBe(folderIdx + 1);
+    const hRow = attachedPanel(ui).querySelector<HTMLElement>(
+      `[${CONST.DATA.LAYER_ID}="H"]`,
+    )!;
+    expect(hRow.querySelector(`.${CONST.CLASSES.FOLD_TREE}`)).not.toBeNull();
+  });
+
+  it("places a persisted folder member identically whether it pre-registers or registers late", () => {
+    // The invariant is the full row sequence: a member fallen into the root
+    // segment, or placed at the wrong rank inside the folder, differs from the
+    // pre-registered render and fails the comparison.
+    const seedOrderTree = orderSeed(["H"]);
+    const pre = initFixture({
+      seedOrderTree,
+      data: [
+        ...declaredRows(),
+        {
+          id: "H",
+          name: "Heat",
+          role: ROLE.OVERLAY,
+          folder: null,
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const late = initFixture({
+      seedOrderTree,
+      data: declaredRows(),
+      afterAttach: m => {
+        m.registerLayer({ id: "H", name: "Heat", role: ROLE.OVERLAY, folder: null });
+      },
+    });
+
+    expect(rowTokens(pre.ui)).toContain(`folder:${folderKey}`);
+    expect(rowTokens(pre.ui)).toContain("layer:H");
+    expect(rowTokens(late.ui)).toEqual(rowTokens(pre.ui));
+  });
+
+  it("joins a second late member to the folder row already carrying a member", () => {
+    // The folder row is on the panel because the first member is present; the
+    // second member is the late registration and must join the same branch,
+    // after that member, not the root segment.
+    const { ui } = initFixture({
+      seedOrderTree: orderSeed(["B", "H"]),
+      data: [
+        declaredRows()[0],
+        { id: "B", name: "B", role: ROLE.OVERLAY, folder: null, layer: polygonLayer() },
+      ],
+      afterAttach: m => {
+        m.registerLayer({ id: "H", name: "Heat", role: ROLE.OVERLAY, folder: null });
+      },
+    });
+
+    const children = Array.from(attachedPanel(ui).children);
+    const find = (attr: string, value: string) =>
+      children.findIndex(el => el.getAttribute(attr) === value);
+    const folderIdx = find(CONST.DATA.FOLDER_KEY, folderKey);
+    const bIdx = find(CONST.DATA.LAYER_ID, "B");
+    const hIdx = find(CONST.DATA.LAYER_ID, "H");
+    expect(folderIdx).toBeGreaterThanOrEqual(0);
+    expect(bIdx).toBe(folderIdx + 1);
+    expect(hIdx).toBe(bIdx + 1);
+  });
+
+  it("keeps the persisted parent of an existing order node when registration declares no folder", () => {
+    // insertDeclaredLayer early-returns for a node already in the document; the
+    // user-dragged parent must survive that early return (the persisted record,
+    // not the runtime folder=null, owns the placement).
+    const { manager, ui } = initFixture({
+      seedOrderTree: orderSeed(["H"]),
+      data: declaredRows(),
+      afterAttach: m => {
+        m.registerLayer({ id: "H", name: "Heat", role: ROLE.OVERLAY, folder: null });
+      },
+    });
+
+    expect(manager.orderDoc.nodes["layer:H"]?.parent).toBe(folderDocKey);
+    const hRow = attachedPanel(ui).querySelector<HTMLElement>(
+      `[${CONST.DATA.LAYER_ID}="H"]`,
+    )!;
+    expect(hRow.previousElementSibling?.getAttribute(CONST.DATA.FOLDER_KEY)).toBe(
+      folderKey,
+    );
+  });
+});
+
 describe("clean-empty-folders button and role header order", () => {
   let manager: LayerController;
   let ui: LayerUI;
