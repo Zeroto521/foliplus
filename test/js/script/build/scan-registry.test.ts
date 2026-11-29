@@ -200,6 +200,19 @@ describe("generateRegistry", () => {
     return readFileSync(PATH.join(buildDir, "_shared-registry.ts"), "utf-8");
   }
 
+  it("defaults both paths to the real tree when called with no arguments", () => {
+    // The CLI calls generateRegistry() with no params; the srcDir/buildJs
+    // default arms (?? right-hand sides) must resolve from repoRoot(import.meta.url)
+    // and write the real registry. An isolated no-arg call exercises both arms
+    // in-process without relying on the CLI subprocess.
+    const result = generateRegistry();
+    expect(result.lineCount).toBeGreaterThan(0);
+    expect(result.usedExports).toHaveProperty("platform/dom");
+    expect(
+      existsSync(resolve(process.cwd(), "foliplus/.build/js/_shared-registry.ts")),
+    ).toBe(true);
+  });
+
   it("generates registry with shared modules", () => {
     const [jsDir, buildDir] = buildFakeTree({
       "platform/dom.ts": `export const dom = {};`,
