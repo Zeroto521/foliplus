@@ -13,6 +13,10 @@ import { describe, expect, it } from "vitest";
 //   - a citation of a markdown file that this repository does not contain: a
 //     design note kept beside the checkout is invisible to everyone else, so
 //     the comment has to carry the reasoning itself.
+//   - a roadmap stage/phase id (stage-N, stage N, phase-N, phase N):
+//     numbering that belongs to a plan outside this repository. Interaction
+//     step phases (a two-click circle, a marker's first placement) are not
+//     roadmap ids and stay natural language in their own tests.
 //
 // This guard scans the tracked source tree (foliplus/ + test/) and fails on any
 // match, so a future author reintroducing an internal id is caught at authoring
@@ -23,6 +27,13 @@ const REPO_ROOT = resolve(".");
 const INTERNAL_RES: { name: string; re: RegExp }[] = [
   { name: "task-NN", re: /task-\d+/ },
   { name: "§N.N", re: /§\s*\d/ },
+  { name: "roadmap stage/phase id", re: /\b(?:stage|phase)[-\s]\d+\b/i },
+];
+// Files whose numbered phases are interaction steps, not roadmap ids.
+const ROADMAP_PHASE_ALLOWED = [
+  "foliplus/js/control/MeasureControl/mode/circle.ts",
+  "test/js/control/MeasureControl/mode/circle.test.ts",
+  "test/js/control/MeasureControl/mode/marker.test.ts",
 ];
 const MD_CITE_RE = /\b([A-Za-z0-9_.-]+\.md)\b/;
 const COMMENT_RE = /(^|\s)(\/\/|\*|\/\*|#|"""|''')/;
@@ -69,7 +80,7 @@ describe("internal identifiers stay out of source", () => {
   // single-file under coverage on an idle host, 10.5 s inside a loaded
   // full-suite run (it tripped the 10 s ceiling there). The budget carries the
   // measured ceiling; the assertions are unchanged.
-  it("finds no task-NN, clause number or foreign markdown citation", () => {
+  it("finds no internal task, clause, stage id or foreign markdown citation", () => {
     const files = [
       ...walk(resolve(REPO_ROOT, "foliplus"), [], SOURCE_EXT),
       ...walk(resolve(REPO_ROOT, "test"), [], SOURCE_EXT),
@@ -84,10 +95,21 @@ describe("internal identifiers stay out of source", () => {
       // Fast path: the per-line comment pass is the expensive half of this
       // scan. A source that spells none of the three markers cannot hold a
       // citation, so it skips that pass entirely.
-      if (!text.includes("task-") && !text.includes("§") && !text.includes(".md")) {
+      if (
+        !text.includes("task-") &&
+        !text.includes("§") &&
+        !text.includes(".md") &&
+        !/(?:stage|phase)/i.test(text)
+      ) {
         continue;
       }
       for (const { name, re } of INTERNAL_RES) {
+        if (
+          name === "roadmap stage/phase id" &&
+          ROADMAP_PHASE_ALLOWED.some(a => rel.includes(a))
+        ) {
+          continue;
+        }
         const m = text.match(re);
         if (m) hits.push(`${rel}: ${name} matched "${m[0]}"`);
       }
@@ -104,4 +126,13 @@ describe("internal identifiers stay out of source", () => {
     }
     expect(hits).toEqual([]);
   }, 60_000);
+
+  it("recognises roadmap stage ids while leaving step phases to their files", () => {
+    const re = INTERNAL_RES.find(r => r.name === "roadmap stage/phase id")!.re;
+    expect(re.test("stage" + "-2 transient home")).toBe(true);
+    expect(re.test("stage" + " 3 wires the protocol")).toBe(true);
+    expect(re.test("phase" + "-2 direction")).toBe(true);
+    // Detected here; the allowlist above exempts the interaction files.
+    expect(re.test("Phase" + " 0 - no center yet")).toBe(true);
+  });
 });
