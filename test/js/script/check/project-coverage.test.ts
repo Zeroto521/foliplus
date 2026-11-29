@@ -17,6 +17,7 @@ import {
   mergeCoverage,
   parseArgs,
   parseCodecovConfig,
+  parsePercent,
   roundPct,
   statusFor,
 } from "#script/check/project-coverage.mjs";
@@ -59,6 +60,12 @@ describe("parseCodecovConfig", () => {
     expect(cfg.target).toBe(95);
     expect(cfg.threshold).toBe(2);
     expect(cfg.ignore).toEqual(["foliplus/css/**", "test/**"]);
+  });
+
+  it("returns null for a non-numeric percent and skips non-key YAML lines", () => {
+    expect(parsePercent("auto")).toBeNull();
+    const cfg = parseCodecovConfig(["- stray", "coverage:", "  key:", ""].join("\n"));
+    expect(cfg.target).toBeNull();
   });
 
   it("accepts a bare number and leaves absent values null", () => {
@@ -105,6 +112,14 @@ describe("mergeCoverage", () => {
     expect(merged.get("foliplus/js/a.ts").lines.get(1)).toBe("covered");
     expect(merged.get("foliplus/js/a.ts").lines.get(2)).toBe("covered");
     expect(merged.get("foliplus/js/a.ts").lines.get(3)).toBe("uncovered");
+  });
+
+  it("keeps a covered line when a later side reports it uncovered", () => {
+    const merged = mergeCoverage([
+      mapOf("foliplus/js/a.ts", lines([1, 1])),
+      mapOf("foliplus/js/a.ts", lines([1, 0])),
+    ]);
+    expect(merged.get("foliplus/js/a.ts").lines.get(1)).toBe("covered");
   });
 });
 
@@ -190,6 +205,7 @@ describe("formatReport and parseArgs", () => {
     expect(out.join("\n")).toContain("50.00%");
     expect(out.join("\n")).toContain("coverage/lcov.info");
     expect(out.join("\n")).toContain("target 95%");
+    expect(formatReport(result, []).join("\n")).toContain("reports: none");
   });
 
   it("parses overrides and rejects unknown flags", () => {

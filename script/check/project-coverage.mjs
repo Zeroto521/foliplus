@@ -112,7 +112,7 @@ const mergeCoverage = maps => {
       if (!current) {
         merged.set(key, {
           lines: new Map(entry.lines),
-          partials: [...(entry.partials ?? [])],
+          partials: [...entry.partials],
         });
         continue;
       }
@@ -121,7 +121,7 @@ const mergeCoverage = maps => {
           current.lines.set(line, state);
         }
       }
-      current.partials.push(...(entry.partials ?? []));
+      current.partials.push(...entry.partials);
     }
   }
   return merged;
@@ -232,12 +232,8 @@ const parseArgs = argv => {
       throw new Error(`unknown option --${name}`);
     }
     if (value === undefined) throw new Error(`--${name} needs a value`);
-    if (name === "config") opts.config = value;
-    else if (name === "js") opts.js = value;
-    else if (name === "py") opts.py = value;
-    else if (name === "cwd") opts.cwd = value;
-    else if (name === "target") opts.target = parsePercent(value);
-    else if (name === "threshold") opts.threshold = parsePercent(value);
+    if (["config", "js", "py", "cwd"].includes(name)) opts[name] = value;
+    else opts[name] = parsePercent(value);
   }
   return opts;
 };
