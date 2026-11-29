@@ -82,8 +82,12 @@ build-js:
 build-js-dev:
 	npm run build:dev
 
+# Local default is the hard gate: a size breach that only prints can be
+# merged. Capture the base branch first with
+# node script/build/bundle-size-check.mjs --emit=base-sizes.json
+# without a baseline the strict script fails with that exact instruction.
 bundle-size-check: build-js
-	npm run bundle-size:check
+	npm run bundle-size:strict
 
 bundle-gates: build-js
 	node script/build/bundle-fuse.mjs

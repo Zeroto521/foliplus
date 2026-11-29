@@ -1591,3 +1591,75 @@ describe("cli entry point", () => {
     expect(exit).toHaveBeenCalledWith(2);
   });
 });
+
+describe("check() baseline-staleness integration", () => {
+  // The detector runs inside check() so a stale baseline is named at the same
+  // moment the verdict is published, not in a separate step the author might
+  // not read. --enforce decides whether it gates.
+  it("warns on a baseline missing a bundle the dist has, but does not gate without --enforce", () => {
+    const root = mkTmp();
+    const body = BODY;
+    const size = brotli(body);
+    mkDist(root, { "a.min.js": body, "foliplus-LocateControl.min.js": body });
+    const out = runCheck(root, { files: { "a.min.js": size } }, true);
+    expect(out.split("\n")[0]).toBe("0");
+    expect(out).toContain("baseline is missing");
+    expect(out).toContain("foliplus-LocateControl.min.js");
+  });
+
+  it("fails under --enforce when the baseline is missing a bundle", () => {
+    // A silent skip under --enforce would be a gate that does not gate, so the
+    // same drift that warns in report mode must fail here. EXIT_NO_BASELINE (4)
+    // rather than EXIT_THRESHOLD (2): the evidence is missing, not "over".
+    const root = mkTmp();
+    const body = BODY;
+    const size = brotli(body);
+    mkDist(root, { "a.min.js": body, "foliplus-LocateControl.min.js": body });
+    const out = runEnforce(root, { files: { "a.min.js": size } });
+    expect(out.split("\n")[0]).toBe("4");
+    expect(out).toContain("baseline is missing");
+    expect(out).toContain("foliplus-LocateControl.min.js");
+  });
+
+  it("stays silent when the baseline names every bundle and there is no manifest", () => {
+    // Happy path: no drift, no manifest (bare baseline capture) -> no warnings,
+    // exit 0, and the size verdict is the only thing printed.
+    const root = mkTmp();
+    const body = BODY;
+    const size = brotli(body);
+    mkDist(root, { "a.min.js": body });
+    const out = runCheck(root, { files: { "a.min.js": size } }, true);
+    expect(out.split("\n")[0]).toBe("0");
+    expect(out).not.toContain("baseline is missing");
+    expect(out).not.toContain("different source tree");
+  });
+});
+
+describe("local gate wiring", () => {
+  // The script's report mode must stay non-enforcing so CI can publish the
+  // verdict before the gate fires; the local Make target is the strict twin.
+  const root = resolve(process.cwd());
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
+  const makefile = readFileSync(join(root, "Makefile"), "utf-8");
+
+  it("keeps the report script non-enforcing", () => {
+    expect(pkg.scripts["bundle-size:check"]).toBe(
+      "node script/build/bundle-size-check.mjs",
+    );
+  });
+
+  it("adds a strict script that enforces against the generated baseline", () => {
+    const strict = pkg.scripts["bundle-size:strict"] as string | undefined;
+    expect(strict).toBeDefined();
+    expect(strict).toContain("--baseline=base-sizes.json");
+    expect(strict).toContain("--enforce");
+  });
+
+  it("makes the local make target call the strict script", () => {
+    const lines = makefile.split("\n");
+    const index = lines.findIndex(line => line.startsWith("bundle-size-check:"));
+    expect(index).toBeGreaterThanOrEqual(0);
+    const body = lines.slice(index + 1, index + 4).join("\n");
+    expect(body).toContain("bundle-size:strict");
+  });
+});

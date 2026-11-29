@@ -40,6 +40,7 @@ import {
   parseArgsWithBase,
   readSizes,
 } from "./bundle-size-lib.mjs";
+import { baselineStaleProblems } from "./bundle-stale.mjs";
 import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
@@ -434,6 +435,22 @@ const check = (args, root = ROOT, deps = {}) => {
       `\n${WARN}  No baseline provided — pass --baseline=<sizes-file> to diff.`,
     );
     return EXIT_OK;
+  }
+  // Staleness first: a baseline that does not cover the current dist (or was
+  // captured against a different source tree) makes every percentage in the
+  // table below meaningless, so it is named before the verdict is printed.
+  // --enforce decides whether it gates (EXIT_NO_BASELINE: the evidence is
+  // missing, not "over"). A non-enforce run warns but still publishes the
+  // verdict — the table has to reach the PR first.
+  const staleness = baselineStaleProblems(baseline, current, { root });
+  if (staleness.length) {
+    for (const problem of staleness) console.warn(`\n${WARN}  ${problem}`);
+    if (args.enforce) {
+      console.error(
+        `\n${FAIL}  baseline is stale — any size verdict from this comparison is untrustworthy. Fix the problems named above, then re-run.`,
+      );
+      return EXIT_NO_BASELINE;
+    }
   }
   const threshold = args.threshold;
   const rows = buildRows(current, baseline, threshold);
