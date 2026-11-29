@@ -2,8 +2,7 @@
 // The six-factor gather stays in the controller; these tests supply factors
 // directly so the query layer is exercised without DOM, map or UI.
 import { describe, expect, it } from "vitest";
-import type { LayerInfo, VisibilityFactors } from "#core/layer/index.js";
-import type { LayerRole } from "#core/layer/role.js";
+import type { LayerInfo, LayerRole, VisibilityFactors } from "#core/layer/index.js";
 import {
   type LayerIdentity,
   type LayerVisibilityReasonCode,
@@ -172,6 +171,27 @@ describe("core/layer/semantic", () => {
 
       expect(query.visibilityOf(["roads"]).visible.map(r => r.id)).toEqual(["roads"]);
     });
+
+    it("maps every internal factor reason to the stable public code", () => {
+      const codes = [
+        "declared",
+        "container",
+        "zoom",
+        "opacity",
+        "filter",
+        "ancestor",
+      ] as const;
+      for (const code of codes) {
+        const layer = row(code, code, code, "overlay");
+        const query = createSemanticQuery(
+          sources([layer], { [code]: { [code]: false } }),
+        );
+        const hidden = query.visibilityOf([code]).hidden[0];
+        expect(hidden.reasonCode).toBe(code);
+        expect(hidden.reason).toEqual(expect.any(String));
+        expect(hidden.reason?.length).toBeGreaterThan(0);
+      }
+    });
   });
 
   describe("stub (no LayerControl)", () => {
@@ -185,10 +205,11 @@ describe("core/layer/semantic", () => {
         missing: [],
         ambiguous: [],
       });
+      // No LayerControl is not the same claim as "this row is missing".
       expect(query.visibilityOf(["anything"])).toEqual({
         visible: [],
         hidden: [],
-        missing: ["anything"],
+        missing: [],
         ambiguous: [],
       });
     });

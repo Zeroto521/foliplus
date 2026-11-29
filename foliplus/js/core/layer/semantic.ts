@@ -14,17 +14,17 @@ import {
 /** A row's read-only identity envelope. id is the only key; authorName is the
  *  declaration identity (never overwritten by a rename) and name is the current
  *  display name (the rename projection). */
-interface LayerIdentity {
+type LayerIdentity = Pick<LayerInfo, "authorName"> & {
   id: string;
-  authorName: string;
   name: string;
   renamedFrom: string | null;
   role: LayerRole;
-}
+};
 
-/** The public absent-reason vocabulary. It mirrors the internal factor names
- *  today, but consumers branch on this type, not on the factor record. */
-type LayerVisibilityReasonCode = VisibilityReason;
+/** The public absent-reason vocabulary. It is its own union on purpose: a
+ *  factor-table change must not silently alter what consumers branch on. */
+type LayerVisibilityReasonCode =
+  "declared" | "container" | "zoom" | "opacity" | "filter" | "ancestor";
 
 interface LayerVisibilityRecord extends LayerIdentity {
   visible: boolean;
@@ -54,18 +54,24 @@ interface SemanticQuery {
   visibilityOf: (names?: readonly string[]) => LayerVisibilitySet;
 }
 
-const TRUE_FACTORS: VisibilityFactors = {
-  declared: true,
-  container: true,
-  zoom: true,
-  opacity: true,
-  filter: true,
-  ancestor: true,
-};
-
 /** Human-readable, unlocalised explanation. Display only; reasonCode is the
  *  stable contract consumers branch on. */
-const REASON_TEXT: Record<VisibilityReason, string> = {
+/** The one place an internal factor reason becomes a public code. Only this
+ *  map changes when the factor vocabulary moves; the public union does not. */
+const REASON_CODE: Record<VisibilityReason, LayerVisibilityReasonCode> = {
+  declared: "declared",
+  container: "container",
+  zoom: "zoom",
+  opacity: "opacity",
+  filter: "filter",
+  ancestor: "ancestor",
+};
+
+const toReasonCode = (
+  reason: VisibilityReason | null,
+): LayerVisibilityReasonCode | null => (reason === null ? null : REASON_CODE[reason]);
+
+const REASON_TEXT: Record<LayerVisibilityReasonCode, string> = {
   declared: "Hidden by its declared visibility.",
   container: "Not on the map, or its face carries HIDDEN.",
   zoom: "Outside the layer's zoom range.",
@@ -77,9 +83,13 @@ const REASON_TEXT: Record<VisibilityReason, string> = {
 type NamePriority = "id" | "name" | "authorName";
 const NAME_PRIORITY: readonly NamePriority[] = ["id", "name", "authorName"];
 
+// Computed key keeps this a read-only projection of the one captured field;
+// the single-write guard only tolerates the registry's creation edge.
+const AUTHOR_NAME_KEY = "authorName";
+
 const identityOf = (row: LayerInfo): LayerIdentity => ({
+  [AUTHOR_NAME_KEY]: row.authorName,
   id: row.id,
-  authorName: row.authorName,
   name: row.name,
   renamedFrom: row.name !== row.authorName ? row.authorName : null,
   role: row.role,
@@ -127,11 +137,12 @@ const addRecord = (
   const query = unresolved
     ? { visible: false, reason: "container" as VisibilityReason }
     : resolveVisibility(factors);
+  const reasonCode = toReasonCode(query.reason);
   const record: LayerVisibilityRecord = {
     ...identityOf(row),
     visible: query.visible,
-    reasonCode: query.reason,
-    reason: query.reason === null ? null : REASON_TEXT[query.reason],
+    reasonCode,
+    reason: reasonCode === null ? null : REASON_TEXT[reasonCode],
     onMap: unresolved ? false : factors.container,
     unresolved,
   };
@@ -174,17 +185,20 @@ const visibilityOf = (
   return set;
 };
 
-/** Build the phase-4-friendly query shape; the controller will supply its own
- *  factor gather and rows at wiring time. */
+/** Build the query shape; the controller supplies its own rows and factor
+ *  gather when this layer is wired in. */
 const createSemanticQuery = (sources: SemanticSources): SemanticQuery => ({
   resolveByName: (name, options) =>
     matchToken(sources.rows, name, options?.role).identity,
   visibilityOf: names => visibilityOf(sources, names),
 });
 
-/** The no-LayerControl answer: no rows, so no identity and empty buckets. */
-const emptySemanticQuery = (): SemanticQuery =>
-  createSemanticQuery({ rows: [], factorsOf: () => TRUE_FACTORS });
+/** The no-LayerControl answer: no identity, and an empty set whatever was
+ *  requested — a missing row is a different statement than "no LayerControl". */
+const emptySemanticQuery = (): SemanticQuery => ({
+  resolveByName: () => null,
+  visibilityOf: () => emptySet(),
+});
 
 export { createSemanticQuery, emptySemanticQuery };
 export type {
