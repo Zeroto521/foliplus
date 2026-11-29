@@ -67,7 +67,9 @@ const jsDeclaredKeys = (): string[] => {
   const src = readSource("foliplus/js/control/LayerControl/declared/const.ts");
   const body = src.match(/const DECLARED_KEY = \{([\s\S]*?)\} as const;/);
   if (!body) {
-    throw new Error("declared-key-sync: could not locate the JS DECLARED_KEY object in declared/const.ts");
+    throw new Error(
+      "declared-key-sync: could not locate the JS DECLARED_KEY object in declared/const.ts",
+    );
   }
   return [...body[1].matchAll(/\b[A-Z_]+:\s*"([^"]+)"/g)].map(m => m[1]);
 };
