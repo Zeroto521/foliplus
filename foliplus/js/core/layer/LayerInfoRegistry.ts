@@ -204,6 +204,10 @@ class LayerInfoRegistry {
       // existing layer keeps its current name (it is the registry's single
       // source of truth for what the user last saw).
       name: existingLi ? existingLi.name : (opts.name ?? opts.id),
+      // Author identity is captured once here, at the creation edge. A rename
+      // writes only `name` (the display projection), so a re-registration that
+      // re-advertises the provider's own name cannot clobber the declaration.
+      authorName: existingLi?.authorName ?? opts.name ?? opts.id,
       id: opts.id,
       opacity: authorOpacity,
       onOpacity: opts.onOpacity ?? existingLi?.onOpacity ?? null,

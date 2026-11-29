@@ -3,13 +3,13 @@
 //
 // The core composition (`core/layer/paintObservation`) is pure and reads no panel
 // state; this module gathers that state from the one complete source the control
-// already has - `visibilityOf`'s six visibility factors - and hands it to the
+// already has - `visibilityQueryOf`'s six visibility factors - and hands it to the
 // composition together with the layer face and the style snapshot. Consumers (the
 // focus pane, the basemap attribution, and the hatch when it can move) call
 // `paintsNow` instead of assembling their own factor record, so "is this layer
 // painting right now" has one answer inside the whole control.
 //
-// The gather is delegated, not re-implemented: `visibilityOf` is the only place
+// The gather is delegated, not re-implemented: `visibilityQueryOf` is the only place
 // that knows how container (HIDDEN face), zoom, opacity, filter and ancestor are
 // read, and a second copy here is exactly the drift this file removes.
 import type { LayerUI } from "./surface.js";
@@ -22,12 +22,14 @@ import {
 } from "#core/layer/index.js";
 import { visibilityOf } from "#core/layer/resolve/dimensions/visibility.js";
 
-/** The six visibility factors of one layer, from `visibilityOf` - the only
+/** The six visibility factors of one layer, from `visibilityQueryOf` - the only
  *  place that knows how each is read. Null when the control cannot answer (no
  *  panel yet, an unregistered id). */
 const paintFactors = (ui: LayerUI, layerInfo: LayerInfo): VisibilityFactors | null => {
   const query =
-    typeof ui.c.visibilityOf === "function" ? ui.c.visibilityOf(layerInfo.id) : null;
+    typeof ui.c.visibilityQueryOf === "function"
+      ? ui.c.visibilityQueryOf(layerInfo.id)
+      : null;
   if (!query) return null;
   return visibilityOf(ui.c.orderView(), layerInfo.id, query.factors).factors;
 };

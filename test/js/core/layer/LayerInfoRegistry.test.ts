@@ -728,4 +728,59 @@ describe("LayerInfoRegistry", () => {
       expect(a).not.toBe(b);
     });
   });
+
+  describe("authorName identity", () => {
+    it("captures the declared name at creation, distinct from the display name", () => {
+      const li = registry.createLayerInfo({ id: "layer", name: "Declared name" });
+      expect(li.name).toBe("Declared name");
+      expect(li.authorName).toBe("Declared name");
+
+      // The display name is mutable by the rename projection; the captured
+      // author name is not.
+      li.name = "User renamed";
+      expect(li.name).toBe("User renamed");
+      expect(li.authorName).toBe("Declared name");
+    });
+
+    it("keeps the author name across a re-registration that renames the layer", () => {
+      const original = registry.createLayerInfo({
+        id: "layer",
+        name: "Declared name",
+      });
+      original.name = "User renamed";
+
+      const again = registry.createLayerInfo(
+        { id: "layer", name: "Provider metadata name" },
+        original,
+      );
+
+      expect(again.authorName).toBe("Declared name");
+      expect(again.name).toBe("User renamed");
+    });
+
+    it("keeps author names independent for same-named layers in different roles", () => {
+      const overlay = registry.createLayerInfo({
+        id: "o",
+        name: "Same",
+        role: ROLE.OVERLAY,
+      });
+      const base = registry.createLayerInfo({
+        id: "b",
+        name: "Same",
+        role: ROLE.BASE,
+      });
+      expect(overlay.authorName).toBe("Same");
+      expect(base.authorName).toBe("Same");
+
+      overlay.name = "Overlay renamed";
+      const overlayAgain = registry.createLayerInfo({ id: "o", name: "Same" }, overlay);
+      expect(overlayAgain.authorName).toBe("Same");
+      expect(overlayAgain.name).toBe("Overlay renamed");
+      expect(base.authorName).toBe("Same");
+    });
+
+    it("falls back to the id when the author declared no name", () => {
+      expect(registry.createLayerInfo({ id: "bare" }).authorName).toBe("bare");
+    });
+  });
 });

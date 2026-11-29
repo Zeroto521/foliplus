@@ -437,6 +437,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
   "async-liveness":
     "async continuations must not outlive the component that mounted them",
+  "author-name-single-write":
+    "the captured layer author name has exactly one write site at registry creation",
   "bare-timer":
     "delayed work goes through the timer owner, not a bare setTimeout/setInterval/rAF",
   "body-mount-guard":
@@ -455,6 +457,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "no test file reaches outside its own subtree with three or more ../ segments",
   "order-vocabulary":
     "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
+  "rail-vocabulary":
+    "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "export-decoupling": "ExportControl must not reference LayerControl internals",

@@ -108,6 +108,7 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
   ({
     id,
     name: id,
+    authorName: id,
     layer: null,
     kind: "tile",
     carrier: { layer: null },
