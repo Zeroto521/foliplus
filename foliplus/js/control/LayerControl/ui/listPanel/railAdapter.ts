@@ -361,7 +361,9 @@ const clearRailCursor = (ui: LayerUI): void => {
   const adapter = adapters.get(ui);
   if (!adapter) return;
   const candidates = new Set<HTMLElement>();
-  const marked = ui.uiContainer?.querySelector<HTMLElement>(`.${CONST.CLASSES.FOCUSED}`);
+  const marked = ui.uiContainer?.querySelector<HTMLElement>(
+    `.${CONST.CLASSES.FOCUSED}`,
+  );
   if (marked) candidates.add(marked);
   const active = owningRow(document.activeElement);
   if (active instanceof HTMLElement) candidates.add(active);
