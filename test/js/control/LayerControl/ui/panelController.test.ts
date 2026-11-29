@@ -8,6 +8,7 @@
 // turns a test red; the matrix below names the mutation).
 import { makeUnloadMap } from "#test/core/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import {
   type Dismiss,
   type PanelController,
@@ -15,7 +16,6 @@ import {
   attachPanel,
   createPanel,
 } from "#control/LayerControl/ui/panelController.js";
-import { ensureOverlayRegistry } from "#core/overlay/index.js";
 
 /** A live fixture panel: a dialog root with a close button and a plain inside
  *  element, plus a record of every open/close call the spec makes. The root

@@ -39,18 +39,7 @@ import { resetLayerZoomRange, syncZoomRangeRow } from "./zoomRange.js";
 import { EVENTS } from "#core/event/index.js";
 import { resolveSelectedField } from "#core/label/index.js";
 import { DIM } from "#core/layer/index.js";
-import {
-  type Dismiss,
-  type PanelController,
-  attachPanel,
-  bindPanelPress,
-  createPanel,
-} from "#control/LayerControl/ui/panelController.js";
-import {
-  createRowPanel,
-  pinRowPanel,
-  unpinRowPanel,
-} from "#core/leaflet/index.js";
+import { createRowPanel, pinRowPanel, unpinRowPanel } from "#core/leaflet/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import {
@@ -64,6 +53,13 @@ import {
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
+import {
+  type Dismiss,
+  type PanelController,
+  attachPanel,
+  bindPanelPress,
+  createPanel,
+} from "#control/LayerControl/ui/panelController.js";
 
 /** Build the style panel DOM for a layer. Returns null when the layer owns
  *  neither a capable Label dimension nor a capable Layer dimension. */
