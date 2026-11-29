@@ -707,14 +707,17 @@
        middle line. */
     align-self: stretch;
   }
-  /* When the rail has a tree guide, hide the grip until hover; on hover,
-     show the grip and hide the guide. A member row shows a grip on hover
-     exactly like a root row (spec §3.3). */
+  /* Rail state machine: rest = tree guide, grip hidden; hover OR focus =
+     grip shown, guide hidden. Keyed on :is(:hover, .foliplus-is-focused-row)
+     so a keyboard-focused member row shows its grip exactly like a root row
+     (spec §3.3) — the JS cursor class and the pointer share one recipe. */
   .foliplus-row .foliplus-layer-rail:has(.foliplus-fold-tree) .drag-handle {
     opacity: 0;
     pointer-events: none;
   }
-  .foliplus-row:hover .foliplus-layer-rail:has(.foliplus-fold-tree) .drag-handle {
+  .foliplus-row:is(:hover, .foliplus-is-focused-row)
+    .foliplus-layer-rail:has(.foliplus-fold-tree)
+    .drag-handle {
     opacity: 1;
     pointer-events: auto;
   }
