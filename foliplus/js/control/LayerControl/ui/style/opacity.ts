@@ -18,6 +18,7 @@ import { INTENT } from "../intent.js";
 import { syncNoBasemap } from "../listPanel/visibility.js";
 import { currentOpacity } from "../projection.js";
 import type { LayerUI } from "../surface.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import {
   getDimension,
   registerDimension,
@@ -104,7 +105,7 @@ const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
   });
   return dom.el(
     "div",
-    { class: PANEL_CLASS.FORM_ROW, "data-style-dim": "opacity" },
+    { class: PANEL_CLASS.FORM_ROW, [STYLE_DIM_ATTR]: DIM.OPACITY },
     dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, ui.T("style_opacity")),
     dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, host),
   );

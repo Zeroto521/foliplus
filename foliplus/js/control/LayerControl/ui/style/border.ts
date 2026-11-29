@@ -32,6 +32,7 @@ import {
   type PaintDimension,
   type PaintRowChrome,
   type PaintSubDimension,
+  STYLE_DIM_ATTR,
   applyPaintToLayer,
   bindPaintDetail,
   bindPaintRow,
@@ -1235,7 +1236,7 @@ const BORDER_ADAPTER: PaintDimension = {
 };
 
 const bindBorderRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
-  const block = (row.closest("[data-style-dim='border']") ??
+  const block = (row.closest(`[${STYLE_DIM_ATTR}='${DIM.BORDER}']`) ??
     row.closest(`.${CONST.CLASSES.STYLE_BORDER_BLOCK}`)) as HTMLElement | null;
   if (!block) {
     // The row shell owns no block (a direct bind call): bind the solid controls.

@@ -29,6 +29,7 @@ import { resetLayerIconColor } from "./iconColor.js";
 import { applyPatch, layerFields, resetStyleLabel, syncFormatRow } from "./label.js";
 import { resetLayerMarkerColor } from "./markerColor.js";
 import { resetLayerOpacity } from "./opacity.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { DIM_ORDER, LABEL_DIM_ORDER, gatedRows } from "./registry.js";
 import { syncResetButton } from "./resetState.js";
 import { resetLayerSize } from "./size.js";
@@ -37,6 +38,7 @@ import { styleCapability } from "./styleCapability.js";
 import { resetLayerZoomRange, syncZoomRangeRow } from "./zoomRange.js";
 import { EVENTS } from "#core/event/index.js";
 import { resolveSelectedField } from "#core/label/index.js";
+import { DIM } from "#core/layer/index.js";
 import {
   type Dismiss,
   type PanelController,
@@ -405,7 +407,7 @@ const bindStylePanel = (
   // hook also serves basemap switches, which re-price every layer's range
   // without firing zoomend — see listPanel/visibility.js.
   const zoomRangeRow = panel.querySelector(
-    '[data-style-dim="zoomRange"]',
+    `[${STYLE_DIM_ATTR}="${DIM.ZOOM_RANGE}"]`,
   ) as HTMLElement | null;
   if (zoomRangeRow) {
     ui.overlayPanel.styleZoomEndHandler = () => {

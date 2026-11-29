@@ -53,6 +53,7 @@ import {
 import {
   type PaintDimension,
   type PaintSubDimension,
+  STYLE_DIM_ATTR,
   applyPaintToLayer,
   bindPaintRow,
   buildPaintRow,
@@ -482,7 +483,7 @@ const buildFillBasemapRow = (ui: LayerUI, layerId: string): HTMLElement => {
   );
   return dom.el(
     "div",
-    { class: CONST.CLASSES.STYLE_FILL_BLOCK, "data-style-dim": "fill" },
+    { class: CONST.CLASSES.STYLE_FILL_BLOCK, [STYLE_DIM_ATTR]: DIM.FILL },
     row,
   );
 };
@@ -608,7 +609,7 @@ const fillDetailBinder = (
  *  write path. A color basemap row or a layer with one mode (no numeric field)
  *  has no mode select and only owns the solid controls. */
 const bindFillRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
-  const block = (row.closest("[data-style-dim='fill']") ??
+  const block = (row.closest(`[${STYLE_DIM_ATTR}='${DIM.FILL}']`) ??
     row.closest(`.${CONST.CLASSES.STYLE_FILL_BLOCK}`)) as HTMLElement | null;
   if (!block) {
     // Color basemap: the single swatch row, no modes.
