@@ -310,15 +310,15 @@ const parseLabelConfig = (raw: unknown): LabelConfig | null => {
 const parseLayerState = (raw: unknown): PersistedLayerState | null => {
   const data = asObject(raw);
   if (!data) return null;
-  const declaredRaw = data.overrides;
+  const persistedOverridesRaw = data.overrides;
   // One-way key migration: an old record's provenance marker spells the old
   // key ("fillMode"); the vocabulary now spells it "fillStyleMode", so the
   // marker is re-mapped before the declared-override filter (marker follows
   // key). The migration is version-agnostic — it applies whenever the old
   // marker is present, old version or not.
-  const declared = Array.isArray(declaredRaw)
+  const declared = Array.isArray(persistedOverridesRaw)
     ? OVERRIDE_VALUES.filter(override =>
-        declaredRaw
+        persistedOverridesRaw
           .map((m: unknown) => (m === LEGACY_FILL_MODE_KEY ? "fillStyleMode" : m))
           .includes(override),
       )
