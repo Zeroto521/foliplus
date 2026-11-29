@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { describe, expect, it } from "vitest";
@@ -69,6 +69,26 @@ describe("esbuildCfgFor", () => {
     expect(cfg.define).toHaveProperty("__FOLIPLUS_SCHEMA__");
     const value = JSON.parse(cfg.define.__FOLIPLUS_SCHEMA__ as string);
     expect(value).toMatch(/^[0-9a-f]{12}$/);
+  });
+
+  it("throws on a missing or malformed schema fingerprint", () => {
+    // A stamp that is absent or not the 12-hex digest means the committed
+    // config-schema.ts and its fingerprint were regenerated apart — the build
+    // must refuse instead of shipping a runtime check against the wrong hash.
+    const bad = mkdtempSync(join(tmpdir(), "esbuild-schema-bad-"));
+    try {
+      mkdirSync(join(bad, "foliplus", "js"), { recursive: true });
+      writeFileSync(
+        join(bad, "foliplus", "js", "config-schema.fingerprint"),
+        "not-a-hex\n",
+        "utf-8",
+      );
+      expect(() => esbuildCfgFor({ dev: false, root: bad })).toThrow(
+        /config-schema\.fingerprint is missing or malformed/,
+      );
+    } finally {
+      rmSync(bad, { recursive: true, force: true });
+    }
   });
 
   it("ships two onLoad plugins (PostCSS for CSS, source-transform for inline SVG/HTML)", () => {

@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join, resolve } from "path";
+import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   PrettierOptions,
@@ -677,6 +677,35 @@ describe("main", () => {
         expect(exitSpy).toHaveBeenCalledWith(1);
         expect(errorSpy.mock.calls.join("\n")).toContain(
           "foliplus/js/config-schema.ts is out of date",
+        );
+      } finally {
+        errorSpy.mockRestore();
+        exitSpy.mockRestore();
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    "verify reports a stale fingerprint stamp and exits 1",
+    async () => {
+      withTmp();
+      // Write the generated file so the file compare passes; only the stamp is
+      // stale (the runtime guard would compare the wrong schema build).
+      await main({ json: jsonPath, out: outPath } as any);
+      const stampPath = join(dirname(outPath), "config-schema.fingerprint");
+      writeFileSync(stampPath, "000000000000\n", "utf-8");
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("exit:1");
+      });
+      try {
+        await expect(
+          main({ json: jsonPath, out: outPath, verify: true } as any),
+        ).rejects.toThrow("exit:1");
+        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(errorSpy.mock.calls.join("\n")).toContain(
+          "config-schema.fingerprint is stale",
         );
       } finally {
         errorSpy.mockRestore();
