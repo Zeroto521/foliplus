@@ -456,4 +456,23 @@ describe("childrenOf depth", () => {
     const out = childrenOfTree(a, CONST.RECURSION.LAYER_DEPTH);
     expect(out).toEqual([b, a]);
   });
+
+  it("a legitimate child shared by two parents is reported twice", () => {
+    const shared = leaf("shared");
+    const p1 = groupWith(shared);
+    const p2 = groupWith(shared);
+    const root = groupWith(p1, p2);
+    expect(childrenOfTree(root, 2).filter(x => x === shared)).toHaveLength(2);
+    expect(countChildLayers(root, 2)).toBe(4);
+  });
+
+  it("positive infinity clamps to the cap; -infinity and NaN read nothing", () => {
+    let root: unknown = leaf("bottom");
+    for (let i = 0; i < CONST.RECURSION.LAYER_DEPTH + 2; i++) root = groupWith(root);
+    expect(childrenOfTree(root, Number.POSITIVE_INFINITY)).toHaveLength(
+      CONST.RECURSION.LAYER_DEPTH,
+    );
+    expect(childrenOfTree(root, Number.NEGATIVE_INFINITY)).toEqual([]);
+    expect(childrenOfTree(root, Number.NaN)).toEqual([]);
+  });
 });

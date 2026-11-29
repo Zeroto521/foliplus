@@ -72,10 +72,14 @@ const directChildren = (node: UnknownLayer): L.Layer[] => {
   }
 };
 
-const normaliseDepth = (maxDepth: number): number =>
-  Number.isFinite(maxDepth)
-    ? Math.max(0, Math.min(DEFAULT_MAX_DEPTH, Math.floor(maxDepth)))
-    : 0;
+const normaliseDepth = (maxDepth: number): number => {
+  // A positive non-finite request means "as deep as allowed" — clamp it to the
+  // cap, not to zero. Negative infinity / NaN read no children.
+  if (!Number.isFinite(maxDepth)) {
+    return maxDepth > 0 ? DEFAULT_MAX_DEPTH : 0;
+  }
+  return Math.max(0, Math.min(DEFAULT_MAX_DEPTH, Math.floor(maxDepth)));
+};
 
 /** A node's descendants up to `maxDepth` generations, in pre-order.
  *

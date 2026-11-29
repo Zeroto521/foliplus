@@ -117,10 +117,11 @@ const isGroupRow = (
 
 const countChildLayersOf = (layer: L.Layer, maxDepth = 1): number =>
   countChildLayers(layer, maxDepth);
-/** Count a group's DIRECT children currently added to the map (visible
- *  sub-layers). A direct child is counted only when the map still owns it
- *  (map.hasLayer(child)); a child removed from the map is not a visible
- *  sub-layer even though it remains in the group's registry.
+/** Count a group's children within `maxDepth` generations that are currently
+ *  added to the map (visible sub-layers). A child of any generation is counted
+ *  only when the map still owns it (map.hasLayer(child)); a child removed from
+ *  the map is not a visible sub-layer even though it remains in the group's
+ *  registry.
  *  @param {L.Layer} layer - Leaflet group.
  *  @param {L.Map} map - Leaflet map (owner of the membership fact).
  *  @param {number} [maxDepth=1] - Generations to include; 1 counts direct children only.
