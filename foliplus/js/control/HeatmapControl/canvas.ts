@@ -13,7 +13,14 @@ import {
   resolveLabelStyle as resolveLabelStyleFn,
 } from "./render.js";
 import type { AggregatedData, HexFeature, SelectedPoint } from "./type.js";
-import { EVENTS, SettledOperation, publish } from "#core/event/index.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  SettledOperation,
+  USER_VIA,
+  publish,
+} from "#core/event/index.js";
 import {
   filterKey,
   getLayerAlpha,
@@ -97,7 +104,7 @@ const renderHexagons = (
       op.emit(
         EVENTS.LAYER_FILTER_CHANGE,
         { id: m.layerId },
-        { kind: "user", via: "panel" },
+        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
       );
     }
     if (!operation) op.throwIfFailed();
@@ -109,7 +116,7 @@ const renderHexagons = (
     op.emit(
       EVENTS.LAYER_FILTER_CHANGE,
       { id: m.layerId },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
   }
   if (!operation) op.throwIfFailed();
@@ -220,14 +227,14 @@ const publishCount = (m: HeatmapManager, operation?: SettledOperation) => {
     operation.emit(
       EVENTS.LAYER_ITEM_COUNT_CHANGE,
       { id: m.layerId },
-      { kind: "programmatic", via: "refresh" },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
     );
   } else {
     publish(
       m.events,
       EVENTS.LAYER_ITEM_COUNT_CHANGE,
       { id: m.layerId },
-      { kind: "programmatic", via: "refresh" },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
     );
   }
 };
