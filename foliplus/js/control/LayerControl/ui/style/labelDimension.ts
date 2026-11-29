@@ -19,7 +19,7 @@ import { layerFields, replayLabelState, syncFormatRow } from "./label.js";
 import { registerDimension } from "./registry.js";
 import { FACE } from "./styleBag.js";
 import { styleCapability } from "./styleCapability.js";
-import { numberFormatOptions, resolveSelectedField } from "#core/label/index.js";
+import { resolveSelectedField } from "#core/label/index.js";
 import { DIM } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { normalizeHexColor } from "#platform/color.js";
@@ -38,6 +38,7 @@ import {
   numberInput as formNumberInput,
   formRow,
   inlineControls,
+  numberFormatOptions,
   selectInput,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";

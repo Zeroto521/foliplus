@@ -12,6 +12,7 @@ import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { download } from "#platform/download.js";
+import { fullscreenSurface } from "#platform/fullscreen.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 import { nextFrame } from "#platform/throttle.js";
@@ -347,7 +348,13 @@ const showPreview = function (this: ExportManager, blob: Blob) {
   const prevImg = document.createElement("img");
   prevImg.src = URL.createObjectURL(blob);
   prevImg.className = CONST.CLASSES.PREVIEW;
-  document.body.appendChild(prevImg);
+  // Mount on the covering surface for this map (native fullscreen element
+  // when active, this map's pseudo-fullscreen container when set), not
+  // <body>: only the surface's subtree is rendered during a fullscreen
+  // session (either kind), so a body-mounted overlay would be invisible.
+  // Passing the map container scopes the pseudo lookup to THIS map, so a
+  // preview on one map does not land on a sibling map's pseudo container.
+  fullscreenSurface(this.mapContainer).appendChild(prevImg);
   const dismissPreview = () => {
     prevImg.removeEventListener("click", dismissPreview);
     prevImg.remove();

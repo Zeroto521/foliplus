@@ -56,7 +56,7 @@ class TestHeatmapControlRendering:
         assert "data-scheme-name" in html
 
     def test_class_count_rows_are_mounted_by_the_shared_primitive(self):
-        """Field / Classes / Scheme rows are built in JS by core/rampForm.
+        """Field / Classes / Scheme rows are built in JS by ui/rampForm.
 
         The static render carries their mount point only; the option lists
         (2-9 counts, method names, the scheme trigger) must not be duplicated
@@ -116,7 +116,7 @@ class TestHeatmapControlRendering:
             assert agg in html
 
     def test_classify_method_options_come_from_the_shared_vocabulary(self):
-        """The method list is built from #core/classify by core/rampForm.
+        """The method list comes from #core/value and is painted by ui/rampForm.
 
         Its option markup is created client-side, so the static document
         carries the mount host rather than a second copy of the list. The

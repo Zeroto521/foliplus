@@ -6,7 +6,7 @@
  * The scheme-picker vocabulary lives in ui/schemePickerClassName.js (one owner
  * for every name the shared picker and the shared row builder spell). core
  * cannot import a component const, so the names belong to ui/, and core
- * callers (today: core/value/rampForm.ts) read the list through #ui/index.js.
+ * callers (today: ui/rampForm.ts) read the list directly; none in core spells it.
  *
  * A bare `foliplus-scheme-picker-*` literal reappearing in core is the drift
  * this guard fails on. Left-side negative lookbehind plus right-side word-

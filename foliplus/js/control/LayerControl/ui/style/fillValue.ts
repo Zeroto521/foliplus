@@ -30,10 +30,8 @@ import {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
   DEFAULT_SCHEMES,
+  METHOD_ORDER,
   VALUE_KIND,
-  buildClassesRow,
-  buildFieldRow,
-  buildSchemeRow,
   categoricalPropertiesKeys,
   getColorScale,
   inferFieldKind,
@@ -49,6 +47,9 @@ import {
 import { createLogger } from "#platform/log.js";
 import {
   bindLiveNumber,
+  buildClassesRow,
+  buildFieldRow,
+  buildSchemeRow,
   createSchemePicker,
   dropdownOf,
   dropdownOverlay,
@@ -539,11 +540,11 @@ const valueSchemeForUi = (value: ValueConfig): string =>
       ? CONST.FILL_VALUE.CATEGORY_SCHEME_DEFAULT
       : CONST.FILL_VALUE.SCHEME_DEFAULT;
 
-/** The value mode's detail rows, built from the shared `core/rampForm`
+/** The value mode's detail rows, built from the shared `ui/rampForm`
  *  primitives: the heatmap panel and this panel therefore share the row
  *  structure, the control types (native selects) and the option vocabularies
- *  (method order + 2..9 class counts from #core/classify). The scheme trigger
- *  shows the color strip only, matching the heatmap trigger. */
+ *  (method order + 2..9 class counts passed from #core/value). The scheme
+ *  trigger shows the color strip only, matching the heatmap trigger. */
 const buildValueDetail = (
   ui: LayerUI,
   layerId: string,
@@ -569,6 +570,8 @@ const buildValueDetail = (
     label: ui._("foliplus.classification_method"),
     methodAriaLabel: ui._("foliplus.classification_method"),
     classesAriaLabel: ui.T("style_fill_classes"),
+    methodOrder: METHOD_ORDER,
+    classCountValues: CLASS_COUNT_VALUES,
     methodValue: value.method,
     classesValue: value.classes,
     methodLabel: method => methodLabel(ui, method),
