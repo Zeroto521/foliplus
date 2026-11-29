@@ -4,15 +4,21 @@
 // fixtures and against the real workflows.
 
 const CODE = "needs.classify.outputs.code == 'true'";
-const CODE_RE = /needs\.classify\.outputs\.code\s*==\s*'true'/;
-const SKIP_RE = /needs\.classify\.outputs\.code\s*!=\s*'true'/;
+const CODE_RE = /needs\.classify\.outputs\.code\s*==\s*['"]true['"]/;
+const SKIP_RE = /needs\.classify\.outputs\.code\s*!=\s*['"]true['"]/;
 
 const parseJobs = raw => {
   const jobs = [];
+  let inJobs = false;
   let job = null;
   let step = null;
   let foldedIf = false;
   for (const line of raw.split(/\r?\n/)) {
+    if (/^jobs:\s*$/.test(line)) {
+      inJobs = true;
+      continue;
+    }
+    if (!inJobs) continue; // on: / permissions: / env: subkeys are not jobs
     const jobHead = /^  ([A-Za-z_][\w-]*):\s*$/.exec(line);
     if (jobHead) {
       job = { name: jobHead[1], header: [], headerIf: null, steps: [] };
@@ -22,7 +28,7 @@ const parseJobs = raw => {
       continue;
     }
     if (!job) continue;
-    if (/^      - (?:name|uses|run):/.test(line)) {
+    if (/^      - (?:name|uses|run|id):/.test(line)) {
       step = { head: line.trim(), ifLine: null };
       job.steps.push(step);
       continue;
@@ -91,7 +97,11 @@ const scanWorkflow = (raw, spec) => {
     if (!job.headerIf || !CODE_RE.test(job.headerIf)) {
       out.push(`${spec.file}:${name}: missing job-level code gate`);
     }
-    if (!job.header.some(l => l === "needs: classify")) {
+    if (
+      !job.header.some(l =>
+        /^needs:\s*(?:\[[^\]]*classify[^\]]*\]|classify)\s*$/.test(l),
+      )
+    ) {
       out.push(`${spec.file}:${name}: gated job must need classify`);
     }
     for (const step of job.steps) {
