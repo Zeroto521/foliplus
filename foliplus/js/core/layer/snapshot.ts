@@ -22,7 +22,8 @@
 // never silently shadows a `value` field. A same-key collision between
 // an explicit contract and a numeric `properties` entry warns once per
 // layer so a silently dropped value is not invisible.
-import type { LabelAwareLayer, LayerSnapshot, SnapshotPoint } from "./type.js";
+import type { LabelAwareLayer } from "./model/layer.js";
+import type { LayerSnapshot, SnapshotPoint } from "./query/type.js";
 import { walkLeaf } from "./walkLeaf.js";
 import type { Logger } from "#platform/type.js";
 

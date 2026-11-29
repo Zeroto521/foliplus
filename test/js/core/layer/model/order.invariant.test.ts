@@ -1,4 +1,4 @@
-// test/js/core/order/rank.invariants - the layer-order design rank invariants.
+// test/js/core/layer/model/order.invariant.test.ts - the layer-order design rank invariants.
 // Ranks are base62 fractional strings; inserting between two ranks must never grow the
 // stored rank without bound, ties break by declaration index then id, and
 // suppress/restore must return a layer to its exact prior rank and parent.

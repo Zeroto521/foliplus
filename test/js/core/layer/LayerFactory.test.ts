@@ -1415,7 +1415,7 @@ describe("LayerFactory", () => {
         },
       });
       const c = handle.content as Extract<
-        import("#foliplus/core/layer/type.js").SurfaceContentHandle,
+        import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
         { kind: "layers" }
       >;
       // The wrapper returns the handle's content fields plus the shared plumbing.
@@ -1441,7 +1441,7 @@ describe("LayerFactory", () => {
         content: { kind: "canvas" },
       });
       const c = handle.content as Extract<
-        import("#foliplus/core/layer/type.js").SurfaceContentHandle,
+        import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
         { kind: "canvas" }
       >;
       expect(Object.keys(wrapperApi).sort()).toEqual(
@@ -1470,7 +1470,7 @@ describe("LayerFactory", () => {
         },
       });
       const c = handle.content as Extract<
-        import("#foliplus/core/layer/type.js").SurfaceContentHandle,
+        import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
         { kind: "layers" }
       >;
       c.addLayer(new window.L.Path(), "sub");
@@ -1491,7 +1491,7 @@ describe("LayerFactory", () => {
         content: { kind: "canvas", className: "custom" },
       });
       const c = handle.content as Extract<
-        import("#foliplus/core/layer/type.js").SurfaceContentHandle,
+        import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
         { kind: "canvas" }
       >;
       expect(c.canvas).toBeInstanceOf(HTMLCanvasElement);
@@ -1518,7 +1518,7 @@ describe("LayerFactory", () => {
 
   describe("createSurface color", () => {
     type ColorContent = Extract<
-      import("#foliplus/core/layer/type.js").SurfaceContentHandle,
+      import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
       { kind: "color" }
     >;
 

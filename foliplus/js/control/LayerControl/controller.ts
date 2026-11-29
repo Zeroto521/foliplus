@@ -67,7 +67,6 @@ import {
   type StyleProvenance,
   SurfaceIndex,
   type ValueConfig,
-  type VisibilityDrift,
   type VisibilityQuery,
   buildFilterFeatures,
   countFeatureGeometry,
@@ -2271,49 +2270,6 @@ class LayerController implements LayerAPI {
       filter: filterOk,
       ancestor,
     });
-  }
-
-  /** How far a layer's current intent has drifted from what the author declared,
-   *  read through the same single-source readers as the panel rows. Returns the
-   *  list of dimensions that differ from the declaration (an empty list = the
-   *  layer is exactly as the author declared it, so a Reset affordance is a
-   *  no-op). Null for an unregistered id.
-   *
-   *  Reads the intent store directly (not the projection): the projection
-   *  carries the same fact in its diff fields, but this accessor is the
-   *  programmatic contract a caller uses without building a row. The Reset
-   *  affordance and the style row read this to decide whether to show
-   *  "changed" vs "as declared".
-   *
-   *  @internal - LayerControl-private; not on the public LayerAPI.
-   */
-  diffDeclared(id: string): VisibilityDrift[] | null {
-    if (!this.layerRegistry.has(id)) return null;
-    if (!this.ui) return null;
-    const drift: VisibilityDrift[] = [];
-    // visible: the user's chosen hide vs the author's declared default.
-    const declaredDefault = this.ui.runtimeStore.getAuthorVisible(id) ?? true;
-    if (this.intentVisible(id) !== declaredDefault) drift.push("visible");
-    // opacity: the author seeded a value (layerInfo.opacity); the user may
-    // have moved it. Read the same resolved fact the style row uses. When the
-    // user never intervened (intent undefined) the resolved value IS the author
-    // default, so it does NOT count as drift.
-    const declaredOpacity = this.layerRegistry.get(id)?.opacity;
-    const intentOpacity = getDimension<number>(DIM.OPACITY)?.value(this.ui, id);
-    if (
-      typeof declaredOpacity === "number" &&
-      typeof intentOpacity === "number" &&
-      intentOpacity !== declaredOpacity
-    ) {
-      drift.push("opacity");
-    }
-    // filter: a user-set generic filter differs from the author's declaration.
-    const layerInfo = this.layerRegistry.get(id);
-    const declared = layerInfo ? readDeclaredFilter(layerInfo) : undefined;
-    const current = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
-    const owned = this.filterStore.isOwned(id, FILTER_SOURCE.GENERIC);
-    if (owned || (current !== undefined && current !== declared)) drift.push("filter");
-    return drift;
   }
 
   /**
