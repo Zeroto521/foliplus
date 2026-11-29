@@ -11,6 +11,8 @@
   const row = document.querySelector('.foliplus-layer-item[data-layer-type="overlay"]');
   if (!row) return null;
   row.classList.remove("foliplus-is-focused-row");
+  // Clear any reducer-owned cursor left by panel open; the :hover leg in
+  // row.css drives the wake below, so forcing rest here is safe.
   row.setAttribute("data-foliplus-rail-interaction", "rest");
   const active = document.activeElement;
   if (active && typeof active.blur === "function") active.blur();

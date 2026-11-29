@@ -109,6 +109,18 @@ describe("rail vocabulary guard", () => {
     expect(source).toContain("RAIL_DROP_STATE.SOURCE");
   });
 
+  it("keeps one case label per event in the reducer switch", () => {
+    // Union resolutions and hand merges can leave a second, unreachable
+    // case branch (ESLint has no-duplicate-case off for this repo). A stale
+    // branch silently shadows the live handler, so pin one label per event.
+    const source = readFileSync(join(ROOT, RAIL_STATE), "utf8");
+    const labels = [...source.matchAll(/case\s+(RAIL_EVENT\.\w+)\s*:/g)].map(
+      match => match[1],
+    );
+    expect(labels.length).toBeGreaterThan(0);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
   it("rejects a bare-literal negative fixture in a sibling rail module", () => {
     const sibling = `foliplus/js/control/LayerControl/ui/listPanel/railAdapter.probe.ts`;
     const fixture = [

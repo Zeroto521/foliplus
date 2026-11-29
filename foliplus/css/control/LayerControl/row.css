@@ -258,7 +258,8 @@
 
   /* Semantic / ancestor-hidden rows stay in the DOM for identity and cursor
      alignment, but do not paint. The attribute is derived by the rail reducer. */
-  .foliplus-row[data-foliplus-rail-interaction="hidden"] {
+  .foliplus-row[data-foliplus-rail-interaction="hidden"],
+  .foliplus-layer-item.foliplus-layer-group-folded {
     display: none;
   }
 
@@ -325,7 +326,9 @@
        has its own rail state and never wakes this row recipe. */
     &:is(
       [data-foliplus-rail-interaction="hover"],
-      [data-foliplus-rail-interaction="focus"]
+      [data-foliplus-rail-interaction="focus"],
+      :hover:where(:not(:has(.foliplus-row-panel:hover))),
+      .foliplus-is-focused-row
     ) {
       /* Outboard box-shadow (the bottom glow) would be covered by the next
          row's opaque surface — rows are never transparent (#277). Raise the
@@ -346,6 +349,9 @@
         0 var(--foliplus-size-2) var(--foliplus-size-4) var(--foliplus-accent-primary);
       background: var(--foliplus-surface);
 
+      .foliplus-layer-rail .drag-handle {
+        opacity: 1;
+      }
       .foliplus-type-icon-col {
         color: var(--foliplus-text-primary);
       }
@@ -372,7 +378,9 @@
   /* Basemap rows stay quiet on hover/focus; the checked wash still applies. */
   .foliplus-layer-item[data-layer-type="base"]:is(
       [data-foliplus-rail-interaction="hover"],
-      [data-foliplus-rail-interaction="focus"]
+      [data-foliplus-rail-interaction="focus"],
+      :hover,
+      .foliplus-is-focused-row
     ) {
     box-shadow: none;
     background: transparent;
@@ -383,7 +391,9 @@
   }
   .foliplus-layer-item[data-layer-type="base"].foliplus-active:is(
       [data-foliplus-rail-interaction="hover"],
-      [data-foliplus-rail-interaction="focus"]
+      [data-foliplus-rail-interaction="focus"],
+      :hover,
+      .foliplus-is-focused-row
     ) {
     background: var(--foliplus-accent-light);
   }

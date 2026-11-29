@@ -307,13 +307,6 @@ const reduceRailInteraction = (
         return state;
       }
       return { ...state, draggedRowKey: null, dropTarget: null, dropRejection: null };
-    case RAIL_EVENT.DRAG_OVER:
-      if (!hasRow(byKey, state.draggedRowKey)) return state;
-      if (!hasRow(byKey, event.target.rowKey)) return state;
-      return { ...state, dropTarget: event.target };
-    case RAIL_EVENT.DRAG_END:
-      if (state.draggedRowKey === null && state.dropTarget === null) return state;
-      return { ...state, draggedRowKey: null, dropTarget: null };
     case RAIL_EVENT.PANEL_OPEN:
       if (!hasRow(byKey, event.ownerKey)) return state;
       return {
