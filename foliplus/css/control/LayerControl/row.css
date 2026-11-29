@@ -695,7 +695,7 @@
     transform: translateY(-50%);
   }
 
-  /* ── Rail cell: tree guides by default, grip on hover (mutual exclusion) ── */
+  /* ── Rail cell: tree guides by default, grip on hover or keyboard focus ── */
   .foliplus-layer-rail {
     position: relative;
     display: flex;
@@ -707,18 +707,28 @@
        middle line. */
     align-self: stretch;
   }
-  /* When the rail has a tree guide, hide the grip until hover; on hover,
-     show the grip and hide the guide. A member row shows a grip on hover
-     exactly like a root row (spec §3.3). */
+  /* Rail state machine: rest = tree guide, grip hidden; hover OR focus =
+     grip shown, guide hidden. The grip show leg uses the row-cursor recipe's
+     :is(hover-with-panel-carve-out, focus) key, so a keyboard-focused member
+     row shows its grip exactly like a root row (spec §3.3) while editing a row
+     panel is not mistaken for a row interaction. */
   .foliplus-row .foliplus-layer-rail:has(.foliplus-fold-tree) .drag-handle {
     opacity: 0;
     pointer-events: none;
   }
-  .foliplus-row:hover .foliplus-layer-rail:has(.foliplus-fold-tree) .drag-handle {
+  .foliplus-row:is(
+      :hover:where(:not(:has(.foliplus-row-panel:hover))),
+      .foliplus-is-focused-row
+    )
+    .foliplus-layer-rail:has(.foliplus-fold-tree)
+    .drag-handle {
     opacity: 1;
     pointer-events: auto;
   }
-  .foliplus-row:is(:hover, .foliplus-is-focused-row)
+  .foliplus-row:is(
+      :hover:where(:not(:has(.foliplus-row-panel:hover))),
+      .foliplus-is-focused-row
+    )
     .foliplus-layer-rail:has(.foliplus-fold-tree)
     .foliplus-fold-tree {
     opacity: 0;
