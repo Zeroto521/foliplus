@@ -36,34 +36,34 @@ interface FolderMember {
 }
 
 /** The derived folder layout view. The controller builds it from the order doc
- *  (projectFolderViewOf) and never persists it; folder identity, block order and
+ *  (projectFolderViewOf) and never persists it; folder identity, branch order and
  *  member assignment are projections of the doc's node tree. */
 interface FolderView {
   /** Folder identity directory: stable keys + display names. */
   folders: FolderEntry[];
-  /** Per-role ordered folder key array = block order (the order is the truth:
+  /** Per-role ordered folder key array = branch order (the order is the truth:
    *  a drag re-writes the doc, and this mirror re-projects it). */
   order: Partial<Record<LayerRole, string[]>>;
   /** layerId → assignment (derived from the doc's node parent). */
   members: Record<string, FolderMember>;
 }
 
-/** One folder block: every member sharing (role, normalize(name)). */
+/** One folder branch: every member sharing (role, normalize(name)). */
 interface FolderBlock {
   /** The identity key = normalize(displayName). Never used for display. */
   key: string;
   /** The current display spelling (directory name, or first-seen). */
   displayName: string;
-  /** Block anchor = min(member GLOBAL registry index). */
+  /** Branch anchor = min(member GLOBAL registry index). */
   anchor: number;
   /** Members in registry (anchor) order. */
   members: LayerInfo[];
 }
 
-/** Prefix that marks a ROOT-LAYER entry in a role's block order.
+/** Prefix that marks a ROOT-LAYER entry in a role's branch order.
  *
- *  A block order entry is either a folder key or `layer:<id>`. Root layers
- *  used to be appended after every folder block, so a layer could never sit
+ *  A branch order entry is either a folder key or `layer:<id>`. Root layers
+ *  used to be appended after every folder branch, so a layer could never sit
  *  between two folders; carrying the layer in the order is what makes that
  *  position expressible. The prefix keeps the two namespaces apart — a folder
  *  may legally be named like a layer id. */
@@ -74,7 +74,7 @@ const rootLayerEntry = (layerId: string): string => ROOT_LAYER_PREFIX + layerId;
 const isRootLayerEntry = (entry: string): boolean =>
   entry.startsWith(ROOT_LAYER_PREFIX);
 
-/** The folder keys of a block order, with the root-layer entries removed. */
+/** The folder keys of a branch order, with the root-layer entries removed. */
 const folderEntries = (order: readonly string[]): string[] =>
   order.filter(entry => !isRootLayerEntry(entry));
 
@@ -86,13 +86,13 @@ const folderOf = (layout: FolderView, layer: LayerInfo): string | null => {
   const assigned = layout.members[layer.id];
   const folder = assigned !== undefined ? assigned.folder : (layer.folder ?? "");
   // The folder's IDENTITY is its normalised key: order, folders and every
-  // block map are keyed by it, so a raw author spelling ("Roads") must never
+  // branch map are keyed by it, so a raw author spelling ("Roads") must never
   // leak out of here — a caller comparing it to a key would silently miss the
   // layer.
   return folder === "" ? null : normalizeFolderName(folder);
 };
 
-/** Every folder key one role holds: its block order plus its live member
+/** Every folder key one role holds: its branch order plus its live member
  *  assignments, unioned. An empty folder (created but not yet holding a layer)
  *  is in the order; an author-declared folder the user has not touched is only
  *  in `members`. Reading one of the two would miss the other. */
@@ -132,8 +132,8 @@ const nextFolderDefaultName = (
   return base;
 };
 
-/** Group one role's folder members into blocks, keyed by normalize(name).
- *  `registryEntries` is the WHOLE registry in anchor order; the block anchor
+/** Group one role's folder members into branches, keyed by normalize(name).
+ *  `registryEntries` is the WHOLE registry in anchor order; the branch anchor
  *  is the member's GLOBAL index in it (not a per-role index), matching
  *  invariant 3's `rail@1 / Roads@3 / Roads@7` shape.
  *
