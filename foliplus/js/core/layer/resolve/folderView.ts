@@ -1,23 +1,23 @@
-// core/layer/folderView — the read-only folder layout view derived from the order doc.
+// core/layer/resolve/folderView — the read-only folder layout view derived from the order doc.
 //
-// The order document (core/layer/order) is the single order source; this module is the
+// The order document (core/layer/model + core/layer/order) is the single order source; this module is the
 // READ-side projection the panel consumes (projectFolderViewOf derives a FolderView
 // from the doc, and the controller holds it as the derived mirror). It owns:
 //   - the FolderView / FolderEntry / FolderMember view shapes,
 //   - the pure read helpers over a layout (folderOf / folderKeysOfRole /
 //     nextFolderDefaultName / folderEntries / groupByFolder / rootLayerEntry).
 //
-// There is NO persistence here: the order doc is persisted (order/persist),
+// There is NO persistence here: the order doc is persisted (model/persist),
 // the layout mirror is never written, and a folder's create / rename / delete /
 // move now goes through the core/layer/order commands + applyDoc.
 //
 // The identity key = (role, normalize(name)); normalize = NFC → whitespace fold
 // → trim → casefold (locale-independent). displayName = first-seen original
 // (trim only) — never used for merge / sort / store.
-import { FOLDER_NAME_MAX, normalizeFolderName } from "./model/folderName.js";
-import { NODE_KEY_PREFIX } from "./model/kind.js";
-import type { LayerInfo } from "./model/layer.js";
-import type { LayerRole } from "./role.js";
+import { FOLDER_NAME_MAX, normalizeFolderName } from "../model/folderName.js";
+import { NODE_KEY_PREFIX } from "../model/kind.js";
+import type { LayerInfo } from "../model/layer.js";
+import type { LayerRole } from "../role.js";
 
 /** One folder identity entry: stable key + the display name a rename rewrites
  *  (rename never touches the key — see the order command). */
@@ -69,7 +69,6 @@ interface FolderBranch {
  *  position expressible. The prefix keeps the two namespaces apart — a folder
  *  may legally be named like a layer id. The prefix is read straight from its
  *  single owner in model/kind.ts — no local alias that looks like a second owner. */
-
 const rootLayerEntry = (layerId: string): string => NODE_KEY_PREFIX.LAYER + layerId;
 
 const isRootLayerEntry = (entry: string): boolean =>

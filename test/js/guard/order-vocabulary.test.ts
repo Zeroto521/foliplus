@@ -20,7 +20,7 @@ const ROOTS = [
   {
     name: "layer",
     base: join(process.cwd(), "foliplus/js/core/layer"),
-    dirs: ["order"],
+    dirs: ["order", "resolve"],
   },
   {
     name: "LayerControl",
@@ -231,30 +231,30 @@ describe("order-vocabulary guard", () => {
   it("teeth: a second prefix literal outside the owner is reported", () => {
     const owner = { rel: PREFIX_OWNER, src: 'const P = { LAYER: "layer:" };' };
     const duplicate = {
-      rel: "layer/folderView.ts",
+      rel: "layer/resolve/folderView.ts",
       src: 'const ROOT_LAYER_PREFIX = "layer:";',
     };
     expect(foreignPrefixOwners([owner, duplicate])).toEqual([
-      'layer/folderView.ts:1: second owner of "layer:"',
+      'layer/resolve/folderView.ts:1: second owner of "layer:"',
     ]);
     const composite = {
-      rel: "layer/folderView.ts",
+      rel: "layer/resolve/folderView.ts",
       src: "const P = `layer:${id}`;",
     };
     expect(foreignPrefixOwners([owner, composite])).toEqual([
-      'layer/folderView.ts:1: second owner of "layer:"',
+      'layer/resolve/folderView.ts:1: second owner of "layer:"',
     ]);
     const url = {
-      rel: "layer/folderView.ts",
+      rel: "layer/resolve/folderView.ts",
       src: 'const url = "http://x/layer:";',
     };
     expect(foreignPrefixOwners([owner, url])).toEqual([
-      'layer/folderView.ts:1: second owner of "layer:"',
+      'layer/resolve/folderView.ts:1: second owner of "layer:"',
     ]);
     expect(
       foreignPrefixOwners([
         owner,
-        { rel: "layer/folderView.ts", src: "const p = NODE_KEY_PREFIX.LAYER;" },
+        { rel: "layer/resolve/folderView.ts", src: "const p = NODE_KEY_PREFIX.LAYER;" },
       ]),
     ).toEqual([]);
   });
