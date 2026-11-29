@@ -33,6 +33,7 @@
 // `destroy` convention: the hook releases the manager's resources and does NOT
 // touch `this.manager` — the factory nulls it once, unconditionally, so
 // `map.removeControl()` + `map.addControl()` always rebuilds a fresh manager.
+import { type ExpectedIdentity, assertCompatible } from "./compatibility.js";
 import { createControlEnv } from "./controlEnv.js";
 import type { ControlEnv } from "./type.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
@@ -47,6 +48,8 @@ import type { Logger } from "#platform/type.js";
 type DefineControlSpec<M = unknown, C extends ConfigCommon = ComponentConfig> = {
   /** The component's CONFIG (the IIFE free variable). Drives env + class name. */
   config: C;
+  /** Build facts embedded in this component artifact; checked once by the factory. */
+  expectedIdentity?: ExpectedIdentity;
   /** Hint icon SVG. Omitted for ScaleControl (no toggle icon). */
   icon?: string;
   /** One-time bootstrap: ensureLayerAPI / requireLayerAPI / ensureHint / ... */
@@ -75,8 +78,20 @@ type ControlClass<C extends ConfigCommon = ComponentConfig> = new (
 const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   spec: DefineControlSpec<M, C>,
 ): ControlClass<C> => {
-  const { config, icon, setup, createManager, buildDOM, destroy, methods } = spec;
+  const {
+    config,
+    expectedIdentity,
+    icon,
+    setup,
+    createManager,
+    buildDOM,
+    destroy,
+    methods,
+  } = spec;
 
+  if (expectedIdentity) {
+    assertCompatible(config.name, expectedIdentity.version, expectedIdentity.schema);
+  }
   createControlEnv(config, icon);
   // Locale utilities take the structural LocaleConfig (name/locale_tables/
   // locale_code), which a generated Config<Name> satisfies without a cast.

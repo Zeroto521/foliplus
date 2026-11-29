@@ -14,6 +14,7 @@ import { PANEL_CLASS } from "#ui/index.js";
 
 const FullscreenControl = defineControl({
   config: CONFIG,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_MAXIMIZE,
   setup: () => ensureHint(map),
   buildDOM(this: any) {

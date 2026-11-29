@@ -103,6 +103,12 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
   set fillStyle(_: unknown) {},
 })) as any;
 
+// Build-time macros are normally inlined by esbuild. Entry-level unit tests
+// import the source directly, so provide deterministic defaults before imports;
+// runtime tests may still override them with vi.stubGlobal.
+vi.stubGlobal("__FOLIPLUS_VERSION__", "test-version");
+vi.stubGlobal("__FOLIPLUS_SCHEMA__", "test-schema");
+
 // Mock window.foliplus runtime (must be set before module imports that capture it)
 window.foliplus = {
   hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
