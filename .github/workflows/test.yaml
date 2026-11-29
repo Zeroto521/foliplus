@@ -22,13 +22,14 @@ concurrency:
 
 jobs:
   # ── Diff classification ──
-  # One classifier job feeds the `if:` of every test job, so a documentation-only
-  # pull request does not run the test suites. Only a diff that touches nothing
-  # but documentation is skipped: the JS and Python halves are coupled (the
-  # Python suite asserts on the built JS/CSS, the JS guards read the Python-emitted
-  # config schema), so any code change runs both. A push or a merge-group run
-  # reports code as changed (see the action), so the gates that must be complete
-  # still are. `format` and `changelog` stay unconditional: they are cheap and
+  # One classifier job feeds the job-level `if:` of js / python / browser and
+  # browser-probe, so a documentation-only pull request skips the expensive
+  # suites entirely. Only a diff that touches nothing but documentation is
+  # skipped: the JS and Python halves are coupled (the Python suite asserts on
+  # the built JS/CSS, the JS guards read the Python-emitted config schema), so
+  # any code change runs both. A push or a merge-group run reports code as
+  # changed (see the action), so the gates that must be complete still are.
+  # lint / typecheck / format / changelog stay unconditional: they are cheap and
   # they cover the Markdown a docs-only change touches.
   classify:
     name: classify
@@ -60,31 +61,32 @@ jobs:
       - uses: ./.github/actions/setup-deps
       - run: npm run format:check
 
-  # `lint` / `typecheck` / `js` / `python` / `browser` are required status checks, and
-  # GitHub's ruleset does NOT accept a skipped required check: the pull request stays
-  # BLOCKED, so a job-level `if:` would make every documentation-only PR unmergeable.
-  # Those jobs therefore always run, and only their work steps are gated — a skipped
-  # docs-only run costs the bootstrap and nothing else, and the check reports success.
-  # `browser-probe` is not required, so it keeps the job-level skip.
+  # lint and typecheck always run: their bootstrap is only ~30-45 s and the
+  # classifier dependency would save little. js, python, and browser use a
+  # job-level `if:`: on a docs-only PR the whole job is skipped, so no checkout,
+  # setup, or build happens at all. Empirical check (#1478): a skipped required
+  # check still reports SUCCESS with mergeStateStatus=CLEAN, so job-level skips
+  # do not block merging. browser-probe is not required and keeps its existing
+  # job-level skip.
   lint:
     name: lint
-    needs: classify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # merge-fidelity compares the PR head with origin/main and inspects
+          # merge commits, so the default shallow checkout is insufficient.
+          fetch-depth: 0
       - uses: ./.github/actions/setup-deps
       - run: npm run lint
-        if: needs.classify.outputs.code == 'true'
 
   typecheck:
     name: typecheck
-    needs: classify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-deps
       - run: npm run typecheck
-        if: needs.classify.outputs.code == 'true'
 
   # ── CHANGELOG existence check (needs GITHUB_TOKEN) ──
   # Sort-order is enforced by pre-commit.ci (language: system, --fix mode).
@@ -128,23 +130,22 @@ jobs:
   js:
     name: js
     needs: classify
+    if: needs.classify.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-deps
 
       - run: make test-js
-        if: needs.classify.outputs.code == 'true'
 
       - uses: codecov/codecov-action@v7
-        if: needs.classify.outputs.code == 'true'
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ job.name }}
       - uses: codecov/codecov-action@v7
-        if: needs.classify.outputs.code == 'true' && !cancelled()
+        if: ${{ !cancelled() }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results
@@ -156,6 +157,7 @@ jobs:
     # one source of truth for the label.
     name: py${{ matrix.python }}-folium-${{ matrix.folium }}
     needs: classify
+    if: needs.classify.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -191,17 +193,15 @@ jobs:
       # non-browser pytest suite (matrix = version compatibility). Browser
       # tests live in the `browser` job below (single cell) — see comment there.
       - run: uv run make test-python-fast
-        if: needs.classify.outputs.code == 'true'
 
       - uses: codecov/codecov-action@v7
-        if: needs.classify.outputs.code == 'true'
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ job.name }}
       - uses: codecov/codecov-action@v7
-        if: needs.classify.outputs.code == 'true' && !cancelled()
+        if: ${{ !cancelled() }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results
@@ -217,6 +217,7 @@ jobs:
     # after the first download).
     name: browser
     needs: classify
+    if: needs.classify.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -253,17 +254,15 @@ jobs:
       - run: uv run make info
 
       - run: uv run make test-browser
-        if: needs.classify.outputs.code == 'true'
 
       - uses: codecov/codecov-action@v7
-        if: needs.classify.outputs.code == 'true'
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ job.name }}
       - uses: codecov/codecov-action@v7
-        if: needs.classify.outputs.code == 'true' && !cancelled()
+        if: ${{ !cancelled() }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results

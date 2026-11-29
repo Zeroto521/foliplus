@@ -376,6 +376,29 @@ describe("event-name guard wiring", () => {
   });
 });
 
+describe("merge-fidelity guard wiring", () => {
+  it("npm run lint chains the merge-fidelity guard inline", () => {
+    const lint = pkg.scripts.lint;
+    expect(lint).toContain("node script/check/merge-fidelity.mjs");
+    // eslint must still follow the guard in the same chain.
+    expect(lint.indexOf("eslint")).toBeGreaterThan(lint.indexOf("merge-fidelity"));
+  });
+
+  it("no standalone guard:merge-fidelity npm script exists", () => {
+    expect(pkg.scripts["guard:merge-fidelity"]).toBeUndefined();
+  });
+
+  it("removing the inline guard from the lint chain must fail the assertion", () => {
+    const lint = pkg.scripts.lint;
+    const without = lint.replace(
+      /node script\/check\/merge-fidelity\.mjs(?: && )?/g,
+      "",
+    );
+    expect(without).not.toContain("merge-fidelity");
+    expect(lint).toContain("merge-fidelity");
+  });
+});
+
 describe("style-mode-usage guard wiring", () => {
   it("npm run lint chains the style-mode guard inline", () => {
     const lint = pkg.scripts.lint;
@@ -414,6 +437,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "async continuations must not outlive the component that mounted them",
   "bare-timer":
     "delayed work goes through the timer owner, not a bare setTimeout/setInterval/rAF",
+  "body-mount-guard":
+    "statically recognizable direct/optional/parent-prop document.body mounts carry a body-mount-exempt reason; variable aliases remain review-only",
   "browser-snippet":
     "every browser probe is cited by a consumer and no two probes share a body",
   "config-contract-keys":
@@ -427,7 +452,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "deep-relative-path":
     "no test file reaches outside its own subtree with three or more ../ segments",
   "order-vocabulary":
-    "the order-domain kind/key-prefix vocabulary is single-sourced in order/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
+    "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
   "rail-vocabulary":
     "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
   "derived-barrier":
@@ -467,6 +492,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "slider-inset": "the slider half-thumb offset is one token, not a repeated calc",
   "row-identity":
     "every row builder emits the shared .foliplus-row identity class, and role-header rows are first-class in it",
+  "state-class-vocabulary":
+    "bare state class tokens (is-on/loading/visible/open) are written only through their single-source owner",
   "storage-key-scope":
     "every persisted record key derives from the per-map storage scope",
   "storage-key-vocabulary":

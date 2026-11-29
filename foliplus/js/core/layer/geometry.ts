@@ -3,7 +3,7 @@
 // Both read the same leaf walk: the type is the single geometry family the
 // tree renders, the count is how many geometry-producing leaves it holds.
 import * as CONST from "./const.js";
-import type { LabelAwareLayer } from "./type.js";
+import type { LabelAwareLayer } from "./model/layer.js";
 import { walkLeaf } from "./walkLeaf.js";
 
 const getGeometryType = (layer: L.Layer): string => {

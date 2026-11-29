@@ -171,7 +171,7 @@ const hideAnchor = (anchor: HTMLElement, immediate = false): void => {
   const entry = bubbles.get(anchor);
   if (!entry) return;
   bubbles.delete(anchor);
-  entry.el.classList.remove("is-on");
+  entry.el.classList.remove(SLIDER_CLASS.ON);
   let timer = 0;
   const detach = (): void => {
     entry.el.hidden = true;
@@ -1194,7 +1194,7 @@ class Slider {
     this.bubbleAnchors.add(thumb);
     entry.el.textContent =
       this.opts.format?.(this.values[index]) ?? String(this.values[index]);
-    entry.el.classList.add("is-on");
+    entry.el.classList.add(SLIDER_CLASS.ON);
     placeBubble(thumb.getBoundingClientRect(), entry.el);
   }
 

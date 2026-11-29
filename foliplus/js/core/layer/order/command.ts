@@ -4,10 +4,15 @@
 // rewrites a mirror to change order. The engine knows only node keys and ranks; the
 // document builders here (default + view) build keys from declarations and wire
 // the resulting document into persist + resolve + normalizeGroups.
-import { type OrderDoc, type OrderKind, emptyOrderDoc, isOrderDoc } from "./doc.js";
-import { ORDER_KIND } from "./kind.js";
-import { rankAfter, rankBetween, rankFirst, rankStart } from "./rank.js";
-import { childrenOf } from "./resolve.js";
+import {
+  type OrderDoc,
+  type OrderKind,
+  emptyOrderDoc,
+  isOrderDoc,
+} from "../model/doc.js";
+import { ORDER_KIND } from "../model/kind.js";
+import { rankAfter, rankBetween, rankFirst, rankStart } from "../model/order.js";
+import { childrenOf } from "../resolve/resolve.js";
 import type { LayerRole } from "#core/layer/index.js";
 
 /** A rank strictly inside a gap, guarded against equal neighbours (the rank

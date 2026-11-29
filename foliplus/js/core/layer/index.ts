@@ -48,15 +48,15 @@ export {
   groupByFolder,
   nextFolderDefaultName,
   rootLayerEntry,
-} from "./folderView.js";
+} from "./resolve/folderView.js";
 export {
   FOLDER_NAME_MAX,
   normalizeFolderName,
   folderDisplayName,
   folderNameLength,
   folderNameTooLong,
-} from "./folderName.js";
-export type { FolderView, FolderEntry, FolderMember } from "./folderView.js";
+} from "./model/folderName.js";
+export type { FolderView, FolderEntry, FolderMember } from "./resolve/folderView.js";
 // The class, not `type.ts`'s interface of the same name: it is what the manager
 // constructs, and its type already carries the surface contract (the interface
 // is the `implements` target those members are checked against). Exporting both
@@ -90,9 +90,12 @@ export {
   findNode,
   countChildLayers,
 } from "./walkLeaf.js";
+// The plain childrenOf name belongs to the ORDER engine (re-exported above via
+// ./order/index.js). The leaf-tree variant is aliased so tests reach it through
+// the barrel without shadowing the document query.
+export { childrenOf as childrenOfTree } from "./walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export type {
-  VisibilityDrift,
   VisibilityFactors,
   VisibilityQuery,
   VisibilityReason,
@@ -120,9 +123,9 @@ export type { LayerPaint, LeafPaint, PaintFace } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./capability.js";
 export { LayerRuntimeStore } from "./LayerRuntimeStore.js";
-export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./order/default.js";
-export type { LayerDeclaration } from "./order/default.js";
-export { mergeOrderDocs } from "./order/merge.js";
+export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./model/default.js";
+export type { LayerDeclaration } from "./model/default.js";
+export { mergeOrderDocs } from "./model/merge.js";
 export {
   childrenOfView,
   presentOf,
@@ -133,15 +136,49 @@ export {
   projectZ,
   resolveOrderView,
   ROLE_ORDER,
-} from "./order/view.js";
-export type { OrderView, ProjectedEntry, RoleOf } from "./order/view.js";
+} from "./resolve/view.js";
+export type { OrderView, ProjectedEntry, RoleOf } from "./resolve/view.js";
 export {
   clearOrderDoc,
   loadOrderDoc,
   orderKeyOf,
   saveOrderDoc,
-} from "./order/persist.js";
+} from "./model/persist.js";
 export * from "./order/index.js";
+export {
+  childrenOf,
+  leafKeysOf,
+  resolveView,
+  subtreeLeaves,
+} from "./resolve/resolve.js";
+export type {
+  BranchRow,
+  OrderRow,
+  ParentView,
+  Present,
+  ResolvedView,
+} from "./resolve/resolve.js";
+// The public surface is preserved: model/ owns these implementations now.
+export { ORDER_KIND, NODE_KEY_PREFIX } from "./model/kind.js";
+export type { OrderKind } from "./model/kind.js";
+export {
+  ALPHABET,
+  rankAfter,
+  rankBetween,
+  rankFirst,
+  rankStart,
+} from "./model/order.js";
+export {
+  emptyOrderDoc,
+  isOrderDoc,
+  orderDepth,
+  sanitizeOrderDoc,
+  ORDER_MAX_DEPTH,
+  folderDocKey,
+  folderBareOf,
+} from "./model/doc.js";
+export type { OrderDoc, OrderNode } from "./model/doc.js";
+export { isNonEmptyString } from "./model/util.js";
 export {
   buildLayerSnapshot,
   extractMarkerFields,
@@ -200,7 +237,7 @@ export type {
   FilterFieldValue,
   LayerFilterFeatures,
 } from "./filterFeature.js";
-export type { Projection } from "./type.js";
+export type { Projection } from "./runtime/type.js";
 export type {
   StyleMode,
   LabelConfig,
@@ -215,27 +252,30 @@ export type {
 } from "./intent.js";
 export type {
   AuthorZoomRange,
+  LabelAwareLayer,
+  LayerDimKey,
+  LayerInfo,
+  LayerKind,
+} from "./model/layer.js";
+export type { LayerCapabilities } from "./runtime/capability.js";
+export type { LayerMutation, RegisterLayerOpts } from "./runtime/presence.js";
+export type {
   CreateCanvasAPI,
   CreateCanvasOpts,
   CreateColorAPI,
   CreateColorOpts,
   CreateLayersAPI,
   CreateLayersOpts,
-  LabelAwareLayer,
-  LayerAPI,
-  LayerCapabilities,
-  LayerDimKey,
-  LayerInfo,
-  LayerMutation,
-  LayerSnapshot,
-  LayerStyleSnapshot,
-  LayerKind,
   PaneHandle,
   PaneRole,
   PaneSpec,
   PinnableNode,
-  RegisterLayerOpts,
+  ZArgs,
+} from "./runtime/type.js";
+export type {
+  LayerAPI,
+  LayerSnapshot,
+  LayerStyleSnapshot,
   SnapshotPoint,
   StyleProvenance,
-  ZArgs,
-} from "./type.js";
+} from "./query/type.js";
