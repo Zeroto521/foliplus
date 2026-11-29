@@ -63,13 +63,17 @@
   const bumpAll = () => {
     for (const id of ids) api.invalidateType(id);
   };
+  // The bump is deliberately OUTSIDE the measured call: only readAll is timed
+  // in both states. Timing bumpAll too would add 20 invalidateType calls to the
+  // cold number, and the warm < cold assertion could then pass with the cache
+  // disabled (warm re-walks 20k leaves; cold re-walks 20k leaves PLUS the
+  // bumps). Both groups must pay the same price except for the cache hit.
   const COLD_READS = 3;
-  const coldBatchMs = time(() => {
-    for (let i = 0; i < COLD_READS; i++) {
-      bumpAll();
-      readAll();
-    }
-  });
+  let coldBatchMs = 0;
+  for (let i = 0; i < COLD_READS; i++) {
+    bumpAll(); // each read must re-walk: invalidate BEFORE the timed call
+    coldBatchMs += time(readAll); // only the read is timed, never the bump
+  }
   const coldTotal = readAll(); // cached again after the last cold read
 
   // Per full-panel-read averages, comparable between the two states.

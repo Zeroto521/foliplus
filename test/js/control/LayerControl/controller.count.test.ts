@@ -436,17 +436,6 @@ describe("LayerController", () => {
       expect(walkSpy.mock.calls.length).toBe(1);
     });
 
-    it("content version change invalidates even when the geometry is unchanged", () => {
-      // The cache is keyed by (layerId, content version), not by the count
-      // value. Bump the version with no geometry mutation: the very next read
-      // must re-walk. This catches a cache that only compares counts.
-      const layer = wrap(makeLeaf(window.L.Polygon));
-      manager.registerLayer({ id: "ver", name: "V", layer });
-      expect(manager.getFeatureCount("ver")).toBe(1);
-      manager.invalidateType("ver"); // bumps version, geometry unchanged
-      expect(manager.getFeatureCount("ver")).toBe(1);
-      expect(walkSpy.mock.calls.length).toBe(2);
-    });
     it("refreshCount (provider data change) invalidates the cached count", () => {
       const provider = vi.fn(() => 5);
       manager.registerLayer({

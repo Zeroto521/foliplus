@@ -114,12 +114,14 @@ class TestListPerformanceBrowser(LayerControlBrowserBase):
             assert result["warmTotal"] == result["totalLeaves"]
             assert result["coldTotal"] == result["totalLeaves"]
             # A cache hit is an O(1) map read; a forced content-version bump
-            # re-walks each 1000-leaf tree. The hit must be strictly cheaper.
-            # Times are reported, not thresholded, so CI speed does not decide
-            # correctness; only the ordering is the invariant.
-            assert result["warmMs"] < result["coldMs"], (
-                f"warm (cached) read {result['warmMs']}ms >= cold (re-walk) "
-                f"{result['coldMs']}ms — count cache not serving hits"
+            # re-walks each 1000-leaf tree. The warm read must be an order of
+            # magnitude cheaper. A speedup factor (not an absolute ms threshold)
+            # makes this FAIL when the cache is disabled: both states then
+            # re-walk 20k leaves and the ratio collapses to ~1.
+            assert result["ratio"] >= 5, (
+                f"count cache speedup {result['ratio']}x < 5x — "
+                f"warm {result['warmMs']}ms vs cold {result['coldMs']}ms; "
+                "cache not serving hits"
             )
             assert not errors, f"JS errors: {errors}"
         print("COUNT_CACHE_BASELINE", result)
