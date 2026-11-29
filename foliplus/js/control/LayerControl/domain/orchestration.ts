@@ -208,7 +208,7 @@ class LayerOrchestration {
 
   /** On the map and not carrying the HIDDEN class on the face its paint
    *  lands in - the layer own container when it has one, else its auto pane.
-   *  The same read `visibilityOf` performs; it lives here because the domain
+   *  The same read `visibilityQueryOf` performs; it lives here because the domain
    *  owns the map and no ui handle reaches this class.
    */
   private containerPaints(id: string, layer: L.Layer): boolean {
