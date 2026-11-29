@@ -202,7 +202,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
 
 // Author-declared opacity is a read-time default: it must be visible to both
 // reads even when the registry row never mirrored it into layerInfo.opacity.
-describe("visibilityOf opacity parity with getStyle", () => {
+describe("visibilityQueryOf opacity parity with getStyle", () => {
   it("declared opacity 0 with no mirrored layerInfo.opacity hides the layer in both reads", () => {
     // The parity suite's earlier fixtures replace window.L wholesale; the
     // fixture's deferred colour-surface init needs this Leaflet primitive.

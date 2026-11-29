@@ -11,7 +11,7 @@ import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
-import { coerceAnnotationFields } from "#control/LayerControl/ui/style/label.js";
+import { coerceLabelFields } from "#control/LayerControl/ui/style/label.js";
 
 describe("LayerUI style panel", () => {
   let manager: LayerController;
@@ -640,10 +640,10 @@ describe("LayerUI style panel", () => {
     expect(cfg.format).toBe(NUMBER_FORMAT.AUTO);
   });
 
-  it("coerceAnnotationFields is the single home of the field rules", () => {
+  it("coerceLabelFields is the single home of the field rules", () => {
     // Every future label field (e.g. position) extends this one function —
     // the tolerant parse passes unknown keys through untouched.
-    expect(coerceAnnotationFields(null)).toEqual({
+    expect(coerceLabelFields(null)).toEqual({
       show: false,
       field: "",
       color: CONST.DEFAULT_LABEL.color,
@@ -651,10 +651,10 @@ describe("LayerUI style panel", () => {
       format: NUMBER_FORMAT.AUTO,
       collide: true,
     });
-    expect(coerceAnnotationFields({ collide: false })).toMatchObject({
+    expect(coerceLabelFields({ collide: false })).toMatchObject({
       collide: false,
     });
-    expect(coerceAnnotationFields({ size: 99 }).size).not.toBe(99); // clamped
+    expect(coerceLabelFields({ size: 99 }).size).not.toBe(99); // clamped
   });
 
   it("shows auto for a persisted config with no format", () => {
