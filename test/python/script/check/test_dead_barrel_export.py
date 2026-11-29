@@ -593,9 +593,15 @@ class TestMain:
     def test_main_on_repo_root(self, capsys, monkeypatch):
         exit_code = _run(capsys, monkeypatch)
         captured = capsys.readouterr()
+        assert exit_code in (0, 1)
         if exit_code == 1:
-            assert "dead export" in captured.out
-            assert "dead export(s)" in captured.err
+            # Either gate may be the one firing on the live tree: the export
+            # graph or the marker contracts (which cover class members).
+            assert "dead export '" in captured.out or "declaration '" in captured.out
+            assert (
+                "dead export(s)" in captured.err
+                or "marker contract violation(s)" in captured.err
+            )
 
     def test_main_reports_dead_on_tmp_repo(self, tmp_path, capsys, monkeypatch):
         """main() over a tiny repo with a dead export exits 1 and reports it."""
@@ -928,3 +934,256 @@ class TestControlEntryDiscovery:
         # Path is in the discovered set, so is_iife_entry is True even
         # though the content regex would not match.
         assert fa.is_iife_entry, "path-based detection failed for renamed control"
+
+
+class TestMarkerContracts:
+    """Marker-driven checks: @internal needs a consumer, @public needs registration.
+
+    A reference from a test file counts: the guard checks repo-wide zero
+    references, so test-only seams stay legal. The declaration file itself is
+    excluded — a method calling itself is not a consumer.
+    """
+
+    @staticmethod
+    def _surface(tmp_path: Path, names: tuple[str, ...] = ("getStyle",)) -> None:
+        members = "\n".join(f"  {name}?: (id: string) => unknown;" for name in names)
+        _make(
+            tmp_path,
+            "foliplus/js/core/layer/type.ts",
+            f"interface LayerAPI {{\n{members}\n}}\n",
+        )
+
+    @staticmethod
+    def _run_repo(tmp_path, monkeypatch, capsys):
+        monkeypatch.setitem(mod["main"].__globals__, "REPO_ROOT", tmp_path)
+        monkeypatch.setattr(sys, "argv", ["dead_barrel_export.py"])
+        rc = mod.main()
+        return rc, capsys.readouterr()
+
+    def test_internal_without_reference_outside_declaration_is_red(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n  /** @internal no consumer anywhere */\n"
+            "  orphan(): void {}\n}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "internal declaration 'orphan'" in out.out
+        assert "no consumer" in out.out
+
+    def test_internal_referenced_from_test_is_green(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n  /** @internal test-only seam */\n  seed(): void {}\n}\n",
+        )
+        _make(
+            tmp_path,
+            "test/js/host.test.ts",
+            "const h = new Host();\nh.seed();\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 0, out.out + out.err
+
+    def test_internal_reference_in_declaration_file_does_not_count(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n  /** @internal self-call only */\n"
+            "  selfCall(): void { this.selfCall(); }\n}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "internal declaration 'selfCall'" in out.out
+
+    def test_internal_reference_in_comment_does_not_count(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n  /** @internal documented only */\n  noted(): void {}\n}\n",
+        )
+        _make(tmp_path, "foliplus/js/other.ts", "// Host.noted() is mentioned here\n")
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "internal declaration 'noted'" in out.out
+
+    def test_public_unregistered_is_red(self, tmp_path, monkeypatch, capsys):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** @public host contract */\nfunction hostBridge(): void {}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "public declaration 'hostBridge'" in out.out
+        assert "not registered" in out.out
+
+    def test_public_registered_without_reference_is_green(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** @public host contract, no in-repo consumer */\n"
+            "function getStyle(): void {}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 0, out.out + out.err
+
+    def test_public_registered_as_method_is_green(self, tmp_path, monkeypatch, capsys):
+        self._surface(tmp_path, ("hostBridge",))
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n  /** @public host contract */\n"
+            "  hostBridge(id: string): void {}\n}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 0, out.out + out.err
+
+    def test_unmarked_declaration_is_not_checked(self, tmp_path, monkeypatch, capsys):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** Ordinary documentation */\nfunction lonely(): void {}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 0, out.out + out.err
+
+    def test_line_comment_marker_is_not_a_contract(self, tmp_path, monkeypatch, capsys):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "// @internal not a JSDoc contract\nfunction lonely(): void {}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 0, out.out + out.err
+
+    def test_internal_type_alias_is_checked(self, tmp_path, monkeypatch, capsys):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** @internal dead type */\ntype UnusedAlias = number;\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "internal declaration 'UnusedAlias'" in out.out
+
+    def test_internal_export_list_checks_each_name(self, tmp_path, monkeypatch, capsys):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "const alpha = 1;\nconst beta = 2;\n/** @internal dead pair */\n"
+            "export { alpha, beta };\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "internal declaration 'alpha'" in out.out
+        assert "internal declaration 'beta'" in out.out
+
+    def test_parse_marked_declarations_shapes(self, tmp_path):
+        f = _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n"
+            "  /** @internal */\n"
+            "  generic<K extends string>(value: K): void {}\n"
+            "  /** @public */\n"
+            "  slot?: (id: string) => void;\n"
+            "}\n"
+            "/** @internal */\nconst flag = 1;\n"
+            "/** @internal */\ntype Dead = string;\n"
+            "/** @internal */\nexport { flag, Dead };\n",
+        )
+        marks = mod.parse_marked_declarations(
+            str(f), f.read_text(encoding="utf-8"), str(tmp_path)
+        )
+        by_name = {m.name: m for m in marks}
+        assert set(by_name) == {"generic", "slot", "flag", "Dead"}
+        assert by_name["generic"].kind == "internal"
+        assert by_name["slot"].kind == "public"
+
+    def test_collect_public_surface_reads_layer_api(self, tmp_path):
+        _make(
+            tmp_path,
+            "foliplus/js/core/layer/type.ts",
+            "interface LayerAPI {\n  getStyle?: (id: string) => unknown;\n"
+            "  register(id: string): void;\n}\n",
+        )
+        assert mod.collect_public_surface(str(tmp_path)) == {"getStyle", "register"}
+
+    def test_repo_registry_contains_get_style(self):
+        """The live LayerAPI registry carries the host-visible style reader."""
+        assert "getStyle" in mod.collect_public_surface(str(REPO_ROOT))
+
+    def test_collect_public_surface_missing_interface(self, tmp_path):
+        _make(tmp_path, "foliplus/js/core/layer/type.ts", "type Other = number;\n")
+        assert mod.collect_public_surface(str(tmp_path)) == set()
+
+
+class TestMarkerParsingDefensive:
+    """Negative shapes must be ignored, never invented as declarations."""
+
+    @pytest.mark.parametrize(
+        "tail",
+        [
+            "* leftover comment\n",
+            "; not a name\n",
+            "const\n",
+            "See foo bar\n",
+            "bareword\n",
+        ],
+    )
+    def test_non_declaration_tail_is_ignored(self, tail):
+        assert mod._decl_names_after(tail, 0) == []
+
+    def test_unbalanced_layer_api_is_ignored(self, tmp_path):
+        _make(
+            tmp_path,
+            "foliplus/js/core/layer/type.ts",
+            "interface LayerAPI {\n  getStyle?: () => void;\n",
+        )
+        assert mod.collect_public_surface(str(tmp_path)) == set()
+
+    def test_reference_outside_scan_dirs_is_ignored(self, tmp_path):
+        decl = _make(tmp_path, "foliplus/js/host.ts", "")
+        outside = _make(tmp_path, "other/refs.ts", "orphan();\n")
+        marked = {
+            str(decl): [
+                mod.MarkedDeclaration("orphan", "internal", 1, "foliplus/js/host.ts")
+            ]
+        }
+        refs = {str(outside): "orphan();\n"}
+        violations = mod.find_marker_violations(marked, refs, set(), str(tmp_path))
+        assert len(violations) == 1
+
+    def test_markers_in_test_files_are_not_contracts(self, tmp_path):
+        f = _make(
+            tmp_path,
+            "test/js/helper.ts",
+            "/** @internal */\nfunction helper(): void {}\n",
+        )
+        assert mod.parse_marked_declarations(str(f), f.read_text(), str(tmp_path)) == []
+
+    def test_masked_strings_preserve_newlines_and_escaped_quotes(self):
+        masked = mod.mask_string_contents('const a = "x\\"y";\ncall(a);\n')
+        assert masked == 'const a = "    ";\ncall(a);\n'
