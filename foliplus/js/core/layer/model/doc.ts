@@ -8,7 +8,7 @@
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
 import { NODE_KEY_PREFIX, ORDER_KIND, type OrderKind } from "./kind.js";
-import { rankAfter } from "./order.js";
+import { rankAfter, rankStart } from "./order.js";
 import { isNonEmptyString } from "./util.js";
 import type { LayerRole } from "#core/layer/index.js";
 
@@ -147,7 +147,7 @@ const rankAfterLast = (doc: OrderDoc, parent: string): string => {
     if (cn.parent !== parent) continue;
     if (last === null || cn.rank > last) last = cn.rank;
   }
-  return last === null ? "a0" : rankAfter(last);
+  return last === null ? rankStart() : rankAfter(last);
 };
 
 /** Repair a document: clamp any node deeper than the depth cap by promoting its
