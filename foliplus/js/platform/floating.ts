@@ -1,4 +1,5 @@
 // platform/floating — the shared floating-layer lifecycle.
+import { fullscreenSurface } from "./fullscreen.js";
 import type { Floating } from "./type.js";
 
 //
@@ -38,17 +39,7 @@ interface FloatingOptions {
 
 /** The covering host for a floating root. */
 const hostFor = (opts: FloatingOptions): HTMLElement =>
-  opts.surface?.resolveHost?.() ?? coveringHost();
-
-/** Resolve the current covering surface for a floating mount.
- *
- *  Returns the native fullscreen element when one is active (only its subtree
- *  is rendered), otherwise `<body>`. Callers that mount transient overlays
- *  (previews, toasts, hints) directly — without going through mountFloating —
- *  must use this instead of hardcoding `document.body`, so the overlay stays
- *  visible inside a native fullscreen session. */
-const coveringHost = (): HTMLElement =>
-  (document.fullscreenElement as HTMLElement | null) ?? document.body;
+  opts.surface?.resolveHost?.() ?? fullscreenSurface(null);
 
 /** Unified gesture containment over a floating root: one call binds both the
  *  wheel and the touch/pointer containment (a popup or a panel scroll body
@@ -159,5 +150,5 @@ const mountFloating = (opts: FloatingOptions): Floating => {
   };
 };
 
-export { bindFloatingGestures, coveringHost, mountFloating };
+export { bindFloatingGestures, mountFloating };
 export type { Floating };

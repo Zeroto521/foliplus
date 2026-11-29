@@ -2,49 +2,11 @@
 //
 // The primitive owns the mount/re-pin/re-seat/wheel mechanics; the consumer
 // owns the coordinate algorithm (`position`). These tests pin the lifecycle
-// invariants the listbox engine and the search panel rely on, and the
-// `coveringHost` resolver transient overlays (export preview, toasts) share
-// so they stay visible inside a native fullscreen session.
+// invariants the listbox engine and the search panel rely on. The covering
+// surface itself is resolved by platform/fullscreen (`fullscreenSurface`),
+// which `hostFor` defers to when the caller passes no explicit surface.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { coveringHost, mountFloating } from "#platform/floating.js";
-
-describe("coveringHost", () => {
-  const setFullscreen = (el: Element | null): void => {
-    Object.defineProperty(document, "fullscreenElement", {
-      value: el,
-      configurable: true,
-      writable: true,
-    });
-  };
-
-  afterEach(() => {
-    setFullscreen(null);
-  });
-
-  it("returns document.body when no fullscreen element is active", () => {
-    expect(coveringHost()).toBe(document.body);
-  });
-
-  it("returns the active fullscreen element so overlays stay rendered", () => {
-    const fake = document.createElement("div");
-    document.body.appendChild(fake);
-    setFullscreen(fake);
-    try {
-      expect(coveringHost()).toBe(fake);
-    } finally {
-      fake.remove();
-    }
-  });
-
-  it("falls back to document.body once the fullscreen session ends", () => {
-    const fake = document.createElement("div");
-    document.body.appendChild(fake);
-    setFullscreen(fake);
-    setFullscreen(null);
-    fake.remove();
-    expect(coveringHost()).toBe(document.body);
-  });
-});
+import { mountFloating } from "#platform/floating.js";
 
 describe("mountFloating", () => {
   let surfaceChange: (() => void) | null;

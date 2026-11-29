@@ -734,8 +734,14 @@ describe("sessionMethods — preview auto-dismiss timer", () => {
 // invisible until the session ends. showPreview mounts on the covering host
 // (platform/floating.ts coveringHost), which resolves the fullscreen element
 // when one is active and falls back to <body> otherwise.
-describe("sessionMethods — preview mount under native fullscreen", () => {
-  const setFullscreen = (el: Element | null): void => {
+
+// The preview is a body-level overlay. In either fullscreen mode only the
+// covering surface's subtree is rendered: native fullscreen renders only the
+// fullscreen element, and foliplus's pseudo-fullscreen covers the viewport
+// with the opaque map. showPreview mounts on the covering surface for THIS
+// map (platform/fullscreen fullscreenSurface) so it stays visible in both.
+describe("sessionMethods — preview mount under fullscreen", () => {
+  const setNativeFullscreen = (el: Element | null): void => {
     Object.defineProperty(document, "fullscreenElement", {
       value: el,
       configurable: true,
@@ -750,27 +756,43 @@ describe("sessionMethods — preview mount under native fullscreen", () => {
   });
 
   afterEach(() => {
-    setFullscreen(null);
+    setNativeFullscreen(null);
     document.body
       .querySelectorAll("img.foliplus-export-preview")
       .forEach(el => el.remove());
     vi.useRealTimers();
   });
 
-  it("mounts the preview inside the fullscreen element while it is active", () => {
-    const fake = document.createElement("div");
-    document.body.appendChild(fake);
-    setFullscreen(fake);
+  it("mounts the preview inside the native fullscreen element while active", () => {
+    const surface = document.createElement("div");
+    document.body.appendChild(surface);
+    setNativeFullscreen(surface);
+    // The native fullscreen element must relate to the map container for
+    // fullscreenSurface(scope) to answer it (fullscreenSurface guards on
+    // fs === scope || fs.contains(scope) || scope.contains(fs)).
     const manager = makeManager();
+    surface.appendChild(manager.mapContainer as HTMLElement);
 
     manager.showPreview(new Blob(["png"], { type: "image/png" }));
 
     expect(preview()).not.toBeNull();
-    expect(fake.contains(preview()!)).toBe(true);
-    // The preview is a descendant of the fullscreen element, not a direct
-    // child of body (the fake fullscreen element itself is on body).
-    expect(preview()!.parentElement).toBe(fake);
-    fake.remove();
+    // The preview is a descendant of the surface, not of body directly:
+    // the surface itself is what the page paints during the session.
+    expect(preview()!.parentElement).toBe(surface);
+    surface.remove();
+  });
+
+  it("mounts the preview on this map's pseudo-fullscreen container", () => {
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    document.body.appendChild(container);
+    container.classList.add("leaflet-pseudo-fullscreen");
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(preview()).not.toBeNull();
+    expect(preview()!.parentElement).toBe(container);
+    container.remove();
   });
 
   it("mounts the preview on document.body when no fullscreen is active", () => {
@@ -778,19 +800,19 @@ describe("sessionMethods — preview mount under native fullscreen", () => {
 
     manager.showPreview(new Blob(["png"], { type: "image/png" }));
 
-    expect(document.body.contains(preview()!)).toBe(true);
+    expect(preview()!.parentElement).toBe(document.body);
   });
 
-  it("mounts on document.body again once the fullscreen session ends", () => {
-    const fake = document.createElement("div");
-    document.body.appendChild(fake);
-    setFullscreen(fake);
+  it("falls back to document.body once the fullscreen session ends", () => {
+    const surface = document.createElement("div");
+    document.body.appendChild(surface);
+    setNativeFullscreen(surface);
+    setNativeFullscreen(null);
+    surface.remove();
     const manager = makeManager();
-    setFullscreen(null);
-    fake.remove();
 
     manager.showPreview(new Blob(["png"], { type: "image/png" }));
 
-    expect(document.body.contains(preview()!)).toBe(true);
+    expect(preview()!.parentElement).toBe(document.body);
   });
 });
