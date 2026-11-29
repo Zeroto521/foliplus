@@ -729,12 +729,6 @@ describe("sessionMethods — preview auto-dismiss timer", () => {
   });
 });
 
-// The preview is a body-level overlay. During a native fullscreen session only
-// the fullscreenElement subtree is rendered, so a body-mounted preview is
-// invisible until the session ends. showPreview mounts on the covering host
-// (platform/floating.ts coveringHost), which resolves the fullscreen element
-// when one is active and falls back to <body> otherwise.
-
 // The preview is a body-level overlay. In either fullscreen mode only the
 // covering surface's subtree is rendered: native fullscreen renders only the
 // fullscreen element, and foliplus's pseudo-fullscreen covers the viewport
