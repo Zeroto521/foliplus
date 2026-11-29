@@ -1,4 +1,4 @@
-import { makeConfig } from "../../config.fixture.js";
+import { makeConfig } from "../../config-fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
 import {
   ROLE,

@@ -2,7 +2,7 @@
 // The canvas is stubbed (it is the browser tests' job to verify drawing), and
 // the map is a stub carrying the panes, the container box and the projection
 // the plan needs.
-import { makeConfig } from "../../config.fixture.js";
+import { makeConfig } from "../../config-fixture.js";
 import { loadGeometry } from "../fixture.js";
 import { initFixture } from "../ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
