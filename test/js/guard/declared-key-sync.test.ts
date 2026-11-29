@@ -6,7 +6,7 @@
 // CONF, and the JS panel readers consume the same names through the shared
 // readDeclaredKey skeleton. This guard pins the two stacks together:
 //
-//   * the JS single source is control/LayerControl/declared/keys.ts
+//   * the JS single source is control/LayerControl/declared/const.ts
 //     (DECLARED_KEY) and the Python single source is _declaration/key.py
 //     (*_KEY constants) — the two value SETS must be equal, derived from the
 //     source, never a hand-copied list;
@@ -64,7 +64,7 @@ const SCAN_ROOTS = [
 
 /** Pull the declaration-key value set out of the JS DECLARED_KEY object. */
 const jsDeclaredKeys = (): string[] => {
-  const src = readSource("foliplus/js/control/LayerControl/declared/declared-key.ts");
+  const src = readSource("foliplus/js/control/LayerControl/declared/const.ts");
   const body = src.match(/const DECLARED_KEY = \{([\s\S]*?)\} as const;/);
   if (!body) {
     throw new Error("declared-key-sync: could not locate JS DECLARED_KEY object");

@@ -14,7 +14,7 @@
 // owns only the parses and the thin readers that dispatch on them. Public API
 // names are unchanged (readDeclaredBorder / readDeclaredOpacity) — callers
 // import them through ./index.
-import { DECLARED_KEY } from "./declared-key.js";
+import { DECLARED_KEY } from "./const.js";
 import { parseValueDeclaration } from "./fill.js";
 import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";

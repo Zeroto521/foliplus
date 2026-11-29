@@ -1,4 +1,4 @@
-// control/LayerControl/declared/declared-key — the declared-key vocabulary, JS side.
+// control/LayerControl/declared/const — the declared-key vocabulary, JS side.
 //
 // The per-layer `foliplus={...}` namespace keys an author may declare are a
 // CROSS-STACK vocabulary: the Python declaration side reads them off

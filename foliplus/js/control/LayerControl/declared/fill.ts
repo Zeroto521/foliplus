@@ -46,7 +46,7 @@
 // the author wrote. The next declared* reader reuses the same skeleton instead
 // of re-implementing it.
 import * as CONST from "../const.js";
-import { DECLARED_KEY } from "./declared-key.js";
+import { DECLARED_KEY } from "./const.js";
 import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { STYLE_MODE, type StyleMode, type ValueConfig } from "#core/layer/index.js";
