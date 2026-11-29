@@ -518,6 +518,40 @@ describe("patch hunk preservation", () => {
     expect(patchPreservesMain(patch, "const a=1;\nconst b  =  2;\n")).toBe(true);
   });
 
+  it("flags a block restored with trailing comments or blank lines", () => {
+    // A revert can be disguised by appending annotations or reformatting.
+    // Normalizing comments/blanks must still catch it (review of #1510).
+    const patch = [
+      "@@ -1,4 +0,0 @@",
+      "-const helper = () => {",
+      "-  const layout = ui.c.folderView;",
+      "-  return layout;",
+      "-};",
+    ].join("\n");
+    const annotated = [
+      "const helper = () => { // restored",
+      "  const layout = ui.c.folderView; /* keep */",
+      "  return layout;",
+      "};",
+    ].join("\n");
+    const blankInserted = [
+      "const helper = () => {",
+      "",
+      "  const layout = ui.c.folderView;",
+      "  return layout;",
+      "};",
+    ].join("\n");
+    expect(patchPreservesMain(patch, annotated)).toBe(false);
+    expect(patchPreservesMain(patch, blankInserted)).toBe(false);
+  });
+
+  it("treats a pure-punctuation deletion as non-evidence", () => {
+    // Coverage for the evidence.length === 0 arm: deleting only `};` / `}`
+    // cannot be a revert — those lines exist in every file.
+    const patch = "@@ -1,2 +0,0 @@\n-};\n-}\n";
+    expect(patchPreservesMain(patch, "const x = 1;\n};\n")).toBe(true);
+  });
+
   it("returns null for patches without textual hunks", () => {
     expect(patchPreservesMain("Binary files differ\n", "binary")).toBeNull();
   });

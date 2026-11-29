@@ -135,40 +135,78 @@ const addedLinesPreserved = (added, resultLines) => {
   return true;
 };
 
-/** Whether a line carries enough code to prove a deletion was reverted.
- *  Punctuation-only lines (`};`, `}`, `{`, `);`) and blanks occur in every
- *  file, so finding one elsewhere is not evidence of a merge revert. */
-const isEvidenceLine = line => line.trim().length >= 4 && /[\p{L}\p{N}]/u.test(line);
+/** Strip a trailing line comment (`// ...` / `/* ... *\/`) and trim.
+ *  A reverted line can be restored with an appended annotation; that must not
+ *  hide the revert from the contiguous-block match. */
+const normalizeLine = line =>
+  line
+    .trim()
+    .replace(/\s+\/\/.*$/, "")
+    .replace(/\s*\/\*[\s\S]*?\*\/\s*$/, "")
+    .trim();
+
+/** A line carries evidence only if it has a letter or digit: blank lines and
+ *  punctuation-only lines (`};`, `}`, `{`, `);`) occur in every file. */
+const hasCode = line => /[\p{L}\p{N}]/u.test(line);
 
 /**
- * A deletion-only hunk is preserved when its REMOVED BLOCK is not present in
- * the merge result. Matching individual lines anywhere in the file produced
- * false positives: a deleted block that contains `};` or `const layout = ...`
- * was reported as reverted because those lines also exist elsewhere. Match the
- * whole block as one contiguous, normalized sequence instead; only a single
- * substantive line keeps the old substring test (a one-line deletion has no
- * surrounding context to disambiguate it).
+ * A deletion-only hunk is preserved when its REMOVED BLOCK is no longer
+ * recognizable in the merge result. Individual lines anywhere in the file
+ * produced false positives: a deleted block containing `};` or
+ * `const layout = ...` was reported as reverted because those lines also
+ * exist elsewhere. Normalize both sides (trim, drop comments, blanks and
+ * punctuation-only lines), then look for a CONTIGUOUS run of at least two
+ * substantive lines from the block in the result.
+ *
+ * Known limits (deliberately conservative, documented rather than hidden):
+ *  - a one-line deletion still uses a substring test, so an identically named
+ *    line elsewhere can false-positive;
+ *  - restoring only part of a multi-line block is allowed when fewer than two
+ *    substantive lines reappear contiguously (single-line / partial restores
+ *    are treated as ordinary edits, not reverts);
+ *  - non-substantive lines (blank, punctuation-only, trailing comments) are
+ *    ignored, so a block restored purely with such lines is not detected.
+ * This guard recognizes normalized contiguous block re-introduction; it is
+ * not a symbolic-equality proof of every deleted line.
  */
 const removedLinesAbsent = (removed, resultLines) => {
-  const block = [...removed];
-  while (block.length > 0 && block[0].trim() === "") block.shift();
-  while (block.length > 0 && block[block.length - 1].trim() === "") block.pop();
-  const evidence = block.filter(isEvidenceLine);
-  if (evidence.length === 0) return true;
-  const result = resultLines.map(line => line.trim());
-  if (evidence.length === 1) {
-    return !result.some(line => line.includes(evidence[0].trim()));
+  const normalizedResult = resultLines.map(normalizeLine);
+  const block = removed.map(normalizeLine);
+  const substantive = block
+    .map((line, i) => (hasCode(line) ? i : -1))
+    .filter(i => i >= 0);
+  if (substantive.length === 0) return true; // pure punctuation / comment deletion
+  if (substantive.length === 1) {
+    const needle = block[substantive[0]];
+    return !normalizedResult.some(line => line.includes(needle));
   }
-  const normalized = block.map(line => line.trim());
-  for (let i = 0; i <= result.length - normalized.length; i += 1) {
-    let found = true;
-    for (let j = 0; j < normalized.length; j += 1) {
-      if (result[i + j] !== normalized[j]) {
-        found = false;
+  // Require >=2 consecutive SUBSTANTIVE block lines to reappear in order in
+  // the result; blank / punctuation / comment lines between them are ignored
+  // on either side. This tolerates a restored line carrying an annotation or
+  // a blank line inserted by a reformat while still catching a real revert.
+  for (let a = 0; a < substantive.length - 1; a += 1) {
+    const first = substantive[a];
+    const pair = [block[first], block[substantive[a + 1]]];
+    let cursor = 0;
+    for (let i = 0; i < normalizedResult.length; i += 1) {
+      if (normalizeLine(normalizedResult[i]) === pair[0]) {
+        cursor = i + 1;
         break;
       }
     }
-    if (found) return false;
+    if (cursor === 0) continue;
+    while (
+      cursor < normalizedResult.length &&
+      !hasCode(normalizeLine(normalizedResult[cursor]))
+    ) {
+      cursor += 1;
+    }
+    if (
+      cursor < normalizedResult.length &&
+      normalizeLine(normalizedResult[cursor]) === pair[1]
+    ) {
+      return false;
+    }
   }
   return true;
 };
