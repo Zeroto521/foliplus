@@ -20,6 +20,7 @@ import {
   getIntent,
 } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { styleCapability } from "./styleCapability.js";
@@ -214,7 +215,7 @@ const syncColorRowVisibility = (
     panelRoot ?? iconRowByUi.get(ui)?.closest(`.${CONST.CLASSES.STYLE_PANEL}`) ?? null;
   if (!root) return;
   for (const dim of COLOR_ROWS_HIDDEN_IN_URL_MODE) {
-    root.querySelectorAll<HTMLElement>(`[data-style-dim="${dim}"]`).forEach(row => {
+    root.querySelectorAll<HTMLElement>(`[${STYLE_DIM_ATTR}="${dim}"]`).forEach(row => {
       row.hidden = urlMode;
     });
   }

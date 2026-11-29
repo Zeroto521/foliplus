@@ -96,6 +96,14 @@ def test_artifact_name_builds_both_halves(smoke):
     assert smoke.artifact_name("ScaleControl", "css") == "foliplus-ScaleControl.min.css"
 
 
+def test_docstring_names_the_ci_only_smoke_coverage(smoke):
+    """The script docstring must own the local-vs-release coverage boundary."""
+    doc = smoke.__doc__ or ""
+    assert ".github/workflows/release.yaml" in doc
+    assert "no make target" in doc.lower()
+    assert "test/python/script/check/test_smoke_wheel.py" in doc
+
+
 def test_artifact_name_is_the_only_naming_site(smoke):
     """No other place in the script re-derives the filename."""
     source = SCRIPT.read_text(encoding="utf-8")

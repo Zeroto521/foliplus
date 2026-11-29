@@ -199,7 +199,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
 
   ui.onChange = event => {
     const checkbox = (event.target as HTMLElement).closest(
-      `[data-role="${CONST.TOGGLE_ALL_ROLE}"]`,
+      `[${CONST.DATA.ROLE}="${CONST.TOGGLE_ALL_ROLE}"]`,
     ) as HTMLInputElement | null;
     if (checkbox) {
       // Climb on the row's identity key, not its class: the checkbox carries
@@ -287,7 +287,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
     // gesture, and the rebuild tears the menu down before it can be used.
     if (
       !toggleAllEl ||
-      el.closest(`[data-role="${CONST.TOGGLE_ALL_ROLE}"]`) ||
+      el.closest(`[${CONST.DATA.ROLE}="${CONST.TOGGLE_ALL_ROLE}"]`) ||
       el.closest(`.${CONST.CLASSES.MORE_BTN}`)
     ) {
       return;

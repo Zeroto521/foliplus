@@ -302,7 +302,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
         "button",
         {
           type: "button",
-          "data-action": CONST.ACTION.FILTER_LAYER,
+          [CONST.DATA.ACTION]: CONST.ACTION.FILTER_LAYER,
           role: "menuitem",
           title: isGroup
             ? ui.T("group_no_style_filter")
@@ -349,7 +349,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.STYLE_LAYER,
+        [CONST.DATA.ACTION]: CONST.ACTION.STYLE_LAYER,
         role: "menuitem",
         title: isGroup
           ? ui.T("group_no_style_filter")
@@ -368,7 +368,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
   // click on the trigger must never land on the destructive tail).
   const itemAttrs = {
     type: "button",
-    "data-action": "focus-layer",
+    [CONST.DATA.ACTION]: "focus-layer",
     role: "menuitem",
     title: focusDisabledTitle,
     "aria-disabled": focusDisabled ? "true" : "false",
@@ -385,7 +385,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.RENAME_LAYER,
+        [CONST.DATA.ACTION]: CONST.ACTION.RENAME_LAYER,
         role: "menuitem",
         title: withNoun(ui, "rename_tooltip", focusNoun),
       },
@@ -401,7 +401,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.ATTRS_LAYER,
+        [CONST.DATA.ACTION]: CONST.ACTION.ATTRS_LAYER,
         role: "menuitem",
         title: ui.T("attributes_layer_tooltip"),
       },
@@ -527,7 +527,7 @@ const buildDeleteItem = (
     "button",
     {
       type: "button",
-      "data-action": CONST.ACTION.DELETE_LAYER,
+      [CONST.DATA.ACTION]: CONST.ACTION.DELETE_LAYER,
       "data-mode": mode,
       role: "menuitem",
       title: tooltip,
@@ -860,7 +860,7 @@ const runMenuAction = (
     }
     return;
   }
-  const action = menuItem.getAttribute("data-action") ?? "";
+  const action = menuItem.getAttribute(CONST.DATA.ACTION) ?? "";
   const handler = MENU_ACTIONS[action as MenuAction];
   if (!handler) {
     // Unknown action: close and return focus, matching the old click
@@ -898,7 +898,7 @@ const openFolderMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.RENAME_FOLDER,
+        [CONST.DATA.ACTION]: CONST.ACTION.RENAME_FOLDER,
         role: "menuitem",
         title: withNoun(ui, "rename_tooltip", ROW_NOUN.FOLDER),
       },
@@ -918,7 +918,7 @@ const openFolderMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.DELETE_FOLDER,
+        [CONST.DATA.ACTION]: CONST.ACTION.DELETE_FOLDER,
         role: "menuitem",
         title: ui.T("delete_folder_tooltip"),
       },
@@ -942,7 +942,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.NEW_FOLDER,
+        [CONST.DATA.ACTION]: CONST.ACTION.NEW_FOLDER,
         role: "menuitem",
         title: ui.T("new_folder_tooltip"),
       },
@@ -969,7 +969,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.EXPAND_ALL,
+        [CONST.DATA.ACTION]: CONST.ACTION.EXPAND_ALL,
         role: "menuitem",
         title: expandDisabled ? ui.T("expand_all_none") : ui.T("expand_all_tooltip"),
         "aria-disabled": expandDisabled ? "true" : "false",
@@ -983,7 +983,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.COLLAPSE_ALL,
+        [CONST.DATA.ACTION]: CONST.ACTION.COLLAPSE_ALL,
         role: "menuitem",
         title: collapseDisabled
           ? ui.T("collapse_all_none")
@@ -1011,7 +1011,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
       "button",
       {
         type: "button",
-        "data-action": CONST.ACTION.CLEAN_EMPTY_FOLDERS,
+        [CONST.DATA.ACTION]: CONST.ACTION.CLEAN_EMPTY_FOLDERS,
         role: "menuitem",
         title: cleanDisabled
           ? ui.T("clean_empty_folders_none")
