@@ -3,10 +3,10 @@
 // platform/floating.ts mountFloating), never on a bare document.body.
 // Native fullscreen renders only the fullscreen element's subtree, and
 // foliplus's pseudo-fullscreen covers the viewport with the opaque map, so
-// a body-mounted overlay is invisible in either mode. The audit
-// (.foliplus/notes/fullscreen-visibility-audit.md) walked every production
-// mount site: the legitimate body mounts are transient or measurement probes
-// (download anchor, glyph/marker/color probes) and carry an inline
+// a body-mounted overlay is invisible in either mode. The fullscreen-
+// visibility audit walked every production mount site: the legitimate body
+// mounts are transient or measurement probes (download anchor, glyph/marker/
+// color probes) and carry an inline
 // `// body-mount-exempt:` reason; a new visible mount has no such excuse and
 // must go through the covering-surface contract.
 //
