@@ -288,19 +288,27 @@ describe("persist", () => {
           name: "C",
           role: "overlay",
         },
-        "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:c", rank: "a0" },
+        "folder:overlay:d": {
+          kind: ORDER_KIND.FOLDER,
+          parent: "folder:overlay:c",
+          rank: "a0",
+          name: "D",
+          role: "overlay",
+        },
+        "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:d", rank: "a0" },
       },
     };
     window.localStorage.setItem(orderKeyOf(map), JSON.stringify(over));
     const loaded = loadOrderDoc(map);
     expect(loaded).not.toBeNull();
-    // x is preserved and re-hung on the nearest legal container (a); the
-    // over-deep container c is dropped, b stays as an empty depth-2 folder.
+    // x is preserved and re-hung on the nearest legal container (b); the
+    // over-deep container d is dropped, c stays as an empty depth-3 folder.
     expect(loaded!.nodes["layer:x"]).toMatchObject({
       kind: ORDER_KIND.LAYER,
-      parent: "folder:overlay:a",
+      parent: "folder:overlay:b",
     });
-    expect(loaded!.nodes["folder:overlay:c"]).toBeUndefined();
+    expect(loaded!.nodes["folder:overlay:d"]).toBeUndefined();
+    expect(loaded!.nodes["folder:overlay:c"]).toBeDefined();
     expect(loaded!.nodes["folder:overlay:b"]).toBeDefined();
     window.localStorage.removeItem(orderKeyOf(map));
   });
