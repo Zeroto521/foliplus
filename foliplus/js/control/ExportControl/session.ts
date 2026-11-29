@@ -12,7 +12,7 @@ import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { download } from "#platform/download.js";
-import { fullscreenSurface } from "#platform/fullscreen.js";
+import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 import { nextFrame } from "#platform/throttle.js";
@@ -74,17 +74,7 @@ const doExport = function (this: ExportManager) {
   }
   this.removeCropBox();
 
-  // Place a physical overlay on document.body (NOT inside the map
-  // container, because pointer-events:none on a parent blocks child
-  // elements from receiving events regardless of their own setting).
-  // This overlay catches ALL mouse events (hover, click, drag)
-  // during export so Leaflet's JS event listeners on SVG paths
-  // cannot trigger hover highlights.
-  this.exportOverlay = dom.el("div", {
-    class: CONST.CLASSES.EXPORT_BLOCKER,
-    // body-mount-exempt: will mount on fullscreenSurface with the fixed-overlay host unification
-    parent: document.body,
-  });
+  this.mountExportBlocker();
   // Lock map interactions (pan/zoom) so layer positions stay stable.
   this.lockMap();
 
@@ -490,8 +480,30 @@ const onRenderError = function (
   this.showGlobalHint(T("status_fail") + (err.message || ""), HINT_DURATION.LONG);
 };
 
+/** Mount the physical export shield on the covering surface and follow that
+ *  surface across native/pseudo fullscreen transitions. Kept as its own method
+ *  so the re-seat contract can be tested without running the whole render. */
+const mountExportBlocker = function (this: ExportManager): void {
+  // Not inside the map container: pointer-events:none on a parent blocks child
+  // elements from receiving events regardless of their own setting. The
+  // overlay catches ALL mouse events (hover, click, drag) during export so
+  // Leaflet's JS listeners on SVG paths cannot trigger hover highlights.
+  this.exportOverlay = dom.el("div", {
+    class: CONST.CLASSES.EXPORT_BLOCKER,
+    parent: fullscreenSurface(this.mapContainer),
+  });
+  this.exportOverlayCleanup = onFullscreenSurfaceChange(() => {
+    const overlay = this.exportOverlay;
+    if (!overlay) return;
+    const next = fullscreenSurface(this.mapContainer);
+    if (overlay.parentElement !== next) next.appendChild(overlay);
+  });
+};
+
 /** Remove the physical export overlay to restore mouse interaction. */
 const removeExportOverlay = function (this: ExportManager) {
+  this.exportOverlayCleanup?.();
+  this.exportOverlayCleanup = null;
   if (this.exportOverlay) {
     this.exportOverlay.remove();
     this.exportOverlay = null;
@@ -526,6 +538,7 @@ const sessionMethods = {
   endExport,
   enlargeAndRender,
   finishExport,
+  mountExportBlocker,
   onRenderError,
   onRenderSuccess,
   removeExportOverlay,
