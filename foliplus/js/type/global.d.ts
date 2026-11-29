@@ -23,7 +23,6 @@ import type { EventBus as CoreEventBus } from "#core/event/index.js";
 import type {
   CreateCanvasAPI as CoreCreateCanvasAPI,
   CreateLayersAPI as CoreCreateLayersAPI,
-  FolderLayoutManager as CoreFolderLayoutManager,
   LayerAPI as CoreLayerAPI,
   LayerInfo as CoreLayerInfo,
 } from "#core/layer/index.js";
@@ -145,6 +144,18 @@ declare global {
     isInitialized: boolean;
     /** Build version (`git describe`), set once by the shared runtime. */
     version: string;
+    /** Page-level diagnostic: the CONFIG contract fingerprint (a short SHA-256
+     *  of the schema dump), written into this page's shared header by the
+     *  Python package that rendered it. Not a CONF field — no component reads it;
+     *  a page mixing two runtime builds can name the contract each was built
+     *  against. */
+    schema_fingerprint?: string;
+    /** Optional bootstrap-time diagnostic hook, same signature as the per-map
+     *  `map.foliplus.onError`. The shared runtime executes in the page `<head>`
+     *  before any map exists, so this global hook is the only one reachable
+     *  there; a page mixing foliplus builds reports through it with event
+     *  "runtime". */
+    onError?: (event: string, error: unknown) => void;
     /** Hint module: per-map manager factory + shared icon registry. */
     hint: Record<string, unknown>;
     /** Leaflet `BaseControl` base class shared by every component. */
@@ -278,8 +289,6 @@ declare global {
     interaction: InteractionManager;
     /** Per-map shared filter store (Measure/Heatmap/LayerControl). */
     filterStore: FilterStore;
-    /** Per-map folder layout manager (folder identity/order/members). */
-    folderLayout: CoreFolderLayoutManager;
     /** Default geocode provider spec for this map, registered by provider-aware
      *  controls (e.g. SearchControl) so indirect geocoding follows it. */
     geocodeProvider?: string | ProviderConfig;

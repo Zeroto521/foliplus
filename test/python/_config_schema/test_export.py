@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -30,6 +31,7 @@ from foliplus._config_schema import (
     derive_schema,
     derived_control_schemas,
     render_ts_type,
+    schema_fingerprint,
     schema_to_json,
     validate_shape,
 )
@@ -49,6 +51,7 @@ from .helper import (
     _ts_interface_fields,
     _ts_short_to_control,
     _walk_specs,
+    strip_js_comments,
 )
 
 
@@ -183,7 +186,7 @@ class TestJSReadsPythonExports:
             py_all |= fields
         js_read: set[str] = set()
         for f in _js_files():
-            text = f.read_text(encoding="utf-8")
+            text = strip_js_comments(f.read_text(encoding="utf-8"))
             js_read |= set(_JS_CONFIG_READ_RE.findall(text))
         missing = sorted(f for f in js_read if f not in CONF_COMMON and f not in py_all)
         assert not missing, (
@@ -191,6 +194,20 @@ class TestJSReadsPythonExports:
             "control dropped the field (add it back) or JS is reading a "
             "stale name."
         )
+
+    def test_comments_are_not_reads(self) -> None:
+        """Generated headers may show an example without it being a read."""
+        assert _JS_CONFIG_READ_RE.findall(strip_js_comments("// CONFIG.ghost\n")) == []
+        assert _JS_CONFIG_READ_RE.findall(strip_js_comments("/* CONFIG.ghost */")) == []
+        assert _JS_CONFIG_READ_RE.findall(
+            strip_js_comments("// CONFIG.ghost\nconst x = CONFIG.real;")
+        ) == ["real"]
+
+    def test_string_literals_do_not_swallow_code(self) -> None:
+        """A URL's // must not eat the real read that follows it."""
+        assert _JS_CONFIG_READ_RE.findall(
+            strip_js_comments('const u = "http://x"; const y = CONFIG.real;')
+        ) == ["real"]
 
 
 # ── Fixture parity: config-fixture.ts vs schema defaults ──────────────────
@@ -253,3 +270,16 @@ class TestConfigFixtureParity:
                         f"{_default_literal(sch[fname])}"
                     )
         assert not problems, "\n".join(problems)
+
+
+class TestSchemaFingerprint:
+    """The short schema fingerprint shipped in the page's shared header."""
+
+    def test_is_short_sha256_of_the_dump(self) -> None:
+        expected = hashlib.sha256(schema_to_json().encode("utf-8")).hexdigest()[:12]
+        assert schema_fingerprint() == expected
+
+    def test_is_stable_and_lowercase_hex(self) -> None:
+        first = schema_fingerprint()
+        assert first == schema_fingerprint()
+        assert re.fullmatch(r"[0-9a-f]{12}", first) is not None
