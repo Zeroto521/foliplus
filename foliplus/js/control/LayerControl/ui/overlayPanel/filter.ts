@@ -298,6 +298,8 @@ const mountView = (
     return;
   }
   const deps = bodyDeps(ui, hooks);
+  const removeLabel = ui.T("remove_condition");
+  ui.T("filter_condition");
   const { conditions, combiner } = deriveConditions(model);
   const multi = model.multiCondition === true;
   let bodies: FilterBody[];
@@ -325,16 +327,23 @@ const mountView = (
       const condDim = model.dimensions.find(d => d.field === cond.field) ?? dim;
       const body = renderBody(condDim, model, deps);
       body.root.dataset.filterPath = cond.path.join(".") || "root";
+      if (conditions.length > 1) {
+        const remove = dom.el("button", { type: "button", title: removeLabel }, "×");
+        // listener-exempt: panel-owned Remove button issues one owner write
+        remove.onclick = () => hooks.removeCondition?.(cond.path);
+        body.root.appendChild(remove);
+      }
       return body;
     });
     conditionHost = dom.el("div", {}, ...bodies.map(b => b.root));
     const radiogroup = dom.el("div", { role: "radiogroup" });
+    ui.T("filter_condition");
     for (const kind of ["and", "or"] as const) {
       const btn = dom.el("button", {
         type: "button",
         role: "radio",
         "aria-checked": String(combiner === kind),
-        title: ui.T(`combiner_${kind}`),
+        title: kind === "and" ? ui.T("combiner_and") : ui.T("combiner_or"),
       });
       // listener-exempt: panel-owned combiner button toggles only its own AST root
       btn.onclick = () => hooks.onCombiner?.(kind);
