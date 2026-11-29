@@ -45,6 +45,7 @@
 - `JS runtime`: the per-map hint surface is `map.foliplus.hint.set/clear/registerIcon` — an identical push no longer rebuilds the hint or restarts its timer, and a changed push replaces it in place (**Breaking** for custom JS that called `map.foliplus.showHint`/`hideHint`/`registerHintIcon`) ([#1348](https://github.com/Zeroto521/foliplus/pull/1348))
 - `platform/storage`: versioned object records persist through one `saveVersionedObject`/`loadVersionedObject` pair that reads the `{version, data}` envelope, a legacy flat record or a bare value and migrates or discards it, with the folder layout, filter store, layer state, heatmap config and export bounds migrated onto it ([#1348](https://github.com/Zeroto521/foliplus/pull/1348))
 - `build`: `npm run build:verify` fails on a stale dist — the manifest records a source hash and the build version — and on a shared registry missing a spec a component imports, before esbuild runs ([#1443](https://github.com/Zeroto521/foliplus/pull/1443))
+- `LayerControl`: the per-layer declaration keys (`fill`/`border`/`opacity`/`label`/`filter`/`icon`/`marker`/`icon_size`/`marker_color`/`zoom_range`/`folder`) come from one JS vocabulary (`declared/const.ts`) read by the declared readers and the fold role words, with the Python `_declaration/key.py` `*_KEY` constants and the JS set pinned equal by a cross-stack guard, so a key spelling change is one edit instead of a reader-by-reader sweep ([#1450](https://github.com/Zeroto521/foliplus/pull/1450))
 
 ### Removed
 
