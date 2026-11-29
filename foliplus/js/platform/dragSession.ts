@@ -32,6 +32,12 @@ interface DragMoveEvent {
   buttons?: number;
 }
 
+/** @internal Strong-ref slot for the page-level retire callback. gesture.ts
+ *  holds registrations in a WeakRef by design, so the consumer must own its
+ *  callback while the gesture is live. Exported only so a test can assert the
+ *  lifetime deterministically; no production caller should read it. */
+const RETIRE = Symbol("dragSession.retire");
+
 interface DragSession {
   /** Whether the drag is still live. */
   readonly active: boolean;
@@ -40,6 +46,8 @@ interface DragSession {
   track: (event: DragMoveEvent) => boolean;
   /** End it now — the explicit release path. Idempotent. */
   end: () => void;
+  /** @internal See {@link RETIRE}; null once the session has ended. */
+  [RETIRE]?: ((event: Event) => void) | null;
 }
 
 interface DragSessionOptions {
@@ -57,11 +65,15 @@ const beginDragSession = (
   let active = true;
   /** Set by the registration below; declared first so `finish` can call it. */
   let release: (() => void) | null = null;
+  /** Assigned before returning; `finish` clears the strong ref on teardown. */
+  let session: DragSession | null = null;
   const ownerId = options.pointerId ?? null;
 
   const finish = (): void => {
     if (!active) return;
     active = false;
+    // Break the session -> callback cycle so an ended drag holds nothing.
+    if (session !== null) session[RETIRE] = null;
     release?.();
     release = null;
     onEnd();
@@ -85,7 +97,7 @@ const beginDragSession = (
   // keeps one page-level listener set for every live session.
   release = onGestureRetire(onInterrupt);
 
-  return {
+  session = {
     get active() {
       return active;
     },
@@ -100,8 +112,10 @@ const beginDragSession = (
       return true;
     },
     end: finish,
+    [RETIRE]: onInterrupt,
   };
+  return session;
 };
 
-export { beginDragSession };
+export { RETIRE, beginDragSession };
 export type { DragSession };
