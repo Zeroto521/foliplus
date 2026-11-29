@@ -353,7 +353,6 @@ describe("rail adapter DOM contract", () => {
     ui.listPanel.lastDragOverItem = member;
     syncRailDragClasses(ui);
     flushRailState(ui);
-    writes.forEach((spy, i) => console.log('DRAG WRITES row'+i, spy.mock.calls.map(c=>c[0])));
     const dirtyOnDrag = writes.filter(spy => spy.mock.calls.length > 0);
     expect(dirtyOnDrag.length).toBeLessThanOrEqual(4); // D=2 plus source and neighbor
     expect(Math.max(...writes.map(spy => spy.mock.calls.length))).toBeLessThanOrEqual(

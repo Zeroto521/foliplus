@@ -241,21 +241,6 @@ const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
   setAttribute(row, "draggable", state.capability.draggable ? "true" : null);
 };
 
-/** Discrete event paint with the same keyed writer, but without a one-shot
- *  row scan: render hooks invalidate the cached lookup, so a user event
- *  between renders can reuse it. Keeps each event <=4 attribute writes. */
-const paintRailEvent = (ui: LayerUI, adapter: RailAdapterState): void => {
-  const nextStates = deriveRailRowStates(adapter.rows, adapter.interaction);
-  const changed = new Set(changedRailRowKeys(adapter.rowStates, nextStates));
-  const elements = adapter.elements;
-  for (const key of changed) {
-    const state = nextStates.get(key);
-    const row = elements.get(key);
-    if (state && row) writeRailRow(row, state);
-  }
-  adapter.rowStates = nextStates;
-};
-
 const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
   const nextStates = deriveRailRowStates(adapter.rows, adapter.interaction);
   const changed = new Set(changedRailRowKeys(adapter.rowStates, nextStates));
