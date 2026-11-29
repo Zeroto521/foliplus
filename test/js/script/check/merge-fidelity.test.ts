@@ -57,6 +57,7 @@ const buildMergedRepo = (opts: {
   mainTouchG?: boolean;
   mainTouchNested?: boolean;
   postMergeMainF?: string;
+  postMergeBranchF?: string;
   resolve?: (git: (a: string[], cwd?: string) => string, repo: string) => void;
   resolveMainSide?: boolean;
   resolveBranchSide?: boolean;
@@ -108,6 +109,11 @@ const buildMergedRepo = (opts: {
     mainRef = git(["rev-parse", "HEAD"]).trim();
     git(["checkout", "-q", "br"]);
   }
+  if (opts.postMergeBranchF !== undefined) {
+    writeFileSync(join(repo, "F.txt"), opts.postMergeBranchF);
+    git(["add", "-A"]);
+    git(["commit", "-q", "-m", "branch change after merge"]);
+  }
   return { repo, git, baseRef, mainRef };
 };
 
@@ -153,6 +159,32 @@ describe("findMergeReverts (pure detection)", () => {
         git(["add", "-A"]);
         git(["commit", "-q", "--no-edit"]);
       },
+    });
+    const violations = detect({ repo, base: baseRef, main: mainRef });
+    expect(violations).toEqual([]);
+  }, 30000);
+
+  it("detects a combined resolution that still drops main's hunk", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchF: true,
+      mainTouchF: true,
+      resolve: (git, repo) => {
+        writeFileSync(join(repo, "F.txt"), "v1b+extra\n");
+        git(["add", "-A"]);
+        git(["commit", "-q", "--no-edit"]);
+      },
+    });
+    const violations = detect({ repo, base: baseRef, main: mainRef });
+    const f = violations.find(v => v.file === "F.txt");
+    expect(f, "combined resolution dropped main's v2 hunk").toBeTruthy();
+    expect(f?.summary).toContain("F.txt");
+  }, 30000);
+
+  it("does not flag a legal branch edit after a clean merge", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchG: true,
+      mainTouchF: true,
+      postMergeBranchF: "v3\n",
     });
     const violations = detect({ repo, base: baseRef, main: mainRef });
     expect(violations).toEqual([]);

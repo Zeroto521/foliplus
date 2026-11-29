@@ -2,9 +2,10 @@
 // script/check/merge-fidelity — a branch's merge of main must not silently revert main's changes
 /**
  * Guard the merge-fidelity invariant behind #1444: for every merge of main,
- * compare the merge result with main at that merge's pre-merge base, then apply
- * the PR-head diff against current main. A reviewed allowlist may explain an
- * intentional difference.
+ * verify that each hunk main added since the merge-base is still present in
+ * the merge result. The final head check only considers main changes made
+ * after the latest merged main parent, so later PR edits are not mistaken for
+ * reverts. A reviewed allowlist may explain an intentional difference.
  *
  * Usage: node script/check/merge-fidelity.mjs [--main=<ref>] [--base=<ref>]
  *        [--cwd=<root>] [--allowlist=<json>]
@@ -27,6 +28,18 @@ const tryGit = (args, cwd) => {
   try {
     return git(args, cwd);
   } catch {
+    return null;
+  }
+};
+
+const mergeTreeOf = (base, main, branch, repo) => {
+  const args = ["merge-tree", "--write-tree", `--merge-base=${base}`, main, branch];
+  try {
+    return git(args, repo).split("\n")[0].trim();
+  } catch (error) {
+    if (error.status === 1 && typeof error.stdout === "string") {
+      return error.stdout.split("\n")[0].trim();
+    }
     return null;
   }
 };
@@ -77,6 +90,11 @@ const filesChanged = (a, b, repo) => {
 const diffSummary = (main, head, file, repo) =>
   tryGit(["diff", "--numstat", "--no-renames", `${main}..${head}`, "--", file], repo);
 
+const fileContent = (rev, file, repo) => tryGit(["show", `${rev}:${file}`], repo) ?? "";
+
+const blobId = (rev, file, repo) =>
+  tryGit(["rev-parse", "--verify", `${rev}:${file}`], repo)?.trim() ?? null;
+
 const parentsOf = (rev, repo) => {
   const out = tryGit(["rev-list", "--parents", "-n", "1", rev], repo);
   if (out === null) return [];
@@ -88,9 +106,66 @@ const isAncestor = (ancestor, descendant, repo) =>
 
 const mergeBaseOf = (a, b, repo) => tryGit(["merge-base", a, b], repo);
 
+const patchHunks = patch => {
+  const hunks = [];
+  let current = null;
+  for (const line of patch.split(/\r?\n/)) {
+    if (line.startsWith("@@ ")) {
+      current = { added: [], removed: [] };
+      hunks.push(current);
+    } else if (current && line.startsWith("+") && !line.startsWith("+++")) {
+      current.added.push(line.slice(1));
+    } else if (current && line.startsWith("-") && !line.startsWith("---")) {
+      current.removed.push(line.slice(1));
+    }
+  }
+  return hunks;
+};
+
+const addedLinesPreserved = (added, resultLines) => {
+  const needles = added.map(line => line.trim()).filter(Boolean);
+  let cursor = 0;
+  for (const needle of needles) {
+    while (cursor < resultLines.length && !resultLines[cursor].includes(needle)) {
+      cursor += 1;
+    }
+    if (cursor === resultLines.length) return false;
+    cursor += 1;
+  }
+  return true;
+};
+
+const removedLinesAbsent = (removed, resultLines) => {
+  const needles = removed.map(line => line.trim()).filter(Boolean);
+  return needles.every(needle => !resultLines.some(line => line.includes(needle)));
+};
+
+// A zero-context patch describes main's actual content changes. Added lines
+// may gain a branch-side prefix or suffix in a combined resolution, so match
+// them in order as substrings. Deletion-only hunks are preserved when their
+// removed lines are absent. This is deliberately hunk-level: a file-level diff
+// cannot distinguish a dropped main hunk from a later, legitimate PR edit.
+const patchPreservesMain = (patch, resultContent) => {
+  const hunks = patchHunks(patch);
+  if (hunks.length === 0) return null;
+  const resultLines = resultContent.split(/\r?\n/);
+  const added = hunks.flatMap(hunk => hunk.added);
+  if (added.length > 0 && !addedLinesPreserved(added, resultLines)) return false;
+  return hunks
+    .filter(hunk => hunk.added.length === 0)
+    .every(hunk => removedLinesAbsent(hunk.removed, resultLines));
+};
+
+const mainPatch = (base, main, file, repo) =>
+  tryGit(
+    ["diff", "--unified=0", "--no-color", "--no-ext-diff", base, main, "--", file],
+    repo,
+  );
+
 /**
- * Find files a merge of main dropped, plus files that still differ between
- * current main and the PR head.
+ * Find main hunks dropped by a merge, plus newer main hunks missing at the PR
+ * head. File-level differences alone are not violations: the PR may legally
+ * edit a file after carrying main's change forward.
  *
  * @param {{ repo: string, base?: string | null, main?: string, branch?: string, allowlist?: string[] | Set<string> }} options
  * @returns {Array<{ commit: string, file: string, summary: string, kind: string }> | { error: string }}
@@ -117,7 +192,7 @@ const findMergeReverts = ({
   const allowed = allowlistSet(allowlist);
   const violations = [];
   const seen = new Set();
-  const combinedAtMain = new Map();
+  let latestMainParent = null;
   const addViolation = (file, commit, summary, kind) => {
     if (seen.has(file)) return;
     seen.add(file);
@@ -139,65 +214,71 @@ const findMergeReverts = ({
         error: `git merge-base failed for parents of ${merge}`,
       };
     }
-    const changedBeforeMerge = filesChanged(preMergeBase.trim(), mainParent, repo);
-    const changedOnBranch = filesChanged(preMergeBase.trim(), branchParent, repo);
-    if (changedBeforeMerge === null || changedOnBranch === null) {
+    const baseAtMerge = preMergeBase.trim();
+    const autoTree = mergeTreeOf(baseAtMerge, mainParent, branchParent, repo);
+    if (autoTree === null) {
+      return { error: `git merge-tree failed for parents of ${merge}` };
+    }
+    if (latestMainParent === null || isAncestor(latestMainParent, mainParent, repo)) {
+      latestMainParent = mainParent;
+    }
+    const changedBeforeMerge = filesChanged(baseAtMerge, mainParent, repo);
+    if (changedBeforeMerge === null) {
       return {
         error: `git diff --name-only failed for parents of ${merge}`,
       };
     }
     for (const file of changedBeforeMerge) {
       if (allowed.has(normalizeRepoPath(file))) continue;
-      const summary = diffSummary(mainParent, merge, file, repo);
+      const resultContent = fileContent(merge, file, repo);
+      if (resultContent === fileContent(autoTree, file, repo)) continue;
+      const patch = mainPatch(baseAtMerge, mainParent, file, repo);
+      if (patch === null) {
+        return {
+          error: `git diff --unified=0 failed for ${baseAtMerge}..${mainParent} -- ${file}`,
+        };
+      }
+      const preserved = patchPreservesMain(patch, resultContent);
+      const sameBlob =
+        preserved === null &&
+        blobId(mainParent, file, repo) === blobId(merge, file, repo);
+      if (preserved === true || sameBlob) continue;
+      const summary = diffSummary(baseAtMerge, mainParent, file, repo);
       if (summary === null) {
         return {
-          error: `git diff --numstat failed for ${mainParent}..${merge} -- ${file}`,
+          error: `git diff --numstat failed for ${baseAtMerge}..${mainParent} -- ${file}`,
         };
       }
       const firstLine = summary.trim().split("\n")[0];
-      if (!firstLine) continue;
-      if (changedOnBranch.has(file)) {
-        const branchSummary = diffSummary(branchParent, merge, file, repo);
-        if (branchSummary === null) {
-          return {
-            error: `git diff --numstat failed for ${branchParent}..${merge} -- ${file}`,
-          };
-        }
-        // A result different from both parents is a combined resolution, not
-        // a branch-side revert. Only an exact branch-parent result drops main.
-        if (branchSummary.trim()) {
-          combinedAtMain.set(file, mainParent);
-          continue;
-        }
-      }
-      addViolation(file, merge, firstLine, "merge-result");
+      if (firstLine) addViolation(file, merge, firstLine, "merge-result");
     }
   }
 
-  const changedOnMain = filesChanged(baseRef, main, repo);
+  if (latestMainParent === null) return violations;
+  const changedOnMain = filesChanged(latestMainParent, main, repo);
   if (changedOnMain === null) {
-    return { error: `git diff --name-only failed for ${baseRef}..${main}` };
+    return { error: `git diff --name-only failed for ${latestMainParent}..${main}` };
   }
   for (const file of changedOnMain) {
     if (seen.has(file) || allowed.has(normalizeRepoPath(file))) continue;
-    const combinedMain = combinedAtMain.get(file);
-    if (combinedMain !== undefined) {
-      const laterMain = diffSummary(combinedMain, main, file, repo);
-      if (laterMain === null) {
-        return {
-          error: `git diff --numstat failed for ${combinedMain}..${main} -- ${file}`,
-        };
-      }
-      if (!laterMain.trim()) continue;
+    const patch = mainPatch(latestMainParent, main, file, repo);
+    if (patch === null) {
+      return {
+        error: `git diff --unified=0 failed for ${latestMainParent}..${main} -- ${file}`,
+      };
     }
-    const summary = diffSummary(main, branch, file, repo);
+    const preserved = patchPreservesMain(patch, fileContent(branch, file, repo));
+    const sameBlob =
+      preserved === null && blobId(main, file, repo) === blobId(branch, file, repo);
+    if (preserved === true || sameBlob) continue;
+    const summary = diffSummary(latestMainParent, main, file, repo);
     if (summary === null) {
       return {
-        error: `git diff --numstat failed for ${main}..${branch} -- ${file}`,
+        error: `git diff --numstat failed for ${latestMainParent}..${main} -- ${file}`,
       };
     }
     const firstLine = summary.trim().split("\n")[0];
-    if (firstLine) addViolation(file, merges[0], firstLine, "head-diff");
+    if (firstLine) addViolation(file, latestMainParent, firstLine, "head-diff");
   }
   return violations;
 };
@@ -280,7 +361,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
     `[merge-fidelity] FAIL: ${
       violations.length
     } file(s) differ from main after a merge; ` +
-      `restore main's version or add a reviewed { file, reason } allowlist entry`,
+      "restore main's version or add a reviewed { file, reason } allowlist entry",
   );
   return 1;
 };
@@ -294,13 +375,19 @@ const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
 runCli(process.argv.slice(2), process.argv[1]);
 
 export {
+  blobId,
   diffSummary,
+  fileContent,
   filesChanged,
   findMergeReverts,
   loadAllowlist,
   main,
+  mergeTreeOf,
   normalizeRepoPath,
+  parentsOf,
   parseArgs,
+  patchHunks,
+  patchPreservesMain,
   printHelp,
   runCli,
 };
