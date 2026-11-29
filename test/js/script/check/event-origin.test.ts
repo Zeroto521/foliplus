@@ -27,7 +27,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   it("accepts a publish with an origin literal", () => {
     const v = check(
       "const bus = new EventBus();\n" +
-        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "user", via: "panel" });\n',
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL });\n',
     );
     expect(v).toHaveLength(0);
   });
@@ -68,7 +68,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   it("accepts a free-function publish with an origin literal", () => {
     const v = check(
       "const bus = new EventBus();\n" +
-        'publish(bus, EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "programmatic", via: "init" });\n',
+        'publish(bus, EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.INIT });\n',
     );
     expect(v).toHaveLength(0);
   });
@@ -79,11 +79,46 @@ describe("event-origin: bus calls must carry an origin", () => {
     // the identifier/property-access arm returns true.
     const v = check(
       "const bus = new EventBus();\n" +
-        'const ORIGIN = { kind: "user", via: "panel" };\n' +
+        "const ORIGIN = { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL };\n" +
         'bus.emit(EVENTS.LAYER_CHANGE, { id: "a" }, ORIGIN);\n',
     );
     expect(v).toHaveLength(0);
   });
+  it("flags a bare kind/via literal even though the origin is present", () => {
+    // Presence alone is not enough: a string literal satisfies the closed
+    // union but can drift from it silently. The checker must demand a constant.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "user", via: "panel" });\n',
+    );
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("bare string");
+  });
+
+  it("accepts an origin whose kind/via come from constants", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL });\n',
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("teeth: the bare-k literal stops being reported when the rule is removed", () => {
+    // Negative control: strip the bare-field check from a copy of a publish
+    // snippet and confirm the literal would slip through if the guard regressed.
+    const literal =
+      'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "user", via: "panel" });';
+    const v = check(`const bus = new EventBus();\n${literal}`);
+    expect(v.some(x => x.message.includes("bare string"))).toBe(true);
+    expect(
+      check(
+        `const bus = new EventBus();\n${literal
+          .replace(/"user"/g, "ORIGIN_KIND.USER")
+          .replace(/"panel"/g, "USER_VIA.PANEL")}`,
+      ),
+    ).toHaveLength(0);
+  });
+
   it("ignores a call whose event arg is not an EVENTS member", () => {
     // The eventNameOf arm: only `EVENTS.UPPER_SNAKE` spells a semantic event.
     // A lower-case member (`EVENTS.foo`) is not a bus event name — the checker
@@ -114,7 +149,7 @@ describe("event-origin: scan and CLI", () => {
     'import { EVENTS } from "#core/event/index.js";' +
     "\n" +
     "const bus = new EventBus();\n" +
-    "bus.emit(EVENTS.LAYER_CHANGE, { id: 'a' }, { kind: 'user', via: 'panel' });\n";
+    "bus.emit(EVENTS.LAYER_CHANGE, { id: 'a' }, { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL });\n";
 
   const BAD =
     'import { EVENTS } from "#core/event/index.js";' +
