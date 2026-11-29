@@ -176,7 +176,7 @@ jobs:
           - python: "3.15"
             folium: "latest"
     steps:
-      - name: Docs-only no-op
+      - name: Skip code steps (docs-only)
         if: needs.classify.outputs.code != 'true'
         run: echo 'Docs-only pull request - Python matrix no-op; required context still reports success.'
       - uses: actions/checkout@v7

@@ -42,10 +42,7 @@ runs:
         while IFS= read -r f; do
           [ -z "$f" ] && continue
           case "$f" in
-            # PROBE ONLY: treat the two CI files carried by this temporary
-            # branch as docs so the classifier can simulate a docs-only diff
-            # while still running the proposed workflow fix end to end.
-            doc/*|*.md|.github/workflows/test.yaml|.github/actions/classify-diff/action.yaml) ;;
+            doc/*|*.md) ;;
             *)
               code=true
               break ;;

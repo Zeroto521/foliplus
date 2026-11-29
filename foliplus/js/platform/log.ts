@@ -8,7 +8,6 @@
 // One separator everywhere — a space after `]`. A log line and a thrown
 // message differ only in how they are delivered: one goes to the console, the
 // other becomes a stack-trace heading.
-// PROBE ONLY: temporary comment to flip the probe diff back to code=true.
 import type { Logger } from "./type.js";
 
 /**
