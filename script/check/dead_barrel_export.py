@@ -14,7 +14,7 @@ Two checks share this hook (no new dependency, no new pre-commit action):
 2. JSDoc marker contracts: declarations explicitly tagged @internal must
    have at least one code reference outside their declaration file, and
    declarations tagged @public must be listed in the LayerAPI public
-   surface registry (foliplus/js/core/layer/type.ts). Untagged
+   surface registry (under foliplus/js/core/layer). Untagged
    declarations are not checked. Comments and string contents never count
    as references; the declaration file itself never counts (a method
    calling itself is not a consumer). References from test/js DO count:
@@ -64,8 +64,10 @@ CONTROL_DIR = "foliplus/js/control"
 
 # Public-surface registry: the LayerAPI members a host may rely on. A
 # @public declaration must be named here; the registry is the interface
-# itself so the contract has a single source in TypeScript.
-PUBLIC_SURFACE_FILE = "foliplus/js/core/layer/type.ts"
+# itself so the contract has a single source in TypeScript. Its file moved
+# during the layer type split, so discover it under core/layer instead of
+# pinning a path that goes stale on the next relocation.
+PUBLIC_SURFACE_DIR = "foliplus/js/core/layer"
 PUBLIC_SURFACE_TYPE = "LayerAPI"
 
 
@@ -357,19 +359,31 @@ def parse_marked_declarations(
 
 
 def collect_public_surface(repo_root: str) -> set[str]:
-    """Read the LayerAPI member names that form the public-surface registry."""
-    path = Path(repo_root) / PUBLIC_SURFACE_FILE
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+    """Read the LayerAPI member names that form the public-surface registry.
+
+    Searches every .ts under core/layer so relocating the interface does not
+    silently turn every @public declaration into a violation.
+    """
+    root = Path(repo_root) / PUBLIC_SURFACE_DIR
+    if not root.is_dir():
         return set()
-    code = code_for_references(text)
     header = re.compile(
         r"(?:export\s+)?(?:interface|type)\s+"
         + re.escape(PUBLIC_SURFACE_TYPE)
         + r"\b[^\{]*\{"
     )
-    match = header.search(code)
+    match = None
+    code = ""
+    for path in sorted(root.rglob("*.ts")):
+        try:
+            candidate = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        candidate_code = code_for_references(candidate)
+        found = header.search(candidate_code)
+        if found is not None:
+            match, code = found, candidate_code
+            break
     if match is None:
         return set()
     depth = 0

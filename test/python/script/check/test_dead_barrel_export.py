@@ -1131,6 +1131,22 @@ class TestMarkerContracts:
         )
         assert mod.collect_public_surface(str(tmp_path)) == {"getStyle", "register"}
 
+    def test_collect_public_surface_skips_unreadable_file(self, tmp_path):
+        (tmp_path / "foliplus" / "js" / "core" / "layer").mkdir(parents=True)
+        (tmp_path / "foliplus" / "js" / "core" / "layer" / "bad.ts").write_bytes(
+            b"\xff\xfe\x00bad"
+        )
+        assert mod.collect_public_surface(str(tmp_path)) == set()
+
+    def test_collect_public_surface_finds_nested_registry(self, tmp_path):
+        """A LayerAPI moved into a subpackage is still the registry."""
+        _make(
+            tmp_path,
+            "foliplus/js/core/layer/query/type.ts",
+            "interface LayerAPI {\n  getStyle?: () => unknown;\n}\n",
+        )
+        assert mod.collect_public_surface(str(tmp_path)) == {"getStyle"}
+
     def test_repo_registry_contains_get_style(self):
         """The live LayerAPI registry carries the host-visible style reader."""
         assert "getStyle" in mod.collect_public_surface(str(REPO_ROOT))
