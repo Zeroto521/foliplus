@@ -15,6 +15,7 @@
 // → trim → casefold (locale-independent). displayName = first-seen original
 // (trim only) — never used for merge / sort / store.
 import { FOLDER_NAME_MAX, normalizeFolderName } from "./model/folderName.js";
+import { NODE_KEY_PREFIX } from "./model/kind.js";
 import type { LayerInfo } from "./model/layer.js";
 import type { LayerRole } from "./role.js";
 
@@ -66,8 +67,9 @@ interface FolderBranch {
  *  used to be appended after every folder branch, so a layer could never sit
  *  between two folders; carrying the layer in the order is what makes that
  *  position expressible. The prefix keeps the two namespaces apart — a folder
- *  may legally be named like a layer id. */
-const ROOT_LAYER_PREFIX = "layer:";
+ *  may legally be named like a layer id. Its single owner is model/kind.ts;
+ *  a second literal here would drift from the order engine's key vocabulary. */
+const ROOT_LAYER_PREFIX = NODE_KEY_PREFIX.LAYER;
 
 const rootLayerEntry = (layerId: string): string => ROOT_LAYER_PREFIX + layerId;
 

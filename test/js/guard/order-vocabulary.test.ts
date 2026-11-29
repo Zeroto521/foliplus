@@ -4,7 +4,10 @@
 // hand-concatenated "layer:"-style prefix anywhere in the order engine, the
 // view adapter, or the LayerControl / HeatmapControl UI is a drift risk: a
 // new kind added to the constants would not touch the literal sites. This
-// guard flags them. Legitimate coincidental strings (UI owner tags, ARIA
+// guard flags them. Node-key prefixes ("layer:" / "folder:" / "group:") have
+// exactly one definition site — model/kind.ts — even in layer-tier root files
+// outside the order/ directory; a second prefix literal there is a new owner.
+// Legitimate coincidental strings (UI owner tags, ARIA
 // roles, dimension roles, the focus-disabled reason code "base", the row-noun
 // single source, HeatmapControl T("layer") / warnDeclaration("layer")) are
 // registered in ALLOW_ENTRIES with a reason, so a NEW bare literal still fails.
@@ -115,6 +118,32 @@ const PREFIXES = ["layer:", "folder:", "group:"];
 
 const QUOTE_CLASS = '["\x27\x60]';
 
+/** The one file allowed to spell a node-key prefix literal. */
+const PREFIX_OWNER = "layer/model/kind.ts";
+
+/** Second owners of a node-key prefix, keyed by file:line. The pure form lets
+ *  the teeth below prove the check fails on a freshly added duplicate. */
+const foreignPrefixOwners = (sources: { rel: string; src: string }[]): string[] => {
+  const found: string[] = [];
+  for (const { rel, src } of sources) {
+    if (rel === PREFIX_OWNER) continue;
+    stripComments(src)
+      .split("\n")
+      .forEach((line, i) => {
+        for (const prefix of PREFIXES) {
+          if (
+            line.includes(`"${prefix}"`) ||
+            line.includes(`'${prefix}'`) ||
+            line.includes(`\`${prefix}\``)
+          ) {
+            found.push(`${rel}:${i + 1}: second owner of "${prefix}"`);
+          }
+        }
+      });
+  }
+  return found;
+};
+
 describe("order-vocabulary guard", () => {
   const violations: string[] = [];
   let fileCount = 0;
@@ -157,6 +186,34 @@ describe("order-vocabulary guard", () => {
   it("no bare order-vocabulary literal or hand-made prefix in the engine/UI", () => {
     expect(fileCount).toBeGreaterThan(0);
     expect(violations).toEqual([]);
+  });
+
+  it("node-key prefixes have exactly one owner (model/kind.ts)", () => {
+    const base = join(process.cwd(), "foliplus/js/core/layer");
+    const sources = listTs(base).map(file => ({
+      rel: `layer/${relative(base, file).replace(/\\/g, "/")}`,
+      src: readFileSync(file, "utf8"),
+    }));
+    expect(sources.length).toBeGreaterThan(0);
+    expect(sources.some(s => s.rel === PREFIX_OWNER)).toBe(true);
+    expect(foreignPrefixOwners(sources)).toEqual([]);
+  });
+
+  it("teeth: a second prefix literal outside the owner is reported", () => {
+    const owner = { rel: PREFIX_OWNER, src: 'const P = { LAYER: "layer:" };' };
+    const duplicate = {
+      rel: "layer/folderView.ts",
+      src: 'const ROOT_LAYER_PREFIX = "layer:";',
+    };
+    expect(foreignPrefixOwners([owner, duplicate])).toEqual([
+      'layer/folderView.ts:1: second owner of "layer:"',
+    ]);
+    expect(
+      foreignPrefixOwners([
+        owner,
+        { rel: "layer/folderView.ts", src: "const p = NODE_KEY_PREFIX.LAYER;" },
+      ]),
+    ).toEqual([]);
   });
 
   it("every allowlist entry names a real file:line", () => {
