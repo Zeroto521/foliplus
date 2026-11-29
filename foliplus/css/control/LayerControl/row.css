@@ -725,7 +725,10 @@
     opacity: 1;
     pointer-events: auto;
   }
-  .foliplus-row:is(:hover, .foliplus-is-focused-row)
+  .foliplus-row:is(
+      :hover:where(:not(:has(.foliplus-row-panel:hover))),
+      .foliplus-is-focused-row
+    )
     .foliplus-layer-rail:has(.foliplus-fold-tree)
     .foliplus-fold-tree {
     opacity: 0;

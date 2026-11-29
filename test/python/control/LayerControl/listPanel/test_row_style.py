@@ -508,3 +508,64 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
             )
 
             assert not errors, f"console errors: {errors}"
+
+    def test_rail_carveout_hover_and_panel_hover(self, browser, tmp_path):
+        """The panel-hover carve-out owns BOTH rail legs, not just the grip.
+
+        Plain row hover wakes the member row (grip shown, tree hidden); hovering
+        an inline panel that lives inside the same row is not a row interaction,
+        so the grip stays hidden and the fold-tree stays visible. Removing either
+        carve-out makes the panel-hover assertions RED.
+        """
+        with use_page(self._page, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            page.wait_for_selector(
+                ".foliplus-layer-item", state="attached", timeout=5000
+            )
+            member_sel = ".foliplus-layer-item:has(.foliplus-fold-tree)"
+
+            opened = page.evaluate(_js("LayerControl/open_style_panel"))
+            assert opened["ok"], f"style panel did not open: {opened}"
+
+            # The menu press leaves a keyboard cursor and DOM focus on the row;
+            # the cursor focus leg is deliberately not carved out, so clear it
+            # and let the 0.15s opacity transition settle before reading rest.
+            page.evaluate(
+                "sel => document.querySelector(sel)"
+                ".classList.remove('foliplus-is-focused-row')",
+                [member_sel],
+            )
+            page.evaluate("document.activeElement && document.activeElement.blur()")
+            page.mouse.move(0, 0)
+            page.wait_for_timeout(300)
+            rest = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            assert rest is not None and rest["hasPanel"] is True, (
+                f"style panel must mount on the member row, got {rest}"
+            )
+            assert rest["grip"] == "0" and rest["tree"] == "1", (
+                f"member rest must hide grip and show tree, got {rest}"
+            )
+
+            page.hover(member_sel + " .foliplus-layer-label")
+            page.wait_for_timeout(200)
+            hover = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            assert hover["grip"] == "1" and hover["tree"] == "0", (
+                f"plain row hover must show grip and hide tree, got {hover}"
+            )
+
+            page.hover(".foliplus-row-panel")
+            page.wait_for_timeout(200)
+            panel = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            assert panel["grip"] == "0", (
+                f"panel hover must keep the grip hidden, got {panel}"
+            )
+            assert panel["tree"] == "1", (
+                f"panel hover must keep the fold-tree visible, got {panel}"
+            )
+
+            assert not errors, f"console errors: {errors}"
