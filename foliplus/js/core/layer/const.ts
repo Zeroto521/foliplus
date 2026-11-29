@@ -214,3 +214,5 @@ export {
   ROLE,
   Z_INDEX,
 };
+
+// temporary source-touch probe: verifies the full CI path returns; removed before merge
