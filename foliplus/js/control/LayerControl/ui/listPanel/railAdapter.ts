@@ -241,6 +241,21 @@ const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
   setAttribute(row, "draggable", state.capability.draggable ? "true" : null);
 };
 
+/** Discrete event paint with the same keyed writer, but without a one-shot
+ *  row scan: render hooks invalidate the cached lookup, so a user event
+ *  between renders can reuse it. Keeps each event <=4 attribute writes. */
+const paintRailEvent = (ui: LayerUI, adapter: RailAdapterState): void => {
+  const nextStates = deriveRailRowStates(adapter.rows, adapter.interaction);
+  const changed = new Set(changedRailRowKeys(adapter.rowStates, nextStates));
+  const elements = adapter.elements;
+  for (const key of changed) {
+    const state = nextStates.get(key);
+    const row = elements.get(key);
+    if (state && row) writeRailRow(row, state);
+  }
+  adapter.rowStates = nextStates;
+};
+
 const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
   const nextStates = deriveRailRowStates(adapter.rows, adapter.interaction);
   const changed = new Set(changedRailRowKeys(adapter.rowStates, nextStates));
@@ -283,10 +298,21 @@ const applyRailEvent = (ui: LayerUI, event: RailEvent): void => {
   const adapter = adapters.get(ui);
   if (!adapter) return;
   const next = reduceRailInteraction(adapter.rows, adapter.interaction, event);
-  if (next !== adapter.interaction) {
-    adapter.interaction = next;
-    adapter.schedule();
-  }
+  if (next === adapter.interaction) return;
+  adapter.interaction = next;
+  // Pointer / focus handlers are read by browser probes in the same evaluate
+  // call as the dispatched event, so they must paint synchronously. Drag
+  // events coalesce through the single rAF scheduler: a drag start and its
+  // drop-target update land in one frame, keeping writes <=4 per row.
+  const immediate =
+    event.type === RAIL_EVENT.POINTER_OVER ||
+    event.type === RAIL_EVENT.POINTER_OUT ||
+    event.type === RAIL_EVENT.FOCUS_ROW ||
+    event.type === RAIL_EVENT.BLUR_ROW ||
+    event.type === RAIL_EVENT.FOCUS_PANEL ||
+    event.type === RAIL_EVENT.BLUR_PANEL;
+  adapter.schedule();
+  if (immediate) adapter.schedule.flush();
 };
 
 /** Re-project View/fold/surface facts and schedule one keyed DOM write. */
@@ -323,8 +349,13 @@ const syncRailState = (ui: LayerUI): void => {
     });
   }
   adapter.rows = rows;
+  const changed = interaction !== adapter.interaction;
   adapter.interaction = interaction;
   adapter.schedule();
+  // A fold / surface toggle is a discrete action read by computed-style
+  // probes in the same turn; flush when state actually moved. Repeated
+  // no-op View syncs still coalesce into one frame.
+  if (changed) adapter.schedule.flush();
 };
 
 /** Invalidate the cached row lookup after a render changes DOM nodes. */
@@ -335,6 +366,38 @@ const markRailRowsDirty = (ui: LayerUI): void => {
 
 const flushRailState = (ui: LayerUI): void => {
   adapters.get(ui)?.schedule.flush();
+};
+
+/** Clear the reducer-owned cursor for rows named by the legacy cursor class
+ *  or DOM focus. Escape and outside-press drop the JS class and read computed
+ *  style in the same turn; without this the next frame keeps painting the
+ *  old focus attribute. */
+const clearRailCursor = (ui: LayerUI): void => {
+  const adapter = adapters.get(ui);
+  if (!adapter) return;
+  const candidates = new Set<HTMLElement>();
+  const marked = ui.uiContainer?.querySelector<HTMLElement>(`.${CONST.CLASSES.FOCUSED}`);
+  if (marked) candidates.add(marked);
+  const active = owningRow(document.activeElement);
+  if (active instanceof HTMLElement) candidates.add(active);
+  let interaction = adapter.interaction;
+  for (const row of candidates) {
+    const key = rowKeyOf(row);
+    if (!key) continue;
+    interaction = reduceRailInteraction(adapter.rows, interaction, {
+      type: RAIL_EVENT.BLUR_ROW,
+      rowKey: key,
+    });
+    interaction = reduceRailInteraction(adapter.rows, interaction, {
+      type: RAIL_EVENT.POINTER_OUT,
+      rowKey: key,
+    });
+  }
+  if (interaction !== adapter.interaction) {
+    adapter.interaction = interaction;
+    adapter.schedule();
+    adapter.schedule.flush();
+  }
 };
 
 const disposeRailAdapter = (ui: LayerUI): void => {
@@ -492,6 +555,7 @@ const bindRailAdapter = (ui: LayerUI): (() => void) => {
 
 export {
   bindRailAdapter,
+  clearRailCursor,
   clearRailDrag,
   clearRailDropTarget,
   flushRailState,

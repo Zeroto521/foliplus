@@ -327,7 +327,6 @@
     &:is(
       [data-foliplus-rail-interaction="hover"],
       [data-foliplus-rail-interaction="focus"],
-      :hover:where(:not(:has(.foliplus-row-panel:hover))),
       .foliplus-is-focused-row
     ) {
       /* Outboard box-shadow (the bottom glow) would be covered by the next
@@ -349,9 +348,7 @@
         0 var(--foliplus-size-2) var(--foliplus-size-4) var(--foliplus-accent-primary);
       background: var(--foliplus-surface);
 
-      .foliplus-layer-rail .drag-handle {
-        opacity: 1;
-      }
+
       .foliplus-type-icon-col {
         color: var(--foliplus-text-primary);
       }
@@ -379,7 +376,6 @@
   .foliplus-layer-item[data-layer-type="base"]:is(
       [data-foliplus-rail-interaction="hover"],
       [data-foliplus-rail-interaction="focus"],
-      :hover,
       .foliplus-is-focused-row
     ) {
     box-shadow: none;
@@ -392,7 +388,6 @@
   .foliplus-layer-item[data-layer-type="base"].foliplus-active:is(
       [data-foliplus-rail-interaction="hover"],
       [data-foliplus-rail-interaction="focus"],
-      :hover,
       .foliplus-is-focused-row
     ) {
     background: var(--foliplus-accent-light);
