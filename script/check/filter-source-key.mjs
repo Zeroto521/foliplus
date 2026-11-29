@@ -63,7 +63,8 @@ const SCOPED_KEY_CALL = /scopedStorageKey\s*\([^)]*\)/g;
  * call or the STORAGE_SUFFIX declaration) is a filter-source-key drift and
  * must still be flagged.
  */
-const STORAGE_SUFFIX_DECL = /const\s+STORAGE_SUFFIX\s*=\s*"[^"]*"\s*(?:as\s+const)?\s*;/g;
+const STORAGE_SUFFIX_DECL =
+  /const\s+STORAGE_SUFFIX\s*=\s*"[^"]*"\s*(?:as\s+const)?\s*;/g;
 
 /**
  * Find bare `"measure"` string literals in the MeasureControl source tree.
