@@ -147,6 +147,18 @@ describe("runtime schema-generation guard", () => {
     expect(onError.mock.calls[0][1]).toBeInstanceOf(Error);
   });
 
+  it("sees the stamp when installed in the shared header order", async () => {
+    // Production order: _build_shared_header writes a page-data script (stamp
+    // included) BEFORE the bundle IIFE. test/python/script/build/test_asset.py
+    // pins that order; this test keeps the JS seam on the same side of import.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    installPageSchema("000000000000");
+    await loadRuntime("1.0.0", DEFAULT_SCHEMA);
+    expect(window.foliplus.schema_fingerprint).toBe("000000000000");
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain("schema generation mismatch");
+  });
+
   it("does not warn when the page header predates the schema stamp", async () => {
     // An older shared header never writes window.foliplus.schema_fingerprint;
     // the check must stay silent (the value is optional) rather than treating

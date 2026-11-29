@@ -65,18 +65,52 @@ const requiredKeys = (control: string): Set<string> => {
   return keys;
 };
 
-/** Match a config-field nullish fallback: CONFIG.x ?? , .config.x ?? , this.config.x ?? etc. */
-const FALLBACK_RE = /(?:\bCONFIG\b|\.config)\s*\.\s*([a-z_]+)\s*\?\?/g;
+/* Every way a required field can acquire a JS-side default. A required field
+ * is written by BaseControl._build_config() on every page, so any of these on
+ * a required key is dead code hiding a Python/JS default drift. */
+const DEFAULT_IDIOM_RE =
+  /(?:\bCONFIG\b|\.config)\s*\.\s*([a-z_]+)\s*(\?\?=|\?\?|\|\||===?\s*undefined|!==?\s*undefined|!==\s*false|===\s*false)/g;
 
-const findFallbacks = (rel: string, required: Set<string>): string[] => {
-  const text = readFileSync(join(CONTROL_ROOT, rel), "utf8");
+/* Boolean idioms that deliberately mirror Python's default True. Each entry
+ * is keyed by file + exact source line so a line move cannot silently widen the
+ * exemption, and the reason names the Python default it mirrors. */
+const ALLOWED_BOOLEAN_DEFAULTS: Record<string, string> = {
+  "HeatmapControl/manager.ts|this.labelShow = this.config.label_show !== false;":
+    "label_show — Python default True; explicit false turns labels off",
+  "HeatmapControl/index.ts|canClose: () => this.config.collapse_on_outside !== false,":
+    "collapse_on_outside — Python default True",
+  "MeasureControl/index.ts|this.mgr.currentMode === null && this.config.collapse_on_outside !== false,":
+    "collapse_on_outside — Python default True",
+  "MeasureControl/manager.ts|this.labelCollide = env.config.label_collide !== false;":
+    "label_collide — Python default True",
+  "MeasureControl/manager.ts|this.labelShow = env.config.label_show !== false;":
+    "label_show — Python default True",
+  "MeasureControl/manager.ts|this.config.show_live_coords !== false ? this.buildCoordReadout() : null;":
+    "show_live_coords — Python default True",
+};
+
+/** Find required-key default idioms in one source text. */
+const findDefaultIdioms = (
+  rel: string,
+  text: string,
+  required: Set<string>,
+): string[] => {
+  const lines = text.split("\n");
+  const relKey = rel.replace(/\\/g, "/");
   const hits: string[] = [];
-  for (const match of text.matchAll(FALLBACK_RE)) {
+  for (const match of text.matchAll(DEFAULT_IDIOM_RE)) {
     const key = match[1];
-    if (required.has(key)) hits.push(`\${rel}: \${key} ?? <literal>`);
+    if (!required.has(key)) continue;
+    const lineNo = text.slice(0, match.index ?? 0).split("\n").length;
+    const line = lines[lineNo - 1].trim();
+    if (ALLOWED_BOOLEAN_DEFAULTS[`${relKey}|${line}`] !== undefined) continue;
+    hits.push(`${relKey}: ${key} ${match[2].trim()} <default>`);
   }
   return hits;
 };
+
+const findFallbacks = (rel: string, required: Set<string>): string[] =>
+  findDefaultIdioms(rel, readFileSync(join(CONTROL_ROOT, rel), "utf8"), required);
 
 describe("no JS-side default on a required CONFIG field", () => {
   it("names only controls that exist", () => {
@@ -100,6 +134,52 @@ describe("no JS-side default on a required CONFIG field", () => {
     expect(
       violations,
       `direct-read the required field instead of \`??\` (contract): ${violations.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("every boolean allowance still names a real source line", () => {
+    const stale = Object.entries(ALLOWED_BOOLEAN_DEFAULTS)
+      .filter(([key]) => {
+        const cut = key.indexOf("|");
+        const rel = key.slice(0, cut);
+        const line = key.slice(cut + 1);
+        const text = readFileSync(join(CONTROL_ROOT, rel), "utf8");
+        return !text.split("\n").some(actual => actual.trim() === line);
+      })
+      .map(([key]) => key);
+    expect(stale).toEqual([]);
+  });
+
+  it("rejects default idioms other than ?? on required fields", () => {
+    const required = requiredKeys("HeatmapControl");
+    expect(required.has("label_show")).toBe(true);
+    for (const source of [
+      "const show = CONFIG.label_show || true;",
+      "const show = CONFIG.label_show === undefined;",
+      "CONFIG.label_show ??= true;",
+    ]) {
+      expect(
+        findDefaultIdioms("HeatmapControl/manager.ts", source, required),
+        source,
+      ).toHaveLength(1);
+    }
+  });
+
+  it("does not exempt an unregistered boolean default", () => {
+    const required = requiredKeys("HeatmapControl");
+    expect(
+      findDefaultIdioms(
+        "HeatmapControl/ui.ts",
+        "const show = CONFIG.label_show !== false;",
+        required,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findDefaultIdioms(
+        "HeatmapControl/manager.ts",
+        "this.labelShow = this.config.label_show !== false;",
+        required,
+      ),
     ).toEqual([]);
   });
 
