@@ -22,6 +22,7 @@ import { pathAliases, resolveJsRoot } from "./build-path.mjs";
 import { createSourceTransformPlugin } from "./source-transform-plugin.mjs";
 import { resolveVersion } from "./version.mjs";
 import autoprefixer from "autoprefixer";
+import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import postcss from "postcss";
@@ -57,19 +58,20 @@ const esbuildCfgFor = ({ dev, root }) => {
     },
   };
 
-  // Build-time schema fingerprint, committed beside config-schema.ts by
+  // Build-time schema fingerprint, embedded in config-schema.ts by
   // emit-config-schema.mjs. Byte-identical to the Python schema_fingerprint()
   // the page header writes as window.foliplus.schema_fingerprint, so the
   // runtime can report a page/bundle schema-generation mismatch. A missing or
-  // malformed stamp is a build error: the committed config-schema.ts and its
-  // fingerprint must be regenerated together (make config-schema-verify).
-  const schemaFingerprint = readFileSync(
-    resolve(srcDir, "config-schema.fingerprint"),
-    "utf-8",
-  ).trim();
-  if (!/^[0-9a-f]{12}$/.test(schemaFingerprint)) {
+  // malformed value is a build error: the committed config-schema.ts must be
+  // regenerated with the dump (make config-schema-verify). JS-only builds never
+  // spawn Python — the value is read from the generated TS with the same
+  // extractor --verify uses.
+  const schemaFingerprint = extractSchemaFingerprint(
+    readFileSync(resolve(srcDir, "config-schema.ts"), "utf-8"),
+  );
+  if (schemaFingerprint === null) {
     throw new Error(
-      `foliplus/js/config-schema.fingerprint is missing or malformed (got ${JSON.stringify(schemaFingerprint)}) — regenerate with: make config-schema-verify`,
+      `foliplus/js/config-schema.ts is missing or carries a malformed SCHEMA_FINGERPRINT — regenerate with: make config-schema-verify`,
     );
   }
 
@@ -87,13 +89,13 @@ const esbuildCfgFor = ({ dev, root }) => {
     // Same `git describe` value as the artifact banner, inlined for the
     // runtime console log (`[foliplus] foliplus@…`).
     //
-    // __FOLIPLUS_SCHEMA__ is the committed schema fingerprint (see
-    // emit-config-schema.mjs `schemaFingerprint`), byte-identical to the
-    // Python schema_fingerprint() the page writes as
+    // __FOLIPLUS_SCHEMA__ is the schema fingerprint embedded in the generated
+    // config-schema.ts (see emit-config-schema.mjs `buildConfigSchema`),
+    // byte-identical to the Python schema_fingerprint() the page writes as
     // `window.foliplus.schema_fingerprint`. The runtime compares the two and
-    // reports a page/bundle schema-generation mismatch. A missing stamp is a
-    // build error: the committed config-schema.ts and its fingerprint must be
-    // regenerated together (make config-schema-verify).
+    // reports a page/bundle schema-generation mismatch. A missing value is a
+    // build error: the committed config-schema.ts must be regenerated with the
+    // dump (make config-schema-verify).
     define: {
       __FOLIPLUS_VERSION__: JSON.stringify(version),
       __FOLIPLUS_SCHEMA__: JSON.stringify(schemaFingerprint),

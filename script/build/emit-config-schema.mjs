@@ -18,7 +18,9 @@
  * The generated file is the single TS-side declaration surface for the CONFIG
  * contract. `global.d.ts` imports `ComponentConfig` from here instead of
  * defining it inline, so drift between Python and TS is a typecheck error
- * rather than a silent `unknown`.
+ * rather than a silent `unknown`. It also embeds `SCHEMA_FINGERPRINT` (the
+ * 12-hex sha256 of the dump) so esbuild-config.mjs can inline it as
+ * `__FOLIPLUS_SCHEMA__` without a separate stamp file or a Python spawn.
  *
  * Usage: node script/build/emit-config-schema.mjs [--json <path>] [--out <path>] [--verify]
  *
@@ -29,9 +31,10 @@
  */
 import { help, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
+import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
-import { dirname, resolve } from "path";
+import { resolve } from "path";
 import { format, resolveConfig } from "prettier";
 import { pathToFileURL } from "url";
 
@@ -343,7 +346,7 @@ const collectNamedTypes = schema => {
 /** Generate the config-schema.ts text for one parsed schema JSON object.
  *  Formatted through Prettier with the repo config so the output byte-matches
  *  what format:check enforces on the committed file. */
-const buildConfigSchema = async schema => {
+const buildConfigSchema = async (schema, fingerprint) => {
   const namedTypes = collectNamedTypes(schema);
 
   const lines = [
@@ -363,6 +366,15 @@ const buildConfigSchema = async schema => {
   for (const imp of IMPORTS) {
     lines.push(`import type { ${imp.name} } from "${imp.from}";`);
   }
+  lines.push("");
+
+  // Schema fingerprint: sha256 of the canonical dump ([:12]), byte-identical
+  // to Python schema_fingerprint(). esbuild-config.mjs reads this constant to
+  // inline __FOLIPLUS_SCHEMA__ (no Python spawn) and --verify checks the
+  // committed value against the dump hash. Declared without `export` and
+  // re-exported in the single value export block at the bottom (the repo lint
+  // rule forbids inline `export const`).
+  lines.push(`const SCHEMA_FINGERPRINT = "${fingerprint}";`);
   lines.push("");
 
   // Named type aliases — generated from FieldSpec.name + shape/values.
@@ -443,6 +455,10 @@ const buildConfigSchema = async schema => {
   ];
   lines.push(`export type { ${allTypes.join(", ")} };`);
   lines.push("");
+  // The value export stays separate from the type block (consistent-type-exports
+  // rejects a mixed `export { SCHEMA_FINGERPRINT, type X }`).
+  lines.push("export { SCHEMA_FINGERPRINT };");
+  lines.push("");
 
   return format(lines.join("\n"), { ...PrettierOptions, parser: "typescript" });
 };
@@ -467,11 +483,6 @@ const schemaFingerprint = jsonText =>
     .digest("hex")
     .slice(0, 12);
 
-/** The committed stamp path, derived from the config-schema.ts output path so
- *  a temp `--out` in a test writes its stamp beside it. */
-const stampPath = outPath =>
-  resolve(dirname(resolve(outPath)), "config-schema.fingerprint");
-
 /** Read the schema JSON, render the TS, then write or verify `out`.
  *  `o` is injectable so tests can drive every branch against temp paths. */
 const main = async (o = opts) => {
@@ -484,7 +495,7 @@ const main = async (o = opts) => {
   }
 
   const fp = schemaFingerprint(jsonText);
-  const text = await buildConfigSchema(JSON.parse(jsonText));
+  const text = await buildConfigSchema(JSON.parse(jsonText), fp);
 
   // `--verify` is what the JS build calls: the generated content must equal the
   // committed file, or the build fails loudly instead of silently rewriting a
@@ -506,13 +517,14 @@ const main = async (o = opts) => {
       );
       process.exit(1);
     }
-    // The committed fingerprint stamp must match the dump hash too — a stale
-    // stamp would make the runtime schema check compare the wrong build.
-    const stamp = stampPath(o.out);
-    const existingStamp = readFileSync(stamp, "utf-8").trim();
-    if (existingStamp !== fp) {
+    // The embedded fingerprint must match the dump hash too — a stale value
+    // would make the runtime schema check compare the wrong build. The value
+    // lives in the generated config-schema.ts itself (no separate stamp file),
+    // read back with the same extractor esbuild-config.mjs uses.
+    const existingFp = extractSchemaFingerprint(existing);
+    if (existingFp !== fp) {
       console.error(
-        `foliplus/js/config-schema.fingerprint is stale: committed ${existingStamp}, dump hashes to ${fp}. Regenerate with:`,
+        `foliplus/js/config-schema.ts carries a stale SCHEMA_FINGERPRINT: committed ${existingFp ?? "(missing)"}, dump hashes to ${fp}. Regenerate with:`,
       );
       console.error(
         "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
@@ -524,7 +536,6 @@ const main = async (o = opts) => {
     }
   } else {
     writeFileSync(o.out, text, "utf-8");
-    writeFileSync(stampPath(o.out), `${fp}\n`, "utf-8");
   }
 };
 
