@@ -5,9 +5,19 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  blobId,
+  diffSummary,
+  fileContent,
+  filesChanged,
   findMergeReverts,
+  loadAllowlist,
   main,
+  mergeTreeOf,
+  normalizeRepoPath,
+  parentsOf,
   parseArgs,
+  patchHunks,
+  patchPreservesMain,
   runCli,
 } from "#script/check/merge-fidelity.mjs";
 
@@ -115,6 +125,21 @@ const buildMergedRepo = (opts: {
     git(["commit", "-q", "-m", "branch change after merge"]);
   }
   return { repo, git, baseRef, mainRef };
+};
+
+const commitRepo = (git: Repo["git"], message: string) => {
+  git(["add", "-A"]);
+  git(["commit", "-q", "-m", message]);
+  return git(["rev-parse", "HEAD"]).trim();
+};
+
+const makeErrorRepo = () => {
+  const { repo, git } = makeRepo();
+  writeFileSync(join(repo, "F.txt"), "base\n");
+  git(["add", "-A"]);
+  git(["commit", "-q", "-m", "base"]);
+  git(["branch", "mainline"]);
+  return { repo, git };
 };
 
 describe("findMergeReverts (pure detection)", () => {
@@ -379,4 +404,309 @@ describe("runCli", () => {
       log.mockRestore();
     }
   }, 30000);
+});
+
+describe("patch hunk preservation", () => {
+  it("parses added and removed lines while ignoring patch metadata", () => {
+    const patch = [
+      "diff --git a/F.txt b/F.txt",
+      "--- a/F.txt",
+      "+++ b/F.txt",
+      "@@ -1 +1 @@",
+      "-old",
+      "+new",
+      " context",
+    ].join("\n");
+    expect(patchHunks(patch)).toEqual([{ added: ["new"], removed: ["old"] }]);
+  });
+
+  it("accepts added lines with branch-side affixes in order", () => {
+    const patch = ["@@ -1 +1 @@", "+first", "@@ -3 +3 @@", "+second"].join("\n");
+    expect(patchPreservesMain(patch, "prefix first suffix\nsecond extra\n")).toBe(true);
+    expect(patchPreservesMain(patch, "second\nfirst\n")).toBe(false);
+  });
+
+  it("treats deletion-only hunks as preserved only when the line is absent", () => {
+    const patch = "@@ -1 +0,0 @@\n-remove\n";
+    expect(patchPreservesMain(patch, "keep\n")).toBe(true);
+    expect(patchPreservesMain(patch, "remove\nkeep\n")).toBe(false);
+  });
+
+  it("returns null for patches without textual hunks", () => {
+    expect(patchPreservesMain("Binary files differ\n", "binary")).toBeNull();
+  });
+});
+
+describe("content-level merge fidelity", () => {
+  it("flags a combined resolution that preserves one main hunk but drops another", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "F.txt"), "a\nb\nc\nd\n");
+    writeFileSync(join(repo, "G.txt"), "g1\n");
+    const base = commitRepo(git, "base");
+    git(["checkout", "-q", "-b", "br"]);
+    writeFileSync(join(repo, "F.txt"), "aB\nb\nc\ndB\n");
+    commitRepo(git, "branch edits first and last lines");
+    git(["checkout", "-q", "-b", "mainline", base]);
+    writeFileSync(join(repo, "F.txt"), "aM\nb\nc\ndM\n");
+    const mainRef = commitRepo(git, "main edits first and last lines");
+    git(["checkout", "-q", "br"]);
+    try {
+      git(["merge", "mainline"]);
+      throw new Error("expected overlapping edits to conflict");
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("expected overlapping")) {
+        throw error;
+      }
+    }
+    writeFileSync(join(repo, "F.txt"), "aB+aM\nb\nc\ndB+extra\n");
+    git(["add", "-A"]);
+    git(["commit", "-q", "--no-edit"]);
+    const violations = detect({ repo, main: mainRef, base });
+    expect(
+      violations.find(v => v.file === "F.txt" && v.kind === "merge-result"),
+    ).toBeTruthy();
+  }, 30000);
+
+  it("carries a main deletion through a clean merge and permits a later PR edit", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "F.txt"), "remove\nkeep\n");
+    writeFileSync(join(repo, "G.txt"), "g1\n");
+    const base = commitRepo(git, "base");
+    git(["checkout", "-q", "-b", "br"]);
+    writeFileSync(join(repo, "G.txt"), "g1b\n");
+    commitRepo(git, "branch changes G");
+    git(["checkout", "-q", "-b", "mainline", base]);
+    writeFileSync(join(repo, "F.txt"), "keep\n");
+    const mainRef = commitRepo(git, "main removes line");
+    git(["checkout", "-q", "br"]);
+    git(["merge", "-q", "mainline"]);
+    writeFileSync(join(repo, "F.txt"), "remove again\nkeep\n");
+    commitRepo(git, "legal post-merge branch edit");
+    expect(detect({ repo, main: mainRef, base })).toEqual([]);
+  }, 30000);
+
+  it("detects a newer main deletion missing from the PR head", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "F.txt"), "remove\nkeep\n");
+    writeFileSync(join(repo, "G.txt"), "g1\n");
+    const base = commitRepo(git, "base");
+    git(["checkout", "-q", "-b", "br"]);
+    writeFileSync(join(repo, "G.txt"), "g1b\n");
+    commitRepo(git, "branch changes G");
+    git(["checkout", "-q", "-b", "mainline", base]);
+    writeFileSync(join(repo, "H.txt"), "h1\n");
+    commitRepo(git, "main baseline");
+    git(["checkout", "-q", "br"]);
+    git(["merge", "-q", "mainline"]);
+    git(["checkout", "-q", "mainline"]);
+    writeFileSync(join(repo, "F.txt"), "keep\n");
+    const mainRef = commitRepo(git, "main removes line after merge");
+    git(["checkout", "-q", "br"]);
+    const violations = detect({ repo, main: mainRef });
+    expect(
+      violations.find(v => v.file === "F.txt" && v.kind === "head-diff"),
+    ).toBeTruthy();
+  }, 30000);
+
+  it("reports a repeated reverted file only once across multiple merges", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "F.txt"), "v1\n");
+    writeFileSync(join(repo, "G.txt"), "g1\n");
+    const base = commitRepo(git, "base");
+    git(["checkout", "-q", "-b", "br"]);
+    writeFileSync(join(repo, "G.txt"), "g1b\n");
+    commitRepo(git, "branch changes G");
+    git(["checkout", "-q", "-b", "mainline", base]);
+    writeFileSync(join(repo, "F.txt"), "v2\n");
+    commitRepo(git, "main changes F to v2");
+    git(["checkout", "-q", "br"]);
+    git(["merge", "--no-commit", "mainline"]);
+    git(["checkout", "HEAD", "--", "F.txt"]);
+    git(["commit", "-q", "--no-edit"]);
+    git(["checkout", "-q", "mainline"]);
+    writeFileSync(join(repo, "F.txt"), "v3\n");
+    const mainRef = commitRepo(git, "main changes F to v3");
+    git(["checkout", "-q", "br"]);
+    try {
+      git(["merge", "--no-commit", "mainline"]);
+    } catch {
+      // The repeated revert conflicts; resolve it back to the branch side below.
+    }
+    git(["checkout", "HEAD", "--", "F.txt"]);
+    git(["commit", "-q", "--no-edit"]);
+    const violations = detect({ repo, main: mainRef, base });
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toMatchObject({ file: "F.txt", kind: "merge-result" });
+  }, 30000);
+
+  it("skips merges whose parents are both descendants of main", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "F.txt"), "v1\n");
+    const base = commitRepo(git, "base");
+    git(["branch", "mainline", base]);
+    git(["checkout", "-q", "-b", "br", base]);
+    writeFileSync(join(repo, "G.txt"), "g1b\n");
+    commitRepo(git, "branch changes G");
+    git(["checkout", "-q", "-b", "other", base]);
+    writeFileSync(join(repo, "H.txt"), "h1\n");
+    commitRepo(git, "other changes H");
+    git(["checkout", "-q", "br"]);
+    git(["merge", "-q", "other"]);
+    expect(detect({ repo, main: "mainline", base })).toEqual([]);
+  }, 30000);
+
+  it("reports unrelated merge parents without a merge-base", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "F.txt"), "v1\n");
+    const base = commitRepo(git, "base");
+    git(["checkout", "-q", "-b", "br", base]);
+    writeFileSync(join(repo, "G.txt"), "g1b\n");
+    const mainRef = commitRepo(git, "branch changes G");
+    git(["checkout", "-q", "--orphan", "other"]);
+    git(["rm", "-rf", "."]);
+    writeFileSync(join(repo, "H.txt"), "h1\n");
+    commitRepo(git, "unrelated root");
+    git(["checkout", "-q", "br"]);
+    git(["merge", "-q", "--allow-unrelated-histories", "other"]);
+    const result = findMergeReverts({ repo, main: mainRef, base });
+    expect(result).toMatchObject({
+      error: expect.stringContaining("git merge-base failed for parents of"),
+    });
+  }, 30000);
+
+  it("recognizes main as the first merge parent without a false positive", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "F.txt"), "v1\n");
+    writeFileSync(join(repo, "G.txt"), "g1\n");
+    const base = commitRepo(git, "base");
+    git(["checkout", "-q", "-b", "br"]);
+    writeFileSync(join(repo, "G.txt"), "g1b\n");
+    commitRepo(git, "branch changes G");
+    git(["checkout", "-q", "-b", "mainline", base]);
+    writeFileSync(join(repo, "F.txt"), "v2\n");
+    const mainRef = commitRepo(git, "main changes F");
+    git(["merge", "-q", "br"]);
+    expect(detect({ repo, main: mainRef })).toEqual([]);
+  }, 30000);
+});
+describe("low-level git helpers", () => {
+  it("normalizes Windows separators and a leading ./", () => {
+    expect(normalizeRepoPath("./nested\\F.txt")).toBe("nested/F.txt");
+  });
+
+  it("returns empty fallbacks when git cannot resolve a revision or path", () => {
+    const { repo } = makeErrorRepo();
+    expect(filesChanged("missing", "HEAD", repo)).toBeNull();
+    expect(diffSummary("missing", "HEAD", "F.txt", repo)).toBeNull();
+    expect(parentsOf("missing", repo)).toEqual([]);
+    expect(fileContent("missing", "F.txt", repo)).toBe("");
+    expect(blobId("missing", "F.txt", repo)).toBeNull();
+  });
+
+  it("returns null when merge-tree cannot resolve its inputs", () => {
+    const { repo } = makeErrorRepo();
+    expect(mergeTreeOf("missing", "mainline", "HEAD", repo)).toBeNull();
+  });
+
+  it("reads file content and blob ids for valid revisions", () => {
+    const { repo, git } = makeErrorRepo();
+    expect(fileContent("HEAD", "F.txt", repo)).toBe("base\n");
+    expect(blobId("HEAD", "F.txt", repo)).toBe(git(["rev-parse", "HEAD:F.txt"]).trim());
+    expect(parentsOf("HEAD", repo)).toEqual([]);
+  });
+});
+
+describe("allowlist validation", () => {
+  it("accepts an absent allowlist and normalizes a relative file", () => {
+    const { repo } = makeErrorRepo();
+    expect(loadAllowlist(null, repo)).toEqual(new Set());
+    writeFileSync(
+      join(repo, "allow.json"),
+      JSON.stringify([{ file: ".\\nested\\F.txt", reason: "reviewed" }]),
+    );
+    expect(loadAllowlist("allow.json", repo)).toEqual(new Set(["nested/F.txt"]));
+  });
+
+  it("accepts an absolute allowlist path", () => {
+    const { repo } = makeErrorRepo();
+    const allowPath = join(repo, "allow.json");
+    writeFileSync(allowPath, JSON.stringify([{ file: "F.txt", reason: "reviewed" }]));
+    expect(loadAllowlist(allowPath, repo)).toEqual(new Set(["F.txt"]));
+  });
+
+  it("rejects a non-array document", () => {
+    const { repo } = makeErrorRepo();
+    writeFileSync(join(repo, "allow.json"), JSON.stringify({}));
+    expect(() => loadAllowlist("allow.json", repo)).toThrow(
+      "merge-fidelity allowlist must be a JSON array",
+    );
+  });
+
+  it("requires a non-empty file and reason on every entry", () => {
+    const { repo } = makeErrorRepo();
+    writeFileSync(
+      join(repo, "allow.json"),
+      JSON.stringify([{ file: "F.txt", reason: "" }]),
+    );
+    expect(() => loadAllowlist("allow.json", repo)).toThrow(
+      "each merge-fidelity allowlist entry needs { file, reason }",
+    );
+  });
+});
+
+describe("argument and environment errors", () => {
+  it("reports an unknown argument", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      parseArgs(["--unknown"]);
+      expect(error).toHaveBeenCalledWith("[merge-fidelity] unknown arg: --unknown");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("returns 2 when the allowlist cannot be read", () => {
+    const { repo } = makeErrorRepo();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(main(parseArgs([`--cwd=${repo}`, "--allowlist=missing.json"]))).toBe(2);
+      expect(error).toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("returns 2 when git cannot establish the global merge-base", () => {
+    const { repo } = makeErrorRepo();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(main(parseArgs([`--cwd=${repo}`, "--main=missing"]))).toBe(2);
+      expect(error).toHaveBeenCalledWith(
+        `[merge-fidelity] git merge-base failed for missing..HEAD in ${repo}`,
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+});
+
+describe("findMergeReverts defensive branches", () => {
+  it("reports a missing global merge-base", () => {
+    const { repo } = makeErrorRepo();
+    expect(findMergeReverts({ repo, main: "missing" })).toEqual({
+      error: "git merge-base failed for missing..HEAD",
+    });
+  });
+
+  it("reports an invalid merge-list base", () => {
+    const { repo } = makeErrorRepo();
+    expect(findMergeReverts({ repo, main: "mainline", base: "missing" })).toEqual({
+      error: "git rev-list --merges failed for missing..HEAD",
+    });
+  });
+
+  it("returns no violations when the branch has no merge commits", () => {
+    const { repo } = makeErrorRepo();
+    expect(findMergeReverts({ repo, main: "mainline" })).toEqual([]);
+  });
 });
