@@ -281,6 +281,29 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     ).toEqual([]);
   });
 
+  it("keeps the first-rank literal and the order storage suffix single-sourced", () => {
+    const files = [...walk(JS_ROOT)];
+    const allowRank = "core/layer/model/order.ts";
+    const allowStorage = "core/layer/model/persist.ts";
+    const hits: string[] = [];
+    for (const file of files) {
+      const rel = relative(JS_ROOT, file).replaceAll("\\", "/");
+      const code = stripComments(readFileSync(file, "utf-8"));
+      const ranks = (code.match(/["'`]a0["'`]/g) ?? []).length;
+      if (ranks > 0 && rel !== allowRank) {
+        hits.push(`${rel}: first-rank literal x${ranks} (rankStart owns it)`);
+      }
+      const keys = (code.match(/["'`]layer_order["'`]/g) ?? []).length;
+      if (keys > 0 && rel !== allowStorage) {
+        hits.push(`${rel}: layer_order literal x${keys} (persist.ts owns the key)`);
+      }
+    }
+    expect(
+      hits,
+      `the first rank and the order storage key have exactly one owner:\n  ${hits.join("\n  ")}`,
+    ).toEqual([]);
+  });
+
   it("keeps legacy order-apply out of the move/drag path", () => {
     const controller = readFileSync(
       join(JS_ROOT, "control", "LayerControl", "controller.ts"),
