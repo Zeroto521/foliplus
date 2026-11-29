@@ -10,7 +10,7 @@ build-artifact knowledge lives next to it as `_asset`.
 from __future__ import annotations
 
 import json
-from functools import cache
+from functools import lru_cache
 from pathlib import Path
 from textwrap import dedent
 
@@ -107,7 +107,7 @@ def _dist_signature(name: str | None = None) -> _DistSignature:
     )
 
 
-@cache
+@lru_cache(maxsize=8)
 def _build_shared_header_cached(
     dist_signature: _DistSignature, locale_signature: object
 ) -> str:
@@ -203,7 +203,7 @@ def expected_artifacts() -> list[str]:
     return [p.name for name in names for p in control_assets(name)]
 
 
-@cache
+@lru_cache(maxsize=8)
 def _build_component_template_cached(
     name: str, dist_signature: _DistSignature
 ) -> Template:

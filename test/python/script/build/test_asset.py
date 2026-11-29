@@ -547,3 +547,31 @@ class TestAssetCacheFreshness:
         names = [name for name, _, _ in signature[1]]
         assert "common.en.json" in names
         assert "vanished.zh.json" not in names
+
+    def test_freshness_caches_are_bounded_after_many_rebuilds(
+        self, monkeypatch, tmp_path
+    ):
+        """A long-lived process must not keep one template per rebuild."""
+        locale_module = importlib.import_module("foliplus.locale")
+        for index in range(12):
+            dist = tmp_path / f"dist-{index}"
+            dist.mkdir()
+            (dist / "manifest.json").write_text(
+                json.dumps({"sourceHash": f"h{index}"}), encoding="utf-8"
+            )
+            (dist / "foliplus-ScaleControl.min.js").write_text(
+                f"// v{index}", encoding="utf-8"
+            )
+            (dist / "foliplus-ScaleControl.min.css").write_text("", encoding="utf-8")
+            monkeypatch.setattr(AssetsModule, "dist_dir", dist)
+            _build_component_template("ScaleControl")
+
+        info = AssetsModule._build_component_template_cached.cache_info()
+        assert info.maxsize == 8
+        assert info.currsize <= 8
+        for cached in (
+            AssetsModule._build_shared_header_cached,
+            locale_module._load_tables_cached,
+            locale_module._load_component_tables_cached,
+        ):
+            assert cached.cache_info().maxsize == 8

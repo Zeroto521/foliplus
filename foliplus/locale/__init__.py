@@ -23,7 +23,7 @@ Usage
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from functools import cache
+from functools import lru_cache
 from json import dumps, loads
 from pathlib import Path
 
@@ -53,7 +53,7 @@ def _locale_signature() -> tuple[str, tuple[tuple[str, int, int], ...]]:
     return (str(_LOCALE_DIR.resolve()), tuple(stamps))
 
 
-@cache
+@lru_cache(maxsize=8)
 def _load_tables_cached(
     pattern: str, signature: tuple[str, tuple[tuple[str, int, int], ...]]
 ) -> dict[str, dict[str, str]]:
@@ -76,7 +76,7 @@ def _load_tables(pattern: str) -> dict[str, dict[str, str]]:
     return _load_tables_cached(pattern, _locale_signature())
 
 
-@cache
+@lru_cache(maxsize=8)
 def _load_component_tables_cached(
     signature: tuple[str, tuple[tuple[str, int, int], ...]],
 ) -> dict[str, dict[str, dict[str, str]]]:
