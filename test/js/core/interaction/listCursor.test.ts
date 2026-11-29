@@ -731,4 +731,35 @@ describe("active row stays visible (ensureActiveVisible contract)", () => {
       c.destroy();
     });
   });
+
+  describe("rename-adjacent branches", () => {
+    it("refresh clamps a cursor past the last item", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      c.set(5);
+      const last = root.lastElementChild!;
+      last.remove();
+      c.refresh();
+      expect(c.index).toBe(4);
+      c.destroy();
+    });
+
+    it("setIndex handles an empty list", () => {
+      const empty = document.createElement("div");
+      const c = new ListCursor({
+        root: empty,
+        itemSelector: ".opt",
+        activeClass: "on",
+      });
+      c.setIndex(0);
+      expect(c.index).toBe(-1);
+      c.destroy();
+    });
+
+    it("activate refuses when no option is current", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      c.clear();
+      expect(c.activate()).toBe(false);
+      c.destroy();
+    });
+  });
 });
