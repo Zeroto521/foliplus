@@ -16,6 +16,7 @@
  */
 const SCHEMA_FINGERPRINT_RE = /const SCHEMA_FINGERPRINT = "([0-9a-f]{12})"/;
 
-const extractSchemaFingerprint = tsText => SCHEMA_FINGERPRINT_RE.exec(tsText)?.[1] ?? null;
+const extractSchemaFingerprint = tsText =>
+  SCHEMA_FINGERPRINT_RE.exec(tsText)?.[1] ?? null;
 
 export { extractSchemaFingerprint };

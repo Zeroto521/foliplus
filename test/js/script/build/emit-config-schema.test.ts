@@ -605,7 +605,9 @@ describe("buildConfigSchema", () => {
 
   it("throws on an unknown ts tag", async () => {
     const bad = { ...schema, shared: { bogus: { ts: "bogus" } } };
-    await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow("Unknown FieldSpec.ts tag");
+    await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow(
+      "Unknown FieldSpec.ts tag",
+    );
   });
 
   it(
@@ -653,7 +655,9 @@ describe("main", () => {
         .slice(0, 12);
       expect(text).toContain(`const SCHEMA_FINGERPRINT = "${fp}";`);
       expect(text).toContain("export { SCHEMA_FINGERPRINT };");
-      expect(existsSync(join(dirname(outPath), "config-schema.fingerprint"))).toBe(false);
+      expect(existsSync(join(dirname(outPath), "config-schema.fingerprint"))).toBe(
+        false,
+      );
     },
     SLOW,
   );
@@ -731,9 +735,7 @@ describe("main", () => {
           main({ json: jsonPath, out: outPath, verify: true } as any),
         ).rejects.toThrow("exit:1");
         expect(exitSpy).toHaveBeenCalledWith(1);
-        expect(errorSpy.mock.calls.join("\n")).toContain(
-          "stale SCHEMA_FINGERPRINT",
-        );
+        expect(errorSpy.mock.calls.join("\n")).toContain("stale SCHEMA_FINGERPRINT");
       } finally {
         errorSpy.mockRestore();
         exitSpy.mockRestore();
@@ -763,9 +765,7 @@ describe("main", () => {
           main({ json: jsonPath, out: outPath, verify: true } as any),
         ).rejects.toThrow("exit:1");
         expect(exitSpy).toHaveBeenCalledWith(1);
-        expect(errorSpy.mock.calls.join("\n")).toContain(
-          "stale SCHEMA_FINGERPRINT",
-        );
+        expect(errorSpy.mock.calls.join("\n")).toContain("stale SCHEMA_FINGERPRINT");
       } finally {
         errorSpy.mockRestore();
         exitSpy.mockRestore();

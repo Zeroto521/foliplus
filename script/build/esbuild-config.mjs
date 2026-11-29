@@ -19,10 +19,10 @@
  * is set (see that module); adding one would change emitted JS.
  */
 import { pathAliases, resolveJsRoot } from "./build-path.mjs";
+import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createSourceTransformPlugin } from "./source-transform-plugin.mjs";
 import { resolveVersion } from "./version.mjs";
 import autoprefixer from "autoprefixer";
-import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import postcss from "postcss";
