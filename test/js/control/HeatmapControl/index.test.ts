@@ -195,7 +195,6 @@ describe("HeatmapControl entry — half-initialised manager", () => {
     failOnEvent = null;
   });
 
-
   it("destroy() unregisters every filter host the manager registered", () => {
     const mgr = ctrl.mgr as HeatmapManager;
     const store = (mockMap.foliplus as any).filterStore as {

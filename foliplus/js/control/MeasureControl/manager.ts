@@ -1132,6 +1132,12 @@ class MeasureManager {
         ["interaction-cleanup", () => this.interactionCleanup?.()],
         ["export-click-cleanup", () => this.exportClickCleanup?.()],
         ["detach-click", () => this.map.off("click", this.onMapClick)],
+        // The map-level filter store outlives this manager: its host holds
+        // these closures. Unregister only the host; saved filter state stays.
+        [
+          "unregister-filter-host",
+          () => this.filterStore?.unregisterHost?.(this.layerId, FILTER_SOURCE.MEASURE),
+        ],
       ],
       failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),
     );

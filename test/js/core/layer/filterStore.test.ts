@@ -733,7 +733,7 @@ describe("filterStore — invariants", () => {
 describe("unregisterHost — control teardown without dropping stored filter state", () => {
   it("removes only the host, keeping value, ownership and declaration", () => {
     const store = createFilterStore(fakeMap());
-    const oldHost = makeEnumHost(["marker"]);
+    const oldHost = makeEnumHost(["marker", "distance"]);
     oldHost.dimensions = () => [{ key: "old", caption: "old" }] as never;
     store.registerHost("L1", "filter", oldHost);
     store.setDeclaration("L1", "filter", enumFilter("marker"));
@@ -744,7 +744,9 @@ describe("unregisterHost — control teardown without dropping stored filter sta
 
     (store as any).unregisterHost("L1", "filter");
 
-    expect(store.sources("L1")).toEqual([]);
+    // sources() also reports persisted records; the committed value must
+    // survive teardown. The empty model below is the host-removal proof.
+    expect(store.sources("L1")).toEqual(["filter"]);
     expect(store.filterModel("L1", "filter").dimensions).toEqual([]);
     expect(store.isOwned("L1", "filter")).toBe(true);
     expect(store.getFilter("L1", "filter")).toEqual(enumFilter("distance"));

@@ -3095,10 +3095,9 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
   });
 });
 
-
 describe("MeasureManager destroy — filter host teardown", () => {
   it("unregisters its host but keeps stored filter state", () => {
-    const manager = makeManager();
+    const { manager } = makeManager();
     const store = (manager as any).filterStore as {
       sources: (id: string) => readonly string[];
       isOwned: (id: string, name: string) => boolean;
