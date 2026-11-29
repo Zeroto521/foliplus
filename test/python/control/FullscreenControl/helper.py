@@ -5,7 +5,12 @@ from __future__ import annotations
 import re
 
 import folium
-from conftest import _js, inject_fullscreen_stub, make_browser_page
+from conftest import (
+    _inject_window_map,
+    _js,
+    inject_fullscreen_stub,
+    make_browser_page,
+)
 
 from foliplus import FullscreenControl
 
@@ -101,6 +106,9 @@ def _make_pseudo_page(browser, tmp_path):
 
     html = m.get_root().render()
     html = inject_fullscreen_stub(html)
+    # Expose the map the same way make_browser_page does, so production overlay
+    # probes can call map.foliplus.hint.set() instead of writing state classes.
+    html = _inject_window_map(html)
     html_path = tmp_path / "fullscreen_pseudo.html"
     html_path.write_text(html, encoding="utf-8")
 

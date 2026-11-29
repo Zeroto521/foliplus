@@ -198,7 +198,7 @@ describe("LayerUI openSurface state machine", () => {
       join(layerControlDir, "ui/overlayPanel/menu.ts"),
       "utf8",
     );
-    expect(menuSource.match(/\bopen`/g)?.length).toBe(3);
+    expect(menuSource.match(/\bMORE_MENU_OPEN\b/g)?.length).toBe(3);
   });
 
   it("the menu's .open class is a render product, not the state", () => {

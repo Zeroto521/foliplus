@@ -373,7 +373,22 @@
        control z      — the four :root tokens below. CSS-declared chrome above
                         map content and layer panes.
        export z       — ExportControl.css only, scoped to .foliplus-export-mode.
-                        Local crop-stack ladder; reuses only --foliplus-z-index-top. */
+                        Local crop-stack ladder; reuses only --foliplus-z-index-top.
+
+      Local vs global: the ladder above is the GLOBAL chrome band — a component
+      that must clear map panes or other components reads one of these tokens.
+      A local stacking fix inside one component's own subtree stays a small bare
+      value: inventing a NEW global token for it would put a row-local paint fix
+      in the same band as hint toasts / fullscreen. Two measured exceptions:
+        - foliplus/css/control/LayerControl/row.css:351-354 — the row glow uses
+          z-index:1 so it paints over the neighboring row's opaque surface. Both
+          rows are siblings in the list; 1 beats 0 locally, and a global token
+          would raise the row above unrelated controls.
+        - foliplus/css/control/LayerControl/row.css:404-413 — when an inline
+          menu/panel is open, the OWNER row reuses the EXISTING global
+          --foliplus-z-index-floating. The overlay's own z-index is trapped in
+          the owner's stacking context, so a later lit sibling paints over it;
+          lifting the owner settles every combination without a new number. */
   /* A corner group (.leaflet-top / .leaflet-bottom) hosting a foliplus
      fold/panel control gets one step above Leaflet's own 1000. Leaflet
      creates the four corner divs as equal z-index siblings, so painting
