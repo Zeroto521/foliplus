@@ -208,7 +208,7 @@ class TestLayerControlRendering:
         accent-primary (not accent-light) and the fold row cannot drift into a
         private hover style anymore."""
         css = read_css("foliplus/css/control/LayerControl/index.css")
-        # The recipe's :is() leads with the panel-hover carve-out. Pin the
+        # The recipe's :is() keys on the two reducer attributes plus the JS
         # exact (whitespace-stripped) recipe shape — the old bare
         # "is(:hover, .foliplus-is-focused-row)" now matches the base-row quiet
         # rule (which keeps the old :is form) and would not point at the recipe.
@@ -219,7 +219,8 @@ class TestLayerControlRendering:
         flat = re.sub(r"\s+", "", css)
         recipe_mark = (
             'is([data-foliplus-rail-interaction="hover"],'
-            '[data-foliplus-rail-interaction="focus"])'
+            '[data-foliplus-rail-interaction="focus"],'
+            ".foliplus-is-focused-row)"
         )
         assert recipe_mark in flat, "Row-cursor recipe shape not found"
         # Every row kind joins the SAME selector that carries this recipe: the
