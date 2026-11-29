@@ -511,7 +511,7 @@ describe("LabelManager — author-declared label", () => {
         const cfg = mgr.getConfig("l1");
         expect(cfg.field).toBe("store");
         // The declaration is PARTIAL: an undeclared collide must stay off, not
-        // be coerced to true. This is what coerceAnnotationFields would clobber.
+        // be coerced to true. This is what coerceLabelFields would clobber.
         expect(cfg.collide).toBe(false);
       },
     );
