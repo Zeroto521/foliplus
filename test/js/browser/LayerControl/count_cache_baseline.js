@@ -1,0 +1,92 @@
+// Count-cache baseline: warm (cache hit) vs cold (forced invalidation) reads.
+//
+// The row count is a geometric derivation. It is read twice per row on every
+// rebuildList (initLayerItem + refreshAllCounts), so the cache keys the read by
+// (layerId, content version). This probe builds 20 layers of 1000 polygon
+// leaves (20k leaves total), then times a full count read of all layers in
+// two states in a real browser:
+//   warm — every count already cached, so reads are O(1) map lookups;
+//   cold — each layer's content version was bumped through the canonical
+//          invalidateType path, so each read re-walks its 1000 leaves.
+// The ratio locks in the cost the cache removes. No absolute threshold is
+// asserted: CI machine speed must not decide correctness.
+() => {
+  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const ctrl = window.__layerCtrl;
+  const m = ctrl && ctrl.mgr;
+  const ui = m && m.ui;
+  if (!api || !ui || !ui.uiContainer) return null;
+  const N_LAYERS = 20;
+  const N_LEAVES = 1000;
+  const ids = [];
+  const mkGroup = () => {
+    const g = L.layerGroup();
+    const poly = () =>
+      L.polygon([
+        [0, 0],
+        [0, 0.001],
+        [0.001, 0],
+      ]);
+    for (let i = 0; i < N_LEAVES; i++) g.addLayer(poly());
+    return g;
+  };
+  for (let i = 0; i < N_LAYERS; i++) {
+    const id = "bench_" + i;
+    const g = mkGroup();
+    window[id] = g; // findLayer resolves registered layers through window globals
+    api.registerLayer({ id, name: "Bench " + i, layer: g, folder: "Bench" });
+    ids.push(id);
+  }
+  const time = fn => {
+    const t0 = performance.now();
+    const out = fn();
+    return +(performance.now() - t0).toFixed(3);
+  };
+  // One full read of every layer's count.
+  const readAll = () => {
+    let total = 0;
+    for (const id of ids) total += api.getFeatureCount(id) || 0;
+    return total;
+  };
+
+  // Warm: many hits over the same 20k leaves, timed as a batch so a sub-ms
+  // per-read cost is still measurable. One read fills the cache first.
+  const warmTotal = readAll();
+  const WARM_READS = 30;
+  const warmBatchMs = time(() => {
+    for (let i = 0; i < WARM_READS; i++) readAll();
+  });
+
+  // Cold: bump every content version through the canonical content-change
+  // path before each read, so each one re-walks all 20k leaves. Three
+  // repetitions; the batch is the sum of the re-walks.
+  const bumpAll = () => {
+    for (const id of ids) api.invalidateType(id);
+  };
+  const COLD_READS = 3;
+  const coldBatchMs = time(() => {
+    for (let i = 0; i < COLD_READS; i++) {
+      bumpAll();
+      readAll();
+    }
+  });
+  const coldTotal = readAll(); // cached again after the last cold read
+
+  // Per full-panel-read averages, comparable between the two states.
+  const warmMs = +(warmBatchMs / WARM_READS).toFixed(4);
+  const coldMs = +(coldBatchMs / COLD_READS).toFixed(3);
+  return {
+    layers: N_LAYERS,
+    leavesPerLayer: N_LEAVES,
+    totalLeaves: N_LAYERS * N_LEAVES,
+    warmReads: WARM_READS,
+    coldReads: COLD_READS,
+    warmTotal,
+    coldTotal,
+    warmBatchMs,
+    coldBatchMs,
+    warmMs,
+    coldMs,
+    ratio: +(coldMs / (warmMs || 0.0001)).toFixed(1),
+  };
+};

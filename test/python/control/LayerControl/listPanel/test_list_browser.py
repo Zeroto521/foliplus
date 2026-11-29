@@ -99,3 +99,27 @@ class TestListPerformanceBrowser(LayerControlBrowserBase):
             assert results is not None, "performance_toggle failed"
             for r in results:
                 assert r["ms"] < 100, f"{r['op']} took {r['ms']}ms (threshold: 100ms)"
+
+    def test_count_cache_baseline(self, browser, tmp_path):
+        """Cached count reads beat forced re-walks across a 20x1k-leaf panel."""
+        with use_page(self._make_page, browser, tmp_path, slug="countcache") as (
+            page,
+            errors,
+        ):
+            panel_ready(page)
+            result = page.evaluate(_js("LayerControl/count_cache_baseline"))
+            assert result is not None, "count_cache_baseline probe failed"
+            assert "error" not in result, result.get("error", "probe error")
+            # Both states must actually have counted all leaves.
+            assert result["warmTotal"] == result["totalLeaves"]
+            assert result["coldTotal"] == result["totalLeaves"]
+            # A cache hit is an O(1) map read; a forced content-version bump
+            # re-walks each 1000-leaf tree. The hit must be strictly cheaper.
+            # Times are reported, not thresholded, so CI speed does not decide
+            # correctness; only the ordering is the invariant.
+            assert result["warmMs"] < result["coldMs"], (
+                f"warm (cached) read {result['warmMs']}ms >= cold (re-walk) "
+                f"{result['coldMs']}ms — count cache not serving hits"
+            )
+            assert not errors, f"JS errors: {errors}"
+        print("COUNT_CACHE_BASELINE", result)

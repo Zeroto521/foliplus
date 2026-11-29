@@ -401,6 +401,52 @@ describe("LayerController", () => {
       expect(walkSpy.mock.calls.length).toBe(1);
     });
 
+    it("hidden (map membership) change keeps the cached count", () => {
+      // Membership / HIDDEN-class flips are visibility, not geometry. Publish
+      // the semantic change through the bus the visibility pipeline uses; no
+      // count-version bump may happen, so the cached count must still be served
+      // and the next read must not re-walk.
+      const layer = wrap(makeLeaf(window.L.Polygon));
+      manager.registerLayer({ id: "hid", name: "H", layer });
+      expect(manager.getFeatureCount("hid")).toBe(1);
+      expect(walkSpy.mock.calls.length).toBe(1);
+      manager.map.hasLayer.mockReturnValue(false);
+      map.foliplus!.events.emit(EVENTS.LAYER_CHANGE, {
+        id: "hid",
+        kind: "vector",
+      });
+      expect(manager.getFeatureCount("hid")).toBe(1);
+      expect(walkSpy.mock.calls.length).toBe(1);
+    });
+
+    it("zoom change keeps the cached count (policy flips are not content)", () => {
+      // A zoomend re-projects effectiveShown (intent AND in-range policy). No
+      // geometry changes, so the content version must stay put. Fire the real
+      // map event through the registered handler; emitting an unrelated bus
+      // event would not exercise the zoom path.
+      const layer = wrap(makeLeaf(window.L.Polygon));
+      manager.registerLayer({ id: "zm", name: "Z", layer });
+      expect(manager.getFeatureCount("zm")).toBe(1);
+      const zoomHandlers = map.on.mock.calls
+        .filter((call: unknown[]) => call[0] === "zoomend")
+        .map((call: unknown[]) => call[1]);
+      expect(zoomHandlers.length).toBeGreaterThan(0);
+      for (const handler of zoomHandlers) handler();
+      expect(manager.getFeatureCount("zm")).toBe(1);
+      expect(walkSpy.mock.calls.length).toBe(1);
+    });
+
+    it("content version change invalidates even when the geometry is unchanged", () => {
+      // The cache is keyed by (layerId, content version), not by the count
+      // value. Bump the version with no geometry mutation: the very next read
+      // must re-walk. This catches a cache that only compares counts.
+      const layer = wrap(makeLeaf(window.L.Polygon));
+      manager.registerLayer({ id: "ver", name: "V", layer });
+      expect(manager.getFeatureCount("ver")).toBe(1);
+      manager.invalidateType("ver"); // bumps version, geometry unchanged
+      expect(manager.getFeatureCount("ver")).toBe(1);
+      expect(walkSpy.mock.calls.length).toBe(2);
+    });
     it("refreshCount (provider data change) invalidates the cached count", () => {
       const provider = vi.fn(() => 5);
       manager.registerLayer({
