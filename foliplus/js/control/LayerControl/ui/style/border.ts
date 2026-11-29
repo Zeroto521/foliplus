@@ -722,6 +722,7 @@ const displayColor = (value: string): string => {
   // computed styles on elements not attached to the document, so a detached
   // probe would read back the default #000000 instead of "gray" / "hsl(...)".
   // Attach for the read, remove immediately — the live document is untouched.
+  // body-mount-exempt: color measurement probe, never visible to the user
   document.body.append(probe);
   try {
     // The rgb/rgba parse belongs to platform/color — its header forbids a

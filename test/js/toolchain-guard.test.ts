@@ -414,6 +414,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "async continuations must not outlive the component that mounted them",
   "bare-timer":
     "delayed work goes through the timer owner, not a bare setTimeout/setInterval/rAF",
+  "body-mount-guard":
+    "a user-visible overlay mounts on the covering surface (fullscreenSurface / mountFloating), never a bare document.body; transient or measurement mounts carry an inline body-mount-exempt reason",
   "browser-snippet":
     "every browser probe is cited by a consumer and no two probes share a body",
   "config-contract-keys":
