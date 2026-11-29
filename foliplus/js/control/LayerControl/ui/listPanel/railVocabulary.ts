@@ -1,5 +1,5 @@
 // control/LayerControl/ui/listPanel/railVocabulary — Single-source row, rail-state, event, and DOM-attribute vocabulary.
-import { ORDER_KIND } from "#core/layer/order/kind.js";
+import { ORDER_KIND } from "#core/layer/index.js";
 
 /** Row kind = node kind. Nesting is expressed by parentKey/depth, never a fifth "child" kind. */
 const ROW_KIND = {
