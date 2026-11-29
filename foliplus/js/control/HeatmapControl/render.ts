@@ -23,15 +23,18 @@ const drawHexagon = (
   map: L.Map,
   borderWeight: number,
   borderColor: string,
+  fillOpacity: number,
+  borderOpacity: number,
 ) => {
   const pts = feat.geometry.coordinates[0].map(p =>
     map.latLngToContainerPoint(L.latLng(p[1], p[0])),
   );
   const layerAlpha = getLayerAlpha(ctx.canvas);
-  const fillAlpha = CONFIG.fill_opacity ?? 1;
-  // The border branch only runs when this is > 0, so the draw path can use
-  // the resolved number directly (a second `?? 1` here would be unreachable).
-  const borderAlpha = CONFIG.border_opacity ?? 0;
+  // Both opacities are CONTRACT fields (see _config_fields), so the caller
+  // passes the resolved numbers directly. The border branch only runs when
+  // borderOpacity is > 0.
+  const fillAlpha = fillOpacity;
+  const borderAlpha = borderOpacity;
   ctx.beginPath();
   ctx.moveTo(pts[0].x, pts[0].y);
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);

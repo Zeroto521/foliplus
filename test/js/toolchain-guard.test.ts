@@ -418,6 +418,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "every browser probe is cited by a consumer and no two probes share a body",
   "config-contract-keys":
     "the CONFIG payload keeps one snake_case key spelling across Python and JS",
+  "config-default-fallback":
+    "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
   "config-narrowing":
     "every control narrows CONFIG to its own generated Config<Name> schema",
   "declared-key-sync":
