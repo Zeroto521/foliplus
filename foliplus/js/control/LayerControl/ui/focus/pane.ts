@@ -47,11 +47,12 @@ const hideOtherLayers = (ui: LayerUI): void => {
     // the author's zoom range and transparency are physical facts focus
     // must not override — a base outside its own min/max zoom paints
     // nothing even while focused, so it cannot be the "active basemap".
-    // `basePaints` still reads the author declaration through
-    // `resolvePaintOpacity`; the controller visibility read this module will
-    // eventually share does not carry that declared hop yet, so swapping in
-    // `paintsNow` here would treat an author-transparent base as the active
-    // basemap. Keep the declaration-aware read until both go through one path.
+    // `basePaints` reads the author declaration through `resolvePaintOpacity`.
+    // The controller's visibility read follows the same rule (focus → intent →
+    // author declaration → registry default), so both agree that an
+    // author-transparent base cannot become the active basemap just because it
+    // is focused. Keep the explicit declaration-aware read here as the paint
+    // fact the focus decision consults.
     if (!proj.effectiveShown || !basePaints(ui, li)) continue;
     const surface = ui.c.surfaceFor(li);
     if (!surface) continue;

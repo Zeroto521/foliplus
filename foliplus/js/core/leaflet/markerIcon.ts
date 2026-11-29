@@ -88,6 +88,7 @@ const readChassisSprite = (
     probe.style.position = "absolute";
     probe.style.visibility = "hidden";
     probe.style.left = "-9999px"; // placement-adapter: offscreen icon probe
+    // body-mount-exempt: offscreen probe, visibility:hidden + left:-9999px
     document.body.appendChild(probe);
     try {
       const computed = getComputedStyle(probe);

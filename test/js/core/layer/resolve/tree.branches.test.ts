@@ -1,4 +1,4 @@
-// test/js/core/layer/resolve/resolve.branches.test.ts — byRank tie-break arms.
+// test/js/core/layer/resolve/tree.branches.test.ts — byRank tie-break arms.
 //
 // byRank has two tie-break levels after rank: declaration index (either an
 // explicit order array or the doc's node insertion order) and then the key

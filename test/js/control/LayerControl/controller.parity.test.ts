@@ -7,6 +7,7 @@
 //
 // visibilityOf is @internal (not on the public LayerAPI). Its only consumer is
 // this guard, until a real 4-factor consumer appears - see the follow-up card.
+import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { labelProjection, paintProjection } from "#core/layer/index.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -196,5 +197,34 @@ describe("visibilityOf factor single-source parity", () => {
     map.hasLayer.mockReturnValue(true);
     const r = manager.visibilityOf!("overlay1")!;
     expect(labelProjection(r.factors, false)).toBe(r.factors.container && false);
+  });
+});
+
+// Author-declared opacity is a read-time default: it must be visible to both
+// reads even when the registry row never mirrored it into layerInfo.opacity.
+describe("visibilityOf opacity parity with getStyle", () => {
+  it("declared opacity 0 with no mirrored layerInfo.opacity hides the layer in both reads", () => {
+    // The parity suite's earlier fixtures replace window.L wholesale; the
+    // fixture's deferred colour-surface init needs this Leaflet primitive.
+    (window.L as any).DomUtil = { getPosition: () => ({ x: 0, y: 0 }) };
+    const layer = {
+      options: { foliplus: { opacity: 0 } },
+      feature: { properties: {} },
+      getContainer: () => document.createElement("div"),
+      eachLayer: () => undefined,
+    } as any;
+    const { manager, map } = initFixture({
+      data: [{ id: "declared-opacity", name: "Declared", role: "overlay", layer }],
+    });
+    map.hasLayer.mockReturnValue(true);
+
+    const style = manager.getStyle("declared-opacity");
+    const query = manager.visibilityOf!("declared-opacity");
+
+    expect(style).not.toBeNull();
+    expect(query).not.toBeNull();
+    expect(style!.opacity).toBe(0);
+    expect(query!.factors.opacity).toBe((style!.opacity ?? 1) > 0);
+    expect(query!.factors.opacity).toBe(false);
   });
 });
