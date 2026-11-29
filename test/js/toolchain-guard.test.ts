@@ -422,6 +422,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
   "config-narrowing":
     "every control narrows CONFIG to its own generated Config<Name> schema",
+  "declared-key-sync":
+    "the declared-key vocabulary is one set across Python key.py and JS declared/const.ts, and no bare declaration-key literal reaches a reader",
   "deep-relative-path":
     "no test file reaches outside its own subtree with three or more ../ segments",
   "order-vocabulary":
