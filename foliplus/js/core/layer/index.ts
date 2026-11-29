@@ -92,7 +92,6 @@ export {
 } from "./walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export type {
-  VisibilityDrift,
   VisibilityFactors,
   VisibilityQuery,
   VisibilityReason,
