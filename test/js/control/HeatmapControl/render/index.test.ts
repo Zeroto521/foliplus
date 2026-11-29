@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/render — the pure canvas draw helpers.
-import { loadFeature } from "./fixture.js";
+import { loadFeature } from "../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getLayerAlpha, setLayerAlpha } from "#core/layer/index.js";
 import { SCHEME_FALLBACK_COLOR } from "#core/value/index.js";
@@ -7,7 +7,7 @@ import {
   drawHexLabel,
   drawHexagon,
   resolveLabelStyle,
-} from "#control/HeatmapControl/render.js";
+} from "#control/HeatmapControl/render/index.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
 
 const makeCtx = () => {

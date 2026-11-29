@@ -89,15 +89,20 @@ const ALLOW_ENTRIES: Record<string, string> = {
     'dimsInRole("layer") — style panel dimension role',
   "LayerControl/declared/const.ts:27":
     'DECLARED_KEY.FOLDER: "folder" — the JS declared-key vocabulary single source (declared/const.ts), not the order node kind',
-  "HeatmapControl/extract.ts:164":
+  "HeatmapControl/scan/extract.ts:165":
     'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
-  "HeatmapControl/extract.ts:218":
+  "HeatmapControl/scan/extract.ts:219":
     'warnDeclaration kind: "layer" | "field" — Heatmap declaration kind vocabulary',
-  "HeatmapControl/manager.ts:276":
+  "HeatmapControl/manager/core.ts:209":
+    'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
+  "HeatmapControl/manager/surface.ts:47":
+    'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
+  "HeatmapControl/manager/surface.ts:151":
     'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   "HeatmapControl/template.ts:23":
     'T("layer") — Heatmap locale key, not the order kind',
-  "HeatmapControl/ui.ts:136": 'T("layer") — Heatmap locale key, not the order kind',
+  "HeatmapControl/ui/panel.ts:68":
+    'T("layer") — Heatmap locale key, not the order kind',
 };
 
 const listTs = (dir: string): string[] => {

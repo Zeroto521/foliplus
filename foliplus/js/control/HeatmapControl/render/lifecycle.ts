@@ -1,12 +1,13 @@
-// HeatmapControl lifecycle — arrow functions that take the manager as their first argument.
-// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
-import * as CONST from "./const.js";
-import type { HeatmapManager } from "./manager.js";
-import { rebuildLayerDropdown, resetPanel } from "./ui.js";
+// control/HeatmapControl/render/lifecycle — arrow functions that take the manager as their first argument.
+import * as CONST from "../const.js";
+import type { HeatmapManager } from "../manager/index.js";
+import { rebuildLayerDropdown, resetPanel } from "../ui/index.js";
 import { EVENTS, SettledOperation } from "#core/event/index.js";
 import { NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
+
+// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
 const bindMapEvents = (m: HeatmapManager) => {
   // Hide canvas during zoom to avoid flicker, RAF-throttled redraw during pan.

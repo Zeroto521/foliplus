@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/manager — the manager assembly layer and cross-mixin integration.
-import { initFixture, trackMembership } from "../LayerControl/ui/fixture.js";
+import { initFixture, trackMembership } from "../../LayerControl/ui/fixture.js";
 import {
   FakeGroup,
   SCAN_DEBOUNCE,
@@ -8,18 +8,21 @@ import {
   makeManagerOn,
   makeMarker,
   setupWithPoints,
-} from "./fixture.js";
+} from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, SettledOperation } from "#core/event/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
-import { canvasMethods } from "#control/HeatmapControl/canvas.js";
+import { canvasMethods } from "#control/HeatmapControl/render/canvas.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import { extractMethods } from "#control/HeatmapControl/extract.js";
-import { filterMethods } from "#control/HeatmapControl/filter.js";
-import { initMethods } from "#control/HeatmapControl/init.js";
-import { lifecycleMethods } from "#control/HeatmapControl/lifecycle.js";
-import { HeatmapManager } from "#control/HeatmapControl/manager.js";
-import { stateMethods } from "#control/HeatmapControl/state.js";
+import { extractMethods } from "#control/HeatmapControl/scan/extract.js";
+import { filterMethods } from "#control/HeatmapControl/scan/filter.js";
+import { initMethods } from "#control/HeatmapControl/render/init.js";
+import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
+import {
+  HeatmapManager,
+  type HeatmapManagerSurface,
+} from "#control/HeatmapControl/manager/index.js";
+import { stateMethods } from "#control/HeatmapControl/manager/state.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 
 describe("HeatmapManager — style delegation", () => {
@@ -827,5 +830,78 @@ describe("HeatmapManager mixin split", () => {
     for (const [module, methods] of Object.entries(MIXINS)) {
       expect(Object.keys(methods).length, module).toBeGreaterThan(0);
     }
+  });
+});
+
+// Batch A pin: the prototype surface is the migration contract. It must stay
+// exactly this set when the delegating class methods move into surface.ts.
+const MANAGER_SURFACE = [
+  "aggregateData",
+  "applySavedConfig",
+  "bindMapEvents",
+  "buildFeatures",
+  "clearHeatmapCanvas",
+  "clearLayerState",
+  "clearSavedConfig",
+  "collectFields",
+  "computeBounds",
+  "drawHexagon",
+  "drawHexLabel",
+  "effectiveField",
+  "ensureFilterHost",
+  "flush",
+  "getFilterModel",
+  "getPointValue",
+  "getSelectedPoints",
+  "init",
+  "initCaches",
+  "initEventSubscriptions",
+  "initFilterHost",
+  "initOverlay",
+  "initPersistence",
+  "initStyleDelegation",
+  "invalidateEffectiveField",
+  "loadSavedConfig",
+  "onAfterExport",
+  "onBeforeExport",
+  "publishCount",
+  "redrawHeatmap",
+  "renderFeatures",
+  "renderHexagons",
+  "resetState",
+  "resolveDeclaredLayer",
+  "resolveEffectiveField",
+  "resolveLabelStyle",
+  "revalidateFilter",
+  "saveConfig",
+  "scanMapLayers",
+  "seedDeclaredFilter",
+  "setAvailableFields",
+  "setFilter",
+  "syncFilterField",
+  "syncSourceMeta",
+  "warnDeclaration",
+  "warnDeclaredFilter",
+];
+const surfaceNames = (proto: object): string[] =>
+  Object.getOwnPropertyNames(proto)
+    .filter(name => name !== "constructor")
+    .sort((a, b) => a.localeCompare(b));
+
+describe("HeatmapManager prototype surface", () => {
+  it("keeps every public method on the prototype", () => {
+    const surface: HeatmapManagerSurface = HeatmapManager.prototype;
+    expect(surfaceNames(surface)).toEqual(MANAGER_SURFACE);
+  });
+
+  it("bites when a method is missing or an extra one appears", () => {
+    const fake: Record<string, () => void> = {};
+    for (const name of MANAGER_SURFACE) fake[name] = () => {};
+    delete fake.redrawHeatmap;
+    fake.unexpectedMigrationArtifact = () => {};
+    const names = surfaceNames(fake);
+    expect(names).not.toEqual(MANAGER_SURFACE);
+    expect(names).not.toContain("redrawHeatmap");
+    expect(names).toContain("unexpectedMigrationArtifact");
   });
 });

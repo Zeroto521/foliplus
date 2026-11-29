@@ -12,7 +12,7 @@
 // own freshly mounted control — no test depends on mount order.
 import { makeConfig } from "../config-fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { HeatmapManager } from "#control/HeatmapControl/manager.js";
+import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 type CapturedControl = {
   log: { warn: (...args: unknown[]) => void };
@@ -129,7 +129,8 @@ describe("HeatmapControl entry — half-initialised manager", () => {
     (window as any).map = mockMap;
     vi.resetModules();
     await import("#control/HeatmapControl/index.js");
-    ManagerCls = (await import("#control/HeatmapControl/manager.js")).HeatmapManager;
+    ManagerCls = (await import("#control/HeatmapControl/manager/index.js"))
+      .HeatmapManager;
     expect(captured, "the IIFE should have mounted the control").not.toBeNull();
     ctrl = captured!;
   };

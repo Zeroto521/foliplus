@@ -1,9 +1,8 @@
-// HeatmapControl init — arrow functions that take the manager as their first argument.
-// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
-import * as SVGs from "./icon.js";
-import type { HeatmapManager } from "./manager.js";
-import { saveSavedConfig as saveSavedConfigFn } from "./persistence.js";
-import type { StyleDefaults } from "./type.js";
+// control/HeatmapControl/render/init — arrow functions that take the manager as their first argument.
+import * as SVGs from "../icon.js";
+import type { HeatmapManager } from "../manager/index.js";
+import { saveSavedConfig as saveSavedConfigFn } from "../manager/persistence.js";
+import { type StyleDefaults } from "../type.js";
 import { EVENTS, SettledOperation, ensureEvents, publish } from "#core/event/index.js";
 import {
   ensureFilterStore,
@@ -11,11 +10,13 @@ import {
   normalizeFilter,
   pickFilterField,
 } from "#core/layer/index.js";
-import type { NumberStyle } from "#foliplus/config-schema.js";
+import { type NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import { createPersisted } from "#platform/storage.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
+
+// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
 const initPersistence = (m: HeatmapManager) => {
   // Write-through binding: config is durable the moment a UI change lands,

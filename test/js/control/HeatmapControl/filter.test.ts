@@ -17,7 +17,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
 import { type LayerFilter, filterStoreKey } from "#core/layer/index.js";
-import type { HeatmapManager } from "#control/HeatmapControl/manager.js";
+import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 afterEach(() => {
   delete globalThis.h3;
@@ -243,7 +243,7 @@ describe("HeatmapManager — declared filter guards", () => {
   });
 
   it("seeds before the frame is drawn when the user picks a source", async () => {
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const declared = {
       kind: "atom",
       field: "val",

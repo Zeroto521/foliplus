@@ -1,18 +1,17 @@
-// HeatmapControl canvas — arrow functions that take the manager as their first argument.
-// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
+// control/HeatmapControl/render/canvas — arrow functions that take the manager as their first argument.
+import type { HeatmapManager } from "../manager/index.js";
 import {
   aggregateData as aggregateDataFn,
   binPoints as binPointsFn,
   buildFeatures as buildFeaturesFn,
   getH3Res,
-} from "./data.js";
-import type { HeatmapManager } from "./manager.js";
+} from "../scan/data.js";
+import { type AggregatedData, type HexFeature, type SelectedPoint } from "../type.js";
 import {
   drawHexLabel as drawHexLabelFn,
   drawHexagon as drawHexagonFn,
   resolveLabelStyle as resolveLabelStyleFn,
 } from "./render.js";
-import type { AggregatedData, HexFeature, SelectedPoint } from "./type.js";
 import { EVENTS, SettledOperation, publish } from "#core/event/index.js";
 import {
   filterKey,
@@ -20,7 +19,9 @@ import {
   selectIndices,
   setLayerAlpha,
 } from "#core/layer/index.js";
-import type { CanvasLabelStyle } from "#ui/index.js";
+import { type CanvasLabelStyle } from "#ui/index.js";
+
+// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
 /** Render the selected source into hexagons.
  *

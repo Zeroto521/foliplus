@@ -112,7 +112,7 @@ const FILE_WHITELIST: readonly { file: string; reason: string }[] = [
     reason: "fullscreen logic owns map event setup",
   },
   {
-    file: "foliplus/js/control/HeatmapControl/lifecycle.ts",
+    file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
     reason: "heatmap lifecycle module owns map events",
   },
   {

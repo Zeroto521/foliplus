@@ -1,7 +1,7 @@
 import * as CONST from "./const.js";
 import * as SVGs from "./icon.js";
-import { HeatmapManager } from "./manager.js";
-import { bindControls, initScan, setupObserver } from "./ui.js";
+import { HeatmapManager } from "./manager/index.js";
+import { bindControls, initScan, setupObserver } from "./ui/index.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,

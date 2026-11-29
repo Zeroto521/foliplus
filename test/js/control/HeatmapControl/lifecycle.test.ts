@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import type { HeatmapManager } from "#control/HeatmapControl/manager.js";
+import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 afterEach(() => {
   delete globalThis.h3;

@@ -9,7 +9,7 @@ import {
   applySavedConfig,
   parseSavedConfig,
   toSavedConfig,
-} from "#control/HeatmapControl/persistence.js";
+} from "#control/HeatmapControl/manager/persistence.js";
 
 /** A manager-like state that satisfies ManagerLike with every field at a
  *  non-default value, so a round-trip on each field actually changes it. */

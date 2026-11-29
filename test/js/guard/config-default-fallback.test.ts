@@ -75,7 +75,7 @@ const DEFAULT_IDIOM_RE =
  * is keyed by file + exact source line so a line move cannot silently widen the
  * exemption, and the reason names the Python default it mirrors. */
 const ALLOWED_BOOLEAN_DEFAULTS: Record<string, string> = {
-  "HeatmapControl/manager.ts|this.labelShow = this.config.label_show !== false;":
+  "HeatmapControl/manager/core.ts|this.labelShow = this.config.label_show !== false;":
     "label_show — Python default True; explicit false turns labels off",
   "HeatmapControl/index.ts|canClose: () => this.config.collapse_on_outside !== false,":
     "collapse_on_outside — Python default True",
@@ -159,7 +159,7 @@ describe("no JS-side default on a required CONFIG field", () => {
       "CONFIG.label_show ??= true;",
     ]) {
       expect(
-        findDefaultIdioms("HeatmapControl/manager.ts", source, required),
+        findDefaultIdioms("HeatmapControl/manager/core.ts", source, required),
         source,
       ).toHaveLength(1);
     }
@@ -169,14 +169,14 @@ describe("no JS-side default on a required CONFIG field", () => {
     const required = requiredKeys("HeatmapControl");
     expect(
       findDefaultIdioms(
-        "HeatmapControl/ui.ts",
+        "HeatmapControl/ui/panel.ts",
         "const show = CONFIG.label_show !== false;",
         required,
       ),
     ).toHaveLength(1);
     expect(
       findDefaultIdioms(
-        "HeatmapControl/manager.ts",
+        "HeatmapControl/manager/core.ts",
         "this.labelShow = this.config.label_show !== false;",
         required,
       ),

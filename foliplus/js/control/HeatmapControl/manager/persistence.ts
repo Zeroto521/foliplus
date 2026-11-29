@@ -1,9 +1,7 @@
-// HeatmapControl persistence — loading, applying, and clearing saved heatmap
-// configuration from localStorage. Pure functions over the manager's public
-// state surface.
-import { AGG } from "./const.js";
-import * as CONST from "./const.js";
-import type { SavedConfig } from "./type.js";
+// control/HeatmapControl/manager/persistence — loading, applying, and clearing saved heatmap
+import * as CONST from "../const.js";
+import { AGG } from "../const.js";
+import { type SavedConfig } from "../type.js";
 import { bareFieldName } from "#core/label/index.js";
 import {
   METHOD as CLASSIFY_METHOD,
@@ -11,9 +9,12 @@ import {
   type ClassifyMethod,
   isClassifyMethod,
 } from "#core/value/index.js";
-import type { NumberStyle } from "#foliplus/config-schema.js";
+import { type NumberStyle } from "#foliplus/config-schema.js";
 import * as Storage from "#platform/storage.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
+
+// configuration from localStorage. Pure functions over the manager's public
+// state surface.
 
 /** The closed aggregation vocabulary, read off AGG so a new aggregate
  *  cannot drift out of the parser. */

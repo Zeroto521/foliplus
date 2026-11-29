@@ -1,12 +1,13 @@
-// HeatmapControl filter — arrow functions that take the manager as their first argument.
-// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
-import type { HeatmapManager } from "./manager.js";
+// control/HeatmapControl/scan/filter — arrow functions that take the manager as their first argument.
+import type { HeatmapManager } from "../manager/index.js";
 import {
   type LayerFilter,
   dropStaleFilter,
   normalizeFilter,
   pickFilterField,
 } from "#core/layer/index.js";
+
+// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
 /** Register the shared host under a source's (layerId, name) key. A
  *  source is only ever written while selected (the panel edits the

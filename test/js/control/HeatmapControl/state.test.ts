@@ -5,7 +5,7 @@ import { filterStoreKey } from "#core/layer/index.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import type { HeatmapManager } from "#control/HeatmapControl/manager.js";
+import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 afterEach(() => {
   delete globalThis.h3;
