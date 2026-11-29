@@ -95,6 +95,11 @@ export {
 // the barrel without shadowing the document query.
 export { childrenOf as childrenOfTree } from "./walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
+export { buildRoleAggregates } from "./resolve/aggregate.js";
+export type { RoleAggregates } from "./resolve/aggregate.js";
+export { glyphColorOf } from "./resolve/dimensions/icon.js";
+export { opacityOf } from "./resolve/dimensions/opacity.js";
+export { visibilityOf } from "./resolve/dimensions/visibility.js";
 export type {
   VisibilityFactors,
   VisibilityQuery,

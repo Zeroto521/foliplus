@@ -19,8 +19,8 @@ import {
   type VisibilityFactors,
   observePaint,
   paintProjection,
+  visibilityOf,
 } from "#core/layer/index.js";
-import { visibilityOf } from "#core/layer/resolve/dimensions/visibility.js";
 
 /** The six visibility factors of one layer, from `visibilityQueryOf` - the only
  *  place that knows how each is read. Null when the control cannot answer (no

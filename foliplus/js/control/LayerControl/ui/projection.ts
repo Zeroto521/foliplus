@@ -11,8 +11,7 @@
 import type { Projection } from "../type.js";
 import { INTENT, getIntent } from "./intent.js";
 import type { LayerUI } from "./surface.js";
-import { type AuthorZoomRange } from "#core/layer/index.js";
-import { opacityOf } from "#core/layer/resolve/dimensions/opacity.js";
+import { type AuthorZoomRange, opacityOf } from "#core/layer/index.js";
 import {
   intersectsMapZoom,
   isZoomRange,

@@ -1,7 +1,10 @@
 // test/js/core/layer/resolve/dimensions/visibility.test.ts — visibility seam parity.
 import { describe, expect, it } from "vitest";
-import { type VisibilityFactors, resolveVisibility } from "#core/layer/index.js";
-import { visibilityOf } from "#core/layer/resolve/dimensions/visibility.js";
+import {
+  type VisibilityFactors,
+  resolveVisibility,
+  visibilityOf,
+} from "#core/layer/index.js";
 
 const view = {} as Parameters<typeof visibilityOf>[0];
 const factors = (over: Partial<VisibilityFactors> = {}): VisibilityFactors => ({

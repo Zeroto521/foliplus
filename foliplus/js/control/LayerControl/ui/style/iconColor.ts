@@ -32,8 +32,7 @@ import { currentGlyph } from "./icon.js";
 import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { styleCapability } from "./styleCapability.js";
-import { DIM, walkLeaf } from "#core/layer/index.js";
-import { glyphColorOf } from "#core/layer/resolve/dimensions/icon.js";
+import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
 import {
   applyIconColorToLeaves,
   authorGlyphName as authorGlyphNameOnLayer,

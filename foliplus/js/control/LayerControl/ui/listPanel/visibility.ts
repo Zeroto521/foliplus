@@ -16,14 +16,12 @@ import {
   type FolderView,
   INTENT,
   ROLE,
+  type RoleAggregates,
+  buildRoleAggregates,
   folderOf,
   paintProjection,
   paintsAtZoom,
 } from "#core/layer/index.js";
-import {
-  type RoleAggregates,
-  buildRoleAggregates,
-} from "#core/layer/resolve/aggregate.js";
 import { setCheckboxState, triStateOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 

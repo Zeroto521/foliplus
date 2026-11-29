@@ -1,7 +1,6 @@
 // test/js/core/layer/resolve/dimensions/opacity.test.ts — opacity seam parity.
 import { describe, expect, it } from "vitest";
-import { resolvePaintOpacity } from "#core/layer/index.js";
-import { opacityOf } from "#core/layer/resolve/dimensions/opacity.js";
+import { opacityOf, resolvePaintOpacity } from "#core/layer/index.js";
 
 const view = {} as Parameters<typeof opacityOf>[0];
 

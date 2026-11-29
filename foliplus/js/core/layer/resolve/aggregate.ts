@@ -4,6 +4,7 @@
 // folder. Here the counts come from the one resolved entry list, so a row and
 // its group count cannot disagree about who is in the folder. The control keeps
 // its stamp/WeakMap cache; only the pure table builder lives in core.
+import { ROLE } from "../const.js";
 import { folderBareOf } from "../model/doc.js";
 import { ORDER_KIND } from "../model/kind.js";
 import type { LayerRole } from "../role.js";
@@ -46,7 +47,10 @@ const buildRoleAggregates = (
     if (on) agg.on += 1;
     table.folders.set(folder, agg);
   };
-  for (const role of ["overlay", "base"] as const satisfies readonly LayerRole[]) {
+  for (const role of [
+    ROLE.OVERLAY,
+    ROLE.BASE,
+  ] as const satisfies readonly LayerRole[]) {
     for (const entry of view.entries[role] ?? []) {
       if (entry.kind === ORDER_KIND.LAYER) {
         add(role, null, entry.layer.id);
