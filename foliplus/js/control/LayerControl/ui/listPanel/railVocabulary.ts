@@ -1,0 +1,118 @@
+// control/LayerControl/ui/listPanel/railVocabulary — Single-source row, rail-state, event, and DOM-attribute vocabulary.
+import { ORDER_KIND } from "#core/layer/index.js";
+
+/** Row kind = node kind. Nesting is expressed by parentKey/depth, never a fifth "child" kind. */
+const ROW_KIND = {
+  ROLE: "role",
+  LAYER: ORDER_KIND.LAYER,
+  FOLDER: ORDER_KIND.FOLDER,
+  GROUP: ORDER_KIND.GROUP,
+} as const;
+
+type RowKind = (typeof ROW_KIND)[keyof typeof ROW_KIND];
+
+const RAIL_INTERACTION = {
+  REST: "rest",
+  HOVER: "hover",
+  FOCUS: "focus",
+  DRAG_SOURCE: "drag-source",
+  DROP_VALID: "drop-valid",
+  DROP_INVALID: "drop-invalid",
+  HIDDEN: "hidden",
+} as const;
+
+type RailInteraction = (typeof RAIL_INTERACTION)[keyof typeof RAIL_INTERACTION];
+
+const RAIL_FOLD = {
+  NONE: "none",
+  EXPANDED: "expanded",
+  COLLAPSED: "collapsed",
+  HIDDEN: "hidden",
+} as const;
+
+type RailFold = (typeof RAIL_FOLD)[keyof typeof RAIL_FOLD];
+
+const RAIL_OCCUPANT = {
+  ABSENT: "absent",
+  HIDDEN: "hidden",
+  SHOWN: "shown",
+} as const;
+
+type RailOccupant = (typeof RAIL_OCCUPANT)[keyof typeof RAIL_OCCUPANT];
+
+const RAIL_DROP_ZONE = {
+  BEFORE: "before",
+  INSIDE: "inside",
+  AFTER: "after",
+} as const;
+
+type RailDropZone = (typeof RAIL_DROP_ZONE)[keyof typeof RAIL_DROP_ZONE];
+
+const RAIL_EVENT = {
+  POINTER_OVER: "pointer-over",
+  POINTER_OUT: "pointer-out",
+  FOCUS_ROW: "focus-row",
+  BLUR_ROW: "blur-row",
+  FOCUS_PANEL: "focus-panel",
+  BLUR_PANEL: "blur-panel",
+  DRAG_START: "drag-start",
+  DRAG_OVER: "drag-over",
+  DRAG_END: "drag-end",
+  PANEL_OPEN: "panel-open",
+  PANEL_CLOSE: "panel-close",
+  SET_FOLD: "set-fold",
+} as const;
+
+/** #1365 insertion-gap vocabulary. The adapter derives this channel from the same reducer snapshot. */
+const RAIL_DROP_STATE = {
+  SOURCE: "source",
+  BEFORE: "before",
+  AFTER: "after",
+  JOIN: "join",
+  REFUSE: "refuse",
+} as const;
+
+type RailDropState = (typeof RAIL_DROP_STATE)[keyof typeof RAIL_DROP_STATE];
+
+const RAIL_PUSH = {
+  TOP: "top",
+  BOTTOM: "bottom",
+} as const;
+
+/** DOM contract shared by the future adapter, CSS, and browser probes. */
+const RAIL_ATTRIBUTE = {
+  INTERACTION: "data-foliplus-rail-interaction",
+  GRIP: "data-foliplus-rail-grip",
+  TREE: "data-foliplus-rail-tree",
+  DEPTH: "data-foliplus-rail-depth",
+  LAST: "data-foliplus-rail-last",
+  STEMS: "data-foliplus-rail-stems",
+  FOLD: "data-foliplus-rail-fold",
+  HIDDEN_BY: "data-foliplus-rail-hidden-by",
+  RAISED: "data-foliplus-rail-raised",
+  DRAGGABLE: "data-foliplus-rail-draggable",
+  FOLDABLE: "data-foliplus-rail-foldable",
+  DROP: "data-foliplus-drop",
+  PUSH: "data-foliplus-push",
+  DRAG_FOLDED: "data-foliplus-drag-folded",
+} as const;
+
+export type {
+  RailDropState,
+  RailDropZone,
+  RailFold,
+  RailInteraction,
+  RailOccupant,
+  RowKind,
+};
+export {
+  RAIL_ATTRIBUTE,
+  RAIL_DROP_STATE,
+  RAIL_DROP_ZONE,
+  RAIL_EVENT,
+  RAIL_FOLD,
+  RAIL_INTERACTION,
+  RAIL_OCCUPANT,
+  RAIL_PUSH,
+  ROW_KIND,
+};

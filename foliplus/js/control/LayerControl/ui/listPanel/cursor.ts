@@ -4,6 +4,7 @@
 // so they don't need to import each other.
 import { owningRow } from "../context.js";
 import type { LayerUI } from "../surface.js";
+import { ROW_KIND } from "./railVocabulary.js";
 import { ListCursor } from "#core/interaction/index.js";
 import { ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -34,7 +35,7 @@ const syncListCursor = (ui: LayerUI): void => {
 type CursorRef =
   | { kind: typeof ORDER_KIND.LAYER; id: string }
   | { kind: typeof ORDER_KIND.FOLDER; role: string; key: string }
-  | { kind: "role"; role: string }
+  | { kind: typeof ROW_KIND.ROLE; role: string }
   | null;
 
 /** Read one row's cursor identity: layer rows key on data-layer-id,
@@ -50,7 +51,7 @@ const refOf = (el: HTMLElement): CursorRef => {
   // the first element with that data-role — and clicking a folder row moved
   // the cursor onto the role row.
   const key = el.getAttribute(CONST.DATA.FOLDER_KEY);
-  return key ? { kind: ORDER_KIND.FOLDER, role, key } : { kind: "role", role };
+  return key ? { kind: ORDER_KIND.FOLDER, role, key } : { kind: ROW_KIND.ROLE, role };
 };
 
 /** The one row lookup both re-home paths share (the rebuild-grade restore
