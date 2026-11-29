@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   collectExportedNames,
   generateRegistry,
+  parseOptions,
+  registrySummary,
   registryUsedExports,
+  resolvePaths,
 } from "#script/build/scan-registry.mjs";
 
 const FS = require("fs");
@@ -607,6 +610,18 @@ describe("generateRegistry", () => {
     expect(() => generateRegistry(jsDir, buildDir)).toThrow(/index\.ts is missing/);
   });
 
+  it("returns the used-export map and emitted lines it generated from", () => {
+    const [jsDir, buildDir] = buildFakeTree({
+      "platform/dom.ts": `export const dom = {};`,
+      "core/empty.ts": ``,
+      "runtime/index.ts": ``,
+      "control/MyComponent/index.ts": `import { dom } from "#platform/dom.js";`,
+    });
+    const result = generateRegistry(jsDir, buildDir);
+    expect(result.usedExports["platform/dom"]).toEqual(["dom"]);
+    expect(result.lineCount).toBe(readRegistry(buildDir).split("\n").length);
+  });
+
   it("resolves export * from the ui barrel for validation", () => {
     // `export * from` re-exports the target module's whole surface, so the
     // guard must follow the star clause to collect `panelButton`.
@@ -644,6 +659,60 @@ describe("generateRegistry", () => {
     expect(() => generateRegistry(jsDir, buildDir)).toThrow(
       /does not re-export: missingOne, missingTwo\. Add these names/,
     );
+  });
+});
+
+describe("pure CLI parsing", () => {
+  it("parses flags into data without reading process.argv or exiting", () => {
+    const parsed = parseOptions(["--root", "/tmp/proj", "--silent"]);
+    expect(parsed.opts.root).toBe("/tmp/proj");
+    expect(parsed.opts.silent).toBe(true);
+    expect(parsed.help).toBe(false);
+    expect(parsed.errors).toEqual([]);
+  });
+
+  it("returns help and invalid flags as data, never as a process exit", () => {
+    expect(parseOptions(["--help"]).help).toBe(true);
+    expect(parseOptions(["-h"]).help).toBe(true);
+    expect(parseOptions(["--bogus"]).errors).toContain("Unknown flag: --bogus");
+  });
+
+  it("formats the summary line from the scan result", () => {
+    expect(
+      registrySummary({ "core/layer": ["HIDDEN"], "platform/dom": ["dom"] }, 74),
+    ).toBe("_shared-registry.ts written (74 lines, 2 specs)");
+    expect(registrySummary({}, 0)).toBe(
+      "_shared-registry.ts written (0 lines, 0 specs)",
+    );
+  });
+
+  it("resolves paths from the parsed root without touching the filesystem", () => {
+    const paths = resolvePaths({ root: "/tmp/proj", silent: false });
+    expect(paths.root).toBe(resolve("/tmp/proj"));
+    expect(paths.srcDir).toBe(resolve("/tmp/proj/foliplus/js"));
+    expect(paths.buildJs).toBe(resolve("/tmp/proj/foliplus/.build/js"));
+  });
+
+  it("an unrelated module can import the scanner with build flags in argv", async () => {
+    // The bug: parseArgs ran at module top level, so importing this module
+    // from a build script rejected that script's own --dev/--verify flags.
+    // argv[1] deliberately does NOT name this module, so only the import
+    // itself can produce the error.
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    try {
+      const mod = await runCli("#script/build/scan-registry.mjs", [
+        "node",
+        "/some/other/script.mjs",
+        "--dev",
+        "--verify",
+      ]);
+      expect(mod.generateRegistry).toBeTypeOf("function");
+      expect(exit).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 
