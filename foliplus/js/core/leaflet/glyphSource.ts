@@ -174,12 +174,13 @@ const glyphAvailable = (
   const probe = document.createElement("i");
   probe.className = glyphClassName(name, prefix);
   probe.style.display = "none";
-  if (!document.body) {
+  const host = document.body ?? document.documentElement;
+  if (!host) {
     availabilityCache.set(name, false);
     return false;
   }
   // body-mount-exempt: display:none probe, removed same tick after reading
-  document.body.appendChild(probe);
+  host.appendChild(probe);
   let content: string;
   try {
     content = getComputedStyle(probe, "::before").content;

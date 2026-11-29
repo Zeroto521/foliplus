@@ -82,6 +82,7 @@ const doExport = function (this: ExportManager) {
   // cannot trigger hover highlights.
   this.exportOverlay = dom.el("div", {
     class: CONST.CLASSES.EXPORT_BLOCKER,
+    // body-mount-exempt: will mount on fullscreenSurface with the fixed-overlay host unification
     parent: document.body,
   });
   // Lock map interactions (pan/zoom) so layer positions stay stable.
