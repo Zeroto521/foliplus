@@ -142,12 +142,15 @@ const deepestLegalAncestor = (doc: OrderDoc, key: string): string => {
 
 /** The rank after the last child of `parent` (rankFirst when it has none). */
 const rankAfterLast = (doc: OrderDoc, parent: string): string => {
-  let last: string | null = null;
+  // Start from the shared first rank instead of a null sentinel: the promoted
+  // leaf's parent always has at least one child at promotion time, and this
+  // keeps rankStart the only owner of the first-rank literal.
+  let last = rankStart();
   for (const cn of Object.values(doc.nodes)) {
     if (cn.parent !== parent) continue;
-    if (last === null || cn.rank > last) last = cn.rank;
+    if (cn.rank > last) last = cn.rank;
   }
-  return last === null ? rankStart() : rankAfter(last);
+  return rankAfter(last);
 };
 
 /** Repair a document: clamp any node deeper than the depth cap by promoting its
