@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  childrenOfTree,
   countChildLayers,
   countChildLayersOf,
   findLeaf,
@@ -401,5 +402,58 @@ describe("walkTree / walkLeaf", () => {
     const visited: L.Layer[] = [];
     walkTree(null as never, l => visited.push(l));
     expect(visited).toEqual([]);
+  });
+});
+
+describe("childrenOf depth", () => {
+  const leaf = (tag: string) => ({ options: {}, __tag: tag });
+  const groupWith = (...children: unknown[]) => ({
+    options: {},
+    eachLayer: (fn: (child: unknown) => void) => children.forEach(fn),
+  });
+
+  it("defaults to direct children only (existing call sites keep their count)", () => {
+    const a = leaf("a");
+    const b = leaf("b");
+    const inner = groupWith(b);
+    const outer = groupWith(inner, a);
+    expect(childrenOfTree(outer)).toEqual([inner, a]);
+    expect(childrenOfTree(outer, 1)).toEqual([inner, a]);
+    expect(countChildLayers(outer)).toBe(2);
+    expect(countChildLayersOf(outer)).toBe(2);
+  });
+
+  it("maxDepth=2 flattens one nested level in pre-order", () => {
+    const a = leaf("a");
+    const b = leaf("b");
+    const inner = groupWith(b);
+    const outer = groupWith(inner, a);
+    expect(childrenOfTree(outer, 2)).toEqual([inner, b, a]);
+    expect(countChildLayers(outer, 2)).toBe(3);
+    expect(countChildLayersOf(outer, 2)).toBe(3);
+  });
+
+  it("maxDepth=0 reads no children", () => {
+    const outer = groupWith(leaf("a"));
+    expect(childrenOfTree(outer, 0)).toEqual([]);
+    expect(countChildLayers(outer, 0)).toBe(0);
+  });
+
+  it("clamps deep requests to CONST.RECURSION.LAYER_DEPTH", () => {
+    let root: unknown = leaf("bottom");
+    for (let i = 0; i < CONST.RECURSION.LAYER_DEPTH + 4; i++) root = groupWith(root);
+    expect(childrenOfTree(root, 999)).toHaveLength(CONST.RECURSION.LAYER_DEPTH);
+    expect(countChildLayers(root, -3)).toBe(0);
+    expect(countChildLayers(root, Number.NaN)).toBe(0);
+  });
+
+  it("a cyclic child registry terminates and does not duplicate ancestors", () => {
+    const b: { eachLayer?: (fn: (child: unknown) => void) => void } = {};
+    const a = {
+      eachLayer: (fn: (child: unknown) => void) => fn(b),
+    };
+    b.eachLayer = fn => fn(a);
+    const out = childrenOfTree(a, CONST.RECURSION.LAYER_DEPTH);
+    expect(out).toEqual([b, a]);
   });
 });

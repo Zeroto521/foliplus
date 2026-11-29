@@ -90,6 +90,10 @@ export {
   findNode,
   countChildLayers,
 } from "./walkLeaf.js";
+// The plain childrenOf name belongs to the ORDER engine (re-exported above via
+// ./order/index.js). The leaf-tree variant is aliased so tests reach it through
+// the barrel without shadowing the document query.
+export { childrenOf as childrenOfTree } from "./walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export type {
   VisibilityDrift,

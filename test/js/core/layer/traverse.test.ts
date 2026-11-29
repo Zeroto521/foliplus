@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  countChildLayersOf,
   countVisibleChildLayers,
   isGroupLayer,
   isGroupRow,
@@ -227,5 +228,45 @@ describe("core/layer traverse: countVisibleChildLayers", () => {
 describe("source pins", () => {
   it("layer/traverse.ts: no double assertions left", () => {
     expect(traverseSource.match(/as unknown as/g)).toBeNull();
+  });
+});
+
+describe("core/layer traverse: maxDepth forwarding", () => {
+  const leaf = (tag: string) => ({ options: {}, __tag: tag });
+  const outer = () => {
+    const innerChild = leaf("inner-child");
+    const inner = {
+      options: {},
+      eachLayer: (fn: (child: unknown) => void) => fn(innerChild),
+    };
+    const own = leaf("own");
+    return {
+      inner,
+      innerChild,
+      own,
+      layer: {
+        options: {},
+        eachLayer: (fn: (child: unknown) => void) => {
+          fn(inner);
+          fn(own);
+        },
+      } as unknown as L.Layer,
+    };
+  };
+
+  it("countChildLayersOf forwards maxDepth (1 stays the row default)", () => {
+    const { layer } = outer();
+    expect(countChildLayersOf(layer)).toBe(2);
+    expect(countChildLayersOf(layer, 2)).toBe(3);
+  });
+
+  it("countVisibleChildLayers forwards maxDepth to the same enumeration", () => {
+    const { layer, inner, innerChild, own } = outer();
+    const map = {
+      hasLayer: (child: unknown) => child === innerChild || child === own,
+    } as unknown as L.Map;
+    expect(countVisibleChildLayers(layer, map)).toBe(1);
+    expect(countVisibleChildLayers(layer, map, 2)).toBe(2);
+    expect(inner).toBeTruthy();
   });
 });

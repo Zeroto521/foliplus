@@ -4,8 +4,10 @@
 // bag walks, focus/label bounds collection, exclusive-interaction suspension, ...)
 // used to follow the same pattern: check `eachLayer`, recurse, fall back to
 // the layer registry. This file owns that pattern so no module reimplements
-// it. The public surface is five small functions:
+// it. The public surface is seven small functions:
 //
+//   childrenOf(node, maxDepth=1) — descendants to a depth, pre-order
+//   countChildLayers(node, maxDepth=1) — how many descendants (default: direct)
 //   walkLeaf(layer, fn)   — visit every leaf, no short-circuit
 //   walkTree(layer, fn)     — visit every node (containers + leaves)
 //   findLeaf(layer, pred)   — short-circuit, first leaf for which pred
@@ -52,12 +54,11 @@ const safeGroupLike = (node: TreeNode): boolean => {
   }
 };
 
-/** A node's DIRECT children — no recursion, so the read is O(children) and a
- *  container's own children read the same whether they are leaves or nested
- *  containers. `eachLayer` wins (Leaflet containers); the layer registry is a
- *  fallback for window globals and ad-hoc wrappers that don't implement
- *  eachLayer. */
-const childrenOf = (node: UnknownLayer): L.Layer[] => {
+/** One node's DIRECT children. `eachLayer` wins (Leaflet containers); the
+ *  layer registry is a fallback for window globals and ad-hoc wrappers. The
+ *  read is a query: a hostile getter or callback contributes no children
+ *  instead of aborting the walk. */
+const directChildren = (node: UnknownLayer): L.Layer[] => {
   try {
     if (isGroupNode(node)) {
       const out: L.Layer[] = [];
@@ -71,16 +72,59 @@ const childrenOf = (node: UnknownLayer): L.Layer[] => {
   }
 };
 
-/** How many DIRECT children a node holds.
+const normaliseDepth = (maxDepth: number): number =>
+  Number.isFinite(maxDepth)
+    ? Math.max(0, Math.min(DEFAULT_MAX_DEPTH, Math.floor(maxDepth)))
+    : 0;
+
+/** A node's descendants up to `maxDepth` generations, in pre-order.
  *
- *  Shallow on purpose: the row's "how many sub-layers" figure is the
- *  container's own unit, not a deep feature census. A group holding two
- *  groups reads 2, not the leaves buried inside them — that count belongs to
- *  those children. O(children), so a hostile getter costs one caught read
- *  and nothing more (`childrenOf` never throws).
- */
-const countChildLayers = (layer: UnknownLayer): number =>
-  layer ? childrenOf(layer).length : 0;
+ *  maxDepth=1 (the default) returns exactly the direct children — the row's
+ *  "how many sub-layers" unit. A caller planning a group expansion can ask for
+ *  2 to also include grandchildren. Requests are clamped to
+ *  RECURSION.LAYER_DEPTH, so a hostile value cannot blow the stack. The
+ *  recursion tracks only the current ancestor path (WeakSet, added on entry and
+ *  removed on exit): a cyclic child registry terminates, while a legitimate
+ *  repeated child under two different parents is still reported twice. */
+const childrenOf = (node: UnknownLayer, maxDepth = 1): L.Layer[] => {
+  const limit = normaliseDepth(maxDepth);
+  if (limit === 0 || node == null) return [];
+  const out: L.Layer[] = [];
+  const ancestors = new WeakSet<object>();
+  const collect = (current: UnknownLayer, depth: number): void => {
+    const kids = directChildren(current);
+    if (kids.length === 0) return;
+    const isObject = typeof current === "object" && current !== null;
+    if (isObject) ancestors.add(current as object);
+    try {
+      for (const kid of kids) {
+        out.push(kid);
+        if (
+          depth < limit &&
+          typeof kid === "object" &&
+          kid !== null &&
+          !ancestors.has(kid as object)
+        ) {
+          collect(kid, depth + 1);
+        }
+      }
+    } finally {
+      if (isObject) ancestors.delete(current as object);
+    }
+  };
+  collect(node, 1);
+  return out;
+};
+
+/** How many descendants a node holds within `maxDepth` generations.
+ *
+ *  The default 1 is deliberately shallow: the row's "how many sub-layers"
+ *  figure is the container's own unit, not a deep feature census. A group
+ *  holding two groups reads 2, not the leaves buried inside them — that
+ *  count belongs to those children. `childrenOf` never throws, so a hostile
+ *  getter costs one caught read and nothing more. */
+const countChildLayers = (layer: UnknownLayer, maxDepth = 1): number =>
+  layer ? childrenOf(layer, maxDepth).length : 0;
 
 /** Exhaustive walk over every leaf. A node that declares a child registry
  *  (even when empty) is never visited as a leaf. */
