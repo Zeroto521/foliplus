@@ -1,6 +1,7 @@
 // MeasureControl utility functions — no manager instance, only the control's
 // config/translator where a label or popup string is i18n-driven.
 import * as CONST from "./const.js";
+import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
 import { area, bearing, distance, midpoint, vertexMean } from "#core/geo/index.js";
 import { reverseGeocode } from "#core/geocode/index.js";
 import { cssVar } from "#platform/cssvar.js";
@@ -85,7 +86,7 @@ const buildLabelDivIcon = (
 ): L.DivIcon => {
   return L.divIcon({
     className: "",
-    html: `<div class="${CONST.LABEL.CLASS}${className ? ` ${className}` : ""}" data-foliplus-export="label">${html}</div>`,
+    html: `<div class="${CONST.LABEL.CLASS}${className ? ` ${className}` : ""}" ${EXPORT_ATTR}="${EXPORT_VALUE.LABEL}">${html}</div>`,
     iconSize: CONST.LABEL.SIZE as [number, number],
     iconAnchor: (iconAnchor ?? CONST.LABEL.DEFAULT_ANCHOR) as [number, number],
   });
