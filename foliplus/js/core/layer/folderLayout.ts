@@ -34,7 +34,6 @@ import { ensureMapFoliplus } from "#core/mapApi.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import {
   type MapLike,
-  STORAGE_SUFFIX,
   loadVersionedObject,
   saveVersionedObject,
   scopedStorageKey,
@@ -92,14 +91,16 @@ interface FolderBlock {
   members: LayerInfo[];
 }
 
+/** The storage-key suffix for the folder layout record. */
+const STORAGE_SUFFIX = "layer_layout" as const;
+
 /** The per-map storage key for a map's folder layout, scoped to its map
  *  container (multi-map pages keep layouts separate; a renamed declaration
  *  then re-seeds instead of pinning an old assignment). The record is one key
  *  indexed by folder key / layer id inside it — never a per-folder or per-layer
  *  key assembled at the call site (mirrors the filter-store key).
  *  Single-sourced from scopedStorageKey so the key shape cannot drift. */
-const folderLayoutKey = (map: MapLike): string =>
-  scopedStorageKey(map, STORAGE_SUFFIX.LAYER_LAYOUT);
+const folderLayoutKey = (map: MapLike): string => scopedStorageKey(map, STORAGE_SUFFIX);
 
 /** The longest folder name a declaration may carry, in Unicode code points.
  *  Mirrors FOLDER_NAME_MAX in Python's foliplus/_declaration/key.py: a folder

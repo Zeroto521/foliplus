@@ -7,7 +7,7 @@
 import type { ExportImageFormat } from "./type.js";
 import { LABEL_PANE_PREFIX } from "#core/layer/index.js";
 import { COMPONENTS } from "#core/lifecycle/index.js";
-import { STORAGE_SUFFIX, scopedStorageKey } from "#platform/storage.js";
+import { scopedStorageKey } from "#platform/storage.js";
 
 /** Per-format descriptor. */
 interface FormatSpec {
@@ -43,8 +43,11 @@ const CROP = {
 /** Arrow keys that nudge the crop box position (unlocked state). */
 const NUDGE_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
+/** The storage-key suffix for this component's persistent record. */
+const STORAGE_SUFFIX = "export_rect" as const;
+
 /** Persistent storage key for the last crop rectangle. */
-const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX.EXPORT_RECT), VERSION: 1 };
+const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX), VERSION: 1 };
 
 /** Timing / delay constants. */
 const TIMING = {

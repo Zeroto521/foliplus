@@ -2,7 +2,7 @@
 // ``import * as CONST`` so callers keep the ``CONST.X`` access pattern.
 // Only pure static constants live here; CONFIG-derived values are accessed
 // via ``CONFIG.*`` directly in the consuming code.
-import { STORAGE_SUFFIX, scopedStorageKey } from "#platform/storage.js";
+import { scopedStorageKey } from "#platform/storage.js";
 import { DEFAULT_LABEL_COLOR, LABEL_SIZE } from "#ui/index.js";
 
 const TIMING = {
@@ -90,10 +90,13 @@ const SEL = {
   SCHEME_BAR_INNER: ".foliplus-heatmap-scheme-bar-inner",
 };
 
+/** The storage-key suffix for this component's persistent record. */
+const STORAGE_SUFFIX = "heatmap" as const;
+
 /** Persistent storage key for heatmap configuration + the record shape's
  * version stamp (positive integer, incremented only when the record shape
  * changes; readers accept older/unknown values and never migrate). */
-const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX.HEATMAP) };
+const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
 const RECORD_VERSION = 2;
 
 const DATA_ATTR = {
