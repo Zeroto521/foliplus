@@ -12,7 +12,7 @@
   const btn = document.querySelector(".foliplus-locate-btn");
   btn.click();
   return {
-    loading: btn.classList.contains("loading"),
+    loading: visible(btn, ".locate-btn-loading"),
     // display cascades, so measure the wrapper spans — the children report
     // block even when their parent is hidden.
     iconVisible: visible(btn, ".locate-btn-icon"),
