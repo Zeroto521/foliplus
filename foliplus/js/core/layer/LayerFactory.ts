@@ -232,7 +232,7 @@ class LayerFactory {
       onOpacity: opts.onOpacity ?? null,
       opacityBake: opts.opacityBake,
       // The author's folder declaration flows to the registry; the controller
-      // seeds the order doc from it on registration (see layout/project).
+      // seeds the order doc from it on registration (see order/view).
       folder: opts.folder ?? null,
       onCommitted: (entry: LayerInfo) => {
         committedEntry = entry;
