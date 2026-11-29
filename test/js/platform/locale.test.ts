@@ -125,6 +125,19 @@ describe("createTranslator", () => {
     expect(t("greeting")).toBe("Hello");
   });
 
+  it("returns no table when the locale tables global is absent", () => {
+    const saved = window.foliplus.localeTables;
+    delete window.foliplus.localeTables;
+    try {
+      const config: any = { locale_code: "en" };
+      const t = createTranslator(config);
+      expect(config.locale_code).toBe("en");
+      expect(t("anything")).toBe("anything");
+    } finally {
+      window.foliplus.localeTables = saved;
+    }
+  });
+
   it("defaults to en when the browser locale has no table", () => {
     const original = navigator.language;
     Object.defineProperty(navigator, "language", {

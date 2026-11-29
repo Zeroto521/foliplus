@@ -706,4 +706,29 @@ describe("active row stays visible (ensureActiveVisible contract)", () => {
     expect(spies[0]).toHaveBeenCalledTimes(1);
     c.destroy();
   });
+
+  describe("rename-adjacent branch coverage", () => {
+    it("refresh leaves a cursor inside the remaining items alone", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      c.set(1);
+      c.refresh();
+      expect(c.index).toBe(1);
+      c.destroy();
+    });
+
+    it("activate returns false when no option is current", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      c.clear();
+      expect(c.activate()).toBe(false);
+      c.destroy();
+    });
+
+    it("keydown ignores a key that does not move the cursor", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      const ev = new KeyboardEvent("keydown", { key: "Tab", bubbles: true });
+      root.dispatchEvent(ev);
+      expect(c.index).toBe(-1);
+      c.destroy();
+    });
+  });
 });
