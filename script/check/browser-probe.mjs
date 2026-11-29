@@ -19,6 +19,13 @@
  * Exit status is 0 by default; `--strict` fails on parse errors or dangling
  * references. No dependencies, no browser.
  *
+ * CI's `browser-probe` job is informational (`continue-on-error: true`): its
+ * summary and artifact report corpus health without blocking a PR. The required
+ * `js` job runs `test/js/script/check/browser-probe.test.ts`, which invokes
+ * this gate with --strict over the real tree, so a malformed probe or dangling
+ * reference still blocks the PR. Local `make test-browser-probe` uses --strict
+ * too; the default no-flag run is an inventory report only.
+ *
  * Usage:
  *   node script/check/browser-probe.mjs
  *   node script/check/browser-probe.mjs --strict --json browser-probe.json

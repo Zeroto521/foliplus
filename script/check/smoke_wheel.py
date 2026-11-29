@@ -20,6 +20,12 @@ broken wheel, because the manifest check reads the install while the
 render reads the checkout. `assert_not_source_checkout()` refuses to run
 in that case rather than silently passing.
 
+Coverage boundary: there is no make target for this script. Local tests
+cover the pure helpers in test/python/script/check/test_smoke_wheel.py, not an
+installed artifact; the wheel and sdist smoke runs live only in
+.github/workflows/release.yaml. Keep this paragraph and the "Guard runtime
+matrix" in script/README.md in sync when that boundary changes.
+
 Usage: python script/check/smoke-wheel.py
 Raises on the first failure (`SmokeFailure` for a bad artifact set,
 `AssertionError` for a render gap); exits non-zero only through that

@@ -356,7 +356,13 @@ def fix_file(text: str) -> tuple[str, bool, str | None]:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="CHANGELOG.md sort-order and existence check"
+        description="CHANGELOG.md sort-order and existence check",
+        epilog=(
+            "Local/pre-commit runs use --fix --skip-exists (sort-order only). "
+            "PR-number existence runs only in the changelog job of "
+            ".github/workflows/test.yaml with GITHUB_TOKEN; local runs skip it."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--path", default=DEFAULT_PATH, help="Path to CHANGELOG.md")
     parser.add_argument("--fix", action="store_true", help="Fix mode: rewrite the file")

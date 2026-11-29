@@ -16,6 +16,7 @@
 // the gate would be exactly the drift the gate invariant forbids.
 import type { LayerUI } from "../surface.js";
 import { layerFields, replayLabelState, syncFormatRow } from "./label.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { registerDimension } from "./registry.js";
 import { FACE } from "./styleBag.js";
 import { styleCapability } from "./styleCapability.js";
@@ -207,7 +208,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
 
   return dom.el(
     "div",
-    { class: CONST.CLASSES.STYLE_LABEL_SECTION, "data-style-dim": "label" },
+    { class: CONST.CLASSES.STYLE_LABEL_SECTION, [STYLE_DIM_ATTR]: DIM.LABEL },
     dom.el(
       "div",
       { class: PANEL_CLASS.FORM_ROW },
