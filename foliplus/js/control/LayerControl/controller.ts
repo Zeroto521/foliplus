@@ -2334,8 +2334,8 @@ class LayerController implements LayerAPI {
     const role = layerInfo.role;
     const anchorSel =
       role === ROLE.BASE
-        ? `${CONST.SEL.LEAF_ITEM}[data-layer-type="${ROLE.BASE}"]:not([${CONST.DATA.LAYER_ID}="${CONST.SOLID_BASEMAP_ID}"])`
-        : `${CONST.SEL.LEAF_ITEM}:not([data-layer-type="${ROLE.BASE}"])`;
+        ? `${CONST.SEL.LEAF_ITEM}[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]:not([${CONST.DATA.LAYER_ID}="${CONST.SOLID_BASEMAP_ID}"])`
+        : `${CONST.SEL.LEAF_ITEM}:not([${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"])`;
     // Keep the header while the role still owns a folder key: the
     // empty-folder cleanup button must stay reachable after the last layer
     // goes (hard constraint 1 / builder-4 ④). Only FOLDER keys count — a
@@ -2345,7 +2345,7 @@ class LayerController implements LayerAPI {
     );
     if (!container.querySelector(anchorSel) && roleKeys.length === 0) {
       container
-        .querySelector(`.${CONST.CLASSES.TOGGLE_ALL}[data-role="${role}"]`)
+        .querySelector(`.${CONST.CLASSES.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`)
         ?.remove();
     }
   }

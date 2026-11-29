@@ -27,6 +27,7 @@
   "core/event/const",
   "core/event/subscription",
   "core/event/type",
+  "core/exportContract",
   "core/geo/coord",
   "core/geo/geodesic",
   "core/geo/locationMarker",
