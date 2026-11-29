@@ -20,6 +20,7 @@ const CONTRACT: Record<string, string[]> = {
   "data-layer-type": ["control/LayerControl/const.ts"],
   "data-action": ["control/LayerControl/const.ts"],
   "data-style-dim": ["control/LayerControl/ui/style/paintDimension.ts"],
+  "data-foliplus-export": ["core/exportContract.ts"],
 };
 
 const listTs = (dir: string): string[] => {
@@ -87,7 +88,9 @@ describe("data-attribute contract", () => {
       s => s.rel === "control/LayerControl/ui/style/paintDimension.ts",
     );
     expect(owner).toBeDefined();
-    expect(owner?.src).toContain("type PaintDimensionKey = (typeof DIM)[keyof typeof DIM]");
+    expect(owner?.src).toContain(
+      "type PaintDimensionKey = (typeof DIM)[keyof typeof DIM]",
+    );
     expect(owner?.src).not.toMatch(/key:\s*string\s*;/);
   });
   it("teeth: a new bare attribute outside the owner is reported", () => {

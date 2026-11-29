@@ -5,6 +5,10 @@
 // (mime type, file extension, codec class, pipeline routing) reads from one
 // `FORMAT` record — add a format by adding one row there.
 import type { ExportImageFormat } from "./type.js";
+import {
+  EXPORT_EXCLUDE_SELECTOR,
+  EXPORT_LABEL_SELECTOR,
+} from "#core/exportContract.js";
 import { LABEL_PANE_PREFIX } from "#core/layer/index.js";
 import { COMPONENTS } from "#core/lifecycle/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
@@ -108,7 +112,7 @@ const SEL = {
    * stay measurable. Traversal exclusion is SKIP_EXPORT, not this list.
    */
   CONTROL: ".leaflet-control-container, .foliplus-export-ctrl",
-  LABEL: "[data-foliplus-export='label']",
+  LABEL: EXPORT_LABEL_SELECTOR,
   /**
    * Opt-out for export.  Elements matching this selector are dropped from the
    * exported image.  This is the single judgement point: a component that adds
@@ -134,7 +138,7 @@ const SEL = {
    * `layerInfo.canvas`) are painted by the special path and must NOT carry this
    * marker — exclude is chrome opt-out, not "drop layer".
    */
-  SKIP_EXPORT: '[data-foliplus-export="exclude"], .foliplus-skip-export',
+  SKIP_EXPORT: `${EXPORT_EXCLUDE_SELECTOR}, .foliplus-skip-export`,
 };
 
 // ============================================================================

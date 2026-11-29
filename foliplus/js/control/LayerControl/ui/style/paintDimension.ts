@@ -22,7 +22,12 @@
 import type { LayerUI } from "../surface.js";
 import { buildModeRow } from "./row.js";
 import type { StyleBag, StyleFace } from "./styleBag.js";
-import { DIM, type IntentKey, STYLE_MODE, type StyleMode } from "#core/layer/index.js";
+import {
+  type DIM,
+  type IntentKey,
+  STYLE_MODE,
+  type StyleMode,
+} from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import {
   type DisplayModeSpec,

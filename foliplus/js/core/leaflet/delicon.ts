@@ -2,6 +2,7 @@
 // MeasureControl. A floating "✕" marker that can be shown/hidden and clicked
 // to delete.
 import { DEL_ICON_CLASS } from "./deliconClassName.js";
+import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
 import { stopEvent } from "#platform/dom.js";
 
 /** Click target data-role for the delete icon span. */
@@ -38,7 +39,7 @@ const buildDelIcon = (
   return L.marker(latlng, {
     icon: L.divIcon({
       className: (className ? `${className} ` : "") + DEL_ICON_CLASS,
-      html: `<span data-${DEL_ICON_ROLE}="" data-foliplus-export="exclude">${DEL_ICON_CHAR}</span>`,
+      html: `<span data-${DEL_ICON_ROLE}="" ${EXPORT_ATTR}="${EXPORT_VALUE.EXCLUDE}">${DEL_ICON_CHAR}</span>`,
       iconSize: [0, 0],
       iconAnchor,
     }),
