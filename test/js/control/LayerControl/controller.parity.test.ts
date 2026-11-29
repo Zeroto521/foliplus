@@ -1,11 +1,11 @@
-// Consistency guard: the four factors LayerController.visibilityOf aggregates
+// Consistency guard: the four factors LayerController.visibilityQueryOf aggregates
 // each come from a single source. This test pins that contract - for a matrix of
 // {declared x container x filter x ancestor} states, each factor must equal its
 // independent single-source reader. If any single source drifts, this test goes
 // red, so the composition can never silently disagree with the readers the
 // existing panel/label/filter checks use.
 //
-// visibilityOf is @internal (not on the public LayerAPI). Its only consumer is
+// visibilityQueryOf is @internal (not on the public LayerAPI). Its only consumer is
 // this guard, until a real 4-factor consumer appears - see the follow-up card.
 import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +18,7 @@ class TileLayer {
   setZIndex = vi.fn();
 }
 
-describe("visibilityOf factor single-source parity", () => {
+describe("visibilityQueryOf factor single-source parity", () => {
   let map: any;
   let manager: LayerController;
 
@@ -126,7 +126,7 @@ describe("visibilityOf factor single-source parity", () => {
 
   it("declared factor == intentVisible(id) single source", () => {
     map.hasLayer.mockReturnValue(true);
-    const onMap = manager.visibilityOf!("overlay1");
+    const onMap = manager.visibilityQueryOf!("overlay1");
     expect(onMap).not.toBeNull();
     expect(onMap!.factors.declared).toBe(manager.intentVisible("overlay1"));
     expect(onMap!.factors.declared).toBe(true);
@@ -145,20 +145,20 @@ describe("visibilityOf factor single-source parity", () => {
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
     } as any;
-    const r = manager.visibilityOf!("overlay1");
+    const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.factors.declared).toBe(false);
     expect(r!.reason).toBe("declared");
   });
 
   it("container factor == map.hasLayer when no HIDDEN class", () => {
     map.hasLayer.mockReturnValue(true);
-    const r = manager.visibilityOf!("overlay1");
+    const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.factors.container).toBe(true);
   });
 
   it("container factor false when layer is off the map", () => {
     map.hasLayer.mockReturnValue(false);
-    const r = manager.visibilityOf!("overlay1");
+    const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.factors.container).toBe(false);
     expect(r!.reason).toBe("container");
   });
@@ -176,18 +176,18 @@ describe("visibilityOf factor single-source parity", () => {
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
     } as any;
-    const r = manager.visibilityOf!("overlay1");
+    const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.visible).toBe(false);
     expect(r!.reason).toBe("declared");
   });
 
   it("unregistered id returns null", () => {
-    expect(manager.visibilityOf!("ghost")).toBeNull();
+    expect(manager.visibilityQueryOf!("ghost")).toBeNull();
   });
 
   it("paintProjection matches basePaints (container AND zoom AND opacity)", () => {
     map.hasLayer.mockReturnValue(true);
-    const r = manager.visibilityOf!("overlay1")!;
+    const r = manager.visibilityQueryOf!("overlay1")!;
     expect(paintProjection(r.factors)).toBe(
       r.factors.container && r.factors.zoom && r.factors.opacity,
     );
@@ -195,7 +195,7 @@ describe("visibilityOf factor single-source parity", () => {
 
   it("labelProjection matches label isVisible (container AND focused)", () => {
     map.hasLayer.mockReturnValue(true);
-    const r = manager.visibilityOf!("overlay1")!;
+    const r = manager.visibilityQueryOf!("overlay1")!;
     expect(labelProjection(r.factors, false)).toBe(r.factors.container && false);
   });
 });

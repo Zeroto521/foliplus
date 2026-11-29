@@ -36,6 +36,7 @@ const entry = (
   ({
     id,
     name: id,
+    authorName: id,
     role,
     folder: folder ?? null,
     registeredAt: idx,
