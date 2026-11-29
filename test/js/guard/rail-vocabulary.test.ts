@@ -1,12 +1,13 @@
 // test/js/guard/rail-vocabulary — rail row/state/event/attribute literals stay in railVocabulary.ts.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { basename, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const SOURCE = join(
-  process.cwd(),
-  "foliplus/js/control/LayerControl/ui/listPanel/railState.ts",
-);
+const ROOT = process.cwd();
+const RAIL_DIR = join(ROOT, "foliplus/js/control/LayerControl/ui/listPanel");
+const RAIL_STATE = "foliplus/js/control/LayerControl/ui/listPanel/railState.ts";
+/** The vocabulary module owns these literals; every other rail module consumes it. */
+const VOCAB_OWNER = "railVocabulary.ts";
 
 const FORBIDDEN = [
   "role",
@@ -48,46 +49,80 @@ const stripComments = (source: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\r\n]/g, " "))
     .replace(/\/\/[^\r\n]*/g, match => match.replace(/[^\r\n]/g, " "));
 
-const scanRailVocabulary = (source: string): string[] => {
+/** Every rail-related module in the listPanel directory, recursively. A module
+ *  is rail-related if its name says so or it imports the rail vocabulary. */
+const listRailSources = (): { rel: string; src: string }[] => {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (name.endsWith(".ts")) out.push(p);
+    }
+  };
+  walk(RAIL_DIR);
+  return out
+    .filter(file => basename(file) !== VOCAB_OWNER)
+    .map(file => ({
+      rel: relative(ROOT, file).replace(/\\/g, "/"),
+      src: readFileSync(file, "utf8"),
+    }))
+    .filter(
+      ({ rel, src }) =>
+        /rail/i.test(basename(rel)) || /from\s+["'`]\.\/railVocabulary\.js/.test(src),
+    );
+};
+
+const scanRailVocabulary = (sources: { rel: string; src: string }[]): string[] => {
   const violations: string[] = [];
-  const lines = stripComments(source).split("\n");
-  lines.forEach((line, index) => {
-    for (const word of FORBIDDEN) {
-      const quoted = new RegExp(`["'\x60]${word}["'\x60]`);
-      if (quoted.test(line)) {
-        violations.push(`${index + 1}: bare "${word}" literal`);
-      }
-    }
-    if (/["'\x60]data-foliplus-[^"'\x60]+["'\x60]/.test(line)) {
-      violations.push(`${index + 1}: bare data-foliplus-* attribute`);
-    }
-  });
+  for (const { rel, src } of sources) {
+    stripComments(src)
+      .split("\n")
+      .forEach((line, index) => {
+        for (const word of FORBIDDEN) {
+          const quoted = new RegExp(`["'\x60]${word}["'\x60]`);
+          if (quoted.test(line)) {
+            violations.push(`${rel}:${index + 1}: bare "${word}" literal`);
+          }
+        }
+        if (/["'\x60]data-foliplus-[^"'\x60]+["'\x60]/.test(line)) {
+          violations.push(`${rel}:${index + 1}: bare data-foliplus-* attribute`);
+        }
+      });
+  }
   return violations;
 };
 
 describe("rail vocabulary guard", () => {
-  it("keeps railState.ts on the shared constants and derived unions", () => {
-    const source = readFileSync(SOURCE, "utf8");
-    expect(scanRailVocabulary(source)).toEqual([]);
+  it("keeps every rail module on shared constants and derived unions", () => {
+    const sources = listRailSources();
+    expect(sources.map(s => s.rel)).toContain(RAIL_STATE);
+    // Directory-level, not a single file: cursor.ts imports ROW_KIND and must
+    // be covered too, and a future railAdapter.ts is picked up by its name.
+    expect(sources.length).toBeGreaterThan(1);
+    expect(scanRailVocabulary(sources)).toEqual([]);
+    const source = sources.find(s => s.rel === RAIL_STATE)!.src;
     expect(source).toContain("kind: RowKind");
     expect(source).toContain("typeof RAIL_EVENT.POINTER_OVER");
     expect(source).toContain("state.dropTarget?.allowed");
+    expect(source).toContain("RAIL_DROP_STATE.SOURCE");
   });
 
-  it("rejects a bare-literal negative fixture", () => {
+  it("rejects a bare-literal negative fixture in a sibling rail module", () => {
+    const sibling = `foliplus/js/control/LayerControl/ui/listPanel/railAdapter.probe.ts`;
     const fixture = [
-      'type RowKind = "role" | "layer" | "folder" | "group" | "child";',
-      'type Event = "pointer-over" | "focus-row";',
-      'type Interaction = "rest" | "drag-source";',
-      'type Fold = "collapsed";',
-      'type Occupant = "absent";',
-      'type Zone = "before" | "inside";',
-      'const attribute = "data-foliplus-drop";',
+      `type RowKind = "role" | "layer" | "folder" | "group" | "child";`,
+      `type Event = "pointer-over" | "focus-row";`,
+      `type Interaction = "rest" | "drag-source";`,
+      `type Fold = "collapsed";`,
+      `type Occupant = "absent";`,
+      `type Zone = "before" | "inside";`,
+      `const attribute = "data-foliplus-drop";`,
     ].join("\n");
-    const violations = scanRailVocabulary(fixture);
-    expect(violations).toContain('1: bare "child" literal');
-    expect(violations).toContain('2: bare "pointer-over" literal');
-    expect(violations).toContain('3: bare "rest" literal');
-    expect(violations).toContain("7: bare data-foliplus-* attribute");
+    const violations = scanRailVocabulary([{ rel: sibling, src: fixture }]);
+    expect(violations).toContain(`${sibling}:1: bare "child" literal`);
+    expect(violations).toContain(`${sibling}:2: bare "pointer-over" literal`);
+    expect(violations).toContain(`${sibling}:3: bare "rest" literal`);
+    expect(violations).toContain(`${sibling}:7: bare data-foliplus-* attribute`);
   });
 });

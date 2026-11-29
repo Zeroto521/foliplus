@@ -72,6 +72,8 @@ const RAIL_DROP_STATE = {
   REFUSE: "refuse",
 } as const;
 
+type RailDropState = (typeof RAIL_DROP_STATE)[keyof typeof RAIL_DROP_STATE];
+
 const RAIL_PUSH = {
   TOP: "top",
   BOTTOM: "bottom",
@@ -95,7 +97,14 @@ const RAIL_ATTRIBUTE = {
   DRAG_FOLDED: "data-foliplus-drag-folded",
 } as const;
 
-export type { RailDropZone, RailFold, RailInteraction, RailOccupant, RowKind };
+export type {
+  RailDropState,
+  RailDropZone,
+  RailFold,
+  RailInteraction,
+  RailOccupant,
+  RowKind,
+};
 export {
   RAIL_ATTRIBUTE,
   RAIL_DROP_STATE,

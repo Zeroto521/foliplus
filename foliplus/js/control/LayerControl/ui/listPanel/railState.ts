@@ -1,9 +1,12 @@
 // control/LayerControl/ui/listPanel/railState — Pure row interaction projection for the layer rail.
 import {
+  RAIL_DROP_STATE,
+  RAIL_DROP_ZONE,
   RAIL_EVENT,
   RAIL_FOLD,
   RAIL_INTERACTION,
   RAIL_OCCUPANT,
+  type RailDropState,
   type RailDropZone,
   type RailFold,
   type RailInteraction,
@@ -79,6 +82,11 @@ interface RailRowState {
   fold: RailFold;
   hiddenByAncestor: string | null;
   raised: boolean;
+  /** #1365 insertion-gap state, derived here so the adapter never re-reads
+   *  RailInteractionState. Null when no drag is in progress. */
+  drop: RailDropState | null;
+  /** The row owns focus that moved into its panel; the row cursor stays put. */
+  panelFocusOwner: boolean;
   capability: {
     draggable: boolean;
     foldable: boolean;
@@ -244,6 +252,24 @@ const occupantFor = (present: boolean, active: boolean): RailOccupant => {
   return active ? RAIL_OCCUPANT.HIDDEN : RAIL_OCCUPANT.SHOWN;
 };
 
+/** The single #1365 drop vocabulary, derived from one reducer snapshot. The
+ *  dragged row is the source, the hovered target paints its gap (or join /
+ *  refusal), and every other row paints nothing. */
+const dropStateFor = (
+  rowKey: string,
+  state: RailInteractionState,
+): RailDropState | null => {
+  if (state.draggedRowKey === null) return null;
+  if (state.draggedRowKey === rowKey) return RAIL_DROP_STATE.SOURCE;
+  if (state.dropTarget?.rowKey !== rowKey) return null;
+  if (!state.dropTarget.allowed) return RAIL_DROP_STATE.REFUSE;
+  return state.dropTarget.zone === RAIL_DROP_ZONE.INSIDE
+    ? RAIL_DROP_STATE.JOIN
+    : state.dropTarget.zone === RAIL_DROP_ZONE.BEFORE
+      ? RAIL_DROP_STATE.BEFORE
+      : RAIL_DROP_STATE.AFTER;
+};
+
 /** Derive every row's paint contract from one UI-local state snapshot. */
 const deriveRailRowStates = (
   rows: readonly RailRow[],
@@ -296,6 +322,8 @@ const deriveRailRowStates = (
       fold,
       hiddenByAncestor,
       raised: state.openPanelOwners.includes(row.key),
+      drop: hidden ? null : dropStateFor(row.key, state),
+      panelFocusOwner: state.focusInsidePanelOwnerKey === row.key,
       capability: { draggable: row.draggable, foldable: row.foldable },
     });
   }
@@ -326,6 +354,8 @@ const changedRailRowKeys = (
       prev.fold !== next.fold ||
       prev.hiddenByAncestor !== next.hiddenByAncestor ||
       prev.raised !== next.raised ||
+      prev.drop !== next.drop ||
+      prev.panelFocusOwner !== next.panelFocusOwner ||
       prev.capability.draggable !== next.capability.draggable ||
       prev.capability.foldable !== next.capability.foldable ||
       prev.ancestorStems.length !== next.ancestorStems.length ||
@@ -337,7 +367,7 @@ const changedRailRowKeys = (
   return changed;
 };
 
-export type { RailEvent, RailInteractionState, RailRow };
+export type { RailEvent, RailInteractionState, RailRow, RailRowState };
 export {
   changedRailRowKeys,
   createRailInteractionState,
