@@ -1,4 +1,4 @@
-// core/layer/layout/merge — merge the saved order document over the defaults.
+// core/layer/order/merge — merge the saved order document over the defaults.
 //
 // The saved doc (user intent) wins per node: for every key the saved doc has, the
 // saved node replaces the default node (rank / parent / name / hidden). Keys the

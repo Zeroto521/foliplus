@@ -1,7 +1,7 @@
 // core/layer/order — the persisted layer-order document engine (pure).
 //
-// The engine knows only node keys and fractional ranks; the adapter
-// (core/layer/layout) builds keys from layer/folder declarations and wires
+// The engine knows only node keys and fractional ranks; the document builders
+// here (default + view) build keys from layer/folder declarations and wire
 // the resulting document into persist + resolve + normalizeGroups.
 export {
   emptyOrderDoc,

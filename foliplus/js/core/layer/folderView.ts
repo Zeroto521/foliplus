@@ -7,7 +7,7 @@
 //   - the pure read helpers over a layout (folderOf / folderKeysOfRole /
 //     nextFolderDefaultName / folderEntries / groupByFolder / rootLayerEntry).
 //
-// There is NO persistence here: the order doc is persisted (layout/persist),
+// There is NO persistence here: the order doc is persisted (order/persist),
 // the layout mirror is never written, and a folder's create / rename / delete /
 // move now goes through the core/layer/order commands + applyDoc.
 //

@@ -1,4 +1,4 @@
-// core/layer/layout/persist — load/save the raw layer_order document.
+// core/layer/order/persist — load/save the raw layer_order document.
 //
 // The key is map-scoped (same helper as layer_state) and the record has NO version
 // field and NO migrator: an unknown/incomplete shape fails isOrderDoc and the caller

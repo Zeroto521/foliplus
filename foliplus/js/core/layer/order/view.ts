@@ -1,4 +1,4 @@
-// core/layer/layout/project — adapt the generic resolution to the panel/registry.
+// core/layer/order/view — adapt the generic resolution to the panel/registry.
 //
 // The engine (core/layer/order/resolve) knows only node keys; here the leaf key
 // "layer:<id>" is resolved to a LayerInfo and rows/entries are partitioned by role.
