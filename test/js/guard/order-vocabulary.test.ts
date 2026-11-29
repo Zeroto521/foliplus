@@ -1,5 +1,5 @@
 // test/js/guard/order-vocabulary - the order-domain vocabulary is single-sourced
-// in core/layer/order/kind.ts (ORDER_KIND, NODE_KEY_PREFIX) and core/layer/const.ts
+// in core/layer/model/kind.ts (ORDER_KIND, NODE_KEY_PREFIX) and core/layer/const.ts
 // (ROLE). A bare "layer"/"folder"/"group"/"overlay"/"base" literal or a
 // hand-concatenated "layer:"-style prefix anywhere in the order engine, the
 // view adapter, or the LayerControl / HeatmapControl UI is a drift risk: a
@@ -31,7 +31,7 @@ const ROOTS = [
 ];
 
 // Files that OWN the vocabulary - a bare literal here is the single source.
-const ALLOW_FILES = new Set(["layer/order/kind.ts", "layer/const.ts", "layer/role.ts"]);
+const ALLOW_FILES = new Set(["layer/model/kind.ts", "layer/const.ts", "layer/role.ts"]);
 
 // `rel:line` -> why this bare literal is allowed. Every entry is a reason, so
 // a new drift (unlisted) still fails the guard.

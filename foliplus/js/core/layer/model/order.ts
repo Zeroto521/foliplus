@@ -1,4 +1,4 @@
-// core/layer/order/rank — fractional order keys for sibling order (fractional-indexing).
+// core/layer/model/order — fractional order keys for sibling order (fractional-indexing).
 //
 // A rank is a base62-char string such as "a0", "a0V", "a1". Sibling order is
 // the plain lexicographic order of ranks. rankBetween(a, b) returns a key strictly

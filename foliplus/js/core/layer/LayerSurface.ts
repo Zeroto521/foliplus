@@ -41,15 +41,15 @@ import {
   PANE_ROLE,
 } from "./const.js";
 import { getGeometryType } from "./geometry.js";
+import type { LayerKind } from "./model/layer.js";
+import type { LayerCapabilities } from "./runtime/capability.js";
 import type {
-  LayerCapabilities,
-  LayerKind,
   LayerSurface as LayerSurfaceContract,
   PaneHandle,
   PaneRole,
   PaneSpec,
   PinnableNode,
-} from "./type.js";
+} from "./runtime/type.js";
 import { zFor } from "./z.js";
 import { createLogger } from "#platform/log.js";
 

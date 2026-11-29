@@ -1,4 +1,4 @@
-// core/layer/folderName — the folder-name pure functions (single home).
+// core/layer/model/folderName — the folder-name pure functions (single home).
 //
 // A folder name is a short label read on a list row; the functions here own the
 // NFC/whitespace/case folding, the code-point length, and the length cap. They

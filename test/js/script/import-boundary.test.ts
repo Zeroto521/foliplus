@@ -300,7 +300,7 @@ const ALLOWED: ReadonlyArray<{
     reason: "type-only NumberStyle contract, erased at compile time",
   },
   {
-    file: "core/layer/type.ts",
+    file: "core/layer/query/type.ts",
     spec: "#foliplus/config-schema.js",
     reason: "type-only NumberStyle contract, erased at compile time",
   },

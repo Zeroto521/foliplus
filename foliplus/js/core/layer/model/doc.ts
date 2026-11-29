@@ -1,4 +1,4 @@
-// core/layer/order/doc — the persisted layer-order document model.
+// core/layer/model/doc — the persisted layer-order document model.
 //
 // A document is a sparse tree of nodes (layers, folders, groups) keyed by a stable
 // node key. It is the single persisted intent record (localStorage: layer_order);
@@ -7,14 +7,16 @@
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
 import { NODE_KEY_PREFIX, ORDER_KIND, type OrderKind } from "./kind.js";
-import { rankAfter } from "./rank.js";
+import { rankAfter } from "./order.js";
 import { isNonEmptyString } from "./util.js";
 import type { LayerRole } from "#core/layer/index.js";
 
 /** One node of the order document. `name` is only set on folder/group nodes. */
 interface OrderNode {
   kind: OrderKind;
-  /** Parent node key; null means the role root level. */
+  /** Parent node key. null is an explicitly UNASSIGNED node (role root);
+   *  a string is an ASSIGNED container key. The distinction is named here so
+   *  consumers never have to infer "unassigned" from controller context. */
   parent: string | null;
   /** Fractional sibling rank (lexicographic order within the same parent). */
   rank: string;
@@ -50,6 +52,11 @@ const emptyOrderDoc = (): OrderDoc => ({ nodes: {} });
 /** The doc key of a folder branch: role-scoped so the same name can exist in
  *  both roles (the old array model was per-role; the doc keeps that by keying
  *  the role into the folder identity). */
+/** Doc-level parent vocabulary: assigned (container key) vs unassigned (root).
+ *  Purely semantic; the persisted shape is unchanged. */
+const isAssignedDocParent = (parent: string | null): parent is string =>
+  parent !== null;
+
 const folderDocKey = (role: LayerRole, name: string): string =>
   `${NODE_KEY_PREFIX.FOLDER}${role}:${name}`;
 
@@ -95,7 +102,7 @@ const orderDepth = (doc: OrderDoc, key: string): number => {
   let depth = 0;
   let cur: string | null = key;
   const seen = new Set<string>();
-  while (cur !== null) {
+  while (isAssignedDocParent(cur)) {
     if (seen.has(cur)) return 0;
     seen.add(cur);
     const node: OrderNode | undefined = doc.nodes[cur];
@@ -121,7 +128,7 @@ const isOrderDoc = (value: unknown): value is OrderDoc => {
   }
   for (const k of keys) {
     const node = nodes[k] as OrderNode;
-    if (node.parent !== null && !(node.parent in nodes)) return false;
+    if (isAssignedDocParent(node.parent) && !(node.parent in nodes)) return false;
     if (orderDepth({ nodes: nodes as Record<string, OrderNode> }, k) === 0) {
       return false;
     }

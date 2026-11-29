@@ -1,4 +1,4 @@
-// core/layer/order/kind — the node-kind and node-key-prefix vocabulary.
+// core/layer/model/kind — the node-kind and node-key-prefix vocabulary.
 //
 // The order document's node kinds and their key prefixes are single-source
 // here; the engine and the view adapter must not spell a bare "layer" /

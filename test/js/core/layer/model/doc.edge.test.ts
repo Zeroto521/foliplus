@@ -1,4 +1,4 @@
-// test/js/core/layer/order/doc.edges.test.ts — drive the document model's
+// test/js/core/layer/model/doc.edge.test.ts — drive the document model's
 // defensive branches so the order-system rework keeps whole patch coverage.
 import { describe, expect, it } from "vitest";
 import {
@@ -173,5 +173,40 @@ describe("doc edges", () => {
     const view = resolveView(d, () => true);
     const maxDepth = Math.max(...view.rows.map(r => r.depth));
     expect(maxDepth).toBeLessThanOrEqual(2);
+  });
+
+  it("folderBareOf ignores keys that are not folder doc keys", () => {
+    expect(folderBareOf("layer:a")).toBe("layer:a");
+    expect(folderBareOf("folder:unknown:roads")).toBe("folder:unknown:roads");
+  });
+
+  it("isOrderDoc rejects a document whose nodes are not an object", () => {
+    expect(isOrderDoc({ nodes: null })).toBe(false);
+  });
+
+  it("sanitizeOrderDoc re-ranks two promoted leaves under one legal parent", () => {
+    const d = doc({
+      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
+      "folder:overlay:f": {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank: "a1",
+        name: "F",
+        role: "overlay",
+      },
+      "folder:overlay:g": {
+        kind: ORDER_KIND.FOLDER,
+        parent: "folder:overlay:f",
+        rank: "a0",
+        name: "G",
+        role: "overlay",
+      },
+      "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:g", rank: "a1" },
+      "layer:y": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:g", rank: "a0" },
+    });
+    const out = sanitizeOrderDoc(d)!;
+    expect(out.nodes["layer:x"].parent).toBe("folder:overlay:f");
+    expect(out.nodes["layer:y"].parent).toBe("folder:overlay:f");
+    expect(out.nodes["layer:x"].rank < out.nodes["layer:y"].rank).toBe(true);
   });
 });

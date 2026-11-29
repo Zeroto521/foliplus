@@ -1,4 +1,4 @@
-// core/layer/folderName — the single source for folder-name validation (cap, normalisation, display).
+// core/layer/model/folderName — the single source for folder-name validation (cap, normalisation, display).
 //
 // The cap and the normalisation are shared by every entry a folder name can
 // reach the panel through: the author's declaration (Python + the JS reader)

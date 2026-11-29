@@ -1,4 +1,4 @@
-// core/layer/order/doc — the order-document semantics that replaced the retired
+// core/layer/model/doc — the order-document semantics that replaced the retired
 // folder-layout ordering helpers (the retired order-pass).
 //
 // The contract pinned here is the one the old folder-layout domain used to own:
