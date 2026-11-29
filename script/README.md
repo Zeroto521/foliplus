@@ -61,7 +61,7 @@ unless you have a concrete reason not to.
 
 | Guard | Runs where |
 | --- | --- |
-| `changelog_check.py` | pre-commit.ci |
+| `changelog_check.py` | pre-commit.ci (sort order) + `changelog` job in `.github/workflows/test.yaml` (existence) |
 | `mojibake_check.py` | pre-commit.ci |
 | `style_check.py` | pre-commit.ci |
 | `dead_barrel_export.py` | pre-commit.ci |
@@ -78,7 +78,7 @@ CI-only half, and CI red in that half is not a local regression:
 
 | Guard | Local | CI |
 | --- | --- | --- |
-| `changelog_check.py` | pre-commit hook `changelog-order` runs `--fix --skip-exists`: sort order only; no token, so existence is skipped | `changelog` job in `.github/workflows/test.yaml` runs `--check` with `GITHUB_TOKEN` and validates that every `#NNN` exists |
+| `changelog_check.py` | pre-commit hook `changelog-order` runs `--fix --skip-exists`: sort order only; no token, so existence is skipped | `changelog` job in `.github/workflows/test.yaml` runs `python script/check/changelog_check.py --path CHANGELOG.md` (default check mode; there is no `--check` flag) with `GITHUB_TOKEN` and validates that every `#NNN` exists |
 | `smoke_wheel.py` | no `make` target; `test/python/script/check/test_smoke_wheel.py` covers pure helpers only | `release` workflow installs the built wheel and sdist into isolated targets and renders every control |
 
 The script surfaces name each other: `changelog_check.py --help` points at the
