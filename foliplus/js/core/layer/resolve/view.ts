@@ -66,13 +66,7 @@ const presentOf = (registry: readonly LayerInfo[]): Present => {
 /** The typed rows for one role (panel order), in DFS order. The role header
  *  is a UI concern rendered separately; a branch row appears in a role when any
  *  of its subtree leaves belongs to that role. */
-const projectRows = (
-  doc: OrderDoc,
-  present: Present,
-  roleOf: RoleOf,
-  role: LayerRole,
-): OrderRow[] => {
-  const v = resolveView(doc, present);
+const projectRows = (v: ResolvedView, roleOf: RoleOf, role: LayerRole): OrderRow[] => {
   const rows: OrderRow[] = [];
   const leafRole = new Map<string, LayerRole>();
   for (const r of v.rows) {
@@ -95,13 +89,7 @@ const projectRows = (
 };
 
 /** The z ladder for one role: leaf ids in DFS order (overlays before base). */
-const projectZ = (
-  doc: OrderDoc,
-  present: Present,
-  roleOf: RoleOf,
-  role: LayerRole,
-): string[] => {
-  const v = resolveView(doc, present);
+const projectZ = (v: ResolvedView, roleOf: RoleOf, role: LayerRole): string[] => {
   return v.leaves
     .filter(key => {
       const id = layerIdOf(key);
@@ -112,14 +100,12 @@ const projectZ = (
 
 /** The display entries for one role (panel row sequence) with live members. */
 const projectBlocks = (
-  doc: OrderDoc,
-  present: Present,
+  v: ResolvedView,
   registry: readonly LayerInfo[],
   role: LayerRole,
 ): ProjectedEntry[] => {
   const byId = new Map(registry.map(info => [info.id, info]));
   const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
-  const v = resolveView(doc, present);
   const out: ProjectedEntry[] = [];
   for (const r of v.rows) {
     if (r.kind === ORDER_KIND.LAYER) {
@@ -148,8 +134,8 @@ const projectBlocks = (
 };
 
 /** Convenience: the engine view for one role (rows + leaves + branches raw). */
-const projectView = (doc: OrderDoc, present: Present): ResolvedView =>
-  resolveView(doc, present);
+/** @internal compatibility identity: pass the already-resolved view. */
+const projectView = (v: ResolvedView): ResolvedView => v;
 
 /** The single controller-facing projection: one resolve, three derived views.
  *
@@ -161,6 +147,10 @@ interface OrderView {
   rows: Record<LayerRole, OrderRow[]>;
   entries: Record<LayerRole, ProjectedEntry[]>;
   z: string[];
+  /** The one engine resolution every other field is derived from. */
+  resolved: ResolvedView;
+  /** Folder mirror derived from the same resolution, not a second one. */
+  folderView: FolderView;
 }
 
 const resolveOrderView = (
@@ -170,7 +160,8 @@ const resolveOrderView = (
 ): OrderView => {
   const byId = new Map(registry.map(info => [info.id, info]));
   const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
-  const v = resolveView(doc, present);
+  const resolved = resolveView(doc, present);
+  const v = resolved;
   const rows: Record<LayerRole, OrderRow[]> = { overlay: [], base: [] };
   const entries: Record<LayerRole, ProjectedEntry[]> = { overlay: [], base: [] };
   const z: string[] = [];
@@ -246,7 +237,13 @@ const resolveOrderView = (
       if (id !== null && roleOf(id) === role) z.push(id);
     }
   }
-  return { rows, entries, z };
+  return {
+    rows,
+    entries,
+    z,
+    resolved,
+    folderView: projectFolderViewFrom(resolved, doc, registry),
+  };
 };
 
 /** The ordered child keys of one parent (root when null) — engine childrenOf. */
@@ -260,12 +257,11 @@ const childrenOfView = (
  *  from the doc. The doc is the single order source; this mirror is derived
  *  (setDerived) and never persisted. Groups are excluded — the folder domain
  *  (folderOf / display / rename) operates on folders only. */
-const projectFolderViewOf = (
+const projectFolderViewFrom = (
+  v: ResolvedView,
   doc: OrderDoc,
-  present: Present,
   registry: readonly LayerInfo[],
 ): FolderView => {
-  const v = resolveView(doc, present);
   // The mirror is the panel-facing view of the doc: folder keys are the bare
   // normalized name (the old array-model convention), never the doc's
   // \"folder:\"-namespaced identity. The controller prefixes on the way in.
@@ -322,6 +318,15 @@ const projectFolderViewOf = (
   }
   return { folders, order, members };
 };
+
+/** @internal compatibility wrapper. Delete once every caller reads the
+ *  facade's folderView field (no production caller remains after this change;
+ *  tests keep the public spelling under review). */
+const projectFolderViewOf = (
+  doc: OrderDoc,
+  present: Present,
+  registry: readonly LayerInfo[],
+): FolderView => resolveOrderView(doc, present, registry).folderView;
 
 export type {
   RoleOf,
