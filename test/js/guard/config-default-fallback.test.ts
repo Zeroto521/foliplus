@@ -11,6 +11,7 @@
 // control. Controls still carrying fallbacks are listed in NOT_YET_MIGRATED
 // with the task that removes them (burn-down): once a control is migrated its
 // entry is deleted and any new `??` on a required key fails the guard.
+// Batch B migrated Export and LayerControl; SearchControl remains.
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -22,12 +23,10 @@ const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus/js/control");
 const SCHEMA_FILE = resolve(REPO_ROOT, "foliplus/js/config-schema.ts");
 
 /** Controls whose sources still carry required-key `??` fallbacks, and the task
- *  that removes them. Batch A (Heatmap + Measure) is migrated and therefore
- *  NOT here — a new fallback on a required key in either control is a guard
- *  failure immediately. */
+ *  that removes them. Batch A (Heatmap + Measure) and batch B (Export +
+ *  LayerControl) are migrated and therefore NOT here — a new fallback on a
+ *  required key in any of them is a guard failure immediately. */
 const NOT_YET_MIGRATED: Record<string, string> = {
-  ExportControl: "batch 2 follow-up",
-  LayerControl: "#1402 rewrites its placement code first",
   SearchControl: "batch 2 follow-up",
 };
 

@@ -28,7 +28,7 @@ import {
 } from "#core/label/index.js";
 import { NO_FEATURE_TREE_KINDS, labelProjection, walkLeaf } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
-import type { LayerData, NumberStyle } from "#foliplus/config-schema.js";
+import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { formatLabelNumber } from "#platform/format.js";
 import { createLogger } from "#platform/log.js";
@@ -63,7 +63,10 @@ interface LayerLabel {
  *  rejects, so the raw `foliplus` namespace is never a second label channel. */
 type DeclaredLabel = NonNullable<LayerData[number]["label"]>;
 
-// CONFIG is a free variable from the IIFE template wrapper.
+// CONFIG is a free variable from the IIFE template wrapper. Narrow it at the
+// point of read: a cached copy would pin the first test fixture and hide
+// page-level author defaults set later.
+const conf = (): ConfigLayer => CONFIG as ConfigLayer;
 
 /** How far outside the viewport an anchor may sit and still get laid out.
  *  A label is centered on its anchor and at most a few hundred px wide, so
@@ -162,7 +165,7 @@ class LabelManager {
     this.config = new Map();
     this.resolvedFieldCache = new Map();
     this.declared = new Map();
-    for (const row of CONFIG.data ?? []) {
+    for (const row of conf().data ?? []) {
       if (row.label) this.declared.set(row.id, readDeclaredLabel(row.label));
     }
 
@@ -260,7 +263,7 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      collide: CONFIG.label_collide ?? true,
+      collide: conf().label_collide,
     };
   }
 
@@ -464,7 +467,7 @@ class LabelManager {
     if (!field) return clearAnd();
     const layer = this.layerFind(id);
     if (!layer) return clearAnd();
-    const locale = CONFIG.locale_code ?? "en";
+    const locale = conf().locale_code ?? "en";
     const labels: LayerLabel[] = [];
 
     walkLeaf(layer, (leaf: L.Layer) => {

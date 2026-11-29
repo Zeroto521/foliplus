@@ -39,21 +39,21 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
 }> = [
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
-    line: 284,
+    line: 286,
     call: "return refreshAllCounts(this);",
     reason:
       "the LayerUI method body delegates to the module function (the barrier's entry point)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
-    line: 289,
+    line: 291,
     call: "return refreshTreeConnectors(this);",
     reason:
       "the LayerUI method body delegates to the module function (the barrier's entry point)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
-    line: 399,
+    line: 401,
     call: "return syncToggleAll(this, role);",
     reason:
       "the LayerUI method body delegates to the module function (the barrier's entry point)",

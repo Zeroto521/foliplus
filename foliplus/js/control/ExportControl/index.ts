@@ -5,6 +5,7 @@ import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
 import { requireLayerAPI } from "#core/layer/index.js";
 import { createFoldControl } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
+import type { ConfigExport } from "#foliplus/config-schema.js";
 
 // Browser tests inject a synchronous rafLoop scheduler on window before
 // instantiation to make rafLoop deterministic (see
@@ -12,8 +13,10 @@ import { defineControl } from "#core/lifecycle/index.js";
 // global, because this hook is test-only.
 type ExportScheduler = (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
 
-const ExportControl = defineControl<ExportManager>({
-  config: CONFIG,
+const config = CONFIG as ConfigExport;
+
+const ExportControl = defineControl<ExportManager, ConfigExport>({
+  config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_CAMERA,
   setup: env => requireLayerAPI(env.config.name, env.T, map),
@@ -22,13 +25,14 @@ const ExportControl = defineControl<ExportManager>({
       map,
       (window as unknown as { __foliplusExportScheduler?: ExportScheduler })
         .__foliplusExportScheduler ?? setTimeout,
+      config,
     ),
   buildDOM(this: any) {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.EXPORT_CTRL,
       toggleTitle: this.T("btn_title"),
       toggleSvg: SVGs.ICON_CAMERA,
-      position: this.config.position,
+      position: config.position,
     });
     // Self-declare export DOM-copy opt-out via the data attribute (primary
     // carrier). Hide-pass still lists this bar in SEL.CONTROL (layout);

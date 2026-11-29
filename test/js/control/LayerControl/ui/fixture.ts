@@ -1,4 +1,5 @@
-import { afterEach, vi } from "vitest";
+import { makeConfig } from "../../config.fixture.js";
+import { afterEach, beforeEach, vi } from "vitest";
 import {
   ROLE,
   folderDocKey,
@@ -8,11 +9,18 @@ import {
   rankStart,
 } from "#core/layer/index.js";
 import { type OverlayRegistry, ensureOverlayRegistry } from "#core/overlay/index.js";
-import { type ComponentConfig } from "#foliplus/config-schema.js";
+import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
+
+// LayerControl reads its required author fields directly from CONFIG; seed the
+// generated LayerControl defaults over the shared SearchControl baseline.
+beforeEach(() => {
+  const w = window as { CONFIG?: Record<string, unknown> };
+  w.CONFIG = { ...makeConfig("LayerControl"), ...w.CONFIG };
+});
 
 /** Translator env for LayerUI constructed in tests — mirrors the identity
  *  translators the old NO_OP_ENV default provided, so `ui.T("key")` reads
@@ -21,6 +29,12 @@ export const TEST_ENV = {
   T: (key: string) => `LayerControl.${key}`,
   _: (key: string) => key,
   log: createLogger("LayerControl"),
+  // Read CONFIG at construction time: tests replace window.CONFIG per case.
+  // The global baseline is a SearchControl payload, so LayerControl defaults
+  // come from the generated fixture (same Python schema) before overrides.
+  get config(): ConfigLayer {
+    return { ...makeConfig("LayerControl"), ...CONFIG } as ConfigLayer;
+  },
 };
 
 class GridLayer {

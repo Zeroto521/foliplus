@@ -60,6 +60,16 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
   "control/LayerControl/label/labelReplay-perf":
     "wall-clock gate for the label replay (control/LayerControl/label/index.ts renderLabels); the -perf suffix marks it a timing gate, not a mirror of a labelReplay-perf module",
+  "control/ExportControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/FullscreenControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/LayerControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/LocateControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/ScaleControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
 };
 
 /** Test directories that are categories, not mirrors (each file still names the

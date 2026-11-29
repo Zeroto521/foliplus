@@ -2,6 +2,7 @@
 // The canvas is stubbed (it is the browser tests' job to verify drawing), and
 // the map is a stub carrying the panes, the container box and the projection
 // the plan needs.
+import { makeConfig } from "../../config.fixture.js";
 import { loadGeometry } from "../fixture.js";
 import { initFixture } from "../ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +12,14 @@ import * as CONST from "#control/LayerControl/const.js";
 import { LabelManager } from "#control/LayerControl/label/index.js";
 import { applyProjection } from "#control/LayerControl/ui/apply.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
+
+// The shared CONFIG baseline is a SearchControl payload. LayerManager reads the
+// LayerControl schema fields directly now, so seed the generated defaults once
+// per test (per-test overrides still win).
+beforeEach(() => {
+  const w = window as { CONFIG?: Record<string, unknown> };
+  w.CONFIG = { ...makeConfig("LayerControl"), ...w.CONFIG };
+});
 
 const mocks = vi.hoisted(() => {
   interface MockCanvas {
