@@ -16,7 +16,6 @@ import {
   RAIL_ATTRIBUTE,
   RAIL_DROP_ZONE,
   RAIL_EVENT,
-  RAIL_INTERACTION,
   ROW_KEY_PREFIX,
   ROW_KIND,
   type RailDropZone,
