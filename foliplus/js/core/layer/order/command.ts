@@ -2,7 +2,7 @@
 //
 // Every mutation is a pure `doc -> doc` function: no code splices the registry or
 // rewrites a mirror to change order. The engine knows only node keys and ranks; the
-// adapter (core/layer/layout) builds keys from layer/folder declarations and wires
+// document builders here (default + view) build keys from declarations and wire
 // the resulting document into persist + resolve + normalizeGroups.
 import { type OrderDoc, type OrderKind, emptyOrderDoc, isOrderDoc } from "./doc.js";
 import { ORDER_KIND } from "./kind.js";

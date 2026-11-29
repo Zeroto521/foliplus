@@ -120,9 +120,9 @@ export type { LayerPaint, LeafPaint, PaintFace } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./capability.js";
 export { LayerRuntimeStore } from "./LayerRuntimeStore.js";
-export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./layout/default.js";
-export type { LayerDeclaration } from "./layout/default.js";
-export { mergeOrderDocs } from "./layout/merge.js";
+export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./order/default.js";
+export type { LayerDeclaration } from "./order/default.js";
+export { mergeOrderDocs } from "./order/merge.js";
 export {
   childrenOfView,
   presentOf,
@@ -133,14 +133,14 @@ export {
   projectZ,
   resolveOrderView,
   ROLE_ORDER,
-} from "./layout/project.js";
-export type { OrderView, ProjectedEntry, RoleOf } from "./layout/project.js";
+} from "./order/view.js";
+export type { OrderView, ProjectedEntry, RoleOf } from "./order/view.js";
 export {
   clearOrderDoc,
   loadOrderDoc,
   orderKeyOf,
   saveOrderDoc,
-} from "./layout/persist.js";
+} from "./order/persist.js";
 export * from "./order/index.js";
 export {
   buildLayerSnapshot,

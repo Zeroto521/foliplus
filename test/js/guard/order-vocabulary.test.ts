@@ -2,7 +2,7 @@
 // in core/layer/order/kind.ts (ORDER_KIND, NODE_KEY_PREFIX) and core/layer/const.ts
 // (ROLE). A bare "layer"/"folder"/"group"/"overlay"/"base" literal or a
 // hand-concatenated "layer:"-style prefix anywhere in the order engine, the
-// layout adapter, or the LayerControl / HeatmapControl UI is a drift risk: a
+// view adapter, or the LayerControl / HeatmapControl UI is a drift risk: a
 // new kind added to the constants would not touch the literal sites. This
 // guard flags them. Legitimate coincidental strings (UI owner tags, ARIA
 // roles, dimension roles, the focus-disabled reason code "base", the row-noun
@@ -16,7 +16,7 @@ const ROOTS = [
   {
     name: "layer",
     base: join(process.cwd(), "foliplus/js/core/layer"),
-    dirs: ["order", "layout"],
+    dirs: ["order"],
   },
   {
     name: "LayerControl",
@@ -154,7 +154,7 @@ describe("order-vocabulary guard", () => {
     }
   }
 
-  it("no bare order-vocabulary literal or hand-made prefix in the engine/layout/UI", () => {
+  it("no bare order-vocabulary literal or hand-made prefix in the engine/UI", () => {
     expect(fileCount).toBeGreaterThan(0);
     expect(violations).toEqual([]);
   });
