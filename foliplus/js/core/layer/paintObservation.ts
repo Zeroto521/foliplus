@@ -20,7 +20,7 @@
 // that answers "who set this", so a second derivation here would be the exact
 // drift this module exists to remove.
 import { type LayerPaint, readLayerPaint } from "./paint.js";
-import type { LayerStyleSnapshot, StyleProvenance } from "./type.js";
+import type { LayerStyleSnapshot, StyleProvenance } from "./query/type.js";
 import { type VisibilityFactors, paintProjection } from "./visibility.js";
 
 /** The channels a paint observation reports a source for: the two paint faces a

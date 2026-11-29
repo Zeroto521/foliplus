@@ -2,8 +2,13 @@
 // Pure data, no DOM / CONFIG dependency. The LayerController orchestrates mutations.
 import { deriveLayerKind, findLayer } from "./capability.js";
 import { ROLE } from "./const.js";
-import { FOLDER_NAME_MAX, folderNameLength, folderNameTooLong } from "./folderName.js";
-import type { LayerInfo, LayerKind, RegisterLayerOpts } from "./type.js";
+import {
+  FOLDER_NAME_MAX,
+  folderNameLength,
+  folderNameTooLong,
+} from "./model/folderName.js";
+import type { LayerInfo, LayerKind } from "./model/layer.js";
+import type { RegisterLayerOpts } from "./runtime/presence.js";
 import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";
 

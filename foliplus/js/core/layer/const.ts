@@ -1,6 +1,6 @@
 // core/layer/const — shared by LayerInfoRegistry / PaneManager.
 // Pure values, no DOM / CONFIG dependency. Re-exported by LayerControl/const.
-import type { LayerKind } from "./type.js";
+import type { LayerKind } from "./model/layer.js";
 
 /** Layer-stack z bases — the "layer z" family. Values are frozen; the
  *  three-family z policy table (layer / control / export) lives in

@@ -10,7 +10,7 @@
 // `{ SnapshotPoint, LayerFilter }`, so it is unit-testable without a
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
-import type { LayerSnapshot, SnapshotPoint } from "./type.js";
+import type { LayerSnapshot, SnapshotPoint } from "./query/type.js";
 
 /** One condition. `op` selects which of `range` / `value` / `values` is
  *  the input — a well-formed atom sets exactly the field its op reads.
