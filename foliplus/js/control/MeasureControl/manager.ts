@@ -1036,7 +1036,7 @@ class MeasureManager {
     // LayerControl panel, while an in-flight drawing (a half-run distance, a mode
     // cancelled before any measurement) loses the empty row. The finalized leaves
     // belong to their measurement's registerItemLayers entry, not to the drawing
-    // phase, so the mode's _cleanup does not strip them and the content survives
+    // phase, so the mode's modeCleanup does not strip them and the content survives
     // this unregister. clearLayers (the CLEAR mode, destroy, unload) is the path
     // that removes the content outright.
     this.layers.unregister();

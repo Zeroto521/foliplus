@@ -433,6 +433,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "underscore-prefix":
+    "own JS identifiers do not use a leading underscore reserved for Leaflet private APIs",
   "async-liveness":
     "async continuations must not outlive the component that mounted them",
   "author-name-single-write":

@@ -24,12 +24,12 @@ describe("intlLocale", () => {
 describe("createTranslator", () => {
   beforeEach(() => {
     // Common tables injected into the runtime global.
-    window.foliplus._TABLES = {
+    window.foliplus.localeTables = {
       en: { ok: "OK", greeting: "Hello", "locale.code": "en" },
       zh: { ok: "确定", greeting: "你好", "locale.code": "zh" },
     };
     // Component tables injected once per map.
-    window.foliplus._COMPONENT_TABLES = {
+    window.foliplus.componentTables = {
       HeatmapControl: {
         en: { "HeatmapControl.title": "Hexbin", "locale.code": "en" },
         zh: { "HeatmapControl.title": "网格聚合", "locale.code": "zh" },
@@ -109,7 +109,7 @@ describe("createTranslator", () => {
   });
 
   it("handles missing common tables", () => {
-    delete window.foliplus._TABLES;
+    delete window.foliplus.localeTables;
     const config = { locale_code: "en", locale_tables: { en: { ok: "OK" } } };
     const t = createTranslator(config);
     expect(t("ok")).toBe("OK");
@@ -368,9 +368,9 @@ describe("createTranslator", () => {
     }
   });
 
-  it("auto-detects zh from _COMPONENT_TABLES when locale_tables is empty", () => {
+  it("auto-detects zh from componentTables when locale_tables is empty", () => {
     // Reproduces the user's scenario: locale=None (auto-detect), browser
-    // is zh-CN, and _COMPONENT_TABLES has zh. The translator must pick zh.
+    // is zh-CN, and componentTables has zh. The translator must pick zh.
     const original = navigator.language;
     Object.defineProperty(navigator, "language", {
       configurable: true,
@@ -394,7 +394,7 @@ describe("createTranslator", () => {
   });
 
   it("custom strings override component built-in tables", () => {
-    window.foliplus._COMPONENT_TABLES = {
+    window.foliplus.componentTables = {
       HeatmapControl: {
         en: { "HeatmapControl.title": "Hexbin" },
         zh: { "HeatmapControl.title": "网格聚合" },
@@ -409,9 +409,9 @@ describe("createTranslator", () => {
     expect(t("HeatmapControl.title")).toBe("自定义"); // custom overrides zh
   });
 
-  it("falls back to config.locale_tables when _COMPONENT_TABLES is absent", () => {
-    // Backward compat: old foliplus without _COMPONENT_TABLES injection.
-    delete window.foliplus._COMPONENT_TABLES;
+  it("falls back to config.locale_tables when componentTables is absent", () => {
+    // Backward compat: old foliplus without componentTables injection.
+    delete window.foliplus.componentTables;
     const config = {
       name: "HeatmapControl",
       locale_code: "zh",
@@ -424,7 +424,7 @@ describe("createTranslator", () => {
   it("falls back to en component table when code has no built-in", () => {
     // Custom language (ja) with no built-in table: custom strings win,
     // other keys fall back to en component table.
-    window.foliplus._COMPONENT_TABLES = {
+    window.foliplus.componentTables = {
       HeatmapControl: {
         en: {
           "HeatmapControl.title": "Hexbin",
@@ -445,7 +445,7 @@ describe("createTranslator", () => {
 
 describe("createScopedTranslator", () => {
   beforeEach(() => {
-    window.foliplus._TABLES = {
+    window.foliplus.localeTables = {
       en: { ok: "OK" },
     };
   });
@@ -472,7 +472,7 @@ describe("createScopedTranslator", () => {
   });
 
   it("uses the shared common table for missing component keys", () => {
-    window.foliplus._TABLES = {
+    window.foliplus.localeTables = {
       en: {
         ok: "OK",
         "LayerControl.ok": "Layer OK",
@@ -488,7 +488,7 @@ describe("createScopedTranslator", () => {
   });
 
   it("uses component table over common for same prefixed key", () => {
-    window.foliplus._TABLES = {
+    window.foliplus.localeTables = {
       en: { "LayerControl.ok": "Layer OK" },
     };
     const config = {

@@ -605,7 +605,7 @@ describe("ListCursor", () => {
         cols: 3,
       });
       c.bindKeys(g);
-      // No set(), no DOM focus: _index stays -1. ArrowRight falls back to 0,
+      // No set(), no DOM focus: cursorIndex stays -1. ArrowRight falls back to 0,
       // then moves one cell right (index = 0 + 1).
       key(g, "ArrowRight");
       expect(c.index).toBe(1);
