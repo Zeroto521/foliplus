@@ -19,6 +19,7 @@ const CONTRACT: Record<string, string[]> = {
   "data-role": ["control/LayerControl/const.ts"],
   "data-layer-type": ["control/LayerControl/const.ts"],
   "data-action": ["control/LayerControl/const.ts"],
+  "data-style-dim": ["control/LayerControl/ui/style/paintDimension.ts"],
 };
 
 const listTs = (dir: string): string[] => {
@@ -81,6 +82,14 @@ describe("data-attribute contract", () => {
     expect(bareAttributeSites(sources, CONTRACT)).toEqual([]);
   });
 
+  it("PaintDimension.key is the closed dimension vocabulary, not string", () => {
+    const owner = sources.find(
+      s => s.rel === "control/LayerControl/ui/style/paintDimension.ts",
+    );
+    expect(owner).toBeDefined();
+    expect(owner?.src).toContain("type PaintDimensionKey = (typeof DIM)[keyof typeof DIM]");
+    expect(owner?.src).not.toMatch(/key:\s*string\s*;/);
+  });
   it("teeth: a new bare attribute outside the owner is reported", () => {
     const injected = [
       {

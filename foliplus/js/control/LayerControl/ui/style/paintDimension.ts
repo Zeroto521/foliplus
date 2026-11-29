@@ -22,7 +22,7 @@
 import type { LayerUI } from "../surface.js";
 import { buildModeRow } from "./row.js";
 import type { StyleBag, StyleFace } from "./styleBag.js";
-import { type IntentKey, STYLE_MODE, type StyleMode } from "#core/layer/index.js";
+import { DIM, type IntentKey, STYLE_MODE, type StyleMode } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import {
   type DisplayModeSpec,
@@ -32,6 +32,13 @@ import {
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import { STYLE_MODE_KEY, dropdownOverlay } from "#ui/index.js";
+
+/** The data attribute that marks a style-dimension block. Single owner; every
+ *  writer and reader interpolates this constant instead of spelling the name. */
+const STYLE_DIM_ATTR = "data-style-dim";
+
+/** Closed value set of data-style-dim: the shared dimension vocabulary. */
+type PaintDimensionKey = (typeof DIM)[keyof typeof DIM];
 
 /** One channel's paint-dimension adapter — the ONLY channel difference the
  *  engine knows. The engine reads every channel-specific decision through
@@ -51,7 +58,7 @@ import { STYLE_MODE_KEY, dropdownOverlay } from "#ui/index.js";
  */
 interface PaintDimension {
   /** Channel identifier (DIM.FILL / DIM.BORDER) — the row's data-style-dim. */
-  key: string;
+  key: PaintDimensionKey;
   /** The dimension's own chrome vocabulary (select/row/detail class + label).
    *  Each channel owns its class names (STYLE_FILL_MODE_SELECT etc.) — the
    *  engine never hard-codes a dimension's chrome. */
@@ -184,7 +191,7 @@ const buildPaintRow = (
   const chrome = dim.chrome(ui);
   const block = dom.el("div", {
     class: chrome.blockClass,
-    "data-style-dim": dim.key,
+    [STYLE_DIM_ATTR]: dim.key,
   });
   if (dim.isBasemap?.(ui, layerId)) {
     const basemapRow = dim.buildBasemapRow?.(ui, layerId);
@@ -263,7 +270,7 @@ const bindPaintRow = (
   layerId: string,
   row: HTMLElement,
 ): void => {
-  const block = row.closest(`[data-style-dim='${dim.key}']`) as HTMLElement | null;
+  const block = row.closest(`[${STYLE_DIM_ATTR}='${dim.key}']`) as HTMLElement | null;
   if (!block) return;
   const select = block.querySelector("select") as HTMLSelectElement | null;
   if (!select) return;
@@ -322,6 +329,7 @@ const applyPaintToLayer = (dim: PaintDimension, ui: LayerUI, layerId: string): v
 
 export type { PaintDimension, PaintRowChrome, PaintSubDimension };
 export {
+  STYLE_DIM_ATTR,
   applyPaintToLayer,
   bindPaintDetail,
   bindPaintRow,
