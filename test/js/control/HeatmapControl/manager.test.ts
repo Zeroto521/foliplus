@@ -11,7 +11,6 @@ import {
 } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, SettledOperation } from "#core/event/index.js";
-import { CLASS_COUNT, SCHEME_FALLBACK_COLOR } from "#core/value/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 import { canvasMethods } from "#control/HeatmapControl/canvas.js";
 import * as CONST from "#control/HeatmapControl/const.js";
@@ -254,9 +253,9 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.labelFormat).toBe("percent");
   });
 
-  it("labelFormat defaults to auto when CONFIG omits label_format", () => {
-    const m = makeManager({ label_format: undefined });
-    expect(m.labelFormat).toBe("auto");
+  it("labelFormat reads the declared CONFIG field directly (contract)", () => {
+    const m = makeManager({ label_format: "decimal" });
+    expect(m.labelFormat).toBe("decimal");
   });
 
   it("labelShow defaults to true when CONFIG omits label_show", () => {
@@ -271,9 +270,9 @@ describe("HeatmapManager — style delegation", () => {
     expect(opts.styleDefaultsProvider!().labelShow).toBe(true);
   });
 
-  it("borderWeight defaults to BORDER_WEIGHT.DEFAULT when CONFIG omits border_weight", () => {
-    const m = makeManager({ border_weight: undefined });
-    expect(m.borderWeight).toBe(BORDER_WEIGHT.DEFAULT);
+  it("borderWeight reads the declared CONFIG field directly (contract)", () => {
+    const m = makeManager({ border_weight: 2.5 });
+    expect(m.borderWeight).toBe(2.5);
   });
 
   it("borderWeight setter updates state, re-renders and persists", () => {
@@ -374,22 +373,28 @@ describe("HeatmapManager — style delegation", () => {
   });
 });
 
-describe("constructor — CONFIG fallbacks", () => {
-  it("uses library defaults when CONFIG omits optional style fields", () => {
+describe("constructor — CONTRACT fields", () => {
+  it("reads the declared CONFIG fields directly (no library default)", () => {
+    // agg/color_scheme/method/num_classes/border_color/label_color/label_size
+    // are CONTRACT fields (the Python layer writes them). The manager copies
+    // them verbatim; an undefined value passes through instead of silently
+    // swapping in a library default that the page did not declare.
     const m = makeManager({
-      agg: undefined,
-      color_scheme: undefined,
-      method: undefined,
-      num_classes: undefined,
-      border_color: undefined,
-      label_color: undefined,
-      label_size: undefined,
+      agg: "sum",
+      color_scheme: "Blues",
+      method: "quantile",
+      num_classes: 5,
+      border_color: "#123456",
+      label_color: "#abcdef",
+      label_size: 13,
     });
-    expect(m.agg).toBe(CONST.AGG.COUNT);
-    expect(m.scheme).toBe("Reds");
-    expect(m.method).toBe("jenks");
-    expect(m.numClasses).toBe(CLASS_COUNT.DEFAULT);
-    expect(m.borderColor).toBe(SCHEME_FALLBACK_COLOR);
+    expect(m.agg).toBe("sum");
+    expect(m.scheme).toBe("Blues");
+    expect(m.method).toBe("quantile");
+    expect(m.numClasses).toBe(5);
+    expect(m.borderColor).toBe("#123456");
+    expect(m.labelColor).toBe("#abcdef");
+    expect(m.labelSize).toBe(13);
   });
 });
 

@@ -480,15 +480,16 @@ describe("bindControls — clear (reset) button", () => {
     expect(ctrl.ctrl.classList.contains(PANEL_CLASS.EXPANDED)).toBe(true);
   });
 
-  it("clear falls back to library defaults when config omits style fields", () => {
-    // Python may emit a CONFIG that omits optional style fields entirely —
-    // reset must fall back to the library defaults in that case.
+  it("clear restores the declared CONFIG style fields verbatim (contract)", () => {
+    // color_scheme/method/num_classes are CONTRACT fields (the Python layer
+    // writes them), so reset copies them directly instead of swapping in a
+    // library default. A page that truly omits them is broken — the value
+    // passes through undefined rather than being silently defaulted.
     const { ctrl, m, panel } = setup(
       makeConfig({
-        color_scheme: undefined,
-        method: undefined,
-        num_classes: undefined,
-        field: undefined,
+        color_scheme: "Blues",
+        method: "equal",
+        num_classes: 4,
       }),
     );
     m.scheme = "Greens";
@@ -499,9 +500,9 @@ describe("bindControls — clear (reset) button", () => {
     ) as HTMLButtonElement;
     clearBtn.click();
 
-    expect(m.scheme).toBe("Reds");
-    expect(m.numClasses).toBe(CLASS_COUNT.DEFAULT);
-    expect(m.method).toBe(METHOD.JENKS);
+    expect(m.scheme).toBe("Blues");
+    expect(m.numClasses).toBe(4);
+    expect(m.method).toBe("equal");
     expect(m.field).toBe("");
     expect(ctrl.aggSelect.value).toBe(CONST.AGG.COUNT);
   });
@@ -666,12 +667,14 @@ describe("bindControls — scheme dropdown", () => {
     expect(items.length).toBe(3);
   });
 
-  it("tolerates a CONFIG without schemes (optional in the Python API)", () => {
-    const { ctrl } = setup(makeConfig({ schemes: undefined }));
-    expect(ctrl.schemeSelectHidden.options.length).toBe(0);
+  it("renders every declared scheme from config.schemes (contract field)", () => {
+    // schemes is a CONTRACT field (the Python layer writes it); the picker
+    // renders the declared list verbatim instead of defaulting to empty.
+    const { ctrl } = setup(makeConfig({ schemes: ["Blues", "Reds"] }));
+    expect(ctrl.schemeSelectHidden.options.length).toBe(2);
     ctrl.schemeBar.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(openDropdown(ctrl)).not.toBeNull();
-    expect(openDropdown(ctrl)!.children.length).toBe(0);
+    expect(openDropdown(ctrl)!.children.length).toBe(2);
   });
 
   it("picker close() closes the open dropdown", () => {
@@ -1040,10 +1043,10 @@ describe("bindControls — class count clamping", () => {
 });
 
 describe("selectScheme — CONFIG.schemes edge cases", () => {
-  it("selectScheme with an out-of-range index when schemes is missing is a no-op", () => {
-    const { ctrl, m } = setup(makeConfig({ schemes: undefined }));
+  it("selectScheme with an out-of-range index is a no-op", () => {
+    const { ctrl, m } = setup(makeConfig({ schemes: ["Reds"] }));
     const save = vi.spyOn(m, "saveConfig");
-    ctrl.selectScheme?.(0);
+    ctrl.selectScheme?.(5);
     expect(m.scheme).toBe("Reds");
     expect(save).not.toHaveBeenCalled();
   });

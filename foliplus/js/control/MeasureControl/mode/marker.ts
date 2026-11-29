@@ -63,7 +63,7 @@ class MarkerMode extends MeasureMode {
           m.lng = latlng.lng;
           m.lat = latlng.lat;
         });
-        const code = mgr.config.locale_code ?? "en";
+        const code = mgr.config.locale_code;
         // onEnd is a sync callback (bindNodeDrag doesn't await it), so the
         // geocode runs as a detached fire-and-forget chain. Swallow rejections
         // to keep a failed lookup from surfacing as an unhandled rejection.
