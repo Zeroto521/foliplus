@@ -14,6 +14,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { NODE_KEY_PREFIX } from "#core/layer/index.js";
 
 const ROOTS = [
   {
@@ -109,15 +110,45 @@ const listTs = (dir: string): string[] => {
 };
 
 const stripComments = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, m => m.replace(/[^\r\n]/g, " "));
+  src.replace(
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
+    (m, quoted) => (quoted ? quoted : m.replace(/[^\r\n]/g, " ")),
+  );
 
 const VOCAB = ["layer", "folder", "group", "overlay", "base"];
-const PREFIXES = ["layer:", "folder:", "group:"];
+const PREFIXES = Object.values(NODE_KEY_PREFIX);
 
 const QUOTE_CLASS = '["\x27\x60]';
 
+/** One prefix detector for both scans. A quoted span that contains the prefix
+ *  is a spelling owner: an exact literal, a template opening (`layer:${id}`),
+ *  a concatenation frag, or a URL segment ("http://x/layer:") all count.
+ *  Reading NODE_KEY_PREFIX never matches because it has no quoted prefix. */
+const spellsPrefix = (line: string, prefix: string): boolean => {
+  for (const q of ['"', "'", String.fromCharCode(96)]) {
+    let from = 0;
+    while (from < line.length) {
+      const start = line.indexOf(q, from);
+      if (start < 0) break;
+      let end = start + 1;
+      while (end < line.length) {
+        if (line[end] === "\\") {
+          end += 2;
+          continue;
+        }
+        if (line[end] === q) {
+          break;
+        }
+        end += 1;
+      }
+      if (line.slice(start + 1, Math.min(end, line.length)).includes(prefix)) {
+        return true;
+      }
+      from = end + 1;
+    }
+  }
+  return false;
+};
 /** The one file allowed to spell a node-key prefix literal. */
 const PREFIX_OWNER = "layer/model/kind.ts";
 
@@ -131,11 +162,7 @@ const foreignPrefixOwners = (sources: { rel: string; src: string }[]): string[] 
       .split("\n")
       .forEach((line, i) => {
         for (const prefix of PREFIXES) {
-          if (
-            line.includes(`"${prefix}"`) ||
-            line.includes(`'${prefix}'`) ||
-            line.includes(`\`${prefix}\``)
-          ) {
+          if (spellsPrefix(line, prefix)) {
             found.push(`${rel}:${i + 1}: second owner of "${prefix}"`);
           }
         }
@@ -167,12 +194,7 @@ describe("order-vocabulary guard", () => {
             }
           }
           for (const prefix of PREFIXES) {
-            if (
-              !allowed &&
-              (line.includes(String.fromCharCode(96) + prefix) ||
-                line.includes(`"${prefix}"`) ||
-                line.includes(`'${prefix}'`))
-            ) {
+            if (!allowed && spellsPrefix(line, prefix)) {
               violations.push(
                 `${keyBase}:${i + 1}: hand-concatenated "${prefix}" prefix`,
               );
@@ -195,7 +217,14 @@ describe("order-vocabulary guard", () => {
       src: readFileSync(file, "utf8"),
     }));
     expect(sources.length).toBeGreaterThan(0);
-    expect(sources.some(s => s.rel === PREFIX_OWNER)).toBe(true);
+    const owner = sources.find(s => s.rel === PREFIX_OWNER);
+    expect(owner).toBeDefined();
+    for (const prefix of PREFIXES) {
+      const spells = stripComments(owner?.src ?? "")
+        .split("\n")
+        .filter(line => spellsPrefix(line, prefix));
+      expect(spells, `owner must spell ${prefix} exactly once`).toHaveLength(1);
+    }
     expect(foreignPrefixOwners(sources)).toEqual([]);
   });
 
@@ -206,6 +235,20 @@ describe("order-vocabulary guard", () => {
       src: 'const ROOT_LAYER_PREFIX = "layer:";',
     };
     expect(foreignPrefixOwners([owner, duplicate])).toEqual([
+      'layer/folderView.ts:1: second owner of "layer:"',
+    ]);
+    const composite = {
+      rel: "layer/folderView.ts",
+      src: "const P = `layer:${id}`;",
+    };
+    expect(foreignPrefixOwners([owner, composite])).toEqual([
+      'layer/folderView.ts:1: second owner of "layer:"',
+    ]);
+    const url = {
+      rel: "layer/folderView.ts",
+      src: 'const url = "http://x/layer:";',
+    };
+    expect(foreignPrefixOwners([owner, url])).toEqual([
       'layer/folderView.ts:1: second owner of "layer:"',
     ]);
     expect(
