@@ -17,10 +17,22 @@ Two checks share this hook (no new dependency, no new pre-commit action):
    surface registry (under foliplus/js/core/layer). Untagged
    declarations are not checked. Comments and string contents never count
    as references; the declaration file itself never counts (a method
-   calling itself is not a consumer). References from test/js DO count:
+   calling itself is not a consumer), and neither is a bare re-export in
+   another file: forwarding is not using. References from test/js DO count:
    the guard targets repo-wide zero-reference dead code, so test-only
    seams remain legal. This is the boundary between a dead declaration
    and a test fixture surface.
+
+Known limits (deliberate; this hook does no TypeScript symbol analysis):
+- Reference counting is identifier-level text matching, not symbol resolution.
+  An unrelated same-named identifier in another file can satisfy @internal,
+  and a same-named LayerAPI member can satisfy @public.
+- A reference is counted per file, not per call site: a test that merely
+  mentions the name is a consumer, by design.
+- A JSDoc block followed by an intervening line or block comment is not
+  associated with the declaration, so its marker is missed.
+- Template literal contents, including `${expressions}`, are masked
+  with strings; a sole consumer inside one is not seen (a false RED).
 
 Exemptions from the export graph (Python Jinja loads these at runtime):
 - 8 IIFE component entry index.ts files (contain new XxxControl(...))
@@ -264,6 +276,13 @@ _DECL_KEYWORD_RE = re.compile(
 _DECL_CONTINUATION = ("(", "<", "=", "?", ":", ";", "{", ",", "=>")
 _PUBLIC_MEMBER_RE = re.compile(r"^\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*[?:(=]")
 _STRING_QUOTES = chr(34) + chr(39) + chr(96)
+# A bare re-export only forwards a name; it is not a use. The export graph
+# already excludes it from the sink set, so the marker check must too.
+REEXPORT_STMT_RE = re.compile(
+    r"export\s+(?:type\s+)?\{[^}]*\}\s*(?:\bfrom\b[^\n;]*)?;?"
+    r"|export\s+\*\s*\bfrom\b[^\n;]*;?",
+    re.MULTILINE | re.DOTALL,
+)
 
 
 class MarkedDeclaration(NamedTuple):
@@ -312,8 +331,13 @@ def mask_string_contents(text: str) -> str:
 
 
 def code_for_references(text: str) -> str:
-    """Code-only view of a .ts file used for marker reference counting."""
-    return mask_string_contents(strip_for_parsing(text))
+    """Code-only view of a .ts file used for marker reference counting.
+
+    Re-export statements are blanked: forwarding a name is not consuming it,
+    matching the export graph's own definition of a sink.
+    """
+    code = mask_string_contents(strip_for_parsing(text))
+    return REEXPORT_STMT_RE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), code)
 
 
 def _decl_names_after(text: str, end: int) -> list[str]:
@@ -372,8 +396,7 @@ def collect_public_surface(repo_root: str) -> set[str]:
         + re.escape(PUBLIC_SURFACE_TYPE)
         + r"\b[^\{]*\{"
     )
-    match = None
-    code = ""
+    owners: list[tuple[str, str, re.Match[str]]] = []
     for path in sorted(root.rglob("*.ts")):
         try:
             candidate = path.read_text(encoding="utf-8")
@@ -382,10 +405,16 @@ def collect_public_surface(repo_root: str) -> set[str]:
         candidate_code = code_for_references(candidate)
         found = header.search(candidate_code)
         if found is not None:
-            match, code = found, candidate_code
-            break
-    if match is None:
+            owners.append((_relpath(str(path), repo_root), candidate_code, found))
+    if len(owners) > 1:
+        names = ", ".join(name for name, _code, _match in owners)
+        raise ValueError(
+            f"duplicate LayerAPI registry declarations at {names} — "
+            "keep exactly one public-surface owner and delete or rename the others"
+        )
+    if not owners:
         return set()
+    _owner, code, match = owners[0]
     depth = 0
     end = -1
     for index in range(match.end() - 1, len(code)):
@@ -1015,8 +1044,13 @@ def main() -> int:
     # Marker contracts share this hook: comments and strings are blanked
     # before counting references, and the declaring file is excluded.
     reference_texts = {fp: code_for_references(src) for fp, src in texts.items()}
+    try:
+        public_surface = collect_public_surface(repo_root)
+    except ValueError as exc:
+        print(f"marker contract error: {exc}", file=sys.stderr)
+        return 1
     marker_violations = find_marker_violations(
-        marked, reference_texts, collect_public_surface(repo_root), repo_root
+        marked, reference_texts, public_surface, repo_root
     )
 
     if not dead and not marker_violations:

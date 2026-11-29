@@ -1087,6 +1087,59 @@ class TestMarkerContracts:
         assert rc == 1
         assert "internal declaration 'UnusedAlias'" in out.out
 
+    def test_bare_named_reexport_is_not_a_consumer(self, tmp_path, monkeypatch, capsys):
+        """A pass-through re-export is not a use; the guard's own export graph
+        already says so, and the marker contract must agree."""
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** @internal forwarded but unused */\nexport const orphan = 1;\n",
+        )
+        _make(
+            tmp_path,
+            "foliplus/js/barrel.ts",
+            "export { orphan } from './host.js';\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "internal declaration 'orphan'" in out.out
+
+    def test_bare_star_reexport_is_not_a_consumer(self, tmp_path, monkeypatch, capsys):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** @internal forwarded but unused */\nexport const orphan = 1;\n",
+        )
+        _make(tmp_path, "foliplus/js/barrel.ts", "export * from './host.js';\n")
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "internal declaration 'orphan'" in out.out
+
+    def test_reexport_plus_real_import_is_a_consumer(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        """Forwarding still does not count, but an importing caller does."""
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** @internal forwarded and used */\nexport const orphan = 1;\n",
+        )
+        _make(
+            tmp_path,
+            "foliplus/js/barrel.ts",
+            "export { orphan } from './host.js';\n",
+        )
+        _make(
+            tmp_path,
+            "foliplus/js/use.ts",
+            "import { orphan } from './barrel.js';\nconst value = orphan;\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 0, out.out + out.err
+
     def test_internal_export_list_checks_each_name(self, tmp_path, monkeypatch, capsys):
         self._surface(tmp_path)
         _make(
@@ -1099,6 +1152,59 @@ class TestMarkerContracts:
         assert rc == 1
         assert "internal declaration 'alpha'" in out.out
         assert "internal declaration 'beta'" in out.out
+
+    def test_same_name_elsewhere_is_known_false_green(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        """Pinned known limit: no symbol resolution, only identifier matching."""
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n  /** @internal orphan */\n  orphan(): void {}\n}\n",
+        )
+        _make(tmp_path, "test/js/unrelated.test.ts", "const orphan = 1;\n")
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 0, out.out + out.err
+
+    def test_intervening_line_comment_misses_marker(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        """Pinned known limit: JSDoc must directly precede the declaration."""
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n  /** @internal skipped */\n"
+            "  // unrelated note\n  skipped(): void {}\n}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 0, out.out + out.err
+
+    def test_template_expression_reference_is_known_false_red(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        """Pinned known limit: template contents are masked with strings."""
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "class Host {\n  /** @internal needle */\n  needle(): void {}\n}\n",
+        )
+        _make(
+            tmp_path,
+            "foliplus/js/use.ts",
+            "const message = "
+            + chr(96)
+            + "value: "
+            + chr(36)
+            + "{needle}"
+            + chr(96)
+            + ";\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "internal declaration 'needle'" in out.out
 
     def test_parse_marked_declarations_shapes(self, tmp_path):
         f = _make(
@@ -1146,6 +1252,41 @@ class TestMarkerContracts:
             "interface LayerAPI {\n  getStyle?: () => unknown;\n}\n",
         )
         assert mod.collect_public_surface(str(tmp_path)) == {"getStyle"}
+
+    def test_collect_public_surface_rejects_duplicates(self, tmp_path):
+        """Two LayerAPI declarations are ambiguous, never first-match-wins."""
+        _make(
+            tmp_path,
+            "foliplus/js/core/layer/a.ts",
+            "interface LayerAPI { stale?: () => void; }\n",
+        )
+        _make(
+            tmp_path,
+            "foliplus/js/core/layer/z.ts",
+            "interface LayerAPI { getStyle?: () => void; }\n",
+        )
+        with pytest.raises(ValueError) as exc:
+            mod.collect_public_surface(str(tmp_path))
+        message = str(exc.value)
+        assert "duplicate LayerAPI" in message
+        assert "a.ts" in message and "z.ts" in message
+
+    def test_duplicate_registry_fails_the_hook(self, tmp_path, monkeypatch, capsys):
+        self._surface(tmp_path)
+        _make(
+            tmp_path,
+            "foliplus/js/core/layer/duplicate.ts",
+            "interface LayerAPI { stale?: () => void; }\n",
+        )
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** @public host contract */\nfunction getStyle(): void {}\n",
+        )
+        rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
+        assert rc == 1
+        assert "duplicate LayerAPI" in out.err
+        assert "duplicate.ts" in out.err
 
     def test_repo_registry_contains_get_style(self):
         """The live LayerAPI registry carries the host-visible style reader."""
