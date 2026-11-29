@@ -219,7 +219,7 @@ describe("visibilityOf opacity parity with getStyle", () => {
     map.hasLayer.mockReturnValue(true);
 
     const style = manager.getStyle("declared-opacity");
-    const query = manager.visibilityOf!("declared-opacity");
+    const query = manager.visibilityQueryOf!("declared-opacity");
 
     expect(style).not.toBeNull();
     expect(query).not.toBeNull();
