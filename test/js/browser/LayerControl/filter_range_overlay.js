@@ -104,7 +104,7 @@ async () => {
       .filter(visible)
       .map(el => {
         const r = el.getBoundingClientRect();
-        return { bbox: r.toJSON(), on: el.classList.contains("is-on") };
+        return { bbox: r.toJSON(), on: getComputedStyle(el).opacity !== "0" };
       });
     out.fieldOverlappedAtRest = out.bubblesAtRest.some(b =>
       intersects(b.bbox, out.fieldRowBBox),
@@ -122,7 +122,7 @@ async () => {
         .filter(visible)
         .map(el => {
           const r = el.getBoundingClientRect();
-          return { bbox: r.toJSON(), on: el.classList.contains("is-on") };
+          return { bbox: r.toJSON(), on: getComputedStyle(el).opacity !== "0" };
         });
       out.fieldOverlappedOnFocus = out.bubblesOnFocus.some(b =>
         intersects(b.bbox, out.fieldRowBBox),
@@ -132,7 +132,7 @@ async () => {
       out.bubblesAfterBlur = bubbleEls()
         .filter(visible)
         .map(el => ({
-          on: el.classList.contains("is-on"),
+          on: getComputedStyle(el).opacity !== "0",
         }));
     }
 

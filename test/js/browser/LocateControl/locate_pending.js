@@ -1,6 +1,4 @@
 () => {
-  // LOADING mirrors LocateControl/const.ts CLASSES.LOADING (browser probes cannot import TS).
-  const LOADING = "loading";
   // Stub a geolocation that never settles, then press locate. The button must
   // report busy while the request is in flight.
   Object.defineProperty(navigator, "geolocation", {
@@ -14,7 +12,7 @@
   const btn = document.querySelector(".foliplus-locate-btn");
   btn.click();
   return {
-    loading: btn.classList.contains(LOADING),
+    loading: visible(btn, ".locate-btn-loading"),
     // display cascades, so measure the wrapper spans — the children report
     // block even when their parent is hidden.
     iconVisible: visible(btn, ".locate-btn-icon"),

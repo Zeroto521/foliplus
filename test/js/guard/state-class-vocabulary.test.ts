@@ -1,10 +1,11 @@
 // test/js/guard/state-class-vocabulary — state class tokens are single-sourced.
 //
-// The generic class-owner guard only sees foliplus-* tokens, so the four bare
-// state words (is-on / loading / visible / open) had no owner at all. This guard
-// flags only CLASS WRITES in production TS: comments, non-class strings (icon
-// names, intent keys, CSS visibility values) and CSS selectors are readers and
-// deliberately ignored. Owner files declare the token; consumers import it.
+// The generic class-owner guard only sees foliplus-* tokens. This guard uses
+// the TypeScript AST (not a regex) so a class write written as an object value,
+// a template literal, a className assignment, a setAttribute call or a local
+// alias is recognised, while comments, URLs and code-looking strings are not.
+// Owner declarations are read structurally too: a comment mentioning the word
+// does not count, and a second owner declaration fails the guard.
 import {
   mkdirSync,
   mkdtempSync,
@@ -15,21 +16,34 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const REPO_ROOT = process.cwd();
+const REPO = process.cwd();
 
-const OWNERS: Record<string, string> = {
+type Token = "is-on" | "loading" | "visible" | "open";
+const TOKENS: Token[] = ["is-on", "loading", "visible", "open"];
+const OWNERS: Record<Token, string> = {
   "is-on": "foliplus/js/ui/sliderClassName.ts",
   loading: "foliplus/js/control/LocateControl/const.ts",
   visible: "foliplus/js/core/leaflet/deliconClassName.ts",
   open: "foliplus/js/control/LayerControl/const.ts",
 };
+// CSS parity: the owner token must still be the literal the selector keys on.
+const CSS: Record<Token, { file: string; selector: string }> = {
+  "is-on": {
+    file: "foliplus/css/common/slider.css",
+    selector: ".foliplus-slider-bubble.is-on",
+  },
+  loading: { file: "foliplus/css/control/LocateControl.css", selector: "&.loading" },
+  visible: { file: "foliplus/css/common/icon.css", selector: "&.visible" },
+  open: {
+    file: "foliplus/css/control/LayerControl/menu.css",
+    selector: ".foliplus-layer-more-menu.open",
+  },
+};
 
-// A bare literal is reported only where a class is actually written/read through
-// the DOM API or a class attribute — not in an icon name, an intent key or prose.
-const classWrite =
-  /(?:classList\.(?:add|remove|toggle|contains)\s*\(|className\s*=\s*|class:\s*[`"])[^\n]*?["'`](is-on|loading|visible|open)["'`]/g;
+const TOKEN_WORD = /(is-on|loading|visible|open)/g;
 
 function* walk(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -39,61 +53,177 @@ function* walk(dir: string): Generator<string> {
   }
 }
 
-const stripComments = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+const sourceFile = (src: string, file: string): ts.SourceFile =>
+  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
-const collect = (root: string): string[] => {
-  const hits: string[] = [];
-  for (const file of walk(join(root, "foliplus", "js"))) {
-    const rel = relative(root, file).replace(/\\/g, "/");
-    if (Object.values(OWNERS).includes(rel)) continue;
-    const src = stripComments(readFileSync(file, "utf8"));
-    for (const m of src.matchAll(classWrite)) {
-      hits.push(`${rel}: bare "${m[1]}" class write`);
+const nodeText = (expr: ts.Expression | undefined): string | undefined => {
+  if (!expr) return undefined;
+  if (ts.isStringLiteralLike(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+    return expr.text;
+  }
+  return undefined;
+};
+
+/** Which owned word (if any) is written by this expression. */
+const bareToken = (
+  expr: ts.Expression | undefined,
+  aliases: Map<string, string>,
+): Token | undefined => {
+  if (!expr) return undefined;
+  if (ts.isIdentifier(expr)) {
+    const alias = aliases.get(expr.text);
+    return TOKENS.includes(alias as Token) ? (alias as Token) : undefined;
+  }
+  if (ts.isNoSubstitutionTemplateLiteral(expr)) {
+    return TOKENS.find(token => expr.text.split(TOKEN_WORD).includes(token));
+  }
+  if (ts.isTemplateExpression(expr)) {
+    for (const span of expr.templateSpans) {
+      const hit = bareToken(span.expression, aliases);
+      if (hit) return hit;
     }
+    return TOKENS.find(token =>
+      [expr.head.text, ...expr.templateSpans.map(s => s.literal.text)].some(part =>
+        part.split(TOKEN_WORD).includes(token),
+      ),
+    );
+  }
+  const text = nodeText(expr);
+  return TOKENS.find(token => text?.split(TOKEN_WORD).includes(token));
+};
+
+/** Literal class writes in one file. The AST never yields comments, so no
+ *  comment stripping (string-aware or otherwise) is needed here. */
+const collect = (
+  root: string,
+  dir = "foliplus/js",
+  suffix = /\.ts$/,
+  excludeOwners = true,
+): string[] => {
+  const hits: string[] = [];
+  const ownerPaths = new Set(Object.values(OWNERS));
+  for (const file of walk(join(root, dir))) {
+    const rel = relative(root, file).replace(/\\/g, "/");
+    if (excludeOwners && ownerPaths.has(rel)) continue;
+    if (!suffix.test(file)) continue;
+    const sf = sourceFile(readFileSync(file, "utf8"), rel);
+    const aliases = new Map<string, string>();
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.initializer
+      ) {
+        const text = nodeText(node.initializer);
+        if (text && TOKENS.includes(text as Token)) aliases.set(node.name.text, text);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+
+    const scan = (node: ts.Node): void => {
+      let written: Token | undefined;
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression;
+        if (
+          ts.isPropertyAccessExpression(callee) &&
+          /^(add|remove|toggle|contains)$/.test(callee.name.text) &&
+          callee.expression.getText(sf).endsWith("classList")
+        ) {
+          written = node.arguments.map(arg => bareToken(arg, aliases)).find(Boolean);
+        }
+        const attr = nodeText(node.arguments[0]);
+        if (
+          ts.isPropertyAccessExpression(callee) &&
+          callee.name.text === "setAttribute" &&
+          attr === "class"
+        ) {
+          written = bareToken(node.arguments[1], aliases);
+        }
+      }
+      if (
+        ts.isPropertyAssignment(node) &&
+        (node.name.getText(sf) === "class" || node.name.getText(sf) === '"class"')
+      ) {
+        written = bareToken(node.initializer, aliases);
+      }
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        node.left.getText(sf).endsWith("className")
+      ) {
+        written = bareToken(node.right, aliases);
+      }
+      if (written) {
+        const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+        hits.push(`${rel}:${line + 1}: bare "${written}" class write`);
+      }
+      ts.forEachChild(node, scan);
+    };
+    scan(sf);
   }
   return hits;
 };
 
 describe("state-class vocabulary", () => {
-  it("has one owner per state token", () => {
-    for (const [token, owner] of Object.entries(OWNERS)) {
-      expect(
-        readFileSync(join(REPO_ROOT, owner), "utf8"),
-        `${token} owner missing`,
-      ).toContain(`"${token}"`);
+  it("has exactly one structural owner per token", () => {
+    for (const token of TOKENS) {
+      const sf = sourceFile(
+        readFileSync(join(REPO, OWNERS[token]), "utf8"),
+        OWNERS[token],
+      );
+      const sites: string[] = [];
+      const visit = (node: ts.Node): void => {
+        if (nodeText(node as ts.Expression) === token) {
+          const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+          sites.push(`${OWNERS[token]}:${line + 1}`);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(sf);
+      expect(sites, `${token} must have exactly one owner declaration`).toHaveLength(1);
+    }
+  });
+
+  it("keys the CSS selector on the same owner literal", () => {
+    for (const token of TOKENS) {
+      const css = readFileSync(join(REPO, CSS[token].file), "utf8");
+      expect(css, `${token} CSS selector drifted`).toContain(CSS[token].selector);
     }
   });
 
   it("flags no bare state-class write in production TS", () => {
-    expect(collect(REPO_ROOT)).toEqual([]);
+    expect(collect(REPO)).toEqual([]);
   });
 
-  it("goes RED for a non-owner production class write", () => {
-    const root = mkdtempSync(join(tmpdir(), "state-class-"));
-    try {
-      mkdirSync(join(root, "foliplus", "js", "control", "X"), { recursive: true });
-      writeFileSync(
-        join(root, "foliplus", "js", "control", "X", "ui.ts"),
-        'const el = document.createElement("div");\nel.classList.add("is-on");',
-      );
-      expect(collect(root)).toEqual([
-        'foliplus/js/control/X/ui.ts: bare "is-on" class write',
-      ]);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+  it("browser probes assert visible states, never write a bare token", () => {
+    expect(collect(REPO, "test/js/browser", /\.js$/, false)).toEqual([]);
   });
 
-  it("ignores comments, icon/intent strings and CSS selectors", () => {
-    const root = mkdtempSync(join(tmpdir(), "state-class-reader-"));
+  it("goes RED for every class-write spelling and ignores strings/comments", () => {
+    const root = mkdtempSync(join(tmpdir(), "state-class-ast-"));
     try {
-      mkdirSync(join(root, "foliplus", "js", "control", "X"), { recursive: true });
+      const dir = join(root, "foliplus", "js", "control", "X");
+      mkdirSync(dir, { recursive: true });
       writeFileSync(
-        join(root, "foliplus", "js", "control", "X", "ui.ts"),
-        '// el.classList.add("is-on");\nconst icon = "loading";\nconst intent = "visible";',
+        join(dir, "ui.ts"),
+        [
+          'const el = document.createElement("div");',
+          'el.classList.add("is-on");',
+          "el.className = `ready ${prefix} loading`;",
+          'const proxy = { class: "visible", other: "open" };',
+          'el.setAttribute("class", "open");',
+          'const alias = "is-on"; el.classList.toggle(alias);',
+          'const url = "https://example.test/open";',
+          '// el.classList.add("visible");',
+        ].join("\n"),
       );
-      expect(collect(root)).toEqual([]);
+      const hits = collect(root);
+      expect(hits.filter(hit => hit.includes('"is-on"'))).toHaveLength(2);
+      expect(hits.filter(hit => hit.includes('"loading"'))).toHaveLength(1);
+      expect(hits.filter(hit => hit.includes('"visible"'))).toHaveLength(1);
+      expect(hits.filter(hit => hit.includes('"open"'))).toHaveLength(1);
+      expect(hits.some(hit => hit.includes("https"))).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

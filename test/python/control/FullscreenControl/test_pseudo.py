@@ -158,45 +158,55 @@ class TestFullscreenPseudoBrowser:
 
 
 class TestFullscreenSurfaceScopeBrowser:
-    """Browser-level proof that overlays land on the active covering surface.
+    """Browser-level proof that a real overlay lands on the active covering surface.
 
-    jsdom pins the four fullscreenSurface() states, but a real browser adds
-    native fullscreen, the pseudo class and multiple map containers. The probe
-    appends one sentinel to the resolved host and reports its parentElement,
-    then removes it — no long-lived DOM, no polling beyond the existing
-    fullscreen-state waits.
+    The hint manager is the production overlay path: show_scoped_hint.js calls
+    map.foliplus.hint.set(), and the probe reads the hint's parentElement and
+    computed visibility after native/pseudo fullscreen and with two maps. No
+    diagnostic sentinel and no implementation-class write enter the browser.
     """
 
-    def test_native_fullscreen_hosts_the_overlay(self, browser, tmp_path):
+    def test_native_fullscreen_hosts_the_production_hint(self, browser, tmp_path):
         with use_page(_make_page, browser, tmp_path) as (page, errors):
             page.wait_for_selector(
                 ".foliplus-fullscreen-toggle", state="attached", timeout=10000
             )
-            _enter_fullscreen(page)
-            state = page.evaluate(_js("FullscreenControl/read_fullscreen_surface"), [])
-            assert state.get("error") is None, f"probe failed: {state}"
-            assert state["parentIsHost"] is True, f"overlay not on the surface: {state}"
-            assert state["native"] is True, f"not the native surface: {state}"
-            assert state["pseudo"] is False, (
-                f"native surface carries pseudo class: {state}"
+            assert page.evaluate(_js("FullscreenControl/show_scoped_hint")) is True, (
+                "production hint not shown"
             )
+            before = page.evaluate(_js("FullscreenControl/read_scoped_hint"))
+            assert before is not None and before["parentIsBody"] is True, (
+                f"hint must start on body, got {before}"
+            )
+            _enter_fullscreen(page)
+            after = page.evaluate(_js("FullscreenControl/read_scoped_hint"))
+            assert after is not None and after["parentIsNative"] is True, (
+                f"hint did not re-seat on the native surface: {after}"
+            )
+            assert after["visible"] is True, f"re-seated hint lost visibility: {after}"
             assert not errors, f"JS errors: {errors}"
 
-    def test_pseudo_fullscreen_hosts_the_overlay(self, browser, tmp_path):
+    def test_pseudo_fullscreen_hosts_the_production_hint(self, browser, tmp_path):
         with use_page(_make_pseudo_page, browser, tmp_path) as (page, errors):
             page.wait_for_selector(
                 ".foliplus-fullscreen-toggle", state="attached", timeout=10000
             )
+            assert page.evaluate(_js("FullscreenControl/show_scoped_hint")) is True, (
+                "production hint not shown"
+            )
             page.click(".foliplus-fullscreen-toggle")
             page.wait_for_function(_js("FullscreenControl/read_pseudo_fullscreen_on"))
-            state = page.evaluate(_js("FullscreenControl/read_fullscreen_surface"), [])
-            assert state.get("error") is None, f"probe failed: {state}"
-            assert state["parentIsHost"] is True, f"overlay not on the surface: {state}"
-            assert state["pseudo"] is True, f"not the pseudo surface: {state}"
-            assert state["native"] is False, f"pseudo surface claims native: {state}"
+            after = page.evaluate(_js("FullscreenControl/read_scoped_hint"))
+            assert after is not None and after["parentIsScope"] is True, (
+                f"hint did not re-seat on the pseudo surface: {after}"
+            )
+            assert "leaflet-pseudo-fullscreen" in after["parentClass"], (
+                f"hint host is not the pseudo map container: {after}"
+            )
+            assert after["visible"] is True, f"re-seated hint lost visibility: {after}"
             assert not errors, f"JS errors: {errors}"
 
-    def test_scoped_overlay_never_borrows_a_sibling_surface(self, browser, tmp_path):
+    def test_scoped_hint_never_borrows_a_sibling_surface(self, browser, tmp_path):
         with use_page(_make_pseudo_page, browser, tmp_path) as (page, errors):
             page.wait_for_selector(
                 ".foliplus-fullscreen-toggle", state="attached", timeout=10000
@@ -206,16 +216,16 @@ class TestFullscreenSurfaceScopeBrowser:
             assert page.evaluate(_js("FullscreenControl/add_sibling_map")) is True, (
                 "sibling map fixture not installed"
             )
-            own = page.evaluate(
-                _js("FullscreenControl/read_fullscreen_surface"), ["#map-a"]
+            assert page.evaluate(_js("FullscreenControl/show_scoped_hint")) is True, (
+                "production hint not shown"
             )
-            sibling = page.evaluate(
-                _js("FullscreenControl/read_fullscreen_surface"), ["#map-b"]
+            page.wait_for_timeout(200)  # hint fades in on show
+            state = page.evaluate(_js("FullscreenControl/read_scoped_hint"))
+            assert state is not None and state["parentIsScope"] is True, (
+                f"map A hint must stay in its own pseudo surface: {state}"
             )
-            assert own["parentIsHost"] is True and own["pseudo"] is True, (
-                f"map A overlay must stay in its own pseudo surface: {own}"
+            assert state["siblingHasHint"] is False, (
+                f"map B borrowed map A's hint: {state}"
             )
-            assert sibling["parentTag"] == "BODY" and sibling["pseudo"] is False, (
-                f"map B overlay borrowed map A's surface: {sibling}"
-            )
+            assert state["visible"] is True, f"scoped hint lost visibility: {state}"
             assert not errors, f"JS errors: {errors}"
