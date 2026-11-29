@@ -704,6 +704,7 @@ describe("ui/list row placement", () => {
 
 describe("late registration keeps the persisted folder placement", () => {
   const FOLDER = "数据分析";
+  const OTHER_FOLDER = "另一个分组";
   const folderKey = normalizeFolderName(FOLDER);
   const folderDocKey = `folder:${ROLE.OVERLAY}:${folderKey}`;
 
@@ -719,11 +720,10 @@ describe("late registration keeps the persisted folder placement", () => {
 
   /** An order document whose folder owns the listed members — the shape
    *  a drag into the folder persists and a later page load reads back. */
-  const orderSeed = (members: string[]) => ({
+  const orderSeed = (members: string[], roots = ["A", "B"]) => ({
     roles: {
       [ROLE.OVERLAY]: [
-        { kind: "layer", id: "A" },
-        { kind: "layer", id: "B" },
+        ...roots.map(id => ({ kind: "layer", id })),
         {
           kind: "folder",
           key: folderKey,
@@ -802,20 +802,34 @@ describe("late registration keeps the persisted folder placement", () => {
     expect(rowTokens(pre.ui)).toContain(`folder:${folderKey}`);
     expect(rowTokens(pre.ui)).toContain("layer:H");
     expect(rowTokens(late.ui)).toEqual(rowTokens(pre.ui));
+
+    // A structural change elsewhere rebuilds the whole panel. The saved
+    // parent must survive that second projection too, not just the incremental
+    // insert above — row keys, not class names, pin the full sequence.
+    rebuildList(late.ui);
+    expect(rowTokens(late.ui)).toEqual(rowTokens(pre.ui));
   });
 
   it("joins a second late member to the folder row already carrying a member", () => {
     // The folder row is on the panel because the first member is present; the
     // second member is the late registration and must join the same branch,
     // after that member, not the root segment.
+    let rowsAfterLate: string[] | undefined;
     const { ui } = initFixture({
-      seedOrderTree: orderSeed(["B", "H"]),
+      // B belongs to the folder in the saved document only. With a second
+      // member in the branch, H must anchor on B's row; this case goes red when
+      // the existing-member anchor loop is disabled, not merely when the final
+      // panel happens to be rebuilt from the document.
+      seedOrderTree: orderSeed(["B", "H"], ["A"]),
       data: [
         declaredRows()[0],
         { id: "B", name: "B", role: ROLE.OVERLAY, folder: null, layer: polygonLayer() },
       ],
-      afterAttach: m => {
+      afterAttach: (m, liveUi) => {
         m.registerLayer({ id: "H", name: "Heat", role: ROLE.OVERLAY, folder: null });
+        // Read before the fixture advances timers: this is the incremental
+        // insert, not a later full rebuild that would mask a fall-back.
+        rowsAfterLate = rowTokens(liveUi);
       },
     });
 
@@ -828,17 +842,30 @@ describe("late registration keeps the persisted folder placement", () => {
     expect(folderIdx).toBeGreaterThanOrEqual(0);
     expect(bIdx).toBe(folderIdx + 1);
     expect(hIdx).toBe(bIdx + 1);
+    expect(rowsAfterLate!.filter(token => !token.startsWith("row:"))).toEqual([
+      "layer:A",
+      `folder:${folderKey}`,
+      "layer:B",
+      "layer:H",
+    ]);
   });
 
-  it("keeps the persisted parent of an existing order node when registration declares no folder", () => {
-    // insertDeclaredLayer early-returns for a node already in the document; the
-    // user-dragged parent must survive that early return (the persisted record,
-    // not the runtime folder=null, owns the placement).
+  it("keeps the persisted parent when a later declaration names another folder", () => {
+    // insertDeclaredLayer early-returns for a node already in the document. The
+    // user-dragged parent must win over a new non-empty folder declaration, not
+    // just over folder=null: the saved record owns placement after the first
+    // registration. (A root pin plus a non-empty declaration is a separate,
+    // still-open production defect and is deliberately not asserted here.)
     const { manager, ui } = initFixture({
       seedOrderTree: orderSeed(["H"]),
       data: declaredRows(),
       afterAttach: m => {
-        m.registerLayer({ id: "H", name: "Heat", role: ROLE.OVERLAY, folder: null });
+        m.registerLayer({
+          id: "H",
+          name: "Heat",
+          role: ROLE.OVERLAY,
+          folder: OTHER_FOLDER,
+        });
       },
     });
 
