@@ -264,12 +264,12 @@ class LabelManager {
     };
   }
 
-  /** Read the config for a layer: built-in defaults, the author's declaration,
+  /** Read the config for a layer: built-in defaults, the layer's declaration,
    *  then the user's stored choice — each layer overriding the one below. */
   getConfig(id: string): LabelConfig {
     return {
       ...this.defaultConfig(),
-      ...this.authorAnnotation(id),
+      ...this.declaredAnnotation(id),
       ...(this.config.get(id) ?? {}),
     };
   }
@@ -282,7 +282,7 @@ class LabelManager {
    *  Nothing goes into the intent store: this is an author's default, not user
    *  intent, and the store's document domain is user intent. getConfig is the
    *  single read point, so no consumer has to know the declaration exists. */
-  private authorAnnotation(id: string): Partial<LabelConfig> {
+  private declaredAnnotation(id: string): Partial<LabelConfig> {
     return this.declared.get(id) ?? {};
   }
 
