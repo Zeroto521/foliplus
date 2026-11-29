@@ -1056,6 +1056,7 @@ describe("unit helpers", () => {
     const ui = {
       uiContainer,
       c: {
+        orderView: () => ({ entries: { overlay: [], base: [] } }),
         layers: [{ id: "b1", role: "base", layer: layerFixture() }],
         map: {
           getContainer: () => document.createElement("div"),
@@ -1098,6 +1099,7 @@ describe("unit helpers", () => {
       const ui = {
         uiContainer,
         c: {
+          orderView: () => ({ entries: { overlay: [], base: [] } }),
           layers,
           map: {
             getContainer: () => container,
@@ -1156,7 +1158,10 @@ describe("unit helpers", () => {
     `;
     const ui = {
       uiContainer,
-      c: { layerRegistry: { get: () => ({ id: "x" }), items: [] } },
+      c: {
+        orderView: () => ({ entries: { overlay: [], base: [] } }),
+        layerRegistry: { get: () => ({ id: "x" }), items: [] },
+      },
       intentStore: new LayerIntentStore(),
       runtimeStore: new LayerRuntimeStore(),
       T: (k: string) => k,

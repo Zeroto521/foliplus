@@ -112,3 +112,52 @@ describe("sourceFiles", () => {
     ]);
   });
 });
+
+describe("build-chain inputs", () => {
+  const base = {
+    "foliplus/js/a.ts": "export const a = 1;\n",
+    "script/build/build.mjs": "// build v1\n",
+    "script/build/esbuild-config.mjs": "// config v1\n",
+    "package.json": '{ "browserslist": ["chrome 100"] }\n',
+    "tsconfig.json": '{ "compilerOptions": {} }\n',
+  };
+
+  it("changes when a build script changes", () => {
+    const after = { ...base, "script/build/build.mjs": "// build v2\n" };
+    expect(computeSourceHash(tree(base))).not.toBe(computeSourceHash(tree(after)));
+  });
+
+  it("changes when esbuild config, package.json or tsconfig changes", () => {
+    const variants = [
+      { ...base, "script/build/esbuild-config.mjs": "// config v2\n" },
+      { ...base, "package.json": '{ "browserslist": ["chrome 101"] }\n' },
+      { ...base, "tsconfig.json": '{ "compilerOptions": { "target": "ES2024" } }\n' },
+    ];
+    const original = computeSourceHash(tree(base));
+    for (const files of variants) {
+      expect(computeSourceHash(tree(files))).not.toBe(original);
+    }
+  });
+
+  it("ignores files outside the source trees and the build chain", () => {
+    const withNoise = {
+      ...base,
+      "README.md": "# docs\n",
+      "test/js/script/build/source-hash.test.ts": "// test\n",
+      "foliplus/control/Thing.py": "class Thing: pass\n",
+    };
+    expect(computeSourceHash(tree(withNoise))).toBe(computeSourceHash(tree(base)));
+  });
+
+  it("lists build-chain inputs as sorted POSIX paths", () => {
+    const root = tree(base);
+    expect(sourceFiles(root)).toEqual([
+      "foliplus/js/a.ts",
+      "package.json",
+      "script/build/build.mjs",
+      "script/build/esbuild-config.mjs",
+      "tsconfig.json",
+    ]);
+    expect(sourceFiles(root).every(p => !p.includes("\\"))).toBe(true);
+  });
+});
