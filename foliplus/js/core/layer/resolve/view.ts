@@ -1,6 +1,6 @@
 // core/layer/resolve/view — adapt the generic resolution to the panel/registry.
 //
-// The engine (core/layer/resolve/resolve) knows only node keys; here the leaf key
+// The engine (core/layer/resolve/tree) knows only node keys; here the leaf key
 // "layer:<id>" is resolved to a LayerInfo and rows/entries are partitioned by role.
 // `z` is the DFS leaf flatten of a role (branch does not change z semantics).
 import { ROLE } from "../const.js";
@@ -18,7 +18,7 @@ import {
   type ResolvedView,
   childrenOf,
   resolveView,
-} from "./resolve.js";
+} from "./tree.js";
 
 /** The panel-facing folder key: the doc key without the \"folder:\" prefix. A
  *  folder's stable identity is the doc key; the panel and drag anchors use the

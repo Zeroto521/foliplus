@@ -1,4 +1,4 @@
-// core/layer/resolve/resolve — pure kind-generic projection of the order document.
+// core/layer/resolve/tree — pure kind-generic projection of the order document.
 //
 // The resolver knows no LayerRole and no LayerInfo: it walks the document tree
 // (layers, folders, groups are all "nodes") and produces rows, leaf keys, and
