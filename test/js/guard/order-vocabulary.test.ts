@@ -82,6 +82,8 @@ const ALLOW_ENTRIES: Record<string, string> = {
     'createPanel owner:"layer" — UI panel owner tag',
   "LayerControl/ui/style/registry.ts:148":
     'dimsInRole("layer") — style panel dimension role',
+  "LayerControl/declared/const.ts:27":
+    'DECLARED_KEY.FOLDER: "folder" — the JS declared-key vocabulary single source (declared/const.ts), not the order node kind',
   "HeatmapControl/extract.ts:164":
     'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
   "HeatmapControl/extract.ts:218":
