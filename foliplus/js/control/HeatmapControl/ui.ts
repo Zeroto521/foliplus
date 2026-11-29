@@ -3,7 +3,13 @@
 import * as CONST from "./const.js";
 import { type HeatmapManager } from "./manager.js";
 import { panelContentHTML } from "./template.js";
-import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  USER_VIA,
+  ensureEvents,
+  publish,
+} from "#core/event/index.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
 import {
   ESC_PRIORITY,
@@ -299,7 +305,7 @@ const bindControls = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
   };
 
@@ -325,7 +331,7 @@ const bindControls = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
     publish(
       ctrl.mgr.events,
@@ -333,7 +339,7 @@ const bindControls = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
   };
 
@@ -528,7 +534,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
     persist(ctrl);
   };

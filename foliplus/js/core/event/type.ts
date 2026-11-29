@@ -2,7 +2,13 @@
 // Pure types: the shapes `EVENTS` names, keyed by the event constants so a
 // payload and its event name cannot drift apart. Lives beside `const.ts`
 // because the map is keyed by that dictionary's values.
-import type { EVENTS } from "./const.js";
+import {
+  type EVENTS,
+  type ORIGIN_KIND,
+  type PROGRAMMATIC_VIA,
+  type SYSTEM_VIA,
+  type USER_VIA,
+} from "./const.js";
 import type { LayerKind } from "#core/layer/index.js";
 
 /** One layer's registry/membership change: who (`id`) and what it is (`kind`).
@@ -64,14 +70,23 @@ interface EventPayloadMap {
  *  kind, so an illegal combination (a user gesture with a system via) cannot
  *  be constructed at the type level. `via` is optional — a kind with no
  *  narrower route (a raw system teardown) omits it. */
-type UserVia = "panel";
-type ProgrammaticVia = "refresh" | "self" | "init";
-type SystemVia = "teardown" | "reset";
+type UserVia = (typeof USER_VIA)[keyof typeof USER_VIA];
+type ProgrammaticVia = (typeof PROGRAMMATIC_VIA)[keyof typeof PROGRAMMATIC_VIA];
+type SystemVia = (typeof SYSTEM_VIA)[keyof typeof SYSTEM_VIA];
 
 type EventOrigin =
-  | { readonly kind: "user"; readonly via?: UserVia }
-  | { readonly kind: "programmatic"; readonly via?: ProgrammaticVia }
-  | { readonly kind: "system"; readonly via?: SystemVia };
+  | {
+      readonly kind: (typeof ORIGIN_KIND)["USER"];
+      readonly via?: UserVia;
+    }
+  | {
+      readonly kind: (typeof ORIGIN_KIND)["PROGRAMMATIC"];
+      readonly via?: ProgrammaticVia;
+    }
+  | {
+      readonly kind: (typeof ORIGIN_KIND)["SYSTEM"];
+      readonly via?: SystemVia;
+    };
 
 /** Metadata delivered alongside a payload. `origin` answers "who initiated
  *  this change"; `undefined` when the producer declared no source (see the
