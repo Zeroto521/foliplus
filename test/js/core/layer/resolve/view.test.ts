@@ -10,6 +10,7 @@ import {
   childrenOfView,
   clearOrderDoc,
   defaultDoc,
+  folderBareOf,
   folderKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -21,6 +22,7 @@ import {
   projectView,
   projectZ,
   resolveOrderView,
+  resolveView,
   saveOrderDoc,
 } from "#core/layer/index.js";
 
@@ -134,12 +136,16 @@ describe("project", () => {
   ]);
 
   it("projectZ returns overlay leaves then base leaves (role ladder, branch ignored)", () => {
-    expect(projectZ(doc, present, roleOf, "overlay")).toEqual(["a", "x", "y"]);
-    expect(projectZ(doc, present, roleOf, "base")).toEqual(["b"]);
+    expect(projectZ(resolveView(doc, present), roleOf, "overlay")).toEqual([
+      "a",
+      "x",
+      "y",
+    ]);
+    expect(projectZ(resolveView(doc, present), roleOf, "base")).toEqual(["b"]);
   });
 
   it("projectRows returns typed rows in DFS order (role header is a UI concern)", () => {
-    const rows = projectRows(doc, present, roleOf, "overlay");
+    const rows = projectRows(resolveView(doc, present), roleOf, "overlay");
     expect(rows.map(r => r.key)).toEqual([
       "layer:a",
       "folder:overlay:roads",
@@ -151,7 +157,7 @@ describe("project", () => {
   });
 
   it("projectBlocks returns folder branches with live members + root layer rows", () => {
-    const blocks = projectBlocks(doc, present, registry, "overlay");
+    const blocks = projectBlocks(resolveView(doc, present), registry, "overlay");
     expect(blocks[0]).toMatchObject({ kind: ORDER_KIND.LAYER });
     expect(blocks[1]).toMatchObject({
       kind: ORDER_KIND.FOLDER,
@@ -164,15 +170,14 @@ describe("project", () => {
   });
 
   it("projectView returns the engine rows/leaves/branches (same-source I2)", () => {
-    const v = projectView(doc, present);
+    const v = projectView(resolveView(doc, present));
     expect(v.leaves).toEqual(["layer:a", "layer:x", "layer:y", "layer:b"]);
     expect(v.rows.length).toBeGreaterThan(0);
     expect(v.branches.length).toBeGreaterThan(0);
     const roleOf2: RoleOf = roleOf;
     expect(roleOf2("a")).toBe("overlay");
     const b: ProjectedEntry | undefined = projectBlocks(
-      doc,
-      present,
+      resolveView(doc, present),
       registry,
       "overlay",
     )[0];
@@ -193,6 +198,32 @@ describe("project", () => {
     if (f && f.kind === "folder") expect(f.members.map(i => i.id)).toEqual(["x", "y"]);
   });
 
+  it("derives z and branch membership from the same resolved entries", () => {
+    const view = resolveOrderView(doc, present, registry);
+    const leaves = (["overlay", "base"] as const).flatMap(role =>
+      (view.entries[role] ?? []).flatMap(entry =>
+        entry.kind === ORDER_KIND.LAYER
+          ? [entry.layer.id]
+          : entry.members.map(info => info.id),
+      ),
+    );
+    expect(view.z).toEqual(leaves);
+    expect(view.resolved).toEqual(resolveView(doc, present));
+  });
+
+  it("exposes the folder mirror derived from the same resolution", () => {
+    const view = resolveOrderView(doc, present, registry);
+    expect(view.folderView).toEqual(projectFolderViewOf(doc, present, registry));
+    for (const role of ["overlay", "base"] as const) {
+      for (const entry of view.entries[role] ?? []) {
+        if (entry.kind === ORDER_KIND.LAYER) continue;
+        const key = folderBareOf(entry.key);
+        for (const info of entry.members) {
+          expect(view.folderView.members[info.id]?.folder).toBe(key);
+        }
+      }
+    }
+  });
   it("childrenOfView returns the ordered children of a parent", () => {
     expect(childrenOfView(doc, null).children).toContain("folder:overlay:roads");
     expect(childrenOfView(doc, "folder:overlay:roads").children).toEqual([
@@ -324,7 +355,7 @@ describe("projection edges", () => {
     });
     const reg = [info("p1", "overlay")];
     const roleOf = (id: string) => reg.find(i => i.id === id)?.role ?? null;
-    const rows = projectRows(d, presentOf(reg), roleOf, "base");
+    const rows = projectRows(resolveView(d, presentOf(reg)), roleOf, "base");
     expect(rows).toEqual([]);
   });
 
@@ -333,7 +364,7 @@ describe("projection edges", () => {
       "layer:p1": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
     });
     const reg = [info("p1", "overlay")];
-    const blocks = projectBlocks(d, presentOf(reg), reg, "overlay");
+    const blocks = projectBlocks(resolveView(d, presentOf(reg)), reg, "overlay");
     expect(blocks.some(b => b.kind === "layer")).toBe(true);
   });
 
@@ -352,7 +383,7 @@ describe("projection edges", () => {
     });
     const reg = [info("p1", "overlay")];
     const roleOf = (id: string) => reg.find(i => i.id === id)?.role ?? null;
-    const rows = projectRows(d, presentOf(reg), roleOf, "overlay");
+    const rows = projectRows(resolveView(d, presentOf(reg)), roleOf, "overlay");
     expect(rows.some(r => r.key === "layer:ghost")).toBe(false);
     expect(rows.some(r => r.key === "layer:p1")).toBe(true);
   });

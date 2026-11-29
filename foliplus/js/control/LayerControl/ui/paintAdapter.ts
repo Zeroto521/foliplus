@@ -20,6 +20,7 @@ import {
   observePaint,
   paintProjection,
 } from "#core/layer/index.js";
+import { visibilityOf } from "#core/layer/resolve/dimensions/visibility.js";
 
 /** The six visibility factors of one layer, from `visibilityOf` - the only
  *  place that knows how each is read. Null when the control cannot answer (no
@@ -27,7 +28,8 @@ import {
 const paintFactors = (ui: LayerUI, layerInfo: LayerInfo): VisibilityFactors | null => {
   const query =
     typeof ui.c.visibilityOf === "function" ? ui.c.visibilityOf(layerInfo.id) : null;
-  return query?.factors ?? null;
+  if (!query) return null;
+  return visibilityOf(ui.c.orderView(), layerInfo.id, query.factors).factors;
 };
 
 /** One layer's paint as the panel and the map see it right now. */

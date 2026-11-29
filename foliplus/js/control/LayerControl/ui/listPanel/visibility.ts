@@ -20,6 +20,10 @@ import {
   paintProjection,
   paintsAtZoom,
 } from "#core/layer/index.js";
+import {
+  type RoleAggregates,
+  buildRoleAggregates,
+} from "#core/layer/resolve/aggregate.js";
 import { setCheckboxState, triStateOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
@@ -325,13 +329,7 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
   return true;
 };
 
-/** One role's visibility aggregates: the role total plus a per-folder map. */
-type RoleAggregates = {
-  total: number;
-  on: number;
-  folders: Map<string, { total: number; on: number }>;
-};
-
+/** RoleAggregates is owned by the resolved-view aggregate core. */
 /** The panel state one role table is derived from, captured when it was
  *  built. `layout` compares by IDENTITY: `FolderViewManager.layout` is
  *  replaced — never mutated — by every folder write, so an identity match
@@ -419,33 +417,6 @@ const sameStamp = (a: AggregateStamp, b: AggregateStamp): boolean =>
   a.visibility === b.visibility &&
   a.folded === b.folded;
 
-/** Build every role's table in ONE pass over the registry: the role total
- *  plus a per-folder map. Every group row of a role — the header and each
- *  folder header — reads the same entry, so a click repaints F rows for O(L)
- *  work instead of F scans of L layers, and a role count and a folder count
- *  can never disagree about a member. */
-const buildRoleTables = (ui: LayerUI): Map<string, RoleAggregates> => {
-  const layout = ui.c.folderView;
-  const tables = new Map<string, RoleAggregates>();
-  for (const info of ui.c.layerRegistry.items) {
-    let table = tables.get(info.role);
-    if (!table) {
-      table = { total: 0, on: 0, folders: new Map() };
-      tables.set(info.role, table);
-    }
-    table.total += 1;
-    const visible = intentVisibleOf(ui, info.id);
-    if (visible) table.on += 1;
-    const key = folderOf(layout, info);
-    if (!key) continue;
-    const agg = table.folders.get(key) ?? { total: 0, on: 0 };
-    agg.total += 1;
-    if (visible) agg.on += 1;
-    table.folders.set(key, agg);
-  }
-  return tables;
-};
-
 /** One role's visibility aggregates, derived from the cached table when the
  *  panel state that produced it still matches. Invalidation is the stamp
  *  comparison: a folder move or rename (layout identity), any change to a
@@ -457,7 +428,10 @@ const roleAggregates = (ui: LayerUI, role: string): RoleAggregates => {
   const stamp = stampOf(ui);
   let cache = aggregateCaches.get(ui);
   if (!cache || !sameStamp(cache.stamp, stamp)) {
-    cache = { stamp, tables: buildRoleTables(ui) };
+    cache = {
+      stamp,
+      tables: buildRoleAggregates(ui.c.orderView(), id => intentVisibleOf(ui, id)),
+    };
     aggregateCaches.set(ui, cache);
     queueMicrotask(() => {
       aggregateEpoch += 1;

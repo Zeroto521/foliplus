@@ -27,6 +27,7 @@ const makeUI = (
   const { minZoom = 0, maxZoom = 18, zoom = 10 } = opts;
   const ui = {
     c: {
+      orderView: () => ({}),
       map: {
         getMinZoom: () => minZoom,
         getMaxZoom: () => maxZoom,
