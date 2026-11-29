@@ -13,6 +13,7 @@
 // registered in ALLOW_ENTRIES with a reason, so a NEW bare literal still fails.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { NODE_KEY_PREFIX } from "#core/layer/index.js";
 
@@ -194,12 +195,7 @@ describe("order-vocabulary guard", () => {
             }
           }
           for (const prefix of PREFIXES) {
-            if (
-              !allowed &&
-              (line.includes(String.fromCharCode(96) + prefix) ||
-                line.includes(`"${prefix}"`) ||
-                line.includes(`'${prefix}'`))
-            ) {
+            if (!allowed && spellsPrefix(line, prefix)) {
               violations.push(
                 `${keyBase}:${i + 1}: hand-concatenated "${prefix}" prefix`,
               );
@@ -231,6 +227,21 @@ describe("order-vocabulary guard", () => {
       expect(spells, `owner must spell ${prefix} exactly once`).toHaveLength(1);
     }
     expect(foreignPrefixOwners(sources)).toEqual([]);
+  });
+
+  it("teeth: the engine/UI scan uses the shared prefix detector", () => {
+    // Regression: an earlier rewrite used line.includes for quoted/template openings,
+    // which missed URL segments and template fragments. Pin the shared predicate
+    // into the scan source so both the owner check and the scan stay in step.
+    const src = readFileSync(fileURLToPath(import.meta.url), "utf8");
+    const scan = src.slice(
+      src.indexOf("for (const prefix of PREFIXES) {"),
+      src.indexOf('it("no bare order-vocabulary'),
+    );
+    expect(scan).toContain("spellsPrefix(line, prefix)");
+    expect(scan).not.toContain("line.includes");
+    expect(spellsPrefix('const url = "http://x/layer:";', "layer:")).toBe(true);
+    expect(spellsPrefix("const p = `layer:${id}`;", "layer:")).toBe(true);
   });
 
   it("teeth: a second prefix literal outside the owner is reported", () => {
