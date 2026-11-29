@@ -70,3 +70,18 @@ unless you have a concrete reason not to.
 | `module_size_check.py` | pre-commit.ci |
 | `config_key_style.py` | pre-commit.ci + `make config-schema-verify` (CI python job) |
 | `smoke_wheel.py` | `release` workflow (sdist + wheel jobs) |
+
+## Local/CI coverage boundaries
+
+Two guards are deliberately asymmetric. Local green does **not** certify the
+CI-only half, and CI red in that half is not a local regression:
+
+| Guard | Local | CI |
+| --- | --- | --- |
+| `changelog_check.py` | pre-commit hook `changelog-order` runs `--fix --skip-exists`: sort order only; no token, so existence is skipped | `changelog` job in `.github/workflows/test.yaml` runs `--check` with `GITHUB_TOKEN` and validates that every `#NNN` exists |
+| `smoke_wheel.py` | no `make` target; `test/python/script/check/test_smoke_wheel.py` covers pure helpers only | `release` workflow installs the built wheel and sdist into isolated targets and renders every control |
+
+The script surfaces name each other: `changelog_check.py --help` points at the
+`changelog` job, and the `smoke_wheel.py` docstring points at the release
+workflow and its unit-test substitute. Keep those pointers in sync with this
+table and with the workflow comments.
