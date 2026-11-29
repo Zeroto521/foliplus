@@ -19,7 +19,7 @@ from conftest import _js, make_browser_page, use_page
 
 from foliplus import FullscreenControl
 
-from .helper import _make_pseudo_page
+from .helper import _enter_fullscreen, _make_page, _make_pseudo_page
 
 
 def _native_html(locale: str | None = None) -> str:
@@ -154,4 +154,68 @@ class TestFullscreenPseudoBrowser:
             # And the user is told the truth instead of "entered fullscreen".
             hint = page.evaluate(_js("FullscreenControl/read_hint_text"))
             assert "maximized" in hint.lower(), f"unexpected reject hint: {hint!r}"
+            assert not errors, f"JS errors: {errors}"
+
+
+class TestFullscreenSurfaceScopeBrowser:
+    """Browser-level proof that overlays land on the active covering surface.
+
+    jsdom pins the four fullscreenSurface() states, but a real browser adds
+    native fullscreen, the pseudo class and multiple map containers. The probe
+    appends one sentinel to the resolved host and reports its parentElement,
+    then removes it — no long-lived DOM, no polling beyond the existing
+    fullscreen-state waits.
+    """
+
+    def test_native_fullscreen_hosts_the_overlay(self, browser, tmp_path):
+        with use_page(_make_page, browser, tmp_path) as (page, errors):
+            page.wait_for_selector(
+                ".foliplus-fullscreen-toggle", state="attached", timeout=10000
+            )
+            _enter_fullscreen(page)
+            state = page.evaluate(_js("FullscreenControl/read_fullscreen_surface"), [])
+            assert state.get("error") is None, f"probe failed: {state}"
+            assert state["parentIsHost"] is True, f"overlay not on the surface: {state}"
+            assert state["native"] is True, f"not the native surface: {state}"
+            assert state["pseudo"] is False, (
+                f"native surface carries pseudo class: {state}"
+            )
+            assert not errors, f"JS errors: {errors}"
+
+    def test_pseudo_fullscreen_hosts_the_overlay(self, browser, tmp_path):
+        with use_page(_make_pseudo_page, browser, tmp_path) as (page, errors):
+            page.wait_for_selector(
+                ".foliplus-fullscreen-toggle", state="attached", timeout=10000
+            )
+            page.click(".foliplus-fullscreen-toggle")
+            page.wait_for_function(_js("FullscreenControl/read_pseudo_fullscreen_on"))
+            state = page.evaluate(_js("FullscreenControl/read_fullscreen_surface"), [])
+            assert state.get("error") is None, f"probe failed: {state}"
+            assert state["parentIsHost"] is True, f"overlay not on the surface: {state}"
+            assert state["pseudo"] is True, f"not the pseudo surface: {state}"
+            assert state["native"] is False, f"pseudo surface claims native: {state}"
+            assert not errors, f"JS errors: {errors}"
+
+    def test_scoped_overlay_never_borrows_a_sibling_surface(self, browser, tmp_path):
+        with use_page(_make_pseudo_page, browser, tmp_path) as (page, errors):
+            page.wait_for_selector(
+                ".foliplus-fullscreen-toggle", state="attached", timeout=10000
+            )
+            page.click(".foliplus-fullscreen-toggle")
+            page.wait_for_function(_js("FullscreenControl/read_pseudo_fullscreen_on"))
+            assert page.evaluate(_js("FullscreenControl/add_sibling_map")) is True, (
+                "sibling map fixture not installed"
+            )
+            own = page.evaluate(
+                _js("FullscreenControl/read_fullscreen_surface"), ["#map-a"]
+            )
+            sibling = page.evaluate(
+                _js("FullscreenControl/read_fullscreen_surface"), ["#map-b"]
+            )
+            assert own["parentIsHost"] is True and own["pseudo"] is True, (
+                f"map A overlay must stay in its own pseudo surface: {own}"
+            )
+            assert sibling["parentTag"] == "BODY" and sibling["pseudo"] is False, (
+                f"map B overlay borrowed map A's surface: {sibling}"
+            )
             assert not errors, f"JS errors: {errors}"
