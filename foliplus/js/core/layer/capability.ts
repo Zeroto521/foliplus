@@ -67,12 +67,12 @@ const envelopeGeometryType = (envelope: unknown): string | undefined => {
   return typeof declared === "string" ? declared : undefined;
 };
 
-/** Read the geometry type a node declares, if it declares one — the GeoJSON
+/** Read the geometry type a node exposes, if it exposes one — the GeoJSON
  *  envelope on `feature` first (cheapest), then a `toGeoJSON()` call. A
  *  throwing getter or call is not evidence of any geometry, so it is
  *  ignored. Both sources funnel through the one envelope parser, so the
  *  shallow-read hole cannot reopen on one of them only. */
-const declaredGeometryType = (node: {
+const observedGeometryType = (node: {
   feature?: unknown;
   toGeoJSON?: unknown;
 }): string | undefined => {
@@ -290,8 +290,8 @@ const isArealStyleLeaf = (node: unknown): boolean => {
   if (safeRead(() => typeof L.Polygon !== "undefined" && n instanceof L.Polygon)) {
     return true;
   }
-  // 4. GeoJSON-declared geometry type.
-  return AREAL_GEOMETRY_TYPES.has(declaredGeometryType(n) ?? "");
+  // 4. GeoJSON-observed geometry type.
+  return AREAL_GEOMETRY_TYPES.has(observedGeometryType(n) ?? "");
 };
 
 const findLayer = (map: L.Map, id: string): L.Layer | null => {
