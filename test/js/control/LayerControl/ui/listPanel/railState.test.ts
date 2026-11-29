@@ -3,6 +3,7 @@ import {
   type RailEvent,
   type RailInteractionState,
   type RailRow,
+  type RailRowState,
   changedRailRowKeys,
   createRailInteractionState,
   deriveRailRowStates,
@@ -606,7 +607,8 @@ describe("rail paint contract for the DOM adapter", () => {
     expect(changedRailRowKeys(rest, panelFocus)).toEqual(["layer:c"]);
 
     const added = new Map(withDrop);
-    added.set("new:row", rest.get("layer:a")!);
+    const typedRestCell: RailRowState = rest.get("layer:a")!;
+    added.set("new:row", typedRestCell);
     expect(changedRailRowKeys(withDrop, added)).toEqual(["new:row"]);
     expect(changedRailRowKeys(added, withDrop)).toEqual(["new:row"]);
   });
