@@ -313,6 +313,8 @@ declare global {
   const CONFIG: ComponentConfig;
   /** Build-time constant: `git describe` inlined by esbuild define. */
   const __FOLIPLUS_VERSION__: string;
+  /** Build-time constant: schema fingerprint (sha256 of the schema dump, 12 hex) inlined by esbuild define. */
+  const __FOLIPLUS_SCHEMA__: string;
 
   const turf: Turf;
   const gcoord: Gcoord;

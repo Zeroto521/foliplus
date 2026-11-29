@@ -1,7 +1,7 @@
 // core/layer/order/kind — the node-kind and node-key-prefix vocabulary.
 //
 // The order document's node kinds and their key prefixes are single-source
-// here; the engine and the layout adapter must not spell a bare "layer" /
+// here; the engine and the view adapter must not spell a bare "layer" /
 // "folder" / "group" literal or concatenate a "layer:"-style prefix by hand
 // (guarded by test/js/guard/order-vocabulary.test.ts).
 const ORDER_KIND = {

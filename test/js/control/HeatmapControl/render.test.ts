@@ -64,6 +64,8 @@ describe("drawHexagon", () => {
       makeMap() as unknown as L.Map,
       2,
       "#000000",
+      0.7,
+      0.9,
     );
     expect(ctx.beginPath).toHaveBeenCalled();
     expect(ctx.moveTo).toHaveBeenCalledWith(100, 200);
@@ -86,16 +88,15 @@ describe("drawHexagon", () => {
       makeMap() as unknown as L.Map,
       0,
       "#000000",
+      0.7,
+      0.9,
     );
     expect(ctx.fill).toHaveBeenCalled();
     expect(ctx.stroke).not.toHaveBeenCalled();
   });
 
-  it("skips the stroke when CONFIG.border_opacity is absent or 0", () => {
-    // 0: the `> 0` guard rejects it. undefined: `?? 0` is the other side of
-    // that default — both must miss the stroke, and both branches of the
-    // `??` have to run.
-    Object.assign(window.CONFIG, { border_opacity: 0 });
+  it("skips the stroke when borderOpacity is 0", () => {
+    // The `> 0` guard rejects it before the stroke; a declared 0 must miss.
     const ctx = makeCtx();
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
@@ -103,21 +104,11 @@ describe("drawHexagon", () => {
       makeMap() as unknown as L.Map,
       2,
       "#000000",
+      0.7,
+      0,
     );
     expect(ctx.fill).toHaveBeenCalled();
     expect(ctx.stroke).not.toHaveBeenCalled();
-
-    Object.assign(window.CONFIG, { border_opacity: undefined });
-    const ctx2 = makeCtx();
-    drawHexagon(
-      ctx2 as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      makeMap() as unknown as L.Map,
-      2,
-      "#000000",
-    );
-    expect(ctx2.fill).toHaveBeenCalled();
-    expect(ctx2.stroke).not.toHaveBeenCalled();
   });
 
   it("falls back to the shared grey fill when the feature has no fillColor", () => {
@@ -128,6 +119,8 @@ describe("drawHexagon", () => {
       makeMap() as unknown as L.Map,
       0,
       "#000000",
+      0.7,
+      0.9,
     );
     expect(ctx.fillStyle).toBe(SCHEME_FALLBACK_COLOR);
   });
@@ -150,6 +143,8 @@ describe("drawHexagon", () => {
       makeMap() as unknown as L.Map,
       2,
       "#000000",
+      0.7,
+      0.9,
     );
     expect(alphasDuring).toHaveLength(2);
     expect(alphasDuring[0]).toBeCloseTo(0.35);
@@ -171,14 +166,18 @@ describe("drawHexagon", () => {
       makeMap() as unknown as L.Map,
       0,
       "#000000",
+      0.7,
+      0.9,
     );
     // fill_opacity=0.7 unchanged — the existing declaration contract.
     expect(alphasDuring[0]).toBeCloseTo(0.7);
     expect(ctx.globalAlpha).toBe(1);
   });
 
-  it("falls back to 1 when CONFIG.fill_opacity is absent (branch cover)", () => {
-    Object.assign(window.CONFIG, { fill_opacity: undefined, border_opacity: 0 });
+  it("drawAlpha clamps a non-finite fill opacity to 1 (contract safety)", () => {
+    // drawAlpha's Number.isFinite guard is the only remaining safety net: the
+    // Python layer writes fill_opacity, so an undefined value is a broken
+    // page, not a fallback. The guard keeps that from painting 0 alpha.
     const ctx = makeCtx();
     const alphasDuring: number[] = [];
     ctx.fill = vi.fn(() => {
@@ -190,6 +189,8 @@ describe("drawHexagon", () => {
       makeMap() as unknown as L.Map,
       0,
       "#000000",
+      Number.NaN,
+      0.9,
     );
     expect(alphasDuring[0]).toBe(1);
     expect(ctx.globalAlpha).toBe(1);
