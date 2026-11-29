@@ -1,5 +1,5 @@
-// core/layer/query/type — transient stage-2 query type landing spot.
-// These contracts finally belong to query/api.ts (stage 6); do not anchor new logic here.
+// core/layer/query/type — transient query type landing spot.
+// Final ownership follows query/api; do not anchor new logic here.
 import type { StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo } from "../model/layer.js";
 import type { RegisterLayerOpts } from "../runtime/presence.js";

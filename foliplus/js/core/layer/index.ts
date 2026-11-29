@@ -142,7 +142,7 @@ export {
   saveOrderDoc,
 } from "./model/persist.js";
 export * from "./order/index.js";
-// Stage 2 keeps the old public surface: model/ owns these implementations now.
+// The public surface is preserved: model/ owns these implementations now.
 export { ORDER_KIND, NODE_KEY_PREFIX } from "./model/kind.js";
 export type { OrderKind } from "./model/kind.js";
 export {

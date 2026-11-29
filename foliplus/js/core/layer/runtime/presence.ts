@@ -1,5 +1,5 @@
 // core/layer/runtime/presence — registration / mutation type contracts.
-// Stage-2 transient type home; runtime presence implementation lands here in stage 5.
+// Transient type home; runtime presence implementation settles here with the runtime contracts.
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { AuthorZoomRange, FillAuthor, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";

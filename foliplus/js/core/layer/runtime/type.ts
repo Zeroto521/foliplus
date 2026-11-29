@@ -1,6 +1,6 @@
-// core/layer/runtime/type — transient stage-2 type landing spot.
-// These contracts finally belong to runtime/{capability,presence,carrier,panes,surface} (stage 5/6);
-// do not anchor new logic here — add it to the owning runtime module.
+// core/layer/runtime/type — transient type landing spot.
+// Final ownership follows the runtime split; do not anchor new logic here
+// — add it to the owning runtime module.
 import type { PANE_ROLE } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LayerRole } from "../role.js";

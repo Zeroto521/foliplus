@@ -1,5 +1,5 @@
 // core/layer/model/persist — load/save the raw layer_order document.
-// Stage 6 re-checks final ownership; no new logic here..
+// Transient home; no new logic here.
 //
 // The key is map-scoped (same helper as layer_state) and the record has NO version
 // field and NO migrator: an unknown/incomplete shape fails isOrderDoc and the caller

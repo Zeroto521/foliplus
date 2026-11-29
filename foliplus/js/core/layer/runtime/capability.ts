@@ -1,5 +1,5 @@
 // core/layer/runtime/capability — layer capability type contracts.
-// Stage-2 transient type home; capability implementation lands here in stage 5.
+// Transient type home; capability implementation settles here with the runtime contracts.
 
 /** Where a layer's paint actually lives. `LayerInfoRegistry.carrierFor` builds it
  *  once at the registration edge from the flat registration fields, and it is

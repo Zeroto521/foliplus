@@ -1,5 +1,5 @@
 // core/layer/model/layer — layer identity, authoring and carrier type contracts.
-// Stage-2 transient type home; no logic. Stage 6 re-checks final ownership.
+// Transient type home; no logic. Final ownership follows the runtime split.
 import type { DIM, KIND } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LayerRole } from "../role.js";

@@ -1,5 +1,5 @@
 // core/layer/model/merge — merge the saved order document over the defaults.
-// Stage 6 re-checks final ownership; no new logic here.
+// Transient home; no new logic here.
 //
 // The saved doc (user intent) wins per node: for every key the saved doc has, the
 // saved node replaces the default node (rank / parent / name / hidden). Keys the

@@ -1,5 +1,5 @@
 // core/layer/model/default — build the default order document from declarations.
-// Stage 6 re-checks final ownership; no new logic here..
+// Transient home; no new logic here.
 //
 // The default is a pure function of CONF.data (declaration order): each layer gets
 // a rank by its declaration index, so the default layout is independent of the JS
@@ -30,7 +30,7 @@ const layerKeyOf = (id: string): string => `${NODE_KEY_PREFIX.LAYER}${id}`;
 
 /** The node key of a group (container layer): a distinct namespace from the
  *  no-prefix folder key so a folder name and a layer id can never collide.
- *  (Decided in milestone 2; key stays stable across renames.) */
+ *  (The key stays stable across renames.) */
 const groupKeyOf = (layerId: string): string => `${NODE_KEY_PREFIX.GROUP}${layerId}`;
 
 /** Build the default document from CONF.data declaration order. Folders are
