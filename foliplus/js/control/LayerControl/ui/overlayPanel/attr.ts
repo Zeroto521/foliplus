@@ -12,6 +12,8 @@ import {
   attachPanel,
   bindPanelPress,
   createPanel,
+} from "#control/LayerControl/ui/panelController.js";
+import {
   createRowPanel,
   pinRowPanel,
   unpinRowPanel,

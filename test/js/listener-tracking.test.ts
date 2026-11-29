@@ -227,7 +227,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "the shared floating-layer lifecycle primitive: the unified gesture containment (bindFloatingGestures: wheel + touch/pointer stop-propagation, so a touch drag or wheel over a floating panel cannot reach the map container where Leaflet touch/pointer drag would pan the map), the scroll (capture) and resize re-pin listeners and the fullscreenchange re-seat listener — one per open popup, detached by the idempotent release()",
   },
   {
-    f: "core/leaflet/panelController.ts",
+    f: "control/LayerControl/ui/panelController.ts",
     n: 1,
     pairedOff: 0,
     reason:

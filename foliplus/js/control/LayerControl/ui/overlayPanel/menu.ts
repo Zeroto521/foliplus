@@ -21,7 +21,7 @@ import {
   type PanelController,
   attachPanel,
   createPanel,
-} from "#core/leaflet/index.js";
+} from "#control/LayerControl/ui/panelController.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { createInlineEditInput, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";

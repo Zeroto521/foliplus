@@ -6,7 +6,7 @@
 // They cover the behaviour matrix below plus the idempotency / rollback /
 // destroy contracts, and one negative control per behaviour (each mutation
 // turns a test red; the matrix below names the mutation).
-import { makeUnloadMap } from "../fixture.js";
+import { makeUnloadMap } from "#test/core/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type Dismiss,
@@ -14,7 +14,7 @@ import {
   type PanelSpec,
   attachPanel,
   createPanel,
-} from "#core/leaflet/index.js";
+} from "#control/LayerControl/ui/panelController.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 
 /** A live fixture panel: a dialog root with a close button and a plain inside

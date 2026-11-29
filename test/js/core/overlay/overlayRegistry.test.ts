@@ -3,7 +3,10 @@ import { makeUnloadMap } from "../fixture.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DISMISS, type Dismiss } from "#core/leaflet/index.js";
+import {
+  DEFAULT_DISMISS,
+  type Dismiss,
+} from "#control/LayerControl/ui/panelController.js";
 import {
   ESC_PRIORITY,
   type EscapeHandled,
