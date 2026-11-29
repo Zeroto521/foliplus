@@ -1,6 +1,7 @@
 // test/js/guard/nested-depth-clamp — the order doc may be deeper than the panel, but the projection never is.
 import { describe, expect, it, vi } from "vitest";
 import {
+  ORDER_KIND,
   ORDER_MAX_DEPTH,
   type OrderDoc,
   layerKeyOf,
@@ -8,7 +9,6 @@ import {
   resolveView,
   sanitizeOrderDoc,
 } from "#core/layer/index.js";
-import { ORDER_KIND } from "#core/layer/model/kind.js";
 
 /** f(1) → g(2) → x(3): a legal write path never creates this, but a stale or
  *  hand-edited doc can. The clamp must promote the leaf and keep the subtree. */
