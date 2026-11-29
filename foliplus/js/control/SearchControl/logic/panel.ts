@@ -14,6 +14,7 @@ import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
 import { mountFloating } from "#platform/floating.js";
+import { dropdownSurface, fullscreenSurface } from "#platform/fullscreen.js";
 import {
   applyOptionRowA11y,
   nextOptionId,
@@ -111,21 +112,27 @@ const renderResults = (ctrl: SearchControlCtx, results: ResultItem[]) => {
   }
 
   if (!ctrl.panelWrap) {
+    // One container identity for the initial host and the surface contract:
+    // fullscreenSurface(scope) relates native/pseudo surfaces to this scope.
+    const container = map.getContainer();
     ctrl.panelWrap = dom.el("div", {
       class: CLASSES.RESULT_PANEL,
-      parent: map.getContainer(),
+      parent: fullscreenSurface(container),
       onclick: (event: Event) => event.stopPropagation(),
     });
     // The result panel is a floating layer: it must never pan or zoom the map
     // beneath it. mountFloating is the single mount entry — it auto-binds the
     // unified gesture containment (wheel + touch) and owns the re-pin / re-seat
     // lifecycle. The panel is position: fixed, so mounting on the covering
-    // host (body) keeps the same visual position; re-pin is idempotent for a
-    // fixed element (positionPanel recomputes the same rect).
+    // host keeps the same visual position; re-pin is idempotent for a
+    // fixed element (positionPanel recomputes the same rect). Passing the
+    // scoped surface makes re-seat listen to native AND pseudo transitions;
+    // the default listener only hears native fullscreenchange.
     ctrl.panelFloating = mountFloating({
       root: ctrl.panelWrap,
       anchor: ctrl.ctrl,
       position: () => positionPanel(ctrl),
+      surface: dropdownSurface(container),
       // No portal-root registration: the search panel does not portal.
     });
   }
