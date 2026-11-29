@@ -21,11 +21,24 @@ import {
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
 
-const layer = (parent: string | null, rank: string) =>
-  ({ kind: ORDER_KIND.LAYER, parent, rank }) as const;
+const layer = (parent: string | null, rank: string) => ({
+  kind: ORDER_KIND.LAYER,
+  parent,
+  rank,
+});
 
-const folder = (key: string, name: string, rank: string, role = "overlay") =>
-  ({ kind: ORDER_KIND.FOLDER, parent: null, rank, name, role }) as const;
+const folder = (
+  key: string,
+  name: string,
+  rank: string,
+  role: "base" | "overlay" = "overlay",
+): OrderDoc["nodes"][string] => ({
+  kind: ORDER_KIND.FOLDER,
+  parent: null,
+  rank,
+  name,
+  role,
+});
 
 describe("moveInto short-circuits", () => {
   it("returns the doc unchanged when the node to move is unknown", () => {

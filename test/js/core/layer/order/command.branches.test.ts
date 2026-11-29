@@ -21,16 +21,24 @@ import {
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
 
-const folder = (key: string, name: string, rank: string, role = "overlay") => ({
+const folder = (
+  key: string,
+  name: string,
+  rank: string,
+  role: "base" | "overlay" = "overlay",
+): OrderDoc["nodes"][string] => ({
   kind: ORDER_KIND.FOLDER,
   parent: null,
   rank,
   name,
   role,
-} as const);
+});
 
-const layer = (parent: string | null, rank: string) =>
-  ({ kind: ORDER_KIND.LAYER, parent, rank }) as const;
+const layer = (parent: string | null, rank: string): OrderDoc["nodes"][string] => ({
+  kind: ORDER_KIND.LAYER,
+  parent,
+  rank,
+});
 
 describe("moveBranch rank-gap selection", () => {
   // Four arms of the nested ternary on lines 222-233. The rank the branch gets
@@ -202,11 +210,7 @@ describe("rerankRoots z-order fallback", () => {
     // zOrder puts x (inside the folder) before a and b, so the folder moves to
     // the head and the roots follow in the z order they carry.
     const out = rerankRoots(d, ["layer:x", "layer:a", "layer:b"]);
-    expect(childrenOf(out, null)).toEqual([
-      "folder:overlay:f",
-      "layer:a",
-      "layer:b",
-    ]);
+    expect(childrenOf(out, null)).toEqual(["folder:overlay:f", "layer:a", "layer:b"]);
     const ranks = childrenOf(out, null).map(k => out.nodes[k].rank);
     expect(ranks[0] < ranks[1] && ranks[1] < ranks[2]).toBe(true);
   });

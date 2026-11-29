@@ -5,11 +5,7 @@
 // equal, both keys absent and defaulted), plus the three-way id tie-break on
 // line 68. Each case pins the resolver's observable sibling order.
 import { describe, expect, it } from "vitest";
-import {
-  ORDER_KIND,
-  type OrderDoc,
-  childrenOf,
-} from "#core/layer/index.js";
+import { ORDER_KIND, type OrderDoc, childrenOf } from "#core/layer/index.js";
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
 

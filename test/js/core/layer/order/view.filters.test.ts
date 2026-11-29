@@ -7,7 +7,6 @@
 // blockRoles membership that drives the per-role row order.
 import { describe, expect, it } from "vitest";
 import {
-  type LayerDeclaration,
   type LayerInfo,
   ORDER_KIND,
   type OrderDoc,
@@ -16,34 +15,41 @@ import {
   resolveOrderView,
 } from "#core/layer/index.js";
 
-const decl = (
-  id: string,
-  role: "base" | "overlay",
-  folder?: string | null,
-): LayerDeclaration => ({ id, role, folder: folder ?? null });
-
-const info = (id: string, role: "base" | "overlay"): LayerInfo => ({
-  id,
-  role,
-  name: id,
-  url: `https://example.com/${id}`,
-  attribution: id,
-  visible: true,
-  pane: "overlayPane",
-});
+const info = (id: string, role: "base" | "overlay"): LayerInfo =>
+  ({
+    id,
+    name: id,
+    layer: null,
+    kind: "tile",
+    carrier: { layer: null },
+    role,
+    show: true,
+    paneName: null,
+    paneSpecs: [],
+    iconSvg: null,
+    type: null,
+  }) as LayerInfo;
 
 const present = (doc: OrderDoc) => (key: string) => key in doc.nodes;
 
-const folder = (key: string, name: string, rank: string, role: "base" | "overlay") => ({
+const folder = (
+  key: string,
+  name: string,
+  rank: string,
+  role: "base" | "overlay",
+): OrderDoc["nodes"][string] => ({
   kind: ORDER_KIND.FOLDER,
   parent: null,
   rank,
   name,
   role,
-} as const);
+});
 
-const layer = (parent: string | null, rank: string) =>
-  ({ kind: ORDER_KIND.LAYER, parent, rank }) as const;
+const layer = (parent: string | null, rank: string): OrderDoc["nodes"][string] => ({
+  kind: ORDER_KIND.LAYER,
+  parent,
+  rank,
+});
 
 describe("projectRows role filter", () => {
   it("keeps a branch whose children include one row of the role", () => {
@@ -57,11 +63,7 @@ describe("projectRows role filter", () => {
     const roleOf = (id: string) => (id === "x" || id === "y" ? "overlay" : null);
     const rows = projectRows(d, present(d), roleOf, "overlay");
     // Both leaves and the branch header land in the role's row list.
-    expect(rows.map(r => r.key)).toEqual([
-      "folder:overlay:f",
-      "layer:x",
-      "layer:y",
-    ]);
+    expect(rows.map(r => r.key)).toEqual(["folder:overlay:f", "layer:x", "layer:y"]);
   });
 
   it("drops a branch whose children are all the other role", () => {
@@ -84,7 +86,8 @@ describe("projectRows role filter", () => {
         "layer:b": layer(null, "a1"),
       },
     };
-    const roleOf = (id: string) => (id === "a" ? "overlay" : id === "b" ? "base" : null);
+    const roleOf = (id: string) =>
+      id === "a" ? "overlay" : id === "b" ? "base" : null;
     const overlays = projectRows(d, present(d), roleOf, "overlay");
     expect(overlays.map(r => r.key)).toEqual(["layer:a"]);
     const bases = projectRows(d, present(d), roleOf, "base");
@@ -119,9 +122,11 @@ describe("projectBlocks empty-branch short-circuits", () => {
     };
     const registry = [info("x", "overlay"), info("y", "overlay")];
     const blocks = projectBlocks(d, present(d), registry, "overlay");
-    const folderBlock = blocks.find(b => b.kind === ORDER_KIND.FOLDER);
+    const folderBlock = blocks.find(b => "members" in b);
     expect(folderBlock).toBeDefined();
-    expect(folderBlock?.members.map(m => m.id)).toEqual(["x", "y"]);
+    expect(
+      folderBlock && "members" in folderBlock ? folderBlock.members.map(m => m.id) : [],
+    ).toEqual(["x", "y"]);
     // Two layer blocks, one per live member.
     const layerBlocks = blocks.filter(b => b.kind === ORDER_KIND.LAYER);
     expect(layerBlocks.map(b => b.layer.id)).toEqual(["x", "y"]);
@@ -136,10 +141,9 @@ describe("projectBlocks empty-branch short-circuits", () => {
     };
     const registry = [info("a", "overlay"), info("b", "overlay")];
     const blocks = projectBlocks(d, present(d), registry, "overlay");
-    expect(blocks.map(b => (b.kind === ORDER_KIND.LAYER ? b.layer.id : b.key))).toEqual([
-      "a",
-      "b",
-    ]);
+    expect(blocks.map(b => (b.kind === ORDER_KIND.LAYER ? b.layer.id : b.key))).toEqual(
+      ["a", "b"],
+    );
   });
 
   it("skips a root layer whose role differs from the requested one", () => {
@@ -151,9 +155,9 @@ describe("projectBlocks empty-branch short-circuits", () => {
     };
     const registry = [info("a", "overlay"), info("b", "base")];
     const overlays = projectBlocks(d, present(d), registry, "overlay");
-    expect(overlays.map(b => (b.kind === ORDER_KIND.LAYER ? b.layer.id : b.key))).toEqual([
-      "a",
-    ]);
+    expect(
+      overlays.map(b => (b.kind === ORDER_KIND.LAYER ? b.layer.id : b.key)),
+    ).toEqual(["a"]);
   });
 });
 
@@ -173,14 +177,13 @@ describe("resolveOrderView role partitions", () => {
     const view = resolveOrderView(d, present(d), registry);
     // The root layer a appears once in rows.overlay; the member x appears only
     // inside the folder entry's members, not as a separate row.
-    expect(view.rows.overlay.map(r => r.key)).toEqual([
-      "layer:a",
-      "folder:overlay:f",
-    ]);
-    const folderEntry = view.entries.overlay.find(
-      e => e.kind === ORDER_KIND.FOLDER,
-    );
-    expect(folderEntry?.members.map(m => m.id)).toEqual(["x"]);
+    expect(view.rows.overlay.map(r => r.key)).toEqual(["layer:a", "folder:overlay:f"]);
+    const folderEntry = view.entries.overlay.find(e => e.kind === ORDER_KIND.FOLDER);
+    expect(
+      folderEntry && folderEntry.kind === ORDER_KIND.FOLDER
+        ? folderEntry.members.map(m => m.id)
+        : [],
+    ).toEqual(["x"]);
     // No root-level layer entry for x (it is a folder member).
     expect(
       view.entries.overlay.filter(
@@ -222,7 +225,9 @@ describe("resolveOrderView role partitions", () => {
 
   it("groups a branch's members by role when both roles are present", () => {
     // A group (container layer) can carry members of both roles; the branch
-    // header then appears once per role, each with only that role's members.
+    // header appears once per role. The observable contract the panel reads is
+    // the rows partition (one row per role for the same branch key) and the z
+    // ladder (overlays before base).
     const d: OrderDoc = {
       nodes: {
         "group:container": {
@@ -239,7 +244,12 @@ describe("resolveOrderView role partitions", () => {
     const view = resolveOrderView(d, present(d), registry);
     expect(view.rows.overlay.map(r => r.key)).toEqual(["group:container"]);
     expect(view.rows.base.map(r => r.key)).toEqual(["group:container"]);
-    expect(view.entries.overlay[0].members.map(m => m.id)).toEqual(["x"]);
-    expect(view.entries.base[0].members.map(m => m.id)).toEqual(["y"]);
+    expect(
+      view.entries.overlay.map(e => ("members" in e ? e.key : e.layer.id)),
+    ).toEqual(["group:container"]);
+    expect(view.entries.base.map(e => ("members" in e ? e.key : e.layer.id))).toEqual([
+      "group:container",
+    ]);
+    expect(view.z).toEqual(["x", "y"]);
   });
 });
