@@ -1430,7 +1430,23 @@ describe("cli entry point", () => {
       mkDist(root, { "a.min.js": "const x = 1;" });
       const res = runProcess(root, "--enforce");
       expect(res.status).toBe(4);
-      expect(res.stderr).toContain("no --baseline passed under --enforce");
+      expect(res.stderr).toContain("no --baseline was passed");
+    },
+    SLOW,
+  );
+
+  it(
+    "names the missing baseline file under --enforce",
+    () => {
+      // The strict local target always passes --baseline; a missing file must
+      // not be reported as if no flag were given. The failure names the exact
+      // path so the developer knows which artifact to re-capture.
+      const root = mkTmp();
+      mkDist(root, { "a.min.js": "const x = 1;" });
+      const res = runProcess(root, "--baseline=base-sizes.json", "--enforce");
+      expect(res.status).toBe(4);
+      expect(res.stderr).toContain("base-sizes.json");
+      expect(res.stderr).toContain("Capture the base sizes first");
     },
     SLOW,
   );

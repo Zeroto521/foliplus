@@ -156,6 +156,7 @@ const SPEC = {
 const parseArgs = argv => parseArgsWithBase(argv, SPEC);
 
 const readBaseline = path => {
+  if (!path) return null;
   if (!existsSync(path)) return null;
   return JSON.parse(readFileSync(path, "utf-8"));
 };
@@ -425,8 +426,11 @@ const check = (args, root = ROOT, deps = {}) => {
   // letting it through silently would hide the gap from the PR.
   if (!baseline) {
     if (args.enforce) {
+      const reason = args.baseline
+        ? `baseline file ${args.baseline} is missing or unreadable`
+        : "no --baseline was passed";
       console.error(
-        `${FAIL}  skipped (no base artifact) — no --baseline passed under --enforce. Capture the base sizes first with \`--emit=<path>\`, then re-run with \`--baseline=<path>\`.`,
+        `${FAIL}  skipped (no base artifact) — ${reason}. Capture the base sizes first with --emit=<path>, then re-run with --baseline=<path>.`,
       );
       return EXIT_NO_BASELINE;
     }
@@ -436,22 +440,24 @@ const check = (args, root = ROOT, deps = {}) => {
     );
     return EXIT_OK;
   }
+
   // Staleness first: a baseline that does not cover the current dist (or was
   // captured against a different source tree) makes every percentage in the
   // table below meaningless, so it is named before the verdict is printed.
   // --enforce decides whether it gates (EXIT_NO_BASELINE: the evidence is
-  // missing, not "over"). A non-enforce run warns but still publishes the
-  // verdict — the table has to reach the PR first.
+  // missing, not 'over'). A non-enforce run warns but still publishes the
+  // verdict - the table has to reach the PR first.
   const staleness = baselineStaleProblems(baseline, current, { root });
   if (staleness.length) {
     for (const problem of staleness) console.warn(`\n${WARN}  ${problem}`);
     if (args.enforce) {
       console.error(
-        `\n${FAIL}  baseline is stale — any size verdict from this comparison is untrustworthy. Fix the problems named above, then re-run.`,
+        `\n${FAIL}  baseline is stale - any size verdict from this comparison is untrustworthy. Fix the problems named above, then re-run.`,
       );
       return EXIT_NO_BASELINE;
     }
   }
+
   const threshold = args.threshold;
   const rows = buildRows(current, baseline, threshold);
   const failures = rows.filter(r => r.over);
