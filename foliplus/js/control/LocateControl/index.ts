@@ -24,6 +24,7 @@ const BTN_HTML = `
 
 const LocateControl = defineControl({
   config: CONFIG,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: CROSSHAIR,
   setup: () => ensureHint(map),
   buildDOM(this: any) {

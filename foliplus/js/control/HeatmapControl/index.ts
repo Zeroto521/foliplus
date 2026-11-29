@@ -16,6 +16,7 @@ import type { Timers } from "#platform/type.js";
 
 class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   config: CONFIG as ConfigHeatmap,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_HEXAGON,
   setup: () => ensureLayerAPI(map),
 }) {
