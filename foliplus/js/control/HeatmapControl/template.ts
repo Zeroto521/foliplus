@@ -41,7 +41,7 @@ const panelContentHTML = (T: (key: string) => string): string => /* html */ `
       </div>
     </div>
 
-    <!-- Field / Classes / Scheme are built by core/rampForm (shared with
+    <!-- Field / Classes / Scheme are built by ui/rampForm (shared with
          LayerControl's fill ramp) and mounted here; this template keeps only
          the panel shell + the heatmap-specific Layer/Agg/Clear rows. -->
     <div class="${CONST.CLASSES.SECTION_BLOCK}" ${CONST.DATA_ATTR.RAMP_ROWS}></div>

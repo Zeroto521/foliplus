@@ -1415,7 +1415,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
 // ── Method + Classes row geometry (stylesheet contract) ──
 //
 // The HeatmapControl panel's Method + Classes row is built by the shared
-// core/rampForm buildClassesRow; the two controls sit in one .foliplus-form-inline
+// ui/rampForm buildClassesRow; the two controls sit in one .foliplus-form-inline
 // cell. The user-reported defect: the Method dropdown was squeezed narrow and
 // the class-count dropdown took the wide share — the opposite of LayerControl's
 // by-value row, where the method fills the control column and the count takes

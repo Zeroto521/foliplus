@@ -311,7 +311,7 @@ class TestLocaleConfig:
         """The label-control vocabulary is defined once, in the common table.
 
         Both the heatmap panel and LayerControl's style drawer render it from
-        ``core/labelControl.ts``; a per-component copy is exactly the drift this
+        ``ui/labelControl.ts``; a per-component copy is exactly the drift this
         guards against — a missing key on one side renders a raw key there.
         """
         shared = {

@@ -82,7 +82,7 @@
 }
 
 /* ── Method + Classes row geometry ──
-   The Method + Classes row (core/rampForm buildClassesRow) puts two shared
+   The Method + Classes row (ui/rampForm buildClassesRow) puts two shared
    dropdowns in one .foliplus-form-inline cell. The Method dropdown flexes to
    fill the control column and the class-count dropdown takes the compact
    secondary width — the LayerControl by-value row's shape — so the two panels

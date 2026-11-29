@@ -1,10 +1,10 @@
-// core/rampForm — the Field / Method + Classes / Scheme rows shared by
+// ui/rampForm — the Field / Method + Classes / Scheme rows shared by
 // LayerControl's value-based fill and HeatmapControl's classification panel.
 import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { buildClassesRow, buildFieldRow, buildSchemeRow } from "#core/value/index.js";
+import { buildClassesRow, buildFieldRow, buildSchemeRow } from "#ui/index.js";
 
 const fakeOverlay = {
   id: "test.overlay",
@@ -104,6 +104,8 @@ describe("buildClassesRow", () => {
       label: "Method",
       methodAriaLabel: "Method",
       classesAriaLabel: "Classes",
+      methodOrder: ["jenks", "quantile", "equal", "heads"],
+      classCountValues: [2, 3, 4, 5, 6, 7, 8, 9],
       methodValue: "quantile",
       classesValue: 5,
       methodLabel,
@@ -295,7 +297,7 @@ const blockOf = (source: string, selector: string): string => {
 };
 
 const rampFormSource = readFileSync(
-  resolve(ROOT, "foliplus/js/core/value/rampForm.ts"),
+  resolve(ROOT, "foliplus/js/ui/rampForm.ts"),
   "utf-8",
 );
 

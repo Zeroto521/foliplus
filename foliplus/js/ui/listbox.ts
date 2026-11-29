@@ -74,7 +74,7 @@ type ListboxRowShape = {
 /** The popup-host contract: where an open popup mounts and how it hears that
  *  the covering surface changed. Consumers pass platform/fullscreen's
  *  dropdownSurface(scope); builders that create listboxes on a consumer's
- *  behalf (core/rampForm, core/label) forward it untouched. */
+ *  behalf (ui/rampForm, ui/labelControl) forward it untouched. */
 /**
  * Dismiss ownership: the per-map overlay registry. The engine builds the entry
  * for its open list and never installs a document/window listener of its own,

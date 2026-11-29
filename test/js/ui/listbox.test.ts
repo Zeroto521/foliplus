@@ -9,11 +9,11 @@ import { makeCell } from "./fixture.js";
 import type * as L from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import { buildFieldRow } from "#core/value/index.js";
 import { DROPDOWN_OVERLAY_ID } from "#ui/dropdown.js";
 import {
   type Dropdown,
   type DropdownSurface,
+  buildFieldRow,
   createDropdown,
   createListbox,
   createSchemePicker,

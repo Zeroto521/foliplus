@@ -92,7 +92,7 @@ const ALLOW_ENTRIES: Record<string, string> = {
     'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   "HeatmapControl/template.ts:23":
     'T("layer") — Heatmap locale key, not the order kind',
-  "HeatmapControl/ui.ts:134": 'T("layer") — Heatmap locale key, not the order kind',
+  "HeatmapControl/ui.ts:136": 'T("layer") — Heatmap locale key, not the order kind',
 };
 
 const listTs = (dir: string): string[] => {

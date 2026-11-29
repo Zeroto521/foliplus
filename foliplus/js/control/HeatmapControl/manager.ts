@@ -115,7 +115,7 @@ class HeatmapManager {
    *  this; Python CONFIG only seeds the initial value. */
   labelFormat: NumberStyle;
   /** Style provider — shared by the layer drawer and the heatmap panel's
-   *  label controls (core/labelControl). Reads live state; the drawer refreshes on
+   *  label controls (ui/labelControl). Reads live state; the drawer refreshes on
    *  LAYER_STYLE_CHANGE. */
   declare styleProvider: () => Record<string, unknown>;
   /** Style setters — shared by the layer drawer and the heatmap panel's
