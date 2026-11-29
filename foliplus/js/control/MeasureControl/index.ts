@@ -17,6 +17,7 @@ import { PANEL_CLASS } from "#ui/index.js";
 
 const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
   config: CONFIG as ConfigMeasure,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_RULER,
   setup: () => ensureLayerAPI(map),
   createManager: env => {
