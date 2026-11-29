@@ -706,3 +706,5 @@ glyph, never an arbitrary CSS class.
 The panel's icon picker exposes all three sources; a URL source hides the
 colour rows (an `<img>` cannot inherit colour, and the divIcon paints only
 its plain-text glyph).
+
+<!-- temporary docs-only fast-path probe; removed before merge -->
