@@ -431,7 +431,7 @@ describe("LayerPersistence", () => {
       // The label parse is shape-tolerant on purpose: a field the running
       // code does not know yet (label position, …) rides the same record and
       // survives a round-trip, so a future reader finds it where the writer
-      // left it. Field rules live in `coerceAnnotationFields`, not here.
+      // left it. Field rules live in `coerceLabelFields`, not here.
       seedStorage({
         layers: {
           b: {
