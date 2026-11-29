@@ -246,8 +246,13 @@ class TestFilterBrowser(LayerControlBrowserBase):
             # not persist after the gesture ends.
             if res["thumbCount"] > 0:
                 assert res["bubblesOnFocus"], f"no bubble shown on focus: {res}"
-                assert all(not b["on"] for b in res["bubblesAfterBlur"]), (
-                    f"bubble persisted after blur: {res}"
+                assert all(
+                    b["opacity"] == "0" and not b["on"] for b in res["bubblesAfterBlur"]
+                ), f"bubble persisted after blur: {res}"
+                # Negative control: the same computed read must see a visible
+                # bubble when one is forced, so the assertion is not vacuous.
+                assert res["negativeControlOpacity"] == "1", (
+                    f"computed-style control cannot read visible: {res}"
                 )
                 # When the field row actually has layout, a live bubble must not
                 # land on it (bbox non-intersection).
