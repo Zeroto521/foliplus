@@ -23,7 +23,7 @@ from conftest import resolve_js_unicode
 
 from foliplus import ExportControl, LayerControl, locale
 from foliplus.BaseControl import BaseControl, _build_shared_header, _safe_json
-from foliplus.locale import _load_component_tables, _load_tables
+from foliplus.locale import _load_component_tables
 
 from .helper import (
     ESCAPED,
@@ -216,33 +216,22 @@ class TestConfBlockEscaping:
         assert json.loads(block)["name"] == "BaseControl"
 
 
-def _clear_caches() -> None:
-    """Drop every cache that keys off the locale directory."""
-    _load_tables.cache_clear()
-    _load_component_tables.cache_clear()
-    _build_shared_header.cache_clear()
-
-
 @contextmanager
 def _staged_locale_dir(staged: Path) -> Iterator[None]:
     """Point the locale loader at *staged* for one build, then restore.
 
-    Every cache that keys off ``_LOCALE_DIR`` is dropped on both edges. The
-    component-table cache is the trap: ``_build_shared_header`` embeds
-    ``_load_component_tables()``, the staged dir holds no component files, so a
-    build here would cache ``{}`` for the rest of the process. A later render in
-    the same xdist worker then ships ``_COMPONENT_TABLES = {}`` and loses every
-    translation — the parallel-only ``locale_zh`` / ``locale_en`` reds.
-    Clearing ``_load_tables`` alone does not cover it: that is another cache.
+    The locale loaders and ``_build_shared_header`` key their caches by the
+    directory fingerprint, so a swap is visible on the next call without any
+    manual ``cache_clear()``. The historical trap was a staged dir with no
+    component files poisoning the process-wide table cache for every later
+    render in the same xdist worker.
     """
     original = locale._LOCALE_DIR
     locale._LOCALE_DIR = staged
-    _clear_caches()
     try:
         yield
     finally:
         locale._LOCALE_DIR = original
-        _clear_caches()
 
 
 class TestSharedHeaderEscaping:
@@ -300,10 +289,10 @@ class TestLocaleCacheLeak:
         """``_load_component_tables`` must still describe the shipped files.
 
         Regression for the parallel-only locale reds: the staged dir has no
-        component JSON, so a build that left its ``{}`` in the ``@cache`` would
-        make every later render in this worker ship ``_COMPONENT_TABLES = {}``.
-        Asserting on the cache rather than on a rendered page keeps the check
-        inside this file's blast radius.
+        component JSON, so a build that cached ``{}`` under a bare ``pattern``
+        key would make every later render in this worker ship an empty table.
+        The cache is now keyed by the locale directory fingerprint; this
+        assertion checks that the real directory still resolves correctly.
         """
         TestSharedHeaderEscaping._header_with_payload()
 

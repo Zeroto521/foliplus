@@ -36,20 +36,28 @@ _LOCALE_DIR = Path(__file__).parent
 # ===========================================================================
 # Locale table loading
 # ===========================================================================
-@cache
-def _load_tables(pattern: str) -> dict[str, dict[str, str]]:
-    """Load locale tables matching a glob pattern.
+def _locale_signature() -> tuple[str, tuple[tuple[str, int, int], ...]]:
+    """Cheap fingerprint of the locale directory for process-wide caches.
 
-    Parameters
-    ----------
-    pattern : str
-        Glob pattern, e.g. ``"common.*.json"`` or ``"HeatmapControl.*.json"``.
-
-    Returns
-    -------
-    dict[str, dict[str, str]]
-        Language code → string table.
+    Uses file size + mtime rather than reading every table again. A staged or
+    edited locale directory therefore changes the cache key without any caller
+    having to clear a cache by hand.
     """
+    stamps = []
+    for path in sorted(_LOCALE_DIR.glob("*.json")):
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        stamps.append((path.name, stat.st_size, stat.st_mtime_ns))
+    return (str(_LOCALE_DIR.resolve()), tuple(stamps))
+
+
+@cache
+def _load_tables_cached(
+    pattern: str, signature: tuple[str, tuple[tuple[str, int, int], ...]]
+) -> dict[str, dict[str, str]]:
+    """Load locale tables matching a glob pattern (cache implementation)."""
     tables: dict[str, dict[str, str]] = {}
     for path in sorted(_LOCALE_DIR.glob(pattern)):
         table: dict[str, str] = loads(path.read_text(encoding="utf-8"))
@@ -58,17 +66,21 @@ def _load_tables(pattern: str) -> dict[str, dict[str, str]]:
     return tables
 
 
-@cache
-def _load_component_tables() -> dict[str, dict[str, dict[str, str]]]:
-    """Load all per-component locale tables, grouped by component name.
+def _load_tables(pattern: str) -> dict[str, dict[str, str]]:
+    """Load locale tables matching a glob pattern, keyed by directory bytes.
 
-    Returns a dict mapping component name to a dict of language code →
-    string table.  Skips ``common.*.json`` (handled by ``_TABLES``).
-
-    The result is injected once per map as ``window.foliplus._COMPONENT_TABLES``
-    so the browser can pick a language table at runtime regardless of the
-    Python-side ``locale`` parameter.
+    ``pattern`` is unchanged in the public surface; the locale fingerprint is
+    an internal key argument so an in-process locale edit is visible on the
+    next call.
     """
+    return _load_tables_cached(pattern, _locale_signature())
+
+
+@cache
+def _load_component_tables_cached(
+    signature: tuple[str, tuple[tuple[str, int, int], ...]],
+) -> dict[str, dict[str, dict[str, str]]]:
+    """Load all per-component locale tables (cache implementation)."""
     result: dict[str, dict[str, dict[str, str]]] = {}
     for path in sorted(_LOCALE_DIR.glob("*.json")):
         stem = path.stem
@@ -82,6 +94,15 @@ def _load_component_tables() -> dict[str, dict[str, dict[str, str]]]:
         if code:
             result.setdefault(comp, {})[code] = table
     return result
+
+
+def _load_component_tables() -> dict[str, dict[str, dict[str, str]]]:
+    """Load per-component tables, grouped by component and language.
+
+    Injected once per map as ``window.foliplus._COMPONENT_TABLES`` so the
+    browser can pick a language at runtime regardless of the Python locale.
+    """
+    return _load_component_tables_cached(_locale_signature())
 
 
 def resolve_locale(locale: str | LocaleConfig | None, component: str) -> LocaleConfig:

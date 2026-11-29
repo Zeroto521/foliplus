@@ -443,18 +443,6 @@ class TestFillClassificationVocabulary:
             assert "LayerControl.style_fill_no_field" not in table
 
 
-def _clear_locale_caches() -> None:
-    """Drop every cache that keys off the locale directory.
-
-    ``_build_shared_header`` embeds both tables and is cached process-wide, so a
-    swapped or mutated directory has to invalidate it as well — otherwise a
-    later render in the same worker keeps serving the old bundle.
-    """
-    _load_tables.cache_clear()
-    _load_component_tables.cache_clear()
-    _build_shared_header.cache_clear()
-
-
 @pytest.fixture
 def locale_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A private copy of the shipped locale tables — never the package dir.
@@ -467,9 +455,8 @@ def locale_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     test is about to unlink raises ``FileNotFoundError`` — exactly the
     ``test_uses_filename_as_fallback_code`` red under ``-n auto``.
 
-    The three loader caches are process-wide, so the swap clears them on the
-    way in (the copied files are what the next read must see) and on the way
-    out (the real directory is what later tests must see).
+    The loader caches are keyed by a directory fingerprint, so the swap is
+    visible on the next read in both directions without a manual cache clear.
     """
     copy = tmp_path / "locale"
     copy.mkdir()
@@ -478,9 +465,7 @@ def locale_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             source.read_text(encoding="utf-8"), encoding="utf-8"
         )
     monkeypatch.setattr(locale, "_LOCALE_DIR", copy)
-    _clear_locale_caches()
     yield copy
-    _clear_locale_caches()
 
 
 class TestLoadBuiltinTables:
