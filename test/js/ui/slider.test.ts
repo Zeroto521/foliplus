@@ -296,12 +296,12 @@ describe("Slider primitive", () => {
     const thumbEl = thumb(host);
     thumbEl.dispatchEvent(new Event("focus"));
     const bubble = document.querySelector(`.${SLIDER_CLASS.BUBBLE}`) as HTMLElement;
-    expect(bubble.classList.contains("is-on")).toBe(true);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(true);
     sliderOf(host)!.dismissBubble();
-    expect(bubble.classList.contains("is-on")).toBe(false);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(false);
     thumbEl.dispatchEvent(new Event("focus"));
     window.dispatchEvent(new Event("scroll"));
-    expect(bubble.classList.contains("is-on")).toBe(false);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(false);
   });
 
   it("clamps a normal range at the neighbour through the pointer path", () => {
@@ -533,9 +533,9 @@ describe("Slider primitive", () => {
     const bubble = document.querySelector(`.${SLIDER_CLASS.BUBBLE}`) as HTMLElement;
     expect(bubble).not.toBeNull();
     expect(bubble.textContent).toBe("42");
-    expect(bubble.classList.contains("is-on")).toBe(true);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(true);
     thumbEl.dispatchEvent(new Event("blur"));
-    expect(bubble.classList.contains("is-on")).toBe(false);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(false);
   });
 
   it("ignores a show for a thumb the slider no longer has", () => {
@@ -590,7 +590,7 @@ describe("Slider primitive", () => {
     // (is-on is set after focus) and re-place it with the stubbed size — a
     // keyboard step drives the placement.
     const bubble = document.querySelector(
-      `.${SLIDER_CLASS.BUBBLE}.is-on`,
+      `.${SLIDER_CLASS.BUBBLE}.${SLIDER_CLASS.ON}`,
     ) as HTMLElement;
     expect(bubble).not.toBeNull();
     bubble.getBoundingClientRect = () =>
@@ -931,7 +931,7 @@ describe("Slider primitive", () => {
     thumbEl.dispatchEvent(new Event("focus"));
     await new Promise(resolve => window.setTimeout(resolve, 200));
     const bubble = document.querySelector(`.${SLIDER_CLASS.BUBBLE}`) as HTMLElement;
-    expect(bubble.classList.contains("is-on")).toBe(true);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(true);
     expect(bubble.hidden).toBe(false);
   });
 
@@ -1114,17 +1114,17 @@ describe("Slider primitive", () => {
     thumb(host).dispatchEvent(new Event("focus"));
     const bubble = document.querySelector(`.${SLIDER_CLASS.BUBBLE}`) as HTMLElement;
     expect(bubble.parentElement).toBe(document.body);
-    expect(bubble.classList.contains("is-on")).toBe(true);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(true);
 
     setPseudoFullscreen(map, true);
     expect(bubble.parentElement).toBe(map);
     // The readout is dismissed on any transition (its anchor moved); the next
     // focus re-shows it inside the surface.
-    expect(bubble.classList.contains("is-on")).toBe(false);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(false);
 
     thumb(host).dispatchEvent(new Event("focus"));
     expect(bubble.parentElement).toBe(map);
-    expect(bubble.classList.contains("is-on")).toBe(true);
+    expect(bubble.classList.contains(SLIDER_CLASS.ON)).toBe(true);
 
     setPseudoFullscreen(map, false);
     expect(bubble.parentElement).toBe(document.body);
@@ -1439,13 +1439,17 @@ describe("Slider middle-segment pan", () => {
     const track = stubTrack(host);
     track.dispatchEvent(pointer("pointerdown", 50));
     track.dispatchEvent(pointer("pointermove", 55));
-    const live = [...document.querySelectorAll(`.${SLIDER_CLASS.BUBBLE}.is-on`)];
+    const live = [
+      ...document.querySelectorAll(`.${SLIDER_CLASS.BUBBLE}.${SLIDER_CLASS.ON}`),
+    ];
     expect(live).toHaveLength(2);
     expect(live[0]).not.toBe(live[1]);
     expect(live[0].textContent).toBe(thumb(host, 0).getAttribute("aria-valuenow"));
     expect(live[1].textContent).toBe(thumb(host, 1).getAttribute("aria-valuenow"));
     track.dispatchEvent(pointer("pointerup", 55));
-    expect(document.querySelectorAll(`.${SLIDER_CLASS.BUBBLE}.is-on`)).toHaveLength(0);
+    expect(
+      document.querySelectorAll(`.${SLIDER_CLASS.BUBBLE}.${SLIDER_CLASS.ON}`),
+    ).toHaveLength(0);
   });
 
   it("keeps both bubbles following their thumbs through a pan", async () => {
@@ -1455,7 +1459,9 @@ describe("Slider middle-segment pan", () => {
     track.dispatchEvent(pointer("pointermove", 55));
     // One frame later both bubbles have moved to their thumbs' new positions.
     await new Promise(resolve => window.setTimeout(resolve, 20));
-    const live = [...document.querySelectorAll(`.${SLIDER_CLASS.BUBBLE}.is-on`)];
+    const live = [
+      ...document.querySelectorAll(`.${SLIDER_CLASS.BUBBLE}.${SLIDER_CLASS.ON}`),
+    ];
     expect(live).toHaveLength(2);
     expect(live[0].textContent).toBe(thumb(host, 0).getAttribute("aria-valuenow"));
     expect(live[1].textContent).toBe(thumb(host, 1).getAttribute("aria-valuenow"));
@@ -1736,7 +1742,9 @@ describe("Slider bubbles retire when the window loses the pointer", () => {
   ];
 
   const liveBubbles = (): HTMLElement[] => [
-    ...document.querySelectorAll<HTMLElement>(`.${SLIDER_CLASS.BUBBLE}.is-on`),
+    ...document.querySelectorAll<HTMLElement>(
+      `.${SLIDER_CLASS.BUBBLE}.${SLIDER_CLASS.ON}`,
+    ),
   ];
 
   /** Let the 150ms fade finish so a hidden node is really detached. */

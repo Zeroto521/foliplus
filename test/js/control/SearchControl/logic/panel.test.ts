@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { announceFullscreenSurface } from "#platform/fullscreen.js";
 import { createTimers } from "#platform/timer.js";
 import {
   attachSearchDelIcon,
@@ -851,5 +852,84 @@ describe("attachSearchDelIcon", () => {
     expect(ctrl.inp.focus).toHaveBeenCalled();
     expect(ctrl.marker).toBeNull();
     expect(ctrl.delIcon).toBeNull();
+  });
+});
+
+// The result panel is fixed-positioned but mounted on the covering surface.
+// mountFloating's re-seat contract covers both native and pseudo transitions
+// when the caller supplies the scoped surface; without it only native
+// fullscreenchange is heard and the panel disappears behind a pseudo surface.
+describe("renderResults — covering-surface host", () => {
+  const item = {
+    source: "suggestion" as const,
+    icon: "",
+    primaryText: "Paris, France",
+    coordDisplay: null,
+    onClick: () => false,
+  };
+  let container: HTMLDivElement;
+  let getContainer: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    getContainer = vi.spyOn(window.map, "getContainer").mockReturnValue(container);
+  });
+
+  afterEach(() => {
+    getContainer.mockRestore();
+    Object.defineProperty(document, "fullscreenElement", {
+      value: null,
+      configurable: true,
+      writable: true,
+    });
+    container.classList.remove("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+    container.remove();
+  });
+
+  it("mounts on the covering surface and re-seats on pseudo enter/exit", () => {
+    const ctrl = makeFixture();
+
+    renderResults(ctrl, [item]);
+    expect(ctrl.panelWrap.parentElement).toBe(document.body);
+
+    container.classList.add("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+    expect(ctrl.panelWrap.parentElement).toBe(container);
+
+    container.classList.remove("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+    expect(ctrl.panelWrap.parentElement).toBe(document.body);
+    removePanel(ctrl);
+  });
+
+  it("follows native fullscreen entry while the search is open", () => {
+    const surface = document.createElement("div");
+    document.body.appendChild(surface);
+    surface.appendChild(container);
+    Object.defineProperty(document, "fullscreenElement", {
+      value: surface,
+      configurable: true,
+      writable: true,
+    });
+    const ctrl = makeFixture();
+
+    renderResults(ctrl, [item]);
+    expect(ctrl.panelWrap.parentElement).toBe(surface);
+    expect(ctrl.panelWrap.isConnected).toBe(true);
+
+    Object.defineProperty(document, "fullscreenElement", {
+      value: null,
+      configurable: true,
+      writable: true,
+    });
+    // The scoped surface subscribes through onFullscreenSurfaceChange, which
+    // binds the native event; dispatch it instead of calling the announcer.
+    document.dispatchEvent(new Event("fullscreenchange"));
+    expect(ctrl.panelWrap.parentElement).toBe(document.body);
+    expect(ctrl.panelWrap.isConnected).toBe(true);
+    removePanel(ctrl);
+    surface.remove();
   });
 });

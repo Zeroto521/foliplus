@@ -143,7 +143,7 @@ Event catalog
      - ``(void)`` — a floating overlay is being opened; every peer overlay (menu, attrs, style, rename, focus, and Leaflet's popups) tears itself down. Each peer decides for itself whether to close and how.
    * - ``foliplus:layer:filter-change``
      - notification
-     - ``{ id }`` — a component's filter changed (stage 2, component-internal). The filter's owner has already applied and re-rendered when this publishes; observers pull the fresh model through the same ``filterProvider``. This is *not* a public intent event — the public intent channel (``foliplus:layer:intent-change``) carries ``{ visible }``.
+     - ``{ id }`` — a component's filter changed (component-internal). The filter's owner has already applied and re-rendered when this publishes; observers pull the fresh model through the same ``filterProvider``. This is *not* a public intent event — the public intent channel (``foliplus:layer:intent-change``) carries ``{ visible }``.
 
 Policy
 ------

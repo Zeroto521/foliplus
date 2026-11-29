@@ -1,4 +1,5 @@
 // LocateControl locate logic — locate me via the browser geolocation API.
+import { CLASSES } from "./const.js";
 import { createLocationMarker, fromWgs84 } from "#core/geo/index.js";
 import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
@@ -25,7 +26,7 @@ interface LocateCtrl {
 
 /** Toggle the button's loading state — spinner while geolocation resolves. */
 const setLocating = (ctrl: LocateCtrl, locating: boolean): void => {
-  ctrl.btn.classList.toggle("loading", locating);
+  ctrl.btn.classList.toggle(CLASSES.LOADING, locating);
 };
 
 /** Remove the current location pin and its delete icon. */

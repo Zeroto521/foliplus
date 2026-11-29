@@ -48,7 +48,7 @@ export {
   groupByFolder,
   nextFolderDefaultName,
   rootLayerEntry,
-} from "./folderView.js";
+} from "./resolve/folderView.js";
 export {
   FOLDER_NAME_MAX,
   normalizeFolderName,
@@ -56,7 +56,7 @@ export {
   folderNameLength,
   folderNameTooLong,
 } from "./model/folderName.js";
-export type { FolderView, FolderEntry, FolderMember } from "./folderView.js";
+export type { FolderView, FolderEntry, FolderMember } from "./resolve/folderView.js";
 // The class, not `type.ts`'s interface of the same name: it is what the manager
 // constructs, and its type already carries the surface contract (the interface
 // is the `implements` target those members are checked against). Exporting both
@@ -90,6 +90,10 @@ export {
   findNode,
   countChildLayers,
 } from "./walkLeaf.js";
+// The plain childrenOf name belongs to the ORDER engine (re-exported above via
+// ./order/index.js). The leaf-tree variant is aliased so tests reach it through
+// the barrel without shadowing the document query.
+export { childrenOf as childrenOfTree } from "./walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export type {
   VisibilityFactors,
@@ -132,8 +136,8 @@ export {
   projectZ,
   resolveOrderView,
   ROLE_ORDER,
-} from "./order/view.js";
-export type { OrderView, ProjectedEntry, RoleOf } from "./order/view.js";
+} from "./resolve/view.js";
+export type { OrderView, ProjectedEntry, RoleOf } from "./resolve/view.js";
 export {
   clearOrderDoc,
   loadOrderDoc,
@@ -141,6 +145,14 @@ export {
   saveOrderDoc,
 } from "./model/persist.js";
 export * from "./order/index.js";
+export { childrenOf, leafKeysOf, resolveView, subtreeLeaves } from "./resolve/tree.js";
+export type {
+  BranchRow,
+  OrderRow,
+  ParentView,
+  Present,
+  ResolvedView,
+} from "./resolve/tree.js";
 // The public surface is preserved: model/ owns these implementations now.
 export { ORDER_KIND, NODE_KEY_PREFIX } from "./model/kind.js";
 export type { OrderKind } from "./model/kind.js";

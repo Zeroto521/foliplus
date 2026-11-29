@@ -1,15 +1,15 @@
-// core/layer/order/view — adapt the generic resolution to the panel/registry.
+// core/layer/resolve/view — adapt the generic resolution to the panel/registry.
 //
-// The engine (core/layer/order/resolve) knows only node keys; here the leaf key
+// The engine (core/layer/resolve/tree) knows only node keys; here the leaf key
 // "layer:<id>" is resolved to a LayerInfo and rows/entries are partitioned by role.
 // `z` is the DFS leaf flatten of a role (branch does not change z semantics).
 import { ROLE } from "../const.js";
-import type { FolderView } from "../folderView.js";
 import { layerKeyOf } from "../model/default.js";
 import { type OrderDoc, type OrderKind, folderBareOf } from "../model/doc.js";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
+import type { FolderView } from "./folderView.js";
 import {
   type BranchRow,
   type OrderRow,
@@ -18,7 +18,7 @@ import {
   type ResolvedView,
   childrenOf,
   resolveView,
-} from "./resolve.js";
+} from "./tree.js";
 
 /** The panel-facing folder key: the doc key without the \"folder:\" prefix. A
  *  folder's stable identity is the doc key; the panel and drag anchors use the

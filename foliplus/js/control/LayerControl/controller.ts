@@ -3,6 +3,7 @@ import {
   readDeclaredFilter,
   readDeclaredIconColorOpacity,
   readDeclaredMarkerColorOpacity,
+  readDeclaredOpacity,
 } from "./declared/index.js";
 import { LayerIntentStore, LayerOrchestration } from "./domain/index.js";
 import { LabelManager } from "./label/index.js";
@@ -104,6 +105,7 @@ import {
   presentOf,
   projectFolderViewOf,
   resolveOrderView as resolveOrderViewOf,
+  resolvePaintOpacity,
   resolveVisibility,
   saveOrderDoc,
   visibleDomOf,
@@ -1554,7 +1556,9 @@ class LayerController implements LayerAPI {
    *
    *  Before attach (`this.ui` null) the panel has not been wired, so
    *  this returns null — callers that need a snapshot before the panel
-   *  is ready should wait for the control's attach. */
+   *  is ready should wait for the control's attach.
+   *
+   *  @public Host-visible LayerAPI read surface (registered on LayerAPI). */
   getStyle(id: string): LayerStyleSnapshot | null {
     if (!this.ui) return null;
     const layerInfo = this.layerRegistry.get(id);
@@ -2247,11 +2251,17 @@ class LayerController implements LayerAPI {
     const zoom = paintsAtZoom(this.map, layer ?? null);
 
     // opacity: the resolved opacity is > 0 (a fully transparent layer paints
-    // nothing even though it is on the map). Focus forces 1.
-    const opacity =
-      this.ui.focusController.focusingLayerId === id
-        ? 1
-        : (getIntent(this.ui, id, INTENT.OPACITY) ?? layerInfo.opacity ?? 1);
+    // nothing even though it is on the map). The precedence is the shared
+    // resolvePaintOpacity rule the style projection and orchestration use:
+    // focus, then the user's intent, then the author's foliplus declaration,
+    // then the registry default. Skipping the declared hop here made this
+    // factor disagree with getStyle() for a declared-but-unmirrored opacity.
+    const opacity = resolvePaintOpacity({
+      focused: this.ui.focusController.focusingLayerId === id,
+      intent: getIntent(this.ui, id, INTENT.OPACITY),
+      declared: () => readDeclaredOpacity(layer, id).declared,
+      authorDefault: layerInfo.opacity,
+    });
     const opacityOk = opacity > 0;
 
     return resolveVisibility({

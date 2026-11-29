@@ -94,7 +94,7 @@ import {
 import { isHexColor, normalizeHexColor, parseColorAlpha } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
-import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
+import { dropdownSurface } from "#platform/fullscreen.js";
 import {
   BORDER_WEIGHT,
   PANEL_CLASS,
@@ -723,6 +723,7 @@ const displayColor = (value: string): string => {
   // computed styles on elements not attached to the document, so a detached
   // probe would read back the default #000000 instead of "gray" / "hsl(...)".
   // Attach for the read, remove immediately — the live document is untouched.
+  // body-mount-exempt: color measurement probe, never visible to the user
   document.body.append(probe);
   try {
     // The rgb/rgba parse belongs to platform/color — its header forbids a
@@ -1105,8 +1106,7 @@ const bindBorderValueDetail = (
     colorScale: getColorScale,
     numClasses: value.classes,
     portal: true,
-    resolveHost: () => fullscreenSurface(ui.c.map.getContainer()),
-    onSurfaceChange: onFullscreenSurfaceChange,
+    ...dropdownSurface(ui.c.map.getContainer()),
     label: ui.T("style_fill_scheme"),
     onChange: name => writeBorderValue(ui, layerId, { scheme: name }),
     // The picker's open list registers itself with the per-map overlay registry

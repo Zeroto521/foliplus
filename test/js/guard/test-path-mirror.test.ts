@@ -56,7 +56,7 @@ const NON_MIRRORED_TEST: Record<string, string> = {
   tsconfig: "test TypeScript config guard, no single module",
   "core/layer/order/order":
     "aggregate test of the core/layer/order engine (doc/command/resolve/rank), which has no single module file",
-  "core/layer/order/scenario":
+  "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
   "control/LayerControl/label/labelReplay-perf":
     "wall-clock gate for the label replay (control/LayerControl/label/index.ts renderLabels); the -perf suffix marks it a timing gate, not a mirror of a labelReplay-perf module",
@@ -76,21 +76,19 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
   "core/interaction/interactionManager":
     "per-map interaction registry exercised through BaseControl and the browser suite",
   "core/layer/model/default":
-    "covered by the aggregate test/js/core/layer/order/view.test.ts",
+    "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/merge":
-    "covered by the aggregate test/js/core/layer/order/view.test.ts",
+    "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/persist":
-    "covered by the aggregate test/js/core/layer/order/view.test.ts",
+    "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/kind":
     "order-kind/key-prefix constants pinned by the order-vocabulary guard + the order engine tests",
   "core/layer/model/layer":
-    "type-only declarations; behaviour is pinned by the order/view and LayerFactory suites",
+    "type-only declarations; behaviour is pinned by the resolve/view and LayerFactory suites",
   "core/layer/runtime/capability":
     "type-only landing spot; capability behaviour stays in core/layer/capability.test.ts",
   "core/layer/runtime/presence":
     "type-only landing spot; registration behaviour stays in LayerInfoRegistry and LayerFactory tests",
-  "core/layer/order/command":
-    "covered by the aggregate test/js/core/layer/order/order.test.ts",
   "core/layer/model/util":
     "covered by the aggregate test/js/core/layer/order/order.test.ts",
 

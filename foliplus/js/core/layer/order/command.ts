@@ -12,7 +12,7 @@ import {
 } from "../model/doc.js";
 import { ORDER_KIND } from "../model/kind.js";
 import { rankAfter, rankBetween, rankFirst, rankStart } from "../model/order.js";
-import { childrenOf } from "./resolve.js";
+import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "#core/layer/index.js";
 
 /** A rank strictly inside a gap, guarded against equal neighbours (the rank

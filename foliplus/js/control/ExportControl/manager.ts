@@ -91,6 +91,8 @@ class ExportManager {
   exportCtrl: HTMLElement | null;
   exportToolBar: HTMLElement | null;
   exportOverlay: HTMLElement | null;
+  /** Surface-change subscription for the blocker, released with the overlay. */
+  exportOverlayCleanup?: (() => void) | null;
   isExporting: boolean;
   /** Explicit export session phase — the one owner of the mode claim. */
   exportPhase: ExportPhase;
@@ -186,6 +188,7 @@ class ExportManager {
   declare downloadGeoTiff: (canvas: HTMLCanvasElement, name: string) => void;
   declare onRenderError: (err: Error, hideEls: NodeListOf<Element>) => void;
   declare removeExportOverlay: () => void;
+  declare mountExportBlocker: () => void;
   declare abortExport: () => void;
 
   constructor(
