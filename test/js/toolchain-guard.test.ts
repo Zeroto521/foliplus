@@ -376,6 +376,29 @@ describe("event-name guard wiring", () => {
   });
 });
 
+describe("merge-fidelity guard wiring", () => {
+  it("npm run lint chains the merge-fidelity guard inline", () => {
+    const lint = pkg.scripts.lint;
+    expect(lint).toContain("node script/check/merge-fidelity.mjs");
+    // eslint must still follow the guard in the same chain.
+    expect(lint.indexOf("eslint")).toBeGreaterThan(lint.indexOf("merge-fidelity"));
+  });
+
+  it("no standalone guard:merge-fidelity npm script exists", () => {
+    expect(pkg.scripts["guard:merge-fidelity"]).toBeUndefined();
+  });
+
+  it("removing the inline guard from the lint chain must fail the assertion", () => {
+    const lint = pkg.scripts.lint;
+    const without = lint.replace(
+      /node script\/check\/merge-fidelity\.mjs(?: && )?/g,
+      "",
+    );
+    expect(without).not.toContain("merge-fidelity");
+    expect(lint).toContain("merge-fidelity");
+  });
+});
+
 describe("style-mode-usage guard wiring", () => {
   it("npm run lint chains the style-mode guard inline", () => {
     const lint = pkg.scripts.lint;
