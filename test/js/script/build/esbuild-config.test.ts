@@ -71,20 +71,22 @@ describe("esbuildCfgFor", () => {
     expect(value).toMatch(/^[0-9a-f]{12}$/);
   });
 
-  it("throws on a missing or malformed schema fingerprint", () => {
-    // A stamp that is absent or not the 12-hex digest means the committed
-    // config-schema.ts and its fingerprint were regenerated apart — the build
-    // must refuse instead of shipping a runtime check against the wrong hash.
+  it("throws on a missing or malformed SCHEMA_FINGERPRINT", () => {
+    // The fingerprint is embedded in the generated config-schema.ts, read back
+    // with the same extractor --verify uses. A value that is absent or not the
+    // 12-hex digest means the committed config-schema.ts was regenerated apart
+    // (or hand-edited) — the build must refuse instead of shipping a runtime
+    // check against the wrong hash.
     const bad = mkdtempSync(join(tmpdir(), "esbuild-schema-bad-"));
     try {
       mkdirSync(join(bad, "foliplus", "js"), { recursive: true });
       writeFileSync(
-        join(bad, "foliplus", "js", "config-schema.fingerprint"),
-        "not-a-hex\n",
+        join(bad, "foliplus", "js", "config-schema.ts"),
+        'const SCHEMA_FINGERPRINT = "not-a-hex";\n',
         "utf-8",
       );
       expect(() => esbuildCfgFor({ dev: false, root: bad })).toThrow(
-        /config-schema\.fingerprint is missing or malformed/,
+        /config-schema\.ts is missing or carries a malformed SCHEMA_FINGERPRINT/,
       );
     } finally {
       rmSync(bad, { recursive: true, force: true });

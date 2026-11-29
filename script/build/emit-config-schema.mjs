@@ -505,9 +505,17 @@ const main = async (o = opts) => {
   // locally and passed in CI.
   if (o.verify) {
     const existing = readFileSync(o.out, "utf-8").replace(/\r\n/g, "\n");
-    if (existing !== text) {
+    // The embedded fingerprint must match the dump hash. A hand-edited or
+    // stale value (even in an otherwise unchanged file) would make the runtime
+    // schema check compare the wrong build, so it fails with its own targeted
+    // message — checked before the byte compare, which would otherwise report a
+    // generic "out of date" for the same drift. The value lives in the
+    // generated config-schema.ts itself (no separate stamp file), read back
+    // with the same extractor esbuild-config.mjs uses.
+    const existingFp = extractSchemaFingerprint(existing);
+    if (existingFp !== fp) {
       console.error(
-        `foliplus/js/config-schema.ts is out of date with the foliplus._config_schema dump. Regenerate with:`,
+        `foliplus/js/config-schema.ts carries a stale SCHEMA_FINGERPRINT: committed ${existingFp ?? "(missing)"}, dump hashes to ${fp}. Regenerate with:`,
       );
       console.error(
         "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
@@ -517,14 +525,15 @@ const main = async (o = opts) => {
       );
       process.exit(1);
     }
-    // The embedded fingerprint must match the dump hash too — a stale value
-    // would make the runtime schema check compare the wrong build. The value
-    // lives in the generated config-schema.ts itself (no separate stamp file),
-    // read back with the same extractor esbuild-config.mjs uses.
-    const existingFp = extractSchemaFingerprint(existing);
-    if (existingFp !== fp) {
+    // With the fingerprint verified, the remaining generated content must equal
+    // the committed file too, or the build fails loudly instead of silently
+    // rewriting a committed source artifact. Writing mode stays for manual
+    // regeneration. CRLF is normalized before the comparison: git's autocrlf
+    // re-emits CRLF on Windows checkouts while prettier emits LF, so a raw byte
+    // compare failed locally and passed in CI.
+    if (existing !== text) {
       console.error(
-        `foliplus/js/config-schema.ts carries a stale SCHEMA_FINGERPRINT: committed ${existingFp ?? "(missing)"}, dump hashes to ${fp}. Regenerate with:`,
+        `foliplus/js/config-schema.ts is out of date with the foliplus._config_schema dump. Regenerate with:`,
       );
       console.error(
         "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
