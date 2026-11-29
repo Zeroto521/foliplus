@@ -1,4 +1,4 @@
-// test/js/core/layer/order/resolve.edges.test.ts — drive the resolver's edge branches
+// test/js/core/layer/resolve/resolve.edge.test.ts — drive the resolver's edge branches
 // (declaration-order tie-break, unknown keys, depth cap, missing names).
 import { describe, expect, it } from "vitest";
 import {
