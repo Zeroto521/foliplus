@@ -192,7 +192,7 @@ type LayerOverride =
  *  2. A *label-only* field (position, …) belongs on {@link LabelConfig}
  *     instead: it nests under `layers[id].label`, needs no provenance
  *     entry, and flows through the tolerant label parse untouched —
- *     only the field rule in `coerceAnnotationFields` (ui/style/label.ts)
+ *     only the field rule in `coerceLabelFields` (ui/style/label.ts)
  *     and the renderer consume it.
  *  3. How an *author default* is read depends on what consumes it:
  *     display-only → read live off the carrier (optionally cached per id);

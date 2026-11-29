@@ -190,17 +190,17 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
   const iconColorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
   const iconColor =
     typeof iconColorIntent === "string" ? iconColorIntent : declared?.color;
-  const authorName = authorMarkerColor(layer);
-  if (authorName) {
+  const authorChassis = authorMarkerColor(layer);
+  if (authorChassis) {
     // The author declares a chassis: re-derive at the author's hex (a preset
     // name maps forward through the table; a non-preset hex is used as-is).
     // isHexColor also admits the 3-digit form, but this branch feeds a
     // chassis the swatch row shows as 6 digits, so keep the 6-digit shape.
     const authorHex =
-      isHexColor(authorName) && authorName.length === 7
-        ? authorName.toLowerCase()
+      isHexColor(authorChassis) && authorChassis.length === 7
+        ? authorChassis.toLowerCase()
         : ((MARKER_COLOR_PRESET_HEX as Record<string, string | undefined>)[
-            authorName
+            authorChassis
           ] ?? MARKER_COLOR_PRESET_HEX.blue);
     applyMarkerColorToLeaves(
       layer,

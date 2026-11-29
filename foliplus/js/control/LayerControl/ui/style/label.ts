@@ -117,7 +117,7 @@ const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
  *  checks the object shape (and normalizes color), so every coercion — and
  *  the default of every future field, e.g. `position` — belongs here. The
  *  renderer consumes the result; nothing in between re-derives defaults. */
-const coerceAnnotationFields = (raw: unknown): LabelConfig => {
+const coerceLabelFields = (raw: unknown): LabelConfig => {
   const cfg = (raw && typeof raw === "object" ? raw : {}) as Partial<LabelConfig>;
   return {
     show: !!cfg.show,
@@ -155,7 +155,7 @@ const applyStyleLabelState = (ui: LayerUI): void => {
     if (!raw) continue;
     if (!layerHasLabelFields(ui, id)) continue; // stale / no fields
     if (ui.c.label.hasConfig(id)) continue; // live state wins
-    const cfg = coerceAnnotationFields(raw);
+    const cfg = coerceLabelFields(raw);
     ui.c.label.setConfig(id, cfg);
     // A stored `show: false` still has to act: labels left over from an earlier
     // pass would otherwise stay on the map with the toggle reading off.
@@ -187,7 +187,7 @@ const syncFormatRow = (fields: LabelField[], row: HTMLElement, field: string): v
 export {
   applyPatch,
   applyStyleLabelState,
-  coerceAnnotationFields,
+  coerceLabelFields,
   invalidateFieldCache,
   invalidateFields,
   layerFields,

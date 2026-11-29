@@ -252,19 +252,19 @@ class LayerIntentStore {
 
   // ── Persistence projections ────────────────────────────────────────
 
-  /** Project live rows onto the `layers` disk section. `liveAnnotations` is
+  /** Project live rows onto the `layers` disk section. `liveLabels` is
    *  the label manager's current config map (not the load seed). */
   toPersisted(
-    liveAnnotations: Record<string, LabelConfig> = {},
+    liveLabels: Record<string, LabelConfig> = {},
   ): Record<string, PersistedLayerState> {
     const states: Record<string, PersistedLayerState> = {};
-    const ids = new Set([...this.rows.keys(), ...Object.keys(liveAnnotations)]);
+    const ids = new Set([...this.rows.keys(), ...Object.keys(liveLabels)]);
     for (const id of ids) {
       const row = this.rows.get(id);
       const declared = row
         ? [...row.provenance].filter(override => this.hasLive(id, override))
         : [];
-      const label = liveAnnotations[id];
+      const label = liveLabels[id];
       if (declared.length === 0 && !label) continue;
       const state: PersistedLayerState = { overrides: declared };
       for (const override of declared) {
