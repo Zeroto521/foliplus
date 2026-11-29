@@ -106,7 +106,6 @@ import {
   suppress as orderSuppress,
   paintsAtZoom,
   presentOf,
-  projectFolderViewOf,
   resolveOrderView as resolveOrderViewOf,
   resolvePaintOpacity,
   resolveVisibility,
@@ -843,7 +842,6 @@ class LayerController implements LayerAPI {
     // The tree is the source: derive the layout mirror + the registry (z axis)
     // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
     // order, so the first z pass reads the tree-derived state, not the seed.
-    this.lastView = this.resolveOrderView();
     this.applyDoc(this.orderDoc, { persist: false, force: true });
     this.enforceOrder();
     // Before any export, flush pending debounced enforceOrder so the exported
@@ -1051,26 +1049,17 @@ class LayerController implements LayerAPI {
     return this.lastView;
   }
 
-  private resolveOrderView(): OrderView {
-    return resolveOrderViewOf(
-      this.orderDoc,
-      presentOf(this.layerRegistry.layers),
-      this.layerRegistry.layers,
-    );
-  }
-
-  /** Apply a doc to the derived state: the layout mirror (projectFolderViewOf) and
-   *  the registry array (the z axis, via normalizeGroups). The mirror is
-   *  derived, so it is written with setDerived (never persisted). A no-op
-   *  command (same doc reference) skips the whole apply. */
+  /** Apply a doc to the derived state: rows, z, branches and the folder mirror
+   *  all come from one facade resolution. The mirror is derived, so it is
+   *  written with setDerived (never persisted). A no-op command (same doc
+   *  reference) skips the whole apply. */
   private applyDoc(next: OrderDoc, opts: { persist: boolean; force?: boolean }): void {
     if (next === this.orderDoc && !opts.force) return;
     this.orderDoc = next;
     const present = presentOf(this.layerRegistry.layers);
     const view = resolveOrderViewOf(next, present, this.layerRegistry.layers);
     this.lastView = view;
-    const derived = projectFolderViewOf(next, present, this.layerRegistry.layers);
-    this.folderViewValue = derived;
+    this.folderViewValue = view.folderView;
     this.layerRegistry.normalizeGroups(view.z);
     if (opts.persist) this.persistOrderDoc();
   }
