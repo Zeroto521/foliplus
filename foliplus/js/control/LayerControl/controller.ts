@@ -2184,7 +2184,7 @@ class LayerController implements LayerAPI {
    *
    *  @internal - LayerControl-private; not on the public LayerAPI.
    */
-  visibilityOf(id: string): VisibilityQuery | null {
+  visibilityQueryOf(id: string): VisibilityQuery | null {
     if (!this.layerRegistry.has(id)) return null;
     if (!this.ui) return null;
     const layerInfo = this.layerRegistry.get(id);

@@ -22,9 +22,9 @@ concurrency:
 
 jobs:
   # ── Diff classification ──
-  # One classifier job feeds the job-level `if:` of js / python / browser and
-  # browser-probe, so a documentation-only pull request skips the expensive
-  # suites entirely. Only a diff that touches nothing but documentation is
+  # One classifier job feeds the job-level `if:` of js / browser / browser-probe
+  # and the step-level gate inside the Python matrix, so a documentation-only
+  # pull request skips the expensive suites entirely. Only a diff that touches nothing but documentation is
   # skipped: the JS and Python halves are coupled (the Python suite asserts on
   # the built JS/CSS, the JS guards read the Python-emitted config schema), so
   # any code change runs both. A push or a merge-group run reports code as
@@ -62,12 +62,16 @@ jobs:
       - run: npm run format:check
 
   # lint and typecheck always run: their bootstrap is only ~30-45 s and the
-  # classifier dependency would save little. js, python, and browser use a
-  # job-level `if:`: on a docs-only PR the whole job is skipped, so no checkout,
-  # setup, or build happens at all. Empirical check (#1478): a skipped required
-  # check still reports SUCCESS with mergeStateStatus=CLEAN, so job-level skips
-  # do not block merging. browser-probe is not required and keeps its existing
-  # job-level skip.
+  # classifier dependency would save little. js, browser, and browser-probe use
+  # a job-level `if:`: on a docs-only PR the whole job is skipped, so no
+  # checkout, setup, or build happens at all. Empirical check (#1478): a skipped
+  # required check still reports SUCCESS with mergeStateStatus=CLEAN, so
+  # job-level skips do not block merging - EXCEPT in a matrix: a matrix job
+  # that never starts produces no check run for either matrix context, so a
+  # required context such as py3.15-folium-latest stays Expected forever. The
+  # Python matrix therefore keeps the job and gates its steps instead (see the
+  # job comment below). browser-probe is not required and keeps its job-level
+  # skip.
   lint:
     name: lint
     runs-on: ubuntu-latest
@@ -155,9 +159,13 @@ jobs:
   python:
     # Matrix-expanded per slot; codecov flags reference `job.name` so there is
     # one source of truth for the label.
+    # Unlike js/browser, this job must START on docs-only PRs: a matrix job
+    # skipped at job level emits no check run for either matrix context, so a
+    # required context such as py3.15-folium-latest stays Expected forever.
+    # The job therefore runs a no-op step on docs-only diffs and gates every
+    # real step below with needs.classify.outputs.code == 'true'.
     name: py${{ matrix.python }}-folium-${{ matrix.folium }}
     needs: classify
-    if: needs.classify.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -168,19 +176,25 @@ jobs:
           - python: "3.15"
             folium: "latest"
     steps:
+      - name: Skip code steps (docs-only)
+        if: needs.classify.outputs.code != 'true'
+        run: echo 'Docs-only pull request - Python matrix no-op; required context still reports success.'
       - uses: actions/checkout@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           # Full history needed for setuptools_scm to derive __version__ from tags.
           fetch-depth: 0
       - uses: ./.github/actions/setup-deps
+        if: needs.classify.outputs.code == 'true'
         with:
           python-version: "${{ matrix.python }}"
 
       - run: uv sync --group test --upgrade-package "folium==${{ matrix.folium }}"
-        if: ${{ matrix.folium != 'latest' }}
+        if: ${{ matrix.folium != 'latest' && needs.classify.outputs.code == 'true' }}
       - run: uv sync --group test
-        if: ${{ matrix.folium == 'latest' }}
+        if: ${{ matrix.folium == 'latest' && needs.classify.outputs.code == 'true' }}
       - run: uv run make info
+        if: needs.classify.outputs.code == 'true'
 
       # CONFIG contract gate: regenerate the schema from Python and assert the
       # committed `foliplus/js/config-schema.ts` is byte-identical (the file is
@@ -188,20 +202,23 @@ jobs:
       # snake_case. Cheap (~2 s) and runs before the suite so a drift fails loud
       # instead of surfacing as a type mismatch.
       - run: uv run make config-schema-verify
+        if: needs.classify.outputs.code == 'true'
 
       # `make test-python-fast` builds `foliplus/dist/` internally and runs the
       # non-browser pytest suite (matrix = version compatibility). Browser
       # tests live in the `browser` job below (single cell) — see comment there.
       - run: uv run make test-python-fast
+        if: needs.classify.outputs.code == 'true'
 
       - uses: codecov/codecov-action@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ job.name }}
       - uses: codecov/codecov-action@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.classify.outputs.code == 'true' }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results

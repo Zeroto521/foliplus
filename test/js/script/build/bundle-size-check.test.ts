@@ -1430,7 +1430,40 @@ describe("cli entry point", () => {
       mkDist(root, { "a.min.js": "const x = 1;" });
       const res = runProcess(root, "--enforce");
       expect(res.status).toBe(4);
-      expect(res.stderr).toContain("no --baseline passed under --enforce");
+      expect(res.stderr).toContain("no --baseline was passed");
+    },
+    SLOW,
+  );
+
+  it(
+    "names the missing baseline file under --enforce",
+    () => {
+      // The strict script always passes --baseline; a missing file must
+      // not be reported as if no flag were given. The failure names the exact
+      // path so the developer knows which artifact to re-capture.
+      const root = mkTmp();
+      mkDist(root, { "a.min.js": "const x = 1;" });
+      const res = runProcess(root, "--baseline=base-sizes.json", "--enforce");
+      expect(res.status).toBe(4);
+      expect(res.stderr).toContain("base-sizes.json");
+      expect(res.stderr).toContain("Capture the base sizes first");
+    },
+    SLOW,
+  );
+
+  it(
+    "warns with a capture hint but exits 0 for a missing baseline in report mode",
+    () => {
+      // The local default is advisory: a missing base artifact is a warning,
+      // not a merge-blocking failure. It must still name the exact file and
+      // the capture command so the reader can opt into the strict check.
+      const root = mkTmp();
+      mkDist(root, { "a.min.js": "const x = 1;" });
+      const res = runProcess(root, "--baseline=base-sizes.json");
+      expect(res.status).toBe(0);
+      expect(res.stdout).toContain("Bundle Sizes");
+      expect(res.stderr).toContain("base-sizes.json");
+      expect(res.stderr).toContain("Capture the base sizes first");
     },
     SLOW,
   );
@@ -1589,5 +1622,83 @@ describe("cli entry point", () => {
       main([`--root=${root}`, `--baseline=${baseline}`, "--enforce"]),
     ).toThrow("exit:2");
     expect(exit).toHaveBeenCalledWith(2);
+  });
+});
+
+describe("check() baseline-staleness integration", () => {
+  // The detector runs inside check() so a stale baseline is named at the same
+  // moment the verdict is published, not in a separate step the author might
+  // not read. --enforce decides whether it gates.
+  it("warns on a baseline missing a bundle the dist has, but does not gate without --enforce", () => {
+    const root = mkTmp();
+    const body = BODY;
+    const size = brotli(body);
+    mkDist(root, { "a.min.js": body, "foliplus-LocateControl.min.js": body });
+    const out = runCheck(root, { files: { "a.min.js": size } }, true);
+    expect(out.split("\n")[0]).toBe("0");
+    expect(out).toContain("baseline is missing");
+    expect(out).toContain("foliplus-LocateControl.min.js");
+  });
+
+  it("fails under --enforce when the baseline is missing a bundle", () => {
+    // A silent skip under --enforce would be a gate that does not gate, so the
+    // same drift that warns in report mode must fail here. EXIT_NO_BASELINE (4)
+    // rather than EXIT_THRESHOLD (2): the evidence is missing, not "over".
+    const root = mkTmp();
+    const body = BODY;
+    const size = brotli(body);
+    mkDist(root, { "a.min.js": body, "foliplus-LocateControl.min.js": body });
+    const out = runEnforce(root, { files: { "a.min.js": size } });
+    expect(out.split("\n")[0]).toBe("4");
+    expect(out).toContain("baseline is missing");
+    expect(out).toContain("foliplus-LocateControl.min.js");
+  });
+
+  it("stays silent when the baseline names every bundle and there is no manifest", () => {
+    // Happy path: no drift, no manifest (bare baseline capture) -> no warnings,
+    // exit 0, and the size verdict is the only thing printed.
+    const root = mkTmp();
+    const body = BODY;
+    const size = brotli(body);
+    mkDist(root, { "a.min.js": body });
+    const out = runCheck(root, { files: { "a.min.js": size } }, true);
+    expect(out.split("\n")[0]).toBe("0");
+    expect(out).not.toContain("baseline is missing");
+    expect(out).not.toContain("different source tree");
+  });
+});
+
+describe("local gate wiring", () => {
+  // The script's report mode must stay non-enforcing so CI can publish the
+  // verdict before the gate fires; the local Make target is the strict twin.
+  const root = resolve(process.cwd());
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
+  const makefile = readFileSync(join(root, "Makefile"), "utf-8");
+
+  it("keeps the report script non-enforcing", () => {
+    expect(pkg.scripts["bundle-size:check"]).toBe(
+      "node script/build/bundle-size-check.mjs",
+    );
+  });
+
+  it("adds a strict script that enforces against the generated baseline", () => {
+    const strict = pkg.scripts["bundle-size:strict"] as string | undefined;
+    expect(strict).toBeDefined();
+    expect(strict).toContain("--baseline=base-sizes.json");
+    expect(strict).toContain("--enforce");
+  });
+
+  it("makes the local make target report sizes without gating", () => {
+    const lines = makefile.split("\n");
+    const index = lines.findIndex(line => line.startsWith("bundle-size-check:"));
+    expect(index).toBeGreaterThanOrEqual(0);
+    const body = lines.slice(index + 1, index + 4).join("\n");
+    expect(body).toContain("bundle-size:check");
+    expect(body).not.toContain("bundle-size:strict");
+  });
+
+  it("documents the opt-in strict script in make help", () => {
+    expect(makefile).toContain("bundle-size:strict");
+    expect(makefile).toContain("report-only");
   });
 });
