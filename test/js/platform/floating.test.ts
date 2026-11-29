@@ -2,7 +2,9 @@
 //
 // The primitive owns the mount/re-pin/re-seat/wheel mechanics; the consumer
 // owns the coordinate algorithm (`position`). These tests pin the lifecycle
-// invariants the listbox engine and the search panel rely on.
+// invariants the listbox engine and the search panel rely on. The covering
+// surface itself is resolved by platform/fullscreen (`fullscreenSurface`),
+// which `hostFor` defers to when the caller passes no explicit surface.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountFloating } from "#platform/floating.js";
 
