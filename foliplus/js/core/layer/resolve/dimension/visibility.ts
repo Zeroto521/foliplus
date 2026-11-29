@@ -1,4 +1,4 @@
-// core/layer/resolve/dimensions/visibility — read-only visibility seam.
+// core/layer/resolve/dimension/visibility — read-only visibility seam.
 //
 // The view tells a reader which layers and folders exist; the owner still owns
 // the factor verdict. This adapter only forwards the six facts to the owner,

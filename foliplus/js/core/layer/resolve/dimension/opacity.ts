@@ -1,4 +1,4 @@
-// core/layer/resolve/dimensions/opacity — read-only opacity seam.
+// core/layer/resolve/dimension/opacity — read-only opacity seam.
 //
 // The view identifies the layer; the precedence (focus, intent, declaration,
 // author default, 1) stays in the paint owner. This adapter forwards the four
