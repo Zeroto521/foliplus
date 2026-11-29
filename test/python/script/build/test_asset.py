@@ -520,3 +520,30 @@ class TestAssetCacheFreshness:
         )
         after = _build_shared_header()
         assert "CACHE-LOCALE-V1" in after
+
+    def test_missing_manifest_yields_empty_hash(self, monkeypatch, tmp_path):
+        """An old dist without sourceHash still gets a stable cache key."""
+        monkeypatch.setattr(AssetsModule, "dist_dir", tmp_path)
+        assert AssetsModule._manifest_hash() == ""
+
+    def test_locale_signature_skips_vanished_file(self, monkeypatch, tmp_path):
+        """A file removed between glob and stat must not break the key."""
+        locale_module = importlib.import_module("foliplus.locale")
+        staged = tmp_path / "locale"
+        staged.mkdir()
+        (staged / "common.en.json").write_text("{}", encoding="utf-8")
+        vanished = staged / "vanished.zh.json"
+        vanished.write_text("{}", encoding="utf-8")
+        real_stat = Path.stat
+
+        def flaky_stat(path: Path):
+            if path == vanished:
+                raise OSError("vanished between glob and stat")
+            return real_stat(path)
+
+        monkeypatch.setattr(Path, "stat", flaky_stat)
+        monkeypatch.setattr(locale_module, "_LOCALE_DIR", staged)
+        signature = locale_module._locale_signature()
+        names = [name for name, _, _ in signature[1]]
+        assert "common.en.json" in names
+        assert "vanished.zh.json" not in names
