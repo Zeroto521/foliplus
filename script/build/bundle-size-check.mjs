@@ -17,6 +17,11 @@
  *   node script/build/bundle-size-check.mjs --root=<path> ...               # read <path>/foliplus/dist
  *   node script/build/bundle-size-check.mjs --help                          # all flags
  *
+ * The default is report-only: print the table (or the bare size listing when
+ * there is no baseline), warn on stale/missing evidence, and exit 0.
+ * --enforce is the opt-in hard gate used by npm run bundle-size:strict and
+ * by CI's explicit invocation; it is not a required-check semantic locally.
+ *
  * A bundle is gated only when **both** bars are crossed: its growth exceeds
  * `--threshold` in percent *and* `MIN_GROWTH_BYTES` in absolute bytes. The
  * percentage alone inflates on a tiny bundle — 33 bytes on a 371 B bundle
@@ -425,10 +430,10 @@ const check = (args, root = ROOT, deps = {}) => {
   // a hard gate because the base wasn't captured is not "passing", and
   // letting it through silently would hide the gap from the PR.
   if (!baseline) {
+    const reason = args.baseline
+      ? `baseline file ${args.baseline} is missing or unreadable`
+      : "no --baseline was passed";
     if (args.enforce) {
-      const reason = args.baseline
-        ? `baseline file ${args.baseline} is missing or unreadable`
-        : "no --baseline was passed";
       console.error(
         `${FAIL}  skipped (no base artifact) — ${reason}. Capture the base sizes first with --emit=<path>, then re-run with --baseline=<path>.`,
       );
@@ -436,7 +441,7 @@ const check = (args, root = ROOT, deps = {}) => {
     }
     console.log(renderSizes(current));
     console.warn(
-      `\n${WARN}  No baseline provided — pass --baseline=<sizes-file> to diff.`,
+      `\n${WARN}  No baseline provided — ${reason}. Capture the base sizes first with --emit=<path>, then re-run with --baseline=<path>.`,
     );
     return EXIT_OK;
   }

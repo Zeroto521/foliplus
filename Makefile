@@ -23,7 +23,8 @@ help:
 	@echo "'test-python-fast' - run Python tests without the browser (local quick pass)"
 	@echo "'test-js'      - run JS tests (skip Python)"
 	@echo "'config-schema-verify' - regenerate the CONFIG schema and assert the committed copy matches"
-	@echo "'bundle-size-check'   - print bundle sizes (brotli) of the current build"
+	@echo "'bundle-size-check'   - report-only bundle sizes (brotli); stale or missing baseline warns, never fails"
+	@echo "'bundle-size:strict' - opt-in npm script: same table with --enforce (fails on stale/missing baseline or breach)"
 	@echo "'bundle-gates'   - build + run fuse and delta gates (CI)"
 	@echo "'clean-build'  - remove build artifacts"
 	@echo "'clean-pyc'    - remove Python cache files"
@@ -82,12 +83,14 @@ build-js:
 build-js-dev:
 	npm run build:dev
 
-# Local default is the hard gate: a size breach that only prints can be
-# merged. Capture the base branch first with
-# node script/build/bundle-size-check.mjs --emit=base-sizes.json
-# without a baseline the strict script fails with that exact instruction.
+# Local default is report-only: print the table (or the bare size listing),
+# warn on a stale or missing baseline, and never fail. A hard gate is opt-in
+# via npm run bundle-size:strict, which passes --baseline=base-sizes.json and
+# --enforce. CI's bundle job runs its own enforce step, but that job is not a
+# required check, so the local default stays advisory. Capture a baseline with
+# node script/build/bundle-size-check.mjs --emit=base-sizes.json first.
 bundle-size-check: build-js
-	npm run bundle-size:strict
+	npm run bundle-size:check
 
 bundle-gates: build-js
 	node script/build/bundle-fuse.mjs

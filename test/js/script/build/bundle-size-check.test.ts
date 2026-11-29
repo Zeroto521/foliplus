@@ -1438,13 +1438,30 @@ describe("cli entry point", () => {
   it(
     "names the missing baseline file under --enforce",
     () => {
-      // The strict local target always passes --baseline; a missing file must
+      // The strict script always passes --baseline; a missing file must
       // not be reported as if no flag were given. The failure names the exact
       // path so the developer knows which artifact to re-capture.
       const root = mkTmp();
       mkDist(root, { "a.min.js": "const x = 1;" });
       const res = runProcess(root, "--baseline=base-sizes.json", "--enforce");
       expect(res.status).toBe(4);
+      expect(res.stderr).toContain("base-sizes.json");
+      expect(res.stderr).toContain("Capture the base sizes first");
+    },
+    SLOW,
+  );
+
+  it(
+    "warns with a capture hint but exits 0 for a missing baseline in report mode",
+    () => {
+      // The local default is advisory: a missing base artifact is a warning,
+      // not a merge-blocking failure. It must still name the exact file and
+      // the capture command so the reader can opt into the strict check.
+      const root = mkTmp();
+      mkDist(root, { "a.min.js": "const x = 1;" });
+      const res = runProcess(root, "--baseline=base-sizes.json");
+      expect(res.status).toBe(0);
+      expect(res.stdout).toContain("Bundle Sizes");
       expect(res.stderr).toContain("base-sizes.json");
       expect(res.stderr).toContain("Capture the base sizes first");
     },
@@ -1671,11 +1688,17 @@ describe("local gate wiring", () => {
     expect(strict).toContain("--enforce");
   });
 
-  it("makes the local make target call the strict script", () => {
+  it("makes the local make target report sizes without gating", () => {
     const lines = makefile.split("\n");
     const index = lines.findIndex(line => line.startsWith("bundle-size-check:"));
     expect(index).toBeGreaterThanOrEqual(0);
     const body = lines.slice(index + 1, index + 4).join("\n");
-    expect(body).toContain("bundle-size:strict");
+    expect(body).toContain("bundle-size:check");
+    expect(body).not.toContain("bundle-size:strict");
+  });
+
+  it("documents the opt-in strict script in make help", () => {
+    expect(makefile).toContain("bundle-size:strict");
+    expect(makefile).toContain("report-only");
   });
 });
