@@ -56,6 +56,16 @@ const walk = (dir, out = []) => {
 const SCOPED_KEY_CALL = /scopedStorageKey\s*\([^)]*\)/g;
 
 /**
+ * The storage-key suffix is single-sourced in a module-level declaration:
+ * `const STORAGE_SUFFIX = "measure" as const;`. That declaration is a storage
+ * key (the same record, the same word) — not a filterStore source name — so
+ * strip it too. A bare `"measure"` literal OUTSIDE both forms (a scoped key
+ * call or the STORAGE_SUFFIX declaration) is a filter-source-key drift and
+ * must still be flagged.
+ */
+const STORAGE_SUFFIX_DECL = /const\s+STORAGE_SUFFIX\s*=\s*"[^"]*"\s*(?:as\s+const)?\s*;/g;
+
+/**
  * Find bare `"measure"` string literals in the MeasureControl source tree.
  * @param root repo root; MeasureControl is scanned under `<root>/foliplus/js`
  *   and `<root>/test/js`.
@@ -72,7 +82,12 @@ const findBareFilterSourceKeys = (root = process.cwd()) => {
     const rel = path.relative(root, file).split(path.sep).join("/");
     const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
     lines.forEach((line, i) => {
-      if (line.replace(SCOPED_KEY_CALL, "").includes(needle)) {
+      if (
+        line
+          .replace(SCOPED_KEY_CALL, "")
+          .replace(STORAGE_SUFFIX_DECL, "")
+          .includes(needle)
+      ) {
         hits.push({
           file: rel,
           line: i + 1,

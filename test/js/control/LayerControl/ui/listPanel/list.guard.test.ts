@@ -102,9 +102,9 @@ describe("ui/list row-order and tree-connector guards", () => {
     expect(() => syncRowOrder(ui)).not.toThrow();
   });
 
-  it("refreshTreeConnectors skips a tree row whose folder block is unknown", () => {
+  it("refreshTreeConnectors skips a tree row whose folder branch is unknown", () => {
     // A layer whose folder key is not in the layout: folderOf returns the key but the
-    // block map has no such block — the connector logic treats it as not-a-member.
+    // branch map has no such branch — the connector logic treats it as not-a-member.
     const { ui } = initFixture({
       seedLayout: layoutFromRoles({ overlay: ["roads"] }),
       data: [
@@ -124,7 +124,7 @@ describe("ui/list row-order and tree-connector guards", () => {
 
   it("renderLayerItem treats a layer with an unknown folder as not-a-member", () => {
     // memberInfo: folderOf resolves a key (the layer's own folder) but the layer is
-    // not in the registry list groupByFolder walks, so no block exists — the layer
+    // not in the registry list groupByFolder walks, so no branch exists — the layer
     // renders as a non-member row, not a folder member.
     const { ui } = initFixture({
       seedLayout: layoutFromRoles({ overlay: ["roads"] }),
@@ -139,7 +139,7 @@ describe("ui/list row-order and tree-connector guards", () => {
       ],
     });
     // The orphan is NOT in ui.c.layers (only rd1 is registered), so folderOf resolves
-    // "ghost" but groupByFolder never builds a "ghost" block.
+    // "ghost" but groupByFolder never builds a "ghost" branch.
     const orphan: LayerInfo = {
       id: "orphan",
       name: "Orphan",
@@ -152,7 +152,7 @@ describe("ui/list row-order and tree-connector guards", () => {
       row = renderLayerItem(ui, orphan);
     }).not.toThrow();
     expect(row).not.toBeNull();
-    // The rail has no tree guide: the orphan is not a member of any block.
+    // The rail has no tree guide: the orphan is not a member of any branch.
     expect(row!.querySelector(`.${CONST.CLASSES.FOLD_TREE}`)).toBeNull();
   });
 
@@ -183,7 +183,7 @@ describe("ui/list row-order and tree-connector guards", () => {
 
 describe("ui/list coverage gaps (#1282)", () => {
   it("emptyFolderKeys falls back to an empty order when the role has no order key", () => {
-    // The role's block order may be absent (a role with no blocks yet): the
+    // The role's entry order may be absent (a role with no entries yet): the
     // candidate scan must fall back to [] instead of throwing on undefined.
     const layout = {
       version: 2,
@@ -193,7 +193,7 @@ describe("ui/list coverage gaps (#1282)", () => {
     };
     const ui = {
       c: {
-        folderLayoutView: layout,
+        folderView: layout,
         layers: [],
         layerRegistry: { get: () => undefined },
       },

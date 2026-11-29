@@ -1,8 +1,13 @@
 // LayerControl UI — HTML5 drag reorder + role fold.
 import { saveFoldState } from "../state.js";
 import type { LayerUI } from "../surface.js";
-import { displayBlocks, rebuildList } from "./list.js";
-import { type LayerRole, isGroupRow, rootLayerEntry } from "#core/layer/index.js";
+import { displayEntries, rebuildList } from "./list.js";
+import {
+  type LayerRole,
+  ORDER_KIND,
+  isGroupRow,
+  rootLayerEntry,
+} from "#core/layer/index.js";
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
@@ -94,8 +99,8 @@ const handleDragStart = (ui: LayerUI, event: DragEvent) => {
   ) as HTMLElement | null;
   if (!item) return;
 
-  // A folder row drags its whole block. The block identity is role + key, not
-  // a registry entry: the folder row owns no layer, and the block order lives
+  // A folder row drags its whole branch. The branch identity is role + key, not
+  // a registry entry: the folder row owns no layer, and the entry order lives
   // in the layout, so the gesture carries the key the layout knows.
   const folderKey = item.getAttribute(CONST.DATA.FOLDER_KEY);
   if (folderKey) {
@@ -104,8 +109,8 @@ const handleDragStart = (ui: LayerUI, event: DragEvent) => {
     ui.listPanel.dragFolder = { role, key: folderKey };
     // No rebuild here. The row is the drag source, and replacing it mid-gesture
     // cancels the native drag — the browser drops a source that left the DOM,
-    // which is why a folder could not be dragged at all. The block still
-    // travels as one unit: the drop commits the layout's block order, not the
+    // which is why a folder could not be dragged at all. The branch still
+    // travels as one unit: the drop commits the layout's entry order, not the
     // members' positions, so the members do not need to be folded away.
     item.classList.add(CONST.CLASSES.DRAGGING);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
@@ -136,7 +141,7 @@ const showReorderBlockedHint = (ui: LayerUI) => {
 };
 
 /** Whether the pointer sits in the bottom half of a row, i.e. the drop lands
- *  after it. The block order is a list, so the half decides before/after. */
+ *  after it. The entry order is a list, so the half decides before/after. */
 const dropsAfter = (event: DragEvent, row: HTMLElement): boolean => {
   const rect = row.getBoundingClientRect();
   return event.clientY > rect.top + rect.height / 2;
@@ -164,16 +169,16 @@ const folderDropTarget = (ui: LayerUI, event: DragEvent): HTMLElement | null => 
 const isGroupDrag = (ui: LayerUI, layerId: string): boolean =>
   isGroupRow(ui.c.layerRegistry.get(layerId), ui.c.findLayer(layerId));
 
-/** The block-order entry a row belongs to: a folder row's key, a root layer
- *  row's `layer:<id>`, or — for a member row — the folder block above it. */
-const blockEntryOfRow = (row: HTMLElement): string | null => {
+/** The entry a row belongs to: a folder row's key, a root layer
+ *  row's `layer:<id>`, or — for a member row — the folder branch above it. */
+const entryOfRow = (row: HTMLElement): string | null => {
   const folderKey = row.getAttribute(CONST.DATA.FOLDER_KEY);
   if (folderKey) return folderKey;
   const id = row.getAttribute(CONST.DATA.LAYER_ID);
   if (!id) return null;
   // A member row carries the tree guide; a root layer row does not (list.ts
   // renders the guide only when memberInfo.isMember). Only a member row belongs
-  // to the folder block above it — a root layer row is a block of its own, so
+  // to the folder branch above it — a root layer row is an entry of its own, so
   // walking up here would return the folder key to a root row that sits below a
   // member row and silently drop the folder onto itself.
   if (!row.querySelector(CONST.SEL.FOLD_TREE)) return rootLayerEntry(id);
@@ -187,23 +192,28 @@ const blockEntryOfRow = (row: HTMLElement): string | null => {
   return rootLayerEntry(id);
 };
 
-/** The block-order entry that follows `entry` in the role's block order, or
- *  null when it is the last block. Used to place a layer AFTER a folder block:
- *  inserting before the next block is the same position. */
-const blockEntryAfter = (ui: LayerUI, role: string, entry: string): string | null => {
-  const blocks = displayBlocks(ui, role);
-  const idx = blocks.findIndex(block =>
-    block.kind === "folder"
-      ? block.key === entry
-      : rootLayerEntry(block.layer.id) === entry,
+/** The entry that follows `entry` in the role's entry order, or
+ *  null when it is the last entry. Used to place a layer AFTER a folder branch:
+ *  inserting before the next entry is the same position. */
+const entryAfter = (ui: LayerUI, role: string, entry: string): string | null => {
+  const entries = displayEntries(ui, role);
+  const idx = entries.findIndex(candidate =>
+    candidate.kind === ORDER_KIND.FOLDER
+      ? candidate.key === entry
+      : candidate.kind === ORDER_KIND.LAYER &&
+        rootLayerEntry(candidate.layer.id) === entry,
   );
-  if (idx < 0 || idx + 1 >= blocks.length) return null;
-  const next = blocks[idx + 1];
-  return next.kind === "folder" ? next.key : rootLayerEntry(next.layer.id);
+  if (idx < 0 || idx + 1 >= entries.length) return null;
+  const next = entries[idx + 1];
+  return next.kind === ORDER_KIND.FOLDER
+    ? next.key
+    : next.kind === ORDER_KIND.LAYER
+      ? rootLayerEntry(next.layer.id)
+      : null;
 };
 
 /** Which third of a folder row the pointer is over. The middle takes the layer
- *  INTO the folder; the edges place it as a root block before/after the block,
+ *  INTO the folder; the edges place it as a root entry before/after the branch,
  *  which is how a layer gets between two folders — the rows are adjacent, so
  *  there is no gap to drop into. */
 const folderDropZone = (
@@ -218,9 +228,9 @@ const folderDropZone = (
   return "into";
 };
 
-/** The block-order entry the pointer sits BEFORE, for a drop that lands in the
- *  gap between rows (no row under the cursor). Null means "after every block".
- *  Only block rows count: a member row resolves to the folder block above it,
+/** The entry the pointer sits BEFORE, for a drop that lands in the
+ *  gap between rows (no row under the cursor). Null means "after every entry".
+ *  Only entry rows count: a member row resolves to the folder branch above it,
  *  so a drop in the middle of a folder's members lands before that folder. */
 const blockEntryBefore = (ui: LayerUI, clientY: number): string | null => {
   const rows = ui.uiContainer?.querySelectorAll<HTMLElement>(
@@ -230,13 +240,13 @@ const blockEntryBefore = (ui: LayerUI, clientY: number): string | null => {
   for (const row of rows) {
     const rect = row.getBoundingClientRect();
     if (rect.height === 0) continue;
-    if (rect.top + rect.height / 2 > clientY) return blockEntryOfRow(row);
+    if (rect.top + rect.height / 2 > clientY) return entryOfRow(row);
   }
   return null;
 };
 
 const handleDragOver = (ui: LayerUI, event: DragEvent) => {
-  // A folder drag only ever reorders blocks: it never enters the layer-index
+  // A folder drag only ever reorders entries: it never enters the layer-index (entry sequence)
   // path below, which would resolve a folder row to no registry entry.
   const draggedFolder = ui.listPanel.dragFolder;
   if (draggedFolder) {
@@ -252,7 +262,7 @@ const handleDragOver = (ui: LayerUI, event: DragEvent) => {
       ui.listPanel.lastDragOverItem = null;
       if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
       // A folder over a group row is a refusal worth naming: the two are
-      // different kinds of block, and silence reads as a broken drag.
+      // different kinds of entry, and silence reads as a broken drag.
       const over = (event.target as HTMLElement | null)?.closest(
         CONST.SEL.LAYER_ITEM,
       ) as HTMLElement | null;
@@ -260,16 +270,16 @@ const handleDragOver = (ui: LayerUI, event: DragEvent) => {
       if (overId && isGroupDrag(ui, overId)) {
         showDragHint(ui, "no_nest");
       } else if (over?.getAttribute(CONST.DATA.FOLDER_KEY)) {
-        // A folder row of the OTHER role: blocks belong to one section.
+        // A folder entry of the OTHER role: entries belong to one section.
         showDragHint(ui, "same_role_only");
       } else if (overId && over) {
-        // A layer row: a root layer is a block of its own, and a member row
-        // belongs to the folder block above it — either way the folder can be
-        // placed beside that block, but only inside the same role. A row of
+        // A layer row: a root layer is an entry of its own, and a member row
+        // belongs to the folder branch above it — either way the folder can be
+        // placed beside that branch, but only inside the same role. A row of
         // another role used to be silent.
-        const entry = blockEntryOfRow(over);
+        const entry = entryOfRow(over);
         const overRole = ui.c.layerRegistry.get(overId)?.role;
-        if (entry === draggedFolder.key) return; // its own block: no-op
+        if (entry === draggedFolder.key) return; // its own branch: no-op
         if (overRole !== draggedFolder.role || !entry) {
           showDragHint(ui, "same_role_only");
         } else {
@@ -286,7 +296,7 @@ const handleDragOver = (ui: LayerUI, event: DragEvent) => {
       return;
     }
     // A folder never nests inside another folder. The middle of the row is the
-    // "into" gesture; the edges still reorder the block, so the refusal is
+    // "into" gesture; the edges still reorder the branch, so the refusal is
     // named rather than silently ignored.
     if (folderDropZone(row, event.clientY) === "into") {
       if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
@@ -388,7 +398,7 @@ const handleDragOver = (ui: LayerUI, event: DragEvent) => {
     return;
   }
   if (!item) {
-    // The gap between rows: the layer lands at that block position.
+    // The gap between rows: the layer lands at that branch position.
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
     ui.listPanel.lastDragOverItem = null;
     return;
@@ -472,13 +482,13 @@ const handleDragLeave = (event: DragEvent) => {
 const handleDrop = (ui: LayerUI, event: DragEvent) => {
   event.preventDefault();
 
-  // Folder block reorder: the whole block travels, so the commit is the
-  // layout's block order, not a registry move.
+  // Folder branch reorder: the whole branch travels, so the commit is the
+  // layout's branch order, not a registry move.
   const draggedFolder = ui.listPanel.dragFolder;
   if (draggedFolder) {
     const row = folderDropTarget(ui, event);
     const targetKey = row?.getAttribute(CONST.DATA.FOLDER_KEY) ?? "";
-    // No folder row under the pointer: a root layer row is a block of its own,
+    // No folder row under the pointer: a root layer row is an entry of its own,
     // so the folder can be placed beside it. Anything else (another role, a
     // group) was refused during dragover and commits nothing.
     const overRow = row
@@ -502,9 +512,9 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
         overRole === draggedFolder.role &&
         !isGroupDrag(ui, overId)
       ) {
-        // A member row belongs to the folder block above it; a root layer row
-        // is a block of its own. `blockEntryOfRow` resolves both.
-        const entry = blockEntryOfRow(overRow);
+        // A member row belongs to the folder branch above it; a root layer row
+        // is an entry of its own. `entryOfRow` resolves both.
+        const entry = entryOfRow(overRow);
         if (entry && entry !== draggedFolder.key) {
           ui.c.reorderFolder(
             draggedFolder.role as LayerRole,
@@ -540,7 +550,7 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
         ui.c.moveLayerToRootAt(draggedEntry.id, folderKey);
       } else {
         const role = target.getAttribute(CONST.DATA.ROLE) ?? "";
-        ui.c.moveLayerToRootAt(draggedEntry.id, blockEntryAfter(ui, role, folderKey));
+        ui.c.moveLayerToRootAt(draggedEntry.id, entryAfter(ui, role, folderKey));
       }
     } finally {
       clearDragState(ui);
@@ -548,8 +558,8 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
     return;
   }
 
-  // No row under the pointer: the layer lands at that block position, which is
-  // how it gets between two folder blocks.
+  // No row under the pointer: the layer lands at that branch position, which is
+  // how it gets between two folder branches.
   if (!target) {
     const before = blockEntryBefore(ui, event.clientY);
     try {

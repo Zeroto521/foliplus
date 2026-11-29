@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/ui/style/drag.order — block order across roles and roots.
+// test/js/control/LayerControl/ui/style/drag.order — entry order across roles and roots.
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
   dragEvent,
@@ -17,7 +17,7 @@ import {
   handleDrop,
 } from "#control/LayerControl/ui/listPanel/index.js";
 
-describe("block-order gap drop", () => {
+describe("entry-order gap drop", () => {
   /** Pin a row's box so the gap scan is deterministic (jsdom rects are 0). */
   const withRect = (row: HTMLElement, top: number, height: number): void => {
     row.getBoundingClientRect = () =>
@@ -41,7 +41,7 @@ describe("block-order gap drop", () => {
     handleDrop(ui, dragEvent(shell, {}, clientY));
   };
 
-  it("lands the layer before the first folder block", () => {
+  it("lands the layer before the first folder branch", () => {
     const { ui } = folderFixture(["a", "b"]);
     withRect(folderRowOf(ui, "a"), 100, 36);
     const move = vi.spyOn(ui.c, "moveLayerToRootAt");
@@ -49,12 +49,12 @@ describe("block-order gap drop", () => {
 
     dropInGap(ui, 110);
 
-    // The gap before folder "a": the layer becomes a root block before it.
+    // The gap before folder "a": the layer becomes a root entry before it.
     expect(move).toHaveBeenCalledWith("a1", "a");
     expect(ui.listPanel.dragEntry).toBeNull();
   });
 
-  it("resolves a member row to the folder block above it", () => {
+  it("resolves a member row to the folder branch above it", () => {
     const { ui } = folderFixture(["a", "b"]);
     withRect(rowOf(ui, "a1"), 100, 36);
     const move = vi.spyOn(ui.c, "moveLayerToRootAt");
@@ -83,11 +83,11 @@ describe("block-order gap drop", () => {
     dropInGap(ui, 110);
 
     // A root row below its role header resolves to its own root entry, not a
-    // folder block the walk would have to fabricate.
+    // folder branch the walk would have to fabricate.
     expect(move).toHaveBeenCalledWith("a1", "layer:foliplus_color_map");
   });
 
-  it("drops after the last block when the folder is the tail", () => {
+  it("drops after the last entry when the folder is the tail", () => {
     const { ui } = folderFixture(["a", "b"]);
     const row = folderRowOf(ui, "b");
     withRect(row, 100, 36);
@@ -95,7 +95,7 @@ describe("block-order gap drop", () => {
     handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
 
     // The bottom third of the last folder: nothing follows, so the position
-    // is the tail (blockEntryAfter answers null).
+    // is the tail (entryAfter answers null).
     handleDrop(ui, dragEvent(row, {}, 134));
 
     expect(move).toHaveBeenCalledWith("a1", null);
@@ -117,10 +117,10 @@ describe("block-order gap drop", () => {
     expect(ui.listPanel.dragEntry).toBeNull();
   });
 
-  it("walks through a member row to the folder block above its folder", () => {
+  it("walks through a member row to the folder branch above its folder", () => {
     // Two members share folder "a": a drop on the second member's row walks the
     // sibling chain (member row → folder row) instead of reading its own row as
-    // a block. The position resolves to the shared folder.
+    // an entry. The position resolves to the shared folder.
     const { ui } = initFixture({
       seedLayout: {
         version: 2,
@@ -154,12 +154,12 @@ describe("block-order gap drop", () => {
 
     handleDrop(ui, dragEvent(shell, {}, 110));
 
-    // a1 is dropped on a2's row: the target is the shared folder block "a".
+    // a1 is dropped on a2's row: the target is the shared folder branch "a".
     expect(move).toHaveBeenCalledWith("a1", "a");
   });
 
   it("refuses a layer on the other role's folder row and names the reason", () => {
-    // Folders are per-role blocks: an overlay layer dragged onto a base folder
+    // Folders are per-role entries: an overlay layer dragged onto a base folder
     // row would materialise a same-named folder in the overlay role, reading as
     // a duplicate. The guard clears the hover chrome and answers with the same
     // sentence the folder-drag path uses.
@@ -231,7 +231,7 @@ describe("block-order gap drop", () => {
   });
 
   it("answers a hover over empty space with a move cursor", () => {
-    // A layer dragged across the gap between rows: the drop target is the block
+    // A layer dragged across the gap between rows: the drop target is the entry
     // position, so the hover reports a valid move even with no row under it.
     const { ui } = folderFixture(["a", "b"]);
     handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
@@ -267,7 +267,7 @@ describe("block-order gap drop", () => {
 
   it("lands the layer before a folder when dropped on its top zone", () => {
     // Dropping a layer on a folder row's before-zone moves it to the folder's
-    // block position, not into the folder: the folder-key is the position.
+    // entry position, not into the folder: the folder-key is the position.
     const { manager, ui } = folderFixture(["a", "b"]);
     manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
     const row = folderRowOf(ui, "b");
@@ -463,7 +463,7 @@ describe("drag — the dataTransfer is always optional", () => {
   it("drops a layer into a folder row whose box is not measurable", () => {
     // jsdom rows carry zero boxes, and so can a row mid-layout: the zone
     // answers "into", so the drop joins the folder instead of guessing a
-    // block position.
+    // entry position.
     const { manager, ui } = folderFixture(["a", "b"]);
     manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
     const move = vi.spyOn(ui.c, "moveLayerToFolder");
@@ -475,7 +475,7 @@ describe("drag — the dataTransfer is always optional", () => {
   });
 });
 
-describe("drag — block order across root layers", () => {
+describe("drag — entry order across root layers", () => {
   /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
   const withRect = (row: HTMLElement, top: number, height: number): void => {
     row.getBoundingClientRect = () =>
@@ -492,7 +492,7 @@ describe("drag — block order across root layers", () => {
       }) as DOMRect;
   };
 
-  /** A role's block order holding a root layer between two folder blocks. */
+  /** A role's entry order holding a root layer between two folder branches. */
   const interleavedFixture = () =>
     initFixture({
       seedLayout: {
@@ -528,10 +528,10 @@ describe("drag — block order across root layers", () => {
       ],
     });
 
-  it("places a layer after the folder block that precedes a root layer", () => {
-    // A root layer sits between the two folder blocks: dropping a layer on
-    // folder "a"'s after-zone lands it before that root block, not after
-    // folder "b" — the position follows the block order, not the row order.
+  it("places a layer after the folder branch that precedes a root layer", () => {
+    // A root layer sits between the two folder branches: dropping a layer on
+    // folder "a"'s after-zone lands it before that root entry, not after
+    // folder "b" — the position follows the entry order, not the row order.
     const { manager, ui } = interleavedFixture();
     manager.registerLayer({ id: "R2", name: "R2", role: "overlay" });
     const row = folderRowOf(ui, "a");
@@ -544,9 +544,9 @@ describe("drag — block order across root layers", () => {
     expect(move).toHaveBeenCalledWith("R2", "layer:R1");
   });
 
-  it("drops at the block tail when the pointer is below every row", () => {
-    // No row sits above the pointer, so there is no block to insert before:
-    // the layer becomes a root block at the tail of the role's order.
+  it("drops at the entry tail when the pointer is below every row", () => {
+    // No row sits above the pointer, so there is no entry to insert before:
+    // the layer becomes a root entry at the tail of the role's order.
     const { ui } = folderFixture(["a", "b"]);
     withRect(folderRowOf(ui, "a"), 100, 36);
     const move = vi.spyOn(ui.c, "moveLayerToRootAt");
@@ -559,8 +559,8 @@ describe("drag — block order across root layers", () => {
     expect(move).toHaveBeenCalledWith("b1", null);
   });
 
-  it("lands at the block tail when the pointer sits over the role header", () => {
-    // The role header names no folder and no layer, so it is not a block
+  it("lands at the entry tail when the pointer sits over the role header", () => {
+    // The role header names no folder and no layer, so it is not an entry
     // boundary: a drop in its row has nothing to insert before and lands at
     // the tail.
     const { ui } = folderFixture(["a", "b"]);
@@ -579,7 +579,7 @@ describe("drag — block order across root layers", () => {
   });
 
   it("drops after a folder row that carries no role", () => {
-    // A folder row without its role cannot be placed relative to its block
+    // A folder row without its role cannot be placed relative to its entry
     // order, so the drop falls back to the tail of the role's order.
     const { ui } = folderFixture(["a", "b"]);
     const row = folderRowOf(ui, "b");
@@ -594,7 +594,7 @@ describe("drag — block order across root layers", () => {
   });
 });
 
-describe("drag — block resolution at the role edges", () => {
+describe("drag — entry resolution at the role edges", () => {
   /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
   const withRect = (row: HTMLElement, top: number, height: number): void => {
     row.getBoundingClientRect = () =>
@@ -611,9 +611,9 @@ describe("drag — block resolution at the role edges", () => {
       }) as DOMRect;
   };
 
-  it("drops a folder beside the block a member row belongs to", () => {
-    // A member row is not a block of its own: it belongs to the folder block
-    // above it, so dropping a folder on it places the folder beside THAT block
+  it("drops a folder beside the entry a member row belongs to", () => {
+    // A member row is not an entry of its own: it belongs to the folder branch
+    // above it, so dropping a folder on it places the folder beside THAT entry
     // instead of refusing a zone the user reads as a valid target.
     const { ui } = folderFixture(["a", "b"]);
     handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
@@ -627,12 +627,12 @@ describe("drag — block resolution at the role edges", () => {
     expect(memberRow.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(true);
 
     handleDrop(ui, dragEvent(memberRow, { dropEffect: "" }, 130));
-    expect(ui.c.folderLayoutView.order.overlay).toEqual(["b", "a"]);
+    expect(ui.c.folderView.order.overlay).toEqual(["b", "a"]);
   });
 
-  it("places a layer after a folder block that precedes a root layer", () => {
-    // The block order can interleave a root layer between folder blocks: the
-    // position after folder "a" is that root block, not folder "b".
+  it("places a layer after a folder branch that precedes a root layer", () => {
+    // The entry order can interleave a root layer between folder branches: the
+    // position after folder "a" is that root entry, not folder "b".
     const { manager, ui } = initFixture({
       seedLayout: {
         version: 2,
@@ -718,7 +718,7 @@ describe("drag — block resolution at the role edges", () => {
   });
 });
 
-describe("drag — placing a layer after a folder block", () => {
+describe("drag — placing a layer after a folder branch", () => {
   /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
   const withRect = (row: HTMLElement, top: number, height: number): void => {
     row.getBoundingClientRect = () =>
@@ -735,9 +735,9 @@ describe("drag — placing a layer after a folder block", () => {
       }) as DOMRect;
   };
 
-  it("places a layer before the folder block that follows", () => {
-    // Inserting after one folder block is the same position as before the
-    // block that follows it, so the resolver names that neighbour folder.
+  it("places a layer before the folder branch that follows", () => {
+    // Inserting after one folder branch is the same position as before the
+    // entry that follows it, so the resolver names that neighbour folder.
     const { ui } = folderFixture(["a", "b"]);
     const row = folderRowOf(ui, "a");
     withRect(row, 100, 36);
@@ -749,9 +749,9 @@ describe("drag — placing a layer after a folder block", () => {
     expect(move).toHaveBeenCalledWith("a1", "b");
   });
 
-  it("places a layer after a folder that follows a root block", () => {
-    // The resolver walks the role's block list to find the folder: a root
-    // block ahead of it is not the position, so the search keeps walking.
+  it("places a layer after a folder that follows a root entry", () => {
+    // The resolver walks the role's entry list to find the folder: a root
+    // entry ahead of it is not the position, so the search keeps walking.
     const { ui } = initFixture({
       seedLayout: {
         version: 2,
@@ -795,9 +795,9 @@ describe("drag — placing a layer after a folder block", () => {
     expect(move).toHaveBeenCalledWith("a1", "b");
   });
 
-  it("places a layer before the root block that follows the folder", () => {
-    // The role's block order can interleave a root layer between folders: the
-    // position after folder "a" is that root block, not folder "b".
+  it("places a layer before the root entry that follows the folder", () => {
+    // The role's entry order can interleave a root layer between folders: the
+    // position after folder "a" is that root entry, not folder "b".
     const { ui } = initFixture({
       seedLayout: {
         version: 2,

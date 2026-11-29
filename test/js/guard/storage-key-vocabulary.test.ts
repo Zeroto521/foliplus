@@ -20,7 +20,7 @@ const HISTORICAL_SUFFIXES = [
   "measure",
   "search",
   "filter_store",
-  "layer_layout",
+  "layer_order",
 ];
 
 /** Walk foliplus/js (skipping runtime/type) recursively. */
