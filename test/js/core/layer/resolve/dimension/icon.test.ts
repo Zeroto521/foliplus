@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { glyphColorOf } from "#core/layer/index.js";
 import { authorGlyphColorOf } from "#core/leaflet/index.js";
 
-const view = {} as Parameters<typeof glyphColorOf>[0];
 const inlineIcon = {
   createIcon: () => {
     const div = document.createElement("div");
@@ -21,7 +20,7 @@ describe("glyphColorOf seam", () => {
       { options: { iconColor: "#123456" } },
       { options: {} },
     ]) {
-      expect(glyphColorOf(view, "a", icon)).toBe(authorGlyphColorOf(icon));
+      expect(glyphColorOf(icon)).toBe(authorGlyphColorOf(icon));
     }
   });
 });

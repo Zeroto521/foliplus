@@ -31,7 +31,7 @@ const paintFactors = (ui: LayerUI, layerInfo: LayerInfo): VisibilityFactors | nu
       ? ui.c.visibilityQueryOf(layerInfo.id)
       : null;
   if (!query) return null;
-  return visibilityOf(ui.c.orderView(), layerInfo.id, query.factors).factors;
+  return visibilityOf(query.factors).factors;
 };
 
 /** One layer's paint as the panel and the map see it right now. */

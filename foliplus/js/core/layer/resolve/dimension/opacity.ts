@@ -1,9 +1,8 @@
 // core/layer/resolve/dimension/opacity — read-only opacity seam.
 //
-// The view identifies the layer; the precedence (focus, intent, declaration,
-// author default, 1) stays in the paint owner. This adapter forwards the four
-// inputs without adding a fallback of its own.
-import type { OrderView } from "../view.js";
+// The precedence (focus, intent, declaration, author default, 1) stays in the
+// paint owner. This adapter forwards the four inputs without adding a fallback
+// of its own.
 import { resolvePaintOpacity } from "#core/layer/paintObservation.js";
 
 type OpacityInput = {
@@ -13,8 +12,7 @@ type OpacityInput = {
   authorDefault: number | undefined;
 };
 
-/** Resolve one layer's paint opacity at the supplied read point. */
-const opacityOf = (_view: OrderView, _id: string, input: OpacityInput): number =>
-  resolvePaintOpacity(input);
+/** Resolve paint opacity from the caller's four inputs. */
+const opacityOf = (input: OpacityInput): number => resolvePaintOpacity(input);
 
 export { opacityOf };

@@ -1,14 +1,11 @@
 // core/layer/resolve/dimension/icon — read-only glyph-colour seam.
 //
-// The view identifies the layer; the author-paint read order stays in the
-// marker icon owner. This adapter forwards the icon without a second fallback.
-import type { OrderView } from "../view.js";
+// The author-paint read order stays in the marker icon owner. This adapter
+// forwards the icon without a second fallback.
 import { authorGlyphColorOf } from "#core/leaflet/index.js";
 
-/** Resolve the author's glyph colour for one layer of the supplied view. */
+/** Resolve the author's glyph colour from the supplied icon. */
 const glyphColorOf = (
-  _view: OrderView,
-  _id: string,
   icon: unknown,
   renderedDiv?: HTMLElement | null,
 ): string | undefined => authorGlyphColorOf(icon, renderedDiv);

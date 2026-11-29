@@ -2,8 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { opacityOf, resolvePaintOpacity } from "#core/layer/index.js";
 
-const view = {} as Parameters<typeof opacityOf>[0];
-
 describe("opacityOf seam", () => {
   it("matches the owner across focus, intent, declared and default", () => {
     for (const input of [
@@ -23,7 +21,7 @@ describe("opacityOf seam", () => {
         authorDefault: undefined,
       },
     ]) {
-      expect(opacityOf(view, "a", input)).toBe(resolvePaintOpacity(input));
+      expect(opacityOf(input)).toBe(resolvePaintOpacity(input));
     }
   });
 });

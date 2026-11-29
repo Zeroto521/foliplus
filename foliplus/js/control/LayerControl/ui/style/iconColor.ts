@@ -97,7 +97,6 @@ const authorIconColor = (ui: LayerUI, layerId: string): string | null => {
   // face declares no colour (declaration beats the draw, intent beats both).
   const declared = declaredIconOf(layer, layerId)?.color;
   if (declared !== undefined) return declared;
-  const view = ui.c.orderView();
   let found: string | null = null;
   walkLeaf(layer, leaf => {
     if (found) return;
@@ -106,7 +105,7 @@ const authorIconColor = (ui: LayerUI, layerId: string): string | null => {
     // show the user's paint as the author's. The captured icon is what
     // reset restores, so the row and reset agree.
     const icon = authorIconOf(leaf);
-    const paint = glyphColorOf(view, layerId, icon);
+    const paint = glyphColorOf(icon);
     if (paint) found = paint;
   });
   return found;

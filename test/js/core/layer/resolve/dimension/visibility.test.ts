@@ -6,7 +6,6 @@ import {
   visibilityOf,
 } from "#core/layer/index.js";
 
-const view = {} as Parameters<typeof visibilityOf>[0];
 const factors = (over: Partial<VisibilityFactors> = {}): VisibilityFactors => ({
   declared: true,
   container: true,
@@ -29,7 +28,7 @@ describe("visibilityOf seam", () => {
       { ancestor: false },
     ]) {
       const input = factors(over);
-      expect(visibilityOf(view, "a", input)).toEqual(resolveVisibility(input));
+      expect(visibilityOf(input)).toEqual(resolveVisibility(input));
     }
   });
 });

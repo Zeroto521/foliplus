@@ -198,7 +198,7 @@ function currentOpacity(
 ): number | undefined {
   if (!layerInfo) return undefined;
   const focused = ui.focusController.focusingLayerId === layerInfo.id;
-  return opacityOf(ui.c.orderView(), layerInfo.id, {
+  return opacityOf({
     focused,
     intent: getIntent(ui, layerInfo.id, INTENT.OPACITY),
     declared: () =>
