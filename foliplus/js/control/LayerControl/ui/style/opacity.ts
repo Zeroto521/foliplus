@@ -26,7 +26,7 @@ import {
   writeIntentKeys,
 } from "./registry.js";
 import { styleCapability } from "./styleCapability.js";
-import { EVENTS, publish as publishEvent } from "#core/event/index.js";
+import { EVENTS, publish } from "#core/event/index.js";
 import { DIM, ROLE } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
@@ -119,12 +119,12 @@ const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
 const resetLayerOpacity = (
   ui: LayerUI,
   layerId: string,
-  publish = true,
+  shouldPublish = true,
 ): ProjectionDelta | void => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
   const delta = getDimension(DIM.OPACITY)!.reset!(ui, layerId) ?? NO_DELTA;
-  if (publish) notifyDelta(ui, layerInfo, delta);
+  if (shouldPublish) notifyDelta(ui, layerInfo, delta);
   return delta;
 };
 
@@ -166,7 +166,8 @@ const OPACITY_DIMENSION = registerDimension<number>({
     // swatches, mirroring the vector-dimension landing point. Reset does
     // not publish — it restores the author value directly, like the
     // fill/border/size resets.
-    publishEvent(ui.events, EVENTS.LAYER_STYLE_CHANGE, { id: layerId });
+    // origin-exempt: legacy style-intent signal has no producer vocabulary; adding an origin changes the payload subscribers receive.
+    publish(ui.events, EVENTS.LAYER_STYLE_CHANGE, { id: layerId });
   },
   /** Cohesive reset: clear the override, save, re-project, hatch sync. Returns
    *  the delta without announcing — the complete reset entry
