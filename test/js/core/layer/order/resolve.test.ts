@@ -101,7 +101,7 @@ describe("leafKeysOf", () => {
 });
 
 describe("resolveView", () => {
-  it("projects rows, leaves and blocks kind-generically", () => {
+  it("projects rows, leaves and branches kind-generically", () => {
     const d = doc({
       "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
       "folder:overlay:f": {

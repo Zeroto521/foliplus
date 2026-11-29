@@ -3,7 +3,7 @@
 // These tests drive the pure view functions over a derived FolderView
 // (no DOM, no storage). The single-source invariant is the thread:
 // layout.members[layerId] is the ONLY assignment a layer carries once a
-// layout exists, and the order keys are the ONLY block priority. The
+// layout exists, and the order keys are the ONLY branch priority. The
 // persistence / mutation helpers were deleted with the v2 layout write
 // side — the order doc (core/layer/order) is the single order source, and a
 // folder's create / rename / delete / move goes through its commands.
@@ -69,7 +69,7 @@ describe("folderOf", () => {
 });
 
 describe("pure folder helpers (kept from the order-helper era)", () => {
-  it("a root layer's block entry never collides with a folder key", () => {
+  it("a root layer's branch entry never collides with a folder key", () => {
     const rootEntry = rootLayerEntry("a");
     expect(rootEntry).not.toBe("a");
     expect(rootEntry).toBe("layer:a");
@@ -142,7 +142,7 @@ describe("pure folder helpers (kept from the order-helper era)", () => {
 });
 
 describe("folderKeysOfRole", () => {
-  it("unions block-order keys with live member folders", () => {
+  it("unions branch-order keys with live member folders", () => {
     const l = layout({
       folders: [{ key: "roads", name: "Roads" }],
       order: { overlay: ["roads", "layer:a"] },
@@ -164,7 +164,7 @@ describe("folderKeysOfRole", () => {
 });
 
 describe("groupByFolder", () => {
-  it("groups one role's members into blocks keyed by normalised name", () => {
+  it("groups one role's members into branches keyed by normalised name", () => {
     const l = layout({
       folders: [{ key: "roads", name: "Roads" }],
       members: {

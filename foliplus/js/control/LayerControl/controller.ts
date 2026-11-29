@@ -1230,7 +1230,7 @@ class LayerController implements LayerAPI {
 
   saveOrder() {
     // The tree is the single order source: persist the CURRENT registry order
-    // by re-ranking the doc's root-level branches to match (a raw registry
+    // by re-ranking the doc's root-level entries to match (a raw registry
     // reorder that bypassed the doc must still survive the reload). The tree
     // structure (folders/groups) is preserved; only root ranks move.
     const z = this.layerRegistry.layers.map(l => layerKeyOf(l.id));
@@ -2547,7 +2547,7 @@ class LayerController implements LayerAPI {
    * @param {string} id - The layer ID previously passed to registerLayer().
    * @returns {boolean} true if the layer existed, false otherwise.
    */
-  /** Freeze a role's branch order when a folder is about to lose its
+  /** Freeze a role's entry order when a folder is about to lose its
    *  LAST member. Called from the delete path with the
    *  PRE-removal registry snapshot, so the emptied folder's own branch is part
    *  of the materialised order. Returns true when a freeze was written to
@@ -2741,7 +2741,7 @@ class LayerController implements LayerAPI {
     return { ok: true, key };
   }
 
-  /** Move one folder branch within its role's branch order. The whole branch
+  /** Move one folder branch within its role's entry order. The whole branch
    *  travels — the folder row and every member — because the panel renders
    *  branches in `layout.order[role]` order, so the order IS the branch order.
    *  A key or target the role does not list is a no-op, so a drag that outlived

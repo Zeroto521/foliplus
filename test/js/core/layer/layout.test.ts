@@ -133,7 +133,7 @@ describe("project", () => {
     decl("b", "base"),
   ]);
 
-  it("projectZ returns overlay leaves then base leaves (role ladder, block ignored)", () => {
+  it("projectZ returns overlay leaves then base leaves (role ladder, branch ignored)", () => {
     expect(projectZ(doc, present, roleOf, "overlay")).toEqual(["a", "x", "y"]);
     expect(projectZ(doc, present, roleOf, "base")).toEqual(["b"]);
   });
@@ -150,7 +150,7 @@ describe("project", () => {
     expect(rows[1]).toMatchObject({ kind: ORDER_KIND.FOLDER, depth: 1, name: "Roads" });
   });
 
-  it("projectBlocks returns folder blocks with live members + root layer rows", () => {
+  it("projectBlocks returns folder branches with live members + root layer rows", () => {
     const blocks = projectBlocks(doc, present, registry, "overlay");
     expect(blocks[0]).toMatchObject({ kind: ORDER_KIND.LAYER });
     expect(blocks[1]).toMatchObject({
@@ -163,7 +163,7 @@ describe("project", () => {
     }
   });
 
-  it("projectView returns the engine rows/leaves/blocks (same-source I2)", () => {
+  it("projectView returns the engine rows/leaves/branches (same-source I2)", () => {
     const v = projectView(doc, present);
     expect(v.leaves).toEqual(["layer:a", "layer:x", "layer:y", "layer:b"]);
     expect(v.rows.length).toBeGreaterThan(0);
@@ -179,7 +179,7 @@ describe("project", () => {
     expect(b?.kind).toBe("layer");
   });
 
-  it("resolveOrderView returns typed rows/blocks/z from one resolve (single source)", () => {
+  it("resolveOrderView returns typed rows/branches/z from one resolve (single source)", () => {
     const view = resolveOrderView(doc, present, registry);
     expect(view.z).toEqual(["a", "x", "y", "b"]);
     expect(view.rows.overlay.map(r => r.key)).toEqual([
@@ -311,7 +311,7 @@ describe("projection edges", () => {
     expect(view.rows.base.some(r => r.key === "layer:q1")).toBe(true);
   });
 
-  it("projectRows drops a block with no member of the role", () => {
+  it("projectRows drops a branch with no member of the role", () => {
     const d = doc({
       "folder:overlay:v": {
         kind: ORDER_KIND.FOLDER,
@@ -328,7 +328,7 @@ describe("projection edges", () => {
     expect(rows).toEqual([]);
   });
 
-  it("projectBlocks omits a block with no members", () => {
+  it("projectBlocks omits a branch with no members", () => {
     const d = doc({
       "layer:p1": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
     });

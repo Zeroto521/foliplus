@@ -2,9 +2,9 @@
 // folder-layout ordering helpers (the retired order-pass).
 //
 // The contract pinned here is the one the old folder-layout domain used to own:
-// a folder block is a FIRST-CLASS doc node with a role, so an empty folder keeps
+// a folder branch is a FIRST-CLASS doc node with a role, so an empty folder keeps
 // its role and stays in place after its last member is suppressed, and a member
-// can be dragged back in. The doc node (not a block-order helper) is the source.
+// can be dragged back in. The doc node (not a branch-order helper) is the source.
 import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,
@@ -55,7 +55,7 @@ describe("order doc: empty folder keeps role and stays after its last member", (
     expect(rejoined.nodes[folderKey]?.role).toBe("overlay");
   });
 
-  it("a folder block is role-scoped: the same name in two roles is two folders", () => {
+  it("a folder branch is role-scoped: the same name in two roles is two folders", () => {
     let doc = emptyOrderDoc();
     const overlayKey = folderDocKey("overlay", "roads");
     const baseKey = folderDocKey("base", "roads");

@@ -353,9 +353,9 @@ class LayerInfoRegistry {
     }
   }
 
-  /** First position the base block may occupy. With no base yet the block is
+  /** First position the base role may occupy. With no base yet the role is
    *  empty and starts at the end, so the only legal base insertion is an
-   *  append — never in front of the overlay block. */
+   *  append — never in front of the overlay role. */
   private baseBlockStart(): number {
     return this._firstBaseIdx === -1 ? this.items.length : this._firstBaseIdx;
   }
@@ -373,14 +373,14 @@ class LayerInfoRegistry {
 
   /** Enforce the overlay-before-base partition at the write edge. `idx` is
    *  the insertion position in `0..items.length`; a base may land at or after
-   *  the base block's start, an overlay only before it. */
+   *  the base role's start, an overlay only before it. */
   private assertPlacement(method: string, layerInfo: LayerInfo, idx: number): void {
     const firstBase = this.baseBlockStart();
     const valid = layerInfo.role === ROLE.BASE ? idx >= firstBase : idx <= firstBase;
     if (!valid) {
       throw new Error(
         log.msg(
-          `${method}: cannot insert ${layerInfo.role} layer "${layerInfo.id}" at ${idx} — the base block starts at ${firstBase}`,
+          `${method}: cannot insert ${layerInfo.role} layer "${layerInfo.id}" at ${idx} — the base role starts at ${firstBase}`,
         ),
       );
     }
@@ -393,17 +393,17 @@ class LayerInfoRegistry {
 
   /** Insert or update in place — never reorders an existing layer, and
    *  refuses to change one's role: an in-place swap keeps the slot, so a
-   *  role change would strand the entry in the wrong block with a stale
+   *  role change would strand the entry in the wrong role with a stale
    *  boundary. A NEW entry enters through the same placement gate as
-   *  `insertAt` (overlays before the base block, bases appended), so upsert
+   *  `insertAt` (overlays before the base role, bases appended), so upsert
    *  cannot be the second structural write that bypasses the partition. The
    *  registry enforces this itself, not through its callers — the
    *  controller's friendly gate is the first line, this is the backstop. */
   upsert(layerInfo: LayerInfo): LayerInfo {
     const existing = this.byId.get(layerInfo.id);
     if (!existing) {
-      // A new entry enters at its block's edge: push() would let an overlay
-      // land after the base block when bases already exist. `insertAt` owns
+      // A new entry enters at its role's edge: push() would let an overlay
+      // land after the base role when bases already exist. `insertAt` owns
       // the placement gate and the derived-map rebuild.
       this.insertAt(
         layerInfo,
@@ -437,14 +437,14 @@ class LayerInfoRegistry {
   }
 
   /** Insert at the front (used for new overlay layers). A base layer is
-   *  refused: index 0 lives inside the overlay block, and letting one land
+   *  refused: index 0 lives inside the overlay role, and letting one land
    *  there would break the partition this class exists to keep. */
   prepend(layerInfo: LayerInfo): LayerInfo {
     this.assertNewId("prepend", layerInfo.id);
     if (layerInfo.role === ROLE.BASE) {
       throw new Error(
         log.msg(
-          `prepend: "${layerInfo.id}" is a base layer — index 0 lives in the overlay block`,
+          `prepend: "${layerInfo.id}" is a base layer — index 0 lives in the overlay role`,
         ),
       );
     }
@@ -482,7 +482,7 @@ class LayerInfoRegistry {
   }
 
   /** Move an existing layer to index 0 (bring to front). Refuses a base
-   *  layer: index 0 lives inside the overlay block, and the partition is
+   *  layer: index 0 lives inside the overlay role, and the partition is
    *  the registry's own invariant, not its callers' responsibility. */
   moveToFront(id: string): LayerInfo | null {
     const layerInfo = this.byId.get(id);

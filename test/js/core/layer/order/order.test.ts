@@ -225,7 +225,7 @@ describe("commands", () => {
     expect(childrenOf(d, null)).toEqual(["layer:a", "layer:b", "layer:c"]);
   });
 
-  it("stepNode steps a folder block with its whole subtree", () => {
+  it("stepNode steps a folder branch with its whole subtree", () => {
     let d = doc({
       "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
       "folder:overlay:f": {
@@ -247,7 +247,7 @@ describe("commands", () => {
       },
       "layer:b": { kind: ORDER_KIND.LAYER, parent: null, rank: "a2" },
     });
-    // Step the folder up (toward start): the whole block precedes a.
+    // Step the folder up (toward start): the whole branch precedes a.
     d = stepNode(d, "folder:overlay:f", -1);
     expect(childrenOf(d, null)).toEqual(["folder:overlay:f", "layer:a", "layer:b"]);
     // Members stay inside the folder and keep their relative order.
@@ -325,7 +325,7 @@ describe("commands", () => {
     // Unknown key — no-op returns the same document.
     expect(renameBranch(d, "folder:overlay:missing", "X")).toBe(d);
     expect(deleteEmptyBranch(d, "folder:overlay:missing")).toBe(d);
-    // A layer key is not a block — no-op.
+    // A layer key is not a branch — no-op.
     expect(renameBranch(d, "layer:a", "X")).toBe(d);
     expect(deleteEmptyBranch(d, "layer:a")).toBe(d);
   });

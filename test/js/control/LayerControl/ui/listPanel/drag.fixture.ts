@@ -108,7 +108,7 @@ export const makeUi = (
   } as unknown as LayerUI;
 };
 
-/** A layout document with the given overlay folder keys in block order. */
+/** A layout document with the given overlay folder keys in entry order. */
 export const folderViewDoc = (keys: string[]) => ({
   version: 2,
   folders: keys.map(k => ({ key: k, name: k })),

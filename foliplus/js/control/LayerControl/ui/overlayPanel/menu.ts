@@ -702,7 +702,7 @@ const setAllFoldersFolded = (ui: LayerUI, role: string, folded: boolean) => {
 
 /** Start an inline rename on a folder row's label. The folder identity is the
  *  role + normalized key; the label shows the display name. Commit calls the
- *  controller so the block key, member spellings and persistence stay single-
+ *  controller so the folder branch key, member spellings and persistence stay single-
  *  sourced. Escape/empty cancel silently (empty name = no-op). */
 const startFolderRename = (
   ui: LayerUI,

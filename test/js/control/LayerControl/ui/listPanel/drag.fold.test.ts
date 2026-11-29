@@ -251,8 +251,8 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
   };
 
   it("a folder drag over a same-role layer row with no transfer paints the beside marker", () => {
-    // A member row belongs to the folder block above it: hovering folder b's
-    // member resolves to folder b's block, which is a legal beside-placement
+    // A member row belongs to the folder branch above it: hovering folder b's
+    // member resolves to folder b's branch, which is a legal beside-placement
     // target for a folder drag. The pointer affordance is optional, so the
     // marker must paint without it.
     const { ui } = folderFixture(["a", "b"]);
@@ -267,8 +267,8 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
   });
 
   it("a folder drag over its own member row is a no-op", () => {
-    // A member row belongs to the folder block above it. Hovering the dragged
-    // folder's own members resolves to the dragged block, which is a no-op:
+    // A member row belongs to the folder branch above it. Hovering the dragged
+    // folder's own members resolves to the dragged branch, which is a no-op:
     // the folder cannot be placed beside itself.
     const { ui } = folderFixture(["a", "b"]);
     handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
@@ -285,8 +285,8 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
   });
 
   it("a folder drag over a cross-role layer row names same_role_only", () => {
-    // A layer row of the other role is not a block target: the folder can only
-    // reorder blocks inside its own section, so the refusal is named.
+    // A layer row of the other role is not a branch target: the folder can only
+    // reorder branches inside its own section, so the refusal is named.
     const { ui } = initFixture({
       seedLayout: {
         version: 2,
@@ -372,7 +372,7 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
   });
 
   it("a folder dropped on a row of the other role commits nothing", () => {
-    // The else-if block-order resolution refuses a cross-role target: the drop
+    // The else-if entry-order resolution refuses a cross-role target: the drop
     // must not move the folder into the other section.
     const { ui } = initFixture({
       seedLayout: {
@@ -411,8 +411,8 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
   });
 
   it("a folder dropped on a member of its own folder commits nothing", () => {
-    // A member row belongs to the folder block above it; dropping a folder on
-    // a member of ITS OWN block resolves to the dragged block, which is a
+    // A member row belongs to the folder branch above it; dropping a folder on
+    // a member of ITS OWN branch resolves to the dragged branch, which is a
     // no-op rather than a reorder against itself.
     const { ui } = folderFixture(["a", "b"]);
     handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));

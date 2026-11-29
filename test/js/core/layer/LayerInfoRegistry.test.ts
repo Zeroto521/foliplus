@@ -326,11 +326,11 @@ describe("LayerInfoRegistry", () => {
 
       registry.upsert(registry.createLayerInfo({ id: "fresh" }));
       expect(refresh).toHaveBeenCalledTimes(1);
-      // The fresh overlay enters before the base block, so the boundary moves.
+      // The fresh overlay enters before the base role, so the boundary moves.
       expect(registry.firstBaseIdx).toBe(3);
     });
 
-    it("inserts a new overlay before the base block, never after it", () => {
+    it("inserts a new overlay before the base role, never after it", () => {
       registry.upsert(registry.createLayerInfo({ id: "overlay3" }));
       expect(registry.layers.map(l => l.id)).toEqual([
         "overlay1",
@@ -341,7 +341,7 @@ describe("LayerInfoRegistry", () => {
       expect(registry.firstBaseIdx).toBe(3);
 
       registry.upsert(registry.createLayerInfo({ id: "base2", role: ROLE.BASE }));
-      // A new base appends to the base block; the boundary stays at base1.
+      // A new base appends to the base role; the boundary stays at base1.
       expect(registry.at(4).id).toBe("base2");
       expect(registry.firstBaseIdx).toBe(3);
     });
@@ -367,7 +367,7 @@ describe("LayerInfoRegistry", () => {
 
     it("refuses to bring a base layer to the front", () => {
       expect(() => registry.moveToFront("base1")).toThrow(/base/);
-      // The overlay block is still movable.
+      // The overlay role is still movable.
       registry.moveToFront("overlay2");
       expect(registry.at(0).id).toBe("overlay2");
     });
@@ -381,7 +381,7 @@ describe("LayerInfoRegistry", () => {
     });
 
     it("refuses a base layer at index 0", () => {
-      // Index 0 is inside the overlay block; a base there would invert the
+      // Index 0 is inside the overlay role; a base there would invert the
       // partition and strand firstBaseIdx at 0.
       const base = registry.createLayerInfo({ id: "base2", role: ROLE.BASE });
       expect(() => registry.prepend(base)).toThrow(/base layer/);
@@ -418,7 +418,7 @@ describe("LayerInfoRegistry", () => {
       expect(registry.size).toBe(3);
 
       // items.length is the inclusive upper bound — appending is legal for a
-      // base (an overlay may only land before the base block).
+      // base (an overlay may only land before the base role).
       registry.insertAt(
         registry.createLayerInfo({ id: "base2", role: ROLE.BASE }),
         registry.size,
@@ -436,18 +436,18 @@ describe("LayerInfoRegistry", () => {
           registry.createLayerInfo({ id: `base-${idx}`, role: ROLE.BASE }),
           idx,
         );
-      // A base may start the base block or append; anything before it is in
-      // the overlay block.
-      expect(() => baseAt(0)).toThrow(/base block/);
-      expect(() => baseAt(1)).toThrow(/base block/);
+      // A base may start the base role or append; anything before it is in
+      // the overlay role.
+      expect(() => baseAt(0)).toThrow(/base role/);
+      expect(() => baseAt(1)).toThrow(/base role/);
       expect(registry.size).toBe(3);
 
       const overlayAt = (idx: number) =>
         registry.insertAt(registry.createLayerInfo({ id: `overlay-${idx}` }), idx);
       // An overlay may reach the boundary (it lands just before the first
-      // base) but never cross into the base block.
-      expect(() => overlayAt(registry.size)).toThrow(/base block/);
-      expect(() => overlayAt(registry.firstBaseIdx + 1)).toThrow(/base block/);
+      // base) but never cross into the base role.
+      expect(() => overlayAt(registry.size)).toThrow(/base role/);
+      expect(() => overlayAt(registry.firstBaseIdx + 1)).toThrow(/base role/);
       expect(registry.size).toBe(3);
 
       registry.insertAt(
@@ -462,19 +462,19 @@ describe("LayerInfoRegistry", () => {
         registry.firstBaseIdx,
       );
       // The overlay lands just before the first base; firstBaseIdx moves with
-      // the base block, not with the inserted overlay.
+      // the base role, not with the inserted overlay.
       expect(registry.at(firstBase).id).toBe("overlay3");
       expect(registry.firstBaseIdx).toBe(3);
     });
 
-    it("only appends a base when the base block is empty", () => {
+    it("only appends a base when the base role is empty", () => {
       const r = new LayerInfoRegistry([
         { id: "a", role: "overlay" },
         { id: "b", role: "overlay" },
       ] as unknown as LayerInfo[]);
       expect(() =>
         r.insertAt(r.createLayerInfo({ id: "base1", role: ROLE.BASE }), 0),
-      ).toThrow(/base block/);
+      ).toThrow(/base role/);
       r.insertAt(r.createLayerInfo({ id: "base1", role: ROLE.BASE }), r.size);
       expect(r.firstBaseIdx).toBe(2);
     });
@@ -708,7 +708,7 @@ describe("LayerInfoRegistry", () => {
 
     it("reflects later insertions and removals", () => {
       registry.upsert(registry.createLayerInfo({ id: "tail", name: "Tail" }));
-      // A new overlay enters before the base block, not at the array end.
+      // A new overlay enters before the base role, not at the array end.
       expect([...registry].map(l => l.id)).toEqual([
         "overlay1",
         "overlay2",

@@ -455,7 +455,7 @@ class LayerOrchestration {
       // savedOrder string[] placement (placeAtSavedSlot / insertOverlayAt) is
       // superseded and does not run here.
     } else {
-      // A fresh overlay enters at the top of the overlay block (the old
+      // A fresh overlay enters at the top of the overlay role (the old
       // insertOverlayAt prepend); the doc placement + normalizeGroups then
       // re-ranks it by the persisted doc if the user arranged it.
       this.layerRegistry.prepend(layerInfo);

@@ -2,7 +2,7 @@
 //
 // The engine (core/layer/order/resolve) knows only node keys; here the leaf key
 // "layer:<id>" is resolved to a LayerInfo and rows/entries are partitioned by role.
-// `z` is the DFS leaf flatten of a role (block does not change z semantics).
+// `z` is the DFS leaf flatten of a role (branch does not change z semantics).
 import { ROLE } from "../const.js";
 import type { FolderView } from "../folderView.js";
 import type { LayerRole } from "../role.js";
@@ -37,7 +37,7 @@ const layerIdOf = (key: string): string | null =>
 /** The role that owns a layer (its LayerInfo.role); unknown ids are not present. */
 type RoleOf = (id: string) => LayerRole | null;
 
-/** One projected block (folder/group) with its live members, or a root layer row.
+/** One projected entry (a folder/group branch with its live members, or a root layer row).
  *
  *  `members` is DERIVED from the engine BranchRow.children leaf order (present-
  *  filtered, then looked up to LayerInfo) — never a separate registry sort, so
@@ -67,7 +67,7 @@ const presentOf = (registry: readonly LayerInfo[]): Present => {
 };
 
 /** The typed rows for one role (panel order), in DFS order. The role header
- *  is a UI concern rendered separately; a block row appears in a role when any
+ *  is a UI concern rendered separately; a branch row appears in a role when any
  *  of its subtree leaves belongs to that role. */
 const projectRows = (
   doc: OrderDoc,
@@ -150,7 +150,7 @@ const projectBlocks = (
   return out;
 };
 
-/** Convenience: the engine view for one role (rows + leaves + blocks raw). */
+/** Convenience: the engine view for one role (rows + leaves + branches raw). */
 const projectView = (doc: OrderDoc, present: Present): ResolvedView =>
   resolveView(doc, present);
 
@@ -189,10 +189,10 @@ const resolveOrderView = (
     if (r.kind === ORDER_KIND.LAYER) {
       const role = leafRole.get(r.key);
       if (role == null) continue;
-      // A member layer lives inside its folder block (the folder row below
-      // carries it in `members`); only a root layer is a block of its own.
+      // A member layer lives inside its folder branch (the folder row below
+      // carries it in `members`); only a root layer is an entry of its own.
       // Without the guard the same layer is both a folder member and a
-      // separate root block, so a drop after the folder resolves to the
+      // separate root entry, so a drop after the folder resolves to the
       // member row instead of the tail.
       const parent = doc.nodes[r.key]?.parent;
       if (parent !== null && parent !== undefined) continue;
@@ -259,7 +259,7 @@ const childrenOfView = (
   order: string[] = [],
 ): ParentView => ({ children: childrenOf(doc, parent, order) });
 
-/** Derive the folder-view mirror (FolderView) (folders + block order + member assignment)
+/** Derive the folder-view mirror (FolderView) (folders + branch order + member assignment)
  *  from the doc. The doc is the single order source; this mirror is derived
  *  (setDerived) and never persisted. Groups are excluded — the folder domain
  *  (folderOf / display / rename) operates on folders only. */
@@ -289,10 +289,10 @@ const projectFolderViewOf = (
     const node = doc.nodes[key];
     members[id] = { role: info.role, folder: bare(node?.parent ?? "") };
   }
-  // A block row belongs to the role(s) of its live members; an empty folder
+  // A branch row belongs to the role(s) of its live members; an empty folder
   // keeps its creation role (see below). Layer rows join the role of their
   // layer. Only rows in the single root walk are emitted, in the row order —
-  // a role's block sequence is the projection of the same document the panel
+  // a role's entry sequence is the projection of the same document the panel
   // reads.
   const blockRoles = new Map<string, LayerRole[]>();
   for (const branch of v.branches) {

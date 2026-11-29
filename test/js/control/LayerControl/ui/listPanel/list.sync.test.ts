@@ -758,7 +758,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       const rebuilds: string[] = [];
       const changes: string[] = [];
       // The color basemap joins the registry at attach as a base-group tail;
-      // the arrangement under test is the overlay block.
+      // the arrangement under test is the overlay role.
       const overlayOrder = (m: LayerController) =>
         m.layers.filter(l => l.role === ROLE.OVERLAY).map(l => l.id);
       ui.events.on(EVENTS.LAYER_LIST_REBUILD, () =>

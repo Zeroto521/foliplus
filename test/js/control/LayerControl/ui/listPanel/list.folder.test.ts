@@ -606,7 +606,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     expect(rd2.classList.contains(CONST.CLASSES.FOLD_TREE_MID)).toBe(true);
   });
 
-  it("syncRowOrder places a root layer between two folder blocks via a layer:<id> order entry", () => {
+  it("syncRowOrder places a root layer between two folder branches via a layer:<id> order entry", () => {
     // order = [folder roads, root water, folder parks] → the root layer row must
     // sit between the two folder rows, not after all folders.
     const { ui } = initFixture({
@@ -657,7 +657,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     expect(iWater).toBeGreaterThan(iRoads);
     expect(iWater).toBeLessThan(iParks);
     // A second sync pass walks the folder rows it mounted (the data-folder-key
-    // branch) and the folder/layer block branches; the order must be stable.
+    // branch) and the folder/layer branches; the order must be stable.
     syncRowOrder(ui);
     const keys2 = Array.from(
       ui.uiContainer!.querySelectorAll(
@@ -884,9 +884,9 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     expect(member("rd2").classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(false);
   });
 
-  it("handles a folder block with zero members (empty for-body)", () => {
+  it("handles a folder branch with zero members (empty for-body)", () => {
     // A folder key declared in the layout but with no live member layer yields
-    // an empty block.members list, so the member for-loop body never runs.
+    // an empty branch.members list, so the member for-loop body never runs.
     // The folder row still renders; no member rows are produced.
     const { ui } = initFixture({
       seedLayout: layoutFromRoles({ overlay: ["roads"] }),
@@ -900,7 +900,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
         },
       ],
     });
-    // Retire the only member so the folder block has zero members.
+    // Retire the only member so the folder branch has zero members.
     ui.c.unregisterLayer("rd1");
     rebuildList(ui);
     const folderRow = ui.uiContainer!.querySelector(

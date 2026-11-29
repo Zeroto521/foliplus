@@ -76,7 +76,7 @@ describe("resolve edges", () => {
     expect(leaves).toEqual(["layer:deep"]);
   });
 
-  it("resolveView defaults a missing block name to empty", () => {
+  it("resolveView defaults a missing branch name to empty", () => {
     const d = doc({
       "folder:overlay:f": {
         kind: ORDER_KIND.FOLDER,

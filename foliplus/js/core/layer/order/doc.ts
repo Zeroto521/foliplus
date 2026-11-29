@@ -22,7 +22,7 @@ interface OrderNode {
   name?: string;
   /** User-hidden (suppressed) layer marker; reversible. */
   hidden?: true;
-  /** The role a folder block belongs to. Required on folder nodes (an empty
+  /** The role a folder branch belongs to. Required on folder nodes (an empty
    *  folder must still render in a role segment and do role-aware duplicate
    *  checks); forbidden on layer/group nodes, whose role is the registry's. */
   role?: LayerRole;

@@ -27,10 +27,10 @@ import {
 } from "#control/LayerControl/ui/listPanel/index.js";
 
 describe("ui/drag", () => {
-  describe("folder block drag (issue 9)", () => {
-    it("arms a folder row with the block identity and auto-folds it", () => {
-      // A folder row owns no registry entry, so the gesture carries the block
-      // identity (role + key) the layout knows. The auto-fold makes the block
+  describe("folder branch drag (issue 9)", () => {
+    it("arms a folder row with the branch identity and auto-folds it", () => {
+      // A folder row owns no registry entry, so the gesture carries the branch
+      // identity (role + key) the layout knows. The auto-fold makes the branch
       // read as one unit while it travels.
       const { ui } = folderFixture(["a", "b"]);
       const row = folderRowOf(ui, "a");
@@ -45,7 +45,7 @@ describe("ui/drag", () => {
       expect(saved).not.toContain("overlay::a");
     });
 
-    it("drops a folder block after another folder", () => {
+    it("drops a folder branch after another folder", () => {
       const { ui } = folderFixture(["a", "b"]);
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       const target = folderRowOf(ui, "b");
@@ -67,7 +67,7 @@ describe("ui/drag", () => {
       const { ui } = folderFixture(["a", "b"]);
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       const before = [...(ui.c.folderView.order.overlay ?? [])];
-      // A layer row is not a block target.
+      // A layer row is not a branch target.
       const layerRow = attachedPanel(ui).querySelector(
         `[${CONST.DATA.LAYER_ID}="b1"]`,
       ) as HTMLElement;
@@ -78,7 +78,7 @@ describe("ui/drag", () => {
     it("drops a folder before a root layer row (P1 #1289 regression)", () => {
       // Clean localStorage: a folder declared by the author (member a1 sits
       // between the two root layers by registration order) and two unassigned
-      // root layers. The user drags the folder block onto the root2 row.
+      // root layers. The user drags the folder branch onto the root2 row.
       const { manager, ui } = initFixture({
         seedLayout: {
           version: 2,
@@ -111,7 +111,7 @@ describe("ui/drag", () => {
     });
   });
 
-  describe("folder block drag — hover chrome", () => {
+  describe("folder branch drag — hover chrome", () => {
     it("marks the folder row under the pointer and clears the previous one", () => {
       const { ui } = folderFixture(["a", "b", "c"]);
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
@@ -125,7 +125,7 @@ describe("ui/drag", () => {
       expect(overB.dataTransfer!.dropEffect).toBe("move");
       expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(true);
       expect(ui.listPanel.lastDragOverItem).toBe(b);
-      // Moving to another block takes the chrome off the previous one.
+      // Moving to another branch takes the chrome off the previous one.
       handleDragOver(ui, dragEvent(c, { dropEffect: "" }, 170));
       expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(false);
       expect(c.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(true);
@@ -168,7 +168,7 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       const b = folderRowOf(ui, "b");
       handleDragOver(ui, dragEvent(b, { dropEffect: "" }, 10));
-      // A role header is not a block target: the chrome must clear.
+      // A role header is not a branch target: the chrome must clear.
       const roleRow = attachedPanel(ui).querySelector(
         `${CONST.SEL.TOGGLE_ALL}[data-role="${ROLE.OVERLAY}"]`,
       ) as HTMLElement;
@@ -187,7 +187,7 @@ describe("ui/drag", () => {
       handleDragOver(ui, own);
       expect(own.dataTransfer!.dropEffect).toBe("none");
       expect(ui.listPanel.lastDragOverItem).toBeNull();
-      // A folder row of the other role is not a block target either.
+      // A folder row of the other role is not a branch target either.
       const b = folderRowOf(ui, "b");
       b.setAttribute(CONST.DATA.ROLE, "base");
       const otherRole = dragEvent(b, { dropEffect: "" }, 10);
@@ -548,7 +548,7 @@ describe("ui/drag", () => {
       expect(orderOf(manager)).toEqual(before);
     });
 
-    it("a drop outside every row lands the layer at the block tail", () => {
+    it("a drop outside every row lands the layer at the entry tail", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const shell = document.createElement("div");
@@ -557,8 +557,8 @@ describe("ui/drag", () => {
 
       handleDrop(ui, dragEvent(shell));
 
-      // No row under the pointer: the layer becomes a root block at the tail
-      // of the role's block order (jsdom rects are all zero, so no row is
+      // No row under the pointer: the layer becomes a root entry at the tail
+      // of the role's entry order (jsdom rects are all zero, so no row is
       // "before" the pointer), which the registry order follows.
       expect(before).toEqual(["L0", "L1", "L2"]);
       expect(orderOf(manager)).toEqual(["L0", "L2", "L1"]);
@@ -656,7 +656,7 @@ describe("ui/drag", () => {
         }) as DOMRect;
     };
 
-    it("places the layer before the block when the pointer is on the top edge", () => {
+    it("places the layer before the entry when the pointer is on the top edge", () => {
       const { manager, ui } = folderFixture(["a", "b"]);
       manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
       const row = folderRowOf(ui, "b");
@@ -669,7 +669,7 @@ describe("ui/drag", () => {
       expect(manager.folderNameOf("R1")).toBeNull();
     });
 
-    it("places the layer after the block when the pointer is on the bottom edge", () => {
+    it("places the layer after the entry when the pointer is on the bottom edge", () => {
       const { manager, ui } = folderFixture(["a", "b"]);
       manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
       const row = folderRowOf(ui, "b");
@@ -1023,7 +1023,7 @@ describe("layer drop on a folder row — hover chrome", () => {
   });
 
   it("refuses a folder drag over a group row and names the reason", () => {
-    // A folder block and a group row are different kinds of block; a
+    // A folder branch and a group row are different kinds of entry; a
     // folder cannot adopt a group, so the hover answers with the
     // dedicated sentence instead of reading as a silent dead drop.
     const { manager, ui } = folderFixture(["a", "b"]);
