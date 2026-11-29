@@ -1,0 +1,106 @@
+// test/js/guard/data-attribute-contract — data-* contract attributes have one owner.
+//
+// A data attribute that crosses a module boundary (a row identity, an action, a
+// paint dimension, an export marker) is a protocol value: the name must live in
+// one constant and every writer/reader must interpolate it. A bare quoted
+// occurrence in production code means a second, invisible owner — if the
+// contract changes, that site quietly keeps the old spelling. Comments and
+// documentation strings are not executable and are stripped before the scan.
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const JS_ROOT = join(process.cwd(), "foliplus/js");
+
+/** Contract attribute name -> the only file(s) allowed to spell it. Extend this
+ *  map as new cross-module attributes are const-ified; a new bare site fails
+ *  until it is added here and the owner is updated. */
+const CONTRACT: Record<string, string[]> = {
+  "data-role": ["control/LayerControl/const.ts"],
+};
+
+const listTs = (dir: string): string[] => {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) out.push(...listTs(full));
+    else if (entry.endsWith(".ts")) out.push(full);
+  }
+  return out;
+};
+
+const stripComments = (src: string): string =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
+    .replace(/\/\/[^\r\n]*/g, m => m.replace(/[^\r\n]/g, " "));
+
+/** Bare contract-attribute spellings outside their owner, keyed by file:line. */
+const bareAttributeSites = (
+  sources: { rel: string; src: string }[],
+  contract: Record<string, string[]>,
+): string[] => {
+  const found: string[] = [];
+  for (const { rel, src } of sources) {
+    stripComments(src)
+      .split("\n")
+      .forEach((line, i) => {
+        for (const attr of Object.keys(contract)) {
+          if (contract[attr].includes(rel)) continue;
+          if (
+            line.includes(`"${attr}"`) ||
+            line.includes(`'${attr}'`) ||
+            line.includes(`\`${attr}\``) ||
+            line.includes(attr)
+          ) {
+            found.push(`${rel}:${i + 1}: bare "${attr}"`);
+          }
+        }
+      });
+  }
+  return found;
+};
+
+describe("data-attribute contract", () => {
+  const sources = listTs(JS_ROOT).map(file => ({
+    rel: relative(JS_ROOT, file).replace(/\\/g, "/"),
+    src: readFileSync(file, "utf8"),
+  }));
+
+  it("scans the production tree", () => {
+    expect(sources.length).toBeGreaterThan(100);
+    for (const owners of Object.values(CONTRACT)) {
+      for (const owner of owners) {
+        expect(sources.some(s => s.rel === owner)).toBe(true);
+      }
+    }
+  });
+
+  it("every contract attribute name has exactly one spelling owner", () => {
+    expect(bareAttributeSites(sources, CONTRACT)).toEqual([]);
+  });
+
+  it("teeth: a new bare attribute outside the owner is reported", () => {
+    const injected = [
+      {
+        rel: "control/LayerControl/const.ts",
+        src: 'const DATA = { ROLE: "data-role" };',
+      },
+      {
+        rel: "control/LayerControl/ui/listPanel/cursor.ts",
+        src: 'el.getAttribute("data-role");',
+      },
+    ];
+    expect(bareAttributeSites(injected, CONTRACT)).toEqual([
+      'control/LayerControl/ui/listPanel/cursor.ts:1: bare "data-role"',
+    ]);
+    expect(
+      bareAttributeSites(
+        [
+          injected[0],
+          { rel: injected[1].rel, src: "el.getAttribute(CONST.DATA.ROLE);" },
+        ],
+        CONTRACT,
+      ),
+    ).toEqual([]);
+  });
+});

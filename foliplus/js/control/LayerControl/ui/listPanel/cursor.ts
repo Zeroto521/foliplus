@@ -43,7 +43,7 @@ type CursorRef =
 const refOf = (el: HTMLElement): CursorRef => {
   const id = el.getAttribute(CONST.DATA.LAYER_ID);
   if (id) return { kind: ORDER_KIND.LAYER, id };
-  const role = el.getAttribute("data-role");
+  const role = el.getAttribute(CONST.DATA.ROLE);
   if (!role) return null;
   // A folder row carries data-role too (it belongs to a role), so it needs its
   // own kind: without it the re-home resolved the folder to the role header —
@@ -64,13 +64,13 @@ const rowByRef = (items: HTMLElement[], ref: Exclude<CursorRef, null>): number =
     return items.findIndex(
       el =>
         el.getAttribute(CONST.DATA.FOLDER_KEY) === ref.key &&
-        el.getAttribute("data-role") === ref.role,
+        el.getAttribute(CONST.DATA.ROLE) === ref.role,
     );
   }
   // The role header is the one row with this data-role and no folder key.
   return items.findIndex(
     el =>
-      el.getAttribute("data-role") === ref.role &&
+      el.getAttribute(CONST.DATA.ROLE) === ref.role &&
       !el.hasAttribute(CONST.DATA.FOLDER_KEY),
   );
 };
@@ -101,11 +101,11 @@ const restoreCursor = (ui: LayerUI, ref: CursorRef): void => {
     // in data-role. Both fall back to the same role header.
     const role =
       items[idx].getAttribute("data-layer-type") ??
-      items[idx].getAttribute("data-role");
+      items[idx].getAttribute(CONST.DATA.ROLE);
     idx = items.findIndex(
       el =>
         el.classList.contains(CONST.CLASSES.TOGGLE_ALL) &&
-        el.getAttribute("data-role") === role,
+        el.getAttribute(CONST.DATA.ROLE) === role,
     );
   }
   if (idx !== -1) setActiveItem(ui, idx);

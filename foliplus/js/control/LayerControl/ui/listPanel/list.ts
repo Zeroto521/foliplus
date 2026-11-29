@@ -330,7 +330,7 @@ const syncRowOrder = (ui: LayerUI): void => {
       }
       rows.set(id, el);
     } else if (el.classList.contains(CONST.CLASSES.TOGGLE_ALL)) {
-      const role = el.getAttribute("data-role");
+      const role = el.getAttribute(CONST.DATA.ROLE);
       if (role) {
         const previous = anchors.get(role);
         if (previous) {
@@ -669,7 +669,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
       : `${CONST.SEL.LEAF_ITEM}:not([data-layer-type="${ROLE.BASE}"])`;
   const firstOfGroup = container.querySelector(firstRowSel);
   const header = container.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[data-role="${role}"]`,
+    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`,
   );
 
   const frag = document.createDocumentFragment();
@@ -855,7 +855,7 @@ const renderToggleAllRow = (
     createCheckbox({
       triState: triStateOf(vis.total, vis.on),
       attributes: {
-        "data-role": CONST.TOGGLE_ALL_ROLE,
+        [CONST.DATA.ROLE]: CONST.TOGGLE_ALL_ROLE,
         title: ui.T("toggle_all_deselect_tooltip"),
       },
     }).host,
@@ -930,7 +930,7 @@ const renderToggleAllRow = (
       // active exactly like a checked layer row.
       class: `${CONST.CLASSES.ROW} ${CONST.CLASSES.FOLD_BTN_CTR} ${CONST.CLASSES.TOGGLE_ALL} ${CONST.CLASSES.ROLE_ROW}${isFolded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
       tabindex: "0",
-      "data-role": role,
+      [CONST.DATA.ROLE]: role,
       title: ui.T(isFolded ? "unfold_tooltip" : "fold_tooltip"),
     },
     ...children,

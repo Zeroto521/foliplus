@@ -2346,7 +2346,7 @@ class LayerController implements LayerAPI {
     );
     if (!container.querySelector(anchorSel) && roleKeys.length === 0) {
       container
-        .querySelector(`.${CONST.CLASSES.TOGGLE_ALL}[data-role="${role}"]`)
+        .querySelector(`.${CONST.CLASSES.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`)
         ?.remove();
     }
   }
