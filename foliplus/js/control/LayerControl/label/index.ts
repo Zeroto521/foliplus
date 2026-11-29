@@ -39,7 +39,7 @@ import {
   withLabelPaint,
 } from "#ui/index.js";
 
-// The component's prefix, not the folder's: `Annotation` is an internal
+// The component's prefix, not the folder's: `Label` is an internal
 // subsystem name a user never sees, and every diagnostic from a mounted
 // LayerControl should grep as `[LayerControl]` — the same rule the UI modules
 // follow through `ui.log`.
@@ -81,7 +81,7 @@ const LABEL_PRIORITY = 50;
 /** The label keys the author declared for one layer — a PARTIAL record: only
  *  the keys that survived Python's normaliser are present. An absent key must
  *  stay absent so the default below it survives the merge; coercing a full
- *  config (`coerceAnnotationFields`, ui/style/label.ts) would read an
+ *  config (`coerceLabelFields`, ui/style/label.ts) would read an
  *  undeclared `collide` as `true` and shadow the page-level `label_collide` —
  *  the author named one field and the whole page's avoidance silently changed.
  *
@@ -269,7 +269,7 @@ class LabelManager {
   getConfig(id: string): LabelConfig {
     return {
       ...this.defaultConfig(),
-      ...this.declaredAnnotation(id),
+      ...this.declaredLabel(id),
       ...(this.config.get(id) ?? {}),
     };
   }
@@ -282,7 +282,7 @@ class LabelManager {
    *  Nothing goes into the intent store: this is an author's default, not user
    *  intent, and the store's document domain is user intent. getConfig is the
    *  single read point, so no consumer has to know the declaration exists. */
-  private declaredAnnotation(id: string): Partial<LabelConfig> {
+  private declaredLabel(id: string): Partial<LabelConfig> {
     return this.declared.get(id) ?? {};
   }
 
@@ -316,7 +316,7 @@ class LabelManager {
   }
 
   /** Collect the layer's labelable fields, with each key's sampled type.
-   *  Both string and numeric fields are returned (annotations are not limited
+   *  Both string and numeric fields are returned (labels are not limited
    *  to numeric columns); the type only drives the number-format row. The
    *  returned names are the bare property names (no "properties." prefix) so
    *  callers store and compare them uniformly — the same contract HeatmapControl
@@ -778,7 +778,7 @@ class LabelManager {
   /** Whether a layer's labels take part right now: it has to be on the map, and
    *  — while a focus is active — it has to be the spotlighted layer.
    *
-   *  Uses `map.hasLayer` rather than `paintsAtZoom` because annotations are
+   *  Uses `map.hasLayer` rather than `paintsAtZoom` because labels are
    *  rendered on a vector canvas — there is no GridLayer zoom gate that
    *  would skip drawing outside `minZoom`/`maxZoom`. */
   private isVisible(id: string): boolean {
