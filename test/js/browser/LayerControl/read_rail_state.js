@@ -19,7 +19,7 @@ async ([selector]) => {
   const rest = read();
   row.focus({ focusVisible: true });
   row.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await new Promise(resolve => setTimeout(resolve, 300));
   const focus = read();
   return {
     rest,
