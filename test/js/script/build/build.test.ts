@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SCHEMA_FINGERPRINT } from "#foliplus/config-schema.js";
 import { verifyDist } from "#script/build/dist-verify.mjs";
 import { esbuildCfgFor } from "#script/build/esbuild-config.mjs";
 import { registryProblems } from "#script/build/registry-assert.mjs";
@@ -129,6 +130,17 @@ describe.skipIf(!distReady)("build artifacts", () => {
     // (the sub scan-registry folds into), so the externalisation marker is the
     // lifecycle namespace, not a flattened core.defineControl.
     expect(content).toContain("foliplus.core.lifecycle");
+  });
+
+  it("every component gates its compatibility check on runtime identity", () => {
+    for (const artifact of JS_ARTIFACTS.filter(a => a !== "foliplus-common.min.js")) {
+      const content = readFileSync(resolve(distDir, artifact), "utf-8");
+      const identityAt = content.indexOf("buildIdentity");
+      const schemaAt = content.indexOf(SCHEMA_FINGERPRINT);
+      expect(identityAt, artifact).toBeGreaterThanOrEqual(0);
+      expect(schemaAt, artifact).toBeGreaterThan(identityAt);
+      expect(content, artifact).toContain("assertCompatible");
+    }
   });
 
   it("component JS externalizes common modules", () => {

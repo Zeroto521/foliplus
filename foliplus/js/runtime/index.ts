@@ -50,6 +50,10 @@ if (!foliplus.isInitialized) {
   // Inlined by esbuild `define` (script/build/build.mjs) — same `git describe`
   // as the artifact banner.
   foliplus.version = __FOLIPLUS_VERSION__;
+  foliplus.buildIdentity = {
+    version: __FOLIPLUS_VERSION__,
+    schema: __FOLIPLUS_SCHEMA__,
+  };
 
   // Schema-generation consistency: the page header stamps
   // `window.foliplus.schema_fingerprint` (Python schema_fingerprint() over the

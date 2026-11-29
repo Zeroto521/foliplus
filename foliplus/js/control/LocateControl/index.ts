@@ -1,6 +1,6 @@
 import { CLASSES } from "./const.js";
 import { locateMe, removeMarker } from "./logic.js";
-import { defineControl } from "#core/lifecycle/index.js";
+import { assertCompatible, defineControl } from "#core/lifecycle/index.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createIconButton, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
@@ -21,6 +21,13 @@ const CROSSHAIR = `
 const BTN_HTML = `
   <span class="locate-btn-icon">${CROSSHAIR}</span>
   <span class="locate-btn-loading">${Icons.ICON_LOADING}</span>`;
+
+if (window.foliplus.buildIdentity) {
+  assertCompatible("LocateControl", {
+    version: __FOLIPLUS_VERSION__,
+    schema: __FOLIPLUS_SCHEMA__,
+  });
+}
 
 const LocateControl = defineControl({
   config: CONFIG,

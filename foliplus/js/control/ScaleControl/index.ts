@@ -1,8 +1,15 @@
 import { CLASSES } from "./const.js";
 import { primeControlMap } from "#core/leafletAdapter.js";
-import { defineControl } from "#core/lifecycle/index.js";
+import { assertCompatible, defineControl } from "#core/lifecycle/index.js";
 import { dom } from "#platform/dom.js";
 import { SCALE_CLASS } from "#ui/index.js";
+
+if (window.foliplus.buildIdentity) {
+  assertCompatible("ScaleControl", {
+    version: __FOLIPLUS_VERSION__,
+    schema: __FOLIPLUS_SCHEMA__,
+  });
+}
 
 const ScaleControl = defineControl({
   config: CONFIG,

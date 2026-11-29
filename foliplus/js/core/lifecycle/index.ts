@@ -8,6 +8,8 @@
 // #core/lifecycle/index.js instead of eight deep paths. The individual
 // modules stay the source of truth; this file adds no names of its own.
 export { COMPONENTS, assertComponentName, generateId } from "./component.js";
+export { assertCompatible } from "./compatibility.js";
+export type { BuildIdentity } from "./compatibility.js";
 export { createControlEnv } from "./controlEnv.js";
 export { defineControl } from "./defineControl.js";
 export { requireFoliplus, requireRuntime } from "./guard.js";

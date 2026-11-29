@@ -92,6 +92,7 @@
   "core/leaflet/type",
   "core/leaflet/zoomRange",
   "core/leafletAdapter",
+  "core/lifecycle/compatibility",
   "core/lifecycle/component",
   "core/lifecycle/controlEnv",
   "core/lifecycle/defineControl",

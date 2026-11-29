@@ -11,7 +11,7 @@ import {
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import type { SuggestItem } from "#core/geocode/index.js";
 import { bindFoldOverlay, createFoldControl } from "#core/leaflet/index.js";
-import { defineControl } from "#core/lifecycle/index.js";
+import { assertCompatible, defineControl } from "#core/lifecycle/index.js";
 import { ensureMapFoliplus } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import type { ConfigSearch } from "#foliplus/config-schema.js";
@@ -23,6 +23,13 @@ import * as Icons from "#platform/icon.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 import { FORM_CLASS, PANEL_CLASS, closeButton } from "#ui/index.js";
+
+if (window.foliplus.buildIdentity) {
+  assertCompatible("SearchControl", {
+    version: __FOLIPLUS_VERSION__,
+    schema: __FOLIPLUS_SCHEMA__,
+  });
+}
 
 class SearchControl extends defineControl<unknown, ConfigSearch>({
   config: CONFIG as ConfigSearch,
