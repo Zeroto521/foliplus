@@ -303,12 +303,12 @@ describe("ui/list row placement", () => {
     expect(color!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
   });
 
-  it("a late registration's declared folder seeds the layout and places the row inside that folder block", () => {
+  it("a late registration's declared folder seeds the layout and places the row inside that folder branch", () => {
     // A third-party control (HeatmapControl/MeasureControl) registers a layer
     // AFTER the initial render with an author-declared folder (CONFIG.folder,
     // forwarded through createCanvas/createLayers). The declaration seeds the
-    // layout (registerLayer → folderLayout.seed), and insertLayerItem must
-    // place the row inside the folder block, not at registry depth.
+    // layout (registerLayer → folderView.seed), and insertLayerItem must
+    // place the row inside the folder branch, not at registry depth.
     const { manager, ui } = initFixture({
       seed: { order: ["A", "B", "H"] },
       // The folder already owns an order key (it exists on the panel); H has
@@ -351,7 +351,7 @@ describe("ui/list row placement", () => {
 
   it("a declared folder member sits at the same panel position whether it pre-registers or registers late (late ≡ pre-registered)", () => {
     // P3 follow-up: the folder placement branch in insertLayerItem (folderOf →
-    // folderRow → block.members rank → anchor.after) must place a late-registered
+    // folderRow → branch.members rank → anchor.after) must place a late-registered
     // member exactly where the initial render puts a pre-registered one. The
     // invariant is the full row sequence, not just "the row exists": a member
     // fallen to registry depth or placed at the wrong rank fails the compare.
@@ -377,7 +377,7 @@ describe("ui/list row placement", () => {
     const pre = initFixture({
       ...layout,
       data: [
-        { id: "A", name: "A", role: "overlay", folder: "", layer: polygonLayer() },
+        { id: "A", name: "A", role: "overlay", folder: null, layer: polygonLayer() },
         { id: "B", name: "B", role: "overlay", folder: "", layer: polygonLayer() },
         {
           id: "H",
@@ -406,7 +406,7 @@ describe("ui/list row placement", () => {
     });
     const lateTokens = rowTokens(late.ui);
 
-    // The member is in the folder block in both, and the two sequences match.
+    // The member is in the folder branch in both, and the two sequences match.
     expect(preTokens).toContain("folder:数据分析");
     expect(preTokens).toContain("layer:H");
     expect(lateTokens).toEqual(preTokens);
@@ -415,7 +415,7 @@ describe("ui/list row placement", () => {
   it("a late member declaring a brand-new folder falls through to the registry-depth anchor (folder row not on the panel)", () => {
     // P3 coverage: when a late registration declares a folder that owns no order
     // key and no live member, mergeDeclaredFolders seeds the member assignment
-    // and the directory entry but NOT the block order — so the folder has no
+    // and the directory entry but NOT the branch order — so the folder has no
     // row on the panel when insertLayerItem runs. folderOf returns the key, the
     // folderRow lookup misses, and the insert falls through to the registry-depth
     // anchor (else if !firstOfGroup / else). This is a REACHABLE branch, not a
@@ -470,7 +470,7 @@ describe("ui/list row placement", () => {
         members: {},
       },
       data: [
-        { id: "A", name: "A", role: "overlay", folder: "", layer: polygonLayer() },
+        { id: "A", name: "A", role: "overlay", folder: null, layer: polygonLayer() },
         {
           id: "B",
           name: "B",
@@ -481,7 +481,7 @@ describe("ui/list row placement", () => {
       ],
     });
 
-    // B is already a member (its row is on the panel inside the folder block).
+    // B is already a member (its row is on the panel inside the folder branch).
     // H registers late into the same folder: the loop walks B's row as anchor.
     manager.registerLayer({
       id: "H",
@@ -496,7 +496,7 @@ describe("ui/list row placement", () => {
     );
     const bIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "B");
     const hIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "H");
-    // H lands right after B (its rank among the folder's members), inside the block.
+    // H lands right after B (its rank among the folder's members), inside the branch.
     expect(folderIdx).toBeGreaterThanOrEqual(0);
     expect(bIdx).toBe(folderIdx + 1);
     expect(hIdx).toBe(bIdx + 1);
@@ -507,7 +507,7 @@ describe("ui/list row placement", () => {
     // has no other row on the panel, firstOfGroup is null — the insert takes the
     // else-if (!firstOfGroup) branch (BASE-before-first-base / role-end append),
     // not the registry-depth else. This covers the last partially-hit arm of the
-    // folder-placement block.
+    // folder-placement branch.
     const { manager, ui } = initFixture({
       seed: { order: [] },
       seedLayout: {
@@ -533,10 +533,10 @@ describe("ui/list row placement", () => {
 
   it("leaves the anchor at the folder row when a prior member's row is absent (defensive arm)", () => {
     // P3 coverage: the member-rank loop looks up each prior member's row. A
-    // member's row can be gone while the block still lists it only in a
+    // member's row can be gone while the branch still lists it only in a
     // transient (rows are removed with the member in steady state), so the
     // lookup is a defensive guard. Contract: when it misses, the anchor stays
-    // the folder row and the member still lands inside the block — never
+    // the folder row and the member still lands inside the branch — never
     // thrown to the registry depth.
     const { manager, ui } = initFixture({
       seed: { order: ["A", "B"] },
@@ -583,7 +583,7 @@ describe("ui/list row placement", () => {
   });
 
   it("renders a folder row folded when its role is folded", () => {
-    // Folding a role hides the whole block, header included — the folder's own
+    // Folding a role hides the whole branch, header included — the folder's own
     // fold state is untouched, so unfolding the role restores the same view.
     const { ui } = initFixture({
       data: [{ id: "A", name: "A", role: "overlay", folder: "Roads" }],
@@ -597,7 +597,7 @@ describe("ui/list row placement", () => {
     );
     expect(folder).not.toBeNull();
     expect(folder!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
-    // The row is the block's header, so it must NOT carry the folder's own
+    // The row is the branch's header, so it must NOT carry the folder's own
     // FOLDED state — only the "hidden because my role is folded" marker.
     expect(folder!.classList.contains(CONST.CLASSES.FOLDED)).toBe(false);
   });

@@ -1483,7 +1483,7 @@ describe("ui/list folder rows (visibility)", () => {
   });
 
   it("syncFolderRows skips a folder row that carries no key", () => {
-    // The folder row's key is its block identity; a row without one cannot be
+    // The folder row's key is its branch identity; a row without one cannot be
     // reconciled, so the pass skips it instead of throwing.
     const { ui } = initFixture({
       seedLayout: {
@@ -1679,7 +1679,7 @@ describe("visibility coverage edges (group rows)", () => {
   it("syncToggleAll returns early when the role owns no folder row", () => {
     // The role header still paints, but there is no folder header to
     // reconcile: the folder-row pass must bail on an empty node list rather
-    // than walking a nonexistent block.
+    // than walking a nonexistent branch.
     const { ui } = initFixture({
       data: [
         {
