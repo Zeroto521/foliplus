@@ -10,9 +10,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type FoliplusGlobal = typeof window.foliplus;
 
-const loadRuntime = async (version: string): Promise<void> => {
+const DEFAULT_SCHEMA = "bfee2929ffc9";
+
+const loadRuntime = async (
+  version: string,
+  schema: string = DEFAULT_SCHEMA,
+): Promise<void> => {
   vi.resetModules();
   vi.stubGlobal("__FOLIPLUS_VERSION__", version);
+  vi.stubGlobal("__FOLIPLUS_SCHEMA__", schema);
   await import("#foliplus/runtime/index.js");
 };
 
@@ -21,8 +27,19 @@ const resetNamespace = (): void => {
 };
 
 const installErrorHook = (onError: (event: string, error: unknown) => void): void => {
-  (window as unknown as { foliplus?: { onError?: typeof onError } }).foliplus = {
-    onError,
+  // Merge onto any existing foliplus object (e.g. a page schema stamp) instead
+  // of replacing it — the hook test asserts the schema guard still sees the
+  // page fingerprint alongside the diagnostic hook.
+  const w = window as unknown as {
+    foliplus?: Record<string, unknown>;
+  };
+  w.foliplus = { ...(w.foliplus ?? {}), onError };
+};
+
+/** Stamp the page's schema fingerprint, as the shared header does. */
+const installPageSchema = (fingerprint: string): void => {
+  (window as unknown as { foliplus?: { schema_fingerprint?: string } }).foliplus = {
+    schema_fingerprint: fingerprint,
   };
 };
 
@@ -93,6 +110,59 @@ describe("runtime mixed-build guard", () => {
     await loadRuntime("2.0.0");
     await loadRuntime("1.0.0");
     expect(onError).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("runtime schema-generation guard", () => {
+  beforeEach(() => {
+    resetNamespace();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("does not warn when the page schema matches the bundle schema", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    installPageSchema(DEFAULT_SCHEMA);
+    await loadRuntime("1.0.0", DEFAULT_SCHEMA);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("warns once and reports through onError when the schema generations differ", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onError = vi.fn();
+    installPageSchema("000000000000");
+    installErrorHook(onError);
+    await loadRuntime("1.0.0", DEFAULT_SCHEMA);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const message = String(warn.mock.calls[0][0]);
+    expect(message).toContain("schema generation mismatch");
+    expect(message).toContain(DEFAULT_SCHEMA);
+    expect(message).toContain("000000000000");
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0]).toBe("runtime");
+    expect(onError.mock.calls[0][1]).toBeInstanceOf(Error);
+  });
+
+  it("does not warn when the page header predates the schema stamp", async () => {
+    // An older shared header never writes window.foliplus.schema_fingerprint;
+    // the check must stay silent (the value is optional) rather than treating
+    // a missing stamp as a mismatch.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await loadRuntime("1.0.0", DEFAULT_SCHEMA);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("warns once per page even when the runtime reloads (idempotent init)", async () => {
+    // The mismatch is reported only on first initialization — a reload keeps
+    // foliplus.isInitialized true, so a second import must not re-warn.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    installPageSchema("000000000000");
+    await loadRuntime("1.0.0", DEFAULT_SCHEMA);
+    await loadRuntime("1.0.0", DEFAULT_SCHEMA);
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });

@@ -268,3 +268,12 @@ class TestSchemaFingerprint:
         first = schema_fingerprint()
         assert first == schema_fingerprint()
         assert re.fullmatch(r"[0-9a-f]{12}", first) is not None
+
+    def test_matches_the_committed_js_stamp(self) -> None:
+        # The JS build inlines foliplus/js/config-schema.fingerprint as
+        # __FOLIPLUS_SCHEMA__ and the runtime compares it against this same
+        # page value. If the stamp drifts, a bundle ships a stale schema id and
+        # every page warns about a mismatch that is really a stamp bug.
+        repo_root = Path(__file__).resolve().parents[3]
+        stamp = repo_root / "foliplus" / "js" / "config-schema.fingerprint"
+        assert stamp.read_text(encoding="utf-8").strip() == schema_fingerprint()

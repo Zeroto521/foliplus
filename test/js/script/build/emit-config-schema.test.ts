@@ -716,7 +716,14 @@ describe("main", () => {
         const mod = await import("#script/build/emit-config-schema.mjs");
         await mod.main({ out: outPath } as any);
         expect(readFileSyncMock).toHaveBeenCalledWith(0, "utf-8");
-        expect(writeFileSyncMock).toHaveBeenCalledTimes(1);
+        // Write mode emits config-schema.ts AND the fingerprint stamp beside it.
+        expect(writeFileSyncMock).toHaveBeenCalledTimes(2);
+        expect(writeFileSyncMock).toHaveBeenCalledWith(outPath, "formatted", "utf-8");
+        expect(writeFileSyncMock).toHaveBeenCalledWith(
+          join(tmp, "config-schema.fingerprint"),
+          expect.stringMatching(/^[0-9a-f]{12}\n$/),
+          "utf-8",
+        );
       } finally {
         vi.doUnmock("fs");
         vi.doUnmock("prettier");

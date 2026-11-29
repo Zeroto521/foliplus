@@ -61,6 +61,16 @@ describe("esbuildCfgFor", () => {
     expect(typeof cfg.define.__FOLIPLUS_VERSION__).toBe("string");
   });
 
+  it("attaches the schema fingerprint placeholder for the runtime check", () => {
+    // The runtime compares __FOLIPLUS_SCHEMA__ (inlined) against the page's
+    // window.foliplus.schema_fingerprint and reports a schema-generation
+    // mismatch. Missing or malformed stamp fails the build in esbuildCfgFor.
+    const cfg = esbuildCfgFor({ dev: false, root: ROOT });
+    expect(cfg.define).toHaveProperty("__FOLIPLUS_SCHEMA__");
+    const value = JSON.parse(cfg.define.__FOLIPLUS_SCHEMA__ as string);
+    expect(value).toMatch(/^[0-9a-f]{12}$/);
+  });
+
   it("ships two onLoad plugins (PostCSS for CSS, source-transform for inline SVG/HTML)", () => {
     // Both plugins are required for the bundle to be flat: PostCSS resolves
     // nested CSS, source-transform minifies the inline SVG and HTML strings

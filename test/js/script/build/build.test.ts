@@ -338,6 +338,13 @@ const gateTree = (files: Record<string, string>): string => {
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, content);
   }
+  // The build inlines __FOLIPLUS_SCHEMA__ from the committed stamp; a gate
+  // tree that drives the real esbuildCfgFor must carry one too.
+  const stamp = resolve(root, "foliplus/js/config-schema.fingerprint");
+  if (!existsSync(stamp)) {
+    mkdirSync(dirname(stamp), { recursive: true });
+    writeFileSync(stamp, "0123456789ab\n", "utf-8");
+  }
   return root;
 };
 

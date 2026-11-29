@@ -29,8 +29,9 @@
  */
 import { help, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
+import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
-import { resolve } from "path";
+import { dirname, resolve } from "path";
 import { format, resolveConfig } from "prettier";
 import { pathToFileURL } from "url";
 
@@ -448,6 +449,29 @@ const buildConfigSchema = async schema => {
 
 // ── CLI entry ──────────────────────────────────────────────────────────────
 
+/** Schema fingerprint, byte-identical to Python `schema_fingerprint()`.
+ *
+ * The Python layer hashes `schema_to_json()` (sha256(...)[:12]) and writes the
+ * result as `window.foliplus.schema_fingerprint` in the page header. This is
+ * the same hash over the same bytes (the `--json` file *is* the dump text), so
+ * the JS build can compare a committed stamp against the page value without
+ * ever spawning Python. Kept here rather than in esbuild-config so `--verify`
+ * can also check the committed stamp for staleness. */
+const schemaFingerprint = jsonText =>
+  // Normalize line endings: git autocrlf re-emits CRLF on Windows checkouts
+  // while Python's schema_to_json() is LF (in-memory), so a raw byte hash of
+  // the on-disk dump diverges from schema_fingerprint() on Windows. Same rule
+  // as the config-schema.ts comparison below.
+  createHash("sha256")
+    .update(jsonText.replace(/\r\n/g, "\n"), "utf-8")
+    .digest("hex")
+    .slice(0, 12);
+
+/** The committed stamp path, derived from the config-schema.ts output path so
+ *  a temp `--out` in a test writes its stamp beside it. */
+const stampPath = outPath =>
+  resolve(dirname(resolve(outPath)), "config-schema.fingerprint");
+
 /** Read the schema JSON, render the TS, then write or verify `out`.
  *  `o` is injectable so tests can drive every branch against temp paths. */
 const main = async (o = opts) => {
@@ -459,6 +483,7 @@ const main = async (o = opts) => {
     jsonText = readFileSync(0, "utf-8");
   }
 
+  const fp = schemaFingerprint(jsonText);
   const text = await buildConfigSchema(JSON.parse(jsonText));
 
   // `--verify` is what the JS build calls: the generated content must equal the
@@ -481,8 +506,25 @@ const main = async (o = opts) => {
       );
       process.exit(1);
     }
+    // The committed fingerprint stamp must match the dump hash too — a stale
+    // stamp would make the runtime schema check compare the wrong build.
+    const stamp = stampPath(o.out);
+    const existingStamp = readFileSync(stamp, "utf-8").trim();
+    if (existingStamp !== fp) {
+      console.error(
+        `foliplus/js/config-schema.fingerprint is stale: committed ${existingStamp}, dump hashes to ${fp}. Regenerate with:`,
+      );
+      console.error(
+        "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+      );
+      console.error(
+        "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
+      );
+      process.exit(1);
+    }
   } else {
     writeFileSync(o.out, text, "utf-8");
+    writeFileSync(stampPath(o.out), `${fp}\n`, "utf-8");
   }
 };
 
