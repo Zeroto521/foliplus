@@ -27,18 +27,7 @@ type LayerKind = (typeof KIND)[keyof typeof KIND];
  *  `DIM_ORDER`, and the capability slots. Derived from `DIM` (const.ts) so the
  *  runtime vocabulary and the type are one definition — same rule as
  *  `LayerKind`/`KIND`. */
-
-/** Dimension-key names — the shared word face of `LayerDimension.key`,
- *  `DIM_ORDER`, and the capability slots. Derived from `DIM` (const.ts) so the
- *  runtime vocabulary and the type are one definition — same rule as
- *  `LayerKind`/`KIND`. */
 type LayerDimKey = (typeof DIM)[keyof typeof DIM];
-
-/** Where a layer's paint actually lives. `LayerInfoRegistry.carrierFor` builds it
- *  once at the registration edge from the flat registration fields, and it is
- *  never written again — the flat `layer` / `canvas` / `color` on `LayerInfo`
- *  are read-only snapshots of this projection, kept for the many existing read
- *  sites rather than a second, driftable source of truth. */
 
 /** The color scale geopandas mounted on the map for an explore layer.
  *
@@ -79,8 +68,6 @@ interface FillAuthorScale {
 }
 
 /** What Python computed for one layer's author fill (CONFIG data[].fill_author). */
-
-/** What Python computed for one layer's author fill (CONFIG data[].fill_author). */
 interface FillAuthor {
   /** True when the layer paints at least two distinct colors. */
   perFeature: boolean;
@@ -111,20 +98,10 @@ interface FillAuthor {
  *  One shape on both sides of the bridge (Python emits `{min, max}`, every
  *  read site consumes `{min, max}`), so no site converts it and no site can
  *  silently swap endpoints the way a positional tuple invites. */
-
-/** An author-declared zoom range — the normalised
- *  `foliplus={"zoom_range": {...}}` layer declaration, carried from CONFIG
- *  `data[].zoom_range`.
- *
- *  One shape on both sides of the bridge (Python emits `{min, max}`, every
- *  read site consumes `{min, max}`), so no site converts it and no site can
- *  silently swap endpoints the way a positional tuple invites. */
 interface AuthorZoomRange {
   min: number;
   max: number;
 }
-
-/** A layer entry in the ordered registry (read-only view). */
 
 /** A layer entry in the ordered registry (read-only view). */
 interface LayerInfo {
@@ -220,27 +197,10 @@ interface LayerInfo {
  *      re-attach; `shadowPane` is re-read at every `_initIcon`, so writing it
  *      keeps a later `setIcon` inside the layer's own shadow pane).
  */
-
-/** Leaflet layer with a custom `isLabel` flag (foliplus adds it).
- *
- *  Write contract for a third-party layer's `options` — the exact write set
- *  is `pane`, `renderer` (a Path only), and `shadowPane` (a Marker only) —
- *  nothing else:
- *    - All three are Leaflet's own, and the ones a correct draw position
- *      actually needs (Leaflet reads `pane` only at attach time and ignores a
- *      group's for its children, so both must be written to survive a
- *      re-attach; `shadowPane` is re-read at every `_initIcon`, so writing it
- *      keeps a later `setIcon` inside the layer's own shadow pane).
- */
 interface LabelAwareLayer extends L.Layer {
   isLabel?: boolean;
 }
 
-/** Anything we may be asked to pin into a pane: a leaf, or a container that
- *  enumerates its children. Shared by PaneManager's tree pin and
- *  LayerSurface's `pinLateContent` delegate — the two walks must agree on what
- *  a "container" is (`eachLayer`, not `isGroupLike`), so one definition per
- *  vocabulary. */
 
 export type {
   LayerKind,

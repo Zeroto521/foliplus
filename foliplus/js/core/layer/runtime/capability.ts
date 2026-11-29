@@ -26,17 +26,6 @@ interface LayerCarrier {
  *  `capabilities` in `RegisterLayerOpts` would let a third party claim support
  *  it does not have, and the honest-degradation contract (never silently
  *  degrade) depends on the answer being the surface's, not the caller's. */
-
-/** What a layer's surface can actually be asked to do, resolved by
- *  `LayerSurface` (which alone knows the panes it owns and the shape of its
- *  content). The object's identity is stable; its tree-backed slots are
- *  re-derived on every audit, because a capability is a projection of the
- *  current tree — not a fact frozen at registration.
- *
- *  Read-only on `LayerInfo` as a projection, never persisted: a caller-supplied
- *  `capabilities` in `RegisterLayerOpts` would let a third party claim support
- *  it does not have, and the honest-degradation contract (never silently
- *  degrade) depends on the answer being the surface's, not the caller's. */
 interface LayerCapabilities {
   /** Whether the layer's tree has a write carrier for fill: areal geometry
    *  (`L.Polygon` / `L.Circle` / `L.CircleMarker` — Circle extends
@@ -179,6 +168,5 @@ interface LayerCapabilities {
   bounds: boolean;
 }
 
-/** Options for registerLayer / createLayerInfo. */
 
 export type { LayerCarrier, LayerCapabilities };

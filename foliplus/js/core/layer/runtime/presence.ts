@@ -133,17 +133,6 @@ interface RegisterLayerOpts {
   onCommitted?: ((entry: LayerInfo) => void) | null;
 }
 
-/** The color scale geopandas mounted on the map for an explore layer.
- *
- *  Claimed only through the author's own caption: the caption must name a
- *  numeric property of the layer and the sampled feature colors must confirm
- *  the scale. The caption is the declaration and the colors are the veto, so a
- *  plain ``legend=False`` layer that merely shares a property name with a
- *  foreign scale is not given it. Two columns with equivalent colors (an affine
- *  pair such as area / area_ha) cannot be told apart by any color check: the
- *  first caption in render order keeps the scale, and the second layer ships
- *  its colors without a field. */
-
 /** What a registration actually did to the registry — the content-vs-placement
  *  split consumers (controller events, UI rows, the future folder tree) key
  *  on. Without folders, placement is the registry index and the kinds are
@@ -152,5 +141,6 @@ interface RegisterLayerOpts {
 type LayerMutation =
   | { kind: "insert"; entry: LayerInfo; index: number }
   | { kind: "replace-content"; previous: LayerInfo; entry: LayerInfo; index: number };
+
 
 export type { RegisterLayerOpts, LayerMutation };

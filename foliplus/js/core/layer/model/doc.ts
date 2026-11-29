@@ -1,4 +1,5 @@
 // core/layer/model/doc — the persisted layer-order document model.
+// Transient home; no new logic here.
 //
 // A document is a sparse tree of nodes (layers, folders, groups) keyed by a stable
 // node key. It is the single persisted intent record (localStorage: layer_order);
@@ -14,9 +15,7 @@ import type { LayerRole } from "#core/layer/index.js";
 /** One node of the order document. `name` is only set on folder/group nodes. */
 interface OrderNode {
   kind: OrderKind;
-  /** Parent node key. null is an explicitly UNASSIGNED node (role root);
-   *  a string is an ASSIGNED container key. The distinction is named here so
-   *  consumers never have to infer "unassigned" from controller context. */
+  /** Parent node key; null means the role root level. */
   parent: string | null;
   /** Fractional sibling rank (lexicographic order within the same parent). */
   rank: string;
@@ -52,11 +51,6 @@ const emptyOrderDoc = (): OrderDoc => ({ nodes: {} });
 /** The doc key of a folder branch: role-scoped so the same name can exist in
  *  both roles (the old array model was per-role; the doc keeps that by keying
  *  the role into the folder identity). */
-/** Doc-level parent vocabulary: assigned (container key) vs unassigned (root).
- *  Purely semantic; the persisted shape is unchanged. */
-const isAssignedDocParent = (parent: string | null): parent is string =>
-  parent !== null;
-
 const folderDocKey = (role: LayerRole, name: string): string =>
   `${NODE_KEY_PREFIX.FOLDER}${role}:${name}`;
 
@@ -102,7 +96,7 @@ const orderDepth = (doc: OrderDoc, key: string): number => {
   let depth = 0;
   let cur: string | null = key;
   const seen = new Set<string>();
-  while (isAssignedDocParent(cur)) {
+  while (cur !== null) {
     if (seen.has(cur)) return 0;
     seen.add(cur);
     const node: OrderNode | undefined = doc.nodes[cur];
@@ -128,7 +122,7 @@ const isOrderDoc = (value: unknown): value is OrderDoc => {
   }
   for (const k of keys) {
     const node = nodes[k] as OrderNode;
-    if (isAssignedDocParent(node.parent) && !(node.parent in nodes)) return false;
+    if (node.parent !== null && !(node.parent in nodes)) return false;
     if (orderDepth({ nodes: nodes as Record<string, OrderNode> }, k) === 0) {
       return false;
     }
@@ -139,12 +133,8 @@ const isOrderDoc = (value: unknown): value is OrderDoc => {
 /** The deepest legal ancestor of `key`: a parent at depth MAX-1 (the leaf
  *  level is depth MAX, so only a depth-(MAX-1) parent may hold children). */
 const deepestLegalAncestor = (doc: OrderDoc, key: string): string => {
-  // unreachable: callers pass a key from Object.keys(doc.nodes)
-  /* v8 ignore next */
   let cur: string | null = doc.nodes[key]?.parent ?? null;
   while (cur !== null && orderDepth(doc, cur) > ORDER_MAX_DEPTH - 1) {
-    // unreachable: isOrderDoc rejects a parent key absent from nodes
-    /* v8 ignore next */
     cur = doc.nodes[cur]?.parent ?? null;
   }
   return cur as string;
@@ -176,8 +166,6 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
     );
     for (const k of overDeep) {
       const node = doc.nodes[k];
-      // unreachable: over-deep keys are drawn from doc.nodes
-      /* v8 ignore next */
       if (node === undefined) continue;
       const legalParent = deepestLegalAncestor(doc, k);
       if (node.kind === ORDER_KIND.LAYER) {

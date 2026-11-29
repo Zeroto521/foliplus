@@ -201,26 +201,7 @@ interface LayerAPI {
  *  declared value (the author wrote an entry, so it is not just the
  *  built-in default); `"none"` — the gate rejects the layer for this
  *  dimension (the surface cannot carry it), so the read is absent. */
-
-/** One dimension's provenance in a style snapshot — who owns the effective
- *  value right now. `"user"` — a stored override; `"author"` — declared
- *  default still in force; `"declaration"` — Python CONFIG seeded a
- *  declared value (the author wrote an entry, so it is not just the
- *  built-in default); `"none"` — the gate rejects the layer for this
- *  dimension (the surface cannot carry it), so the read is absent. */
 type StyleProvenance = "user" | "author" | "declaration" | "none";
-
-/** A layer's current effective style, read once through
- *  {@link LayerAPI.getStyle}. Aggregates the per-dimension `value()`
- *  readers — never a second source of truth, so a host page sees the
- *  same numbers the panel publishes. Each dimension's `provenance` is
- *  reported separately so a host can tell "the author wrote this" from
- *  "the user overrode it". The value is the EFFECTIVE paint: the user's
- *  stored override when one exists, else the author's declared value
- *  (the same value the map draws). It is `undefined` only when the layer
- *  does not carry that dimension (`provenance: "none"`) or the author
- *  declares nothing to paint.
- */
 
 /** A layer's current effective style, read once through
  *  {@link LayerAPI.getStyle}. Aggregates the per-dimension `value()`
@@ -305,8 +286,6 @@ interface LayerStyleSnapshot {
   };
 }
 
-/** Everything `zFor` can be told about the pane it prices. */
-
 /** One point leaf of a layer, with its normalised numeric fields.
  *
  *  A marker carries a value in three shapes today — `value` (folium's
@@ -339,17 +318,6 @@ interface SnapshotPoint {
  *  Heatmap's H3 resolution) bin the snapshot themselves and cache that
  *  derived view separately.
  */
-
-/** A layer's point leaves, read once and cached alongside the runtime row.
- *
- *  Geometry (`points`) and value summaries (`numericFields`, `ranges`)
- *  are computed in one pass over `walkLeaf`; binning depends on the
- *  coordinates, filtering only on field values, and every reader of the
- *  snapshot shares the same single source instead of walking the layer
- *  again. Consumers that need a per-cell geometric grouping (the
- *  Heatmap's H3 resolution) bin the snapshot themselves and cache that
- *  derived view separately.
- */
 interface LayerSnapshot {
   /** Every point leaf, deduped by `L.stamp`, in walk order. */
   readonly points: ReadonlyArray<SnapshotPoint>;
@@ -359,11 +327,6 @@ interface LayerSnapshot {
   readonly ranges: Readonly<Record<string, readonly [number, number]>>;
 }
 
-/** What a registration actually did to the registry — the content-vs-placement
- *  split consumers (controller events, UI rows, the future folder tree) key
- *  on. Without folders, placement is the registry index and the kinds are
- *  insert / content-replace; a retirement announces through the settled
- *  operation instead, so no remove kind exists yet. */
 
 export type {
   LayerAPI,

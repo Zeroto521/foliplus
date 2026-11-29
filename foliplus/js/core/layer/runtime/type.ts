@@ -24,22 +24,6 @@ interface Projection {
   opacity: number | undefined;
 }
 
-/** What a registered layer *is* — the target discriminator, not how it paints.
- *
- *  Discrimination source for `tile | vector` is the same capability-family
- *  probe family as `detectCapabilities` (GridLayer/TileLayer vs Path/Marker),
- *  never a new duck type. `cluster` is declared (`kind: "cluster"`); an
- *  undeclared MarkerCluster may still *derive* that kind, but capability
- *  dispatch always goes through this discriminant. `solid` is the color
- *  basemap (surface `content.kind === "color"`); `canvas` is createCanvas;
- *  `custom` is a third-party carrier (`carrier.custom`).
- *
- *  Derived from `KIND` (const.ts) so the runtime vocabulary and the type are
- *  one definition — changing a kind name updates both or neither.
- *
- *  Shape first, door later: `registerDimension` / third-party docs stay
- *  closed. */
-
 /** Anything we may be asked to pin into a pane: a leaf, or a container that
  *  enumerates its children. Shared by PaneManager's tree pin and
  *  LayerSurface's `pinLateContent` delegate — the two walks must agree on what
@@ -56,31 +40,7 @@ interface PinnableNode extends L.Layer {
  *
  *  Derived from `PANE_ROLE` (const.ts) so the runtime vocabulary and the type
  *  are one definition — changing a role name updates both or neither. */
-
-/** What a surface's pane is for. `label` and `preview` have no producer
- *  yet — they arrive with the components that declare them (label pane,
- *  measure preview) — but they are spelled here so the union is the contract
- *  rather than a local invention.
- *
- *  Derived from `PANE_ROLE` (const.ts) so the runtime vocabulary and the type
- *  are one definition — changing a role name updates both or neither. */
 type PaneRole = (typeof PANE_ROLE)[keyof typeof PANE_ROLE];
-
-/** One pane a surface declares: what it is for, where it sits in the layer's
- *  own draw stack, and the pane it paints into.
- *
- *  `role` and `order` are a **frozen contract whose readers have not landed
- *  yet — read this before deleting either as unused**:
- *    - `order` is the draw offset z arithmetic reads. It replaced the flat
- *      `subPanes: string[]` whose position was re-derived at every z write
- *      (the removed `bumpPanes` + `CHILD_PANE_STEP` pair).
- *    - `role` is what the planned z convergence (`z = f(layerIndex, role)`)
- *      and the per-role renderer defaults will read, and it is where the
- *      `label` / `preview` panes get their name once the components that
- *      declare them exist.
- *
- *  Today `LayerFactory` derives both from the entry's index, so nothing
- *  branches on them yet. That is why they look write-only. */
 
 /** One pane a surface declares: what it is for, where it sits in the layer's
  *  own draw stack, and the pane it paints into.
@@ -112,10 +72,6 @@ interface PaneSpec {
 /** One physical pane a surface paints into: the `leaflet-pane` div, the
  *  renderer it holds (null for canvas and renderer-less panes), the role the
  *  surface gives it, and its offset above the layer's base z. */
-
-/** One physical pane a surface paints into: the `leaflet-pane` div, the
- *  renderer it holds (null for canvas and renderer-less panes), the role the
- *  surface gives it, and its offset above the layer's base z. */
 interface PaneHandle {
   readonly role: PaneRole;
   readonly order: number;
@@ -126,14 +82,6 @@ interface PaneHandle {
   /** The SVG renderer Path content in this pane must be pinned to, or null. */
   renderer: L.SVG | null;
 }
-
-/** The rendering face of one registered layer: which panes carry its content,
- *  and (later) the derived state those panes are written from.
- *
- *  Replaces the stamp-keyed fallback-pane map and the per-layer `options.paneSet`
- *  dirty flag the layer manager used to keep — both are now surface-side
- *  bookkeeping (`materialized`, `contentDirty`). See core/layer/LayerSurface.ts
- *  for the two invariants (materialize-before-add, fixed pane set). */
 
 /** The rendering face of one registered layer: which panes carry its content,
  *  and (later) the derived state those panes are written from.
@@ -182,17 +130,11 @@ interface LayerSurface {
 /** One entry in `CreateLayersOpts.panes`. The caller names the pane and its
  *  label semantics; the role and draw order come from the entry's position in
  *  the list — the first is the base, everything after it is a `sub`. */
-
-/** One entry in `CreateLayersOpts.panes`. The caller names the pane and its
- *  label semantics; the role and draw order come from the entry's position in
- *  the list — the first is the base, everything after it is a `sub`. */
 interface CreateLayersPane {
   name: string;
   /** Marks the leaves routed here as labels. See `PaneSpec.isLabel`. */
   isLabel?: boolean;
 }
-
-/** Options for `LayerAPI.createLayers`. */
 
 /** Options for `LayerAPI.createLayers`. */
 interface CreateLayersOpts {
@@ -233,8 +175,6 @@ interface CreateLayersOpts {
   /** See {@link RegisterLayerOpts.folder}. */
   folder?: string | null;
 }
-
-/** Options for `LayerAPI.createCanvas`. */
 
 /** Options for `LayerAPI.createCanvas`. */
 interface CreateCanvasOpts {
@@ -279,8 +219,6 @@ interface CreateCanvasOpts {
 }
 
 /** Return type of `LayerAPI.createCanvas`. */
-
-/** Return type of `LayerAPI.createCanvas`. */
 interface CreateCanvasAPI {
   /** The canvas that receives draws. Built at `createCanvas` time but mounted
    *  into its own pane only when `register()` runs, so until then the element
@@ -304,8 +242,6 @@ interface CreateCanvasAPI {
 }
 
 /** Options for creating a solid-color basemap surface. */
-
-/** Options for creating a solid-color basemap surface. */
 interface CreateColorOpts {
   id: string;
   name?: string;
@@ -316,10 +252,6 @@ interface CreateColorOpts {
   /** See {@link RegisterLayerOpts.opacityBake}. Color defaults to `"commit"`. */
   opacityBake?: "commit" | "redraw";
 }
-
-/** Return type of the color-surface factory — the solid-color basemap's
- *  rendering face, owned by a dedicated pane so it participates in the
- *  layer z ladder like any other base-role member. */
 
 /** Return type of the color-surface factory — the solid-color basemap's
  *  rendering face, owned by a dedicated pane so it participates in the
@@ -339,8 +271,6 @@ interface CreateColorAPI {
   bringToFront: () => void;
   destroy: () => void;
 }
-
-/** Return type of `LayerAPI.createLayers`. */
 
 /** Return type of `LayerAPI.createLayers`. */
 interface CreateLayersAPI {
@@ -371,8 +301,6 @@ interface CreateLayersAPI {
 }
 
 /** Content options for `createSurface` — the discriminated-union branch. */
-
-/** Content options for `createSurface` — the discriminated-union branch. */
 type SurfaceContentOpts =
   | { kind: "layers"; panes?: CreateLayersPane[] }
   | {
@@ -400,8 +328,6 @@ type SurfaceContentOpts =
     };
 
 /** Options for `LayerFactory.createSurface`. */
-
-/** Options for `LayerFactory.createSurface`. */
 interface CreateSurfaceOpts {
   id: string;
   name?: string;
@@ -421,8 +347,6 @@ interface CreateSurfaceOpts {
   /** See {@link RegisterLayerOpts.folder}. */
   folder?: string | null;
 }
-
-/** Content handle returned by `createSurface` — the discriminated-union branch. */
 
 /** Content handle returned by `createSurface` — the discriminated-union branch. */
 type SurfaceContentHandle =
@@ -467,10 +391,6 @@ type SurfaceContentHandle =
 /** Return type of `LayerFactory.createSurface`. Discriminated union:
  *  the canvas variant carries a `destroy` (canvas panes must be cleaned up);
  *  the layers variant does not (Leaflet layers are removed by the registry). */
-
-/** Return type of `LayerFactory.createSurface`. Discriminated union:
- *  the canvas variant carries a `destroy` (canvas panes must be cleaned up);
- *  the layers variant does not (Leaflet layers are removed by the registry). */
 type SurfaceHandle =
   | {
       content: Extract<SurfaceContentHandle, { kind: "layers" }>;
@@ -503,30 +423,6 @@ type SurfaceHandle =
       bringToFront: () => void;
     };
 
-/** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
- *
- * Two implementations must satisfy this contract:
- *   - LayerController (full: registry + sorting + panel integration)
- *   - ensureLayerAPI's lightweight default (createLayers/createCanvas only;
- *     registry/query methods are no-ops returning empty results)
- *
- * **Read-only contract.** LayerAPI is the public surface other controls and
- * third-party code interact with. It exposes registry queries (layers,
- * intentVisible, getLayerPanes, getLayersByType, extractPoints), layer
- * mutation (registerLayer, unregisterLayer, deleteLayer, setVisible,
- * bringLayerToFront, moveLayerUp/Down), and content creation
- * (createLayers, createCanvas). It deliberately does not expose any UI
- * state — no panel visibility, no row positions, no toggle-all state, no
- * focus rectangles. Those live inside LayerUI and are reached via the
- * event bus, not through this interface.
- *
- * Any future read accessor added to this interface (visibility, role,
- * folder, …) must report the effective map state — registry membership,
- * pane membership, the map's own layer state — never the panel's stored
- * UI intent. getStyle sets the precedent: it reports what the map paints,
- * not what a panel happens to have stored.
- */
-
 /** Everything `zFor` can be told about the pane it prices. */
 interface ZArgs {
   /** The layer's position in the ordered registry: index 0 is the topmost. */
@@ -546,17 +442,6 @@ interface ZArgs {
   base?: number;
 }
 
-/** One point leaf of a layer, with its normalised numeric fields.
- *
- *  A marker carries a value in three shapes today — `value` (folium's
- *  documented contract), `options.value` (the same contract via the
- *  Leaflet options bag), and a bare `feature.properties.<key>` (GeoJSON's
- *  standard container). `fields` collapses them to one flat record so
- *  downstream consumers (aggregation, filtering) never re-branch the
- *  three cases. When the same key appears in both an explicit contract
- *  and `feature.properties`, the explicit contract wins; the collision
- *  is not silent (see `buildLayerSnapshot`).
- */
 
 export type {
   Projection,
