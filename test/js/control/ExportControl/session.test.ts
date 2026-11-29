@@ -728,3 +728,69 @@ describe("sessionMethods — preview auto-dismiss timer", () => {
     expect(manager.timers.names()).toEqual([]);
   });
 });
+
+// The preview is a body-level overlay. During a native fullscreen session only
+// the fullscreenElement subtree is rendered, so a body-mounted preview is
+// invisible until the session ends. showPreview mounts on the covering host
+// (platform/floating.ts coveringHost), which resolves the fullscreen element
+// when one is active and falls back to <body> otherwise.
+describe("sessionMethods — preview mount under native fullscreen", () => {
+  const setFullscreen = (el: Element | null): void => {
+    Object.defineProperty(document, "fullscreenElement", {
+      value: el,
+      configurable: true,
+      writable: true,
+    });
+  };
+  const preview = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>("img.foliplus-export-preview");
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    setFullscreen(null);
+    document.body
+      .querySelectorAll("img.foliplus-export-preview")
+      .forEach(el => el.remove());
+    vi.useRealTimers();
+  });
+
+  it("mounts the preview inside the fullscreen element while it is active", () => {
+    const fake = document.createElement("div");
+    document.body.appendChild(fake);
+    setFullscreen(fake);
+    const manager = makeManager();
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(preview()).not.toBeNull();
+    expect(fake.contains(preview()!)).toBe(true);
+    // The preview is a descendant of the fullscreen element, not a direct
+    // child of body (the fake fullscreen element itself is on body).
+    expect(preview()!.parentElement).toBe(fake);
+    fake.remove();
+  });
+
+  it("mounts the preview on document.body when no fullscreen is active", () => {
+    const manager = makeManager();
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(document.body.contains(preview()!)).toBe(true);
+  });
+
+  it("mounts on document.body again once the fullscreen session ends", () => {
+    const fake = document.createElement("div");
+    document.body.appendChild(fake);
+    setFullscreen(fake);
+    const manager = makeManager();
+    setFullscreen(null);
+    fake.remove();
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(document.body.contains(preview()!)).toBe(true);
+  });
+});

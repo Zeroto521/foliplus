@@ -12,6 +12,7 @@ import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { download } from "#platform/download.js";
+import { coveringHost } from "#platform/floating.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 import { nextFrame } from "#platform/throttle.js";
@@ -347,7 +348,10 @@ const showPreview = function (this: ExportManager, blob: Blob) {
   const prevImg = document.createElement("img");
   prevImg.src = URL.createObjectURL(blob);
   prevImg.className = CONST.CLASSES.PREVIEW;
-  document.body.appendChild(prevImg);
+  // Mount on the covering surface (native fullscreen element when active),
+  // not <body>: only the fullscreenElement subtree is rendered during a
+  // native fullscreen session, so a body-mounted overlay would be invisible.
+  coveringHost().appendChild(prevImg);
   const dismissPreview = () => {
     prevImg.removeEventListener("click", dismissPreview);
     prevImg.remove();
