@@ -1,19 +1,15 @@
-// core/layer/order/default — build the default order document from declarations.
+// core/layer/model/default — build the default order document from declarations.
+// Transient home; no new logic here.
 //
 // The default is a pure function of CONF.data (declaration order): each layer gets
 // a rank by its declaration index, so the default layout is independent of the JS
 // bundle execution / registration order (design note: the default rank comes from the declaration order, not the registration order). A declared folder becomes a
 // folder node at the position of its first member; members nest under it.
-import { normalizeFolderName } from "../folderName.js";
 import type { LayerRole } from "../role.js";
-import {
-  NODE_KEY_PREFIX,
-  ORDER_KIND,
-  type OrderDoc,
-  type OrderNode,
-  rankAfter,
-  rankStart,
-} from "./index.js";
+import type { OrderDoc, OrderNode } from "./doc.js";
+import { normalizeFolderName } from "./folderName.js";
+import { NODE_KEY_PREFIX, ORDER_KIND } from "./kind.js";
+import { rankAfter, rankStart } from "./order.js";
 
 /** One layer declaration as the panel receives it (CONF.data row, folded). */
 interface LayerDeclaration {
@@ -34,7 +30,7 @@ const layerKeyOf = (id: string): string => `${NODE_KEY_PREFIX.LAYER}${id}`;
 
 /** The node key of a group (container layer): a distinct namespace from the
  *  no-prefix folder key so a folder name and a layer id can never collide.
- *  (Decided in milestone 2; key stays stable across renames.) */
+ *  (The key stays stable across renames.) */
 const groupKeyOf = (layerId: string): string => `${NODE_KEY_PREFIX.GROUP}${layerId}`;
 
 /** Build the default document from CONF.data declaration order. Folders are

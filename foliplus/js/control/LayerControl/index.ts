@@ -12,6 +12,7 @@ import type { LayerData } from "#foliplus/config-schema.js";
 
 const LayerControl = defineControl<LayerController>({
   config: CONFIG,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_LAYERS,
   createManager: env => {
     // The registry seed is the CONF row plus the two author-payload fields.

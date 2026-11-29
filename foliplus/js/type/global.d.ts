@@ -144,6 +144,8 @@ declare global {
     isInitialized: boolean;
     /** Build version (`git describe`), set once by the shared runtime. */
     version: string;
+    /** Schema fingerprint string (not a schema object) built into this runtime. */
+    schema: string;
     /** Page-level diagnostic: the CONFIG contract fingerprint (a short SHA-256
      *  of the schema dump), written into this page's shared header by the
      *  Python package that rendered it. Not a CONF field — no component reads it;
@@ -154,7 +156,7 @@ declare global {
      *  `map.foliplus.onError`. The shared runtime executes in the page `<head>`
      *  before any map exists, so this global hook is the only one reachable
      *  there; a page mixing foliplus builds reports through it with event
-     *  "runtime". */
+     *  "runtime" or "component" when a component bundle differs. */
     onError?: (event: string, error: unknown) => void;
     /** Hint module: per-map manager factory + shared icon registry. */
     hint: Record<string, unknown>;
@@ -295,7 +297,7 @@ declare global {
   }
 
   /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
-   * Defined in core/layer/type.ts — implemented by both LayerController (full)
+   * Defined in core/layer/query/type.ts — implemented by both LayerController (full)
    * and ensureLayerAPI's lightweight default. */
   type LayerAPI = CoreLayerAPI;
 

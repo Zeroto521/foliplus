@@ -1,4 +1,4 @@
-// test/js/core/layer/order/rank.edge.test.ts — additional rank engine edges (bounded growth).
+// test/js/core/layer/model/order.edge.test.ts — additional rank engine edges (bounded growth).
 import { describe, expect, it } from "vitest";
 import { rankAfter, rankBetween, rankStart } from "#core/layer/index.js";
 

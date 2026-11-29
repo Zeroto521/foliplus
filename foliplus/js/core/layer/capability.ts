@@ -16,7 +16,8 @@
 // carrier when the walk finds nothing to write to.
 import { isMigratableLeaf } from "./carrier.js";
 import * as CONST from "./const.js";
-import type { LayerCapabilities, LayerKind } from "./type.js";
+import type { LayerKind } from "./model/layer.js";
+import type { LayerCapabilities } from "./runtime/capability.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { internalLayers, isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 

@@ -376,6 +376,29 @@ describe("event-name guard wiring", () => {
   });
 });
 
+describe("merge-fidelity guard wiring", () => {
+  it("npm run lint chains the merge-fidelity guard inline", () => {
+    const lint = pkg.scripts.lint;
+    expect(lint).toContain("node script/check/merge-fidelity.mjs");
+    // eslint must still follow the guard in the same chain.
+    expect(lint.indexOf("eslint")).toBeGreaterThan(lint.indexOf("merge-fidelity"));
+  });
+
+  it("no standalone guard:merge-fidelity npm script exists", () => {
+    expect(pkg.scripts["guard:merge-fidelity"]).toBeUndefined();
+  });
+
+  it("removing the inline guard from the lint chain must fail the assertion", () => {
+    const lint = pkg.scripts.lint;
+    const without = lint.replace(
+      /node script\/check\/merge-fidelity\.mjs(?: && )?/g,
+      "",
+    );
+    expect(without).not.toContain("merge-fidelity");
+    expect(lint).toContain("merge-fidelity");
+  });
+});
+
 describe("style-mode-usage guard wiring", () => {
   it("npm run lint chains the style-mode guard inline", () => {
     const lint = pkg.scripts.lint;
@@ -427,7 +450,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "deep-relative-path":
     "no test file reaches outside its own subtree with three or more ../ segments",
   "order-vocabulary":
-    "the order-domain kind/key-prefix vocabulary is single-sourced in order/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
+    "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
