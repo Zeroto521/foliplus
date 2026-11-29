@@ -1,23 +1,44 @@
 #!/usr/bin/env python3
-"""Detect dead exports in foliplus/js with zero consumers repo-wide.
+"""Detect dead exports and marker-contract violations in foliplus/js.
 
-Scans every production ``.ts`` under ``foliplus/js/`` — barrels
-(``**/index.ts``), type collections (``**/type.ts``), and regular modules —
-for every export (named re-export, star re-export, ``export type { ... }``,
-and inline definitions), builds a ``(file, symbol)`` dependency graph across
-all ``.ts`` files (production + tests), and reports exports that have no
-reachable consumer.
+Two checks share this hook (no new dependency, no new pre-commit action):
 
-A consumer is a file that **imports** the symbol (not just re-exports it) and
-is a real code file, test file, or referenced by Python. Barrel chains
-(``core/layer/index.ts`` → ``core/index.ts`` → real code) are resolved via
-BFS reachability to a terminal consumer.
+1. Export graph: scans every production .ts under foliplus/js - barrels,
+   type collections, and regular modules - for named re-exports, star
+   re-exports, export type lists, and inline definitions. It builds a
+   (file, symbol) dependency graph across production and test .ts files
+   and reports exports with no reachable consumer. A consumer imports the
+   symbol (a bare re-export is not consumption) and is a real code file,
+   test file, or a Python string reference. Barrel chains are resolved by BFS.
 
-Exemptions (hard-coded — Python Jinja loads these at runtime):
-- 8 IIFE component entry ``index.ts`` files (contain ``new XxxControl(...)``)
-- ``config-schema.ts`` (the Python ``_config_schema`` package reads it)
+2. JSDoc marker contracts: declarations explicitly tagged @internal must
+   have at least one code reference outside their declaration file, and
+   declarations tagged @public must be listed in the LayerAPI public
+   surface registry (under foliplus/js/core/layer). Untagged
+   declarations are not checked. Comments and string contents never count
+   as references; the declaration file itself never counts (a method
+   calling itself is not a consumer), and neither is a bare re-export in
+   another file: forwarding is not using. References from test/js DO count:
+   the guard targets repo-wide zero-reference dead code, so test-only
+   seams remain legal. This is the boundary between a dead declaration
+   and a test fixture surface.
 
-Usage (called by pre-commit with ``pass_filenames: false``):
+Known limits (deliberate; this hook does no TypeScript symbol analysis):
+- Reference counting is identifier-level text matching, not symbol resolution.
+  An unrelated same-named identifier in another file can satisfy @internal,
+  and a same-named LayerAPI member can satisfy @public.
+- A reference is counted per file, not per call site: a test that merely
+  mentions the name is a consumer, by design.
+- A JSDoc block followed by an intervening line or block comment is not
+  associated with the declaration, so its marker is missed.
+- Template literal contents, including `${expressions}`, are masked
+  with strings; a sole consumer inside one is not seen (a false RED).
+
+Exemptions from the export graph (Python Jinja loads these at runtime):
+- 8 IIFE component entry index.ts files (contain new XxxControl(...))
+- config-schema.ts (the Python _config_schema package reads it)
+
+Usage (called by pre-commit with pass_filenames: false):
     python script/check/dead_barrel_export.py
 """
 
@@ -29,6 +50,7 @@ import re
 import sys
 from collections import defaultdict, deque
 from pathlib import Path
+from typing import NamedTuple
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -51,6 +73,14 @@ CONFIG_SCHEMA = "foliplus/js/config-schema.ts"
 # up automatically -- a content regex would silently stop matching and the
 # renamed entry would be reported as a dead export.
 CONTROL_DIR = "foliplus/js/control"
+
+# Public-surface registry: the LayerAPI members a host may rely on. A
+# @public declaration must be named here; the registry is the interface
+# itself so the contract has a single source in TypeScript. Its file moved
+# during the layer type split, so discover it under core/layer instead of
+# pinning a path that goes stale on the next relocation.
+PUBLIC_SURFACE_DIR = "foliplus/js/core/layer"
+PUBLIC_SURFACE_TYPE = "LayerAPI"
 
 
 def _control_entry_paths() -> set[str]:
@@ -216,6 +246,235 @@ def strip_for_parsing(text: str) -> str:
         result.append(c)
         i += 1
     return "".join(result)
+
+
+# ---------------------------------------------------------------------------
+# JSDoc marker contracts
+# ---------------------------------------------------------------------------
+
+JSDOC_RE = re.compile(r"/\*\*(.*?)\*/", re.DOTALL)
+MARKER_RE = re.compile(r"@(internal|public)\b")
+EXPORT_LIST_RE = re.compile(r"^\s*export\s+(?:type\s+)?\{([^}]*)\}")
+_DECL_MODIFIERS = (
+    r"(?:export|declare|default|abstract|public|private|protected|"
+    r"static|readonly|async|override|accessor)\s+"
+)
+_DECL_KEYWORDS = frozenset(
+    {"const", "let", "var", "function", "class", "interface", "type", "enum"}
+)
+_DECL_START_RE = re.compile(
+    r"^\s*(?:"
+    + _DECL_MODIFIERS
+    + r")*(?:(?:const|let|var|function|class|interface|type|enum)\s+)?"
+    r"([A-Za-z_$][\w$]*)"
+)
+_DECL_KEYWORD_RE = re.compile(
+    r"^\s*(?:(?:export|declare|default|abstract|public|private|protected|"
+    r"static|readonly|async|override|accessor)\s+)*"
+    r"(?:const|let|var|function|class|interface|type|enum)\b"
+)
+_DECL_CONTINUATION = ("(", "<", "=", "?", ":", ";", "{", ",", "=>")
+_PUBLIC_MEMBER_RE = re.compile(r"^\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*[?:(=]")
+_STRING_QUOTES = chr(34) + chr(39) + chr(96)
+# A bare re-export only forwards a name; it is not a use. The export graph
+# already excludes it from the sink set, so the marker check must too.
+REEXPORT_STMT_RE = re.compile(
+    r"export\s+(?:type\s+)?\{[^}]*\}\s*(?:\bfrom\b[^\n;]*)?;?"
+    r"|export\s+\*\s*\bfrom\b[^\n;]*;?",
+    re.MULTILINE | re.DOTALL,
+)
+
+
+class MarkedDeclaration(NamedTuple):
+    """A declaration carrying an explicit JSDoc marker.
+
+    kind is "internal" or "public"; filepath is repo-relative so diagnostics
+    are stable regardless of the checkout location.
+    """
+
+    name: str
+    kind: str
+    line: int
+    filepath: str
+
+
+def mask_string_contents(text: str) -> str:
+    """Blank string-literal contents while preserving code and line numbers.
+
+    Applied after comment stripping so a name mentioned only in a log message
+    is not mistaken for a code reference. Template expressions are blanked
+    with the rest of the literal (a deliberate conservative choice: missing
+    a consumer is preferable to inventing one).
+    """
+    out: list[str] = []
+    quote: str | None = None
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if quote is not None:
+            if c == "\\" and i + 1 < len(text):
+                out.append("  ")
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+                out.append(c)
+            else:
+                out.append("\n" if c == "\n" else " ")
+            i += 1
+            continue
+        if c in _STRING_QUOTES:
+            quote = c
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def code_for_references(text: str) -> str:
+    """Code-only view of a .ts file used for marker reference counting.
+
+    Re-export statements are blanked: forwarding a name is not consuming it,
+    matching the export graph's own definition of a sink.
+    """
+    code = mask_string_contents(strip_for_parsing(text))
+    return REEXPORT_STMT_RE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), code)
+
+
+def _decl_names_after(text: str, end: int) -> list[str]:
+    """Names declared immediately after a JSDoc block ending at offset *end*."""
+    tail = text[end : end + 600]
+    stripped = tail.lstrip()
+    if not stripped or stripped[0] in "*/#@":
+        return []
+    export_list = EXPORT_LIST_RE.match(stripped)
+    if export_list:
+        return [local for local, _source in _parse_symbol_list(export_list.group(1))]
+    line = stripped.split("\n", 1)[0].strip()
+    match = _DECL_START_RE.match(line)
+    if match is None:
+        return []
+    name = match.group(1)
+    if name in _DECL_KEYWORDS:
+        return []
+    rest = line[match.end() :].lstrip()
+    if rest and not rest.startswith(_DECL_CONTINUATION):
+        return []
+    if not rest and _DECL_KEYWORD_RE.match(line) is None:
+        return []
+    return [name]
+
+
+def parse_marked_declarations(
+    filepath: str, text: str, repo_root: str
+) -> list[MarkedDeclaration]:
+    """Find declarations whose JSDoc block carries @internal or @public."""
+    rel = _relpath(filepath, repo_root)
+    found: list[MarkedDeclaration] = []
+    if not rel.startswith("foliplus/js/"):
+        return found
+    for match in JSDOC_RE.finditer(text):
+        marker = MARKER_RE.search(match.group(1))
+        if marker is None:
+            continue
+        lineno = _line_of_offset(text, match.start())
+        for name in _decl_names_after(text, match.end()):
+            found.append(MarkedDeclaration(name, marker.group(1), lineno, rel))
+    return found
+
+
+def collect_public_surface(repo_root: str) -> set[str]:
+    """Read the LayerAPI member names that form the public-surface registry.
+
+    Searches every .ts under core/layer so relocating the interface does not
+    silently turn every @public declaration into a violation.
+    """
+    root = Path(repo_root) / PUBLIC_SURFACE_DIR
+    if not root.is_dir():
+        return set()
+    header = re.compile(
+        r"(?:export\s+)?(?:interface|type)\s+"
+        + re.escape(PUBLIC_SURFACE_TYPE)
+        + r"\b[^\{]*\{"
+    )
+    owners: list[tuple[str, str, re.Match[str]]] = []
+    for path in sorted(root.rglob("*.ts")):
+        try:
+            candidate = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        candidate_code = code_for_references(candidate)
+        found = header.search(candidate_code)
+        if found is not None:
+            owners.append((_relpath(str(path), repo_root), candidate_code, found))
+    if len(owners) > 1:
+        names = ", ".join(name for name, _code, _match in owners)
+        raise ValueError(
+            f"duplicate LayerAPI registry declarations at {names} — "
+            "keep exactly one public-surface owner and delete or rename the others"
+        )
+    if not owners:
+        return set()
+    _owner, code, match = owners[0]
+    depth = 0
+    end = -1
+    for index in range(match.end() - 1, len(code)):
+        if code[index] == "{":
+            depth += 1
+        elif code[index] == "}":
+            depth -= 1
+            if depth == 0:
+                end = index
+                break
+    if end == -1:
+        return set()
+    names: set[str] = set()
+    for line in code[match.end() : end].splitlines():
+        member = _PUBLIC_MEMBER_RE.match(line)
+        if member:
+            names.add(member.group(1))
+    return names
+
+
+def find_marker_violations(
+    marked: dict[str, list[MarkedDeclaration]],
+    reference_texts: dict[str, str],
+    public_surface: set[str],
+    repo_root: str,
+) -> list[tuple[str, MarkedDeclaration, str]]:
+    """Check every marked declaration against its contract.
+
+    @internal needs at least one code reference outside its own file (tests
+    count); @public needs an entry in the LayerAPI registry. A bare re-export
+    counts as code, but comments and string contents were already blanked.
+    """
+    violations: list[tuple[str, MarkedDeclaration, str]] = []
+    for filepath, declarations in marked.items():
+        for decl in declarations:
+            if decl.kind == "public":
+                if decl.name not in public_surface:
+                    violations.append(
+                        (decl.filepath, decl, "not registered in the public surface")
+                    )
+                continue
+            pattern = re.compile(r"\b" + re.escape(decl.name) + r"\b")
+            consumed = False
+            for other, code in reference_texts.items():
+                if other == filepath:
+                    continue
+                other_rel = _relpath(other, repo_root)
+                if not (
+                    other_rel.startswith("foliplus/js/")
+                    or other_rel.startswith("test/js/")
+                ):
+                    continue
+                if pattern.search(code):
+                    consumed = True
+                    break
+            if not consumed:
+                violations.append(
+                    (decl.filepath, decl, "no consumer outside the declaration file")
+                )
+    return violations
 
 
 # ---------------------------------------------------------------------------
@@ -743,13 +1002,17 @@ def main() -> int:
     # Find and parse all .ts files
     ts_files = find_ts_files(repo_root)
     analyses: dict[str, FileAnalysis] = {}
+    texts: dict[str, str] = {}
+    marked: dict[str, list[MarkedDeclaration]] = {}
     for filepath in ts_files:
         try:
             with open(filepath, encoding="utf-8") as f:
                 text = f.read()
         except (OSError, UnicodeDecodeError):
             continue
+        texts[filepath] = text
         analyses[filepath] = parse_file(filepath, text, repo_root)
+        marked[filepath] = parse_marked_declarations(filepath, text, repo_root)
 
     # Find Python references
     py_files = find_python_files(repo_root)
@@ -778,10 +1041,22 @@ def main() -> int:
     # Sort by file path, then line number
     dead.sort(key=lambda d: (d[0], d[1]))
 
-    if not dead:
+    # Marker contracts share this hook: comments and strings are blanked
+    # before counting references, and the declaring file is excluded.
+    reference_texts = {fp: code_for_references(src) for fp, src in texts.items()}
+    try:
+        public_surface = collect_public_surface(repo_root)
+    except ValueError as exc:
+        print(f"marker contract error: {exc}", file=sys.stderr)
+        return 1
+    marker_violations = find_marker_violations(
+        marked, reference_texts, public_surface, repo_root
+    )
+
+    if not dead and not marker_violations:
         return 0
 
-    # Report
+    # Report dead exports
     for filepath, lineno, sym, kind in dead:
         rel = _relpath(filepath, repo_root)
         loc = f"{rel}:{lineno}" if lineno else rel
@@ -790,13 +1065,28 @@ def main() -> int:
             f"no consumer found. Remove export or the symbol."
         )
 
-    print(
-        f"\n{len(dead)} dead export(s). "
-        "An export is alive only if reachable via "
-        "import/re-export chain to a real code file, test file, "
-        "IIFE entry, config-schema.ts, or Python string reference.",
-        file=sys.stderr,
-    )
+    # Report broken marker contracts
+    for rel, decl, reason in marker_violations:
+        print(
+            f"{rel}:{decl.line}: {decl.kind} declaration '{decl.name}' — {reason}. "
+            "Remove it, or mark it @public and register it in the public surface."
+        )
+
+    if dead:
+        print(
+            f"\n{len(dead)} dead export(s). "
+            "An export is alive only if reachable via "
+            "import/re-export chain to a real code file, test file, "
+            "IIFE entry, config-schema.ts, or Python string reference.",
+            file=sys.stderr,
+        )
+    if marker_violations:
+        print(
+            f"\n{len(marker_violations)} marker contract violation(s). "
+            "@internal requires a code reference outside the declaration file "
+            "(test files count); @public requires a LayerAPI registry entry.",
+            file=sys.stderr,
+        )
     return 1
 
 
