@@ -588,6 +588,73 @@ describe("content-level merge fidelity", () => {
     git(["merge", "-q", "br"]);
     expect(detect({ repo, main: mainRef })).toEqual([]);
   }, 30000);
+
+  it("accepts a binary conflict resolved to main's blob", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "B.bin"), Buffer.from([0, 1, 2]));
+    const base = commitRepo(git, "base binary");
+    git(["checkout", "-q", "-b", "br"]);
+    writeFileSync(join(repo, "B.bin"), Buffer.from([0, 1, 2, 10]));
+    commitRepo(git, "branch binary edit");
+    git(["checkout", "-q", "-b", "mainline", base]);
+    writeFileSync(join(repo, "B.bin"), Buffer.from([0, 1, 2, 20]));
+    const mainRef = commitRepo(git, "main binary edit");
+    git(["checkout", "-q", "br"]);
+    try {
+      git(["merge", "mainline"]);
+      throw new Error("expected binary edits to conflict");
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("expected binary")) {
+        throw error;
+      }
+    }
+    writeFileSync(join(repo, "B.bin"), Buffer.from([0, 1, 2, 20]));
+    git(["add", "-A"]);
+    git(["commit", "-q", "--no-edit"]);
+    expect(detect({ repo, main: mainRef, base })).toEqual([]);
+  }, 30000);
+
+  it("accepts a newer main binary blob already carried by the PR head", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "B.bin"), Buffer.from([0, 1, 2]));
+    writeFileSync(join(repo, "G.txt"), "g1\n");
+    const base = commitRepo(git, "base binary");
+    git(["checkout", "-q", "-b", "br"]);
+    writeFileSync(join(repo, "G.txt"), "g1b\n");
+    commitRepo(git, "branch changes G");
+    git(["checkout", "-q", "-b", "mainline", base]);
+    writeFileSync(join(repo, "H.txt"), "h1\n");
+    commitRepo(git, "main baseline");
+    git(["checkout", "-q", "br"]);
+    git(["merge", "-q", "mainline"]);
+    git(["checkout", "-q", "mainline"]);
+    writeFileSync(join(repo, "B.bin"), Buffer.from([0, 1, 2, 20]));
+    const mainRef = commitRepo(git, "main advances binary blob");
+    git(["checkout", "-q", "br"]);
+    writeFileSync(join(repo, "B.bin"), Buffer.from([0, 1, 2, 20]));
+    commitRepo(git, "branch carries same binary blob");
+    expect(detect({ repo, main: mainRef })).toEqual([]);
+  }, 30000);
+
+  it("honors an allowlist for a newer main-only file", () => {
+    const { repo, git } = makeRepo();
+    writeFileSync(join(repo, "F.txt"), "v1\n");
+    writeFileSync(join(repo, "G.txt"), "g1\n");
+    const base = commitRepo(git, "base");
+    git(["checkout", "-q", "-b", "br"]);
+    writeFileSync(join(repo, "G.txt"), "g1b\n");
+    commitRepo(git, "branch changes G");
+    git(["checkout", "-q", "-b", "mainline", base]);
+    writeFileSync(join(repo, "H.txt"), "h1\n");
+    commitRepo(git, "main baseline");
+    git(["checkout", "-q", "br"]);
+    git(["merge", "-q", "mainline"]);
+    git(["checkout", "-q", "mainline"]);
+    writeFileSync(join(repo, "F.txt"), "v2\n");
+    const mainRef = commitRepo(git, "main advances F");
+    git(["checkout", "-q", "br"]);
+    expect(detect({ repo, main: mainRef, allowlist: ["F.txt"] })).toEqual([]);
+  }, 30000);
 });
 describe("low-level git helpers", () => {
   it("normalizes Windows separators and a leading ./", () => {
