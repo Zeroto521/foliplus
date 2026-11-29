@@ -28,7 +28,7 @@
 // No DOM, no h3 — `filterLeafSet` is pure over { LayerFilterFeatures,
 // LayerFilter }, so it is unit-testable without a browser.
 import { type LayerFilter, matchesValues } from "./filter.js";
-import type { LabelAwareLayer } from "./type.js";
+import type { LabelAwareLayer } from "./model/layer.js";
 import { walkLeaf } from "./walkLeaf.js";
 import { isInternalProperty } from "#core/value/index.js";
 
