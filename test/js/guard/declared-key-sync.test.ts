@@ -67,7 +67,7 @@ const jsDeclaredKeys = (): string[] => {
   const src = readSource("foliplus/js/control/LayerControl/declared/const.ts");
   const body = src.match(/const DECLARED_KEY = \{([\s\S]*?)\} as const;/);
   if (!body) {
-    throw new Error("declared-key-sync: could not locate JS DECLARED_KEY object");
+    throw new Error("declared-key-sync: could not locate the JS DECLARED_KEY object in declared/const.ts");
   }
   return [...body[1].matchAll(/\b[A-Z_]+:\s*"([^"]+)"/g)].map(m => m[1]);
 };
@@ -132,6 +132,7 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
   it("carries the same declaration-key set on both sides", () => {
     const js = [...jsDeclaredKeys()].sort();
     const py = [...pyDeclaredKeys()].sort();
+    expect(js, "JS DECLARED_KEY set length").toHaveLength(TOP_LEVEL_KEYS.length);
     expect(js, "JS DECLARED_KEY set").toEqual([...TOP_LEVEL_KEYS].sort());
     expect(py, "Python *_KEY set").toEqual(js);
   });
