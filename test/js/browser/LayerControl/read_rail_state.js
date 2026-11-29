@@ -5,7 +5,8 @@
 // Drives the keyboard focus state (the panel's focusin delegate via
 // focus({ focusVisible }), the same path Tab takes) and reads rest + settled
 // focus. The drag handle carries an opacity transition (0.15s), so the focus
-// read waits for it to settle; page.evaluate awaits the returned promise.
+// read waits for transitionend; a short fallback covers the case where no
+// transition fires. page.evaluate awaits the returned promise.
 async ([selector]) => {
   const row = document.querySelector(selector);
   if (!row) return null;
@@ -19,7 +20,23 @@ async ([selector]) => {
   const rest = read();
   row.focus({ focusVisible: true });
   row.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-  await new Promise(resolve => setTimeout(resolve, 300));
+  await new Promise(resolve => {
+    if (!handle) {
+      resolve();
+      return;
+    }
+    let settled = false;
+    let timer;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      handle.removeEventListener("transitionend", done);
+      resolve();
+    };
+    timer = setTimeout(done, 300);
+    handle.addEventListener("transitionend", done);
+  });
   const focus = read();
   return {
     rest,
