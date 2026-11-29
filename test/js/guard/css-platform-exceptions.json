@@ -4,7 +4,7 @@
     {
       "file": "foliplus/css/control/ExportControl.css",
       "from": 89,
-      "to": 146,
+      "to": 182,
       "selectors": [".foliplus-export-box"],
       "anchor": "--foliplus-dash-rhythm is expanded inline here",
       "importantCount": 0,

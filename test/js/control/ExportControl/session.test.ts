@@ -844,9 +844,16 @@ describe("sessionMethods — blocker mount under fullscreen", () => {
     manager.mountExportBlocker();
     expect(blocker()!.parentElement).toBe(document.body);
 
+    // A surface announcement with no change is a no-op: the shield is already
+    // on the covering host, so the listener must not re-append it.
+    announceFullscreenSurface();
+    expect(blocker()!.parentElement).toBe(document.body);
+    expect(blocker()!.isConnected).toBe(true);
+
     container.classList.add("leaflet-pseudo-fullscreen");
     announceFullscreenSurface();
     expect(blocker()!.parentElement).toBe(container);
+    expect(blocker()!.isConnected).toBe(true);
 
     container.classList.remove("leaflet-pseudo-fullscreen");
     announceFullscreenSurface();
@@ -867,10 +874,14 @@ describe("sessionMethods — blocker mount under fullscreen", () => {
 
     manager.mountExportBlocker();
     expect(blocker()!.parentElement).toBe(surface);
+    expect(blocker()!.isConnected).toBe(true);
 
     setNativeFullscreen(null);
-    announceFullscreenSurface();
+    // Drive the real native binding, not the announcer directly: the listener
+    // on document.fullscreenchange is the production path being tested.
+    document.dispatchEvent(new Event("fullscreenchange"));
     expect(blocker()!.parentElement).toBe(document.body);
+    expect(blocker()!.isConnected).toBe(true);
     manager.removeExportOverlay();
     surface.remove();
   });
@@ -886,6 +897,22 @@ describe("sessionMethods — blocker mount under fullscreen", () => {
     announceFullscreenSurface();
 
     expect(blocker()).toBeNull();
+    container.remove();
+  });
+
+  it("ignores announcements after its overlay reference is cleared", () => {
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    document.body.appendChild(container);
+    manager.mountExportBlocker();
+    blocker()!.remove();
+    // The listener is still subscribed here: the guard inside it must tolerate
+    // a cleared overlay reference instead of throwing or re-appending the node.
+    manager.exportOverlay = null;
+    announceFullscreenSurface();
+    expect(blocker()).toBeNull();
+    manager.removeExportOverlay();
+    manager.removeExportOverlay();
     container.remove();
   });
 });

@@ -917,14 +917,18 @@ describe("renderResults — covering-surface host", () => {
 
     renderResults(ctrl, [item]);
     expect(ctrl.panelWrap.parentElement).toBe(surface);
+    expect(ctrl.panelWrap.isConnected).toBe(true);
 
     Object.defineProperty(document, "fullscreenElement", {
       value: null,
       configurable: true,
       writable: true,
     });
-    announceFullscreenSurface();
+    // The scoped surface subscribes through onFullscreenSurfaceChange, which
+    // binds the native event; dispatch it instead of calling the announcer.
+    document.dispatchEvent(new Event("fullscreenchange"));
     expect(ctrl.panelWrap.parentElement).toBe(document.body);
+    expect(ctrl.panelWrap.isConnected).toBe(true);
     removePanel(ctrl);
     surface.remove();
   });

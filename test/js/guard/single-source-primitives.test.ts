@@ -354,7 +354,11 @@ describe("CSS platform exception registry", () => {
 
   it("rejects a new !important on a registered selector", () => {
     for (const entry of registry.entries) {
-      const lines = readFileSync(repoPath(entry.file), "utf8").split(/\r?\n/);
+      // Only the registered range is in scope: a selector moved elsewhere in
+      // the file is a new declaration, not the exception the table pins.
+      const lines = readFileSync(repoPath(entry.file), "utf8")
+        .split(/\r?\n/)
+        .slice(entry.from - 1, entry.to);
       const seen = new Set<number>();
       const bodies: string[] = [];
       for (const selector of entry.selectors) {

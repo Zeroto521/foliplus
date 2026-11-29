@@ -39,11 +39,7 @@ import {
   numericPropertiesKeys,
   resolveField,
 } from "#core/value/index.js";
-import {
-  dropdownSurface,
-  fullscreenSurface,
-  onFullscreenSurfaceChange,
-} from "#platform/fullscreen.js";
+import { dropdownSurface } from "#platform/fullscreen.js";
 import { createLogger } from "#platform/log.js";
 import {
   bindLiveNumber,
@@ -679,8 +675,7 @@ const bindValueDetail = (ui: LayerUI, layerId: string, detail: HTMLElement): voi
     // The list mounts into the surface that actually covers the trigger:
     // native fullscreen, or this control's pseudo-fullscreen fallback (which
     // the native API never reports and which emits no fullscreenchange).
-    resolveHost: () => fullscreenSurface(ui.c.map.getContainer()),
-    onSurfaceChange: onFullscreenSurfaceChange,
+    ...dropdownSurface(ui.c.map.getContainer()),
     label: ui.T("style_fill_scheme"),
     onChange: name => writeFillValue(ui, layerId, { scheme: name }),
     // The picker's open list registers itself with the per-map overlay registry
