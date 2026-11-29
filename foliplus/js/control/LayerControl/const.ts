@@ -23,10 +23,13 @@ const SAVE_DEBOUNCE_MS = 100;
 /** Drag hint cooldown. */
 const DRAG = { HINT_COOLDOWN_MS: 800 };
 
+/** The storage-key suffix for this component's persistent record. */
+const STORAGE_SUFFIX = "layer_state" as const;
+
 /** Persistent storage key. One record per map container, so multi-map pages
  *  keep their state separate and a new dimension is added by extending the
  *  record rather than by introducing a new key. */
-const STORAGE = { KEY: scopedStorageKey(map, "layer_state") };
+const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
 
 /** Color map layer. */
 const SOLID_BASEMAP_ID = "foliplus_color_map";
