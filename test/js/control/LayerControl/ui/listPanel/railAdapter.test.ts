@@ -53,8 +53,18 @@ describe("rail adapter patch coverage branches", () => {
   const twoRows = () =>
     initFixture({
       data: [
-        { id: "a", name: "A", role: "overlay", layer: { options: {}, eachLayer: vi.fn() } },
-        { id: "b", name: "B", role: "overlay", layer: { options: {}, eachLayer: vi.fn() } },
+        {
+          id: "a",
+          name: "A",
+          role: "overlay",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+        {
+          id: "b",
+          name: "B",
+          role: "overlay",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
       ],
     });
 
@@ -101,7 +111,9 @@ describe("rail adapter patch coverage branches", () => {
     row.focus();
     // focusout dispatched with relatedTarget inside the same row is ignored
     const event = new FocusEvent("focusout", { bubbles: true });
-    Object.defineProperty(event, "relatedTarget", { value: row.querySelector(".foliplus-layer-label") ?? row });
+    Object.defineProperty(event, "relatedTarget", {
+      value: row.querySelector(".foliplus-layer-label") ?? row,
+    });
     row.dispatchEvent(event);
     flushRailState(ui);
     expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.FOCUS);
