@@ -327,7 +327,7 @@ const ALLOWED: ReadonlyArray<{
 // absolute: a test importing a core cluster module MUST use the cluster
 // barrel (#core/<cluster>/index.js).
 //
-// Only two classes of exception exist, and both are structural:
+// Three classes of exception exist, all structural:
 //  1. paths-as-data files (script/build/build-path.test.ts, import-boundary.test.ts) —
 //     they CONSTRUCT and ASSERT #core path strings as data (build-path
 //     resolves alias prefixes, import-boundary exercises the very rule), so
@@ -339,6 +339,9 @@ const ALLOWED: ReadonlyArray<{
 //     spy target namespace MUST come from the SAME module the production
 //     module imports, which is the deep file. These two exceptions are the
 //     only real deep imports left in test/js (verified by the scanner).
+//  3. A pure module deliberately kept out of the public barrel — the semantic
+//     query layer is not exported until wiring, so the 250-name surface stays
+//     put; its own test is the sole consumer and must import that module.
 const TEST_JS_ALLOWED: ReadonlyArray<{
   file: string;
   spec: string;
@@ -355,6 +358,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     spec: "#core/layer/carrier.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
+  },
+  {
+    file: "core/layer/semantic.test.ts",
+    spec: "#core/layer/semantic.js",
+    reason:
+      "pure query module intentionally absent from the public barrel until wiring; its own test is the sole consumer of the module under test",
   },
 ];
 
