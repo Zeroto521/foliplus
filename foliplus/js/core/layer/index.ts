@@ -145,19 +145,14 @@ export {
   saveOrderDoc,
 } from "./model/persist.js";
 export * from "./order/index.js";
-export {
-  childrenOf,
-  leafKeysOf,
-  resolveView,
-  subtreeLeaves,
-} from "./resolve/resolve.js";
+export { childrenOf, leafKeysOf, resolveView, subtreeLeaves } from "./resolve/tree.js";
 export type {
   BranchRow,
   OrderRow,
   ParentView,
   Present,
   ResolvedView,
-} from "./resolve/resolve.js";
+} from "./resolve/tree.js";
 // The public surface is preserved: model/ owns these implementations now.
 export { ORDER_KIND, NODE_KEY_PREFIX } from "./model/kind.js";
 export type { OrderKind } from "./model/kind.js";

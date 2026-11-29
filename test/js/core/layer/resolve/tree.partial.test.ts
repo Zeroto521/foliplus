@@ -1,6 +1,6 @@
-// test/js/core/layer/resolve/resolve.partial.test.ts — byRank tie-break arms.
+// test/js/core/layer/resolve/tree.partial.test.ts — byRank tie-break arms.
 //
-// Complements resolve.branches.test.ts: the two arms of the ternaries on
+// Complements tree.branches.test.ts: the two arms of the ternaries on
 // lines 65-66 that the explicit-order cases do not reach (both keys found and
 // equal, both keys absent and defaulted), plus the three-way id tie-break on
 // line 68. Each case pins the resolver's observable sibling order.

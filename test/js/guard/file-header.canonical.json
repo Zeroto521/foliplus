@@ -111,7 +111,7 @@
   "core/layer/runtime/presence",
   "core/layer/runtime/type",
   "core/layer/resolve/folderView",
-  "core/layer/resolve/resolve",
+  "core/layer/resolve/tree",
   "core/layer/resolve/view",
   "core/overlay/hint",
   "core/overlay/hintClassName",
