@@ -186,4 +186,16 @@ const generateKeyBetween = (a: string | null, b: string | null) => {
   return ia + midpoint(fa, null);
 };
 
-export { ALPHABET, rankStart, rankAfter, rankFirst, rankBetween };
+/** True when a rank is a valid fractional-index key. A persisted document may
+ *  carry an arbitrary non-empty string; only keys produced by this generator can
+ *  be compared or extended without throwing. */
+const isValidRank = (key: string): boolean => {
+  try {
+    validateOrderKey(key);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export { ALPHABET, isValidRank, rankStart, rankAfter, rankFirst, rankBetween };
