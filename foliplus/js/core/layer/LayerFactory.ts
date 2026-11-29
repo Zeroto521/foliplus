@@ -13,6 +13,8 @@ import {
   PANE_ROLE,
   ROLE,
 } from "./const.js";
+import type { LabelAwareLayer, LayerInfo } from "./model/layer.js";
+import type { RegisterLayerOpts } from "./runtime/presence.js";
 import type {
   CreateCanvasAPI,
   CreateCanvasOpts,
@@ -21,13 +23,10 @@ import type {
   CreateLayersAPI,
   CreateLayersOpts,
   CreateSurfaceOpts,
-  LabelAwareLayer,
-  LayerInfo,
   PaneSpec,
-  RegisterLayerOpts,
   SurfaceContentHandle,
   SurfaceHandle,
-} from "./type.js";
+} from "./runtime/type.js";
 import { zFor } from "./z.js";
 import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
