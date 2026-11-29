@@ -535,12 +535,7 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
             # The menu press leaves a keyboard cursor and DOM focus on the row;
             # the cursor focus leg is deliberately not carved out, so clear it
             # and let the 0.15s opacity transition settle before reading rest.
-            page.evaluate(
-                "sel => document.querySelector(sel)"
-                ".classList.remove('foliplus-is-focused-row')",
-                [member_sel],
-            )
-            page.evaluate("document.activeElement && document.activeElement.blur()")
+            page.evaluate(_js("LayerControl/clear_row_cursor"))
             page.mouse.move(0, 0)
             page.wait_for_timeout(300)
             rest = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
