@@ -1,4 +1,4 @@
-// test/js/core/layer/layout.test.ts — the layer layout adapter (defaults/merge/project/persist).
+// test/js/core/layer/order/view.test.ts — the order view adapter (defaults/merge/persist/view).
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,

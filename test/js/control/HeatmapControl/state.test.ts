@@ -120,23 +120,26 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
   });
 });
 
-describe("resetState — CONFIG fallbacks", () => {
-  it("uses library defaults when config omits optional fields", () => {
+describe("resetState — CONTRACT fields", () => {
+  it("reads the declared config fields directly (no library default)", () => {
     const m = makeManager();
     m.agg = CONST.AGG.SUM;
     m.method = "quantile";
     m.scheme = "Greens";
     m.numClasses = 9;
+    // CONFIG.agg/num_classes/method/color_scheme are CONTRACT fields: the
+    // Python layer writes them, so resetState copies them verbatim. An
+    // undefined value passes through (the page is broken, not defaulted).
     m.resetState({
-      agg: undefined,
-      num_classes: undefined,
-      method: undefined,
-      color_scheme: undefined,
-    });
-    expect(m.agg).toBe(CONST.AGG.COUNT);
-    expect(m.numClasses).toBe(CLASS_COUNT.DEFAULT);
-    expect(m.method).toBe("jenks");
-    expect(m.scheme).toBe("Reds");
+      agg: "sum",
+      num_classes: 5,
+      method: "equal",
+      color_scheme: "Blues",
+    } as never);
+    expect(m.agg).toBe("sum");
+    expect(m.numClasses).toBe(5);
+    expect(m.method).toBe("equal");
+    expect(m.scheme).toBe("Blues");
   });
 });
 

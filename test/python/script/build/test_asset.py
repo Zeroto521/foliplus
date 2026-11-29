@@ -129,6 +129,26 @@ def test_shared_header_carries_the_schema_fingerprint(dist_copy):
     assert header.count("window.foliplus.schema_fingerprint") == 1
 
 
+def test_shared_header_stamps_page_data_before_the_runtime_runs(dist_copy):
+    """The runtime reads the stamp synchronously, so the stamp must come first.
+
+    A page-level value written after the bundle IIFE is invisible to the guard:
+    the runtime has already initialized by the time the stamp lands. The same
+    order contract covers the locale tables, which are page data too.
+    """
+    header = _build_shared_header()
+    runtime_init = header.index("isInitialized")
+    markers = (
+        "window.foliplus._TABLES =",
+        "window.foliplus._COMPONENT_TABLES =",
+        "window.foliplus.schema_fingerprint =",
+    )
+    for marker in markers:
+        assert header.index(marker) < runtime_init, (
+            f"{marker!r} is injected after the runtime initialized"
+        )
+
+
 def test_shared_header_names_both_files(dist_copy):
     """Both shared artifacts missing → one error naming both, not two failures."""
     js = dist_copy / "foliplus-common.min.js"
