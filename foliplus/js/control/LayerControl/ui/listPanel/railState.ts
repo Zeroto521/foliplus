@@ -179,9 +179,16 @@ const legalDrop = (
     if (source.parentKey === target.key) {
       return RAIL_DROP_REJECTION.CAPABILITY;
     }
-    // Member ownership is physical: group children never change container.
-    if (sourceInGroup || targetInGroup) return RAIL_DROP_REJECTION.CROSS_CONTAINER;
-    if (!acceptsInside(target, source)) {
+    // Joining a sibling layer keeps the container; crossing between
+    // containers is rejected even for an inside-zone command.
+    if (sourceInGroup || targetInGroup) {
+      if (source.parentKey !== target.parentKey) {
+        return RAIL_DROP_REJECTION.CROSS_CONTAINER;
+      }
+    }
+    // Group membership is physical: a group row is never a join target.
+    if (target.kind === ROW_KIND.GROUP) return RAIL_DROP_REJECTION.CAPABILITY;
+    if (target.kind !== ROW_KIND.LAYER && !acceptsInside(target, source)) {
       return RAIL_DROP_REJECTION.CAPABILITY;
     }
     return null;
@@ -251,6 +258,20 @@ const reduceRailInteraction = (
         state.draggedRowKey === null ? undefined : byKey.get(state.draggedRowKey);
       const target = byKey.get(event.target.rowKey);
       if (!source || !target) return state;
+      // A command refusal is reported by the Command layer as allowed=false.
+      // It is still a painted invalid target; structural rejection only
+      // clears the affordance when a move was otherwise permitted.
+      if (!event.target.allowed) {
+        const previous = state.dropTarget;
+        if (
+          previous?.rowKey === event.target.rowKey &&
+          previous.zone === event.target.zone &&
+          !previous.allowed
+        ) {
+          return state;
+        }
+        return { ...state, dropTarget: event.target, dropRejection: null };
+      }
       const rejection = legalDrop(
         byKey,
         source,
@@ -286,6 +307,13 @@ const reduceRailInteraction = (
         return state;
       }
       return { ...state, draggedRowKey: null, dropTarget: null, dropRejection: null };
+    case RAIL_EVENT.DRAG_OVER:
+      if (!hasRow(byKey, state.draggedRowKey)) return state;
+      if (!hasRow(byKey, event.target.rowKey)) return state;
+      return { ...state, dropTarget: event.target };
+    case RAIL_EVENT.DRAG_END:
+      if (state.draggedRowKey === null && state.dropTarget === null) return state;
+      return { ...state, draggedRowKey: null, dropTarget: null };
     case RAIL_EVENT.PANEL_OPEN:
       if (!hasRow(byKey, event.ownerKey)) return state;
       return {

@@ -107,6 +107,11 @@ interface AuthorZoomRange {
 interface LayerInfo {
   id: string;
   name: string;
+  /** The author's declared name at first registration, captured once at the
+   *  registry creation edge. Unlike `name` it is never overwritten by the
+   *  rename projection or a provider re-registration: semantic queries use it
+   *  to map a consumer's declaration back to this row. */
+  authorName: string;
   layer: L.Layer | null;
   /** What this entry is (tile|vector|canvas|solid|cluster|custom). Derived
    *  once by `LayerInfoRegistry.kindFor` at the registration edge — the single

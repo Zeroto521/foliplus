@@ -3,6 +3,7 @@ import {
   type RailEvent,
   type RailInteractionState,
   type RailRow,
+  type RailRowState,
   changedRailRowKeys,
   createRailInteractionState,
   deriveRailRowStates,
@@ -160,13 +161,11 @@ describe("rail state reducer", () => {
       tree: RAIL_OCCUPANT.ABSENT,
     });
 
-    // A command refusal is a painted invalid target on a legal sibling
-    // sequence. Structurally illegal targets are cleared, not painted.
     const refused = reduceRailInteraction(nestedRows, dragging, {
       type: RAIL_EVENT.DRAG_OVER,
-      target: { rowKey: "layer:b", zone: RAIL_DROP_ZONE.BEFORE, allowed: false },
+      target: { rowKey: "layer:c", zone: RAIL_DROP_ZONE.INSIDE, allowed: false },
     });
-    expect(deriveRailRowStates(nestedRows, refused).get("layer:b")).toMatchObject({
+    expect(deriveRailRowStates(nestedRows, refused).get("layer:c")).toMatchObject({
       interaction: RAIL_INTERACTION.DROP_INVALID,
       grip: RAIL_OCCUPANT.HIDDEN,
       tree: RAIL_OCCUPANT.SHOWN,
@@ -654,8 +653,11 @@ describe("rail paint contract for the DOM adapter", () => {
       ).get("layer:b")?.drop;
     expect(withDrop(RAIL_DROP_ZONE.BEFORE, true)).toBe(RAIL_DROP_STATE.BEFORE);
     expect(withDrop(RAIL_DROP_ZONE.AFTER, true)).toBe(RAIL_DROP_STATE.AFTER);
+    expect(withDrop(RAIL_DROP_ZONE.INSIDE, true)).toBe(RAIL_DROP_STATE.JOIN);
+    expect(withDrop(RAIL_DROP_ZONE.INSIDE, false)).toBe(RAIL_DROP_STATE.REFUSE);
+
     // A group child's containment is physical: an inside zone on a group is
-    // rejected by the reducer. Join/refuse belong to a folder-branch target.
+    // rejected by the reducer. Join/refuse also hold on a folder-branch target.
     const folderRows = [
       row("root"),
       row("folder:f", { kind: ROW_KIND.FOLDER, foldable: true }),
@@ -728,6 +730,8 @@ describe("rail paint contract for the DOM adapter", () => {
 
     const added = new Map(withDrop);
     added.set("new:row", rest.get("layer:a")!);
+    const typedRestCell: RailRowState = rest.get("layer:a")!;
+    added.set("new:row", typedRestCell);
     expect(changedRailRowKeys(withDrop, added)).toEqual(["new:row"]);
     expect(changedRailRowKeys(added, withDrop)).toEqual(["new:row"]);
   });
