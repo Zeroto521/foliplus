@@ -49,7 +49,7 @@ interface FolderView {
 }
 
 /** One folder branch: every member sharing (role, normalize(name)). */
-interface FolderBlock {
+interface FolderBranch {
   /** The identity key = normalize(displayName). Never used for display. */
   key: string;
   /** The current display spelling (directory name, or first-seen). */
@@ -146,8 +146,8 @@ const groupByFolder = (
   registryEntries: readonly LayerInfo[],
   role: LayerRole,
   layout: FolderView,
-): Map<string, FolderBlock> => {
-  const map = new Map<string, FolderBlock>();
+): Map<string, FolderBranch> => {
+  const map = new Map<string, FolderBranch>();
   registryEntries.forEach((entry, globalIndex) => {
     if (entry.role !== role) return;
     // folderOf already returns the normalised key — normalising again would
@@ -155,21 +155,21 @@ const groupByFolder = (
     // that form.
     const key = folderOf(layout, entry);
     if (!key) return;
-    let block = map.get(key);
-    if (!block) {
+    let branch = map.get(key);
+    if (!branch) {
       // The directory entry's name is the current display spelling (a rename
       // updates it while keeping the key); a not-yet-directory member uses its
       // own spelling.
       const named = layout.folders.find(f => f.key === key);
-      block = {
+      branch = {
         key,
         displayName: named ? named.name : key,
         anchor: globalIndex,
         members: [],
       };
-      map.set(key, block);
+      map.set(key, branch);
     }
-    block.members.push(entry);
+    branch.members.push(entry);
   });
   return map;
 };

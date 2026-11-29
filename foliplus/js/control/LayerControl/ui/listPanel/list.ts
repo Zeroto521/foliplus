@@ -453,12 +453,12 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
   // One entry map per role, built once. memberInfo() rebuilds the whole role's
   // entry map per row, which made every reorder O(rows × registry) — the one
   // path that runs on every drag, not just on a full rebuild.
-  const blocksByRole = new Map<string, ReturnType<typeof groupByFolder>>();
-  const blocksFor = (role: string) => {
-    let entries = blocksByRole.get(role);
+  const branchesByRole = new Map<string, ReturnType<typeof groupByFolder>>();
+  const branchesFor = (role: string) => {
+    let entries = branchesByRole.get(role);
     if (!entries) {
       entries = groupByFolder(ui.c.layers, role as LayerRole, layout);
-      blocksByRole.set(role, entries);
+      branchesByRole.set(role, entries);
     }
     return entries;
   };
@@ -469,7 +469,7 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
     const info = id ? ui.c.layerRegistry.get(id) : undefined;
     if (!info) continue;
     const folderKey = folderOf(layout, info);
-    const entry = folderKey ? blocksFor(info.role).get(folderKey) : undefined;
+    const entry = folderKey ? branchesFor(info.role).get(folderKey) : undefined;
     // Only a member entry carries a tree guide, so a missing entry means "not a
     // member" and the connector is irrelevant.
     const isLast = entry
