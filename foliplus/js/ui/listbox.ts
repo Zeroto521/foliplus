@@ -388,15 +388,19 @@ const classRemove = (el: HTMLElement, cls: string): void => {
 };
 const positionList = (state: InternalState): void => {
   const list = state.list;
+  const fixed = state.spec.place === "fixed";
+  // Read phase one: the anchor and the owning cell are outside the list, so
+  // their boxes are independent of every style write below. Reading them here
+  // keeps all list-dependent reads in one later batch.
+  const rect = state.trigger.getBoundingClientRect();
+  const cell = state.trigger.parentElement?.parentElement ?? null;
+  const cellRight = cell?.getBoundingClientRect().right ?? null;
+
+  // Write phase: clear the height cap/up class and put the list in its measured
+  // shape BEFORE any list-dependent read. The old order interleaved writes with
+  // per-row offsetHeight reads, forcing a synchronous layout for every row.
   list.style.maxHeight = "";
   classRemove(list, state.spec.classes.up);
-
-  const rect = state.trigger.getBoundingClientRect();
-  const natural = list.getBoundingClientRect().height;
-  const rowHeight = Math.max(24, ...state.rowEls.map(row => row.offsetHeight));
-  const desired = Math.min(natural, rowHeight * MAX_VISIBLE_ROWS);
-  const fixed = state.spec.place === "fixed";
-
   list.style.position = "fixed";
   // CSS gives in-flow mounts the gap via margin-top; a fixed (portalled) mount
   // expresses the same gap via its offset, so the margin must be zeroed or the
@@ -405,9 +409,22 @@ const positionList = (state: InternalState): void => {
   // placement-adapter: clears the in-flow right anchor for a fixed portal.
   list.style.right = "auto";
   list.style.width = "max-content";
+
+  // Single concentrated read pass: two boxes of the SAME layout snapshot and a
+  // bounded pair of row measurements. Every menu row uses one shared height
+  // recipe (--foliplus-menu-row-h), so the first and last row bound the value
+  // the old full-map Math.max found without an O(N) walk.
+  const natural = list.getBoundingClientRect().height;
   const contentWidth = list.getBoundingClientRect().width;
-  const cell = state.trigger.parentElement?.parentElement ?? null;
-  const room = cell ? cell.getBoundingClientRect().right - rect.left : rect.width;
+  const firstRow = state.rowEls[0];
+  const lastRow = state.rowEls[state.rowEls.length - 1];
+  const rowHeight = Math.max(
+    24,
+    firstRow?.offsetHeight ?? 0,
+    lastRow?.offsetHeight ?? 0,
+  );
+  const desired = Math.min(natural, rowHeight * MAX_VISIBLE_ROWS);
+  const room = cellRight === null ? rect.width : cellRight - rect.left;
 
   // The auto shape's width preference: grow to the content, never below the
   // trigger width, never past the owning cell. It is resolved before the

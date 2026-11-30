@@ -1,4 +1,4 @@
-// core/leaflet/panelController — the shared floating-panel controller.
+// control/LayerControl/ui/panelController — the shared floating-panel controller.
 //
 // This module owns the behaviour/ownership contract of a floating surface:
 // its open/closed state, the dismissal sources (Escape, outside press,

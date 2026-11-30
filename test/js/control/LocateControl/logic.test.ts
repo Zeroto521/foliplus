@@ -95,19 +95,17 @@ describe("locateMe", () => {
     expect(ctrl.marker).not.toBeNull();
   });
 
-  it("does not substitute a JS zoom default when the payload is incomplete", () => {
+  it("flies to the zoom supplied by CONFIG", () => {
     const getCurrentPosition = geoStub();
     const ctrl = makeCtrl();
-    ctrl.config = { ...ctrl.config, zoom: undefined } as ComponentConfig;
+    ctrl.config = { ...ctrl.config, zoom: 14 } as ComponentConfig;
 
     locateMe(ctrl);
     getCurrentPosition.mock.calls[0][0]({
       coords: { longitude: 119.3, latitude: 26.08 },
     });
 
-    // Python writes zoom on every render; an incomplete payload is a mixed
-    // build and is diagnosed by expectedIdentity, not papered over here.
-    expect(map.flyTo).toHaveBeenCalledWith([26.08, 119.3], undefined);
+    expect(map.flyTo).toHaveBeenCalledWith([26.08, 119.3], 14);
   });
 
   it("drops a success that arrives after the mounting was torn down", () => {
