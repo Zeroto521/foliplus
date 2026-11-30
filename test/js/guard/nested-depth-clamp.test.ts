@@ -10,8 +10,8 @@ import {
   sanitizeOrderDoc,
 } from "#core/layer/index.js";
 
-/** f(1) → g(2) → x(3): a legal write path never creates this, but a stale or
- *  hand-edited doc can. The clamp must promote the leaf and keep the subtree. */
+/** f(1) → g(2) → h(3) → x(4): a legal write path never creates this, but a stale
+ *  or hand-edited doc can. The clamp must promote the leaf and keep the subtree. */
 const deepDoc = (): OrderDoc => ({
   nodes: {
     "folder:overlay:f": {
@@ -28,9 +28,16 @@ const deepDoc = (): OrderDoc => ({
       name: "G",
       role: "overlay",
     },
+    "folder:overlay:h": {
+      kind: ORDER_KIND.FOLDER,
+      parent: "folder:overlay:g",
+      rank: "a0",
+      name: "H",
+      role: "overlay",
+    },
     [layerKeyOf("x")]: {
       kind: ORDER_KIND.LAYER,
-      parent: "folder:overlay:g",
+      parent: "folder:overlay:h",
       rank: "a0",
     },
     [layerKeyOf("a")]: {
@@ -42,23 +49,24 @@ const deepDoc = (): OrderDoc => ({
 });
 
 describe("nested depth clamp", () => {
-  it("clamps depth-3 input to the render cap without losing the subtree", () => {
+  it("clamps depth-4 input to the render cap without losing the subtree", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const before = deepDoc();
-      expect(orderDepth(before, layerKeyOf("x"))).toBe(3);
+      expect(orderDepth(before, layerKeyOf("x"))).toBe(4);
       const out = sanitizeOrderDoc(before);
       expect(out).not.toBeNull();
-      expect(ORDER_MAX_DEPTH).toBe(2);
+      expect(ORDER_MAX_DEPTH).toBe(3);
       for (const key of Object.keys(out!.nodes)) {
         expect(orderDepth(out!, key)).toBeLessThanOrEqual(ORDER_MAX_DEPTH);
       }
       // The leaf was promoted, not deleted; the sibling outside the subtree
       // and the containers themselves survive.
-      expect(out!.nodes[layerKeyOf("x")]?.parent).toBe("folder:overlay:f");
+      expect(out!.nodes[layerKeyOf("x")]?.parent).toBe("folder:overlay:g");
       expect(out!.nodes[layerKeyOf("a")]).toBeDefined();
       expect(out!.nodes["folder:overlay:f"]).toBeDefined();
       expect(out!.nodes["folder:overlay:g"]).toBeDefined();
+      expect(out!.nodes["folder:overlay:h"]).toBeDefined();
     } finally {
       warn.mockRestore();
     }
