@@ -358,7 +358,7 @@ class CircleMode extends PreviewMode {
     ] as MapEventHandlers;
     bindMapEvents(this.map, circleEvents);
 
-    this._cleanup = () => {
+    this.modeCleanup = () => {
       unbindMapEvents(this.map, circleEvents);
       this.clearCursorNode();
       resetPreviews();

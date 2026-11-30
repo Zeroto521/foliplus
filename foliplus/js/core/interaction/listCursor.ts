@@ -82,7 +82,7 @@ class ListCursor {
   private onMove: ListCursorOptions["onMove"];
   private onActivate: ListCursorOptions["onActivate"];
   private paintOptionContract: boolean;
-  private _index = -1;
+  private cursorIndex = -1;
   private bound: { target: HTMLElement; type: string; fn: EventListener }[] = [];
 
   constructor(opts: ListCursorOptions) {
@@ -105,11 +105,11 @@ class ListCursor {
   }
 
   get index(): number {
-    return this._index;
+    return this.cursorIndex;
   }
 
   get current(): HTMLElement | null {
-    return this.items()[this._index] ?? null;
+    return this.items()[this.cursorIndex] ?? null;
   }
 
   items(): HTMLElement[] {
@@ -119,7 +119,7 @@ class ListCursor {
   /** Re-read items after a DOM rebuild; keeps the index if still valid. */
   refresh(): void {
     const n = this.items().length;
-    if (this._index >= n) this._index = n - 1;
+    if (this.cursorIndex >= n) this.cursorIndex = n - 1;
     this.applyRovingTabindex();
     this.paint();
   }
@@ -127,13 +127,13 @@ class ListCursor {
   set(index: number): void {
     const n = this.items().length;
     if (n === 0) {
-      this._index = -1;
+      this.cursorIndex = -1;
       this.paint();
       this.onMove?.(-1, null);
       return;
     }
     const i = Math.max(-1, Math.min(index, n - 1));
-    this._index = i;
+    this.cursorIndex = i;
     this.applyRovingTabindex();
     this.paint();
     this.focusIfRoving();
@@ -144,16 +144,16 @@ class ListCursor {
   move(delta: number): number {
     const n = this.items().length;
     if (n === 0) {
-      this._index = -1;
+      this.cursorIndex = -1;
       this.paint();
       return -1;
     }
-    let next = this._index + delta;
+    let next = this.cursorIndex + delta;
     if (this.loop) next = ((next % n) + n) % n;
     else next = Math.max(0, Math.min(next, n - 1));
     // First move from "nothing" lands on the edge the arrow points to.
-    if (this._index === -1 && !this.loop) next = delta >= 0 ? 0 : n - 1;
-    this._index = next;
+    if (this.cursorIndex === -1 && !this.loop) next = delta >= 0 ? 0 : n - 1;
+    this.cursorIndex = next;
     this.applyRovingTabindex();
     this.paint();
     this.focusIfRoving();
@@ -162,7 +162,7 @@ class ListCursor {
   }
 
   clear(): void {
-    this._index = -1;
+    this.cursorIndex = -1;
     this.paint();
     this.onMove?.(-1, null);
   }
@@ -170,15 +170,15 @@ class ListCursor {
   /** Set index + roving tabindex without touching the active class. */
   setIndex(index: number): void {
     const n = this.items().length;
-    this._index = n === 0 ? -1 : Math.max(-1, Math.min(index, n - 1));
+    this.cursorIndex = n === 0 ? -1 : Math.max(-1, Math.min(index, n - 1));
     this.applyRovingTabindex();
   }
 
   /** Activate the current option (Enter / Space). */
   activate(): boolean {
     const el = this.current;
-    if (!el || this._index < 0) return false;
-    this.onActivate?.(this._index, el);
+    if (!el || this.cursorIndex < 0) return false;
+    this.onActivate?.(this.cursorIndex, el);
     return true;
   }
 
@@ -241,7 +241,7 @@ class ListCursor {
     // cursor knowing. A focused cell wins; otherwise fall back to the cursor
     // index (or 0 for the first move).
     const focused = items.indexOf(document.activeElement as HTMLElement);
-    const index = focused >= 0 ? focused : this._index < 0 ? 0 : this._index;
+    const index = focused >= 0 ? focused : this.cursorIndex < 0 ? 0 : this.cursorIndex;
     const row = Math.floor(index / this.cols);
     if (event.key === "ArrowRight") {
       event.preventDefault();
@@ -311,7 +311,13 @@ class ListCursor {
       }
       if (this.mode === "roving") {
         el.tabIndex =
-          this._index === -1 ? (i === 0 ? 0 : -1) : i === this._index ? 0 : -1;
+          this.cursorIndex === -1
+            ? i === 0
+              ? 0
+              : -1
+            : i === this.cursorIndex
+              ? 0
+              : -1;
       } else {
         el.tabIndex = -1;
       }
@@ -321,7 +327,7 @@ class ListCursor {
   private paint(): void {
     const list = this.items();
     list.forEach((el, i) => {
-      const on = i === this._index;
+      const on = i === this.cursorIndex;
       el.classList.toggle(this.activeClass, on);
       // aria-selected is the cursor's to own: the option-row builder paints
       // the contract once at build (role/tabindex/aria-selected=false), but a
