@@ -63,9 +63,9 @@ def _load_component_tables() -> dict[str, dict[str, dict[str, str]]]:
     """Load all per-component locale tables, grouped by component name.
 
     Returns a dict mapping component name to a dict of language code →
-    string table.  Skips ``common.*.json`` (handled by ``_TABLES``).
+    string table.  Skips ``common.*.json`` (handled by ``localeTables``).
 
-    The result is injected once per map as ``window.foliplus._COMPONENT_TABLES``
+    The result is injected once per map as ``window.foliplus.componentTables``
     so the browser can pick a language table at runtime regardless of the
     Python-side ``locale`` parameter.
     """
