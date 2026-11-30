@@ -7,7 +7,9 @@
 // (layer_state.removed / removedIds). No code may mutate the registry to
 // change order (LayerInfoRegistry.reorder is deleted), a projection must not
 // drop nested children with a kind==="layer" filter, and the move/drag path
-// must route through the single applyDoc entry, never a legacy apply.
+// must route through the single applyDoc entry, never a legacy apply. The
+// order doc itself has exactly two write sites (init seed + applyDoc); a
+// derived cache writing the doc back is a second truth and stays red.
 //
 // Identifiers are matched as whole words on comment/string-stripped code, so
 // prose and C§-class strings cannot false-positive. layer_layout is a
@@ -178,6 +180,43 @@ function functionBody(code: string, name: string): string {
   return code.slice(start);
 }
 
+/** Method ranges in stripped code: start of `name(` through the matching
+ *  close brace. Used to attribute a doc write to its owning method. */
+function methodRanges(code: string): { name: string; start: number; end: number }[] {
+  const ranges: { name: string; start: number; end: number }[] = [];
+  const re = /^ {2}(?:private\s+|public\s+|protected\s+)?([A-Za-z_$][\w$]*)\s*\(/gm;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(code))) {
+    // Skip the parameter list (which may itself contain object type literals)
+    // to reach the method BODY brace — the first `{` can be a type literal.
+    let i = m.index;
+    let paren = 0;
+    for (; i < code.length; i += 1) {
+      if (code[i] === "(") paren += 1;
+      else if (code[i] === ")") {
+        paren -= 1;
+        if (paren === 0) break;
+      }
+    }
+    const open = code.indexOf("{", i);
+    if (open < 0) continue;
+    let depth = 0;
+    let close = code.length - 1;
+    for (let k = open; k < code.length; k += 1) {
+      if (code[k] === "{") depth += 1;
+      else if (code[k] === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          close = k;
+          break;
+        }
+      }
+    }
+    ranges.push({ name: m[1], start: m.index, end: close });
+  }
+  return ranges;
+}
+
 describe("order-source guard: one document model for order/z/blocks", () => {
   it("forbids legacy layer-order identifiers in production code", () => {
     const files = [...walk(JS_ROOT)];
@@ -301,6 +340,36 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     expect(
       hits,
       `the first rank and the order storage key have exactly one owner:\n  ${hits.join("\n  ")}`,
+    ).toEqual([]);
+  });
+
+  it("writes the order document only at the init seed and in applyDoc", () => {
+    // The doc is the single order source: the only legitimate writes are the
+    // init's one-shot seed from storage and applyDoc's post-command
+    // assignment. A derived cache writing the doc back (saveOrder's old
+    // registry → doc rerank) is a second truth and must stay red.
+    const controller = readFileSync(
+      join(JS_ROOT, "control", "LayerControl", "controller.ts"),
+      "utf-8",
+    );
+    const code = strip(controller);
+    const ranges = methodRanges(code);
+    const hits: string[] = [];
+    const write = /this\.orderDoc\s*=/g;
+    let m: RegExpExecArray | null;
+    while ((m = write.exec(code))) {
+      const at = m.index;
+      const owner = ranges
+        .filter(r => r.start <= at && at <= r.end)
+        .sort((a, b) => a.end - a.start - (b.end - b.start))[0]?.name;
+      if (owner === "init" || owner === "applyDoc") continue;
+      const line = code.slice(0, at).split("\n").length;
+      const text = code.slice(at, code.indexOf("\n", at)).trim();
+      hits.push(`line ${line} in ${owner ?? "<top-level>"}(): ${text}`);
+    }
+    expect(
+      hits,
+      `the order doc has exactly two write sites (init seed + applyDoc):\n  ${hits.join("\n  ")}`,
     ).toEqual([]);
   });
 

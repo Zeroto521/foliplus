@@ -120,7 +120,7 @@ import {
 } from "#core/layer/index.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
-import type { NumberStyle } from "#foliplus/config-schema.js";
+import type { ComponentConfig, NumberStyle } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
@@ -134,11 +134,16 @@ import { DIM_ORDER, getDimension } from "#control/LayerControl/ui/style/registry
 type LayerControllerEnv = {
   readonly T: (key: string) => string;
   readonly log: Logger;
+  readonly config: ComponentConfig;
 };
 
 const NO_OP_ENV: LayerControllerEnv = {
   T: key => `LayerControl.${key}`,
   log: createLogger("LayerControl"),
+  // Read at construction time, not module load: tests swap window.CONFIG per case.
+  get config(): ComponentConfig {
+    return window.CONFIG;
+  },
 };
 
 // ==================== BringToFront Guard (monkey-patch) ====================
@@ -557,6 +562,10 @@ class LayerController implements LayerAPI {
   declare getLayerPanes: (layer: L.Layer) => string[];
   private readonly T: (key: string) => string;
   private readonly log: Logger;
+  /** Component config from the control env — injected into domain managers.
+   *  Held here because init() runs from the constructor and cannot see its
+   *  env parameter directly. */
+  private readonly configRef: ComponentConfig;
 
   constructor(
     mapInstance: L.Map,
@@ -566,6 +575,7 @@ class LayerController implements LayerAPI {
     this.map = mapInstance;
     this.T = env.T;
     this.log = env.log;
+    this.configRef = env.config;
     this.events = ensureEvents(this.map);
     this.filterStore = ensureFilterStore(this.map);
     this.persistence = new LayerPersistence();
@@ -835,6 +845,7 @@ class LayerController implements LayerAPI {
     this.label = new LabelManager({
       map: this.map,
       layerFind: this.findLayer,
+      config: this.configRef,
     });
     this.label.setHiddenCheck(
       (id, leaf) => this.hiddenSets.get(id)?.has(leaf) ?? false,
