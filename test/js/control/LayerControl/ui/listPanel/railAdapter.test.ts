@@ -1,6 +1,12 @@
 // test/js/control/LayerControl/ui/listPanel/railAdapter — DOM contract for the rail reducer adapter.
 import { attachedPanel, initFixture } from "../fixture.js";
-import { folderFixture, folderRowOf, folderViewDoc, rowOf } from "./drag.fixture.js";
+import {
+  folderFixture,
+  folderRowOf,
+  folderViewDoc,
+  makeUi,
+  rowOf,
+} from "./drag.fixture.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -9,8 +15,11 @@ import * as CONST from "#control/LayerControl/const.js";
 import { folderFoldKey } from "#control/LayerControl/fold/index.js";
 import { rebuildList } from "#control/LayerControl/ui/listPanel/index.js";
 import {
+  bindRailAdapter,
+  clearRailCursor,
   clearRailDrag,
   flushRailState,
+  markRailRowsDirty,
   startRailDrag,
   syncRailDragClasses,
   syncRailState,
@@ -23,6 +32,7 @@ import {
   RAIL_OCCUPANT,
   RAIL_PUSH,
 } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
+import type { FilterPanelState } from "#control/LayerControl/ui/overlayPanel/filter.js";
 import {
   closeSurface,
   openSurface,
@@ -499,5 +509,175 @@ describe("rail adapter DOM contract", () => {
     expect(raf).toHaveBeenCalledTimes(1);
     flushRailState(ui);
     raf.mockRestore();
+  });
+});
+
+describe("rail adapter remaining branch coverage", () => {
+  const twoRows = () =>
+    initFixture({
+      data: [
+        {
+          id: "a",
+          name: "A",
+          role: "overlay",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+        {
+          id: "b",
+          name: "B",
+          role: "overlay",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+      ],
+    });
+
+  it("binds and paints safely when the panel was already detached", () => {
+    const { ui } = twoRows();
+    Object.defineProperty(ui, "uiContainer", { value: null, configurable: true });
+    const unbind = bindRailAdapter(ui);
+    markRailRowsDirty(ui);
+    flushRailState(ui);
+    // A second unbind reaches the dispose guard with no adapter left.
+    expect(() => {
+      unbind();
+      unbind();
+    }).not.toThrow();
+  });
+
+  it("falls back to zero folder-header entries for a role with no View entries", () => {
+    const { ui } = twoRows();
+    const orderView = vi
+      .spyOn(ui.c, "orderView")
+      .mockReturnValue({ entries: {} } as ReturnType<typeof ui.c.orderView>);
+    Object.defineProperty(ui.c, "folderView", {
+      value: undefined,
+      configurable: true,
+    });
+    expect(() => syncRailState(ui)).not.toThrow();
+    flushRailState(ui);
+    expect(orderView).toHaveBeenCalled();
+    // The other leg: a role with no layers but a non-empty order list in the
+    // folder mirror still gets a header (the nullish fallback is not taken).
+    Object.defineProperty(ui.c, "folderView", {
+      value: { folders: [], order: { base: ["f"] }, members: {} },
+      configurable: true,
+    });
+    expect(() => syncRailState(ui)).not.toThrow();
+    flushRailState(ui);
+    expect(orderView).toHaveBeenCalledTimes(4);
+    orderView.mockRestore();
+  });
+
+  it("treats a stub UI with no folder mirror as zero folder headers", () => {
+    const ui = makeUi({ containers: ["a"] });
+    ui.c.orderView = () => ({ entries: {} }) as ReturnType<typeof ui.c.orderView>;
+    ui.listPanel.authorDefaultFoldedRoles = {};
+    (ui as any).overlayPanel = { surface: null };
+    expect(ui.c.folderView).toBeUndefined();
+    expect(() => syncRailState(ui)).not.toThrow();
+    flushRailState(ui);
+    expect(ui.uiContainer?.querySelector(`.${CONST.CLASSES.ROLE_ROW}`)).toBeNull();
+  });
+
+  it("derives the panel-focus owner from a filter surface", () => {
+    const { ui } = twoRows();
+    const row = rowOf(ui, "a");
+    const state = {
+      item: row,
+      panel: document.createElement("div"),
+      layerId: "a",
+      view: { dimensions: [] },
+      writing: false,
+    } as unknown as FilterPanelState;
+    openSurface(ui, { kind: "filter", state });
+    syncRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.RAISED)).toBe("true");
+    closeSurface(ui);
+  });
+
+  it("keeps an already-open owner open on a repeated View sync", () => {
+    const { ui } = twoRows();
+    const row = rowOf(ui, "a");
+    const panel = document.createElement("div");
+    openSurface(ui, { kind: "attrs", item: row, panel, layerId: "a" });
+    syncRailState(ui);
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.RAISED)).toBe("true");
+    // The second sync sees the same owner in openPanelOwners: no close/open
+    // churn, and the raised owner is still the only one after the flush.
+    syncRailState(ui);
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.RAISED)).toBe("true");
+    expect(rowOf(ui, "b").getAttribute(RAIL_ATTRIBUTE.RAISED)).toBe("false");
+    closeSurface(ui);
+  });
+
+  it("clears the cursor without an adapter and from a legacy focus marker", () => {
+    const bare = makeUi({ containers: ["a"] });
+    expect(() => clearRailCursor(bare)).not.toThrow();
+
+    const { ui } = twoRows();
+    const row = rowOf(ui, "a");
+    pointerEvent("pointerover", row);
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.HOVER);
+    row.classList.add(CONST.CLASSES.FOCUSED);
+    clearRailCursor(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+    row.classList.remove(CONST.CLASSES.FOCUSED);
+  });
+
+  it("ignores a legacy focus marker with no order key", () => {
+    const { ui } = twoRows();
+    const container = attachedPanel(ui);
+    const stray = document.createElement("div");
+    stray.className = `${CONST.CLASSES.LAYER_ITEM} ${CONST.CLASSES.FOCUSED}`;
+    container.appendChild(stray);
+    expect(() => clearRailCursor(ui)).not.toThrow();
+    expect(rowOf(ui, "a").getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.REST,
+    );
+    stray.remove();
+  });
+
+  it("ignores pointer and focus events on rows without an order key", () => {
+    const { ui } = twoRows();
+    const container = attachedPanel(ui);
+    const stray = document.createElement("div");
+    stray.className = CONST.CLASSES.LAYER_ITEM;
+    const label = document.createElement("span");
+    label.tabIndex = 0;
+    stray.appendChild(label);
+    container.appendChild(stray);
+    expect(() => {
+      pointerEvent("pointerover", stray);
+      pointerEvent("pointerout", stray);
+      const focusOut = new FocusEvent("focusout", {
+        bubbles: true,
+        relatedTarget: container,
+      });
+      label.dispatchEvent(focusOut);
+      flushRailState(ui);
+    }).not.toThrow();
+    expect(rowOf(ui, "a").getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(
+      RAIL_INTERACTION.REST,
+    );
+    stray.remove();
+  });
+
+  it("treats a pointer-out from inside the floating panel as panel hover", () => {
+    const { ui } = twoRows();
+    const row = rowOf(ui, "a");
+    const panel = document.createElement("div");
+    panel.className = CONST.CLASSES.STYLE_PANEL;
+    row.appendChild(panel);
+    pointerEvent("pointerover", panel, row);
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+    // Leaving the panel itself keeps the owner hover until the owning row is
+    // left; without the panelOwnerKey channel the cursor would light up here.
+    pointerEvent("pointerout", panel, document.body);
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
   });
 });
