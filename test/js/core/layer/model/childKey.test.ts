@@ -4,7 +4,7 @@ import {
   type ChildLayerKey,
   childLayerKey,
   parseChildLayerKey,
-} from "#core/layer/model/childKey.js";
+} from "#core/layer/index.js";
 
 describe("childLayerKey", () => {
   it("uses the slot fallback when no author id is declared", () => {

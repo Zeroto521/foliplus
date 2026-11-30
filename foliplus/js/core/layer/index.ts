@@ -162,6 +162,11 @@ export type {
 export { ORDER_KIND, NODE_KEY_PREFIX } from "./model/kind.js";
 export type { OrderKind } from "./model/kind.js";
 export {
+  type ChildLayerKey,
+  childLayerKey,
+  parseChildLayerKey,
+} from "./model/childKey.js";
+export {
   ALPHABET,
   rankAfter,
   rankBetween,
