@@ -122,7 +122,7 @@ class PolygonMode extends PreviewMode {
     ) as L.Polygon;
     let previewDistLabel: L.Marker | null = null;
 
-    this._cleanup = () => {
+    this.modeCleanup = () => {
       unbindMapEvents(this.map, polyEvents);
       this.layers.removeLayer(previewPoly);
       this.layers.removeLayer(poly);
@@ -241,7 +241,7 @@ class PolygonMode extends PreviewMode {
       // phase. Keeping them keeps the measure row's content non-empty, so the
       // content-driven shouldUnregister() in LayerFactory retains the row when
       // clearActiveMode hands the surface back via unregister().
-      this._cleanup = () => {
+      this.modeCleanup = () => {
         unbindMapEvents(this.map, polyEvents);
         this.layers.removeLayer(previewPoly);
         this.layers.removeLayer(confirmedPoly);
@@ -255,7 +255,7 @@ class PolygonMode extends PreviewMode {
       // Run the in-flight teardown now (it only clears the previews + cursor
       // node), so the finalized leaves left on the surface are the row's
       // content when clearActiveMode hands it back to the factory.
-      this._cleanup();
+      this.modeCleanup();
       // The finish path ends the mode, matching distance: a committed polygon
       // leaves measuring mode so the measuring cursor and the high-priority
       // Escape do not linger after the row is finalized.
