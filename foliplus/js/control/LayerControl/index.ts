@@ -6,9 +6,10 @@ import {
 } from "./controller.js";
 import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
-import { createPanelControl } from "#core/leaflet/index.js";
+import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { LayerData } from "#foliplus/config-schema.js";
+import { createPanelControl } from "#ui/index.js";
 
 const LayerControl = defineControl<LayerController>({
   config: CONFIG,
@@ -38,6 +39,7 @@ const LayerControl = defineControl<LayerController>({
     const manager = new LayerController(map, seed as LayerInfo[], {
       T: env.T,
       log: env.log,
+      config: env.config,
     });
     manager.ui = new LayerUI(manager, { T: env.T, _: env._, log: env.log });
     return manager;
@@ -46,6 +48,7 @@ const LayerControl = defineControl<LayerController>({
     installBringToFrontPatch();
     const { container, panelContent, destroy } = createPanelControl({
       cssClass: CONST.CLASSES.CTRL,
+      isolate: isolatePanelElement,
       ctrlId: `${this.config.name}_ctrl`,
       toggleTitle: this.T("toggle_title"),
       toggleSvg: SVGs.ICON_LAYERS,

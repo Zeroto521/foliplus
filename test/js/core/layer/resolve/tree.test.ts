@@ -123,14 +123,14 @@ describe("resolveView", () => {
     });
     const present = (k: string) => k !== "layer:z";
     const v = resolveView(d, present);
-    // Render contract: cap 2. x sits at depth 3 (under group g), so it is
-    // dropped from rows and leaves; the z ladder keeps only present, visible
-    // leaves, and a container lists only its in-cap leaves.
-    expect(v.leaves).toEqual(["layer:a", "layer:y"]);
+    // Cap 3: x sits at depth 3 (under group g) and stays a legal read-only
+    // row/leaf; only the filtered z row (layer:z) is absent.
+    expect(v.leaves).toEqual(["layer:a", "layer:x", "layer:y"]);
     expect(v.rows.map(r => r.key)).toEqual([
       "layer:a",
       "folder:overlay:f",
       "group:g",
+      "layer:x",
       "layer:y",
     ]);
     expect(
@@ -139,9 +139,9 @@ describe("resolveView", () => {
       {
         kind: ORDER_KIND.FOLDER,
         key: "folder:overlay:f",
-        children: ["layer:y"],
+        children: ["layer:x", "layer:y"],
       },
-      { kind: ORDER_KIND.GROUP, key: "group:g", children: [] },
+      { kind: ORDER_KIND.GROUP, key: "group:g", children: ["layer:x"] },
     ]);
     expect(v.rows.find(r => r.key === "layer:z")).toBeUndefined();
   });
@@ -170,9 +170,37 @@ describe("resolveView", () => {
         role: "overlay",
       },
       "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:c", rank: "a0" },
+      "folder:overlay:d": {
+        kind: ORDER_KIND.FOLDER,
+        parent: "folder:overlay:c",
+        rank: "a1",
+        name: "D",
+        role: "overlay",
+      },
     });
     const v = resolveView(d, () => true);
     expect(v.leaves).toEqual([]);
-    expect(v.rows.map(r => r.key)).toEqual(["folder:overlay:a", "folder:overlay:b"]);
+    expect(v.rows.map(r => r.key)).toEqual([
+      "folder:overlay:a",
+      "folder:overlay:b",
+      "folder:overlay:c",
+    ]);
+  });
+});
+
+describe("resolveView structural row truth", () => {
+  it("projects depth-3 group nesting with parent and sibling structure", () => {
+    const d = doc({
+      "group:g1": { kind: ORDER_KIND.GROUP, parent: null, rank: "a0" },
+      "group:g2": { kind: ORDER_KIND.GROUP, parent: "group:g1", rank: "a0" },
+      "layer:group:g2::a": { kind: ORDER_KIND.LAYER, parent: "group:g2", rank: "a0" },
+    });
+    const rows = resolveView(d, () => true).rows;
+    expect(rows.map(r => r.key)).toEqual(["group:g1", "group:g2", "layer:group:g2::a"]);
+    const leaf = rows[2] as unknown as Record<string, unknown>;
+    expect(leaf.parentKey).toBe("group:g2");
+    expect(leaf.ancestorStems).toEqual(["group:g1", "group:g2"]);
+    expect(leaf.isLastSibling).toBe(true);
+    expect(leaf.hiddenByAncestor).toBeUndefined();
   });
 });

@@ -225,8 +225,19 @@ const revalidateFilter = (m: HeatmapManager) => {
   return true;
 };
 
+/** Release every host this manager registered on teardown. The store is
+ *  map-level and outlives the control, so the only thing to drop here is the
+ *  host entry — the persisted filters stay for a fresh control to read. */
+const unregisterFilterHosts = (m: HeatmapManager) => {
+  if (!m.filterStore) return;
+  for (const source of m.filterStore.sources(m.layerId)) {
+    m.filterStore.unregisterHost(m.layerId, source);
+  }
+};
+
 const filterMethods = {
   ensureFilterHost,
+  unregisterFilterHosts,
   syncFilterField,
   getFilterModel,
   setFilter,

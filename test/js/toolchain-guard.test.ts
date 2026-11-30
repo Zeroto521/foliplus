@@ -433,6 +433,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "panel-row-sequence":
+    "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
   "underscore-prefix":
@@ -467,6 +469,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
+  "derived-field-write-points":
+    "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",

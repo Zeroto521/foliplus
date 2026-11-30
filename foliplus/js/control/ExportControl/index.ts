@@ -3,8 +3,9 @@ import * as SVGs from "./icon.js";
 import { ExportManager } from "./manager.js";
 import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
 import { requireLayerAPI } from "#core/layer/index.js";
-import { createFoldControl } from "#core/leaflet/index.js";
+import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
+import { createFoldControl } from "#ui/index.js";
 
 // Browser tests inject a synchronous rafLoop scheduler on window before
 // instantiation to make rafLoop deterministic (see
@@ -26,6 +27,7 @@ const ExportControl = defineControl<ExportManager>({
   buildDOM(this: any) {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.EXPORT_CTRL,
+      isolate: isolatePanelElement,
       toggleTitle: this.T("btn_title"),
       toggleSvg: SVGs.ICON_CAMERA,
       position: this.config.position,

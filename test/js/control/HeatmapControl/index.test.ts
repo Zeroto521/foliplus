@@ -194,4 +194,37 @@ describe("HeatmapControl entry — half-initialised manager", () => {
 
     failOnEvent = null;
   });
+
+  it("destroy() unregisters every filter host the manager registered", () => {
+    const mgr = ctrl.mgr as HeatmapManager;
+    const store = (mockMap.foliplus as any).filterStore as {
+      sources: (id: string) => readonly string[];
+    };
+    mgr.ensureFilterHost("points");
+    mgr.ensureFilterHost("other");
+    expect(store.sources(mgr.layerId)).toEqual(["points", "other"]);
+
+    ctrl.destroy();
+
+    // The control is gone but the map-level store survives: no stale host may
+    // keep holding the destroyed manager (or answer probes for its old id).
+    expect(store.sources(mgr.layerId)).toEqual([]);
+    expect(ctrl.manager).toBeNull();
+  });
+
+  it("a fresh control can re-register the same layer id without the old host", () => {
+    const first = ctrl.mgr as HeatmapManager;
+    const store = (mockMap.foliplus as any).filterStore as {
+      sources: (id: string) => readonly string[];
+      registerHost: (id: string, name: string, host: unknown) => void;
+    };
+    const oldHost = { dimensions: () => [{ key: "old", caption: "old" }] } as any;
+    store.registerHost(first.layerId, "points", oldHost);
+    ctrl.destroy();
+
+    const freshHost = { dimensions: () => [{ key: "new", caption: "new" }] } as any;
+    store.registerHost(first.layerId, "points", freshHost);
+
+    expect(store.sources(first.layerId)).toEqual(["points"]);
+  });
 });

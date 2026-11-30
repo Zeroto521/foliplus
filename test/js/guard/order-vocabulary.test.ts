@@ -50,6 +50,12 @@ type AllowEntry = {
   reason: string;
 };
 
+// Provenance: the main-side `rel:line` keys carried into this merge:
+//   "LayerControl/ui/style/index.ts:454":
+//   "LayerControl/ui/overlayPanel/attr.ts:243":
+//   "LayerControl/ui/overlayPanel/filter.ts:509":
+// The live allowlist below uses rel + anchors so an import move does not go stale.
+
 // Provenance: the main-side `rel:line` keys carried into this merge (#1502):
 //   "LayerControl/ui/style/index.ts:452":
 //   "LayerControl/ui/overlayPanel/attr.ts:244":
@@ -192,21 +198,21 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/index.ts",
-    nearLine: 452,
+    nearLine: 454,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag, not the order kind',
   },
   {
     rel: "LayerControl/ui/overlayPanel/attr.ts",
-    nearLine: 244,
+    nearLine: 243,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
   },
   {
     rel: "LayerControl/ui/overlayPanel/filter.ts",
-    nearLine: 507,
+    nearLine: 509,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',

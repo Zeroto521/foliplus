@@ -120,10 +120,10 @@ describe("isOrderDoc", () => {
     ).toBe(true);
   });
 
-  it("sanitize clamps over-depth nodes by promoting their leaves (depth cap 2)", () => {
-    // a(d1) → b(d2) → c(d3) → x(d4): c is over-deep, so its leaf x is promoted
-    // to the nearest legal container (a, depth MAX-1=1) and c is dropped. The
-    // 2-level structure (a, b) survives; b stays as an empty folder.
+  it("sanitize clamps over-depth nodes by promoting their leaves (depth cap 3)", () => {
+    // a(d1) → b(d2) → c(d3) → d(d4) → x(d5): d is over-deep, so its leaf x is
+    // promoted to the nearest legal container (b, depth MAX-1=2) and d is
+    // dropped. The depth-3 structure (a, b, c) survives; c becomes empty.
     const s = sanitizeOrderDoc(
       doc({
         "folder:overlay:a": {
@@ -147,17 +147,25 @@ describe("isOrderDoc", () => {
           name: "C",
           role: "overlay",
         },
-        "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:c", rank: "a0" },
+        "folder:overlay:d": {
+          kind: ORDER_KIND.FOLDER,
+          parent: "folder:overlay:c",
+          rank: "a0",
+          name: "D",
+          role: "overlay",
+        },
+        "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:d", rank: "a0" },
       }),
     );
     expect(s).not.toBeNull();
     expect(s!.nodes["layer:x"]).toMatchObject({
       kind: ORDER_KIND.LAYER,
-      parent: "folder:overlay:a",
+      parent: "folder:overlay:b",
     });
-    expect(s!.nodes["folder:overlay:c"]).toBeUndefined();
+    expect(s!.nodes["folder:overlay:d"]).toBeUndefined();
     expect(s!.nodes["folder:overlay:a"]).toBeDefined();
     expect(s!.nodes["folder:overlay:b"]).toBeDefined();
+    expect(s!.nodes["folder:overlay:c"]).toBeDefined();
   });
 });
 
