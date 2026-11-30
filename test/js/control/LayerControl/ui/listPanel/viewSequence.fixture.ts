@@ -23,7 +23,10 @@ const viewTokens = (ui: LayerUI): string[] => {
   return (["overlay", "base"] as const satisfies readonly LayerRole[]).flatMap(role =>
     (view.entries[role] ?? []).flatMap((entry: any) =>
       entry.kind === ORDER_KIND.FOLDER
-        ? [`folder:${entry.key}`, ...entry.members.map((info: any) => `layer:${info.id}`)]
+        ? [
+            `folder:${entry.key}`,
+            ...entry.members.map((info: any) => `layer:${info.id}`),
+          ]
         : [`layer:${entry.layer.id}`],
     ),
   );
