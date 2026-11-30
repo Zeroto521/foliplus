@@ -4,6 +4,7 @@ import { ROLE } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+import { folderFoldKey } from "#control/LayerControl/fold/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   blurActiveItem,
@@ -204,40 +205,37 @@ describe("LayerUI cursor (pure cursor primitives)", () => {
     it("returns -1 past the first and last navigable row", () => {
       const items = ui.getNavigableItems();
       expect(items.length).toBeGreaterThanOrEqual(2);
-      expect(findVisibleNeighbor(items, items.length - 1, 1)).toBe(-1);
-      expect(findVisibleNeighbor(items, 0, -1)).toBe(-1);
+      expect(findVisibleNeighbor(ui, items, items.length - 1, 1)).toBe(-1);
+      expect(findVisibleNeighbor(ui, items, 0, -1)).toBe(-1);
     });
 
-    it("exhausts when every row is folded", () => {
+    it("skips every layer row when both roles are folded", () => {
+      ui.listPanel.foldedRoles = { [ROLE.OVERLAY]: true, [ROLE.BASE]: true };
       const items = ui.getNavigableItems();
-      items.forEach(el => el.classList.add(CONST.CLASSES.GROUP_FOLDED));
-      expect(findVisibleNeighbor(items, 0, 1)).toBe(-1);
-      expect(findVisibleNeighbor(items, items.length - 1, -1)).toBe(-1);
+      // Role headers stay navigable (they are the way back to the members);
+      // every layer row is hidden by its role fold.
+      const down = findVisibleNeighbor(ui, items, 0, 1);
+      expect(items[down].classList.contains(CONST.CLASSES.TOGGLE_ALL)).toBe(true);
+      expect(items[down].getAttribute(CONST.DATA.ROLE)).toBe(ROLE.BASE);
+      expect(items[down].getAttribute(CONST.DATA.LAYER_ID)).toBeNull();
     });
 
-    it("skips folded rows when stepping down from a folded group header", () => {
-      // Simulate the overlay group folded: header is not folded, children are.
-      // Stepping down from the header must land on the next non-folded row.
-      attachWithGroup(ui);
+    it("skips folded rows when stepping down from a folded role header", () => {
+      // Fold facts (not painted classes) decide visibility: with the overlay
+      // role folded, stepping down from its header must land on the next
+      // navigable row that is not hidden — the base header.
+      ui.listPanel.foldedRoles = { [ROLE.OVERLAY]: true };
       const items = ui.getNavigableItems();
       const overlayHeader = items.find(
         el =>
           el.classList.contains(CONST.CLASSES.TOGGLE_ALL) &&
-          el.getAttribute("data-role") === ROLE.OVERLAY,
+          el.getAttribute(CONST.DATA.ROLE) === ROLE.OVERLAY,
       )!;
-      items.forEach(el => {
-        if (
-          el.classList.contains(CONST.CLASSES.LAYER_ITEM) &&
-          el.getAttribute("data-layer-type") === ROLE.OVERLAY
-        ) {
-          el.classList.add(CONST.CLASSES.GROUP_FOLDED);
-        }
-      });
       const startIdx = items.indexOf(overlayHeader);
-      const nextIdx = findVisibleNeighbor(items, startIdx, 1);
+      const nextIdx = findVisibleNeighbor(ui, items, startIdx, 1);
       expect(nextIdx).toBeGreaterThan(startIdx);
-      const next = items[nextIdx];
-      expect(next.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(false);
+      expect(items[nextIdx].classList.contains(CONST.CLASSES.TOGGLE_ALL)).toBe(true);
+      expect(items[nextIdx].getAttribute(CONST.DATA.ROLE)).toBe(ROLE.BASE);
     });
   });
 
@@ -293,12 +291,8 @@ describe("LayerUI cursor (pure cursor primitives)", () => {
   describe("restoreCursor", () => {
     it("re-homes a folded group row onto its toggle-all row", () => {
       attachWithGroup(ui);
+      // The fold store is the fact source; no GROUP_FOLDED class is painted.
       ui.listPanel.foldedRoles = { [ROLE.OVERLAY]: true };
-      attachedPanel(ui)
-        .querySelectorAll<HTMLElement>(
-          `${CONST.SEL.LAYER_ITEM}[data-layer-type="${ROLE.OVERLAY}"]`,
-        )
-        .forEach(el => el.classList.add(CONST.CLASSES.GROUP_FOLDED));
 
       restoreCursor(ui, { kind: "layer", id: "overlay1" });
 
@@ -307,6 +301,27 @@ describe("LayerUI cursor (pure cursor primitives)", () => {
       expect(ui.listPanel.activeIdx).toBe(
         ui.getNavigableItems().indexOf(lit as HTMLElement),
       );
+    });
+
+    it("never leaves the cursor on a row hidden by a folder fold", () => {
+      // A member row hidden by its folder's fold is not navigable. The fold
+      // store is authoritative here — no GROUP_FOLDED class is painted — and
+      // the cursor falls back to the role header rather than the hidden row.
+      const folderUi = initFixture({
+        data: [{ id: "road1", name: "Road 1", role: ROLE.OVERLAY, folder: "Roads" }],
+      }).ui;
+      folderUi.listPanel.foldedFolders = {
+        [folderFoldKey(ROLE.OVERLAY, "Roads")]: true,
+      };
+
+      restoreCursor(folderUi, { kind: "layer", id: "road1" });
+
+      const lit = attachedPanel(folderUi).querySelector<HTMLElement>(
+        `.${CONST.CLASSES.FOCUSED}`,
+      );
+      expect(lit).not.toBeNull();
+      expect(lit!.getAttribute(CONST.DATA.LAYER_ID)).toBeNull();
+      expect(lit!.classList.contains(CONST.CLASSES.TOGGLE_ALL)).toBe(true);
     });
 
     it("clears the cursor when the ref matches no row", () => {
@@ -552,7 +567,7 @@ describe("folder refs (refOf / rowByRef / restoreCursor)", () => {
 
   it("falls back to data-role when a folded row lacks data-layer-type", () => {
     const row = findItem(ui, "rd1");
-    row.classList.add(CONST.CLASSES.GROUP_FOLDED);
+    ui.listPanel.foldedRoles = { [ROLE.OVERLAY]: true };
     row.removeAttribute("data-layer-type");
     row.setAttribute("data-role", "overlay");
     restoreCursor(ui, { kind: "layer", id: "rd1" });

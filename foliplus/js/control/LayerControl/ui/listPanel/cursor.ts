@@ -6,8 +6,12 @@ import { owningRow } from "../context.js";
 import type { LayerUI } from "../surface.js";
 import { ROW_KIND } from "./railVocabulary.js";
 import { ListCursor } from "#core/interaction/index.js";
-import { ORDER_KIND } from "#core/layer/index.js";
+import { type LayerRole, ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import {
+  effectiveFolderFolded,
+  effectiveRoleFolded,
+} from "#control/LayerControl/fold/index.js";
 
 /** Ensure the shared ListCursor and re-apply ARIA / roving tabindex.
  *  setIndex, not adopt: callers that already painted FOCUSED (keyboard /
@@ -82,6 +86,42 @@ const cursorRef = (ui: LayerUI): CursorRef => {
   return el ? refOf(el) : null;
 };
 
+/** True when a row is hidden by an ancestor fold — the same fact the renderer
+ *  uses when it paints GROUP_FOLDED, read from the fold stores instead of the
+ *  painted class. A painted class is a rendering artifact: it can be absent on
+ *  a freshly rebuilt row or stale after a fold, while the fold facts are the
+ *  single source. The role header itself stays visible (it is the way back to
+ *  its members), and a folder header's own fold state never hides the header.
+ */
+const foldedAwayOf = (ui: LayerUI, el: HTMLElement): boolean => {
+  const role = (el.getAttribute(CONST.DATA.LAYER_TYPE) ??
+    el.getAttribute(CONST.DATA.ROLE)) as LayerRole | null;
+  if (!role) return false;
+  const isHeader = el.classList.contains(CONST.CLASSES.TOGGLE_ALL);
+  const roleFolded = effectiveRoleFolded(
+    ui.listPanel.foldedRoles ?? {},
+    ui.listPanel.authorDefaultFoldedRoles ?? {},
+    role,
+  );
+  if (!isHeader && roleFolded) return true;
+  if (isHeader) return false;
+  const id = el.getAttribute(CONST.DATA.LAYER_ID);
+  if (!id || typeof ui.c.orderView !== "function") return false;
+  for (const entry of ui.c.orderView().entries[role] ?? []) {
+    if (
+      entry.kind === ORDER_KIND.FOLDER &&
+      entry.members.some(member => member.id === id)
+    ) {
+      return effectiveFolderFolded(
+        ui.listPanel.authorFoldedFolders ?? new Set(),
+        ui.listPanel.foldedFolders ?? {},
+        role,
+        entry.key,
+      );
+    }
+  }
+  return false;
+};
 /** Re-attach the cursor (marker + DOM focus) to the rebuilt row. A row hidden
  *  by folding is not focusable, so the cursor falls back to that role's
  *  toggle-all row. If the row is gone entirely, the cursor is cleared.
@@ -97,7 +137,7 @@ const restoreCursor = (ui: LayerUI, ref: CursorRef): void => {
   }
   const items = getNavigableItems(ui);
   let idx = rowByRef(items, ref);
-  if (idx !== -1 && items[idx].classList.contains(CONST.CLASSES.GROUP_FOLDED)) {
+  if (idx !== -1 && foldedAwayOf(ui, items[idx])) {
     // A layer row carries its role in data-layer-type; a folder row carries it
     // in data-role. Both fall back to the same role header.
     const role =
@@ -170,12 +210,13 @@ const getNavigableItems = (ui: LayerUI): HTMLElement[] => {
  *  on them. */
 
 const findVisibleNeighbor = (
+  ui: LayerUI,
   items: HTMLElement[],
   idx: number,
   step: 1 | -1,
 ): number => {
   for (let i = idx + step; i >= 0 && i < items.length; i += step) {
-    if (!items[i].classList.contains(CONST.CLASSES.GROUP_FOLDED)) return i;
+    if (!foldedAwayOf(ui, items[i])) return i;
   }
   return -1;
 };
