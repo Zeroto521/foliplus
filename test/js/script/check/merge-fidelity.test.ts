@@ -189,6 +189,36 @@ describe("findMergeReverts (pure detection)", () => {
     expect(violations).toEqual([]);
   }, 30000);
 
+  it("does not flag a merge whose file is byte-identical to main's reordered file", () => {
+    const { repo, git } = makeRepo();
+    const write = (text: string) => writeFileSync(join(repo, "F.txt"), text);
+    write(["alpha", "beta", "gamma", "delta", ""].join(String.fromCharCode(10)));
+    git(["add", "-A"]);
+    git(["commit", "-q", "-m", "base"]);
+    const baseRef = git(["rev-parse", "HEAD"]).trim();
+    git(["checkout", "-q", "-b", "br"]);
+    write(["alpha", "beta", "gamma-branch", "delta", ""].join(String.fromCharCode(10)));
+    git(["add", "-A"]);
+    git(["commit", "-q", "-m", "branch change"]);
+    git(["checkout", "-q", "-b", "mainline", baseRef]);
+    // Main moves the first two lines below the last two. The zero-context
+    // deletion hunk still contains alpha/beta, which survive in the result;
+    // a byte-identical main-side resolution must not be called a revert.
+    write(["gamma", "delta", "alpha", "beta", ""].join(String.fromCharCode(10)));
+    git(["add", "-A"]);
+    git(["commit", "-q", "-m", "main reorder"]);
+    const mainRef = git(["rev-parse", "HEAD"]).trim();
+    git(["checkout", "-q", "br"]);
+    try {
+      git(["merge", "mainline"]);
+    } catch {
+      git(["checkout", "--theirs", "F.txt"]);
+      git(["add", "-A"]);
+      git(["commit", "-q", "--no-edit"]);
+    }
+    expect(detect({ repo, base: baseRef, main: mainRef })).toEqual([]);
+  }, 30000);
+
   it("detects a combined resolution that still drops main's hunk", () => {
     const { repo, baseRef, mainRef } = buildMergedRepo({
       branchTouchF: true,

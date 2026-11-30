@@ -58,6 +58,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "aggregate test of the core/layer/order engine (doc/command/resolve/rank), which has no single module file",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
+  "control/LayerControl/ui/listPanel/viewSequence":
+    "aggregate invariant of the resolved View → panel DOM row sequence (viewSequence.fixture.ts helper), no single production module",
   "control/LayerControl/label/labelReplay-perf":
     "wall-clock gate for the label replay (control/LayerControl/label/index.ts renderLabels); the -perf suffix marks it a timing gate, not a mirror of a labelReplay-perf module",
   "control/ExportControl/config.type":

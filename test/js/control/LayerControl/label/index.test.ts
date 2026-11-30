@@ -129,6 +129,7 @@ const CONFIG = {
 describe("LabelManager — formatting and fields", () => {
   const { map } = makeMap();
   const mgr = new LabelManager({
+    config: window.CONFIG,
     map,
     layerFind: () => null,
   });
@@ -271,6 +272,7 @@ describe("LabelManager — formatting and fields", () => {
       mkLeaf({ props: { count: 2.5 } }),
     ]);
     const m = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => group,
     });
@@ -289,6 +291,7 @@ describe("LabelManager — config", () => {
   it("round-trips a config, defaulting collide from the page", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => null,
     });
@@ -330,6 +333,7 @@ describe("LabelManager — config", () => {
     // reuse the base spec object rather than allocating a copy.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -343,7 +347,11 @@ describe("LabelManager — config", () => {
     const { map } = makeMap();
     const leaf = mkLeaf({ props: { v: "1200" }, latlng: { lat: 40, lng: -74 } });
     const group = mkGroup([leaf]);
-    const mgr = new LabelManager({ map, layerFind: () => group });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => group,
+    });
     mgr.setConfig("a", { ...CONFIG, size: 12 });
     // Wire the generic data-layer filter's hidden-leaf check (the controller
     // calls setHiddenCheck once after construction); a not-hidden leaf is
@@ -361,7 +369,11 @@ describe("LabelManager — config", () => {
     const { map } = makeMap();
     const leaf = mkLeaf({ props: { v: "1200" }, latlng: { lat: 40, lng: -74 } });
     const group = mkGroup([leaf]);
-    const mgr = new LabelManager({ map, layerFind: () => group });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => group,
+    });
     // Size != 12 keeps the layerSpec short-circuit out of the way, so the
     // label walk reaches the check with hiddenCheck still null — the
     // optional-chain skip branch (no filter wired = draw everything).
@@ -379,6 +391,7 @@ describe("LabelManager — config", () => {
     try {
       const { map } = makeMap();
       const mgr = new LabelManager({
+        config: window.CONFIG,
         map,
         layerFind: () => null,
       });
@@ -391,6 +404,7 @@ describe("LabelManager — config", () => {
   it("resolves a fieldless config to the layer's default and caches it", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () =>
         mkGroup([mkLeaf({ props: { v: "1200" }, latlng: { lat: 40, lng: -74 } })]),
@@ -409,6 +423,7 @@ describe("LabelManager — config", () => {
     // not leave the labels reading nothing.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () =>
         mkGroup([mkLeaf({ props: { name: "x" }, latlng: { lat: 40, lng: -74 } })]),
@@ -421,6 +436,7 @@ describe("LabelManager — config", () => {
   it("re-resolves after the config names a different field", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () =>
         mkGroup([
@@ -455,12 +471,35 @@ describe("LabelManager — author-declared label", () => {
   const withDeclared = (label: Record<string, unknown> | undefined, fn: () => void) =>
     withConfig({ data: label ? [{ id: "l1", label }] : [] }, fn);
 
+  it("falls back to the en locale when the injected conf has no locale_code", () => {
+    withConfig({ locale_code: undefined }, () => {
+      const { map } = makeMap();
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () =>
+          mkGroup([mkLeaf({ props: { v: 6000 }, latlng: { lat: 40, lng: -74 } })]),
+      });
+      mgr.setConfig("a", {
+        ...CONFIG,
+        show: true,
+        field: "v",
+        format: NUMBER_FORMAT.COMMA,
+      });
+      expect(mgr.renderLabels("a")[0].text).toBe("6,000");
+    });
+  });
+
   it("reads the normalised declaration from CONF data", () => {
     // show: true is what Python derives from a declared field; the record is
     // the complete fact, so the reader consumes it instead of re-deriving it.
     withDeclared({ field: "store", format: NUMBER_FORMAT.COMMA, show: true }, () => {
       const { map } = makeMap();
-      const mgr = new LabelManager({ map, layerFind: () => null });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
 
       const cfg = mgr.getConfig("l1");
       expect(cfg.field).toBe("store");
@@ -477,7 +516,11 @@ describe("LabelManager — author-declared label", () => {
       const layer = {
         options: { foliplus: { label: { field: "raw", format: "comma" } } },
       } as unknown as L.Layer;
-      const mgr = new LabelManager({ map, layerFind: () => layer });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => layer,
+      });
 
       const cfg = mgr.getConfig("l1");
       // The normalised record wins; the raw namespace is no longer a second
@@ -498,7 +541,11 @@ describe("LabelManager — author-declared label", () => {
         const layer = {
           options: { foliplus: { label: { field: "late" } } },
         } as unknown as L.Layer;
-        const mgr = new LabelManager({ map, layerFind: () => layer });
+        const mgr = new LabelManager({
+          config: window.CONFIG,
+          map,
+          layerFind: () => layer,
+        });
 
         const cfg = mgr.getConfig("l1");
         expect(cfg.field).toBe(CONST.DEFAULT_LABEL.field);
@@ -515,7 +562,11 @@ describe("LabelManager — author-declared label", () => {
       { label_collide: false, data: [{ id: "l1", label: { field: "store" } }] },
       () => {
         const { map } = makeMap();
-        const mgr = new LabelManager({ map, layerFind: () => null });
+        const mgr = new LabelManager({
+          config: window.CONFIG,
+          map,
+          layerFind: () => null,
+        });
 
         const cfg = mgr.getConfig("l1");
         expect(cfg.field).toBe("store");
@@ -534,7 +585,11 @@ describe("LabelManager — author-declared label", () => {
       },
       () => {
         const { map } = makeMap();
-        const mgr = new LabelManager({ map, layerFind: () => null });
+        const mgr = new LabelManager({
+          config: window.CONFIG,
+          map,
+          layerFind: () => null,
+        });
 
         expect(mgr.getConfig("l1").collide).toBe(true);
       },
@@ -544,7 +599,11 @@ describe("LabelManager — author-declared label", () => {
   it("applies the colour and size exactly as Python normalised them", () => {
     withDeclared({ field: "store", color: "#00ff00", size: 32 }, () => {
       const { map } = makeMap();
-      const mgr = new LabelManager({ map, layerFind: () => null });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
 
       const cfg = mgr.getConfig("l1");
       // #rgb was expanded and lowered by Python; the reader neither repeats
@@ -558,7 +617,11 @@ describe("LabelManager — author-declared label", () => {
   it("keeps labels off when the author declares show: false", () => {
     withDeclared({ field: "store", show: false }, () => {
       const { map } = makeMap();
-      const mgr = new LabelManager({ map, layerFind: () => null });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
 
       const cfg = mgr.getConfig("l1");
       expect(cfg.field).toBe("store");
@@ -569,7 +632,11 @@ describe("LabelManager — author-declared label", () => {
   it("takes the user's stored choice over the declaration", () => {
     withDeclared({ field: "store", format: NUMBER_FORMAT.COMMA }, () => {
       const { map } = makeMap();
-      const mgr = new LabelManager({ map, layerFind: () => null });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
       mgr.setConfig("l1", {
         ...mgr.getConfig("l1"),
         field: "other",
@@ -585,7 +652,11 @@ describe("LabelManager — author-declared label", () => {
   it("clearConfig deletes the entry so the declaration shows through", () => {
     withDeclared({ field: "store" }, () => {
       const { map } = makeMap();
-      const mgr = new LabelManager({ map, layerFind: () => null });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
       mgr.setConfig("l1", { ...mgr.getConfig("l1"), field: "other" });
       expect(mgr.getConfig("l1").field).toBe("other");
 
@@ -606,6 +677,7 @@ describe("LabelManager — render & plan", () => {
   it("gives each layer its own pane, canvas and labels", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -632,7 +704,7 @@ describe("LabelManager — render & plan", () => {
     w.CONFIG = { ...saved, locale_code: undefined };
     try {
       const { map } = makeMap();
-      const mgr = new LabelManager({ map, layerFind: () => oneLabel() });
+      const mgr = new LabelManager({ config: window.CONFIG, map, layerFind: () => oneLabel() });
       mgr.setConfig("a", CONFIG);
       expect(mgr.renderLabels("a")).toHaveLength(1);
     } finally {
@@ -643,6 +715,7 @@ describe("LabelManager — render & plan", () => {
   it("creates nothing when the toggle is off", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -656,6 +729,7 @@ describe("LabelManager — render & plan", () => {
     const { map } = makeMap();
     (map as unknown as { hasLayer: () => boolean }).hasLayer = () => false;
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -668,6 +742,7 @@ describe("LabelManager — render & plan", () => {
   it("plans only the spotlighted layer while a focus filter is set", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -696,6 +771,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "2" }, latlng: { lat: 40, lng: -74 } }), // same anchor
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => group,
     });
@@ -713,6 +789,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "2" }, latlng: { lat: 40, lng: -74 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => group,
     });
@@ -730,6 +807,7 @@ describe("LabelManager — render & plan", () => {
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -766,6 +844,7 @@ describe("LabelManager — render & plan", () => {
     (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -792,6 +871,7 @@ describe("LabelManager — render & plan", () => {
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -817,6 +897,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => (id === "a" ? layerA : layerB),
     });
@@ -857,7 +938,11 @@ describe("LabelManager — render & plan", () => {
       b: oneLabel(),
       c: oneLabel(),
     };
-    const mgr = new LabelManager({ map, layerFind: id => layers[id] ?? null });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: id => layers[id] ?? null,
+    });
     for (const id of ["a", "b", "c"]) {
       mgr.setConfig(id, CONFIG);
       mgr.renderLabels(id);
@@ -901,6 +986,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => (id === "a" ? layerA : layerB),
     });
@@ -949,6 +1035,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => (id === "a" ? layerA : layerB),
     });
@@ -982,6 +1069,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => (id === "a" ? layerA : layerB),
     });
@@ -1009,6 +1097,7 @@ describe("LabelManager — render & plan", () => {
       map as unknown as { latLngToContainerPoint: () => unknown }
     ).latLngToContainerPoint = () => ({ x: -10000, y: -10000 });
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1028,6 +1117,7 @@ describe("LabelManager — render & plan", () => {
     (map as unknown as { getPane: (n: string) => HTMLElement | null }).getPane = () =>
       null;
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1046,6 +1136,7 @@ describe("LabelManager — render & plan", () => {
     // Forgetting the config is deleteLayer's alone.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1064,6 +1155,7 @@ describe("LabelManager — render & plan", () => {
   it("destroy tears down the map wiring and the canvases", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1085,6 +1177,7 @@ describe("LabelManager — render & plan", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1117,6 +1210,7 @@ describe("LabelManager — render & plan", () => {
     // replacement and leak the canvas this teardown owns.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1147,6 +1241,7 @@ describe("LabelManager — render & plan", () => {
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1170,6 +1265,7 @@ describe("LabelManager — render & plan", () => {
   it("clears a layer's labels and tears its canvas down", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1191,6 +1287,7 @@ describe("LabelManager — render & plan", () => {
     // canvas must never be recycled into the second mount.
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1213,6 +1310,7 @@ describe("LabelManager — render & plan", () => {
   it("hides the canvases during a zoom animation and redraws on zoomend", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1241,6 +1339,7 @@ describe("LabelManager — render & plan", () => {
   it("redraws synchronously around an export", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1378,6 +1477,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
     // CSS and bakes instead, so the replay is load-bearing.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => null,
     } as never);
@@ -1396,6 +1496,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
       getLatLng: () => ({ lat: 1, lng: 2 }),
     } as unknown as L.Layer;
     const mgr2 = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => leaf,
     } as never);
@@ -1420,6 +1521,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
     // is the late-carrier replay).
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => null,
       paneNameFor: () => null,
@@ -1440,7 +1542,11 @@ describe("LabelManager — renderLabels on a departing layer", () => {
       mkLeaf({ props: { v: "1" }, latlng: { lat: 40, lng: -74 } }),
     ]);
     const { map } = makeMap();
-    const mgr = new LabelManager({ map, layerFind: () => layer });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => layer,
+    });
     mgr.setConfig("gone", { ...CONFIG });
     expect(mgr.renderLabels("gone")).toHaveLength(1);
     const canvasesBefore = mocks.instances.length;
@@ -1467,6 +1573,7 @@ describe("LabelManager — per-layer repaint", () => {
       ]);
     }
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => groups[id] ?? null,
     });
@@ -1542,6 +1649,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     let panePos = { x: 0, y: 0 };
     paneDom(() => panePos);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1574,6 +1682,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
       mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => (id === "a" ? oneLabel() : other),
     });
@@ -1607,6 +1716,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     const { map } = makeMap();
     paneDom(() => ({ x: 0, y: 0 }));
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1632,6 +1742,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     let panePos = { x: 0, y: 0 };
     paneDom(() => panePos);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1688,7 +1799,11 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     panePos(() => pos);
     let panes: { mapPane?: HTMLElement } = {};
     (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
-    const mgr = new LabelManager({ map, layerFind: () => oneLabel() });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => oneLabel(),
+    });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     const c = canvas();
@@ -1719,7 +1834,11 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     const pos = { x: 0, y: 0 };
     panePos(() => pos);
     const proj = vi.spyOn(map, "latLngToContainerPoint");
-    const mgr = new LabelManager({ map, layerFind: () => oneLabel() });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => oneLabel(),
+    });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     const c = canvas();
@@ -1741,7 +1860,11 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     const { map } = makeMap();
     let pos = { x: 0, y: 0 };
     panePos(() => pos);
-    const mgr = new LabelManager({ map, layerFind: () => oneLabel() });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => oneLabel(),
+    });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     const c = canvas();

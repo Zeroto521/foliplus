@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import glob
 import importlib.util
+import json
 import re
 import shutil
 import subprocess
@@ -65,8 +66,9 @@ def dist_copy(monkeypatch, tmp_path):
     with ``-n auto``. Against a private copy per test they touch nothing the
     rest of the suite can see, so the race disappears rather than moving.
     ``_build_shared_header`` / ``_build_component_template`` resolve
-    ``_asset.dist_dir`` at call time, so the monkeypatch redirects them along
-    with the unlink targets below.
+    ``_asset.dist_dir`` at call time and key their caches by its artifact
+    stamps, so the monkeypatch redirects them along with the unlink targets
+    below and no manual cache_clear() is needed.
     """
     copy = tmp_path / "dist"
     shutil.copytree(dist_dir, copy)
@@ -86,11 +88,6 @@ def _smoke_module() -> types.ModuleType:
     assert spec.loader is not None
     spec.loader.exec_module(module)
     return module
-
-
-def _clear() -> None:
-    _build_shared_header.cache_clear()
-    _build_component_template.cache_clear()
 
 
 # ── Missing-asset behavior ─────────────────────────────────────────
@@ -154,7 +151,6 @@ def test_shared_header_names_both_files(dist_copy):
     js = dist_copy / "foliplus-common.min.js"
     css = dist_copy / "foliplus-common.min.css"
     t_j, t_c = js.read_text(encoding="utf-8"), css.read_text(encoding="utf-8")
-    _clear()
     try:
         js.unlink()
         css.unlink()
@@ -163,7 +159,7 @@ def test_shared_header_names_both_files(dist_copy):
     finally:
         js.write_text(t_j, encoding="utf-8")
         css.write_text(t_c, encoding="utf-8")
-        _clear()
+
     message = str(exc.value)
     assert "foliplus-common.min.js" in message and "foliplus-common.min.css" in message
     assert "make dist" in message
@@ -173,14 +169,13 @@ def test_shared_header_raises_with_one_present(dist_copy):
     """A partially built dist/ is unusable — no silent half-render."""
     js = dist_copy / "foliplus-common.min.js"
     t_j = js.read_text(encoding="utf-8")
-    _clear()
     try:
         js.unlink()
         with pytest.raises(MissingAssetsError, match="foliplus-common.min.js") as exc:
             _build_shared_header()
     finally:
         js.write_text(t_j, encoding="utf-8")
-        _clear()
+
     assert "foliplus-common.min.css" not in str(exc.value), (
         "only the missing file is named"
     )
@@ -191,28 +186,24 @@ def test_component_render_raises(artifact: str, dist_copy):
     """A component missing either artifact fails at attach time, loudly."""
     p = dist_copy / f"foliplus-SearchControl.{artifact}"
     t = p.read_text(encoding="utf-8")
-    _clear()
     try:
         p.unlink()
         with pytest.raises(MissingAssetsError, match="SearchControl"):
             render_control(SearchControl())
     finally:
         p.write_text(t, encoding="utf-8")
-        _clear()
 
 
 def test_shared_header_via_control(dist_copy):
     """A control on the map makes render() reach the shared header."""
     js = dist_copy / "foliplus-common.min.js"
     t_j = js.read_text(encoding="utf-8")
-    _clear()
     try:
         js.unlink()
         with pytest.raises(MissingAssetsError, match="common.min.js"):
             render_control(ExportControl())
     finally:
         js.write_text(t_j, encoding="utf-8")
-        _clear()
 
 
 def test_full_control_pipeline_renders():
@@ -453,3 +444,134 @@ class TestLayerControlCssSplit:
         if Path(common_input).is_file():
             expanded = read_css(common_input)
             assert "@import" not in expanded
+
+
+# ── Cache freshness — builders follow rebuilt artifacts ─────────────────────
+class TestAssetCacheFreshness:
+    """Process-wide caches are keyed by artifact/locale bytes, not names alone."""
+
+    @staticmethod
+    def _write(path: Path, text: str) -> None:
+        path.write_text(text, encoding="utf-8")
+
+    @staticmethod
+    def _render_script(template) -> str:
+        """Render the component IIFE macro without a folium map."""
+
+        class Parent:
+            def get_name(self) -> str:
+                return "map"
+
+        class This:
+            _parent = Parent()
+            _config_block = "{}"
+
+        return template.module.script(This(), {})
+
+    def test_shared_header_follows_rebuilt_artifact_bytes(self, dist_copy):
+        js = dist_copy / "foliplus-common.min.js"
+        self._write(js, "// CACHE-PROBE-V1\n")
+        first = _build_shared_header()
+        assert "CACHE-PROBE-V1" in first
+        self._write(js, "// CACHE-PROBE-V2\n")
+        second = _build_shared_header()
+        assert "CACHE-PROBE-V2" in second
+        assert "CACHE-PROBE-V1" not in second
+
+    def test_component_template_follows_rebuilt_artifact_bytes(self, dist_copy):
+        js, _ = control_assets("ScaleControl")
+        self._write(js, "// TEMPLATE-PROBE-V1\n")
+        first = self._render_script(_build_component_template("ScaleControl"))
+        assert "TEMPLATE-PROBE-V1" in first
+        self._write(js, "// TEMPLATE-PROBE-V2\n")
+        second = self._render_script(_build_component_template("ScaleControl"))
+        assert "TEMPLATE-PROBE-V2" in second
+        assert "TEMPLATE-PROBE-V1" not in second
+
+    def test_dist_paths_do_not_share_cache(self, dist_copy, tmp_path, monkeypatch):
+        other = tmp_path / "other-dist"
+        shutil.copytree(dist_copy, other)
+        self._write(dist_copy / "foliplus-common.min.js", "// PATH-PROBE-A\n")
+        self._write(other / "foliplus-common.min.js", "// PATH-PROBE-B\n")
+        header_a = _build_shared_header()
+        monkeypatch.setattr(AssetsModule, "dist_dir", other)
+        header_b = _build_shared_header()
+        assert "PATH-PROBE-A" in header_a and "PATH-PROBE-B" not in header_a
+        assert "PATH-PROBE-B" in header_b and "PATH-PROBE-A" not in header_b
+
+    def test_cache_hit_still_returns_same_objects(self, dist_copy):
+        assert _build_component_template("ScaleControl") is _build_component_template(
+            "ScaleControl"
+        )
+        assert _build_shared_header() is _build_shared_header()
+
+    def test_locale_table_change_reaches_header(self, monkeypatch, tmp_path, dist_copy):
+        locale_module = importlib.import_module("foliplus.locale")
+        staged = tmp_path / "locale"
+        staged.mkdir()
+        for source in locale_module._LOCALE_DIR.glob("*.json"):
+            shutil.copy(source, staged / source.name)
+        monkeypatch.setattr(locale_module, "_LOCALE_DIR", staged)
+        before = _build_shared_header()
+        assert "CACHE-LOCALE-V1" not in before
+        (staged / "common.en.json").write_text(
+            json.dumps({"locale.code": "en", "locale.name": "CACHE-LOCALE-V1"}),
+            encoding="utf-8",
+        )
+        after = _build_shared_header()
+        assert "CACHE-LOCALE-V1" in after
+
+    def test_missing_manifest_yields_empty_hash(self, monkeypatch, tmp_path):
+        """An old dist without sourceHash still gets a stable cache key."""
+        monkeypatch.setattr(AssetsModule, "dist_dir", tmp_path)
+        assert AssetsModule._manifest_hash() == ""
+
+    def test_locale_signature_skips_vanished_file(self, monkeypatch, tmp_path):
+        """A file removed between glob and stat must not break the key."""
+        locale_module = importlib.import_module("foliplus.locale")
+        staged = tmp_path / "locale"
+        staged.mkdir()
+        (staged / "common.en.json").write_text("{}", encoding="utf-8")
+        vanished = staged / "vanished.zh.json"
+        vanished.write_text("{}", encoding="utf-8")
+        real_stat = Path.stat
+
+        def flaky_stat(path: Path):
+            if path == vanished:
+                raise OSError("vanished between glob and stat")
+            return real_stat(path)
+
+        monkeypatch.setattr(Path, "stat", flaky_stat)
+        monkeypatch.setattr(locale_module, "_LOCALE_DIR", staged)
+        signature = locale_module._locale_signature()
+        names = [name for name, _, _ in signature[1]]
+        assert "common.en.json" in names
+        assert "vanished.zh.json" not in names
+
+    def test_freshness_caches_are_bounded_after_many_rebuilds(
+        self, monkeypatch, tmp_path
+    ):
+        """A long-lived process must not keep one template per rebuild."""
+        locale_module = importlib.import_module("foliplus.locale")
+        for index in range(12):
+            dist = tmp_path / f"dist-{index}"
+            dist.mkdir()
+            (dist / "manifest.json").write_text(
+                json.dumps({"sourceHash": f"h{index}"}), encoding="utf-8"
+            )
+            (dist / "foliplus-ScaleControl.min.js").write_text(
+                f"// v{index}", encoding="utf-8"
+            )
+            (dist / "foliplus-ScaleControl.min.css").write_text("", encoding="utf-8")
+            monkeypatch.setattr(AssetsModule, "dist_dir", dist)
+            _build_component_template("ScaleControl")
+
+        info = AssetsModule._build_component_template_cached.cache_info()
+        assert info.maxsize == 8
+        assert info.currsize <= 8
+        for cached in (
+            AssetsModule._build_shared_header_cached,
+            locale_module._load_tables_cached,
+            locale_module._load_component_tables_cached,
+        ):
+            assert cached.cache_info().maxsize == 8

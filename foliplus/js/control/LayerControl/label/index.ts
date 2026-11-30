@@ -28,7 +28,11 @@ import {
 } from "#core/label/index.js";
 import { NO_FEATURE_TREE_KINDS, labelProjection, walkLeaf } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
-import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schema.js";
+import type {
+  ComponentConfig,
+  LayerData,
+  NumberStyle,
+} from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { formatLabelNumber } from "#platform/format.js";
 import { createLogger } from "#platform/log.js";
@@ -63,10 +67,7 @@ interface LayerLabel {
  *  rejects, so the raw `foliplus` namespace is never a second label channel. */
 type DeclaredLabel = NonNullable<LayerData[number]["label"]>;
 
-// CONFIG is a free variable from the IIFE template wrapper. Narrow it at the
-// point of read: a cached copy would pin the first test fixture and hide
-// page-level author defaults set later.
-const conf = (): ConfigLayer => CONFIG as ConfigLayer;
+// CONFIG is a free variable from the IIFE template wrapper.
 
 /** How far outside the viewport an anchor may sit and still get laid out.
  *  A label is centered on its anchor and at most a few hundred px wide, so
@@ -125,6 +126,10 @@ class LabelManager {
    *  the life of the rendered control, so one read at construction builds the
    *  whole map; getConfig then runs once per layer per frame
    *  (refreshPan → layerSpec/paintStyle). */
+  /** Component config injected by the controller — this module never reads
+   *  the free CONFIG global, so a second LayerControl on the same page cannot
+   *  leak one map's declaration/defaults into another's labels. */
+  private readonly configRef: ComponentConfig;
   private readonly declared: Map<string, Partial<LabelConfig>>;
   /** The labels each layer wants drawn. */
   private readonly labelsByLayer = new Map<string, LayerLabel[]>();
@@ -159,13 +164,18 @@ class LabelManager {
   /** What the last full plan handed each canvas, kept for the pan translate. */
   private readonly lastPlanned = new Map<string, PlannedLabel[]>();
 
-  constructor(opts: { map: L.Map; layerFind: (id: string) => L.Layer | null }) {
+  constructor(opts: {
+    map: L.Map;
+    layerFind: (id: string) => L.Layer | null;
+    config: ComponentConfig;
+  }) {
     this.map = opts.map;
     this.layerFind = opts.layerFind;
+    this.configRef = opts.config;
     this.config = new Map();
     this.resolvedFieldCache = new Map();
     this.declared = new Map();
-    for (const row of conf().data ?? []) {
+    for (const row of this.configRef.data ?? []) {
       if (row.label) this.declared.set(row.id, readDeclaredLabel(row.label));
     }
 
@@ -263,7 +273,7 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      collide: conf().label_collide,
+      collide: this.configRef.label_collide ?? true,
     };
   }
 
@@ -467,7 +477,7 @@ class LabelManager {
     if (!field) return clearAnd();
     const layer = this.layerFind(id);
     if (!layer) return clearAnd();
-    const locale = conf().locale_code ?? "en";
+    const locale = this.configRef.locale_code ?? "en";
     const labels: LayerLabel[] = [];
 
     walkLeaf(layer, (leaf: L.Layer) => {
