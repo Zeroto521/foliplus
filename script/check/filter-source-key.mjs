@@ -53,7 +53,30 @@ const walk = (dir, out = []) => {
  * source that lands inside `foliplus_filter_store_<mapId>` — the two only share
  * the word. Strip the balanced call so the scanner cannot confuse the two.
  */
-const SCOPED_KEY_CALL = /scopedStorageKey\s*\([^)]*\)/g;
+const SCOPED_KEY_CALL = /scopedStorageKey\s*\(/g;
+
+/** Blank a balanced call, preserving newlines so reported line numbers stay true.
+ *  A line-bounded regex snapped when the call was formatted across lines: the
+ *  exemption silently disappeared and the guard false-flagged a storage key.
+ */
+const blankBalancedCall = (src, opener) => {
+  let out = src;
+  for (const match of src.matchAll(opener)) {
+    const start = match.index ?? 0;
+    let i = start + match[0].length;
+    let depth = 1;
+    for (; i < src.length && depth > 0; i += 1) {
+      if (src[i] === "(") depth += 1;
+      else if (src[i] === ")") depth -= 1;
+    }
+    if (depth !== 0) continue;
+    out =
+      out.slice(0, start) +
+      src.slice(start, i).replace(/[^\r\n]/g, " ") +
+      out.slice(i);
+  }
+  return out;
+};
 
 /**
  * The storage-key suffix is single-sourced in a module-level declaration:
@@ -81,18 +104,18 @@ const findBareFilterSourceKeys = (root = process.cwd()) => {
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
-    lines.forEach((line, i) => {
-      if (
-        line
-          .replace(SCOPED_KEY_CALL, "")
-          .replace(STORAGE_SUFFIX_DECL, "")
-          .includes(needle)
-      ) {
+    const src = fs.readFileSync(file, "utf8");
+    const stripped = blankBalancedCall(src, SCOPED_KEY_CALL).replace(
+      STORAGE_SUFFIX_DECL,
+      match => match.replace(/[^\r\n]/g, " "),
+    );
+    const lines = src.split(/\r?\n/);
+    stripped.split(/\r?\n/).forEach((line, i) => {
+      if (line.includes(needle)) {
         hits.push({
           file: rel,
           line: i + 1,
-          text: line.trim(),
+          text: lines[i].trim(),
         });
       }
     });

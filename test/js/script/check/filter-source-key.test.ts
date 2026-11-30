@@ -76,6 +76,29 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("accepts a scopedStorageKey call formatted across lines", () => {
+    // The balanced-call stripper works on source text, not on one line: a
+    // wrapped call is still a storage suffix, not a filterStore source drift.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-multiline-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      [
+        "const STORAGE = {",
+        "  KEY: scopedStorageKey(",
+        "    map,",
+        '    "measure",',
+        "  ),",
+        "};",
+      ].join("\n"),
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toEqual([]);
+  });
+
   it("still flags a bare literal outside the STORAGE_SUFFIX declaration", () => {
     // The exemption is scoped to the single-source declaration form. A bare
     // `"measure"` elsewhere (a typo drifting from FILTER_SOURCE.MEASURE) must
