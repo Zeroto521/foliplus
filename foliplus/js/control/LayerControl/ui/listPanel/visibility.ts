@@ -15,6 +15,7 @@ import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowV
 import {
   type FolderView,
   INTENT,
+  type LayerRole,
   ROLE,
   type RoleAggregates,
   buildRoleAggregates,
@@ -338,7 +339,9 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
  *  is the task window the cache lives in (see `aggregateCaches`). */
 type AggregateStamp = {
   epoch: number;
-  layout: FolderView | undefined;
+  /** Structural fingerprint of the folder layout, NEVER the object identity:
+   *  a rename replaces folderView but leaves every aggregate input untouched. */
+  layout: string;
   visibility: number;
   folded: string;
 };
@@ -346,6 +349,9 @@ type AggregateStamp = {
 type AggregateCache = {
   stamp: AggregateStamp;
   tables: Map<string, RoleAggregates>;
+  /** folderView the fingerprint was computed from. Same object means no rescan.
+   *  The controller replaces (never mutates) this view on every layout write. */
+  layoutRef?: FolderView;
 };
 
 /** One table cache per LayerUI, keyed weakly so its lifetime IS the UI's:
@@ -360,6 +366,29 @@ const aggregateCaches = new WeakMap<LayerUI, AggregateCache>();
 let aggregateEpoch = 0;
 
 const emptyAggregates = (): RoleAggregates => ({ total: 0, on: 0, folders: new Map() });
+
+/** Only the layout facts buildRoleAggregates actually reads: folder identity
+ *  keys, each role's branch ORDER, and each layer's (role, folder) assignment.
+ *  Display names are deliberately excluded — a rename repaints rows but cannot
+ *  change a count or a folder bucket — as are colours and other render fields.
+ *  Length-prefixed strings keep keys containing separators unambiguous.
+ *  O(folders + order entries + members), once per new folderView object. */
+const layoutFingerprint = (layout: FolderView | undefined): string => {
+  if (!layout) return "";
+  const enc = (value: string): string => `${value.length}:${value}`;
+  const parts = ["folders"];
+  for (const key of layout.folders.map(folder => folder.key).sort()) {
+    parts.push(enc(key));
+  }
+  for (const role of (Object.keys(layout.order) as LayerRole[]).sort()) {
+    parts.push(`order:${role}:${(layout.order[role] ?? []).map(enc).join("")}`);
+  }
+  for (const id of Object.keys(layout.members).sort()) {
+    const member = layout.members[id];
+    parts.push(`member:${enc(id)}:${member.role}:${enc(member.folder)}`);
+  }
+  return parts.join("|");
+};
 
 /** Hash the visibility INPUT of every layer, not the resolved table: the
  *  explicit intent when one exists, the author-declared default otherwise.
@@ -402,9 +431,19 @@ const foldSignature = (ui: LayerUI): string =>
     )
     .join("/");
 
-const stampOf = (ui: LayerUI): AggregateStamp => ({
+/** Same-object fast path: a cache from this exact folderView keeps its
+ *  fingerprint without a second structural walk. Thinned test stubs have no
+ *  folderView at all — that is a new fingerprint (""), never a cache hit. */
+const layoutStampOf = (ui: LayerUI, cached?: AggregateCache): string => {
+  if (!cached) return layoutFingerprint(ui.c.folderView);
+  return cached.layoutRef === ui.c.folderView
+    ? cached.stamp.layout
+    : layoutFingerprint(ui.c.folderView);
+};
+
+const stampOf = (ui: LayerUI, cached?: AggregateCache): AggregateStamp => ({
   epoch: aggregateEpoch,
-  layout: ui.c.folderView,
+  layout: layoutStampOf(ui, cached),
   visibility: visibilityHash(ui),
   folded: foldSignature(ui),
 });
@@ -423,13 +462,15 @@ const sameStamp = (a: AggregateStamp, b: AggregateStamp): boolean =>
  *  synchronous task (the epoch). Semantics are unchanged: the same fold over
  *  the same registry with the same `intentVisibleOf` / `folderOf` reads. */
 const roleAggregates = (ui: LayerUI, role: string): RoleAggregates => {
-  const stamp = stampOf(ui);
   let cache = aggregateCaches.get(ui);
+  const stamp = stampOf(ui, cache);
   if (!cache || !sameStamp(cache.stamp, stamp)) {
-    cache = {
+    const next: AggregateCache = {
       stamp,
       tables: buildRoleAggregates(ui.c.orderView(), id => intentVisibleOf(ui, id)),
+      layoutRef: ui.c.folderView,
     };
+    cache = next;
     aggregateCaches.set(ui, cache);
     queueMicrotask(() => {
       aggregateEpoch += 1;
@@ -499,6 +540,7 @@ const handleChange = (ui: LayerUI, event: Event) => {
 
 export type { RoleAggregates };
 export {
+  layoutFingerprint,
   getLayerItems,
   roleAggregates,
   toggleTarget,
