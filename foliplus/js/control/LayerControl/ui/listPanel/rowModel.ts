@@ -5,7 +5,14 @@
  * that source plus fold facts into the flat RowModel a future keyed commit will
  * paint. It reads no DOM, writes no DOM, and keeps hover/cursor/drag state out —
  * those stay in the UI-local rail projection.
+ *
+ * Tree facts (depth / parentKey / isLastSibling) are part of this projection so
+ * the future keyed commit never re-derives them from the DOM. Only role/folder
+ * fold state is still supplied by the caller's fold facts.
  */
+import { type RailRow } from "./railState.js";
+import { ROW_KIND, type RowKind } from "./railVocabulary.js";
+import { rolesWithHeader } from "./rolesWithHeader.js";
 import {
   type FolderView,
   type LayerInfo,
@@ -35,14 +42,15 @@ interface RowsModelInput {
   readonly fold: FoldFacts;
 }
 
-const ROLE_KIND = "role";
-type RowModelKind =
-  typeof ROLE_KIND | typeof ORDER_KIND.FOLDER | typeof ORDER_KIND.LAYER;
-
-interface RowModel {
+interface RowModel extends Pick<RailRow, "depth" | "parentKey" | "isLastSibling"> {
   /** Stable keyed-diff identity: role:<role> / folder:<role>:<key> / layer:<id>. */
   readonly key: string;
-  readonly kind: RowModelKind;
+  readonly kind: RowKind;
+  /** 0 for role headers; 1 for root children; branch depth + 1 for members. */
+  readonly depth: number;
+  /** Null for root rows; branch key for a nested member. */
+  readonly parentKey: string | null;
+  readonly isLastSibling: boolean;
   readonly role: LayerRole;
   /** True for the fold of a role/folder row; always false for a layer row. */
   readonly folded: boolean;
@@ -54,76 +62,93 @@ interface RowModel {
   readonly layer?: LayerInfo;
 }
 
-/** A role keeps the header while it owns a live layer or an ordered folder key.
- *  Mirrors the renderer gate; no second definition is allowed. */
-const rolesWithHeader = (input: RowsModelInput, role: LayerRole): boolean =>
-  input.layers.some(info => info.role === role) ||
-  Boolean(input.folderView.order[role]?.length);
-
 /** The one projection. Role order follows the layer sequence, with the two
  *  declared roles appended for folder-only sections. */
 const buildRowsModel = (input: RowsModelInput): RowModel[] => {
   const out: RowModel[] = [];
   const seenRoles = new Set<LayerRole>();
+  const gateInput = { layers: input.layers, folderView: input.folderView };
   const emitRole = (role: LayerRole): void => {
-    if (seenRoles.has(role) || !rolesWithHeader(input, role)) return;
+    if (seenRoles.has(role) || !rolesWithHeader(gateInput, role)) return;
     seenRoles.add(role);
     const roleFolded = effectiveRoleFolded(
       input.fold.userRoles,
       input.fold.authorRoles,
       role,
     );
+    const roleKey = `role:${role}`;
     out.push({
-      key: `role:${role}`,
-      kind: ROLE_KIND,
+      key: roleKey,
+      kind: ROW_KIND.ROLE,
+      depth: 0,
+      parentKey: null,
+      isLastSibling: true,
       role,
       folded: roleFolded,
       hiddenByAncestor: false,
       ariaExpanded: !roleFolded,
     });
-    for (const entry of input.entries[role] ?? []) {
+    const entries = input.entries[role] ?? [];
+    entries.forEach((entry, entryIndex) => {
+      const isLastEntry = entryIndex === entries.length - 1;
       if (entry.kind === ORDER_KIND.LAYER) {
         out.push({
           key: NODE_KEY_PREFIX.LAYER + entry.layer.id,
-          kind: ORDER_KIND.LAYER,
+          kind: ROW_KIND.LAYER,
+          depth: 1,
+          parentKey: null,
+          isLastSibling: isLastEntry,
           role,
           layer: entry.layer,
           folded: false,
           hiddenByAncestor: roleFolded,
           ariaExpanded: null,
         });
-        continue;
+        return;
       }
-      const folderFolded = effectiveFolderFolded(
+      const branchPrefix =
+        entry.kind === ORDER_KIND.GROUP
+          ? NODE_KEY_PREFIX.GROUP
+          : NODE_KEY_PREFIX.FOLDER;
+      const branchKey = `${branchPrefix}${role}:${entry.key}`;
+      const branchKind =
+        entry.kind === ORDER_KIND.GROUP ? ROW_KIND.GROUP : ROW_KIND.FOLDER;
+      const branchFolded = effectiveFolderFolded(
         input.fold.authorFolders,
         input.fold.userFolders,
         role,
         entry.key,
       );
       out.push({
-        key: `${NODE_KEY_PREFIX.FOLDER + role}:${entry.key}`,
-        kind: ORDER_KIND.FOLDER,
+        key: branchKey,
+        kind: branchKind,
+        depth: entry.depth,
+        parentKey: null,
+        isLastSibling: isLastEntry,
         role,
         entry,
-        folded: folderFolded,
+        folded: branchFolded,
         hiddenByAncestor: roleFolded,
-        ariaExpanded: !folderFolded,
+        ariaExpanded: !branchFolded,
       });
-      for (const member of entry.members) {
+      entry.members.forEach((member, memberIndex) => {
         out.push({
           key: NODE_KEY_PREFIX.LAYER + member.id,
-          kind: ORDER_KIND.LAYER,
+          kind: ROW_KIND.LAYER,
+          depth: entry.depth + 1,
+          parentKey: branchKey,
+          isLastSibling: memberIndex === entry.members.length - 1,
           role,
           layer: member,
           folded: false,
-          hiddenByAncestor: roleFolded || folderFolded,
+          hiddenByAncestor: roleFolded || branchFolded,
           ariaExpanded: null,
         });
-      }
-    }
+      });
+    });
   };
   for (const info of input.layers) {
-    if (!seenRoles.has(info.role)) emitRole(info.role as LayerRole);
+    if (!seenRoles.has(info.role)) emitRole(info.role);
   }
   for (const role of [ROLE.OVERLAY, ROLE.BASE]) emitRole(role);
   return out;

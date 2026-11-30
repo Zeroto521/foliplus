@@ -9,6 +9,7 @@ import {
   renderInitialList,
   toggleFold,
 } from "#control/LayerControl/ui/listPanel/index.js";
+import { RAIL_ATTRIBUTE } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
 const data = [
@@ -39,6 +40,22 @@ const expectGolden = (ui: Parameters<typeof modelInputOf>[0]): void => {
       expect(el.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(
         row.hiddenByAncestor,
       );
+      // Tree facts are part of the model contract: the connector glyph must
+      // agree with isLastSibling; a rail-depth attribute, when present, must
+      // agree with the model depth.
+      if (row.parentKey !== null) {
+        const tree = el.querySelector<HTMLElement>(CONST.SEL.FOLD_TREE);
+        expect(tree?.classList.contains(CONST.CLASSES.FOLD_TREE_LAST)).toBe(
+          row.isLastSibling,
+        );
+        expect(tree?.classList.contains(CONST.CLASSES.FOLD_TREE_MID)).toBe(
+          !row.isLastSibling,
+        );
+        const rail = el.querySelector<HTMLElement>(`[${RAIL_ATTRIBUTE.DEPTH}]`);
+        if (rail) {
+          expect(Number(rail.getAttribute(RAIL_ATTRIBUTE.DEPTH))).toBe(row.depth);
+        }
+      }
     }
   });
 };

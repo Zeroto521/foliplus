@@ -70,7 +70,9 @@ const listRailSources = (): { rel: string; src: string }[] => {
     }))
     .filter(
       ({ rel, src }) =>
-        /rail/i.test(basename(rel)) || /from\s+["'`]\.\/railVocabulary\.js/.test(src),
+        /rail/i.test(basename(rel)) ||
+        /rolesWithHeader/i.test(basename(rel)) ||
+        /from\s+["'`]\.\/railVocabulary\.js/.test(src),
     );
 };
 
@@ -95,6 +97,15 @@ const scanRailVocabulary = (sources: { rel: string; src: string }[]): string[] =
 };
 
 describe("rail vocabulary guard", () => {
+  it("has exactly one rolesWithHeader definition", () => {
+    const definitions = listRailSources().filter(({ src }) =>
+      /\bconst\s+rolesWithHeader\s*=/.test(stripComments(src)),
+    );
+    expect(definitions.map(source => source.rel)).toEqual([
+      "foliplus/js/control/LayerControl/ui/listPanel/rolesWithHeader.ts",
+    ]);
+  });
+
   it("keeps every rail module on shared constants and derived unions", () => {
     const sources = listRailSources();
     expect(sources.map(s => s.rel)).toContain(RAIL_STATE);

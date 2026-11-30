@@ -173,4 +173,33 @@ describe("buildRowsModel", () => {
     expect(JSON.stringify(input.fold)).toBe(before);
     expect(JSON.parse(JSON.stringify(model))).toEqual(model);
   });
+
+  it("keeps GROUP entries as group rows with their own key prefix", () => {
+    const member = layer("nested");
+    const input = inputOf(
+      {
+        overlay: [
+          {
+            kind: ORDER_KIND.GROUP,
+            key: "my-group",
+            name: "Group",
+            depth: 1,
+            members: [member],
+          },
+        ],
+      },
+      [member],
+    );
+    expect(buildRowsModel(input)).toMatchObject([
+      { key: "role:overlay", kind: "role", depth: 0 },
+      { key: "group:overlay:my-group", kind: "group", depth: 1 },
+      {
+        key: "layer:nested",
+        kind: "layer",
+        depth: 2,
+        parentKey: "group:overlay:my-group",
+        isLastSibling: true,
+      },
+    ]);
+  });
 });
