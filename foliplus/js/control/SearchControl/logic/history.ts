@@ -1,6 +1,6 @@
 // SearchControl history logic — persistence, CRUD and history rendering. Moved
 // from logic.ts; search/suggestions live in ./search.ts.
-import { HISTORY, MODE, RECORD_VERSION, SOURCE, ZOOM } from "../const.js";
+import { HISTORY, MODE, RECORD_VERSION, SOURCE } from "../const.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
 import { ownLayer } from "./owned.js";
 import { attachSearchDelIcon, removePanel, renderResults } from "./panel.js";
@@ -195,7 +195,7 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
         const converted = fromWgs84(map, entry.lng, entry.lat);
         const lng = converted[0];
         const lat = converted[1];
-        map.flyTo([lat, lng], ctrl.config.zoom ?? ZOOM.MAX);
+        map.flyTo([lat, lng], ctrl.config.zoom);
         ownLayer(
           ctrl,
           "marker",

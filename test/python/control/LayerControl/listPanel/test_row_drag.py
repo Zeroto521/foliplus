@@ -75,3 +75,43 @@ class TestRowDragBrowser(LayerControlBrowserBase):
             )
             assert state["dragDisarmed"] is True
             assert not errors, f"JS errors: {errors}"
+
+    def test_drag_keeps_row_order_and_z_in_lockstep(self, browser, tmp_path):
+        """A drag moves the panel rows and the painted z-order together."""
+        layers = [
+            folium.FeatureGroup(name=f"O{i}", overlay=True, show=True) for i in range(3)
+        ]
+        with use_page(self._make_page, browser, tmp_path, *layers, slug="dragz") as (
+            page,
+            errors,
+        ):
+            panel_ready(page)
+            state = page.evaluate(
+                _js("LayerControl/drag_keeps_row_order_and_z_in_lockstep")
+            )
+            assert state is not None, "LayerControl instance not reachable"
+            # The drop actually moved the layer — otherwise the sync claims
+            # would be vacuous.
+            assert state["moved"] is True, (
+                f"the drag was a no-op: rows {state['beforeRows']} -> "
+                f"{state['afterRows']}"
+            )
+            # The three order surfaces — DOM rows, registry and the derived
+            # orderView entries — must name the same sequence.
+            assert state["rowsMatchReg"] is True, (
+                f"panel {state['afterRows']} drifted from registry {state['afterReg']}"
+            )
+            assert state["viewMatchesReg"] is True, (
+                f"orderView {state['afterView']} drifted from registry "
+                f"{state['afterReg']}"
+            )
+            # The map stack must actually have been repainted, and its
+            # descending z must list the same ids as the rows — a z change
+            # that disagrees with the panel is the reported regression.
+            assert state["zChanged"] is True, (
+                f"pane z unchanged after the drag: {state['afterZ']}"
+            )
+            assert state["zOrderMatchesRows"] is True, (
+                f"z order {state['zDescIds']} disagrees with rows {state['afterRows']}"
+            )
+            assert not errors, f"JS errors: {errors}"

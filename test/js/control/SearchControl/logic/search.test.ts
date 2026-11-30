@@ -3,7 +3,7 @@ import { markRequest } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { Cache } from "#foliplus/platform/cache.js";
 import { createTimers } from "#platform/timer.js";
-import { AUTOCOMPLETE, MODE, ZOOM } from "#control/SearchControl/const.js";
+import { AUTOCOMPLETE, MODE } from "#control/SearchControl/const.js";
 import {
   buildSearchUrl,
   fetchSuggestions,
@@ -565,16 +565,16 @@ describe("searchCoord edge cases", () => {
     expect(map.flyTo).toHaveBeenCalledWith([31.23, 121.47], 14);
   });
 
-  it("falls back to ZOOM.MAX when CONFIG.zoom is unset", () => {
+  it("flies to the zoom supplied by CONFIG", () => {
     const ctrl: any = {
       ...ctx(),
-      config: { ...ctx().config, zoom: undefined },
+      config: { ...ctx().config, zoom: 14 },
       inp: { value: "121.47,31.23" },
       marker: null,
       searchHistory: [],
     };
     searchCoord(ctrl, "121.47,31.23");
-    expect(map.flyTo).toHaveBeenCalledWith([31.23, 121.47], ZOOM.MAX);
+    expect(map.flyTo).toHaveBeenCalledWith([31.23, 121.47], 14);
   });
 
   it("is blocked when MeasureControl is active", () => {
