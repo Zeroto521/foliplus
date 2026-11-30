@@ -1,17 +1,14 @@
-// test/js/control/LayerControl/ui/style/index.guard — style utility guards and the hover carve-out.
+// test/js/control/LayerControl/ui/style/index.guard — style utility guards and reducer-driven row paint.
 import { findItem, initFixture, oneOverlay } from "../fixture.js";
-import {
-  BASE_RULE,
-  CARVEOUT,
-  ROW_PANEL_CLASS,
-  css,
-  hasZeroSpecificityCarveOut,
-  selectorOf,
-} from "./index.fixture.js";
+import { BASE_RULE, css, selectorOf } from "./index.fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#foliplus/core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
+import {
+  RAIL_ATTRIBUTE,
+  RAIL_INTERACTION,
+} from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import { renderDelegatedStylePanel } from "#control/LayerControl/ui/style/delegated.js";
 import { clampPct } from "#control/LayerControl/ui/style/opacity.js";
 
@@ -187,57 +184,41 @@ it("a zoomend skips the row sync once the zoom-range row is detached", () => {
   expect(() => ui.onZoomEnd?.()).not.toThrow();
 });
 
-describe("layer-row style-panel hover carve-out (stylesheet contract)", () => {
+describe("reducer-driven row paint (stylesheet contract)", () => {
   const row = css("foliplus/css/control/LayerControl/row.css");
   const recipe = selectorOf(row, "&:is(");
+  const hover = `[${RAIL_ATTRIBUTE.INTERACTION}="${RAIL_INTERACTION.HOVER}"]`;
+  const focus = `[${RAIL_ATTRIBUTE.INTERACTION}="${RAIL_INTERACTION.FOCUS}"]`;
+  const isRailRecipe = (selector: string): boolean =>
+    selector.includes(hover) &&
+    selector.includes(focus) &&
+    !selector.includes(":hover") &&
+    !selector.includes(":has(");
 
-  it("the row-cursor hover recipe excludes a hovered style panel at zero specificity", () => {
-    expect(hasZeroSpecificityCarveOut(recipe)).toBe(true);
-    // The carve-out rides the hover trigger (the row-cursor wake), so a panel
-    // hover cannot light the owner row.
-    expect(recipe).toContain(":is(");
-    expect(recipe).toContain(`:has(.${ROW_PANEL_CLASS}:hover)`);
+  it("the row-cursor recipe reads reducer state instead of pointer ancestry", () => {
+    expect(isRailRecipe(recipe)).toBe(true);
+    expect(recipe).not.toContain("foliplus-row-panel");
   });
 
-  it("negative control: dropping the :has carve-out is exactly the regression", () => {
-    // Rebuild the selector a future edit would leave behind: the hover trigger
-    // stays, the carve-out is gone. That is the measured bug — a panel hover
-    // lights the owner row again.
-    const regressed = recipe.replace(CARVEOUT, "");
-    expect(regressed).toContain(":is(");
-    expect(regressed).not.toContain(`:has(.${ROW_PANEL_CLASS}:hover)`);
-    expect(regressed).not.toContain(":has(");
-    // The detection above (which the positive case uses) reports the
-    // regression: the carve-out is the only thing standing between a panel
-    // hover and the row-cursor wake.
-    expect(hasZeroSpecificityCarveOut(regressed)).toBe(false);
+  it("negative control: a pointer-derived recipe is the regression", () => {
+    const regressed =
+      "&:is(:hover:where(:not(:has(.foliplus-row-panel:hover))), .foliplus-is-focused-row)";
+    expect(isRailRecipe(regressed)).toBe(false);
   });
 
-  it("base row hover stays quiet: the recipe must not out-rank the base-row rule", () => {
-    // The row-cursor recipe and the base-row quiet rule race on hover. The
-    // recipe must stay at (0,2,0) so the base rule (0,3,0) still wins and a
-    // hovered basemap row shows no glow / white surface.
+  it("base row hover stays quiet through the same projected attributes", () => {
     const baseRule = selectorOf(row, BASE_RULE);
     expect(baseRule).toContain('[data-layer-type="base"]');
-    // Red to green evidence: the bare :not(:has()) form (the P1-A regression)
-    // raises the recipe to (0,4,0) and is DETECTED; the :where() form is not.
-    const broken =
-      ":is(:hover, .foliplus-is-focused-row):not(:has(.foliplus-row-panel:hover))";
-    expect(hasZeroSpecificityCarveOut(broken)).toBe(false);
-    expect(hasZeroSpecificityCarveOut(recipe)).toBe(true);
+    expect(baseRule).toContain(hover);
+    expect(baseRule).toContain(focus);
   });
 
-  it("a keyboard-focused row keeps the wake while the panel is hovered", () => {
-    // The focus branch (static class) is NOT carved out, so the recipe — the
-    // white surface / glow — still matches a focused row that contains a style
-    // panel. jsdom matches this branch behaviorally.
-    document.body.innerHTML = `<div id="row" class="foliplus-layer-item foliplus-is-focused-row"><div class="foliplus-row-panel foliplus-layer-style-panel"></div></div>`;
+  it("a focused row keeps the wake while the panel is hovered", () => {
+    document.body.innerHTML = `<div id="row" class="foliplus-layer-item" ${RAIL_ATTRIBUTE.INTERACTION}="${RAIL_INTERACTION.FOCUS}"><div class="foliplus-row-panel foliplus-layer-style-panel"></div></div>`;
     const focused = document.getElementById("row") as HTMLElement;
-    const recipeSel = `.foliplus-layer-item:is(:hover:where(:not(:has(.${ROW_PANEL_CLASS}:hover))), .foliplus-is-focused-row)`;
+    const recipeSel = `.foliplus-layer-item:is(${hover}, ${focus})`;
     expect(focused.matches(recipeSel)).toBe(true);
-    // And a non-focused row does not match without a pointer (the hover branch
-    // is inert in jsdom; the point is the focus branch is the only gate left).
-    document.body.innerHTML = `<div id="plain" class="foliplus-layer-item"><div class="foliplus-row-panel foliplus-layer-style-panel"></div></div>`;
+    document.body.innerHTML = `<div id="plain" class="foliplus-layer-item" ${RAIL_ATTRIBUTE.INTERACTION}="${RAIL_INTERACTION.REST}"><div class="foliplus-row-panel foliplus-layer-style-panel"></div></div>`;
     const plain = document.getElementById("plain") as HTMLElement;
     expect(plain.matches(recipeSel)).toBe(false);
   });
