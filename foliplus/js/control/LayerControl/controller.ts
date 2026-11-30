@@ -121,6 +121,11 @@ import {
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import type { ComponentConfig, NumberStyle } from "#foliplus/config-schema.js";
+import {
+  type LayerVisibilitySet,
+  type SemanticQuery,
+  createSemanticQuery,
+} from "#foliplus/core/layer/semantic.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
@@ -1169,6 +1174,58 @@ class LayerController implements LayerAPI {
       [AUTHOR_NAME_KEY]: info.authorName,
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
+    };
+  }
+
+  /** Private semantic query over the registry rows. The factor gather is delegated
+   *  to visibilityQueryOf - the one place that reads container (including
+   *  late-bound folium layers), zoom, opacity, filter and ancestor - so a query
+   *  never re-derives a second judgement from row.layer === null or map.hasLayer.
+   *  Pre-attach has no reliable filter/ancestor face: null, distinct from the
+   *  lightweight stub's empty answer. */
+  private semanticQueryOf(): SemanticQuery | null {
+    if (!this.ui) return null;
+    return createSemanticQuery({
+      rows: this.layerRegistry.layers,
+      factorsOf: row => {
+        const query = this.visibilityQueryOf(row.id);
+        if (!query) {
+          return {
+            declared: false,
+            container: false,
+            zoom: false,
+            opacity: false,
+            filter: false,
+            ancestor: false,
+          };
+        }
+        return query.factors;
+      },
+    });
+  }
+
+  /** Private declared-diff helper. The managed set comes from one query built
+   *  from the same rows/gather; present = visible, absent = registered but not
+   *  drawn, missing = no row. deleted stays empty until the order-doc tombstone
+   *  seam is wired (batch C); it is never guessed from a bare name. */
+  private diffDeclaredOf(declared: readonly string[]): {
+    present: ReturnType<SemanticQuery["resolveByName"]>[];
+    absent: ReturnType<SemanticQuery["resolveByName"]>[];
+    missing: string[];
+    deleted: string[];
+    ambiguous: string[];
+  } | null {
+    const query = this.semanticQueryOf();
+    if (!query) return null;
+    const visibility: LayerVisibilitySet = query.visibilityOf(declared);
+    const present = visibility.visible.map(r => query.resolveByName(r.id)!);
+    const absent = visibility.hidden.map(r => query.resolveByName(r.id)!);
+    return {
+      present,
+      absent,
+      missing: visibility.missing,
+      deleted: [],
+      ambiguous: visibility.ambiguous,
     };
   }
 
