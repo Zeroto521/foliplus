@@ -432,6 +432,126 @@ describe("patch hunk preservation", () => {
     expect(patchPreservesMain(patch, "remove\nkeep\n")).toBe(false);
   });
 
+  it("does not flag the #1500 role-aggregate deletion carried by a merge", () => {
+    // Regression from #1500: main deleted buildRoleTables (27 lines) and the
+    // merge result kept that deletion while adding the barrel import. The
+    // deleted block's `const layout = ui.c.folderView;` / `};` also appear
+    // elsewhere, which used to make removedLinesAbsent report a false revert.
+    const patch = [
+      "@@ -422,27 +417,0 @@ const sameStamp = (a, b) => a === b;",
+      "-/** Build every role's table in ONE pass over the registry. */",
+      "-const buildRoleTables = (ui) => {",
+      "-  const layout = ui.c.folderView;",
+      "-  const tables = new Map();",
+      "-  for (const info of ui.c.layerRegistry.items) {",
+      "-    let table = tables.get(info.role);",
+      "-    table.total += 1;",
+      "-  }",
+      "-  return tables;",
+      "-};",
+      "-",
+    ].join("\n");
+    const result = [
+      "import { buildRoleAggregates } from '#core/layer/index.js';",
+      "const other = () => {",
+      "  const layout = ui.c.folderView;",
+      "  return layout;",
+      "};",
+      "const roleAggregates = (ui) => ({ tables: buildRoleAggregates(ui.c.orderView()) });",
+      "class X {",
+      "  method() {}",
+      "};",
+    ].join("\n");
+    expect(patchPreservesMain(patch, result)).toBe(true);
+  });
+
+  it("keeps a generalized deletion-only hunk when its generic lines exist elsewhere", () => {
+    // False positive from #1500: main deleted a 27-line helper whose block
+    // contains `};`, `}` and `const layout = ui.c.folderView;`. Those lines
+    // still exist elsewhere in the merge result (a different helper, the
+    // class body), but the deleted BLOCK is gone — that is a faithful merge.
+    const patch = [
+      "@@ -1,5 +0,0 @@",
+      "-const helper = () => {",
+      "-  const layout = ui.c.folderView;",
+      "-  return layout;",
+      "-};",
+      "-",
+    ].join("\n");
+    const result = [
+      "const other = () => {",
+      "  const layout = otherView;",
+      "  return layout;",
+      "};",
+      "",
+      "class X {",
+      "  method() {}",
+      "}",
+    ].join("\n");
+    expect(patchPreservesMain(patch, result)).toBe(true);
+  });
+
+  it("flags a real revert of the deleted block, even with generic lines", () => {
+    // Negative control: the whole deleted block is back verbatim in the merge
+    // result. Generic lines elsewhere are irrelevant — the contiguous match
+    // must still catch the dropped main deletion.
+    const patch = [
+      "@@ -1,4 +0,0 @@",
+      "-const helper = () => {",
+      "-  const layout = ui.c.folderView;",
+      "-  return layout;",
+      "-};",
+    ].join("\n");
+    const result = [
+      "const helper = () => {",
+      "  const layout = ui.c.folderView;",
+      "  return layout;",
+      "};",
+    ].join("\n");
+    expect(patchPreservesMain(patch, result)).toBe(false);
+  });
+
+  it("keeps a deletion whose block was reformatted in the merge result", () => {
+    // Branch-side formatting (indent / line endings) is not a revert: the
+    // normalized block differs, so no contiguous match fires.
+    const patch = ["@@ -1,2 +0,0 @@", "-const a = 1;", "-const b = 2;"].join("\n");
+    expect(patchPreservesMain(patch, "const a=1;\nconst b  =  2;\n")).toBe(true);
+  });
+
+  it("flags a block restored with trailing comments or blank lines", () => {
+    // A revert can be disguised by appending annotations or reformatting.
+    // Normalizing comments/blanks must still catch it (review of #1510).
+    const patch = [
+      "@@ -1,4 +0,0 @@",
+      "-const helper = () => {",
+      "-  const layout = ui.c.folderView;",
+      "-  return layout;",
+      "-};",
+    ].join("\n");
+    const annotated = [
+      "const helper = () => { // restored",
+      "  const layout = ui.c.folderView; /* keep */",
+      "  return layout;",
+      "};",
+    ].join("\n");
+    const blankInserted = [
+      "const helper = () => {",
+      "",
+      "  const layout = ui.c.folderView;",
+      "  return layout;",
+      "};",
+    ].join("\n");
+    expect(patchPreservesMain(patch, annotated)).toBe(false);
+    expect(patchPreservesMain(patch, blankInserted)).toBe(false);
+  });
+
+  it("treats a pure-punctuation deletion as non-evidence", () => {
+    // Coverage for the evidence.length === 0 arm: deleting only `};` / `}`
+    // cannot be a revert — those lines exist in every file.
+    const patch = "@@ -1,2 +0,0 @@\n-};\n-}\n";
+    expect(patchPreservesMain(patch, "const x = 1;\n};\n")).toBe(true);
+  });
+
   it("returns null for patches without textual hunks", () => {
     expect(patchPreservesMain("Binary files differ\n", "binary")).toBeNull();
   });
