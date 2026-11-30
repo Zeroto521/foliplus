@@ -4,7 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { extractMarkerFields } from "#core/layer/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 
+// The shared window.L stub is installed once by setup.ts. Capture it before
+// any test replaces the property, then restore the property (not the mock
+// implementation) after every test: a leftover bounds stub makes an empty
+// heatmap look like it has a valid extent.
+const BASE_LAT_LNG_BOUNDS = window.L.latLngBounds;
+
 afterEach(() => {
+  window.L.latLngBounds = BASE_LAT_LNG_BOUNDS;
+  vi.restoreAllMocks();
   delete globalThis.h3;
   delete globalThis.chroma;
 });
@@ -250,12 +258,24 @@ describe("computeBounds", () => {
 
 describe("getBounds callback", () => {
   it("returns computeBounds result via createCanvas options", () => {
+    // Self-contained setup: an empty heatmap has no extent only when the
+    // bounds factory reports invalid. Installing it here keeps this test from
+    // depending on a stub leaked by the previous describe.
+    window.L.latLngBounds = vi.fn(() => ({
+      getNorth: () => 0,
+      getSouth: () => 0,
+      getEast: () => 0,
+      getWest: () => 0,
+      isValid: () => false,
+      contains: () => true,
+      getCenter: () => ({ lat: 0, lng: 0 }),
+      extend: vi.fn(),
+    }));
     makeManager();
     const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0] as {
       getBounds: () => unknown;
     };
-    const result = opts.getBounds();
-    expect(result).toBeNull();
+    expect(opts.getBounds()).toBeNull();
   });
 });
 

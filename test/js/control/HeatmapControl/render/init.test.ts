@@ -10,6 +10,10 @@ import type { StyleDefaults } from "#control/HeatmapControl/type.js";
 import { rebuildLayerDropdown } from "#control/HeatmapControl/ui/index.js";
 
 afterEach(() => {
+  // Several tests spy on HeatmapManager.prototype.init / its phases. Restore
+  // after every test so a swapped init body cannot leak into a later test's
+  // makeManager() (which would leave hasScanned uninitialised).
+  vi.restoreAllMocks();
   delete globalThis.h3;
   delete globalThis.chroma;
 });

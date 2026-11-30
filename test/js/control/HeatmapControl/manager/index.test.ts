@@ -4,6 +4,7 @@ import {
   FakeGroup,
   SCAN_DEBOUNCE,
   fsSize,
+  installHeatmapGlobals,
   makeManager,
   makeManagerOn,
   makeMarker,
@@ -421,6 +422,10 @@ describe("featureCountProvider", () => {
 
 describe("NO_OP_ENV T fallback", () => {
   it("returns prefixed key when env is not provided", () => {
+    // This test constructs the manager without an env, so it still needs the
+    // shared LayerAPI stub that makeManager() installs for the other tests.
+    // Install it here instead of relying on a previous test having run first.
+    installHeatmapGlobals();
     const map = {
       getContainer: vi.fn(() => {
         const c = document.createElement("div");
@@ -445,6 +450,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
   let mgr: HeatmapManager;
   let src: ReturnType<LayerController["createLayers"]>;
   let filterSpy: ReturnType<typeof vi.fn<(payload: { id: string }) => void>>;
+  let originalFoliplus: (typeof window.map)["foliplus"];
 
   /** Flush both debounces the manager uses for layer/content changes. */
   const flushScans = () => vi.advanceTimersByTime(SCAN_DEBOUNCE + 50);
@@ -469,7 +475,9 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     );
     // HeatmapManager reads the LayerAPI through the free `map` global
     // (window.map) in getSelectedPoints / publishCount. Point it at the real
-    // controller mounted on the fixture map.
+    // controller mounted on the fixture map, and put the previous value back
+    // at teardown so a shuffled later test still sees the stub LayerAPI.
+    originalFoliplus = window.map.foliplus;
     window.map.foliplus = map.foliplus;
     vi.spyOn(mgr, "redrawHeatmap").mockImplementation(() => {});
 
@@ -487,6 +495,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     mgr?.onSourceContentChange?.cancel?.();
     mgr?.onLayerChange?.cancel?.();
     ctrl?.debouncedEnforce?.cancel?.();
+    window.map.foliplus = originalFoliplus;
     vi.useRealTimers();
     document.body.innerHTML = "";
   });
