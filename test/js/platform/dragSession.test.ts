@@ -44,6 +44,17 @@ describe("dragSession", () => {
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
+  it("ends only once when several interrupts describe one blur", () => {
+    const onEnd = vi.fn();
+    const session = start(onEnd);
+
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("blur"));
+
+    expect(session.active).toBe(false);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("ends when the tab goes hidden, but not when it comes back", () => {
     const onEnd = vi.fn();
     start(onEnd);
