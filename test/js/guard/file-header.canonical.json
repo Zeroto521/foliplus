@@ -102,6 +102,7 @@
   "core/layer/model/default",
   "core/layer/model/doc",
   "core/layer/model/kind",
+  "core/layer/model/childKey",
   "core/layer/model/merge",
   "core/layer/model/persist",
   "core/layer/model/order",
