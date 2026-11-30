@@ -27,6 +27,7 @@ import type { OverlayPanel } from "./overlayPanel/index.js";
 import type { ScopeSubscription } from "./scope.js";
 import { type EventBus } from "#core/event/index.js";
 import { type CreateColorAPI, type LayerRuntimeStore } from "#core/layer/index.js";
+import type { ConfigLayer } from "#foliplus/config-schema.js";
 import type { Logger, Timers } from "#platform/type.js";
 
 /** What the `ui/*` modules read off the shell. See the header for the cycle
@@ -34,7 +35,7 @@ import type { Logger, Timers } from "#platform/type.js";
 interface LayerUI {
   // ── env ──
   events: EventBus;
-  config: ComponentConfig;
+  config: ConfigLayer;
   T: (key: string) => string;
   _: (key: string) => string;
   log: Logger;

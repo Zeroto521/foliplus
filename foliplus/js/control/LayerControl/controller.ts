@@ -119,7 +119,7 @@ import {
 } from "#core/layer/index.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
-import type { ComponentConfig, NumberStyle } from "#foliplus/config-schema.js";
+import type { ConfigLayer, NumberStyle } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
@@ -133,15 +133,15 @@ import { DIM_ORDER, getDimension } from "#control/LayerControl/ui/style/registry
 type LayerControllerEnv = {
   readonly T: (key: string) => string;
   readonly log: Logger;
-  readonly config: ComponentConfig;
+  readonly config: ConfigLayer;
 };
 
 const NO_OP_ENV: LayerControllerEnv = {
   T: key => `LayerControl.${key}`,
   log: createLogger("LayerControl"),
   // Read at construction time, not module load: tests swap window.CONFIG per case.
-  get config(): ComponentConfig {
-    return window.CONFIG;
+  get config(): ConfigLayer {
+    return window.CONFIG as ConfigLayer;
   },
 };
 
@@ -564,7 +564,7 @@ class LayerController implements LayerAPI {
   /** Component config from the control env — injected into domain managers.
    *  Held here because init() runs from the constructor and cannot see its
    *  env parameter directly. */
-  private readonly configRef: ComponentConfig;
+  private readonly configRef: ConfigLayer;
 
   constructor(
     mapInstance: L.Map,
