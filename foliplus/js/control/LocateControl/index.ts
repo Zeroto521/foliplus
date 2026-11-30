@@ -2,6 +2,7 @@ import { CLASSES } from "./const.js";
 import { locateMe, removeMarker } from "./logic.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { ensureHint } from "#core/overlay/index.js";
+import type { ConfigLocate } from "#foliplus/config-schema.js";
 import { createIconButton, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
 import { PANEL_CLASS } from "#ui/index.js";
@@ -22,8 +23,10 @@ const BTN_HTML = `
   <span class="locate-btn-icon">${CROSSHAIR}</span>
   <span class="locate-btn-loading">${Icons.ICON_LOADING}</span>`;
 
-const LocateControl = defineControl({
-  config: CONFIG,
+const config = CONFIG as ConfigLocate;
+
+const LocateControl = defineControl<unknown, ConfigLocate>({
+  config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: CROSSHAIR,
   setup: () => ensureHint(map),

@@ -4,6 +4,7 @@ import { createLocationMarker, fromWgs84 } from "#core/geo/index.js";
 import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
+import type { ConfigLocate } from "#foliplus/config-schema.js";
 import { formatCoord } from "#platform/format.js";
 
 /** Minimal ctrl interface for locate logic. `T`, `_` and `config` come from
@@ -15,7 +16,7 @@ interface LocateCtrl {
   delIcon: L.Marker | null;
   T: (key: string) => string;
   _: (key: string) => string;
-  config: ComponentConfig;
+  config: ConfigLocate;
   /** The mounting's AbortSignal (BaseControl.signal), present when the caller is
    *  a mounted control. Locating asks the browser for permission, so the
    *  callback lands well after the click — long enough for the control to be

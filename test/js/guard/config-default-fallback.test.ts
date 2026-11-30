@@ -8,7 +8,8 @@
 // data) keep a fallback.
 //
 // This guard bans the fallback shape on required fields for every MIGRATED
-// control. The matcher covers CONFIG.x, this.config.x and bare config.x.
+// control. The matcher covers CONFIG.x, this.config.x and bare config.x;
+// with the last two burn-down entries removed, every control is migrated.
 // Controls still carrying fallbacks are listed in NOT_YET_MIGRATED with a
 // burn-down note; once migrated, any new fallback on a required key fails.
 //
@@ -21,14 +22,11 @@ const REPO_ROOT = resolve(".");
 const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus/js/control");
 const SCHEMA_FILE = resolve(REPO_ROOT, "foliplus/js/config-schema.ts");
 
-/** Controls whose sources still carry required-key `??` fallbacks, and the task
- *  that removes them. Batch A (Heatmap + Measure) is migrated and therefore
- *  NOT here — a new fallback on a required key in either control is a guard
- *  failure immediately. */
-const NOT_YET_MIGRATED: Record<string, string> = {
-  ExportControl: "batch 2 follow-up",
-  LayerControl: "the panel migration rewrites its placement code first",
-};
+/** Every control is migrated: batch A (Heatmap + Measure), batch B (Export,
+ *  Fullscreen, LayerControl, LocateControl, ScaleControl), plus the main-side
+ *  bare-`config` matcher with SearchControl's boolean allowlist. An empty
+ *  burn-down makes any new required-key fallback fail immediately. */
+const NOT_YET_MIGRATED: Record<string, string> = {};
 
 const controlDirs = (): string[] =>
   readdirSync(CONTROL_ROOT)

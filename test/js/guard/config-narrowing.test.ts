@@ -18,15 +18,11 @@ const REPO_ROOT = resolve(".");
 const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus/js/control");
 
 /** Controls whose entry still uses the flat ComponentConfig, and the task that
- *  removes the entry. LayerControl is last: #1402 rewrites its placement code
- *  first, so narrowing it here would collide with that branch. */
-const NOT_YET_NARROWED: Record<string, string> = {
-  ExportControl: "batch 2 follow-up",
-  FullscreenControl: "batch 2 follow-up",
-  LayerControl: "#1402 rewrites its placement code first",
-  LocateControl: "batch 2 follow-up",
-  ScaleControl: "batch 2 follow-up",
-};
+ *  removes the entry. Batch B narrowed the last five (Export/Fullscreen/
+ *  Layer/Locate/Scale), so the burn-down list is now empty. */
+// Every control now references its own Config<Name>; an empty burn-down list
+// means a fresh flat ComponentConfig annotation fails immediately.
+const NOT_YET_NARROWED: Record<string, string> = {};
 
 const controlDirs = (): string[] =>
   readdirSync(CONTROL_ROOT)
