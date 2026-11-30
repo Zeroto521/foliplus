@@ -14,6 +14,7 @@ import {
   syncListCursor,
 } from "./cursor.js";
 import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.js";
+import { rolesWithHeader } from "./rolesWithHeader.js";
 import {
   applyRowView,
   buildRowCell,
@@ -307,6 +308,10 @@ const removeDuplicateNode = (
 const syncRowOrder = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
+  // Row order has exactly one source: the resolved View. A stub surface with
+  // no View cannot order rows — leave the DOM untouched rather than falling
+  // back to registry order, which would be a second truth.
+  if (typeof ui.c.orderView !== "function") return;
   const rows = new Map<string, HTMLElement>();
   const anchors = new Map<string, HTMLElement>();
   const folderRows = new Map<string, HTMLElement>();
@@ -356,21 +361,14 @@ const syncRowOrder = (ui: LayerUI): void => {
   // moves below pushed them to the end of the panel.
   const anchorSeen = new Set<string>();
   const pushRole = (role: string): void => {
-    if (anchorSeen.has(role) || !rolesWithHeader(ui, role)) return;
+    if (anchorSeen.has(role) || !hasHeader(ui, role)) return;
     anchorSeen.add(role);
     const anchor = anchors.get(role);
     if (anchor) targets.push(anchor);
     else ui.log?.warn("syncRowOrder: role rows present, anchor missing");
-    // A stub surface (tests, a panel built before the layout exists) has no
-    // entry order to walk: the registry order is the whole sequence.
-    if (!ui.c.folderView) {
-      for (const layerInfo of ui.c.layers) {
-        if (layerInfo.role !== role) continue;
-        const row = rows.get(layerInfo.id);
-        if (row) targets.push(row);
-      }
-      return;
-    }
+    // Row order has ONE source: the resolved View (orderView().entries).
+    // A stub without a View supplies no entries — never fall back to registry
+    // order, which would be a second truth that can silently drift from the doc.
     for (const entry of displayEntries(ui, role)) {
       if (entry.kind === ORDER_KIND.FOLDER) {
         const row = folderRows.get(entry.key);
@@ -484,22 +482,12 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
   }
 };
 
-/** Whether the given role should render its toggle-all header row.
- *  Shared by renderInitialList, syncRowOrder, insertLayerItem and retireRow so
- *  the four cannot drift apart (builder-4 ②③④). A role keeps its header
- *  while it owns at least one live layer OR at least one folder key in the
- *  persisted order — the latter keeps the empty-folder cleanup button reachable
- *  after the role's layers are gone (hard constraint 1).
- *  @param {LayerUI} ui - The control surface.
- *  @param {string} role - A LayerRole ("overlay" | "base").
- *  @returns {boolean} True when the header must be rendered. */
-const rolesWithHeader = (ui: LayerUI, role: string): boolean => {
-  if (ui.c.layers.some(l => l.role === role)) return true;
-  // A stub surface may carry no layout at all; an absent layout owns no keys.
-  const layout = ui.c.folderView;
-  const keys = layout?.order[role as keyof typeof layout.order];
-  return Boolean(keys && keys.length > 0);
-};
+/** Adapt the shared gate once; a stub surface may carry no layout at all. */
+const hasHeader = (ui: LayerUI, role: string): boolean =>
+  rolesWithHeader(
+    { layers: ui.c.layers, folderView: ui.c.folderView },
+    role as LayerRole,
+  );
 
 /** True when the panel owns at least one folder key (any role). The
  *  conditional-render gate: no folders → the rail slot stays exactly as
@@ -550,7 +538,7 @@ const renderInitialList = (ui: LayerUI) => {
   const roleLabel = (role: string) =>
     role === ROLE.BASE ? "base_map_label" : "data_layer_label";
   const emitRole = (role: string) => {
-    if (headerSeen.has(role) || !rolesWithHeader(ui, role)) return;
+    if (headerSeen.has(role) || !hasHeader(ui, role)) return;
     headerSeen.add(role);
     // One aggregate pass per role, shared by the role header and every folder
     // row of the role: the header used to compute its own copy, so a single
