@@ -7,7 +7,7 @@ import { makeConfig, makeCtrl, makeManager } from "./fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HINT_DURATION } from "#core/overlay/index.js";
+import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
 import { dropdownOf } from "#ui/index.js";
 import { PANEL_CLASS } from "#ui/panelClassName.js";
@@ -24,12 +24,18 @@ import {
   setupObserver,
 } from "#control/HeatmapControl/ui.js";
 
+/** Controls mounted by setup() own timers and a per-map overlay registry.
+ *  Track them so teardown happens in the same test that created them — a
+ *  deferred close landing in the next test skews that test's listener spies. */
+const mounted: Array<{ m: HeatmapManager; ctrl: HeatmapControlUI }> = [];
+
 /** Bind a control against the real panel template and return the pieces. */
 function setup(config: ComponentConfig = makeConfig()) {
   const m = makeManager();
   const ctrl = makeCtrl(m, config);
   const panel = document.createElement("div");
   bindControls(ctrl, panel);
+  mounted.push({ m, ctrl });
   return { m, ctrl, panel };
 }
 
@@ -47,6 +53,12 @@ const triggerOf = (select: HTMLSelectElement): HTMLButtonElement =>
   dropdownOf(select)!.trigger;
 
 afterEach(() => {
+  for (const { m, ctrl } of mounted) {
+    ctrl.schemePickerCleanup?.();
+    ctrl.timers.dispose();
+    ensureOverlayRegistry(m.map).destroy();
+  }
+  mounted.length = 0;
   delete globalThis.h3;
   delete globalThis.chroma;
   delete globalThis.ss;
