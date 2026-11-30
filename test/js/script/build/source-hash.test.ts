@@ -1,9 +1,14 @@
 // test/js/script/build/source-hash — the manifest freshness hash is stable, order-independent and excludes build outputs
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
-import { computeSourceHash, sourceFiles } from "#script/build/source-hash.mjs";
+import { repoRoot } from "#script/build/build-path.mjs";
+import {
+  CONFIG_FILES,
+  computeSourceHash,
+  sourceFiles,
+} from "#script/build/source-hash.mjs";
 
 const roots: string[] = [];
 
@@ -159,5 +164,53 @@ describe("build-chain inputs", () => {
       "tsconfig.json",
     ]);
     expect(sourceFiles(root).every(p => !p.includes("\\"))).toBe(true);
+  });
+});
+
+describe("root config inputs stay in step with the build scripts", () => {
+  const REPO = repoRoot(import.meta.url);
+  const BUILD = join(REPO, "script", "build");
+
+  it("lists every root config referenced by a build script", () => {
+    const rootFiles = new Set(
+      readdirSync(REPO).filter(name =>
+        statSync(join(REPO, name)).isFile(),
+      ),
+    );
+    const referenced = new Set<string>();
+    for (const name of readdirSync(BUILD).filter(n => n.endsWith(".mjs"))) {
+      const src = readFileSync(join(BUILD, name), "utf8");
+      for (const m of src.matchAll(/["']([A-Za-z0-9._-]+\.(?:json|ts))["']/g)) {
+        if (rootFiles.has(m[1])) referenced.add(m[1]);
+      }
+    }
+    expect(referenced.size).toBeGreaterThan(0);
+    for (const name of referenced) {
+      expect(CONFIG_FILES, `${name} is read by a build script but not hashed`).toContain(
+        name,
+      );
+    }
+  });
+
+  it("changes the repository hash when a real build script changes", () => {
+    const root = mkdtempSync(join(tmpdir(), "source-hash-repo-"));
+    roots.push(root);
+    for (const [from, to] of [
+      [join(REPO, "foliplus", "js"), join(root, "foliplus", "js")],
+      [join(REPO, "foliplus", "css"), join(root, "foliplus", "css")],
+      [BUILD, join(root, "script", "build")],
+    ] as const) {
+      cpSync(from, to, { recursive: true });
+    }
+    for (const name of CONFIG_FILES) {
+      cpSync(join(REPO, name), join(root, name));
+    }
+    const before = computeSourceHash(root);
+    const scriptPath = join(root, "script", "build", "build.mjs");
+    writeFileSync(
+      scriptPath,
+      `${readFileSync(scriptPath, "utf8")}\n// batch A1 hash probe\n`,
+    );
+    expect(computeSourceHash(root)).not.toBe(before);
   });
 });
