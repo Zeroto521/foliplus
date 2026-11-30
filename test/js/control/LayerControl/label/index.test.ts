@@ -454,6 +454,25 @@ describe("LabelManager — author-declared label", () => {
   const withDeclared = (label: Record<string, unknown> | undefined, fn: () => void) =>
     withConfig({ data: label ? [{ id: "l1", label }] : [] }, fn);
 
+  it("falls back to the en locale when the injected conf has no locale_code", () => {
+    withConfig({ locale_code: undefined }, () => {
+      const { map } = makeMap();
+      const mgr = new LabelManager({
+        conf: window.CONFIG,
+        map,
+        layerFind: () =>
+          mkGroup([mkLeaf({ props: { v: 6000 }, latlng: { lat: 40, lng: -74 } })]),
+      });
+      mgr.setConfig("a", {
+        ...CONFIG,
+        show: true,
+        field: "v",
+        format: NUMBER_FORMAT.COMMA,
+      });
+      expect(mgr.renderLabels("a")[0].text).toBe("6,000");
+    });
+  });
+
   it("reads the normalised declaration from CONF data", () => {
     // show: true is what Python derives from a declared field; the record is
     // the complete fact, so the reader consumes it instead of re-deriving it.
