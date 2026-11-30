@@ -1,4 +1,4 @@
-// test/js/core/layer/order/command.test.ts — command edge paths and short-circuit arms.
+// test/js/core/layer/command/ops.test.ts — command edge paths and short-circuit arms.
 //
 // Pins the partial branches the aggregate suite reaches only by accident:
 // moveBranch's rank-gap selection (the before/after arms and the end-of-list

@@ -69,6 +69,7 @@ PLURAL_WHITELIST = {
     "focus",
     "index",
     "js",
+    "ops",  # abbreviation for pure operations, not a plural noun
     "pelias",
     "ts",
 }
