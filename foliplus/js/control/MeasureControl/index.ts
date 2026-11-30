@@ -5,15 +5,19 @@ import { MeasureManager } from "./manager.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,
-  bindFoldOverlay,
-  bindFoldToggle,
-  createFoldControl,
+  isolatePanelElement,
+  panelOverlayFor,
 } from "#core/leaflet/index.js";
 import { type ControlEnv, defineControl } from "#core/lifecycle/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import { createIconButton } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
-import { PANEL_CLASS } from "#ui/index.js";
+import {
+  PANEL_CLASS,
+  bindFoldOverlay,
+  bindFoldToggle,
+  createFoldControl,
+} from "#ui/index.js";
 
 const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
   config: CONFIG as ConfigMeasure,
@@ -31,6 +35,7 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
   buildDOM(this: any) {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.CTRL,
+      isolate: isolatePanelElement,
       toggleTitle: this.T("tool_toggle"),
       toggleSvg: SVGs.ICON_RULER,
       position: this.config.position,
@@ -91,7 +96,7 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
     // surfaces (row panels, the LayerControl menu) instead of the old
     // document click listener that a stopPropagation could kill.
     const fold = bindFoldOverlay({
-      map: this.mgr.map,
+      overlay: panelOverlayFor(this.mgr.map),
       container: ctrl,
       id: "measure.panel",
       exclusiveGroup: "map:panel",
