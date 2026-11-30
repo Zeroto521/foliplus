@@ -1,4 +1,4 @@
-import { AUTOCOMPLETE, CLASSES, MODE } from "./const.js";
+import { AUTOCOMPLETE, CLASSES, LAYER, MODE } from "./const.js";
 import * as SVGs from "./icon.js";
 import { bindEvents, initFromUrl } from "./interaction.js";
 import {
@@ -7,9 +7,18 @@ import {
   loadHistory,
   releaseMarkerLayers,
   removePanel,
+  renderResults,
 } from "./logic/index.js";
+import {
+  buildLayerIndex,
+  clearRevealHighlight,
+  layerResultItems,
+  rankLayers,
+  subscribeLayerView,
+} from "./logic/layer.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import type { SuggestItem } from "#core/geocode/index.js";
+import type { LayerView } from "#core/layer/index.js";
 import { isolatePanelElement, panelOverlayFor } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { ensureMapFoliplus } from "#core/mapApi.js";
@@ -41,6 +50,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
   declare toggleBtn: HTMLElement;
   declare toolBar: HTMLElement;
   declare modeBtn: HTMLElement;
+  declare modeBtns: Record<SearchType, HTMLElement>;
   declare inp: HTMLInputElement;
   declare clearBtn: HTMLElement;
   declare debouncedFetch: Debounced;
@@ -65,6 +75,9 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
   declare timers: Timers;
   declare suggestSeq: number;
   declare currentItems: ResultItem[];
+  declare layerSeq: number;
+  declare layerUnsubscribe: (() => void) | null;
+  declare announce: (message: string) => void;
   /** Belt: open this panel closes the open siblings of its exclusive group. */
   declare foldGroupOpen: () => void;
 
@@ -110,12 +123,35 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     this.toggleBtn = toggleBtn;
     this.toolBar = toolBar;
 
-    const modeBtn = createIconButton({
-      class: CLASSES.SEARCH_MODE_BTN,
-      title: this.T("mode_coord"),
-      svg: Icons.ICON_GLOBE,
+    const modeGroup = dom.el("div", {
+      class: CLASSES.MODE_GROUP,
+      role: "group",
+      "aria-label": this.T("mode_group"),
       parent: toolBar,
     });
+    // Three independent buttons, not a cycling toggle: each mode is one Tab
+    // step and exposes its own aria-pressed state.
+    const modeBtns = {
+      [MODE.COORD]: createIconButton({
+        class: CLASSES.SEARCH_MODE_BTN,
+        title: this.T("mode_coord"),
+        svg: Icons.ICON_GLOBE,
+        parent: modeGroup,
+      }),
+      [MODE.ADDR]: createIconButton({
+        class: CLASSES.SEARCH_MODE_BTN,
+        title: this.T("mode_addr"),
+        svg: Icons.ICON_LOCATION_PIN,
+        parent: modeGroup,
+      }),
+      [MODE.LAYER]: createIconButton({
+        class: CLASSES.SEARCH_MODE_BTN,
+        title: this.T("mode_layer"),
+        svg: Icons.ICON_INFO,
+        parent: modeGroup,
+      }),
+    } as Record<SearchType, HTMLElement>;
+    const modeBtn = modeBtns[MODE.COORD];
     const inp = dom.el("input", {
       type: "text",
       class: FORM_CLASS.INPUT,
@@ -127,6 +163,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
       className: PANEL_CLASS.CTRL_BTN,
     });
     this.modeBtn = modeBtn;
+    this.modeBtns = modeBtns;
     this.inp = inp;
     this.clearBtn = clearBtn;
 
@@ -147,7 +184,9 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     const api = ensureMapFoliplus(this._map);
     api.geocodeProvider = this.config.provider;
     this.mode =
-      this.config.mode === MODE.COORD || this.config.mode === MODE.ADDR
+      this.config.mode === MODE.COORD ||
+      this.config.mode === MODE.ADDR ||
+      this.config.mode === MODE.LAYER
         ? this.config.mode
         : MODE.COORD;
     this.panelWrap = null;
@@ -163,32 +202,119 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     this.suggestAbortController = null;
     this.suggestSeq = 0;
     this.currentItems = [];
+    this.layerSeq = 0;
+    this.layerUnsubscribe = null;
+    const live = dom.el("div", {
+      class: CLASSES.LIVE_REGION,
+      "aria-live": "polite",
+    });
+    this.announce = (message: string) => {
+      live.textContent = message;
+    };
+    this.toolBar.appendChild(live);
 
     this.setMode(this.mode);
-    // listener-exempt: mode button handler; explicitly detached in the destroy detach-mode-btn step
-    this.modeBtn.onclick = (event: MouseEvent) => {
-      event.stopPropagation();
-      this.setMode(this.mode === MODE.COORD ? MODE.ADDR : MODE.COORD);
-    };
+    // listener-exempt: three segmented mode buttons; detached in destroy
+    for (const [key, btn] of Object.entries(this.modeBtns)) {
+      btn.onclick = (event: MouseEvent) => {
+        event.stopPropagation();
+        this.setMode(key as SearchType);
+      };
+    }
   }
 
   setMode(newMode: SearchType) {
     this.mode = newMode;
-    if (this.mode === MODE.COORD) {
-      this.modeBtn.innerHTML = Icons.ICON_GLOBE;
-      this.modeBtn.title = this.T("mode_coord");
-      this.inp.placeholder = this.T("coord_placeholder");
+    // A mode switch is a hard boundary: drop the previous mode's async and
+    // UI-only state before arming the next one.
+    this.debouncedFetch?.cancel();
+    this.timers.clear("layer-search");
+    clearRevealHighlight(this);
+    this.layerUnsubscribe?.();
+    this.layerUnsubscribe = null;
+    if (newMode === MODE.LAYER) {
+      this.inp.placeholder = this.T("layer_placeholder");
     } else {
-      this.modeBtn.innerHTML = Icons.ICON_LOCATION_PIN;
-      this.modeBtn.title = this.T("mode_addr");
-      this.inp.placeholder = this.T("addr_placeholder");
+      this.inp.placeholder =
+        newMode === MODE.COORD
+          ? this.T("coord_placeholder")
+          : this.T("addr_placeholder");
+    }
+    for (const [key, btn] of Object.entries(this.modeBtns)) {
+      btn.setAttribute("aria-pressed", String(key === newMode));
     }
     this.inp.value = "";
     releaseMarkerLayers(this);
     if (this.suggestAbortController) this.suggestAbortController.abort();
     this._map.foliplus!.hint.clear(this.config.name);
     removePanel(this);
+    if (newMode === MODE.LAYER) this.armLayerMode();
     this.inp.focus();
+  }
+
+  /** Rebuild the local index from the current public view. Every call carries
+   *  a monotonic seq; a late call with a stale seq drops its results. */
+  rebuildLayerResults(seq: number): void {
+    if (this.mode !== MODE.LAYER || seq < this.layerSeq) return;
+    this.layerSeq = seq;
+    const api = this._map.foliplus?.LayerAPI;
+    if (!api?.view || !api.intentVisible || !api.dispatch) {
+      this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_need_control"), {
+        duration: 4000,
+      });
+      removePanel(this);
+      return;
+    }
+    const view: LayerView = api.view();
+    const matches = rankLayers(buildLayerIndex(view), this.inp.value.trim());
+    const items = layerResultItems(this, matches);
+    if (items.length === 0) {
+      if (this.inp.value.trim().length === 0) {
+        this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_empty"), {
+          duration: 4000,
+        });
+      }
+      this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_no_match"), {
+        duration: 4000,
+      });
+      removePanel(this);
+      this.announce?.(this.T("layer_no_match"));
+      return;
+    }
+    renderResults(this, items);
+    this.announce?.(`${items.length} ${this.T("layer_match_count")}`);
+    if (view.rows.length > items.length) {
+      this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_more"), {
+        duration: 4000,
+      });
+    }
+  }
+
+  /** Subscribe once; every view change rebuilds from the new public view. */
+  armLayerMode(): void {
+    const api = this._map.foliplus?.LayerAPI;
+    if (!api?.view) {
+      this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_need_control"), {
+        duration: 4000,
+      });
+      return;
+    }
+    this.layerUnsubscribe = subscribeLayerView(this, seq =>
+      this.rebuildLayerResults(seq),
+    );
+    this.layerSeq = 0;
+    this.rebuildLayerResults(0);
+  }
+
+  /** 100 ms local debounce: no network, no suggestSeq, no AbortController. */
+  searchLayers(): void {
+    this.timers.timeout(
+      "layer-search",
+      () => {
+        this.rebuildLayerResults(this.layerSeq + 1);
+      },
+      LAYER.DEBOUNCE_MS,
+    );
   }
 }
 

@@ -12,6 +12,16 @@ export {
   searchCoord,
 } from "./search.js";
 
+export {
+  buildLayerIndex,
+  clearRevealHighlight,
+  layerResultItems,
+  normalizeLayerQuery,
+  rankLayers,
+  subscribeLayerView,
+  toggleLayer,
+} from "./layer.js";
+
 export { destroyControl } from "./lifecycle.js";
 export { releaseMarkerLayers } from "./owned.js";
 

@@ -22,6 +22,7 @@ interface SearchControlState extends RequestGates, OwnedLayers {
   inp: HTMLInputElement;
   mode: SearchType;
   modeBtn: HTMLElement;
+  modeBtns?: Record<SearchType, HTMLElement>;
   cachedSuggestions: Cache<string, SuggestItem[]>;
   searchHistory: SearchHistoryEntry[];
   panelWrap: HTMLElement | null;
@@ -34,6 +35,11 @@ interface SearchControlState extends RequestGates, OwnedLayers {
   suggestAbortController: AbortController | null;
   debouncedFetch: Debounced;
   ctrl: HTMLElement;
+  /** Layer-search state: monotonic build seq + one view subscription. */
+  layerSeq: number;
+  layerUnsubscribe?: (() => void) | null;
+  /** Optional aria-live announcer installed by the entry module. */
+  announce?: (message: string) => void;
 }
 
 /** Full context for logic functions — the control's runtime state plus the

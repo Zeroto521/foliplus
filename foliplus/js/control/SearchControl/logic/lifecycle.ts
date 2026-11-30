@@ -17,6 +17,8 @@ import { finalize } from "#platform/finalize.js";
 /** The control fields teardown touches beyond the logic-level state. */
 type DestroyableControl = SearchControlCtx & {
   modeBtn: HTMLElement;
+  modeBtns?: Record<string, HTMLElement>;
+  layerUnsubscribe?: (() => void) | null;
   clearBtn: HTMLElement;
   /** Absent when buildDOM() died before initDebouncedFetch() ran. */
   debouncedFetch?: Debounced;
@@ -33,13 +35,27 @@ const destroyControl = (ctrl: DestroyableControl): void => {
   invalidateRequests(ctrl);
   finalize(
     [
+      [
+        "layer-unsubscribe",
+        () => {
+          ctrl.layerUnsubscribe?.();
+          ctrl.layerUnsubscribe = null;
+        },
+      ],
+      ["layer-timer", () => ctrl.timers.clear("layer-search")],
+      ["layer-highlight", () => ctrl.timers.clear("layer-reveal")],
       ["remove-panel", () => removePanel(ctrl)],
       ["cancel-fetch", () => ctrl.debouncedFetch?.cancel()],
       ["abort-suggest", () => ctrl.suggestAbortController?.abort()],
       ["release-layers", () => releaseOwnedLayers(ctrl)],
       ["flush-history", () => flushHistory(ctrl)],
       ["release-timers", () => ctrl.timers.dispose()],
-      ["detach-mode-btn", () => (ctrl.modeBtn.onclick = null)],
+      [
+        "detach-mode-btns",
+        () => {
+          for (const btn of Object.values(ctrl.modeBtns ?? {})) btn.onclick = null;
+        },
+      ],
       ["detach-clear-btn", () => (ctrl.clearBtn.onclick = null)],
     ],
     failure => ctrl.log.warn(`destroy step "${failure.name}" threw`, failure.error),

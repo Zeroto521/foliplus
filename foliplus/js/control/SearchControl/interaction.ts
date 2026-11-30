@@ -8,6 +8,7 @@ import {
   searchAddress,
   searchCoord,
 } from "./logic/index.js";
+import { toggleLayer } from "./logic/layer.js";
 import type { SearchControl } from "./type.js";
 import { ListCursor, ensureInteraction } from "#core/interaction/index.js";
 import { type ControlEnv, guardBlocked } from "#core/lifecycle/index.js";
@@ -115,7 +116,12 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
         ? ctrl.T("coord_placeholder")
         : ctrl.T("addr_placeholder");
 
-    if (ctrl.inp.value.trim().length === 0) {
+    if (ctrl.mode === MODE.LAYER) {
+      // Local index only: cancel the geocode debounce and schedule a 100 ms
+      // rebuild. No fetch, no AbortController, no suggestion sequence.
+      ctrl.debouncedFetch.cancel();
+      ctrl.searchLayers?.();
+    } else if (ctrl.inp.value.trim().length === 0) {
       // Input cleared — show history immediately
       ctrl.debouncedFetch.cancel();
       fetchSuggestions(ctrl, "");
@@ -162,6 +168,16 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
         const selected =
           ctrl.selectedIdx >= 0 ? ctrl.currentItems[ctrl.selectedIdx] : undefined;
         const raw = ctrl.inp.value.trim();
+        if (ctrl.mode === MODE.LAYER) {
+          if (selected?.id) {
+            toggleLayer(ctrl, selected.id);
+            return;
+          }
+          map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("layer_select_hint"), {
+            duration: 4000,
+          });
+          return;
+        }
         if (!raw) {
           removePanel(ctrl);
           return;
@@ -185,7 +201,8 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
     const val = ctrl.inp.value.trim();
     // Empty input — show search history for current mode;
     // non-empty — fetch suggestions (addr mode only)
-    if (val.length === 0) fetchSuggestions(ctrl, "");
+    if (ctrl.mode === MODE.LAYER) ctrl.searchLayers?.();
+    else if (val.length === 0) fetchSuggestions(ctrl, "");
     else if (ctrl.mode === MODE.ADDR) fetchSuggestions(ctrl, val);
   });
 
@@ -216,6 +233,12 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
 const initFromUrl = (ctrl: InteractionCtrl): void => {
   try {
     const params = new URLSearchParams(window.location.search);
+    const modeParam = params.get("mode");
+    if (modeParam === MODE.LAYER) {
+      ctrl.setMode(MODE.LAYER);
+      return;
+    }
+
     const q = params.get(PARAM.Q);
     const latParam = params.get(PARAM.LAT);
     const lngParam = params.get(PARAM.LNG);

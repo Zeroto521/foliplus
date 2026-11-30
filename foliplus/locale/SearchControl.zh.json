@@ -15,5 +15,18 @@
   "SearchControl.clear_title": "清除",
   "SearchControl.mode_coord": "坐标搜索",
   "SearchControl.mode_addr": "地址搜索",
+  "SearchControl.mode_layer": "图层搜索",
+  "SearchControl.layer_placeholder": "按名称、原名、分组或 id 查找图层",
+  "SearchControl.layer_empty": "全部图层（按面板顺序）",
+  "SearchControl.layer_no_match": "没有匹配图层",
+  "SearchControl.layer_need_control": "图层搜索需要 LayerControl",
+  "SearchControl.layer_failed": "无法更改该图层",
+  "SearchControl.layer_shown": "已显示",
+  "SearchControl.layer_hidden": "已隐藏",
+  "SearchControl.layer_revealed": "已定位",
+  "SearchControl.layer_select_hint": "请用 ↑↓ 选择图层",
+  "SearchControl.layer_more": "还有更多图层，继续输入以缩小范围",
+  "SearchControl.mode_group": "搜索模式",
+  "SearchControl.layer_match_count": "个匹配图层",
   "SearchControl.blocked": "搜索暂不可用"
 }

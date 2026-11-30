@@ -43,10 +43,26 @@ interface SearchHistoryEntry {
   count: number;
 }
 
+/** One layer row in the local search index — a projection of LayerAPI.view(). */
+interface LayerIndexEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly role: string;
+  readonly authorName?: string;
+  readonly path: readonly string[];
+  readonly order: number;
+}
+
 /** A rendered result item in the suggestions/history panel, shared by both sources. */
 interface ResultItem {
   /** Source: live geocode result or saved history entry. */
   source: SearchSource;
+  /** Layer-search identity — present when source === "layer". */
+  id?: string;
+  role?: string;
+  path?: readonly string[];
+  matchedBy?: "name" | "authorName" | "path" | "id" | "substring";
+  authorName?: string;
   /** Icon SVG to display. */
   icon: string;
   /** Primary display text (shown in RESULT_TEXT). */
@@ -73,6 +89,8 @@ interface SearchControl extends BaseControl {
   toggleBtn: HTMLElement;
   toolBar: HTMLElement;
   modeBtn: HTMLElement;
+  /** Three-segment mode switch (coord / addr / layer). */
+  modeBtns: Record<SearchType, HTMLElement>;
   inp: HTMLInputElement;
   clearBtn: HTMLElement;
   debouncedFetch: Debounced;
@@ -106,10 +124,23 @@ interface SearchControl extends BaseControl {
    *  installs the registry entry) still compile and run. */
   foldGroupOpen?: () => void;
   setMode(newMode: string): void;
+  searchLayers?: () => void;
+  rebuildLayerResults?: (seq: number) => void;
+  armLayerMode?: () => void;
+  /** Layer mode: debounced local rebuild + public-view subscription. */
+  /** Local layer index (rebuilt only on LAYER_VIEW_CHANGE). */
+  layerIndex?: readonly LayerIndexEntry[];
+  /** Monotonic build counter: stale results are dropped. */
+  layerSeq: number;
+  /** Detaches the LAYER_VIEW_CHANGE subscription. */
+  layerUnsubscribe?: (() => void) | null;
+  /** Optional aria-live announcer installed by the entry module. */
+  announce?: (message: string) => void;
 }
 
 export type {
   AddressResult,
+  LayerIndexEntry,
   ResultItem,
   SearchControl,
   SearchHistoryEntry,

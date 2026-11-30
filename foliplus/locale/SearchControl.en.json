@@ -15,5 +15,18 @@
   "SearchControl.clear_title": "Clear",
   "SearchControl.mode_coord": "Coordinate Search",
   "SearchControl.mode_addr": "Address Search",
+  "SearchControl.mode_layer": "Layer Search",
+  "SearchControl.layer_placeholder": "Find a layer by name, author, folder or id",
+  "SearchControl.layer_empty": "All layers (in panel order)",
+  "SearchControl.layer_no_match": "No matching layer",
+  "SearchControl.layer_need_control": "A LayerControl is required for layer search",
+  "SearchControl.layer_failed": "Could not change that layer",
+  "SearchControl.layer_shown": "shown",
+  "SearchControl.layer_hidden": "hidden",
+  "SearchControl.layer_revealed": "revealed",
+  "SearchControl.layer_select_hint": "Use the arrow keys to choose a layer",
+  "SearchControl.layer_more": "more layers — keep typing to narrow",
+  "SearchControl.mode_group": "Search mode",
+  "SearchControl.layer_match_count": "matching layers",
   "SearchControl.blocked": "Search is temporarily unavailable"
 }
