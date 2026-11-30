@@ -58,6 +58,7 @@ interface EventPayloadMap {
   [EVENTS.LAYER_ITEM_REMOVED]: { id: string };
   [EVENTS.LAYER_ROLE_COUNT_CHANGED]: { role: string };
   [EVENTS.LAYER_LIST_REBUILD]: void;
+  [EVENTS.LAYER_VIEW_CHANGE]: void;
   [EVENTS.LAYER_NO_BASEMAP_CHANGED]: void;
   [EVENTS.OVERLAY_CLEAR]: void;
   [EVENTS.LAYER_FILTER_CHANGE]: LayerFilterChangePayload;

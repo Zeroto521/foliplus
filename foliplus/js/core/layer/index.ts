@@ -274,6 +274,10 @@ export type {
 } from "./runtime/type.js";
 export type {
   LayerAPI,
+  LayerView,
+  LayerViewLayer,
+  LayerViewRow,
+  LayerVisibilityCommand,
   LayerSnapshot,
   LayerStyleSnapshot,
   SnapshotPoint,
