@@ -1,0 +1,10 @@
+[
+  {
+    "file": "foliplus/js/control/HeatmapControl/ui.ts",
+    "reason": "Batch A moves this module into the ui/ subpackage; the file is intentionally removed and its exports live in ui/*.ts."
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Batch A relocates Heatmap declaration sites; allowlist keys are updated to the new mirrored paths rather than reverting main's vocabulary."
+  }
+]
