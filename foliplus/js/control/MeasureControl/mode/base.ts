@@ -28,7 +28,7 @@ class MeasureMode {
   mgr: MeasureManager;
   map: L.Map;
   layers: CreateLayersAPI;
-  _cleanup: (() => void) | null;
+  modeCleanup: (() => void) | null;
   /** Config, translators and logger are the manager's — one translation table
    *  per control instance, not per mode. */
   config: ConfigMeasure;
@@ -43,7 +43,7 @@ class MeasureMode {
     this.mgr = mgr;
     this.map = mgr.map;
     this.layers = mgr.layers;
-    this._cleanup = null;
+    this.modeCleanup = null;
     this.config = mgr.config;
     this.T = mgr.T;
     this._ = mgr._;
@@ -62,9 +62,9 @@ class MeasureMode {
 
   /** Cleanup — unbind events, remove temporary elements. */
   cleanup(): void {
-    if (this._cleanup) {
-      this._cleanup();
-      this._cleanup = null;
+    if (this.modeCleanup) {
+      this.modeCleanup();
+      this.modeCleanup = null;
     }
   }
 

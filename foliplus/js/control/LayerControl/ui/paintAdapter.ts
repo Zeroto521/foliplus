@@ -19,6 +19,7 @@ import {
   type VisibilityFactors,
   observePaint,
   paintProjection,
+  visibilityOf,
 } from "#core/layer/index.js";
 
 /** The six visibility factors of one layer, from `visibilityQueryOf` - the only
@@ -29,7 +30,8 @@ const paintFactors = (ui: LayerUI, layerInfo: LayerInfo): VisibilityFactors | nu
     typeof ui.c.visibilityQueryOf === "function"
       ? ui.c.visibilityQueryOf(layerInfo.id)
       : null;
-  return query?.factors ?? null;
+  if (!query) return null;
+  return visibilityOf(query.factors).factors;
 };
 
 /** One layer's paint as the panel and the map see it right now. */

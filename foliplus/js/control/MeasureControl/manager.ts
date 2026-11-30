@@ -16,6 +16,9 @@ import {
   EVENTS,
   type EventBus,
   type EventHandler,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  USER_VIA,
   ensureEvents,
   publish,
 } from "#core/event/index.js";
@@ -238,7 +241,7 @@ class MeasureManager {
           this.events,
           EVENTS.LAYER_FILTER_CHANGE,
           { id: this.layerId },
-          { kind: "programmatic", via: "self" },
+          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
         ),
       dimensions: () => [this.filterDimension()],
       counts: () => this.filterCounts(),
@@ -891,7 +894,7 @@ class MeasureManager {
       this.events,
       EVENTS.LAYER_STYLE_CHANGE,
       { id: this.layerId },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
   };
 
@@ -903,7 +906,7 @@ class MeasureManager {
       this.events,
       EVENTS.LAYER_STYLE_CHANGE,
       { id: this.layerId },
-      { kind: "user", via: "panel" },
+      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
     );
   };
 
@@ -1036,7 +1039,7 @@ class MeasureManager {
     // LayerControl panel, while an in-flight drawing (a half-run distance, a mode
     // cancelled before any measurement) loses the empty row. The finalized leaves
     // belong to their measurement's registerItemLayers entry, not to the drawing
-    // phase, so the mode's _cleanup does not strip them and the content survives
+    // phase, so the mode's modeCleanup does not strip them and the content survives
     // this unregister. clearLayers (the CLEAR mode, destroy, unload) is the path
     // that removes the content outright.
     this.layers.unregister();

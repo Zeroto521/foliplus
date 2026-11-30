@@ -20,6 +20,9 @@ import { clearDragState } from "./ui/listPanel/drag.js";
 import {
   EVENTS,
   type EventBus,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  SYSTEM_VIA,
   SettledOperation,
   ensureEvents,
   publish,
@@ -103,7 +106,6 @@ import {
   suppress as orderSuppress,
   paintsAtZoom,
   presentOf,
-  projectFolderViewOf,
   resolveOrderView as resolveOrderViewOf,
   resolvePaintOpacity,
   resolveVisibility,
@@ -659,7 +661,7 @@ class LayerController implements LayerAPI {
           this.events,
           EVENTS.LAYER_FILTER_CHANGE,
           { id: layerInfo.id },
-          { kind: "programmatic", via: "init" },
+          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.INIT },
         );
       }
     }
@@ -840,7 +842,6 @@ class LayerController implements LayerAPI {
     // The tree is the source: derive the layout mirror + the registry (z axis)
     // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
     // order, so the first z pass reads the tree-derived state, not the seed.
-    this.lastView = this.resolveOrderView();
     this.applyDoc(this.orderDoc, { persist: false, force: true });
     this.enforceOrder();
     // Before any export, flush pending debounced enforceOrder so the exported
@@ -1048,26 +1049,17 @@ class LayerController implements LayerAPI {
     return this.lastView;
   }
 
-  private resolveOrderView(): OrderView {
-    return resolveOrderViewOf(
-      this.orderDoc,
-      presentOf(this.layerRegistry.layers),
-      this.layerRegistry.layers,
-    );
-  }
-
-  /** Apply a doc to the derived state: the layout mirror (projectFolderViewOf) and
-   *  the registry array (the z axis, via normalizeGroups). The mirror is
-   *  derived, so it is written with setDerived (never persisted). A no-op
-   *  command (same doc reference) skips the whole apply. */
+  /** Apply a doc to the derived state: rows, z, branches and the folder mirror
+   *  all come from one facade resolution. The mirror is derived, so it is
+   *  written with setDerived (never persisted). A no-op command (same doc
+   *  reference) skips the whole apply. */
   private applyDoc(next: OrderDoc, opts: { persist: boolean; force?: boolean }): void {
     if (next === this.orderDoc && !opts.force) return;
     this.orderDoc = next;
     const present = presentOf(this.layerRegistry.layers);
     const view = resolveOrderViewOf(next, present, this.layerRegistry.layers);
     this.lastView = view;
-    const derived = projectFolderViewOf(next, present, this.layerRegistry.layers);
-    this.folderViewValue = derived;
+    this.folderViewValue = view.folderView;
     this.layerRegistry.normalizeGroups(view.z);
     if (opts.persist) this.persistOrderDoc();
   }
@@ -1446,7 +1438,7 @@ class LayerController implements LayerAPI {
       this.events,
       EVENTS.LAYER_ITEM_COUNT_CHANGE,
       { id },
-      { kind: "programmatic", via: "refresh" },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
     );
   }
 
@@ -1487,7 +1479,7 @@ class LayerController implements LayerAPI {
       operation.emit(
         EVENTS.LAYER_ROLE_COUNT_CHANGED,
         { role },
-        { kind: "system", via: "teardown" },
+        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
       );
     }
   }
@@ -1702,7 +1694,7 @@ class LayerController implements LayerAPI {
       EVENTS.LAYER_CHANGE,
       id,
       { id, kind },
-      { kind: "system", via: "teardown" },
+      { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
     );
   }
 
@@ -1870,7 +1862,7 @@ class LayerController implements LayerAPI {
         operation.emit(
           EVENTS.LAYER_ITEM_ADDED,
           { id: opts.id },
-          { kind: "programmatic", via: "init" },
+          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.INIT },
         );
       } else {
         // Re-registration is how the API says "this layer's content changed",
@@ -1878,7 +1870,7 @@ class LayerController implements LayerAPI {
         operation.emit(
           EVENTS.LAYER_ITEM_UPDATED,
           { id: opts.id },
-          { kind: "programmatic", via: "refresh" },
+          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
         );
       }
       // The row insert/update above is this registration's first fan-out: a
@@ -1902,7 +1894,7 @@ class LayerController implements LayerAPI {
       operation.emit(
         EVENTS.LAYER_ITEM_REFRESHED,
         { id: opts.id },
-        { kind: "programmatic", via: "refresh" },
+        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
       );
       // The registration changed row structure: the derived state (role
       // count / tri-state / tree connectors) is invalidated through the
@@ -2010,7 +2002,10 @@ class LayerController implements LayerAPI {
     if (commit.failures.length > 0) {
       const operation = this.beginOperation();
       if (this.uiContainer && this.ui) {
-        operation.emit(EVENTS.LAYER_LIST_REBUILD, { kind: "system", via: "teardown" });
+        operation.emit(EVENTS.LAYER_LIST_REBUILD, {
+          kind: ORIGIN_KIND.SYSTEM,
+          via: SYSTEM_VIA.TEARDOWN,
+        });
       }
       try {
         operation.throwIfFailed();
@@ -2023,7 +2018,10 @@ class LayerController implements LayerAPI {
     }
     const operation = this.beginOperation();
     if (this.uiContainer && this.ui) {
-      operation.emit(EVENTS.LAYER_LIST_REBUILD, { kind: "system", via: "teardown" });
+      operation.emit(EVENTS.LAYER_LIST_REBUILD, {
+        kind: ORIGIN_KIND.SYSTEM,
+        via: SYSTEM_VIA.TEARDOWN,
+      });
     }
     // The panel sync above is this operation's own side effect, so it lands
     // before the notify: a subscriber reading the row order out of the panel
@@ -2475,7 +2473,7 @@ class LayerController implements LayerAPI {
       operation.emit(
         EVENTS.LAYER_ITEM_REMOVED,
         { id },
-        { kind: "system", via: "teardown" },
+        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
       );
       if (!gate()) return false;
       // The row was just removed: rescan the role's count so the toggle-all
@@ -2486,7 +2484,11 @@ class LayerController implements LayerAPI {
       if (!gate()) return false;
       this.emitLayerChange(id, layerInfo.kind, operation);
       if (!gate()) return false;
-      operation.emit(EVENTS.LAYER_REMOVED, { id }, { kind: "system", via: "teardown" });
+      operation.emit(
+        EVENTS.LAYER_REMOVED,
+        { id },
+        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
+      );
       return true;
     } finally {
       offAdded();
@@ -2533,7 +2535,11 @@ class LayerController implements LayerAPI {
       // of a clear must erase, or the next draw inherits the half nobody
       // pruned. The operation collects the handler failures, so the cleanup
       // still runs even when an earlier consumer throws.
-      operation.emit(EVENTS.LAYER_DELETED, { id }, { kind: "system", via: "teardown" });
+      operation.emit(
+        EVENTS.LAYER_DELETED,
+        { id },
+        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
+      );
       const { intentDropped } = this.domain.deleteEntry(id);
       // The cleared id stays registerable; drop its doc slot (the doc is the
       // order source) so a re-add lands by baseInsert rather than a stale rank.
@@ -2560,8 +2566,8 @@ class LayerController implements LayerAPI {
         // notification itself.
         this.invalidateDerived(operation, [retired.layerInfo.role]);
         operation.emit(EVENTS.LAYER_NO_BASEMAP_CHANGED, {
-          kind: "system",
-          via: "teardown",
+          kind: ORIGIN_KIND.SYSTEM,
+          via: SYSTEM_VIA.TEARDOWN,
         });
       }
       this.persistence.flushAll();
@@ -2635,8 +2641,8 @@ class LayerController implements LayerAPI {
       // the derived state and publishes the role-count notification itself.
       this.invalidateDerived(operation, [retired.layerInfo.role]);
       operation.emit(EVENTS.LAYER_NO_BASEMAP_CHANGED, {
-        kind: "system",
-        via: "teardown",
+        kind: ORIGIN_KIND.SYSTEM,
+        via: SYSTEM_VIA.TEARDOWN,
       });
     }
     if (retired.error) throw retired.error;
@@ -3140,7 +3146,7 @@ class LayerController implements LayerAPI {
           this.events,
           EVENTS.LAYER_FILTER_CHANGE,
           { id },
-          { kind: "programmatic", via: "self" },
+          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
         ),
       // Tier1: cheap presence probe — O(K) bounded scan, first hit stops.
       hasFields: () => this.hasGenericFields(id),
@@ -3431,7 +3437,7 @@ class LayerController implements LayerAPI {
         this.events,
         EVENTS.LAYER_CAPABILITY_CHANGED,
         { id },
-        { kind: "programmatic", via: "self" },
+        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
       );
     }
   }

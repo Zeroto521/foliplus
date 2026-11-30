@@ -433,6 +433,10 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "resolve-once":
+    "the order resolve facade is called once per apply; no second projection or control-side resolve call",
+  "underscore-prefix":
+    "own JS identifiers do not use a leading underscore reserved for Leaflet private APIs",
   "async-liveness":
     "async continuations must not outlive the component that mounted them",
   "author-name-single-write":
@@ -485,10 +489,14 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "marker-icon-set-icon-guard":
     "marker icon writes flow only through the whitelisted setLeafIcon call site",
   "mock-specifier": "every vi.mock/vi.doMock specifier resolves to a real file",
+  "nested-depth-clamp":
+    "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":
     "the label number-format vocabulary is one list across Python, the generated schema and JS",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
+  "order-row-shape":
+    "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
   "role-words-sync": "the layer-role vocabulary is the same on the Python and JS sides",
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "single-source-primitives":
@@ -500,6 +508,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "bare state class tokens (is-on/loading/visible/open) are written only through their single-source owner",
   "storage-key-scope":
     "every persisted record key derives from the per-map storage scope",
+  "ui-state-not-in-doc":
+    "hover, cursor and open-surface state stays in the UI-local interaction state, never in the persisted layer record",
   "storage-key-vocabulary":
     "every storage-key suffix is a module-local STORAGE_SUFFIX constant, never an inline literal",
   "style-dimension-cycle":

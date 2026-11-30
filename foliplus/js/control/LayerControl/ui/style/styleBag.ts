@@ -17,7 +17,7 @@
 // so walks below descend `eachLayer` first and treat a setter as a leaf.
 import type { LayerUI } from "../surface.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
-import { EVENTS, publish } from "#core/event/index.js";
+import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 import { findLeaf, isArealStyleLeaf, walkLeaf } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import { throttleRaf } from "#platform/throttle.js";
@@ -547,7 +547,7 @@ const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
     bus,
     EVENTS.LAYER_STYLE_CHANGE,
     { id: box.layerId },
-    { kind: "user", via: "panel" },
+    { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
   );
 };
 /** Execute one box: reclaim the entry first, run inside the boundary

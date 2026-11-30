@@ -368,7 +368,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
   // click on the trigger must never land on the destructive tail).
   const itemAttrs = {
     type: "button",
-    [CONST.DATA.ACTION]: "focus-layer",
+    [CONST.DATA.ACTION]: CONST.ACTION.FOCUS_LAYER,
     role: "menuitem",
     title: focusDisabledTitle,
     "aria-disabled": focusDisabled ? "true" : "false",

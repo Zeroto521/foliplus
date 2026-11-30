@@ -56,6 +56,23 @@ const isOriginArg = node => {
   return false;
 };
 
+/** Origin discriminants are protocol values: a bare string at a publish site
+ *  can drift from the union in core/event/type.ts without a type error (the
+ *  literal still satisfies the union). Only a reference to an ORIGIN_* constant
+ *  is accepted; `kind` and `via` string literals are reported here. */
+const bareOriginFields = node => {
+  if (!node || !ts.isObjectLiteralExpression(node)) return [];
+  const fields = [];
+  for (const p of node.properties) {
+    if (!ts.isPropertyAssignment(p)) continue;
+    const name = p.name.getText();
+    if ((name === "kind" || name === "via") && ts.isStringLiteral(p.initializer)) {
+      fields.push(name);
+    }
+  }
+  return fields;
+};
+
 /** Recognise `EVENTS.X` as the event name. Semantic events are spelled
  *  as the dictionary constant, never a bare string — a bare string is a DOM
  *  or module-local event (e.g. slider's own `emit("input")`), not a bus call. */
@@ -114,6 +131,16 @@ const findOriginDrift = (source, fileRel) => {
           // Check origin-exempt on the call lines + 2 lines above.
           const window = lines.slice(Math.max(0, startLine - 3), endLine);
           const exempt = window.some(l => EXEMPT_RE.test(l));
+          const bareFields = originArg ? bareOriginFields(originArg) : [];
+          if (bareFields.length > 0 && !exempt) {
+            violations.push({
+              file: fileRel,
+              line: startLine,
+              message:
+                `${calleeText}() for ${evName} spells origin ` +
+                `${bareFields.join(" and ")} as a bare string; use the ORIGIN_* constant`,
+            });
+          }
           if (!originArg && !exempt) {
             violations.push({
               file: fileRel,
