@@ -1,7 +1,8 @@
 // core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
 import type { StyleMode, ValueConfig } from "../intent.js";
-import type { LayerInfo } from "../model/layer.js";
+import type { LayerInfo, LayerKind } from "../model/layer.js";
+import type { LayerRole } from "../role.js";
 import type { RegisterLayerOpts } from "../runtime/presence.js";
 import type {
   CreateCanvasAPI,
@@ -10,6 +11,47 @@ import type {
   CreateLayersOpts,
 } from "../runtime/type.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
+
+/** One row of the public layer-view projection. `order` is the facade's
+ *  view-order index; consumers use it as-is and never re-sort the rows. */
+interface LayerViewRow {
+  readonly key: string;
+  readonly id?: string;
+  readonly kind: "layer" | "folder" | "group";
+  readonly name: string;
+  readonly role: LayerRole;
+  readonly parentKey: string | null;
+  readonly path: readonly string[];
+  readonly order: number;
+  readonly authorName?: string;
+}
+
+/** One read-only view snapshot. `version` moves once per successful applyDoc. */
+interface LayerView {
+  readonly rows: readonly LayerViewRow[];
+  readonly version: number;
+}
+
+/** Narrow per-layer lookup: structurally omits every internal hook. */
+interface LayerViewLayer {
+  readonly id: string;
+  readonly kind: LayerKind;
+  readonly name: string;
+  readonly role: LayerRole;
+  readonly authorName?: string;
+  readonly parentKey: string | null;
+  readonly path: readonly string[];
+}
+
+/** One visibility write. `visible` omitted means toggle the stored intent;
+ *  `uiIntent` is UI-only metadata and never enters persistence or events. */
+interface LayerVisibilityCommand {
+  readonly kind: "visibility";
+  readonly id: string;
+  readonly visible?: boolean;
+  readonly uiIntent?: "reveal" | "none";
+  readonly source?: string;
+}
 
 /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
  *
@@ -106,6 +148,14 @@ interface LayerAPI {
    * @returns true if the layer was found and its visibility was set.
    */
   setVisible: (id: string, visible: boolean) => boolean;
+  /** One read-only projection derived from the same resolveOrderViewOf facade
+   *  as the panel rows. Absent on older runtimes and the lightweight stub. */
+  view?(): LayerView;
+  /** Narrow layer lookup. `null` means the id is not registered. */
+  getLayer?(id: string): LayerViewLayer | null;
+  /** The single public visibility write. Returns false for unknown ids,
+   *  unsupported commands and pre-attach calls. */
+  dispatch?(command: LayerVisibilityCommand): boolean;
   /** The user's stored visibility choice (persisted intent) for a layer id,
    *  or the author's declared default when the user never touched it.
    *  This is the panel checkbox's fact, not the map's membership — a layer
@@ -329,6 +379,10 @@ interface LayerSnapshot {
 
 export type {
   LayerAPI,
+  LayerView,
+  LayerViewLayer,
+  LayerViewRow,
+  LayerVisibilityCommand,
   StyleProvenance,
   LayerStyleSnapshot,
   SnapshotPoint,

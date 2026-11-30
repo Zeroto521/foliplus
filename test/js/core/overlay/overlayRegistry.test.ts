@@ -3,7 +3,6 @@ import { makeUnloadMap } from "../fixture.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DISMISS, type Dismiss } from "#core/leaflet/index.js";
 import {
   ESC_PRIORITY,
   type EscapeHandled,
@@ -18,6 +17,10 @@ import {
 } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { POPUP_ESCAPE_DELTA, POPUP_HOST_RANK, POPUP_OVERLAY_RANK } from "#ui/index.js";
+import {
+  DEFAULT_DISMISS,
+  type Dismiss,
+} from "#control/LayerControl/ui/panelController.js";
 
 /** The id value every register call site produces, across the source tree.
  *  Two shapes exist:

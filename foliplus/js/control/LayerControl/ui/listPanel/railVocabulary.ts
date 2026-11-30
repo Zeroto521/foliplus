@@ -11,6 +11,11 @@ const ROW_KIND = {
 
 type RowKind = (typeof ROW_KIND)[keyof typeof ROW_KIND];
 
+/** Synthetic role-header keys are UI-local; layer/folder/group keys come from the order document. */
+const ROW_KEY_PREFIX = {
+  ROLE: "role:",
+} as const;
+
 const RAIL_INTERACTION = {
   REST: "rest",
   HOVER: "hover",
@@ -57,6 +62,7 @@ const RAIL_EVENT = {
   BLUR_PANEL: "blur-panel",
   DRAG_START: "drag-start",
   DRAG_OVER: "drag-over",
+  DRAG_CLEAR: "drag-clear",
   DRAG_END: "drag-end",
   PANEL_OPEN: "panel-open",
   PANEL_CLOSE: "panel-close",
@@ -79,6 +85,17 @@ const RAIL_PUSH = {
   BOTTOM: "bottom",
 } as const;
 
+/** Why the reducer cleared a structurally illegal drop target. */
+const RAIL_DROP_REJECTION = {
+  SELF: "self",
+  DESCENDANT: "descendant",
+  HIDDEN: "hidden",
+  CROSS_CONTAINER: "cross_container_move",
+  CAPABILITY: "capability",
+} as const;
+
+type RailDropRejection = (typeof RAIL_DROP_REJECTION)[keyof typeof RAIL_DROP_REJECTION];
+
 /** DOM contract shared by the future adapter, CSS, and browser probes. */
 const RAIL_ATTRIBUTE = {
   INTERACTION: "data-foliplus-rail-interaction",
@@ -93,11 +110,13 @@ const RAIL_ATTRIBUTE = {
   DRAGGABLE: "data-foliplus-rail-draggable",
   FOLDABLE: "data-foliplus-rail-foldable",
   DROP: "data-foliplus-drop",
+  PANEL_FOCUS: "data-foliplus-rail-panel-focus",
   PUSH: "data-foliplus-push",
   DRAG_FOLDED: "data-foliplus-drag-folded",
 } as const;
 
 export type {
+  RailDropRejection,
   RailDropState,
   RailDropZone,
   RailFold,
@@ -107,6 +126,7 @@ export type {
 };
 export {
   RAIL_ATTRIBUTE,
+  RAIL_DROP_REJECTION,
   RAIL_DROP_STATE,
   RAIL_DROP_ZONE,
   RAIL_EVENT,
@@ -114,5 +134,6 @@ export {
   RAIL_INTERACTION,
   RAIL_OCCUPANT,
   RAIL_PUSH,
+  ROW_KEY_PREFIX,
   ROW_KIND,
 };
