@@ -58,7 +58,19 @@ const loadAllowlist = (allowlistPath, repo) => {
   const resolved = path.isAbsolute(allowlistPath)
     ? allowlistPath
     : path.resolve(repo, allowlistPath);
-  const parsed = JSON.parse(readFileSync(resolved, "utf8"));
+  let document;
+  try {
+    document = readFileSync(resolved, "utf8");
+  } catch (error) {
+    if (error && error.code === "ENOENT") {
+      console.warn(
+        `[merge-fidelity] allowlist not found: ${allowlistPath}; treating as empty`,
+      );
+      return new Set();
+    }
+    throw error;
+  }
+  const parsed = JSON.parse(document);
   if (!Array.isArray(parsed)) {
     throw new Error("merge-fidelity allowlist must be a JSON array");
   }
