@@ -15,7 +15,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   // Ensure fetch is mocked; window.foliplus provides locale fallback tables.
   globalThis.fetch = vi.fn();
-  (window as any).foliplus = { _TABLES: { en: {} } };
+  (window as any).foliplus = { localeTables: { en: {} } };
 });
 
 describe("reverseGeocode", () => {

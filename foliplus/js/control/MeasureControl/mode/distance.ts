@@ -108,7 +108,7 @@ class DistanceMode extends PreviewMode {
     ) as L.Polyline;
     let previewDistLabel: L.Marker | null = null;
 
-    this._cleanup = () => {
+    this.modeCleanup = () => {
       unbindMapEvents(this.map, distEvents);
       this.layers.removeLayer(previewLine);
       this.clearCursorNode();
@@ -190,7 +190,7 @@ class DistanceMode extends PreviewMode {
       // The drawing-phase cleanup (set in start()) would remove the finalized
       // polyline/nodes, so replace it with a no-op.
       // eslint-disable-next-line @typescript-eslint/no-empty-function -- neutralizes the drawing-phase cleanup
-      this._cleanup = () => {};
+      this.modeCleanup = () => {};
 
       // Cleanup drawing mode
       unbindMapEvents(this.map, distEvents);
