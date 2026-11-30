@@ -216,6 +216,12 @@ describe("walk() traversal", () => {
 });
 
 describe("main() return codes", () => {
+  it("defaults to the repository root when no root is given", () => {
+    // The CLI-facing default is itself a branch: exercise it against the real
+    // tree so a change that drops the default is caught.
+    expect(findBareFilterSourceKeys()).toEqual([]);
+  });
+
   it("returns 0 when no bare literal is present", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-main-"));
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
