@@ -200,6 +200,20 @@ class TestRowTooltipVocabulary:
         assert en["LayerControl.filter_layer_tooltip"] == "Filter this layer's data"
         assert zh["LayerControl.filter_layer_tooltip"] == "筛选该图层的数据"
 
+    def test_group_style_filter_tooltip_points_to_child_layers(self):
+        """The container row's disabled Style/Filter tooltip tells the user
+        how to reach the capability: expand the group and act on child rows.
+        Both locales carry the same guidance; the zh text uses 容器 (container)
+        for the row, distinct from the 图层组 type name."""
+        en, zh = _TABLES["en"], _TABLES["zh"]
+        assert en["LayerControl.group_no_style_filter"] == (
+            "Style and filter are not supported on a layer group. "
+            "Expand the group to style or filter its child layers."
+        )
+        assert zh["LayerControl.group_no_style_filter"] == (
+            "容器图层不支持样式/筛选，请展开后对子图层操作"
+        )
+
     def test_container_says_group_not_container(self):
         """The container type is user language, not the jargon "容器".
 

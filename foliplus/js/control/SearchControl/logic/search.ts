@@ -72,7 +72,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   // would be stored as two entries that display identically.
   const key = `${lng},${lat}`;
   map.foliplus!.hint.clear(ctrl.config.name);
-  map.flyTo([lat, lng], ctrl.config.zoom ?? ZOOM.MAX);
+  map.flyTo([lat, lng], ctrl.config.zoom);
   ownLayer(
     ctrl,
     "marker",
