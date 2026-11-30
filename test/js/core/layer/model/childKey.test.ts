@@ -40,9 +40,19 @@ describe("childLayerKey", () => {
     expect(parseChildLayerKey("layer:group:g::roads::east")).toBeNull();
   });
 
-  it("rejects a slot-shaped author id to keep fallback unambiguous", () => {
+  it("rejects slot-shaped and stamp-shaped author ids", () => {
     expect(childLayerKey("group:g", "slot:3", 1)).toBeNull();
     expect(parseChildLayerKey("layer:group:g::slot:03")).toBeNull();
+    expect(childLayerKey("group:g", "123", 1)).toBeNull();
+    expect(parseChildLayerKey("layer:group:g::123")).toBeNull();
+  });
+
+  it("rejects an unsafe-integer slot body", () => {
+    expect(parseChildLayerKey("layer:group:g::slot:9007199254740993")).toBeNull();
+  });
+
+  it("rejects a malformed nested layer parent", () => {
+    expect(parseChildLayerKey("layer:bad::slot:0")).toBeNull();
   });
 
   it("returns null for invalid parent or slot inputs", () => {

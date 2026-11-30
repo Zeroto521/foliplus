@@ -10,6 +10,7 @@ import { NODE_KEY_PREFIX } from "./kind.js";
 const SEPARATOR = "::";
 const SLOT_PREFIX = "slot:";
 const SLOT_BODY = /^(0|[1-9]\d*)$/;
+const STAMP_SHAPED = /^\d+$/;
 
 interface ChildLayerKey {
   parentKey: string;
@@ -38,7 +39,11 @@ const childLayerKey = (
   if (typeof parentKey !== "string" || !isParentKey(parentKey)) return null;
   if (authorId !== undefined) {
     if (typeof authorId !== "string" || authorId.length === 0) return null;
-    if (authorId.includes(SEPARATOR) || authorId.startsWith(SLOT_PREFIX)) return null;
+    if (
+      authorId.includes(SEPARATOR) ||
+      authorId.startsWith(SLOT_PREFIX) ||
+      STAMP_SHAPED.test(authorId)
+    ) return null;
     return NODE_KEY_PREFIX.LAYER + parentKey + SEPARATOR + authorId;
   }
   if (!Number.isSafeInteger(slot) || (slot as number) < 0) return null;
@@ -62,7 +67,7 @@ const parseChildLayerKey = (key: string): ChildLayerKey | null => {
     if (!Number.isSafeInteger(slot)) return null;
     return { parentKey, slot };
   }
-  if (stable.includes(SEPARATOR)) return null;
+  if (STAMP_SHAPED.test(stable)) return null;
   return { parentKey, authorId: stable };
 };
 
