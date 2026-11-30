@@ -39,7 +39,6 @@ import type {
   LayerFilterModel,
   LayerInfo,
 } from "#core/layer/index.js";
-import { createRowPanel, pinRowPanel, unpinRowPanel } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
@@ -47,13 +46,16 @@ import { dropdownSurface } from "#platform/fullscreen.js";
 import {
   PANEL_CLASS,
   buttonRow,
+  createRowPanel,
   dropdownOverlay,
   finishPanelReset,
   finishSlidersIn,
   firstUsableControl,
   panelButton,
+  pinRowPanel,
   sectionDivider,
   syncPanelAction,
+  unpinRowPanel,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";

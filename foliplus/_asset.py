@@ -10,7 +10,7 @@ build-artifact knowledge lives next to it as `_asset`.
 from __future__ import annotations
 
 import json
-from functools import cache
+from functools import lru_cache
 from pathlib import Path
 from textwrap import dedent
 
@@ -18,7 +18,7 @@ from jinja2 import Template
 from jinja2.utils import htmlsafe_json_dumps
 
 from ._config_schema import schema_fingerprint
-from .locale import _load_component_tables, _load_tables
+from .locale import _load_component_tables, _load_tables, _locale_signature
 
 src_dir = Path(__file__).parent
 dist_dir = src_dir / "dist"
@@ -61,15 +61,64 @@ def _safe_json(value: object) -> str:
 _SHARED_ASSETS_NAME = "foliplus_shared"
 
 
-@cache
-def _build_shared_header() -> str:
-    """Build the shared asset bundle (<style> + <script>) injected once per map.
+_FileStamp = tuple[int, int] | None
+_DistSignature = tuple[str, str, tuple[tuple[str, _FileStamp], ...]]
+
+
+def _file_stamp(path: Path) -> _FileStamp:
+    """Size + mtime of one artifact, or None when it does not exist."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (stat.st_size, stat.st_mtime_ns)
+
+
+def _manifest_hash() -> str:
+    """The sourceHash written by the JS build, or "" for an old/absent manifest."""
+    try:
+        return str(
+            json.loads((dist_dir / "manifest.json").read_text(encoding="utf-8")).get(
+                "sourceHash", ""
+            )
+        )
+    except (OSError, ValueError, TypeError):
+        return ""
+
+
+def _dist_signature(name: str | None = None) -> _DistSignature:
+    """Cheap freshness key for the dist files a cached builder embeds.
+
+    The path keeps two staged/ installed copies from sharing a cache entry;
+    sourceHash detects a normal rebuild, and the file stamps also catch an
+    in-place artifact rewrite that did not refresh the manifest.
+    """
+    files = [
+        dist_dir / "manifest.json",
+        dist_dir / "foliplus-common.min.css",
+        dist_dir / "foliplus-common.min.js",
+    ]
+    if name is not None:
+        files.extend(control_assets(name))
+    return (
+        str(dist_dir.resolve()),
+        _manifest_hash(),
+        tuple((str(path), _file_stamp(path)) for path in files),
+    )
+
+
+@lru_cache(maxsize=8)
+def _build_shared_header_cached(
+    dist_signature: _DistSignature, locale_signature: object
+) -> str:
+    """Build the shared asset bundle (cache implementation).
 
     Contains the merged shared stylesheet (all of css/common/), runtime.js
     (with runtime/*.js bundled in), the common locale tables (shared by
     all components), and the per-component locale tables (all languages for
     all components, so the browser can auto-detect language at runtime).
-    Built once and cached at module level.
+    The caller passes the current dist/locale fingerprints as cache keys, so a
+    rebuild in the same process is visible without clearing a cache by hand.
     """
     missing = [
         a
@@ -104,6 +153,11 @@ def _build_shared_header() -> str:
         f"{js}\n"
         "</script>"
     )
+
+
+def _build_shared_header() -> str:
+    """Build the shared header, cached by dist freshness and locale bytes."""
+    return _build_shared_header_cached(_dist_signature(), _locale_signature())
 
 
 def _load_asset(artifact: Path) -> str:
@@ -149,13 +203,15 @@ def expected_artifacts() -> list[str]:
     return [p.name for name in names for p in control_assets(name)]
 
 
-@cache
-def _build_component_template(name: str) -> Template:
-    """Read a component's JS/CSS and compile its Jinja template once (cached).
+@lru_cache(maxsize=8)
+def _build_component_template_cached(
+    name: str, dist_signature: _DistSignature
+) -> Template:
+    """Compile a component template (cache implementation).
 
-    The template is identical for every instance of a component (only the
-    render-time CONFIG / map name differ, both resolved at render time), so it
-    is built a single time per component name instead of on every render.
+    The template is identical for every instance of a component; the caller
+    supplies the current dist fingerprint, so a rebuilt artifact invalidates
+    the entry without any manual cache_clear().
     """
     js_artifact, css_artifact = control_assets(name)
     js = _load_asset(js_artifact)
@@ -180,6 +236,11 @@ def _build_component_template(name: str) -> Template:
     {{% endmacro %}}""")
     )
     return template
+
+
+def _build_component_template(name: str) -> Template:
+    """Return this component's template, cached by name and dist freshness."""
+    return _build_component_template_cached(name, _dist_signature(name))
 
 
 class MissingAssetsError(RuntimeError):

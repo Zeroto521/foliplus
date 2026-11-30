@@ -118,6 +118,14 @@ class TestValidateShape:
             ({"1abc": "string"}, "not a valid JS identifier"),
             (42, "unknown shape type"),
             ({"ok": 42}, "unknown shape type"),
+            (
+                [{"a": "string"}, {"b": "string"}],
+                "array shape must have exactly one element",
+            ),
+            (
+                {"rows": [{"a": "string"}, "string"]},
+                "array shape must have exactly one element",
+            ),
         ],
     )
     def test_bad_shapes_name_the_problem(self, shape: object, message: str) -> None:

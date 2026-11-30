@@ -4,6 +4,7 @@ import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  IMPORTS,
   PrettierOptions,
   buildConfigSchema,
   collectNamedTypes,
@@ -365,11 +366,11 @@ describe("collectNamedTypes", () => {
     expect(named.get("NumberStyle")).toBe('"auto" | "int" | "comma"');
   });
 
-  it("skips a named field that has no renderable descriptor", () => {
+  it("fails loud on a named field that has no renderable descriptor", () => {
     // The dumper cannot produce this — derive_schema requires a shape for a
-    // named non-union type — but a hand-edited dump would reach the branch:
-    // renderType still renders the name, so the missing alias surfaces as a
-    // "Cannot find name" typecheck error rather than a silent bad type.
+    // named non-union type — but a hand-edited dump would otherwise reach the
+    // renderer and emit a reference to an undeclared alias. Fail at generation
+    // time instead of waiting for a downstream "Cannot find name" error.
     const orphan = {
       version: 1,
       shared: {},
@@ -379,7 +380,7 @@ describe("collectNamedTypes", () => {
         },
       },
     };
-    expect(collectNamedTypes(orphan).size).toBe(0);
+    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderConfig/);
   });
 });
 
@@ -890,4 +891,61 @@ describe("CLI entry", () => {
     },
     SLOW,
   );
+});
+
+describe("shape and alias fail-loud", () => {
+  it("rejects multi-element array descriptors instead of truncating them", () => {
+    expect(() => renderShape([{ id: "string" }, { name: "string" }], "T.rows")).toThrow(
+      /array shape must have exactly one element/,
+    );
+    expect(() =>
+      renderShape([["string", "number"], { x: "number" }], "T.rows"),
+    ).toThrow(/array shape must have exactly one element/);
+    expect(() => renderShape({ rows: [{ id: "string" }, "string"] }, "T")).toThrow(
+      /T.rows/,
+    );
+  });
+
+  it("rejects one alias name declared with two different shapes", () => {
+    const collision = {
+      version: 1,
+      shared: {
+        a: { ts: "object", name: "Alias", shape: { x: "string" } },
+      },
+      controls: {
+        DemoControl: {
+          b: { ts: "object", name: "Alias", shape: { y: "number" } },
+        },
+      },
+    };
+    expect(() => collectNamedTypes(collision)).toThrow(/Alias/);
+  });
+
+  it("rejects a named field whose alias has no renderable descriptor", () => {
+    const orphan = {
+      version: 1,
+      shared: {},
+      controls: {
+        SearchControl: {
+          provider_config: { ts: "ProviderConfig", name: "ProviderConfig" },
+        },
+      },
+    };
+    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderConfig/);
+  });
+});
+
+describe("Python / JS IMPORTS mirror", () => {
+  it("keeps the generator import list identical to tag.py", () => {
+    const python = readFileSync(
+      resolve(process.cwd(), "foliplus/_config_schema/tag.py"),
+      "utf-8",
+    );
+    const mirror =
+      python.match(/IMPORTS: dict\[str, str\] = \{([\s\S]*?)\}/)?.[1] ?? "";
+    const pythonImports = [...mirror.matchAll(/"([A-Za-z0-9_]+)":\s*"([^"]+)"/g)]
+      .map(match => [match[1], match[2]])
+      .sort();
+    expect(IMPORTS.map(item => [item.name, item.from]).sort()).toEqual(pythonImports);
+  });
 });

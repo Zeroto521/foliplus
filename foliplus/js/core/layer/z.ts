@@ -1,5 +1,11 @@
 // core/layer/z — the layer z ladder, in one place.
 //
+// Contract: only leaves (layers) own a pane and a z slot. Folder/group nodes own
+// neither; their subtree position in the DFS leaf order prices the leaves, so a
+// sibling rank change inside a group really changes pane z. A hidden leaf keeps
+// its slot for restore and is filtered from visible panel rows, not from z.
+// Assert relative id order, never absolute ladder numbers.
+//
 // Vocabulary: this file is the "layer z" family (plus the focus band at its
 // top). The three-family z policy table (layer / control / export) lives in
 // css/common/token.css → Z-index — read that first when asking which family
