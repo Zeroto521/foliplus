@@ -306,6 +306,10 @@ const removeDuplicateNode = (
 const syncRowOrder = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
+  // Row order has exactly one source: the resolved View. A stub surface with
+  // no View cannot order rows — leave the DOM untouched rather than falling
+  // back to registry order, which would be a second truth.
+  if (typeof ui.c.orderView !== "function") return;
   const rows = new Map<string, HTMLElement>();
   const anchors = new Map<string, HTMLElement>();
   const folderRows = new Map<string, HTMLElement>();
@@ -360,16 +364,9 @@ const syncRowOrder = (ui: LayerUI): void => {
     const anchor = anchors.get(role);
     if (anchor) targets.push(anchor);
     else ui.log?.warn("syncRowOrder: role rows present, anchor missing");
-    // A stub surface (tests, a panel built before the layout exists) has no
-    // entry order to walk: the registry order is the whole sequence.
-    if (!ui.c.folderView) {
-      for (const layerInfo of ui.c.layers) {
-        if (layerInfo.role !== role) continue;
-        const row = rows.get(layerInfo.id);
-        if (row) targets.push(row);
-      }
-      return;
-    }
+    // Row order has ONE source: the resolved View (orderView().entries).
+    // A stub without a View supplies no entries — never fall back to registry
+    // order, which would be a second truth that can silently drift from the doc.
     for (const entry of displayEntries(ui, role)) {
       if (entry.kind === ORDER_KIND.FOLDER) {
         const row = folderRows.get(entry.key);

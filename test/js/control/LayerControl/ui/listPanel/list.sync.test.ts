@@ -10,7 +10,7 @@ import {
 } from "./list.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { type LayerInfo, ROLE, orderKeyOf } from "#core/layer/index.js";
+import { type LayerInfo, ORDER_KIND, ROLE, orderKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
@@ -36,6 +36,22 @@ const orderDocRoots = (map: any): string[] => {
     .sort((a, b) => (a[1].rank as string).localeCompare(b[1].rank as string))
     .map(([k]) => k.replace(/^layer:/, ""));
 };
+/** Test-only View: entries are supplied explicitly by the test rather than
+ *  derived from registry order in production. The production reconcile reads
+ *  ONLY this View for row order. */
+const viewOf = (registry: { layers: LayerInfo[] }) => ({
+  rows: {},
+  z: [],
+  entries: {
+    [ROLE.OVERLAY]: registry.layers
+      .filter(l => l.role === ROLE.OVERLAY)
+      .map(l => ({ kind: ORDER_KIND.LAYER, layer: l })),
+    [ROLE.BASE]: registry.layers
+      .filter(l => l.role === ROLE.BASE)
+      .map(l => ({ kind: ORDER_KIND.LAYER, layer: l })),
+  },
+});
+
 describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -328,7 +344,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     const warn = vi.fn();
     const ui = {
       uiContainer: container,
-      c: registry,
+      c: { ...registry, orderView: () => viewOf(registry) },
       listPanel: { activeIdx: null },
       log: { warn },
     } as unknown as LayerUI;
@@ -341,14 +357,15 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
 
     syncRowOrder(ui);
 
-    // Rows follow the registry with no anchors to carry (both anchor-missing
-    // diagnostics fire); the ghost has no row to place; the earlier duplicate
-    // row and anchor are gone; the orphan and stray children trail the targets.
+    // Row order comes only from the explicit View (overlay A,B; base base1) —
+    // no registry-order fallback. The orphan/stray children are NOT touched by
+    // the reorder (they are not View entries); the earlier duplicate row and
+    // anchor are still deduplicated, and the drift is still named.
     expect(
       Array.from(container.children).map(
         el => el.getAttribute(CONST.DATA.LAYER_ID) ?? "stray",
       ),
-    ).toEqual(["A", "B", "base1", "stray", "stray", "orphan", "stray"]);
+    ).toEqual(["stray", "B", "base1", "stray", "A", "orphan", "stray"]);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('duplicate row for layer "A"'),
     );
@@ -357,13 +374,40 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     );
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining(
-        `panel/registry drift — rows without entries [orphan], entries without rows [ghost]`,
+        `panel/registry drift — rows without entries [B, A, base1, orphan], entries without rows []`,
       ),
     );
 
     registry.layers = [];
     expect(() => syncRowOrder(ui)).not.toThrow();
     expect(container.children.length).toBe(7);
+  });
+
+  it("a View-less surface has no second row-order source", () => {
+    // A stub that supplies no resolved View must NOT fall back to registry
+    // order: that would make the registry a second truth for panel order.
+    // With no entries the reconcile leaves the DOM order untouched.
+    const container = document.createElement("div");
+    const rowA = document.createElement("div");
+    rowA.setAttribute(CONST.DATA.LAYER_ID, "A");
+    const rowB = document.createElement("div");
+    rowB.setAttribute(CONST.DATA.LAYER_ID, "B");
+    container.append(rowB, rowA); // deliberately reverse of registry order
+    const registry = {
+      layers: [
+        { id: "A", role: ROLE.OVERLAY } as LayerInfo,
+        { id: "B", role: ROLE.OVERLAY } as LayerInfo,
+      ],
+    };
+    const ui = {
+      uiContainer: container,
+      c: registry, // no orderView — the one-source contract is the absence
+      listPanel: { activeIdx: null },
+      log: { warn: vi.fn() },
+    } as unknown as LayerUI;
+
+    expect(() => syncRowOrder(ui)).not.toThrow();
+    expect(Array.from(container.children)).toEqual([rowB, rowA]);
   });
 
   it("syncRowOrder keeps a role anchor when the registry has no rows for it", () => {
@@ -388,7 +432,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     const registry = { layers: [{ id: "base1", role: ROLE.BASE } as LayerInfo] };
     const ui = {
       uiContainer: container,
-      c: registry,
+      c: { ...registry, orderView: () => viewOf(registry) },
       listPanel: { activeIdx: null },
       log: { warn: vi.fn() },
     } as unknown as LayerUI;
