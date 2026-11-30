@@ -22,106 +22,119 @@ import type { LayerUI } from "#control/LayerControl/ui/index.js";
 const REPO_ROOT = process.cwd();
 
 // The three derived-state projections and the source files that may invoke
-// them. Every non-barrier call site is listed with the reason it is legal
-// (and the exact call text, self-verified so a line shift fails loudly
-// instead of silently no longer matching):
+// them. Every non-barrier call site is listed with the reason it is legal:
 //   - a full rebuild / row-move / batch-toggle path that re-derives the SAME
 //     derived state the barrier also covers, OR
 //   - the LayerUI method body that delegates to the module function (the
 //     barrier's own entry point), OR
 //   - the event subscriber that consumes the notification the barrier itself
 //     publishes (the downstream half of the same round trip).
+//
+// SITES are identified by FILE + CALL TEXT, never by a hardcoded line number:
+// an edit above a call (an import removed here, a comment added there) must not
+// force a whitelist edit. `count` pins the EXACT multiplicity of that call text
+// in the file, so a new call cannot hide under an already-allowed spelling and
+// a removed call cannot fade away unnoticed. The allowed line set is rebuilt
+// from source at run time (see allowedCallSiteKeys).
 const ALLOWED_CALL_SITES: ReadonlyArray<{
   file: string;
-  line: number;
   call: string;
+  count: number;
   reason: string;
 }> = [
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
-    line: 284,
     call: "return refreshAllCounts(this);",
+    count: 1,
     reason:
       "the LayerUI method body delegates to the module function (the barrier's entry point)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
-    line: 289,
     call: "return refreshTreeConnectors(this);",
+    count: 1,
     reason:
       "the LayerUI method body delegates to the module function (the barrier's entry point)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
-    line: 399,
     call: "return syncToggleAll(this, role);",
+    count: 1,
     reason:
       "the LayerUI method body delegates to the module function (the barrier's entry point)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 137,
     call: "refreshAllCounts(ui);",
+    count: 1,
     reason:
       "right after the synchronous attach sequence (replayStoredStateAll): the initial counts pass, not a structural change",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 462,
     call: "syncToggleAll(ui, payload.role);",
+    count: 1,
     reason:
       "LAYER_ROLE_COUNT_CHANGED subscriber: the notification the barrier itself publishes — the downstream consumer of the same round trip",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 92,
     call: "syncToggleAll(ui, ROLE.OVERLAY);",
+    count: 1,
     reason:
       "initTypesAndVisibility initial render: the role headers are synced once per rebuild from the freshly initialized rows",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 93,
     call: "syncToggleAll(ui, ROLE.BASE);",
+    count: 1,
     reason:
       "initTypesAndVisibility initial render: the role headers are synced once per rebuild from the freshly initialized rows",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 120,
     call: "ui.refreshAllCounts();",
+    count: 1,
     reason:
       "rebuildList full rebuild path: the counts are refreshed once after the rows are painted (the data-ready round)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 439,
     call: "refreshTreeConnectors(ui);",
+    count: 1,
     reason:
       "syncRowOrder: the rows moved, so the ├/└ connectors may no longer match the block they sit in (the reorder path)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/visibility.ts",
-    line: 126,
     call: "syncToggleAll(ui, role);",
+    count: 2,
     reason:
-      "visibility toggle path: one aggregate pass reconciles the role header after a batch toggle (the toggled rows' intent was just rewritten)",
+      "visibility toggle path: one aggregate pass reconciles the role header after a batch toggle AND after a bulk tail toggle (the toggled rows' intent was just rewritten)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/visibility.ts",
-    line: 290,
     call: "syncToggleAll(ui, layerInfo.role);",
+    count: 1,
     reason:
       "visibility toggle path: one aggregate pass reconciles the role header after a single-row toggle",
   },
-  {
-    file: "foliplus/js/control/LayerControl/ui/listPanel/visibility.ts",
-    line: 468,
-    call: "syncToggleAll(ui, role);",
-    reason:
-      "visibility toggle path: one aggregate pass reconciles the role header after a bulk tail toggle",
-  },
 ];
+
+/** The allowed (file:line) set, rebuilt from the CURRENT source: each allowed
+ *  call text is mapped to every line in its owner file that contains it. A
+ *  line shift is absorbed; a new spelling or a new occurrence is not (the
+ *  pinned `count` assertion below catches that). */
+const allowedCallSiteKeys = (): Set<string> => {
+  const keys = new Set<string>();
+  for (const entry of ALLOWED_CALL_SITES) {
+    const lines = readFileSync(join(REPO_ROOT, entry.file), "utf-8").split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (line.includes(entry.call)) keys.add(`${entry.file}:${i + 1}`);
+    });
+  }
+  return keys;
+};
 
 // The barrier in controller.ts: every projection call inside invalidateDerived
 // is allowed. The body range is computed at run time so the guard survives a
@@ -198,6 +211,7 @@ function collectCallSites(): { file: string; line: number; name: string }[] {
 describe("derived-state barrier", () => {
   it("keeps every production call of the three projections inside invalidateDerived or an explicit whitelist", () => {
     const sites = collectCallSites();
+    const allowed = allowedCallSiteKeys();
     const violations: string[] = [];
     for (const site of sites) {
       if (site.file === BARRIER_FILE) {
@@ -206,10 +220,7 @@ describe("derived-state barrier", () => {
         );
         if (range && site.line >= range.start && site.line <= range.end) continue; // inside the barrier
       }
-      const entry = ALLOWED_CALL_SITES.find(
-        a => a.file === site.file && a.line === site.line,
-      );
-      if (entry) continue;
+      if (allowed.has(`${site.file}:${site.line}`)) continue;
       violations.push(
         `${site.file}:${site.line} calls ${site.name} — outside the invalidateDerived barrier and not on the whitelist`,
       );
@@ -217,14 +228,19 @@ describe("derived-state barrier", () => {
     expect(violations).toEqual([]);
   });
 
-  it("self-verifies each whitelisted line still holds the expected call", () => {
+  it("self-verifies each allowed call still exists exactly as many times as pinned", () => {
+    // Two teeth: every allowed spelling must still be present (a renamed/removed
+    // call makes the whitelist stale, not vacuous), and it must appear EXACTLY
+    // `count` times — a second identical call would be silently allowed by a
+    // line-set whitelist, so the multiplicity pin stops a new bypass call from
+    // hiding under an existing spelling.
     const failures: string[] = [];
     for (const entry of ALLOWED_CALL_SITES) {
       const lines = readFileSync(join(REPO_ROOT, entry.file), "utf-8").split(/\r?\n/);
-      const line = lines[entry.line - 1] ?? "";
-      if (!line.includes(entry.call)) {
+      const hits = lines.filter(line => line.includes(entry.call)).length;
+      if (hits !== entry.count) {
         failures.push(
-          `${entry.file}:${entry.line} expected \"${entry.call}\" but got \"${line.trim()}\" (line shifted? update the whitelist)`,
+          `${entry.file}: expected ${entry.count} occurrence(s) of "${entry.call}" but found ${hits}`,
         );
       }
     }
