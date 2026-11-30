@@ -49,7 +49,7 @@ const OVERSIZED = {
   "core/layer/PaneManager.test.ts": "split pending",
   "core/layer/LayerSurface.test.ts": "split pending",
   "control/LayerControl/label/index.test.ts": "split pending — blocked by #1284",
-  "core/leaflet/panel.test.ts": "split pending",
+  "ui/panelHost.test.ts": "split pending",
   "core/overlay/overlayRegistry.test.ts": "split pending",
   "control/LayerControl/ui/listPanel/visibility.test.ts":
     "split pending — blocked by #1284",

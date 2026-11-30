@@ -7,7 +7,12 @@
 // no version field and no migrator: an unknown or incomplete shape fails isOrderDoc
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
-import { NODE_KEY_PREFIX, ORDER_KIND, type OrderKind } from "./kind.js";
+import {
+  NODE_KEY_PREFIX,
+  ORDER_KIND,
+  ORDER_KIND_DESCRIPTOR,
+  type OrderKind,
+} from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
 import { isNonEmptyString } from "./util.js";
 import type { LayerRole } from "#core/layer/index.js";
@@ -34,10 +39,11 @@ interface OrderDoc {
   nodes: Record<string, OrderNode>;
 }
 
-/** Maximum nesting depth: root -> container -> leaf (render contract: a role
- *  contains layers, or one container of layers; the panel cannot render a
- *  third level, so a deeper doc is clamped on load). */
-const ORDER_MAX_DEPTH = 2;
+/** Maximum persisted nesting depth: role → container → container → leaf.
+ *  Data may be three levels deep (the third level is read-only in the UI);
+ *  a deeper doc is clamped on load by `sanitizeOrderDoc`. The panel writer only
+ *  produces role → layer or role → container → layer. */
+const ORDER_MAX_DEPTH = 3;
 
 const KINDS: readonly OrderKind[] = [
   ORDER_KIND.LAYER,
@@ -71,6 +77,18 @@ const folderBareOf = (key: string): string => {
   const role = folderRoleOf(key);
   if (role === null) return key;
   return key.slice(NODE_KEY_PREFIX.FOLDER.length + role.length + 1);
+};
+
+/** The kind named by a node key prefix, or null for an unprefixed key. */
+const keyKindOf = (key: string): OrderKind | null => {
+  for (const [prefix, kind] of [
+    [NODE_KEY_PREFIX.LAYER, ORDER_KIND.LAYER],
+    [NODE_KEY_PREFIX.FOLDER, ORDER_KIND.FOLDER],
+    [NODE_KEY_PREFIX.GROUP, ORDER_KIND.GROUP],
+  ] as const) {
+    if (key.startsWith(prefix)) return kind;
+  }
+  return null;
 };
 
 /** True when `value` is a syntactically valid node. */
@@ -119,10 +137,22 @@ const isOrderDoc = (value: unknown): value is OrderDoc => {
   for (const k of keys) {
     if (!isNonEmptyString(k)) return false;
     if (!isOrderNode(nodes[k])) return false;
+    if (keyKindOf(k) !== (nodes[k] as OrderNode).kind) return false;
   }
   for (const k of keys) {
     const node = nodes[k] as OrderNode;
     if (node.parent !== null && !(node.parent in nodes)) return false;
+    if (node.parent !== null) {
+      const parentKind = (nodes[node.parent] as OrderNode).kind;
+      // A folder under a non-root parent is repairable (lifted to the root by
+      // sanitize), not a whole-document structural failure. Every other kind
+      // must be allowed by its parent's single canContain descriptor.
+      if (node.kind !== ORDER_KIND.FOLDER) {
+        if (!ORDER_KIND_DESCRIPTOR[parentKind].canContain.includes(node.kind)) {
+          return false;
+        }
+      }
+    }
     if (orderDepth({ nodes: nodes as Record<string, OrderNode> }, k) === 0) {
       return false;
     }
