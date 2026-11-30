@@ -73,8 +73,8 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing helpers with no control instance in scope: the input-commit helper; the caller owns teardown, and BaseControl can't be reached from the helper's signature (the wheel containment moved to the unified bindFloatingGestures entry in platform/floating.ts)",
   },
   {
-    f: "core/leaflet/panel.ts",
-    n: 4,
+    f: "ui/panelHost.ts",
+    n: 7,
     pairedOff: 0,
     reason:
       "two calls are in bindOutsideCollapse, which binds a capture + bubble click pair on document and returns its own unbind closure — that is exactly the `effect` case, but the factory takes a container, not a BaseControl instance, so the control must register the closure itself. The other two are the row-panel placement singleton (window scroll capture + resize): one pair for the whole page, bound on the first pinned card and shared by every card since, re-placing the open cards from live rects. The factory is free-standing (no mounting signal), and the singleton has no per-instance teardown to pair the removal with — a per-card pair would re-register the same two document listeners for every open panel",
@@ -106,6 +106,13 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
     pairedOff: 0,
     reason:
       "free-standing list-cursor utility — keydown binding owned by the caller, no control in scope",
+  },
+  {
+    f: "control/LayerControl/ui/listPanel/railAdapter.ts",
+    n: 2,
+    pairedOff: 0,
+    reason:
+      "container-level pointerover/pointerout delegation for rail state: two listeners per panel regardless of row count, bound inside bindRailAdapter and paired in its teardown closure; the adapter is a control-local UI module with no BaseControl instance in scope, and routing through listenDOM would require threading the control through the whole listPanel",
   },
   {
     f: "core/overlay/overlayRegistry.ts",
@@ -227,7 +234,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "the shared floating-layer lifecycle primitive: the unified gesture containment (bindFloatingGestures: wheel + touch/pointer stop-propagation, so a touch drag or wheel over a floating panel cannot reach the map container where Leaflet touch/pointer drag would pan the map), the scroll (capture) and resize re-pin listeners and the fullscreenchange re-seat listener — one per open popup, detached by the idempotent release()",
   },
   {
-    f: "core/leaflet/panelController.ts",
+    f: "control/LayerControl/ui/panelController.ts",
     n: 1,
     pairedOff: 0,
     reason:
@@ -250,18 +257,11 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
   },
 ];
 
-// `L.DomEvent.on(` is rare in this tree, which is the point of the guard: one
-// file, three calls, all in the same pair of factories. Quantified before the
-// entry was written, not after.
-const L_DOM_EVENT_ON: ReadonlyArray<AllowEntry> = [
-  {
-    f: "core/leaflet/panel.ts",
-    n: 3,
-    pairedOff: 0,
-    reason:
-      "all three bind to elements inside a panel container subtree: bindPanelToggle (2) resolves button and header via container.querySelector, bindFoldToggle (1) receives the toggle button from createFoldControl. Leaflet stores the listener on the target element's own _leaflet_events, so it is collected with the container — the tree has zero L.DomEvent.off calls, nothing pairs them off. Both factories are free-standing: their signatures take a container/opts object, not a BaseControl instance, so this.on is unreachable from inside them",
-  },
-];
+// `L.DomEvent.on(` is gone from the panel host: its three container-local
+// click bindings are native listeners with listener-exempt comments, and the
+// Leaflet-side gesture isolation moved to core/leaflet/panelIsolation.ts.
+const L_DOM_EVENT_ON: ReadonlyArray<AllowEntry> = [];
+
 // Module-level `map.on` in a `*Control/index.ts` entry file: the only
 // legitimate shape is a listener that must outlive any single control
 // mounting (e.g. the CORS pre-setup that binds `layeradd` before the
@@ -752,7 +752,7 @@ describe("floating gesture containment", () => {
     //    (content, panelContent); ui/listbox.ts binds the inline-listbox
     //    root (the portalled listbox goes through mountFloating).
     expect(
-      gesturesByFile.get("core/leaflet/panel.ts"),
+      gesturesByFile.get("ui/panelHost.ts"),
       "panel factory binds its two resident roots (content, panelContent)",
     ).toBe(2);
     expect(

@@ -159,8 +159,10 @@ export type {
   ResolvedView,
 } from "./resolve/tree.js";
 // The public surface is preserved: model/ owns these implementations now.
-export { ORDER_KIND, NODE_KEY_PREFIX } from "./model/kind.js";
+export { ORDER_KIND, NODE_KEY_PREFIX, ORDER_KIND_DESCRIPTOR } from "./model/kind.js";
 export type { OrderKind } from "./model/kind.js";
+export { childLayerKey, parseChildLayerKey } from "./model/childKey.js";
+export type { ChildLayerKey } from "./model/childKey.js";
 export {
   ALPHABET,
   rankAfter,
@@ -274,6 +276,10 @@ export type {
 } from "./runtime/type.js";
 export type {
   LayerAPI,
+  LayerView,
+  LayerViewLayer,
+  LayerViewRow,
+  LayerVisibilityCommand,
   LayerSnapshot,
   LayerStyleSnapshot,
   SnapshotPoint,

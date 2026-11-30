@@ -301,7 +301,14 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     const bare = {
       uiContainer: null,
       c: { layers: [] },
-      listPanel: { activeIdx: null },
+      overlayPanel: { surface: null },
+      listPanel: {
+        activeIdx: null,
+        foldedRoles: {},
+        authorDefaultFoldedRoles: {},
+        foldedFolders: {},
+        authorFoldedFolders: {},
+      },
     } as unknown as LayerUI;
     expect(() => syncRowOrder(bare)).not.toThrow();
 
@@ -344,8 +351,24 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     const warn = vi.fn();
     const ui = {
       uiContainer: container,
-      c: { ...registry, orderView: () => viewOf(registry) },
-      listPanel: { activeIdx: null },
+      c: {
+        ...registry,
+        orderView: () => viewOf(registry),
+        // Rail projection asks the registry for each layer kind; a thin stub
+        // still has to answer that query without a live controller.
+        layerRegistry: {
+          get: (id: string) => registry.layers.find(l => l.id === id) ?? null,
+        },
+        findLayer: () => null,
+      },
+      overlayPanel: { surface: null },
+      listPanel: {
+        activeIdx: null,
+        foldedRoles: {},
+        authorDefaultFoldedRoles: {},
+        foldedFolders: {},
+        authorFoldedFolders: {},
+      },
       log: { warn },
     } as unknown as LayerUI;
     registry.layers = [
@@ -402,7 +425,14 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     const ui = {
       uiContainer: container,
       c: registry, // no orderView — the one-source contract is the absence
-      listPanel: { activeIdx: null },
+      overlayPanel: { surface: null },
+      listPanel: {
+        activeIdx: null,
+        foldedRoles: {},
+        authorDefaultFoldedRoles: {},
+        foldedFolders: {},
+        authorFoldedFolders: {},
+      },
       log: { warn: vi.fn() },
     } as unknown as LayerUI;
 
@@ -432,8 +462,24 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     const registry = { layers: [{ id: "base1", role: ROLE.BASE } as LayerInfo] };
     const ui = {
       uiContainer: container,
-      c: { ...registry, orderView: () => viewOf(registry) },
-      listPanel: { activeIdx: null },
+      c: {
+        ...registry,
+        orderView: () => viewOf(registry),
+        // Rail projection asks the registry for each layer kind; a thin stub
+        // still has to answer that query without a live controller.
+        layerRegistry: {
+          get: (id: string) => registry.layers.find(l => l.id === id) ?? null,
+        },
+        findLayer: () => null,
+      },
+      overlayPanel: { surface: null },
+      listPanel: {
+        activeIdx: null,
+        foldedRoles: {},
+        authorDefaultFoldedRoles: {},
+        foldedFolders: {},
+        authorFoldedFolders: {},
+      },
       log: { warn: vi.fn() },
     } as unknown as LayerUI;
     syncRowOrder(ui);

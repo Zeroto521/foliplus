@@ -39,16 +39,6 @@ import type {
   LayerFilterModel,
   LayerInfo,
 } from "#core/layer/index.js";
-import {
-  type Dismiss,
-  type PanelController,
-  attachPanel,
-  bindPanelPress,
-  createPanel,
-  createRowPanel,
-  pinRowPanel,
-  unpinRowPanel,
-} from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
@@ -56,16 +46,26 @@ import { dropdownSurface } from "#platform/fullscreen.js";
 import {
   PANEL_CLASS,
   buttonRow,
+  createRowPanel,
   dropdownOverlay,
   finishPanelReset,
   finishSlidersIn,
   firstUsableControl,
   panelButton,
+  pinRowPanel,
   sectionDivider,
   syncPanelAction,
+  unpinRowPanel,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
+import {
+  type Dismiss,
+  type PanelController,
+  attachPanel,
+  bindPanelPress,
+  createPanel,
+} from "#control/LayerControl/ui/panelController.js";
 
 /** Format a count for the result readout: exact, grouped whole numbers
  *  ("2,500"), never a compact abbreviation. The readout answers "how many of

@@ -1,23 +1,42 @@
-// core/leaflet/panel — Panel UI helpers for foliplus components.
+// ui/panelHost — DOM-only panel shell shared by multiple controls.
 //
-// Provides fold/expand controls, panel creation, and map sync utilities.
-// Statically imported by components; uses dom (dom.js) and cssVar
-// (cssvar.js) directly instead of reading them from the runtime global.
-import { type OverlayEntry, ensureOverlayRegistry } from "#core/overlay/index.js";
+// Provides fold/expand controls and panel/popup row surfaces. It owns no
+// Leaflet global and no core-tier import: overlay registration and Leaflet element
+// isolation arrive as ports from the core/leaflet adapters. Statically imported
+// by components; uses dom (dom.js) and cssVar (cssvar.js) directly instead of
+// reading them from the runtime global.
+import { closeButton } from "./panelChrome.js";
+import { PANEL_CLASS } from "./panelClassName.js";
+import { computePlacement } from "./placement.js";
+import { applyPlacement, viewportBounds } from "./placementAdapter.js";
+import type { Placement } from "./type.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
 import { bindFloatingGestures } from "#platform/floating.js";
 import { ICON_CLOSE } from "#platform/icon.js";
 import { isPortalOf } from "#platform/portalRoot.js";
 import { throttleRaf } from "#platform/throttle.js";
-import {
-  PANEL_CLASS,
-  type Placement,
-  applyPlacement,
-  closeButton,
-  computePlacement,
-  viewportBounds,
-} from "#ui/index.js";
+
+/** Structural shape of an overlay entry; the core adapter accepts it without
+ *  this module importing the overlay registry (ui may not import the core tier). */
+interface PanelOverlayEntry {
+  id: string;
+  exclusiveGroup?: string;
+  isOpen(): boolean;
+  close(opts: { restoreFocus: boolean }): boolean | void;
+  panels(): Element[];
+  dismissOn: "mousedown" | "click" | false;
+  pressPriority: number;
+}
+
+interface PanelOverlayPort {
+  register(entry: PanelOverlayEntry): () => void;
+  open(entry: PanelOverlayEntry): void;
+}
+
+/** Leaflet's gesture isolation, supplied by the caller so this tier stays
+ *  free of the L global. */
+type IsolateElement = (element: HTMLElement) => void;
 
 // ── Panel CSS classes ───────────────────────────────────────────
 const CLASSES = {
@@ -68,8 +87,11 @@ const bindPanelToggle = (opts: {
 }): void => {
   const btn = opts.container.querySelector(opts.toggleBtn) as HTMLElement | null;
   if (btn) {
-    L.DomEvent.on(btn, "click", (event: Event) => {
-      L.DomEvent.stop(event);
+    // listener-exempt: container-owned toggle click; no BaseControl instance
+    // in this DOM-only host, and the listener dies with the container.
+    btn.addEventListener("click", (event: Event) => {
+      event.stopPropagation();
+      event.preventDefault();
       opts.container.classList.remove(PANEL_CLASS.COLLAPSED);
       opts.container.classList.add(PANEL_CLASS.EXPANDED);
       adjustPanelZIndex({ container: opts.container, expanded: true });
@@ -78,8 +100,11 @@ const bindPanelToggle = (opts: {
   }
   const hdr = opts.container.querySelector(opts.header) as HTMLElement | null;
   if (hdr) {
-    L.DomEvent.on(hdr, "click", (event: Event) => {
-      L.DomEvent.stop(event);
+    // listener-exempt: container-owned header click; no BaseControl instance
+    // in this DOM-only host, and the listener dies with the container.
+    hdr.addEventListener("click", (event: Event) => {
+      event.stopPropagation();
+      event.preventDefault();
       opts.container.classList.remove(PANEL_CLASS.EXPANDED);
       opts.container.classList.add(PANEL_CLASS.COLLAPSED);
       adjustPanelZIndex({ container: opts.container, expanded: false });
@@ -99,8 +124,11 @@ const bindFoldToggle = (opts: {
   onExpand?: () => void;
   onCollapse?: () => void;
 }): void => {
-  L.DomEvent.on(opts.toggleBtn, "click", (event: Event) => {
-    L.DomEvent.stop(event);
+  // listener-exempt: container-owned fold click; no BaseControl instance in
+  // this DOM-only host, and the listener dies with the toggle button.
+  opts.toggleBtn.addEventListener("click", (event: Event) => {
+    event.stopPropagation();
+    event.preventDefault();
     const expanding = opts.container.classList.contains(PANEL_CLASS.COLLAPSED);
     opts.container.classList.toggle(PANEL_CLASS.COLLAPSED);
     opts.container.classList.toggle(PANEL_CLASS.EXPANDED);
@@ -223,8 +251,8 @@ const bindOutsideCollapse = (opts: {
  * opening this panel closes the open siblings of its exclusive group - the belt).
  */
 const bindFoldOverlay = (opts: {
-  /** Map whose registry owns the entry. */
-  map: L.Map;
+  /** Core-side registry port; the DOM host never sees a map or the core tier. */
+  overlay: PanelOverlayPort;
   /** The fold panel element (carries EXPANDED / COLLAPSED). */
   container: HTMLElement;
   /** Registry identity (e.g. "heatmap.panel"). Not an OVERLAY_ID: fold panels
@@ -246,8 +274,7 @@ const bindFoldOverlay = (opts: {
   /** The registry entry's close (exposed for tests and programmatic close). */
   close: (opts: { restoreFocus: boolean }) => boolean | void;
 } => {
-  const registry = ensureOverlayRegistry(opts.map);
-  const entry: OverlayEntry = {
+  const entry: PanelOverlayEntry = {
     id: opts.id,
     exclusiveGroup: opts.exclusiveGroup,
     isOpen: () => opts.container.classList.contains(PANEL_CLASS.EXPANDED),
@@ -276,8 +303,12 @@ const bindFoldOverlay = (opts: {
     dismissOn: "mousedown",
     pressPriority: opts.pressPriority,
   };
-  const detach = registry.register(entry);
-  return { groupOpen: () => registry.open(entry), detach, close: o => entry.close(o) };
+  const detach = opts.overlay.register(entry);
+  return {
+    groupOpen: () => opts.overlay.open(entry),
+    detach,
+    close: o => entry.close(o),
+  };
 };
 const createFoldControl = (opts: {
   cssClass: string;
@@ -285,6 +316,8 @@ const createFoldControl = (opts: {
   toggleSvg: string;
   isLeft?: boolean;
   position?: string;
+  /** Leaflet gesture isolation, supplied by the core-side adapter. */
+  isolate?: IsolateElement;
 }): {
   container: HTMLElement;
   ctrl: HTMLElement;
@@ -307,53 +340,12 @@ const createFoldControl = (opts: {
   ctrl.appendChild(dom.el("div", { class: CLASSES.TOOL_BAR }));
   container.appendChild(ctrl);
   if (!isLeft) ctrl.classList.add(PANEL_CLASS.ALIGN_RIGHT);
-  L.DomEvent.disableClickPropagation(container);
-  L.DomEvent.disableScrollPropagation(container);
+  opts.isolate?.(container);
   return {
     container,
     ctrl,
     toolBar: ctrl.querySelector(`.${CLASSES.TOOL_BAR}`) as HTMLElement,
     toggleBtn: ctrl.querySelector(`.${CLASSES.TOGGLE_BTN}`) as HTMLElement,
-  };
-};
-
-/**
- * Bind map events to keep a visual element in sync.
- * Caller specifies which events trigger hide, update, and show.
- * @returns Cleanup function
- */
-const bindMapSync = (opts: {
-  map: L.Map;
-  hideEvents?: string[];
-  updateEvents?: string[];
-  showEvents?: string[];
-  onHide?: () => void;
-  onUpdate?: () => void;
-  onShow?: () => void;
-  onMove?: () => void;
-}): (() => void) => {
-  const handlers: Array<[string, () => void]> = [];
-  const add = (events: string[] | undefined, fn: (() => void) | undefined) => {
-    if (!events || !fn) return;
-    events.forEach(event => {
-      opts.map.on(event, fn);
-      handlers.push([event, fn]);
-    });
-  };
-  add(opts.hideEvents, opts.onHide);
-  add(opts.updateEvents, opts.onUpdate);
-  add(opts.showEvents, opts.onShow);
-
-  let onMove: ((() => void) & { cancel: () => void }) | null = null;
-  if (opts.onMove) {
-    onMove = throttleRaf(opts.onMove);
-    opts.map.on("move", onMove);
-    handlers.push(["move", onMove]);
-  }
-
-  return () => {
-    handlers.forEach(([event, fn]) => opts.map.off(event, fn));
-    onMove?.cancel();
   };
 };
 
@@ -766,6 +758,8 @@ const createPanelControl = (opts: {
    *  on the overlay registry instead). The returned destroy then
    *  becomes a no-op for the outside listener. */
   skipOutsideCollapse?: boolean;
+  /** Leaflet gesture isolation, supplied by the core-side adapter. */
+  isolate?: IsolateElement;
 }): {
   container: HTMLElement;
   ctrl: HTMLElement;
@@ -810,8 +804,7 @@ const createPanelControl = (opts: {
   ctrl.appendChild(panelWrap);
   container.appendChild(ctrl);
 
-  L.DomEvent.disableClickPropagation(container);
-  L.DomEvent.disableScrollPropagation(container);
+  opts.isolate?.(container);
 
   bindPanelToggle({
     container: ctrl,
@@ -845,7 +838,6 @@ export {
   adjustPanelZIndex,
   bindFoldOverlay,
   bindFoldToggle,
-  bindMapSync,
   bindOutsideCollapse,
   bindPanelToggle,
   createFoldControl,

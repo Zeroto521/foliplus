@@ -313,11 +313,13 @@ const findMergeReverts = ({
           error: `git diff --unified=0 failed for ${baseAtMerge}..${mainParent} -- ${file}`,
         };
       }
+      // A merge result byte-identical to main parent carries every main
+      // hunk by definition, including split/reorder diffs whose deletion
+      // hunks still contain lines that survive in main replacement file.
+      const sameBlob = blobId(mainParent, file, repo) === blobId(merge, file, repo);
+      if (sameBlob) continue;
       const preserved = patchPreservesMain(patch, resultContent);
-      const sameBlob =
-        preserved === null &&
-        blobId(mainParent, file, repo) === blobId(merge, file, repo);
-      if (preserved === true || sameBlob) continue;
+      if (preserved === true) continue;
       const summary = diffSummary(baseAtMerge, mainParent, file, repo);
       /* v8 ignore next 5 -- valid refs and path make this numstat failure unreachable */
       if (summary === null) {

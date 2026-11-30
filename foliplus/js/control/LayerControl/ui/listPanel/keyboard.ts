@@ -14,6 +14,7 @@ import {
   syncActiveItem,
 } from "./cursor.js";
 import { toggleFold, toggleFolderFold } from "./drag.js";
+import { clearRailCursor } from "./railAdapter.js";
 import { isNativeControl } from "#core/interaction/index.js";
 import { ROLE } from "#core/layer/index.js";
 import { HINT_DURATION, isInsideOverlay } from "#core/overlay/index.js";
@@ -67,6 +68,7 @@ const handleOutsideMousedown = (ui: LayerUI, event: MouseEvent): void => {
   // there is still "inside" the row's surface, so the keyboard cursor stays.
   if (!inStyleOverlay && !target.closest(`.${CONST.CLASSES.CTRL}`)) {
     clearActiveItem(ui);
+    clearRailCursor(ui);
   }
 };
 
@@ -279,6 +281,7 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
 
 const escapeClearCursor = (ui: LayerUI): void => {
   blurActiveItem(ui);
+  clearRailCursor(ui);
 };
 
 /** Return DOM focus to a layer's row. Used by the Escape-rename path:

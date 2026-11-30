@@ -231,6 +231,11 @@ const renderShape = (x, path = "") => {
       }
       return x.map(v => `"${v}"`).join(" | ");
     }
+    if (x.length !== 1) {
+      throw new Error(
+        `array shape must have exactly one element at ${path} (write homogeneous arrays as [ITEM]); got ${x.length}`,
+      );
+    }
     return `${parenthesize(renderShape(x[0], `${path}[0]`))}[]`;
   }
   if (typeof x === "object") {
@@ -329,11 +334,21 @@ const collectNamedTypes = schema => {
   const visit = fields => {
     for (const field of Object.values(fields)) {
       if (!field.name) continue;
-      if (field.shape) {
-        named.set(field.name, renderShape(field.shape, field.name));
-      } else if (field.ts === "union" && field.values) {
-        named.set(field.name, field.values.map(v => `"${v}"`).join(" | "));
+      const rendered = field.shape
+        ? renderShape(field.shape, field.name)
+        : field.ts === "union" && field.values
+          ? field.values.map(v => `"${v}"`).join(" | ")
+          : null;
+      if (rendered === null) {
+        throw new Error(`alias ${field.name} is named but has no shape or union`);
       }
+      const existing = named.get(field.name);
+      if (existing !== undefined && existing !== rendered) {
+        throw new Error(
+          `alias ${field.name} is declared with two different shapes: ${existing} and ${rendered}`,
+        );
+      }
+      named.set(field.name, rendered);
     }
   };
   visit(schema.shared);

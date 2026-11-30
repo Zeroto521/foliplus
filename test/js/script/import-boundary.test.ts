@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from "fs";
-import { dirname, join, posix, resolve } from "path";
+import { dirname, join, posix, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 // The bottom tier's directory is not re-spelled here: it must equal the
 // shared-module prefixes build-path derives from ALIAS_TO_REL, so a tier
@@ -907,5 +907,24 @@ describe("barrelFor rejects synthetic violations", () => {
     expect(
       barrelFor("foliplus/js/core/value/ramp.ts", "#core/value/classify.js"),
     ).toBeNull();
+  });
+});
+
+describe("ui tier stays free of core and Leaflet globals", () => {
+  it("no ui module imports the core tier or spells the L global", () => {
+    const files = walkOnce(join(JS_ROOT, TIER.ui));
+    expect(files.length).toBeGreaterThan(0);
+    const hits: string[] = [];
+    for (const file of files) {
+      const rel = relative(JS_ROOT, file).replaceAll("\\", "/");
+      const code = sourceOf(file)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\/\/[^\n]*/g, "");
+      if (/from\s+["']#(?:foliplus\/)?core\//.test(code)) {
+        hits.push(`${rel}: core import`);
+      }
+      if (/\bL\./.test(code)) hits.push(`${rel}: Leaflet global`);
+    }
+    expect(hits).toEqual([]);
   });
 });

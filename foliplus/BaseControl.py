@@ -248,18 +248,18 @@ class BaseControl(JSCSSMixin, MacroElement):
     def _template(self) -> Template:
         """This control's Jinja2 template, built once and shared per class.
 
-        ``_build_component_template`` is ``@cache``-d per component name, so every
-        instance of a control shares one compiled ``Template`` — the template is
-        identical for every instance (only the render-time CONFIG and map name
-        differ, both resolved at render time). Each control therefore pays the
-        compile cost exactly once per process.
+        ``_build_component_template`` caches by component name plus a dist
+        freshness fingerprint (manifest sourceHash and artifact stamps), so every
+        instance shares one compiled ``Template`` until the bundle is rebuilt.
+        A rebuild in the same process therefore produces a new template without
+        any manual cache invalidation.
 
         An explicit per-instance assignment still wins, so branca's ``Element``
         contract is intact: ``Element.__init__(template=...)`` and the
         ``__setstate__`` unpickling path both store into the instance dict and
         are honored. Pickling is unaffected either way — ``__getstate__`` pops
-        ``_template`` from the instance dict, which is absent when the class
-        cache is in use.
+        ``_template`` from the instance dict, which is absent when the
+        freshness-keyed cache is in use.
         """
         instance_template: Template | None = self.__dict__.get("_template")
         if instance_template is not None:
