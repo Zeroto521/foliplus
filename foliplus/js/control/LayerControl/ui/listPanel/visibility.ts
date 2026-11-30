@@ -432,7 +432,11 @@ const foldSignature = (ui: LayerUI): string =>
     .join("/");
 
 /** Same-object fast path: a cache from this exact folderView keeps its
- *  fingerprint without a second structural walk. Thinned test stubs have no
+ *  fingerprint without a second structural walk. This relies on the invariant
+ *  that folderView is immutable once published — `LayerController.applyDoc`
+ *  replaces the whole object (`controller.ts:1062`, `this.folderViewValue =
+ *  view.folderView`) instead of mutating it in place, so object identity is a
+ *  valid proxy for “same structural inputs”. Thinned test stubs have no
  *  folderView at all — that is a new fingerprint (""), never a cache hit. */
 const layoutStampOf = (ui: LayerUI, cached?: AggregateCache): string => {
   if (!cached) return layoutFingerprint(ui.c.folderView);
