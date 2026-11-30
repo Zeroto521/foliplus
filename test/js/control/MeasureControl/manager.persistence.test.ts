@@ -1,0 +1,186 @@
+// MeasureManager aspect tests: persistence. Split from the canonical suite; shared builders live in manager.fixture.ts.
+import { makeManager, resetMeasureControlState } from "./fixture.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { EVENTS, ensureEvents } from "#core/event/index.js";
+import { PANEL_CLASS } from "#ui/index.js";
+import * as CONST from "#control/MeasureControl/const.js";
+
+afterEach(resetMeasureControlState);
+
+describe("MeasureManager — persistence", () => {
+  it("restoreMeasurements emits LAYER_ITEM_COUNT_CHANGE so LayerControl refreshes count on load", () => {
+    const { manager } = makeManager();
+    const bus = ensureEvents(manager.map);
+    const handler = vi.fn();
+    bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+    // Direct call (after constructor already emitted once).
+    manager.restoreMeasurements();
+    expect(handler).toHaveBeenCalledWith(
+      { id: manager.layerId },
+      {
+        origin: { kind: "programmatic", via: "refresh" },
+        revision: expect.any(Number),
+      },
+    );
+  });
+
+  it("nextMeasurementId increments counter and includes type", () => {
+    const { manager } = makeManager();
+    const id1 = manager.nextMeasurementId("distance");
+    const id2 = manager.nextMeasurementId("distance");
+    expect(id1).toContain("distance");
+    expect(id2).not.toBe(id1);
+  });
+
+  it("featureCountProvider reports the live measurement count to LayerControl", () => {
+    const { manager, map } = makeManager();
+    const opts = (
+      map.foliplus.LayerAPI.createLayers.mock.calls as unknown as unknown[][]
+    )[0][0] as { featureCountProvider: () => number };
+    manager.store.hydrate([{}, {}, {}]);
+    expect(opts.featureCountProvider()).toBe(3);
+    manager.store.hydrate([]);
+    expect(opts.featureCountProvider()).toBe(0);
+  });
+
+  it("metaProvider reports per-mode counts with T-locale keys", () => {
+    const { manager, map } = makeManager();
+    const opts = (
+      map.foliplus.LayerAPI.createLayers.mock.calls as unknown as unknown[][]
+    )[0][0] as { metaProvider: () => Record<string, number> };
+    expect(typeof opts.metaProvider).toBe("function");
+
+    // No measurements → all four rows show 0.
+    expect(opts.metaProvider()).toEqual({
+      [manager.T("tool_marker")]: 0,
+      [manager.T("tool_distance")]: 0,
+      [manager.T("tool_polygon")]: 0,
+      [manager.T("tool_circle")]: 0,
+    });
+
+    // Mixed measurements → per-mode counts match the store.
+    manager.store.hydrate([
+      { id: "1", type: CONST.MEASURE_MODE.MARKER },
+      { id: "2", type: CONST.MEASURE_MODE.MARKER },
+      { id: "3", type: CONST.MEASURE_MODE.DISTANCE },
+      { id: "4", type: CONST.MEASURE_MODE.POLYGON },
+    ]);
+    expect(opts.metaProvider()).toEqual({
+      [manager.T("tool_marker")]: 2,
+      [manager.T("tool_distance")]: 1,
+      [manager.T("tool_polygon")]: 1,
+      [manager.T("tool_circle")]: 0,
+    });
+  });
+
+  it("restoreMeasurements leaves an id-less persisted measurement as-is (no id backfill)", () => {
+    const { manager } = makeManager();
+    // C5 removed the legacy id backfill: an old record that predates the id
+    // field is loaded unchanged (its id stays undefined) rather than getting
+    // a generated one. Later onUpdate/onDelete paths that match by id simply
+    // won't resolve such a row — the old data is not migrated.
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify([{ type: "marker", lng: 121, lat: 31 }]),
+    );
+    manager.restoreMeasurements();
+    const m = manager.store.all()[0];
+    expect(m.id).toBeUndefined();
+    // The unchanged record is not re-persisted with a fabricated id.
+    const persisted = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!);
+    expect(Array.isArray(persisted)).toBe(true);
+    expect(persisted[0].id).toBeUndefined();
+  });
+});
+
+describe("MeasureManager — persistence edge cases", () => {
+  it("clearAll collapses expanded panel when ctrl exists", () => {
+    const { manager } = makeManager();
+    const ctrl = document.createElement("div");
+    ctrl.classList.add(PANEL_CLASS.EXPANDED);
+    manager.ctrl = ctrl;
+    manager.clearAll();
+    expect(ctrl.classList.contains(PANEL_CLASS.COLLAPSED)).toBe(true);
+  });
+
+  it("clearAll is safe when ctrl is null", () => {
+    const { manager } = makeManager();
+    manager.ctrl = null;
+    expect(() => manager.clearAll()).not.toThrow();
+  });
+});
+
+describe("MeasureManager — persistence guarantees", () => {
+  const KEY = CONST.STORAGE.KEY;
+  const marker: MeasureData = {
+    id: "m1",
+    type: "marker",
+    lng: 121,
+    lat: 31,
+  };
+
+  function clearStore() {
+    window.localStorage.removeItem(KEY);
+  }
+
+  beforeEach(() => clearStore());
+
+  it("destroy keeps localStorage intact and a fresh manager restores the list", () => {
+    const { manager } = makeManager();
+    manager.store.add(marker);
+
+    manager.destroy();
+
+    expect(manager.store.count()).toBe(1);
+    const raw = window.localStorage.getItem(KEY);
+    expect(raw).not.toBeNull();
+    const items = JSON.parse(raw!).items;
+    expect(items).toHaveLength(1);
+    expect(items[0].id).toBe("m1");
+
+    const m2 = makeManager();
+    expect(m2.manager.store.all()).toHaveLength(1);
+    expect(m2.manager.store.all()[0].id).toBe("m1");
+  });
+
+  it("onUnload flushes a mutation still pending on the rAF queue", () => {
+    const { manager } = makeManager();
+    manager.store.add(marker);
+    manager.store.mutate("m1", m => {
+      m.lng = 122;
+    });
+
+    const onUnload = (manager as any).onUnload;
+    expect(typeof onUnload).toBe("function");
+    onUnload();
+
+    const raw = window.localStorage.getItem(KEY);
+    const items = JSON.parse(raw!).items;
+    expect(items[0].lng).toBe(122);
+  });
+
+  it("explicit CLEAR mode still wipes the persisted list", () => {
+    const { manager } = makeManager();
+    manager.store.add(marker);
+    expect(manager.store.count()).toBe(1);
+
+    manager.setMode(CONST.MEASURE_MODE.CLEAR);
+
+    expect(manager.store.count()).toBe(0);
+    const raw = window.localStorage.getItem(KEY);
+    const items = JSON.parse(raw!).items;
+    expect(items).toHaveLength(0);
+  });
+
+  it("destroy still runs the transient-only cleanup pass", () => {
+    const { manager } = makeManager();
+    manager.setMode(CONST.MEASURE_MODE.DISTANCE);
+    manager.store.add(marker);
+
+    manager.destroy();
+    manager.destroy();
+
+    expect((manager as any).currentMode).toBeNull();
+    expect(manager.store.count()).toBe(1);
+  });
+});

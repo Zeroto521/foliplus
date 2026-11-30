@@ -60,42 +60,42 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 137,
+    line: 142,
     call: "refreshAllCounts(ui);",
     reason:
       "right after the synchronous attach sequence (replayStoredStateAll): the initial counts pass, not a structural change",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 462,
+    line: 474,
     call: "syncToggleAll(ui, payload.role);",
     reason:
       "LAYER_ROLE_COUNT_CHANGED subscriber: the notification the barrier itself publishes — the downstream consumer of the same round trip",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 92,
+    line: 93,
     call: "syncToggleAll(ui, ROLE.OVERLAY);",
     reason:
       "initTypesAndVisibility initial render: the role headers are synced once per rebuild from the freshly initialized rows",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 93,
+    line: 94,
     call: "syncToggleAll(ui, ROLE.BASE);",
     reason:
       "initTypesAndVisibility initial render: the role headers are synced once per rebuild from the freshly initialized rows",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 120,
+    line: 121,
     call: "ui.refreshAllCounts();",
     reason:
       "rebuildList full rebuild path: the counts are refreshed once after the rows are painted (the data-ready round)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 439,
+    line: 440,
     call: "refreshTreeConnectors(ui);",
     reason:
       "syncRowOrder: the rows moved, so the ├/└ connectors may no longer match the block they sit in (the reorder path)",

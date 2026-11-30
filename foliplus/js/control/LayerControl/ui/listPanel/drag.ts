@@ -3,6 +3,12 @@ import { saveFoldState } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { displayEntries, rebuildList } from "./list.js";
 import {
+  clearRailDrag,
+  clearRailDropTarget,
+  startRailDrag,
+  syncRailDragClasses,
+} from "./railAdapter.js";
+import {
   type LayerRole,
   ORDER_KIND,
   isGroupRow,
@@ -107,6 +113,7 @@ const handleDragStart = (ui: LayerUI, event: DragEvent) => {
     const role = item.getAttribute(CONST.DATA.ROLE) ?? "";
     if (!role) return;
     ui.listPanel.dragFolder = { role, key: folderKey };
+    startRailDrag(ui, item);
     // No rebuild here. The row is the drag source, and replacing it mid-gesture
     // cancels the native drag — the browser drops a source that left the DOM,
     // which is why a folder could not be dragged at all. The branch still
@@ -121,6 +128,7 @@ const handleDragStart = (ui: LayerUI, event: DragEvent) => {
   const entry = id ? ui.c.layerRegistry.get(id) : undefined;
   if (!entry) return;
   ui.listPanel.dragEntry = entry;
+  startRailDrag(ui, item);
   item.classList.add(CONST.CLASSES.DRAGGING);
   if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
 };
@@ -245,7 +253,7 @@ const blockEntryBefore = (ui: LayerUI, clientY: number): string | null => {
   return null;
 };
 
-const handleDragOver = (ui: LayerUI, event: DragEvent) => {
+const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
   // A folder drag only ever reorders entries: it never enters the layer-index (entry sequence)
   // path below, which would resolve a folder row to no registry entry.
   const draggedFolder = ui.listPanel.dragFolder;
@@ -465,7 +473,15 @@ const handleDragOver = (ui: LayerUI, event: DragEvent) => {
   else if (targetIdx > dragged) item.classList.add(CONST.CLASSES.DRAG_OVER_BOTTOM);
 };
 
-const handleDragLeave = (event: DragEvent) => {
+const handleDragOver = (ui: LayerUI, event: DragEvent): void => {
+  try {
+    handleDragOverInner(ui, event);
+  } finally {
+    syncRailDragClasses(ui);
+  }
+};
+
+const handleDragLeave = (event: DragEvent, ui?: LayerUI) => {
   const item = (event.target as HTMLElement).closest(
     CONST.SEL.LAYER_ITEM,
   ) as HTMLElement | null;
@@ -476,6 +492,7 @@ const handleDragLeave = (event: DragEvent) => {
       CONST.CLASSES.DRAG_OVER_INTO,
       CONST.CLASSES.DRAG_OVER_BLOCKED,
     );
+    if (ui) clearRailDropTarget(ui);
   }
 };
 
@@ -644,6 +661,7 @@ const clearDragState = (ui: LayerUI): void => {
       CONST.CLASSES.DRAG_OVER_BLOCKED,
     ),
   );
+  clearRailDrag(ui);
 };
 
 const handleDragEnd = (ui: LayerUI) => {

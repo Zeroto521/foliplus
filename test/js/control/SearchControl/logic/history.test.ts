@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { createTimers } from "#platform/timer.js";
-import { HISTORY, MODE, RECORD_VERSION, ZOOM } from "#control/SearchControl/const.js";
+import { HISTORY, MODE, RECORD_VERSION } from "#control/SearchControl/const.js";
 import {
   addHistoryEntry,
   clearHistory,
@@ -713,7 +713,7 @@ describe("renderHistory", () => {
   });
 
   it("clicking a history entry navigates to the saved coordinates", () => {
-    // config.zoom is unset so the flyTo target exercises the ZOOM.MAX fallback.
+    // CONFIG.zoom is read directly; the flyTo target proves it reaches the map.
     const ctrl = makeHistoryCtrl([
       {
         query: "Paris",
@@ -726,13 +726,13 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    ctrl.config = { ...ctrl.config, zoom: undefined };
+    ctrl.config = { ...ctrl.config, zoom: 14 };
     renderHistory(ctrl, "addr");
     const item = ctrl.panelWrap.querySelector(".foliplus-search-result-item")!;
     item.dispatchEvent(
       new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
     );
-    expect(map.flyTo).toHaveBeenCalledWith([48.8, 2.3], ZOOM.MAX);
+    expect(map.flyTo).toHaveBeenCalledWith([48.8, 2.3], 14);
     // The input gets the panel's display so the input matches the entry
     // the user clicked (addrDisplay), not the original keyword.
     expect(ctrl.inp.value).toBe("Paris, France");

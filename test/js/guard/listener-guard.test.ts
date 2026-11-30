@@ -71,11 +71,15 @@ const FILE_WHITELIST: readonly { file: string; reason: string }[] = [
     reason: "mapEvent helper wraps map.on/off",
   },
   {
+    file: "foliplus/js/core/leaflet/mapSync.ts",
+    reason: "mapSync helper wraps map.on/off",
+  },
+  {
     file: "foliplus/js/core/leaflet/panel.ts",
     reason: "panel shell owns outside-collapse listeners",
   },
   {
-    file: "foliplus/js/core/leaflet/panelController.ts",
+    file: "foliplus/js/control/LayerControl/ui/panelController.ts",
     reason: "panel controller owns press dismissal",
   },
   {

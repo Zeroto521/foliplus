@@ -11,6 +11,7 @@ import {
 } from "#control/LayerControl/ui/listPanel/railState.js";
 import {
   RAIL_ATTRIBUTE,
+  RAIL_DROP_REJECTION,
   RAIL_DROP_STATE,
   RAIL_DROP_ZONE,
   RAIL_EVENT,
@@ -64,6 +65,60 @@ const nestedRows: readonly RailRow[] = [
   row("layer:b", { parentKey: "group:g1", depth: 2, isLastSibling: false }),
   row("layer:c", { parentKey: "group:g2", depth: 2, isLastSibling: true }),
 ];
+
+describe("rail reducer patch coverage branches", () => {
+  const dragOf = (rows: readonly RailRow[], key: string) =>
+    applyEvents(rows, [{ type: RAIL_EVENT.DRAG_START, rowKey: key }]);
+
+  it("rejects an inside drop on a non-folder, non-layer target", () => {
+    const rows = [row("src"), row("role", { kind: ROW_KIND.ROLE, foldable: true })];
+    const dragging = dragOf(rows, "src");
+    const state = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "role", zone: RAIL_DROP_ZONE.INSIDE, allowed: true },
+    });
+    expect(state.dropRejection).toBe(RAIL_DROP_REJECTION.CAPABILITY);
+    expect(state.dropTarget).toBeNull();
+  });
+
+  it("short circuits a repeated command refusal and a repeated structural rejection", () => {
+    const rows = [row("src"), row("dst")];
+    const dragging = dragOf(rows, "src");
+    const refused = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "dst", zone: RAIL_DROP_ZONE.BEFORE, allowed: false },
+    });
+    // same target/zone/allowed -> early return keeps the very same object
+    expect(
+      reduceRailInteraction(rows, refused, {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "dst", zone: RAIL_DROP_ZONE.BEFORE, allowed: false },
+      }),
+    ).toBe(refused);
+    const self = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "src", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+    });
+    expect(self.dropRejection).toBe(RAIL_DROP_REJECTION.SELF);
+    expect(
+      reduceRailInteraction(rows, self, {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "src", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+      }),
+    ).toBe(self);
+    // same valid target repeated -> early return
+    const valid = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "dst", zone: RAIL_DROP_ZONE.AFTER, allowed: true },
+    });
+    expect(
+      reduceRailInteraction(rows, valid, {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "dst", zone: RAIL_DROP_ZONE.AFTER, allowed: true },
+      }),
+    ).toBe(valid);
+  });
+});
 
 describe("rail state reducer", () => {
   it("keeps root and member rest / hover / focus / panel-hover states equivalent to #1453", () => {
@@ -530,6 +585,107 @@ describe("rail state reducer", () => {
     });
     expect(RAIL_PUSH).toEqual({ TOP: "top", BOTTOM: "bottom" });
   });
+
+  it("clears self, descendant and cross-container drop targets in the reducer", () => {
+    const dragging = applyEvents(nestedRows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
+    ]);
+    const over = (
+      rowKey: string,
+      zone: (typeof RAIL_DROP_ZONE)[keyof typeof RAIL_DROP_ZONE],
+    ) =>
+      reduceRailInteraction(nestedRows, dragging, {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey, zone, allowed: true },
+      });
+    const self = over("layer:a", RAIL_DROP_ZONE.BEFORE);
+    expect(self.dropTarget).toBeNull();
+    expect(self.dropRejection).toBe(RAIL_DROP_REJECTION.SELF);
+    const ancestor = applyEvents(nestedRows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "group:g1" },
+    ]);
+    const descendant = reduceRailInteraction(nestedRows, ancestor, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "layer:a", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+    });
+    expect(descendant.dropRejection).toBe(RAIL_DROP_REJECTION.DESCENDANT);
+    expect(over("group:g1", RAIL_DROP_ZONE.INSIDE).dropRejection).toBe(
+      RAIL_DROP_REJECTION.CAPABILITY,
+    );
+    const cross = over("layer:c", RAIL_DROP_ZONE.BEFORE);
+    expect(cross.dropTarget).toBeNull();
+    expect(cross.dropRejection).toBe(RAIL_DROP_REJECTION.CROSS_CONTAINER);
+    expect(over("group:g2", RAIL_DROP_ZONE.INSIDE).dropRejection).toBe(
+      RAIL_DROP_REJECTION.CROSS_CONTAINER,
+    );
+    expect(over("layer:b", RAIL_DROP_ZONE.AFTER).dropTarget).toEqual({
+      rowKey: "layer:b",
+      zone: RAIL_DROP_ZONE.AFTER,
+      allowed: true,
+    });
+  });
+
+  it("never paints a gap on an ancestor-hidden row", () => {
+    const dragging = applyEvents(nestedRows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", folded: true },
+    ]);
+    const target = reduceRailInteraction(nestedRows, dragging, {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "layer:b", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+    });
+    expect(target.dropTarget).toBeNull();
+    expect(target.dropRejection).toBe(RAIL_DROP_REJECTION.HIDDEN);
+    expect(deriveRailRowStates(nestedRows, target).get("layer:b")).toMatchObject({
+      interaction: RAIL_INTERACTION.HIDDEN,
+      hiddenByAncestor: "group:g1",
+    });
+  });
+
+  it("derives drag-folded children from the drag source instead of DOM writes", () => {
+    const rows = [
+      row("folder:f", { kind: ROW_KIND.FOLDER, foldable: true }),
+      row("layer:a", { parentKey: "folder:f", depth: 2 }),
+      row("layer:b", { parentKey: "folder:f", depth: 2 }),
+    ];
+    const rest = deriveRailRowStates(rows, createRailInteractionState());
+    const dragging = deriveRailRowStates(
+      rows,
+      applyEvents(rows, [{ type: RAIL_EVENT.DRAG_START, rowKey: "folder:f" }]),
+    );
+    expect(rest.get("layer:a")?.dragFolded).toBe(false);
+    expect(dragging.get("layer:a")?.dragFolded).toBe(true);
+    expect(dragging.get("layer:b")?.dragFolded).toBe(true);
+    expect(changedRailRowKeys(rest, dragging)).toEqual([
+      "folder:f",
+      "layer:a",
+      "layer:b",
+    ]);
+    const ended = deriveRailRowStates(
+      rows,
+      applyEvents(rows, [
+        { type: RAIL_EVENT.DRAG_START, rowKey: "folder:f" },
+        { type: RAIL_EVENT.DRAG_END },
+      ]),
+    );
+    expect(ended.get("layer:a")?.dragFolded).toBe(false);
+  });
+
+  it("clears a drop target without ending the drag session", () => {
+    const rows = [row("layer:a"), row("layer:b")];
+    const dragging = applyEvents(rows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
+      {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "layer:b", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+      },
+    ]);
+    const cleared = reduceRailInteraction(rows, dragging, {
+      type: RAIL_EVENT.DRAG_CLEAR,
+    });
+    expect(cleared.draggedRowKey).toBe("layer:a");
+    expect(cleared.dropTarget).toBeNull();
+  });
 });
 
 describe("rail paint contract for the DOM adapter", () => {
@@ -553,6 +709,26 @@ describe("rail paint contract for the DOM adapter", () => {
     expect(withDrop(RAIL_DROP_ZONE.AFTER, true)).toBe(RAIL_DROP_STATE.AFTER);
     expect(withDrop(RAIL_DROP_ZONE.INSIDE, true)).toBe(RAIL_DROP_STATE.JOIN);
     expect(withDrop(RAIL_DROP_ZONE.INSIDE, false)).toBe(RAIL_DROP_STATE.REFUSE);
+
+    // A group child's containment is physical: an inside zone on a group is
+    // rejected by the reducer. Join/refuse also hold on a folder-branch target.
+    const folderRows = [
+      row("root"),
+      row("folder:f", { kind: ROW_KIND.FOLDER, foldable: true }),
+    ];
+    const folderDrag = applyEvents(folderRows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "root" },
+    ]);
+    const withFolderDrop = (zone: RailDropZone, allowed: boolean) =>
+      deriveRailRowStates(
+        folderRows,
+        reduceRailInteraction(folderRows, folderDrag, {
+          type: RAIL_EVENT.DRAG_OVER,
+          target: { rowKey: "folder:f", zone, allowed },
+        }),
+      ).get("folder:f")?.drop;
+    expect(withFolderDrop(RAIL_DROP_ZONE.INSIDE, true)).toBe(RAIL_DROP_STATE.JOIN);
+    expect(withFolderDrop(RAIL_DROP_ZONE.INSIDE, false)).toBe(RAIL_DROP_STATE.REFUSE);
 
     const ended = reduceRailInteraction(nestedRows, dragging, {
       type: RAIL_EVENT.DRAG_END,
@@ -607,6 +783,7 @@ describe("rail paint contract for the DOM adapter", () => {
     expect(changedRailRowKeys(rest, panelFocus)).toEqual(["layer:c"]);
 
     const added = new Map(withDrop);
+    added.set("new:row", rest.get("layer:a")!);
     const typedRestCell: RailRowState = rest.get("layer:a")!;
     added.set("new:row", typedRestCell);
     expect(changedRailRowKeys(withDrop, added)).toEqual(["new:row"]);
