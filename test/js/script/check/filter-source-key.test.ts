@@ -216,13 +216,6 @@ describe("walk() traversal", () => {
 });
 
 describe("main() return codes", () => {
-  it("covers the default arguments of the CLI-facing helpers", () => {
-    // Codecov counts a default parameter as a partial branch when only the
-    // explicit-argument leg is exercised; drive both CLI defaults here.
-    expect(walk()).toEqual([]);
-    expect(main()).toBe(0);
-  });
-
   it("defaults to the repository root when no root is given", () => {
     // The CLI-facing default is itself a branch: exercise it against the real
     // tree so a change that drops the default is caught.

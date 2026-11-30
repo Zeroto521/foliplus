@@ -62,7 +62,7 @@ const SCOPED_KEY_CALL = /scopedStorageKey\s*\(/g;
 const blankBalancedCall = (src, opener) => {
   let out = src;
   for (const match of src.matchAll(opener)) {
-    const start = match.index ?? 0;
+    const start = match.index;
     let i = start + match[0].length;
     let depth = 1;
     for (; i < src.length && depth > 0; i += 1) {
