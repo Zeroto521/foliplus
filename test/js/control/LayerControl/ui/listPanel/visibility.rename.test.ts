@@ -142,5 +142,14 @@ describe("layout fingerprint mutation matrix", () => {
         members: { ...base.members, rd1: { role: "overlay", folder: "water" } },
       }),
     ).not.toBe(fingerprint);
+
+    // A thinned stub (tests often build a partial FolderView) can declare a
+    // role without its order list; the fingerprint treats that as empty.
+    expect(
+      layoutFingerprint({
+        ...base,
+        order: { ...base.order, base: undefined as unknown as string[] },
+      }),
+    ).not.toBe(fingerprint);
   });
 });
