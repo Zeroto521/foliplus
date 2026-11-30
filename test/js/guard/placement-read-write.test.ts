@@ -18,23 +18,21 @@ const between = (src: string, start: string, end: string): string => {
 
 const findings = (sources: Record<string, string>): string[] => {
   const out: string[] = [];
-  const adapter =
-    sources[ADAPTER] ?? readFileSync(resolve(ROOT, ADAPTER), "utf8");
+  const adapter = sources[ADAPTER] ?? readFileSync(resolve(ROOT, ADAPTER), "utf8");
   const apply = between(adapter, "const applyPlacement =", "const placeSurface =");
   const place = adapter.slice(adapter.indexOf("const placeSurface ="));
   if (/innerHTML/.test(apply)) {
     out.push(`${ADAPTER}: applyPlacement rebuilds DOM instead of writing coordinates`);
   }
   const applyAt = place.indexOf("applyPlacement(");
-  const reads = [
-    ...place.matchAll(/offsetWidth|offsetHeight|viewportBounds\(\)/g),
-  ];
+  const reads = [...place.matchAll(/offsetWidth|offsetHeight|viewportBounds\(\)/g)];
   if (applyAt === -1 || reads.some(r => r.index !== undefined && r.index > applyAt)) {
     out.push(`${ADAPTER}: placeSurface reads geometry after applyPlacement`);
   }
   const picker = sources[PICKER] ?? readFileSync(resolve(ROOT, PICKER), "utf8");
   const rebuild = picker.indexOf("container.innerHTML =");
-  const before = rebuild === -1 ? "" : picker.slice(Math.max(0, rebuild - 240), rebuild);
+  const before =
+    rebuild === -1 ? "" : picker.slice(Math.max(0, rebuild - 240), rebuild);
   if (rebuild !== -1 && !/Full rebuild/.test(before)) {
     out.push(`${PICKER}: full rebuild has no stated reason`);
   }

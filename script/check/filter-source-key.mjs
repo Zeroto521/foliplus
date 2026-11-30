@@ -71,9 +71,7 @@ const blankBalancedCall = (src, opener) => {
     }
     if (depth !== 0) continue;
     out =
-      out.slice(0, start) +
-      src.slice(start, i).replace(/[^\r\n]/g, " ") +
-      out.slice(i);
+      out.slice(0, start) + src.slice(start, i).replace(/[^\r\n]/g, " ") + out.slice(i);
   }
   return out;
 };

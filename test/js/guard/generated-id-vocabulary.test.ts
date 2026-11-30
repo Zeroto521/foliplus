@@ -30,7 +30,9 @@ const findings = (sources: Record<string, string>): string[] => {
     const src = sources[site.rel] ?? readFileSync(resolve(ROOT, site.rel), "utf8");
     const prefix = prefixOf(src);
     if (prefix !== site.prefix) {
-      out.push(`${site.rel}: generated id prefix is ${prefix}, expected ${site.prefix}`);
+      out.push(
+        `${site.rel}: generated id prefix is ${prefix}, expected ${site.prefix}`,
+      );
     }
     if (site.ownerValue !== null) {
       const owner =
