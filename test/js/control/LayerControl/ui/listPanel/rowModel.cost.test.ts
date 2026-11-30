@@ -24,11 +24,11 @@ describe("panel write baseline (P1 snapshot)", () => {
     } finally {
       probe.restore();
     }
-    // Measured on origin/main@97c90a15d. P2 must move structural far below
+    // Measured on merged main@5e6790e35 (after the rail-adapter merge). P2 must move structural far below
     // this O(N) baseline via one keyed commit per frame.
     expect(probe.counts).toEqual({
       structural: 1425,
-      setAttribute: 10125,
+      setAttribute: 10584,
       textContent: 1525,
       innerHTML: 1375,
     });
@@ -49,7 +49,7 @@ describe("panel write baseline (P1 snapshot)", () => {
     }
     expect(rebuildProbe.counts).toEqual({
       structural: 2,
-      setAttribute: 159,
+      setAttribute: 636,
       textContent: 0,
       innerHTML: 1,
     });
