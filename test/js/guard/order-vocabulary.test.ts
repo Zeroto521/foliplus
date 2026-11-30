@@ -42,38 +42,233 @@ const ALLOW_FILES = new Set(["layer/model/kind.ts", "layer/const.ts", "layer/rol
 // stale whenever an import moved; each entry keeps its exact line anchor plus
 // a nearby context and line hint, so small moves stay allowed while a NEW bare
 // literal still fails.
-type AllowEntry = { rel: string; nearLine: number; lineAnchor: string; contextAnchor: string; reason: string };
+type AllowEntry = {
+  rel: string;
+  nearLine: number;
+  lineAnchor: string;
+  contextAnchor: string;
+  reason: string;
+};
 
 const ALLOW_ENTRIES: readonly AllowEntry[] = [
-  { rel: "LayerControl/ui/focus/hint.ts", nearLine: 13, lineAnchor: "type FocusDisabledReason = \"hidden\" | \"base\" | \"no_bounds\" | undefined;", contextAnchor: "type FocusDisabledReason = \"hidden\" | \"base\" | \"no_bounds\" | undefined;", reason: "FocusDisabledReason: \"base\" is a focus-disabled reason code (a basemap with no bounds), not the layer role; hint.ts:57 already compares ROLE.BASE" },
-  { rel: "LayerControl/ui/rowNoun.ts", nearLine: 19, lineAnchor: "LAYER: \"layer\",", contextAnchor: "const ROW_NOUN = { LAYER: \"layer\",", reason: "ROW_NOUN.LAYER — single source for the row noun vocabulary" },
-  { rel: "LayerControl/ui/rowNoun.ts", nearLine: 20, lineAnchor: "FOLDER: \"folder\",", contextAnchor: "LAYER: \"layer\", FOLDER: \"folder\",", reason: "ROW_NOUN.FOLDER — single source for the row noun vocabulary" },
-  { rel: "LayerControl/ui/rowNoun.ts", nearLine: 21, lineAnchor: "GROUP: \"group\",", contextAnchor: "FOLDER: \"folder\", GROUP: \"group\",", reason: "ROW_NOUN.GROUP — single source for the row noun vocabulary" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 34, lineAnchor: "role: \"layer\" | \"label\";", contextAnchor: "key: string; role: \"layer\" | \"label\";", reason: "StyleDimSpec.role: \"layer\" | \"label\" — the style panel dimension-role vocabulary, NOT the order node kind" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 44, lineAnchor: "role: \"layer\",", contextAnchor: "key: DIM.ICON, role: \"layer\",", reason: "STYLE_DIM_TABLE[ICON].role \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 52, lineAnchor: "role: \"layer\",", contextAnchor: "key: DIM.ICON_COLOR, role: \"layer\",", reason: "STYLE_DIM_TABLE[ICON_COLOR].role \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 60, lineAnchor: "role: \"layer\",", contextAnchor: "key: DIM.MARKER_COLOR, role: \"layer\",", reason: "STYLE_DIM_TABLE[MARKER_COLOR].role \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 68, lineAnchor: "role: \"layer\",", contextAnchor: "key: DIM.FILL, role: \"layer\",", reason: "STYLE_DIM_TABLE[FILL].role \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 81, lineAnchor: "role: \"layer\",", contextAnchor: "key: DIM.SIZE, role: \"layer\",", reason: "STYLE_DIM_TABLE[SIZE].role \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 89, lineAnchor: "role: \"layer\",", contextAnchor: "key: DIM.BORDER, role: \"layer\",", reason: "STYLE_DIM_TABLE[BORDER].role \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 102, lineAnchor: "role: \"layer\",", contextAnchor: "key: DIM.OPACITY, role: \"layer\",", reason: "STYLE_DIM_TABLE[OPACITY].role \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 110, lineAnchor: "role: \"layer\",", contextAnchor: "key: DIM.ZOOM_RANGE, role: \"layer\",", reason: "STYLE_DIM_TABLE[ZOOM_RANGE].role \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 156, lineAnchor: "const dimsInRole = (role: \"layer\" | \"label\"): readonly string[] =>", contextAnchor: "const dimsInRole = (role: \"layer\" | \"label\"): readonly string[] =>", reason: "dimsInRole role param type \"layer\" | \"label\" — style panel dimension role vocabulary" },
-  { rel: "LayerControl/ui/style/dimTable.ts", nearLine: 162, lineAnchor: "d => !d.delegatedOwned && d.role === \"layer\",", contextAnchor: "const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.delegatedOwned && d.role === \"layer\",", reason: "DELEGATED_DIM_ORDER filter d.role === \"layer\" — style panel dimension role" },
-  { rel: "LayerControl/ui/overlayPanel/filterBody.ts", nearLine: 302, lineAnchor: "control.setAttribute(\"role\", \"group\");", contextAnchor: "control.dataset.filterValue = \"enum\"; control.setAttribute(\"role\", \"group\");", reason: "ARIA role=\"group\" (DOM accessibility), not the order kind" },
-  { rel: "LayerControl/ui/style/originalDetail.ts", nearLine: 201, lineAnchor: "{ role: \"group\" },", contextAnchor: "CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD, { role: \"group\" },", reason: "ARIA role=\"group\" (DOM accessibility), not the order kind" },
-  { rel: "LayerControl/ui/style/originalDetail.ts", nearLine: 218, lineAnchor: "{ role: \"group\" },", contextAnchor: "CONST.CLASSES.STYLE_FILL_ORIGINAL_COUNT, { role: \"group\" },", reason: "ARIA role=\"group\" (DOM accessibility), not the order kind" },
-  { rel: "LayerControl/ui/style/index.ts", nearLine: 454, lineAnchor: "owner: \"layer\",", contextAnchor: "const controller: PanelController = createPanel({ owner: \"layer\",", reason: "createPanel owner:\"layer\" — UI panel owner tag, not the order kind" },
-  { rel: "LayerControl/ui/overlayPanel/attr.ts", nearLine: 246, lineAnchor: "owner: \"layer\",", contextAnchor: "const controller: PanelController = createPanel({ owner: \"layer\",", reason: "createPanel owner:\"layer\" — UI panel owner tag" },
-  { rel: "LayerControl/ui/overlayPanel/filter.ts", nearLine: 509, lineAnchor: "owner: \"layer\",", contextAnchor: "const controller: PanelController = createPanel({ owner: \"layer\",", reason: "createPanel owner:\"layer\" — UI panel owner tag" },
-  { rel: "LayerControl/ui/overlayPanel/menu.ts", nearLine: 187, lineAnchor: "owner: \"layer\",", contextAnchor: "const controller: PanelController = createPanel({ owner: \"layer\",", reason: "createPanel owner:\"layer\" — UI panel owner tag" },
-  { rel: "LayerControl/ui/style/registry.ts", nearLine: 148, lineAnchor: "const DIM_ORDER = dimsInRole(\"layer\") as readonly string[];", contextAnchor: "const DIM_ORDER = dimsInRole(\"layer\") as readonly string[];", reason: "dimsInRole(\"layer\") — style panel dimension role" },
-  { rel: "LayerControl/declared/const.ts", nearLine: 27, lineAnchor: "FOLDER: \"folder\",", contextAnchor: "ZOOM_RANGE: \"zoom_range\", FOLDER: \"folder\",", reason: "DECLARED_KEY.FOLDER: \"folder\" — the JS declared-key vocabulary single source (declared/const.ts), not the order node kind" },
-  { rel: "HeatmapControl/extract.ts", nearLine: 164, lineAnchor: "m.warnDeclaration(\"layer\", m.declaredLayer);", contextAnchor: "if (!hit) { m.warnDeclaration(\"layer\", m.declaredLayer);", reason: "warnDeclaration(\"layer\", ...) — Heatmap declaration kind (layer vs field), NOT order node kind" },
-  { rel: "HeatmapControl/extract.ts", nearLine: 218, lineAnchor: "const warnDeclaration = (m: HeatmapManager, kind: \"layer\" | \"field\", name: string) => {", contextAnchor: "const warnDeclaration = (m: HeatmapManager, kind: \"layer\" | \"field\", name: string) => {", reason: "warnDeclaration kind: \"layer\" | \"field\" — Heatmap declaration kind vocabulary" },
-  { rel: "HeatmapControl/manager.ts", nearLine: 276, lineAnchor: "warnDeclaration(kind: \"layer\" | \"field\", name: string): void {", contextAnchor: "} warnDeclaration(kind: \"layer\" | \"field\", name: string): void {", reason: "warnDeclaration(kind: \"layer\" | \"field\") — Heatmap declaration kind vocabulary" },
-  { rel: "HeatmapControl/template.ts", nearLine: 23, lineAnchor: "<label class=\"${PANEL_CLASS.FORM_LABEL}\">${T(\"layer\")}</label>", contextAnchor: "<div class=\"${PANEL_CLASS.FORM_ROW}\"> <label class=\"${PANEL_CLASS.FORM_LABEL}\">${T(\"layer\")}</label>", reason: "T(\"layer\") — Heatmap locale key, not the order kind" },
-  { rel: "HeatmapControl/ui.ts", nearLine: 142, lineAnchor: "ariaLabel: ctrl.T(\"layer\"),", contextAnchor: "nativeSelect: ctrl.layerSelect, ariaLabel: ctrl.T(\"layer\"),", reason: "T(\"layer\") — Heatmap locale key, not the order kind" },
+  {
+    rel: "LayerControl/ui/focus/hint.ts",
+    nearLine: 13,
+    lineAnchor:
+      'type FocusDisabledReason = "hidden" | "base" | "no_bounds" | undefined;',
+    contextAnchor:
+      'type FocusDisabledReason = "hidden" | "base" | "no_bounds" | undefined;',
+    reason:
+      'FocusDisabledReason: "base" is a focus-disabled reason code (a basemap with no bounds), not the layer role; hint.ts:57 already compares ROLE.BASE',
+  },
+  {
+    rel: "LayerControl/ui/rowNoun.ts",
+    nearLine: 19,
+    lineAnchor: 'LAYER: "layer",',
+    contextAnchor: 'const ROW_NOUN = { LAYER: "layer",',
+    reason: "ROW_NOUN.LAYER — single source for the row noun vocabulary",
+  },
+  {
+    rel: "LayerControl/ui/rowNoun.ts",
+    nearLine: 20,
+    lineAnchor: 'FOLDER: "folder",',
+    contextAnchor: 'LAYER: "layer", FOLDER: "folder",',
+    reason: "ROW_NOUN.FOLDER — single source for the row noun vocabulary",
+  },
+  {
+    rel: "LayerControl/ui/rowNoun.ts",
+    nearLine: 21,
+    lineAnchor: 'GROUP: "group",',
+    contextAnchor: 'FOLDER: "folder", GROUP: "group",',
+    reason: "ROW_NOUN.GROUP — single source for the row noun vocabulary",
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 34,
+    lineAnchor: 'role: "layer" | "label";',
+    contextAnchor: 'key: string; role: "layer" | "label";',
+    reason:
+      'StyleDimSpec.role: "layer" | "label" — the style panel dimension-role vocabulary, NOT the order node kind',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 44,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: 'key: DIM.ICON, role: "layer",',
+    reason: 'STYLE_DIM_TABLE[ICON].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 52,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: 'key: DIM.ICON_COLOR, role: "layer",',
+    reason: 'STYLE_DIM_TABLE[ICON_COLOR].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 60,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: 'key: DIM.MARKER_COLOR, role: "layer",',
+    reason: 'STYLE_DIM_TABLE[MARKER_COLOR].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 68,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: 'key: DIM.FILL, role: "layer",',
+    reason: 'STYLE_DIM_TABLE[FILL].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 81,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: 'key: DIM.SIZE, role: "layer",',
+    reason: 'STYLE_DIM_TABLE[SIZE].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 89,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: 'key: DIM.BORDER, role: "layer",',
+    reason: 'STYLE_DIM_TABLE[BORDER].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 102,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: 'key: DIM.OPACITY, role: "layer",',
+    reason: 'STYLE_DIM_TABLE[OPACITY].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 110,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: 'key: DIM.ZOOM_RANGE, role: "layer",',
+    reason: 'STYLE_DIM_TABLE[ZOOM_RANGE].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 156,
+    lineAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
+    contextAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
+    reason:
+      'dimsInRole role param type "layer" | "label" — style panel dimension role vocabulary',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 162,
+    lineAnchor: 'd => !d.delegatedOwned && d.role === "layer",',
+    contextAnchor:
+      'const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.delegatedOwned && d.role === "layer",',
+    reason:
+      'DELEGATED_DIM_ORDER filter d.role === "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/overlayPanel/filterBody.ts",
+    nearLine: 302,
+    lineAnchor: 'control.setAttribute("role", "group");',
+    contextAnchor:
+      'control.dataset.filterValue = "enum"; control.setAttribute("role", "group");',
+    reason: 'ARIA role="group" (DOM accessibility), not the order kind',
+  },
+  {
+    rel: "LayerControl/ui/style/originalDetail.ts",
+    nearLine: 201,
+    lineAnchor: '{ role: "group" },',
+    contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD, { role: "group" },',
+    reason: 'ARIA role="group" (DOM accessibility), not the order kind',
+  },
+  {
+    rel: "LayerControl/ui/style/originalDetail.ts",
+    nearLine: 218,
+    lineAnchor: '{ role: "group" },',
+    contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_COUNT, { role: "group" },',
+    reason: 'ARIA role="group" (DOM accessibility), not the order kind',
+  },
+  {
+    rel: "LayerControl/ui/style/index.ts",
+    nearLine: 454,
+    lineAnchor: 'owner: "layer",',
+    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    reason: 'createPanel owner:"layer" — UI panel owner tag, not the order kind',
+  },
+  {
+    rel: "LayerControl/ui/overlayPanel/attr.ts",
+    nearLine: 246,
+    lineAnchor: 'owner: "layer",',
+    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    reason: 'createPanel owner:"layer" — UI panel owner tag',
+  },
+  {
+    rel: "LayerControl/ui/overlayPanel/filter.ts",
+    nearLine: 509,
+    lineAnchor: 'owner: "layer",',
+    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    reason: 'createPanel owner:"layer" — UI panel owner tag',
+  },
+  {
+    rel: "LayerControl/ui/overlayPanel/menu.ts",
+    nearLine: 187,
+    lineAnchor: 'owner: "layer",',
+    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    reason: 'createPanel owner:"layer" — UI panel owner tag',
+  },
+  {
+    rel: "LayerControl/ui/style/registry.ts",
+    nearLine: 148,
+    lineAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
+    contextAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
+    reason: 'dimsInRole("layer") — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/declared/const.ts",
+    nearLine: 27,
+    lineAnchor: 'FOLDER: "folder",',
+    contextAnchor: 'ZOOM_RANGE: "zoom_range", FOLDER: "folder",',
+    reason:
+      'DECLARED_KEY.FOLDER: "folder" — the JS declared-key vocabulary single source (declared/const.ts), not the order node kind',
+  },
+  {
+    rel: "HeatmapControl/extract.ts",
+    nearLine: 164,
+    lineAnchor: 'm.warnDeclaration("layer", m.declaredLayer);',
+    contextAnchor: 'if (!hit) { m.warnDeclaration("layer", m.declaredLayer);',
+    reason:
+      'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
+  },
+  {
+    rel: "HeatmapControl/extract.ts",
+    nearLine: 218,
+    lineAnchor:
+      'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
+    contextAnchor:
+      'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
+    reason:
+      'warnDeclaration kind: "layer" | "field" — Heatmap declaration kind vocabulary',
+  },
+  {
+    rel: "HeatmapControl/manager.ts",
+    nearLine: 276,
+    lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
+    contextAnchor: '} warnDeclaration(kind: "layer" | "field", name: string): void {',
+    reason:
+      'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
+  },
+  {
+    rel: "HeatmapControl/template.ts",
+    nearLine: 23,
+    lineAnchor: '<label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
+    contextAnchor:
+      '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
+    reason: 'T("layer") — Heatmap locale key, not the order kind',
+  },
+  {
+    rel: "HeatmapControl/ui.ts",
+    nearLine: 142,
+    lineAnchor: 'ariaLabel: ctrl.T("layer"),',
+    contextAnchor: 'nativeSelect: ctrl.layerSelect, ariaLabel: ctrl.T("layer"),',
+    reason: 'T("layer") — Heatmap locale key, not the order kind',
+  },
 ];
 
 const listTs = (dir: string): string[] => {
@@ -176,8 +371,7 @@ describe("order-vocabulary guard", () => {
               .replace(/\s+/g, " ")
               .trim();
             return (
-              around.includes(entry.contextAnchor) &&
-              line.includes(entry.lineAnchor)
+              around.includes(entry.contextAnchor) && line.includes(entry.lineAnchor)
             );
           });
           for (const word of VOCAB) {
@@ -296,10 +490,10 @@ describe("order-vocabulary guard", () => {
 
   it("teeth: a bare literal outside its anchor neighbourhood is still reported", () => {
     const lines = [
-      "const ROW_NOUN = { LAYER: \"layer\",",
-      "  FOLDER: \"folder\",",
+      'const ROW_NOUN = { LAYER: "layer",',
+      '  FOLDER: "folder",',
       "};",
-      "const drift = \"layer\";",
+      'const drift = "layer";',
     ];
     const probe = {
       rel: "LayerControl/ui/rowNoun.ts",

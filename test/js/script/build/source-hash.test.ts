@@ -1,5 +1,14 @@
 // test/js/script/build/source-hash — the manifest freshness hash is stable, order-independent and excludes build outputs
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "fs";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -173,9 +182,7 @@ describe("root config inputs stay in step with the build scripts", () => {
 
   it("lists every root config referenced by a build script", () => {
     const rootFiles = new Set(
-      readdirSync(REPO).filter(name =>
-        statSync(join(REPO, name)).isFile(),
-      ),
+      readdirSync(REPO).filter(name => statSync(join(REPO, name)).isFile()),
     );
     const referenced = new Set<string>();
     for (const name of readdirSync(BUILD).filter(n => n.endsWith(".mjs"))) {
@@ -186,9 +193,10 @@ describe("root config inputs stay in step with the build scripts", () => {
     }
     expect(referenced.size).toBeGreaterThan(0);
     for (const name of referenced) {
-      expect(CONFIG_FILES, `${name} is read by a build script but not hashed`).toContain(
-        name,
-      );
+      expect(
+        CONFIG_FILES,
+        `${name} is read by a build script but not hashed`,
+      ).toContain(name);
     }
   });
 

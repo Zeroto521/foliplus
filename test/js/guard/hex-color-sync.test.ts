@@ -33,9 +33,7 @@ const readPyHexRe = (): string =>
  *  lines: the regex was unchanged but the guard threw. Anchor on isHexColor
  *  instead, so formatting stays free and only the literal itself is pinned. */
 const readJsHexReFrom = (src: string): string => {
-  const match = /const\s+isHexColor\b[\s\S]*?\/(\^[^/\n]+)\/\.test\(value\)/.exec(
-    src,
-  );
+  const match = /const\s+isHexColor\b[\s\S]*?\/(\^[^/\n]+)\/\.test\(value\)/.exec(src);
   if (!match) {
     throw new Error("hex-color-sync: no hex regex found in isHexColor");
   }
