@@ -20,4 +20,4 @@ export {
   restore,
   stepNode,
   suppress,
-} from "../command/ops.js";
+} from "../command/operation.js";
