@@ -40,7 +40,6 @@ const LIMIT = 1200;
  *  the split card that removes it. A split deletes its entry in the same PR. */
 const OVERSIZED = {
   "control/MeasureControl/manager.test.ts": "split pending",
-  "ui/listbox.test.ts": "split pending",
   "ui/slider.test.ts": "split pending",
   "control/ExportControl/renderer/index.test.ts": "split pending",
   "control/ExportControl/renderer/marker.test.ts":
