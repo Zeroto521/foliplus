@@ -22,17 +22,17 @@ describe("MeasureMode — base class", () => {
     expect(mode.mgr).toBe(manager);
   });
 
-  it("cleanup calls _cleanup once and nulls it", () => {
+  it("cleanup calls modeCleanup once and nulls it", () => {
     const manager = makeManagerMock();
     const mode = new MeasureMode(manager);
     const fn = vi.fn();
-    mode._cleanup = fn;
+    mode.modeCleanup = fn;
     mode.cleanup();
     expect(fn).toHaveBeenCalledOnce();
-    expect(mode._cleanup).toBeNull();
+    expect(mode.modeCleanup).toBeNull();
   });
 
-  it("cleanup is safe when _cleanup is null", () => {
+  it("cleanup is safe when modeCleanup is null", () => {
     const mode = new MeasureMode(makeManagerMock());
     expect(() => mode.cleanup()).not.toThrow();
   });

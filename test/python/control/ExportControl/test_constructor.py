@@ -131,7 +131,7 @@ class TestExportControlConstructor:
         """A bare LocaleConfig records the code but ships no custom table.
 
         The code is sent to JS, which ships the built-in tables via
-        _COMPONENT_TABLES and lets the browser pick the language — so this
+        componentTables and lets the browser pick the language — so this
         asserts the *absence* of a custom table rather than that translation
         took effect.
         """
