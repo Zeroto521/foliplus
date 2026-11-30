@@ -13,6 +13,7 @@ import {
   restoreCursor,
   syncListCursor,
 } from "./cursor.js";
+import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.js";
 import {
   applyRowView,
   buildRowCell,
@@ -437,6 +438,9 @@ const syncRowOrder = (ui: LayerUI): void => {
   // The rows moved, so the ├/└ connectors they carry may no longer match the
   // entry they sit in.
   refreshTreeConnectors(ui);
+  markRailRowsDirty(ui);
+  syncRailState(ui);
+  flushRailState(ui);
 };
 
 /** Re-derive each member row's tree connector (├ vs └) from the layout.
@@ -634,6 +638,9 @@ const renderInitialList = (ui: LayerUI) => {
   // container guard requires focus inside the panel, so without this the
   // cursor dies the moment the list is rebuilt (e.g. after a fold click).
   restoreCursor(ui, ref);
+  markRailRowsDirty(ui);
+  syncRailState(ui);
+  flushRailState(ui);
 };
 
 /** Ensure the shared ListCursor and re-apply ARIA / roving tabindex.
@@ -782,6 +789,9 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // numeric index, which now names a different row.
   syncListCursor(ui);
   reconcileCursorByIdentity(ui, ref);
+  markRailRowsDirty(ui);
+  syncRailState(ui);
+  flushRailState(ui);
 };
 
 const updateLayerItemLabel = (ui: LayerUI, layerInfo: LayerInfo) => {
