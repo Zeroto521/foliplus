@@ -91,8 +91,8 @@ describe("doc edges", () => {
   });
 
   it("sanitizeOrderDoc promotes an over-deep leaf to the nearest legal container", () => {
-    // f(d1) → g(d2) → x(d3): x is past the cap, so it is promoted to the nearest
-    // legal container (f, depth MAX-1=1); the depth-2 container g stays (empty).
+    // f(d1) → g(d2) → h(d3) → x(d4): x is past the cap, so it is promoted to the
+    // nearest legal container (g, depth MAX-1=2); h stays at depth 3.
     const d = doc({
       "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
       "folder:overlay:f": {
@@ -109,9 +109,16 @@ describe("doc edges", () => {
         name: "G",
         role: "overlay",
       },
+      "folder:overlay:h": {
+        kind: ORDER_KIND.FOLDER,
+        parent: "folder:overlay:g",
+        rank: "a0",
+        name: "H",
+        role: "overlay",
+      },
       "layer:x": {
         kind: ORDER_KIND.LAYER,
-        parent: "folder:overlay:g",
+        parent: "folder:overlay:h",
         rank: "a0",
       },
     });
@@ -121,17 +128,17 @@ describe("doc edges", () => {
     const leaf = out!.nodes["layer:x"];
     expect(leaf).toBeDefined();
     expect(leaf!.kind).toBe(ORDER_KIND.LAYER);
-    expect(leaf!.parent).toBe("folder:overlay:f");
-    // The depth-2 container survives as an empty folder; the root structure stands.
-    expect(out!.nodes["folder:overlay:g"]).toMatchObject({
+    expect(leaf!.parent).toBe("folder:overlay:g");
+    // The depth-3 container survives as an empty folder; the root structure stands.
+    expect(out!.nodes["folder:overlay:h"]).toMatchObject({
       kind: ORDER_KIND.FOLDER,
-      parent: "folder:overlay:f",
+      parent: "folder:overlay:g",
     });
     expect(out!.nodes["folder:overlay:f"]).toBeDefined();
     expect(out!.nodes["layer:a"]).toBeDefined();
     // No node remains deeper than the cap.
     for (const k of Object.keys(out!.nodes)) {
-      expect(orderDepth(out!, k)).toBeLessThanOrEqual(2);
+      expect(orderDepth(out!, k)).toBeLessThanOrEqual(3);
     }
   });
 
@@ -154,7 +161,7 @@ describe("doc edges", () => {
     expect(sanitizeOrderDoc(d)).toEqual(d);
   });
 
-  it("resolveView rows after the clamp never exceed depth 2", () => {
+  it("resolveView rows after the clamp never exceed depth 3", () => {
     const d = doc({
       "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
       "folder:overlay:f": {
@@ -172,7 +179,7 @@ describe("doc edges", () => {
     });
     const view = resolveView(d, () => true);
     const maxDepth = Math.max(...view.rows.map(r => r.depth));
-    expect(maxDepth).toBeLessThanOrEqual(2);
+    expect(maxDepth).toBeLessThanOrEqual(3);
   });
 
   it("folderBareOf ignores keys that are not folder doc keys", () => {
@@ -203,15 +210,15 @@ describe("doc edges", () => {
       },
       "folder:overlay:h": {
         kind: ORDER_KIND.FOLDER,
-        parent: "folder:overlay:f",
-        rank: "a0",
+        parent: "folder:overlay:g",
+        rank: "a1",
         name: "H",
         role: "overlay",
       },
-      "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:g", rank: "a0" },
+      "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:h", rank: "a0" },
     });
     const out = sanitizeOrderDoc(d)!;
-    expect(out.nodes["layer:x"].parent).toBe("folder:overlay:f");
+    expect(out.nodes["layer:x"].parent).toBe("folder:overlay:g");
     expect(out.nodes["layer:x"].rank > "a1").toBe(true);
   });
 
@@ -232,12 +239,52 @@ describe("doc edges", () => {
         name: "G",
         role: "overlay",
       },
-      "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:g", rank: "a1" },
-      "layer:y": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:g", rank: "a0" },
+      "folder:overlay:h": {
+        kind: ORDER_KIND.FOLDER,
+        parent: "folder:overlay:g",
+        rank: "a0",
+        name: "H",
+        role: "overlay",
+      },
+      "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:h", rank: "a1" },
+      "layer:y": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:h", rank: "a0" },
     });
     const out = sanitizeOrderDoc(d)!;
-    expect(out.nodes["layer:x"].parent).toBe("folder:overlay:f");
-    expect(out.nodes["layer:y"].parent).toBe("folder:overlay:f");
+    expect(out.nodes["layer:x"].parent).toBe("folder:overlay:g");
+    expect(out.nodes["layer:y"].parent).toBe("folder:overlay:g");
     expect(out.nodes["layer:x"].rank < out.nodes["layer:y"].rank).toBe(true);
+  });
+});
+
+describe("order doc structural contract", () => {
+  it("rejects a key whose prefix disagrees with its kind", () => {
+    const d = doc({
+      "group:x": {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank: "a0",
+        name: "X",
+        role: "overlay",
+      },
+    });
+    expect(isOrderDoc(d)).toBe(false);
+  });
+
+  it("rejects a layer parented to a layer", () => {
+    const d = doc({
+      "layer:p": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
+      "layer:layer:p::a": { kind: ORDER_KIND.LAYER, parent: "layer:p", rank: "a0" },
+    });
+    expect(isOrderDoc(d)).toBe(false);
+  });
+
+  it("keeps a legal depth-3 group subtree intact", () => {
+    const d = doc({
+      "group:g1": { kind: ORDER_KIND.GROUP, parent: null, rank: "a0" },
+      "group:g2": { kind: ORDER_KIND.GROUP, parent: "group:g1", rank: "a0" },
+      "layer:group:g2::a": { kind: ORDER_KIND.LAYER, parent: "group:g2", rank: "a0" },
+    });
+    expect(isOrderDoc(d)).toBe(true);
+    expect(sanitizeOrderDoc(d)).toEqual(d);
   });
 });

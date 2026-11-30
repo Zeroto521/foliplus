@@ -206,25 +206,32 @@ describe("doc acceptance: boundaries and invariants", () => {
           name: "G",
           role: "overlay",
         },
+        "folder:overlay:h": {
+          kind: ORDER_KIND.FOLDER,
+          parent: "folder:overlay:g",
+          rank: rankStart(),
+          name: "H",
+          role: "overlay",
+        },
         [layerKeyOf("x")]: {
           kind: ORDER_KIND.LAYER,
-          parent: "folder:overlay:g",
+          parent: "folder:overlay:h",
           rank: rankStart(),
         },
         [layerKeyOf("y")]: {
           kind: ORDER_KIND.LAYER,
-          parent: "folder:overlay:g",
+          parent: "folder:overlay:h",
           rank: rankAfter(rankStart()),
         },
       },
     };
     const out = sanitizeOrderDoc(doc) as OrderDoc;
-    expect(out.nodes[layerKeyOf("x")].parent).toBe("folder:overlay:f");
-    expect(out.nodes[layerKeyOf("y")].parent).toBe("folder:overlay:f");
+    expect(out.nodes[layerKeyOf("x")].parent).toBe("folder:overlay:g");
+    expect(out.nodes[layerKeyOf("y")].parent).toBe("folder:overlay:g");
     for (const k of Object.keys(out.nodes)) {
-      expect(orderDepth(out, k)).toBeLessThanOrEqual(2);
+      expect(orderDepth(out, k)).toBeLessThanOrEqual(3);
     }
-    expectRankLadder(out, "folder:overlay:f");
+    expectRankLadder(out, "folder:overlay:g");
   });
 
   it("suppress / restore keeps the same rank and parent across a persist round trip", () => {
