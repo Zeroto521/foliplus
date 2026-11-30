@@ -169,6 +169,10 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
         ],
         ["detach-layer-deleted", () => this.manager?.removeLayerDeletedListener()],
         ["detach-export", () => this.manager?.removeExportListener()],
+        // The filter store is map-level and outlives this control; its host
+        // entries hold this manager's closures, so release them here. Values
+        // and declarations stay for a re-add.
+        ["unregister-filter-hosts", () => this.manager?.unregisterFilterHosts?.()],
         ["disconnect-observer", () => this.observer?.disconnect()],
         // Flush any pending write so the last user-initiated change is durable
         // (write-through here, so the flush is a no-op safety net). A storage

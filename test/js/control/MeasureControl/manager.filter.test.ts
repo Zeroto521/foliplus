@@ -9,6 +9,7 @@ import {
   readStoreRecord,
 } from "./manager.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FILTER_SOURCE } from "#core/layer/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 
 afterEach(resetMeasureControlState);
@@ -714,5 +715,20 @@ describe("MeasureManager — type filter", () => {
     expect((manager as any).measureFilter).toBeUndefined();
     const key = filterStorageKey(manager);
     expect(window.localStorage.getItem(key)).toBeNull();
+  });
+});
+describe("MeasureManager destroy — filter host teardown", () => {
+  it("unregisters its host but keeps stored filter state", () => {
+    const { manager } = makeManager();
+    const store = (manager as any).filterStore as {
+      sources: (id: string) => readonly string[];
+      isOwned: (id: string, name: string) => boolean;
+    };
+    expect(store.sources(manager.layerId)).toContain(FILTER_SOURCE.MEASURE);
+
+    manager.destroy();
+
+    expect(store.sources(manager.layerId)).not.toContain(FILTER_SOURCE.MEASURE);
+    expect(store.isOwned(manager.layerId, FILTER_SOURCE.MEASURE)).toBe(false);
   });
 });

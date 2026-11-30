@@ -116,6 +116,13 @@ interface FilterStore {
    *  never collide; re-registering the same (layerId, name) replaces the host
    *  idempotently (a control rebuild) and keeps the stored value. */
   registerHost(layerId: string, name: string, host: FilterSourceHost): void;
+  /** Remove a control's host entry without touching the stored value or
+   *  declaration. The map-level store outlives a control; leaving the host in
+   *  place would retain the destroyed manager (and its scan caches) and let a
+   *  stale closure answer probes for a reused layer id. Pairs with
+   *  `registerHost` on control teardown; a later re-register sees the same
+   *  saved filter. No-op when the host is absent (idempotent teardown). */
+  unregisterHost(layerId: string, name: string): void;
   /** The registered source names for one layer, in registration order. */
   sources(layerId: string): readonly string[];
   /** Panel write path: normalize -> compare -> store -> apply -> publish.
@@ -278,6 +285,11 @@ const createFilterStore = (map: MapLike): FilterStore => {
         log.debug(`re-register host ${layerId}/${name}`);
       }
       hosts.set(hostKey, host);
+    },
+    unregisterHost(layerId, name) {
+      // Teardown of a control, not of the source: keep the record and the
+      // declaration so a re-add re-registers against the same saved filter.
+      hosts.delete(keyOf(layerId, name));
     },
     sources: layerId => {
       const names: string[] = [];
