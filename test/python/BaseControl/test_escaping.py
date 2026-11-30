@@ -1,6 +1,6 @@
 """Both script-emission sites must take the same escaping path.
 
-The inline ``CONFIG`` block (built through ``_safe_json``) and the ``_TABLES``
+The inline ``CONFIG`` block (built through ``_safe_json``) and the ``localeTables``
 line in ``<head>`` both splice model data into a ``<script>`` tag, so both must
 spell ``<``, ``>``, ``&``, ``'`` and the JS line terminators as ``\\uXXXX``.
 The same injection payloads are pinned against both sites; folium's own
@@ -231,7 +231,7 @@ def _staged_locale_dir(staged: Path) -> Iterator[None]:
     component-table cache is the trap: ``_build_shared_header`` embeds
     ``_load_component_tables()``, the staged dir holds no component files, so a
     build here would cache ``{}`` for the rest of the process. A later render in
-    the same xdist worker then ships ``_COMPONENT_TABLES = {}`` and loses every
+    the same xdist worker then ships ``componentTables = {}`` and loses every
     translation — the parallel-only ``locale_zh`` / ``locale_en`` reds.
     Clearing ``_load_tables`` alone does not cover it: that is another cache.
     """
@@ -246,7 +246,7 @@ def _staged_locale_dir(staged: Path) -> Iterator[None]:
 
 
 class TestSharedHeaderEscaping:
-    """The ``_TABLES`` line in ``<head>`` must take the same escaping path."""
+    """The ``localeTables`` line in ``<head>`` must take the same escaping path."""
 
     @staticmethod
     def _header_with_payload() -> str:
@@ -271,14 +271,14 @@ class TestSharedHeaderEscaping:
         assert PAYLOAD not in header
 
     def test_tables_payload_round_trips(self):
-        """The escaped ``_TABLES`` value must parse back to the original string."""
+        """The escaped ``localeTables`` value must parse back to the original string."""
         header = self._header_with_payload()
 
-        blob = header.split("window.foliplus._TABLES = ", 1)[1].split(";", 1)[0]
+        blob = header.split("window.foliplus.localeTables = ", 1)[1].split(";", 1)[0]
         assert json.loads(blob)["en"]["locale.name"] == PAYLOAD
 
     def test_tables_terminators_escaped(self):
-        """The _TABLES line takes the U+2028 pass too — same choke point as CONFIG."""
+        """The localeTables line takes the U+2028 pass too — same choke point as CONFIG."""
         with tempfile.TemporaryDirectory() as tmp:
             staged = Path(tmp)
             (staged / "common.en.json").write_text(
@@ -289,7 +289,7 @@ class TestSharedHeaderEscaping:
                 header = _build_shared_header()
 
         assert LS not in header and PS not in header
-        blob = header.split("window.foliplus._TABLES = ", 1)[1].split(";", 1)[0]
+        blob = header.split("window.foliplus.localeTables = ", 1)[1].split(";", 1)[0]
         assert json.loads(blob)["en"]["locale.name"] == LINE_TERMINATORS
 
 
@@ -301,7 +301,7 @@ class TestLocaleCacheLeak:
 
         Regression for the parallel-only locale reds: the staged dir has no
         component JSON, so a build that left its ``{}`` in the ``@cache`` would
-        make every later render in this worker ship ``_COMPONENT_TABLES = {}``.
+        make every later render in this worker ship ``componentTables = {}``.
         Asserting on the cache rather than on a rendered page keeps the check
         inside this file's blast radius.
         """
