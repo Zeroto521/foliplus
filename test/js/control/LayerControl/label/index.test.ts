@@ -704,7 +704,11 @@ describe("LabelManager — render & plan", () => {
     w.CONFIG = { ...saved, locale_code: undefined };
     try {
       const { map } = makeMap();
-      const mgr = new LabelManager({ config: window.CONFIG, map, layerFind: () => oneLabel() });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => oneLabel(),
+      });
       mgr.setConfig("a", CONFIG);
       expect(mgr.renderLabels("a")).toHaveLength(1);
     } finally {
