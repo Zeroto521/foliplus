@@ -219,10 +219,8 @@
 
       transform: scale(var(--foliplus-scale-hover));
     }
-    /* Same wake as hover: fold-btn is a 20px icon button inside the row, so it
-       can't take the row cursor's border/glow without looking oversized. The
-       color + scale preview already say "expand this group" (see the state
-       preview rules below), so the soft glow is enough to mark it focused. */
+    /* Same wake as hover: the 20px fold button takes the shared focus ring,
+       not the row cursor's border/glow. */
     &:focus-visible {
       outline: none;
       color: var(--foliplus-accent-primary);
@@ -258,14 +256,16 @@
      hover/focus and text-primary while folded — the inverse of a folder
      row, and the "变红" the user reported. */
 
-  /* ── Folded layer items (hidden, but DOM preserved for index alignment) ── */
+  /* Semantic / ancestor-hidden rows stay in the DOM for identity and cursor
+     alignment, but do not paint. The attribute is derived by the rail reducer. */
+  .foliplus-row[data-foliplus-rail-interaction="hidden"],
   .foliplus-layer-item.foliplus-layer-group-folded {
     display: none;
   }
 
   /* ── Drag handle ──
-    Shared size for all drag handles in layer rows.
-    Shown on hover for draggable items; hidden for color rows. */
+    Shared size for all drag handles in layer rows. The rail attributes own
+    hover/focus visibility; base color rows remain draggable. */
   .drag-handle {
     display: block;
     width: var(--foliplus-space-xl);
@@ -322,26 +322,11 @@
       border-left-color: var(--foliplus-accent-primary);
       background: var(--foliplus-accent-light);
     }
-    /* Declared after .foliplus-active so the interaction target wins over the wash
-       at equal specificity: a checked row turns white when hover / Tab /
-       arrow arrives, and the wash returns when it leaves. */
-    /* The hover branch carries a :where(:not(:has(...))) carve-out so the
-       hover wake stays off the panel's owner row: a row panel (style / attrs)
-       is appended INSIDE the layer row, so hovering the panel would otherwise
-       match the row's :hover and light the whole cursor recipe (background,
-       glow, grip, icon) while the user edits — a panel hover is not a row
-       interaction. The carve-out keys on the SHARED `.foliplus-row-panel`
-       shell (core/leaflet/panel.ts stamps it on every row panel) rather than
-       on a single panel's own class: the style panel's class belongs to
-       style.css, and the merged-CSS duplicate-token guard forbids this module
-       from naming another module's token (row.css already keys its press wash
-       on `.foliplus-row-panel` above). :where() keeps the carve-out's
-       specificity at zero, so the recipe does not out-rank the base-row quiet
-       rule below and the keyboard-focus branch (.foliplus-is-focused-row) is
-       not affected by the pointer. :has is already in use below, so no
-       browser-support regression. */
+    /* Keyboard focus may arrive while an owner-row panel is open. Panel hover
+       has its own rail state and never wakes this row recipe. */
     &:is(
-      :hover:where(:not(:has(.foliplus-row-panel:hover))),
+      [data-foliplus-rail-interaction="hover"],
+      [data-foliplus-rail-interaction="focus"],
       .foliplus-is-focused-row
     ) {
       /* Outboard box-shadow (the bottom glow) would be covered by the next
@@ -363,9 +348,6 @@
         0 var(--foliplus-size-2) var(--foliplus-size-4) var(--foliplus-accent-primary);
       background: var(--foliplus-surface);
 
-      .foliplus-layer-rail .drag-handle {
-        opacity: 1;
-      }
       .foliplus-type-icon-col {
         color: var(--foliplus-text-primary);
       }
@@ -374,19 +356,8 @@
       }
     }
 
-    /* Press: soft wash, same vocabulary as the Heatmap scheme picker's
-       persistent selection. Large rows do not scale; deliberately no
-       transition (rows rebuild on every list render — a background
-       transition would flash checked rows). Declared after the hover recipe
-       so the press wash wins on equal specificity while the button is down.
-
-       The :not(:has(...)) carve-out keeps the press wash scoped to real
-       row interaction: the row panel (style/attrs) and the ⋮ menu are
-       appended inside the row, and CSS :active matches the pressed element
-       plus every ancestor, so a press on any panel/menu control would
-       otherwise light the owner row. The row's own label / checkbox /
-       rail still receive the wash. :has is already in use below
-       (line ~359) so no browser support regression. */
+    /* Press wash wins over the interaction recipe, but panel/menu controls
+       appended inside the row must not light their owner row. */
     &:not([data-layer-type="base"]):not(
         :has(.foliplus-row-panel :active, .foliplus-layer-more-menu :active)
       ):active {
@@ -394,30 +365,18 @@
     }
   }
 
-  /* ── Open overlay: the owner row lifts above its siblings ──
-     While the ⋮ menu or a row panel (attrs / style) is open, sibling rows
-     keep their normal hover wake — that is their own state display. The one
-     thing that must hold is the overlay staying visible. Its fixed z-index
-     (9990 menu / 10 row panel) is NOT enough on its own: opening a menu
-     focuses its first item, so the container's focusin delegate marks the
-     OWNER row `.foliplus-is-focused-row` — the recipe then gives it z-index
-     1, confining the overlay inside a stacking context where a LATER lit
-     sibling (z-index 1, later in DOM) paints over it (measured, not
-     guessed). Lifting the owner row itself to the floating index carries
-     the open overlay with it and settles every combination. */
-  /* The role row is deliberately not a .foliplus-layer-item (that class means
-     "a layer row" to the panel's own selectors), so it needs its own leg:
-     without it the role ⋮ menu was painted over by the next row's hover. */
-  .foliplus-row:has(.foliplus-layer-more-menu.open, .foliplus-row-panel) {
+  /* The owner row lifts with its menu/panel. The generic .foliplus-row leg
+     includes role rows, which deliberately are not .foliplus-layer-item. */
+  .foliplus-row[data-foliplus-rail-raised="true"] {
     z-index: var(--foliplus-z-index-floating);
   }
 
-  /* ── Base basemap rows stay quiet ──
-     No cursor glow or white wash on hover / keyboard focus: these are
-     stack slots, not data layers you navigate to. The row itself stays
-     clickable (checkbox) — only the focus-layer action is disabled (see
-     the ⋮ menu). Checked `.foliplus-active` wash still applies for visibility. */
-  .foliplus-layer-item[data-layer-type="base"]:is(:hover, .foliplus-is-focused-row) {
+  /* Basemap rows stay quiet on hover/focus; the checked wash still applies. */
+  .foliplus-layer-item[data-layer-type="base"]:is(
+      [data-foliplus-rail-interaction="hover"],
+      [data-foliplus-rail-interaction="focus"],
+      .foliplus-is-focused-row
+    ) {
     box-shadow: none;
     background: transparent;
     /* A basemap is a stack slot, not a data layer: it carries draggable=true
@@ -426,7 +385,8 @@
     cursor: default;
   }
   .foliplus-layer-item[data-layer-type="base"].foliplus-active:is(
-      :hover,
+      [data-foliplus-rail-interaction="hover"],
+      [data-foliplus-rail-interaction="focus"],
       .foliplus-is-focused-row
     ) {
     background: var(--foliplus-accent-light);
@@ -460,45 +420,47 @@
     &[draggable="true"] {
       cursor: move;
     }
-    /* .foliplus-active surface/border live with the Row-cursor recipe above so the
-       interaction white (later, equal specificity) can out-rank the wash.
-       The hover icon wake lives INSIDE the Row-cursor recipe — this block only
-       carries the checked-row (active) wake. The old bare :hover branch was
-       removed: on a row-panel hover the recipe is carved out, so a stray
-       :hover here would still wake the type icon to black. */
-    &.foliplus-layer-dragging {
+    /* The checked-row wash lives with the row-cursor recipe above; no bare
+       :hover branch here, because panel hover must leave the icon untouched. */
+    /* #1365 insertion-gap contract: one drop attribute, one value. */
+    &[data-foliplus-drop="source"] {
       background: var(--foliplus-accent-light);
       opacity: var(--foliplus-alpha-70);
       cursor: grabbing;
     }
-    &.foliplus-layer-drag-over-top {
+    &[data-foliplus-drop="before"] {
       border-top: var(--foliplus-drag-border-width) solid var(--foliplus-accent-primary);
       background: var(--foliplus-accent-soft-bg);
       box-shadow: var(--foliplus-drag-top-shadow);
       animation: foliplus-drag-pulse var(--foliplus-motion-slow) ease-in-out
         var(--foliplus-drag-pulse-count);
     }
-    /* A folder row the dragged layer would join: the whole row lights up
-       instead of a before/after edge, because the drop is "into", not
-       "beside". */
-    &.foliplus-layer-drag-over-into {
-      background: var(--foliplus-accent-soft-bg);
-      box-shadow: inset 0 0 0 var(--foliplus-drag-border-width)
-        var(--foliplus-accent-primary);
-    }
-    /* A refused drop: dashed outline, no fill — visibly "not here" instead of
-       the solid edge or full-row fill an accepted drop draws. */
-    &.foliplus-layer-drag-over-blocked {
-      outline: var(--foliplus-drag-border-width) dashed var(--foliplus-accent-primary);
-      outline-offset: calc(-1 * var(--foliplus-drag-border-width));
-    }
-    &.foliplus-layer-drag-over-bottom {
+    &[data-foliplus-drop="after"] {
       border-bottom: var(--foliplus-drag-border-width) solid
         var(--foliplus-accent-primary);
       background: var(--foliplus-accent-soft-bg);
       box-shadow: var(--foliplus-drag-bottom-shadow);
       animation: foliplus-drag-pulse var(--foliplus-motion-slow) ease-in-out
         var(--foliplus-drag-pulse-count);
+    }
+    &[data-foliplus-drop="join"] {
+      background: var(--foliplus-accent-soft-bg);
+      box-shadow: inset 0 0 0 var(--foliplus-drag-border-width)
+        var(--foliplus-accent-primary);
+    }
+    &[data-foliplus-drop="refuse"] {
+      outline: var(--foliplus-drag-border-width) dashed var(--foliplus-accent-primary);
+      outline-offset: calc(-1 * var(--foliplus-drag-border-width));
+    }
+    /* The row across the gap sinks without reflow. */
+    &[data-foliplus-push="top"] {
+      transform: translateY(var(--foliplus-size-2));
+    }
+    &[data-foliplus-push="bottom"] {
+      transform: translateY(calc(-1 * var(--foliplus-size-2)));
+    }
+    &[data-foliplus-drag-folded] {
+      display: none;
     }
   }
 
@@ -707,30 +669,21 @@
        middle line. */
     align-self: stretch;
   }
-  /* Rail state machine: rest = tree guide, grip hidden; hover OR focus =
-     grip shown, guide hidden. The grip show leg uses the row-cursor recipe's
-     :is(hover-with-panel-carve-out, focus) key, so a keyboard-focused member
-     row shows its grip exactly like a root row (spec §3.3) while editing a row
-     panel is not mistaken for a row interaction. */
-  .foliplus-row .foliplus-layer-rail:has(.foliplus-fold-tree) .drag-handle {
+  /* Rail attributes come from the reducer: rest keeps the tree guide and
+     hides the grip; hover/focus swap them. Panel hover stays out of both. */
+  .foliplus-row[data-foliplus-rail-grip="hidden"] .drag-handle,
+  .foliplus-row[data-foliplus-rail-grip="absent"] .drag-handle {
     opacity: 0;
     pointer-events: none;
   }
-  .foliplus-row:is(
-      :hover:where(:not(:has(.foliplus-row-panel:hover))),
-      .foliplus-is-focused-row
-    )
-    .foliplus-layer-rail:has(.foliplus-fold-tree)
-    .drag-handle {
+  .foliplus-row[data-foliplus-rail-grip="shown"] .drag-handle {
     opacity: 1;
     pointer-events: auto;
   }
-  .foliplus-row:is(
-      :hover:where(:not(:has(.foliplus-row-panel:hover))),
-      .foliplus-is-focused-row
-    )
-    .foliplus-layer-rail:has(.foliplus-fold-tree)
-    .foliplus-fold-tree {
+  .foliplus-row[data-foliplus-rail-tree="hidden"] .foliplus-fold-tree {
     opacity: 0;
+  }
+  .foliplus-row[data-foliplus-rail-tree="shown"] .foliplus-fold-tree {
+    opacity: 1;
   }
 }

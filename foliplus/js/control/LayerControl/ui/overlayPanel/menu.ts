@@ -16,12 +16,6 @@ import {
   isGroupRow,
   nextFolderDefaultName as nextFolderDefaultNameInLayout,
 } from "#core/layer/index.js";
-import {
-  type Dismiss,
-  type PanelController,
-  attachPanel,
-  createPanel,
-} from "#core/leaflet/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { createInlineEditInput, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
@@ -33,6 +27,12 @@ import {
   folderFoldKey,
 } from "#control/LayerControl/fold/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
+import {
+  type Dismiss,
+  type PanelController,
+  attachPanel,
+  createPanel,
+} from "#control/LayerControl/ui/panelController.js";
 
 /**
  * Open the "more" overflow dropdown for a given layer row.

@@ -22,20 +22,12 @@ export { cancelMapPaneTranslate } from "./domAdapter.js";
 export { bindMapEvents, unbindMapEvents } from "./mapEvent.js";
 export type { MapEventHandlers } from "./type.js";
 export {
-  DEFAULT_DISMISS,
-  attachPanel,
-  bindPanelPress,
-  createPanel,
-} from "./panelController.js";
-export type { Dismiss, PanelController, PanelSpec } from "./panelController.js";
-export {
   ROW_PANEL_EDGE,
   ROW_PANEL_MIN_HEIGHT,
   ROW_PANEL_TOP_INSET,
   adjustPanelZIndex,
   bindFoldOverlay,
   bindFoldToggle,
-  bindMapSync,
   bindOutsideCollapse,
   bindPanelToggle,
   createFoldControl,
@@ -45,6 +37,7 @@ export {
   pinRowPanel,
   unpinRowPanel,
 } from "./panel.js";
+export { bindMapSync } from "./mapSync.js";
 export {
   applyIconToLeaves,
   registerIconReplay,

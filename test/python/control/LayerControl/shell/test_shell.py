@@ -477,7 +477,7 @@ class TestLayerControlRendering:
         # opening brace of the :is() rule (NOT the parent's — the nearest
         # preceding `{` belongs to the sibling &.foliplus-active rule), then count depth
         # to isolate exactly this rule's body without leaking into siblings.
-        mark = ":hover:where(:not(:has(.foliplus-row-panel:hover)))"
+        mark = '[data-foliplus-rail-interaction="hover"]'
         # The recipe's :is() rule sits INSIDE the row-identity selector that
         # opens with `.foliplus-row` — anchor there so css.find() does not
         # match the fold-btn's own `:not(...):is(...)` rule earlier in the file.
