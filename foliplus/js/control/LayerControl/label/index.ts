@@ -129,7 +129,7 @@ class LabelManager {
   /** Component config injected by the controller — this module never reads
    *  the free CONFIG global, so a second LayerControl on the same page cannot
    *  leak one map's declaration/defaults into another's labels. */
-  private readonly conf: ComponentConfig;
+  private readonly configRef: ComponentConfig;
   private readonly declared: Map<string, Partial<LabelConfig>>;
   /** The labels each layer wants drawn. */
   private readonly labelsByLayer = new Map<string, LayerLabel[]>();
@@ -167,15 +167,15 @@ class LabelManager {
   constructor(opts: {
     map: L.Map;
     layerFind: (id: string) => L.Layer | null;
-    conf: ComponentConfig;
+    config: ComponentConfig;
   }) {
     this.map = opts.map;
     this.layerFind = opts.layerFind;
-    this.conf = opts.conf;
+    this.configRef = opts.config;
     this.config = new Map();
     this.resolvedFieldCache = new Map();
     this.declared = new Map();
-    for (const row of this.conf.data ?? []) {
+    for (const row of this.configRef.data ?? []) {
       if (row.label) this.declared.set(row.id, readDeclaredLabel(row.label));
     }
 
@@ -273,7 +273,7 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      collide: this.conf.label_collide ?? true,
+      collide: this.configRef.label_collide ?? true,
     };
   }
 
@@ -477,7 +477,7 @@ class LabelManager {
     if (!field) return clearAnd();
     const layer = this.layerFind(id);
     if (!layer) return clearAnd();
-    const locale = this.conf.locale_code ?? "en";
+    const locale = this.configRef.locale_code ?? "en";
     const labels: LayerLabel[] = [];
 
     walkLeaf(layer, (leaf: L.Layer) => {

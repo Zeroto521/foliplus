@@ -548,7 +548,7 @@ class LayerController implements LayerAPI {
   /** Component config from the control env — injected into domain managers.
    *  Held here because init() runs from the constructor and cannot see its
    *  env parameter directly. */
-  private readonly conf: ComponentConfig;
+  private readonly configRef: ComponentConfig;
 
   constructor(
     mapInstance: L.Map,
@@ -558,7 +558,7 @@ class LayerController implements LayerAPI {
     this.map = mapInstance;
     this.T = env.T;
     this.log = env.log;
-    this.conf = env.config;
+    this.configRef = env.config;
     this.events = ensureEvents(this.map);
     this.filterStore = ensureFilterStore(this.map);
     this.persistence = new LayerPersistence();
@@ -828,7 +828,7 @@ class LayerController implements LayerAPI {
     this.label = new LabelManager({
       map: this.map,
       layerFind: this.findLayer,
-      conf: this.conf,
+      config: this.configRef,
     });
     this.label.setHiddenCheck(
       (id, leaf) => this.hiddenSets.get(id)?.has(leaf) ?? false,
