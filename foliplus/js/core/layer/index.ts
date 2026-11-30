@@ -285,3 +285,5 @@ export type {
   SnapshotPoint,
   StyleProvenance,
 } from "./query/type.js";
+
+export * from "./command/apply.js";

@@ -75,6 +75,7 @@ import {
   SurfaceIndex,
   type ValueConfig,
   type VisibilityQuery,
+  applyOrder,
   buildFilterFeatures,
   countFeatureGeometry,
   defaultDoc,
@@ -109,8 +110,6 @@ import {
   stepNode as orderStepNode,
   suppress as orderSuppress,
   paintsAtZoom,
-  presentOf,
-  resolveOrderView as resolveOrderViewOf,
   resolvePaintOpacity,
   resolveVisibility,
   saveOrderDoc,
@@ -1082,18 +1081,24 @@ class LayerController implements LayerAPI {
    *  written with setDerived (never persisted). A no-op command (same doc
    *  reference) skips the whole apply. */
   private applyDoc(next: OrderDoc, opts: { persist: boolean; force?: boolean }): void {
-    if (next === this.orderDoc && !opts.force) return;
-    this.orderDoc = next;
-    const present = presentOf(this.layerRegistry.layers);
-    const view = resolveOrderViewOf(next, present, this.layerRegistry.layers);
-    this.lastView = view;
-    this.folderViewValue = view.folderView;
-    this.layerRegistry.normalizeGroups(view.z);
-    if (opts.persist) this.persistOrderDoc();
-    this.rebuildPublicView();
-    publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
-      kind: ORIGIN_KIND.PROGRAMMATIC,
-      via: PROGRAMMATIC_VIA.SELF,
+    applyOrder(next, opts, {
+      current: this.orderDoc,
+      layers: this.layerRegistry.layers,
+      assign: doc => {
+        this.orderDoc = doc;
+      },
+      commit: view => {
+        this.lastView = view;
+        this.folderViewValue = view.folderView;
+      },
+      normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
+      persist: () => this.persistOrderDoc(),
+      rebuild: () => this.rebuildPublicView(),
+      publish: () =>
+        publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
+          kind: ORIGIN_KIND.PROGRAMMATIC,
+          via: PROGRAMMATIC_VIA.SELF,
+        }),
     });
   }
 

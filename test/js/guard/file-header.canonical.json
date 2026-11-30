@@ -101,6 +101,7 @@
   "core/lifecycle/mode",
   "core/lifecycle/type",
   "core/mapApi",
+  "core/layer/command/apply",
   "core/layer/command/operation",
   "core/layer/model/default",
   "core/layer/model/doc",

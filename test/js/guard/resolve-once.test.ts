@@ -60,12 +60,17 @@ describe("resolve-once", () => {
     expect(inControl.files).toEqual([]);
   });
 
-  it("calls the facade once in control and never projects the folder view twice", () => {
-    const facade = countCalls(CONTROL_DIR, "resolveOrderViewOf(");
+  it("calls the facade once in command and never in control", () => {
+    const COMMAND_DIR = resolve(JS, "core", "layer", "command");
+    const facade = countCalls(COMMAND_DIR, "resolveOrderView(");
+    const facadeInControl = countCalls(CONTROL_DIR, "resolveOrderViewOf(");
+    const presentInControl = countCalls(CONTROL_DIR, "presentOf(");
     const folder = countCalls(CONTROL_DIR, "projectFolderViewOf(");
-    expect(facade.files, "applyDoc is the only facade caller").toEqual([
-      "foliplus/js/control/LayerControl/controller.ts x1",
+    expect(facade.files, "apply.ts is the only facade caller").toEqual([
+      "foliplus/js/core/layer/command/apply.ts x1",
     ]);
+    expect(facadeInControl.files).toEqual([]);
+    expect(presentInControl.files).toEqual([]);
     expect(folder.files).toEqual([]);
   });
 

@@ -1,0 +1,55 @@
+// core/layer/command/apply — the single order-apply pipeline.
+//
+// Sequenced from the controller so the order doc has one write funnel: no-op
+// gate, assign, one resolve, commit, normalize/persist/rebuild, publish. Every
+// side effect is an injected port; this module is pure core (no DOM/Leaflet).
+import type { OrderDoc } from "../model/doc.js";
+import type { LayerInfo } from "../model/layer.js";
+import {
+  presentOf,
+  resolveOrderView,
+  type OrderView,
+} from "../resolve/view.js";
+
+interface ApplyOpts {
+  persist: boolean;
+  force?: boolean;
+}
+
+interface ApplyPorts {
+  current: OrderDoc;
+  layers: readonly LayerInfo[];
+  assign(doc: OrderDoc): void;
+  commit(view: OrderView): void;
+  normalizeGroups(z: string[]): void;
+  persist(): void;
+  rebuild(): void;
+  publish(): void;
+}
+
+interface ApplyResult {
+  doc: OrderDoc;
+  view: OrderView;
+}
+
+/** Apply one document. Returns null for a same-reference no-op; the caller
+ *  keeps the same doc/view objects and skips every port. */
+const applyOrder = (
+  next: OrderDoc,
+  opts: ApplyOpts,
+  ports: ApplyPorts,
+): ApplyResult | null => {
+  if (next === ports.current && !opts.force) return null;
+  ports.assign(next);
+  const present = presentOf(ports.layers);
+  const view = resolveOrderView(next, present, ports.layers);
+  ports.commit(view);
+  ports.normalizeGroups(view.z);
+  if (opts.persist) ports.persist();
+  ports.rebuild();
+  ports.publish();
+  return { doc: next, view };
+};
+
+export type { ApplyOpts, ApplyPorts, ApplyResult };
+export { applyOrder };
