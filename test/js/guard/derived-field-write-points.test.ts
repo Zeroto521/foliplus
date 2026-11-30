@@ -5,9 +5,11 @@
 // authoritative stores (filterStore / surface geometry). A second write site
 // is a silent divergence: a panel read or a type-filter read then sees a value
 // no funnel published. The TypeScript AST is used instead of a regex so a
-// write spelled as a destructuring target, a compound assignment or a
-// property access on an alias is still recognised, while comments and
-// code-looking string contents are not.
+// plain or compound assignment to a property on a known identifier base
+// (`layerInfo.filter = …`, `li.type += …`, with `const li = layerInfo` tracked
+// as an alias) is recognised, while comments and code-looking string contents
+// are not. Scope limit: destructuring targets, computed keys and writes through
+// a non-const alias are NOT covered — assert only what the scan actually sees.
 //
 // Allowed funnels (all inside control/LayerControl/controller.ts):
 //   filter — init (author declaration seed) and setLayerFilter (write-through)
