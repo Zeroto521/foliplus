@@ -278,7 +278,7 @@ const onRenderSuccess = function (
 };
 
 const finishExport = async function (this: ExportManager, canvas: HTMLCanvasElement) {
-  const name = CONFIG.filename ?? "map";
+  const name = this.config.filename;
   try {
     // Encode once into a Blob shared by the preview and the download. The
     // old canvas.toDataURL() encoded the full raster into a base64 string
@@ -286,7 +286,7 @@ const finishExport = async function (this: ExportManager, canvas: HTMLCanvasElem
     // time — on an HD export that base64 round-trip is a multi-tens-of-MB
     // string copy and was the dominant chunk of the click-to-download delay.
     const format = CONST.currentFormat();
-    const blob = await canvasToBlob(canvas, format.mime, CONFIG.quality);
+    const blob = await canvasToBlob(canvas, format.mime, this.config.quality);
     if (!blob) {
       this.showGlobalHint(T("status_fail") + T("err_gen_fail"), HINT_DURATION.LONG);
       return;

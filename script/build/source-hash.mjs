@@ -28,7 +28,11 @@ import { join, resolve, sep } from "path";
 /** Source trees and the build-chain directory whose content defines a build. */
 const SOURCE_ROOTS = ["foliplus/js", "foliplus/css", "script/build"];
 
-/** Root config files read by the build (browserslist/deps, TS settings). */
+/** Root config files read by the build (browserslist/deps, TS settings).
+ *  Hand-maintained by design: unlike SOURCE_ROOTS there is no single directory
+ *  for root configs. When you teach a build script to read a new root config,
+ *  add it here in the SAME commit — test/js/script/build/source-hash.test.ts
+ *  scans script/build for root config references and fails if one is missing. */
 const CONFIG_FILES = ["package.json", "tsconfig.json"];
 
 /** Directories that are build outputs, never inputs. */

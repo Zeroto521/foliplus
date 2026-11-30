@@ -12,7 +12,11 @@
 // both sides, and (3) both channels normalise a 3-digit hex to the same
 // #rrggbb lowercase form.
 import { repoPath } from "#test/path.js";
-import { assertCrossLangLiteral, extractLiteral } from "./crossLangLiteral.js";
+import {
+  assertCrossLangLiteral,
+  extractLiteral,
+  readSource,
+} from "./crossLangLiteral.js";
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
@@ -24,12 +28,22 @@ const JS_COLOR = "foliplus/js/platform/color.ts";
 const readPyHexRe = (): string =>
   extractLiteral(PY_DECL, /_HEX_COLOR_RE = re\.compile\(r"([^"]+)"\)/);
 
-/** The JS isHexColor shape regex twin, pulled through the shared locator. */
-const readJsHexRe = (): string =>
-  extractLiteral(
-    JS_COLOR,
-    /typeof value === "string" && \/(\^#[^/]+)\/\.test\(value\)/,
-  );
+/** The JS isHexColor shape regex twin, located by its owning function name.
+ *  A literal-shape locator snapped when the function was formatted across
+ *  lines: the regex was unchanged but the guard threw. Anchor on isHexColor
+ *  instead, so formatting stays free and only the literal itself is pinned. */
+const readJsHexReFrom = (src: string): string => {
+  const match = /const\s+isHexColor\b[\s\S]*?\/(\^[^/\n]+)\/\.test\(value\)/.exec(src);
+  if (!match) {
+    throw new Error("hex-color-sync: no hex regex found in isHexColor");
+  }
+  return match[1];
+};
+const readJsHexRe = (): string => readJsHexReFrom(readSource(JS_COLOR));
+
+const MULTILINE_IS_HEX = `const isHexColor = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(value);`;
 
 // A broad hex-shaped sample set: valid 3/6-digit (mixed case), malformed
 // lengths, non-hex digits, missing hash, whitespace, empty, non-string, and
@@ -87,6 +101,26 @@ describe("marker chassis hex shape stays in step across Python and JS", () => {
 
   it("carries one identical hex shape regex literal on both sides", () => {
     assertCrossLangLiteral(pyRe, jsRe, "hex shape regex");
+  });
+
+  it("locates the JS regex by owner name, not by source formatting", () => {
+    expect(readJsHexReFrom(MULTILINE_IS_HEX)).toBe(
+      "^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$",
+    );
+  });
+
+  it("keeps both twins anchored end to end", () => {
+    // The JS RegExp here is an approximation of Python re: the sample set is
+    // the shared contract, not a claim of full regex-engine equivalence.
+    // Anchors are asserted explicitly: dropping ^ or $ widens what the Python
+    // reader accepts and the JS reader would reject for the same string.
+    for (const [label, re] of [
+      ["python", pyRe],
+      ["js", jsRe],
+    ] as const) {
+      expect(re.startsWith("^"), `${label} regex must start with ^`).toBe(true);
+      expect(re.endsWith("$"), `${label} regex must end with $`).toBe(true);
+    }
   });
 
   it("judges the same hex sample set consistently on both sides", () => {

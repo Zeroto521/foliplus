@@ -1,4 +1,4 @@
-// core/layer/order/command — the single write entry to the order document.
+// core/layer/command/operation — the single write entry to the order document.
 //
 // Every mutation is a pure `doc -> doc` function: no code splices the registry or
 // rewrites a mirror to change order. The engine knows only node keys and ranks; the

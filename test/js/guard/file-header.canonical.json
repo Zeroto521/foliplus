@@ -125,7 +125,7 @@
   "core/lifecycle/mode",
   "core/lifecycle/type",
   "core/mapApi",
-  "core/layer/order/command",
+  "core/layer/command/operation",
   "core/layer/model/default",
   "core/layer/model/doc",
   "core/layer/model/kind",

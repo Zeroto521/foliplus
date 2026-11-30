@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import folium
 from conftest import _js, load_geojson, make_browser_page, snippet, use_page
@@ -30,6 +31,45 @@ from foliplus import LayerControl
 from ..helper_browser import LayerControlBrowserBase
 
 _POINT = json.dumps(load_geojson("LayerControl", "point_11934_2611"))
+
+_ROW_CSS = (
+    Path(__file__).resolve().parents[5] / "foliplus/css/control/LayerControl/row.css"
+)
+_ROW_RECIPE = """&:is(
+      [data-foliplus-rail-interaction="hover"],
+      [data-foliplus-rail-interaction="focus"],
+      .foliplus-is-focused-row
+    ) {"""
+_PRESS_CARVEOUT = ":has(.foliplus-row-panel :active, .foliplus-layer-more-menu :active)"
+
+
+def _row_recipe_facts(css: str) -> dict[str, bool]:
+    """Source-level death test for the two row-hover carve-outs.
+
+    The browser cases below assert the rendered consequence; this helper makes
+    the claimed death test executable: remove either selector and the fact
+    flips, instead of living only in a docstring.
+    """
+    return {
+        "hover_and_focus_recipe": _ROW_RECIPE in css,
+        "panel_press_carveout": _PRESS_CARVEOUT in css,
+    }
+
+
+class TestRowRecipeSource:
+    def test_css_keeps_both_carve_outs(self):
+        facts = _row_recipe_facts(_ROW_CSS.read_text(encoding="utf-8"))
+        assert all(facts.values()), facts
+
+    def test_removing_either_carve_out_is_detected(self):
+        css = _ROW_CSS.read_text(encoding="utf-8")
+        for token, fact in [
+            (_ROW_RECIPE, "hover_and_focus_recipe"),
+            (_PRESS_CARVEOUT, "panel_press_carveout"),
+        ]:
+            mutated = css.replace(token, "", 1)
+            assert mutated != css, f"carve-out token missing: {fact}"
+            assert _row_recipe_facts(mutated)[fact] is False
 
 
 def _marker_layer(name: str, marker: folium.Marker) -> folium.GeoJson:

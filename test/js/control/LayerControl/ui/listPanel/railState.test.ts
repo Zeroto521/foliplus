@@ -914,3 +914,82 @@ describe("rail reducer stale and no-op paths", () => {
     );
   });
 });
+
+describe("rail reducer remaining branch coverage", () => {
+  const dragOf = (rows: readonly RailRow[], key: string) =>
+    applyEvents(rows, [{ type: RAIL_EVENT.DRAG_START, rowKey: key }]);
+
+  it("rejects an inside drop on a group even when its capability accepts layers", () => {
+    // The GROUP guard is a physical-membership rule, not a capability accident.
+    // canContain would otherwise allow the join, so this pins the dedicated
+    // rejection instead of the generic capability branch.
+    const rows: readonly RailRow[] = [
+      row("src"),
+      row("grp", {
+        kind: ROW_KIND.GROUP,
+        foldable: true,
+        canContain: [ROW_KIND.LAYER],
+      }),
+    ];
+    const state = reduceRailInteraction(rows, dragOf(rows, "src"), {
+      type: RAIL_EVENT.DRAG_OVER,
+      target: { rowKey: "grp", zone: RAIL_DROP_ZONE.INSIDE, allowed: true },
+    });
+    expect(state.dropRejection).toBe(RAIL_DROP_REJECTION.CAPABILITY);
+    expect(state.dropTarget).toBeNull();
+  });
+
+  it("treats a stale drag source key as no drag source", () => {
+    const rows: readonly RailRow[] = [
+      row("grp", { kind: ROW_KIND.FOLDER, foldable: true }),
+      row("child", { parentKey: "grp", depth: 2 }),
+    ];
+    const state = {
+      ...createRailInteractionState([]),
+      draggedRowKey: "gone",
+    };
+    const derived = deriveRailRowStates(rows, state);
+    expect(derived.get("child")?.dragFolded).toBe(false);
+    expect(derived.get("child")?.drop).toBeNull();
+  });
+
+  it("ignores a drop target whose row is no longer in the View", () => {
+    const rows: readonly RailRow[] = [row("src"), row("dst")];
+    const state = {
+      ...createRailInteractionState([]),
+      draggedRowKey: "src",
+      dropTarget: { rowKey: "ghost", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+    };
+    const derived = deriveRailRowStates(rows, state);
+    expect(derived.get("dst")?.push).toBeNull();
+    expect(derived.get("src")?.drop).toBe(RAIL_DROP_STATE.SOURCE);
+  });
+
+  it("ignores a hidden target with no visible sibling bucket", () => {
+    const rows: readonly RailRow[] = [
+      row("parent", { hidden: true, foldable: true }),
+      row("dst", { parentKey: "parent", depth: 2, hidden: true }),
+    ];
+    const state = {
+      ...createRailInteractionState([]),
+      draggedRowKey: "src",
+      dropTarget: { rowKey: "dst", zone: RAIL_DROP_ZONE.BEFORE, allowed: true },
+    };
+    const derived = deriveRailRowStates(rows, state);
+    expect([...derived.values()].every(rowState => rowState.push === null)).toBe(true);
+  });
+
+  it("pushes the AFTER neighbour to its top edge", () => {
+    const rows: readonly RailRow[] = [row("src"), row("dst"), row("next")];
+    const state = applyEvents(rows, [
+      { type: RAIL_EVENT.DRAG_START, rowKey: "src" },
+      {
+        type: RAIL_EVENT.DRAG_OVER,
+        target: { rowKey: "dst", zone: RAIL_DROP_ZONE.AFTER, allowed: true },
+      },
+    ]);
+    const derived = deriveRailRowStates(rows, state);
+    expect(derived.get("next")?.push).toBe(RAIL_PUSH.TOP);
+    expect(derived.get("src")?.push).toBeNull();
+  });
+});

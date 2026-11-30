@@ -76,6 +76,63 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("accepts a scopedStorageKey call formatted across lines", () => {
+    // The balanced-call stripper works on source text, not on one line: a
+    // wrapped call is still a storage suffix, not a filterStore source drift.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-multiline-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      [
+        "const STORAGE = {",
+        "  KEY: scopedStorageKey(",
+        "    map,",
+        '    "measure",',
+        "  ),",
+        "};",
+      ].join("\n"),
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toEqual([]);
+  });
+
+  it("blanks a nested balanced call as one scoped-storage exemption", () => {
+    // A nested `keyOf("measure")` inside scopedStorageKey raises the depth
+    // counter; the whole outer call must still be blanked, not just its first
+    // closing parenthesis.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-nested-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      'const STORAGE = { KEY: scopedStorageKey(map, keyOf("measure")) };\n',
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toEqual([]);
+  });
+
+  it("does not exempt an unterminated scopedStorageKey call", () => {
+    // The depth walker gives up on an unclosed call; the literal right there
+    // is still a bare source-key drift and must be reported.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-unclosed-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
+      'const KEY = scopedStorageKey(map, "measure";\n',
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits.length).toBe(1);
+    expect(hits[0].text).toContain('scopedStorageKey(map, "measure";');
+  });
+
   it("still flags a bare literal outside the STORAGE_SUFFIX declaration", () => {
     // The exemption is scoped to the single-source declaration form. A bare
     // `"measure"` elsewhere (a typo drifting from FILTER_SOURCE.MEASURE) must
@@ -159,6 +216,12 @@ describe("walk() traversal", () => {
 });
 
 describe("main() return codes", () => {
+  it("defaults to the repository root when no root is given", () => {
+    // The CLI-facing default is itself a branch: exercise it against the real
+    // tree so a change that drops the default is caught.
+    expect(findBareFilterSourceKeys()).toEqual([]);
+  });
+
   it("returns 0 when no bare literal is present", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-main-"));
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {

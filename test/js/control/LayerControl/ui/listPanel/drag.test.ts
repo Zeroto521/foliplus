@@ -25,6 +25,11 @@ import {
   showReorderBlockedHint,
   toggleFold,
 } from "#control/LayerControl/ui/listPanel/index.js";
+import { flushRailState } from "#control/LayerControl/ui/listPanel/railAdapter.js";
+import {
+  RAIL_ATTRIBUTE,
+  RAIL_DROP_STATE,
+} from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 
 describe("ui/drag", () => {
   describe("folder branch drag (issue 9)", () => {
@@ -347,6 +352,23 @@ describe("ui/drag", () => {
       handleDragLeave(dragEvent(row));
 
       expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
+    });
+
+    it("handleDragLeave also clears the rail drop target when given the UI", () => {
+      const { ui } = folderFixture(["a", "b"]);
+      const row = folderRowOf(ui, "b");
+      handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
+      pinRect(row, 100, 36);
+      handleDragOver(ui, dragEvent(row, { dropEffect: "" }, 104));
+      expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(true);
+      flushRailState(ui);
+      expect(row.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.BEFORE);
+      // The ui-bearing overload clears both the legacy class and the
+      // reducer-owned drop target; the class-only overload cannot.
+      handleDragLeave(dragEvent(row), ui);
+      expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
+      flushRailState(ui);
+      expect(row.hasAttribute(RAIL_ATTRIBUTE.DROP)).toBe(false);
     });
   });
 

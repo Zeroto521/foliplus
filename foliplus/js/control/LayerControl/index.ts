@@ -8,11 +8,13 @@ import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
-import type { LayerData } from "#foliplus/config-schema.js";
+import type { ConfigLayer, LayerData } from "#foliplus/config-schema.js";
 import { createPanelControl } from "#ui/index.js";
 
-const LayerControl = defineControl<LayerController>({
-  config: CONFIG,
+const config = CONFIG as ConfigLayer;
+
+const LayerControl = defineControl<LayerController, ConfigLayer>({
+  config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_LAYERS,
   createManager: env => {
@@ -41,7 +43,12 @@ const LayerControl = defineControl<LayerController>({
       log: env.log,
       config: env.config,
     });
-    manager.ui = new LayerUI(manager, { T: env.T, _: env._, log: env.log });
+    manager.ui = new LayerUI(manager, {
+      config: env.config,
+      T: env.T,
+      _: env._,
+      log: env.log,
+    });
     return manager;
   },
   buildDOM(this: any) {
@@ -54,7 +61,7 @@ const LayerControl = defineControl<LayerController>({
       toggleSvg: SVGs.ICON_LAYERS,
       panelTitle: this.T("panel_title"),
       closeTitle: this.T("close_title"),
-      collapseOnOutside: this.config.collapse_on_outside,
+      collapseOnOutside: config.collapse_on_outside,
     });
 
     // The factory's document listeners outlive the MutationObserver when the

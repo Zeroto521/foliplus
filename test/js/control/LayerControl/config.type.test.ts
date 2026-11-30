@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { createLogger } from "#platform/log.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
+
+/** LayerUI receives the entry-narrowed config through its env. */
+type LayerUIEnv = ConstructorParameters<typeof LayerUI>[1];
+
+describe("LayerControl config narrowing", () => {
+  it("rejects a flat config missing required author fields", () => {
+    const wide: LayerUIEnv = {
+      config: {
+        name: "LayerControl",
+        label_collide: true,
+        collapse_on_outside: true,
+        icon_prefix: "fa-regular",
+        folders: null,
+        roles: null,
+        // @ts-expect-error icon_prefix is a required literal union
+        icon_prefux: "fa-solid",
+      },
+      T: key => key,
+      _: key => key,
+      log: createLogger("LayerControl"),
+    };
+    expect(wide).toBeTruthy();
+  });
+});

@@ -480,8 +480,14 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "folder-name-limit":
     "the folder-name length bound is the same on the Python and JS sides",
   "folder-name-max-sync": "FOLDER_NAME_MAX is one number, not two hand-copied literals",
+  "generated-id-vocabulary":
+    "generated DOM id prefixes stay pinned to their class-name owners",
   "glyph-prefix-guard":
     "the panel glyph prefix is single-sourced while the author prefix stays free-form",
+  "overlay-registration":
+    "injected overlay registrars reach the shared registry instead of being no-ops",
+  "placement-read-write":
+    "placement geometry is measured before any style write, and full DOM rebuilds are justified",
   "hex-color-sync":
     "the Python declaration reader and the JS color primitive judge hex shapes alike",
   "keyboard-ownership":

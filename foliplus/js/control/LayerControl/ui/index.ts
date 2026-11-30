@@ -90,6 +90,7 @@ import {
   type LayerInfo,
   LayerRuntimeStore,
 } from "#core/layer/index.js";
+import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
 
@@ -110,7 +111,7 @@ class LayerUI implements LayerUISurface {
   events: EventBus;
   /** Component config — carried on the instance so the ui/* modules read it
    *  from `ui.config` instead of a module-level free variable. */
-  config: ComponentConfig;
+  config: ConfigLayer;
   /** Translator bound to `config`, forwarded from the module const. */
   T: (key: string) => string;
   /** Unscoped translator for the shared `foliplus.*` vocabulary (the label
@@ -196,11 +197,12 @@ class LayerUI implements LayerUISurface {
       T: (key: string) => string;
       _: (key: string) => string;
       log: Logger;
+      config: ConfigLayer;
     },
   ) {
     this.controller = controller;
     this.events = ensureEvents(this.c.map);
-    this.config = CONFIG;
+    this.config = env.config;
     this.T = env.T;
     this._ = env._;
     this.log = env.log;

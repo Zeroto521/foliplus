@@ -131,6 +131,8 @@ const renderColorBar = (
     // the consumer; the shared component must not import core/.
     colors = Array(numClasses).fill("#999");
   }
+  // Full rebuild is intentional: swatches carry no state beyond their
+  // background, so reusing nodes would only preserve stale data-scheme state.
   container.innerHTML = "";
   for (const color of colors) {
     dom.el("div", {
