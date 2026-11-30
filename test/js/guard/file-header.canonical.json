@@ -24,7 +24,6 @@
   "control/HeatmapControl/ui/index",
   "control/HeatmapControl/ui/panel",
   "control/HeatmapControl/ui/scan",
-  "control/HeatmapControl/ui/selection",
   "control/HeatmapControl/ui/shared",
   "control/HeatmapControl/ui/type",
   "control/LayerControl/const",

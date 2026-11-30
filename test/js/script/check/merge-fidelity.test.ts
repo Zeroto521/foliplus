@@ -821,6 +821,12 @@ describe("allowlist validation", () => {
     expect(loadAllowlist(allowPath, repo)).toEqual(new Set(["F.txt"]));
   });
 
+  it("rethrows a non-missing allowlist read error", () => {
+    const { repo } = makeErrorRepo();
+    mkdirSync(join(repo, "allow.json"));
+    expect(() => loadAllowlist("allow.json", repo)).toThrow();
+  });
+
   it("rejects a non-array document", () => {
     const { repo } = makeErrorRepo();
     writeFileSync(join(repo, "allow.json"), JSON.stringify({}));

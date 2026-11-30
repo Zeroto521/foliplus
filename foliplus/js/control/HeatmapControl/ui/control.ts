@@ -12,6 +12,17 @@ import { finishPanelReset } from "#ui/index.js";
 const log = createLogger("HeatmapControl");
 
 const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): void => {
+  // schemePickerCleanup: permanent destroy — called by HeatmapControl.destroy().
+  ctrl.schemePickerCleanup = () => {
+    ctrl.schemePicker?.destroy();
+    ctrl.schemePicker = null;
+  };
+  ctrl.toggleDropdown = () => ctrl.schemePicker?.toggle();
+  ctrl.selectScheme = (idx: number) => {
+    const name = ctrl.config.schemes[idx];
+    if (name) ctrl.schemePicker?.selectScheme(name);
+  };
+
   // listener-exempt: heatmap control-DOM select handler on a control-owned element (removed with the control)
   ctrl.aggSelect.onchange = () => {
     ctrl.mgr.agg = ctrl.aggSelect.value;

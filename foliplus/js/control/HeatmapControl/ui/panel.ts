@@ -1,9 +1,6 @@
 // control/HeatmapControl/ui/panel — panel shell mount, observer and the bindControls entry point.
 import * as CONST from "../const.js";
 import { panelContentHTML } from "../template.js";
-import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
-import { collapseHeatmapPanel, heatmapClearFocus, resetPanel } from "./focus.js";
-import { bindSelectionHandlers } from "./selection.js";
 import { type HeatmapControlUI, persist, resolveScheme } from "./type.js";
 import {
   ESC_PRIORITY,
@@ -24,7 +21,6 @@ import {
   fullscreenSurface,
   onFullscreenSurfaceChange,
 } from "#platform/fullscreen.js";
-import { createLogger } from "#platform/log.js";
 import {
   PANEL_CLASS,
   buildClassesRow,
@@ -34,7 +30,6 @@ import {
   createSchemePicker,
   dropdownOf,
   dropdownOverlay,
-  finishPanelReset,
 } from "#ui/index.js";
 
 const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
@@ -203,45 +198,5 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
       persist(ctrl);
     },
   });
-
-  bindSelectionHandlers(ctrl);
-
-  const clearBtn = panelContent.querySelector(
-    `[${CONST.DATA_ATTR.BTN_CLEAR}]`,
-  ) as HTMLButtonElement;
-  // listener-exempt: heatmap control-DOM clear button handler on a control-owned element (removed with the control)
-  clearBtn.onclick = () => {
-    finishPanelReset({
-      // Steps, not one opaque closure: a failing step is logged and the rest
-      // of the Clear still lands. A single closure used to bubble the first
-      // failure, skipping the rebuild and the collapse — Clear looked dead.
-      restore: [
-        () => resetPanel(ctrl),
-        () => ctrl.mgr.clearSavedConfig(),
-        () => ctrl.mgr.clearLayerState(),
-        // Clear returns to the declared starting state in the same session:
-        // rebuild re-selects the declared (or single) layer, re-seeds the
-        // filter and repaints, so the row stays filterable without reopening.
-        () => rebuildLayerDropdown(ctrl),
-      ],
-      onError: (error, step) =>
-        log.warn(
-          `heatmap clear step ${step} failed — the remaining steps still ran`,
-          error,
-        ),
-      close: collapseHeatmapPanel.bind(null, ctrl),
-      focus: () => heatmapClearFocus(ctrl, clearBtn),
-    });
-  };
-
-  // Initial color bar render is handled by the picker's constructor.
-
-  // Nothing is selected yet, but the aggregation options still need their
-  // initial availability. With a restored source selected, wait for initScan:
-  // the field list is not known here, and degrading now would rewrite a valid
-  // saved aggregation before its layer is scanned.
-  if (!ctrl.mgr.selectedLayerId) updateFieldSelector(ctrl);
 };
-const log = createLogger("HeatmapControl");
-
 export { mountPanelShell };
