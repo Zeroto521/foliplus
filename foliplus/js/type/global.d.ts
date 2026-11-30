@@ -186,11 +186,11 @@ declare global {
       provider?: string | ProviderConfig,
       providerConfig?: Record<string, unknown> | null,
     ) => void;
-    _TABLES: LocaleTables;
+    localeTables: LocaleTables;
     /** Per-component locale tables injected once per map by BaseControl.py.
      *  Maps component name to a dict of language code → string table, so
      *  the browser can auto-detect language at runtime. */
-    _COMPONENT_TABLES?: Record<string, Record<string, Record<string, string>>>;
+    componentTables?: Record<string, Record<string, Record<string, string>>>;
     /** Shared core modules, exposed by the generated `_shared-registry.ts`. */
     core: Record<string, unknown>;
     /** Shared ui modules (the ui package root), exposed by the generated

@@ -435,6 +435,8 @@ describe("style-mode-usage guard wiring", () => {
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
+  "underscore-prefix":
+    "own JS identifiers do not use a leading underscore reserved for Leaflet private APIs",
   "async-liveness":
     "async continuations must not outlive the component that mounted them",
   "author-name-single-write":
