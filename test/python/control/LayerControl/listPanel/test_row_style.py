@@ -36,7 +36,8 @@ _ROW_CSS = (
     Path(__file__).resolve().parents[5] / "foliplus/css/control/LayerControl/row.css"
 )
 _ROW_RECIPE = """&:is(
-      :hover:where(:not(:has(.foliplus-row-panel:hover))),
+      [data-foliplus-rail-interaction="hover"],
+      [data-foliplus-rail-interaction="focus"],
       .foliplus-is-focused-row
     ) {"""
 _PRESS_CARVEOUT = ":has(.foliplus-row-panel :active, .foliplus-layer-more-menu :active)"
