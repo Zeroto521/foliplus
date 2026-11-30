@@ -4,7 +4,8 @@
 // author-declared id (preferred) or `slot:N` (position fallback). `::` is reserved
 // as the separator: an author id or a group id containing it is rejected rather
 // than silently reinterpreted. There is no L.stamp, no content hash and no
-// migration — main has never persisted a child key.
+// migration — main has never persisted a child key. A purely numeric author id
+// is treated as stamp-shaped and rejected, never as an author declaration.
 import { NODE_KEY_PREFIX } from "./kind.js";
 
 const SEPARATOR = "::";
