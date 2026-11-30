@@ -43,7 +43,8 @@ const childLayerKey = (
       authorId.includes(SEPARATOR) ||
       authorId.startsWith(SLOT_PREFIX) ||
       STAMP_SHAPED.test(authorId)
-    ) return null;
+    )
+      return null;
     return NODE_KEY_PREFIX.LAYER + parentKey + SEPARATOR + authorId;
   }
   if (!Number.isSafeInteger(slot) || (slot as number) < 0) return null;
