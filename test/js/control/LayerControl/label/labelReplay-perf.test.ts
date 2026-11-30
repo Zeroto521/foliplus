@@ -147,6 +147,7 @@ const makeMap = (n: number) => {
   }
 
   const mgr = new LabelManager({
+    config: window.CONFIG,
     map,
     layerFind: (id: string) => groups[id] ?? null,
   });

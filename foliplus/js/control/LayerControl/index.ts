@@ -39,6 +39,7 @@ const LayerControl = defineControl<LayerController>({
     const manager = new LayerController(map, seed as LayerInfo[], {
       T: env.T,
       log: env.log,
+      config: env.config,
     });
     manager.ui = new LayerUI(manager, { T: env.T, _: env._, log: env.log });
     return manager;
