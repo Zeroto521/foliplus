@@ -1,0 +1,6 @@
+[
+  {
+    "file": "test/js/ui/listbox.test.ts",
+    "reason": "The portalled-popup geometry suite was moved verbatim into test/js/ui/listbox.scroll.test.ts by the approved listbox aspect split; all 108 added lines from main are preserved there."
+  }
+]
