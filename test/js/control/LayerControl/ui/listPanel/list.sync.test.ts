@@ -440,6 +440,58 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     expect(Array.from(container.children)).toEqual([rowB, rowA]);
   });
 
+  it("follows View order when it disagrees with registry order", () => {
+    // Positive counterpart of the View-less case: the DOM must follow the
+    // resolved View, not the registry's physical layer order, even when the
+    // two sequences are reversed. This is the single-source contract.
+    const container = document.createElement("div");
+    const rowA = document.createElement("div");
+    rowA.setAttribute(CONST.DATA.LAYER_ID, "A");
+    const rowB = document.createElement("div");
+    rowB.setAttribute(CONST.DATA.LAYER_ID, "B");
+    container.append(rowA, rowB); // registry order: A, B
+    const registry = {
+      layers: [
+        { id: "A", role: ROLE.OVERLAY } as LayerInfo,
+        { id: "B", role: ROLE.OVERLAY } as LayerInfo,
+      ],
+    };
+    const view = {
+      rows: {},
+      z: [],
+      entries: {
+        [ROLE.OVERLAY]: [
+          { kind: ORDER_KIND.LAYER, layer: registry.layers[1] },
+          { kind: ORDER_KIND.LAYER, layer: registry.layers[0] },
+        ], // View order: B, A
+        [ROLE.BASE]: [],
+      },
+    };
+    const ui = {
+      uiContainer: container,
+      c: {
+        ...registry,
+        orderView: () => view,
+        layerRegistry: {
+          get: (id: string) => registry.layers.find(l => l.id === id) ?? null,
+        },
+        findLayer: () => null,
+      },
+      overlayPanel: { surface: null },
+      listPanel: {
+        activeIdx: null,
+        foldedRoles: {},
+        authorDefaultFoldedRoles: {},
+        foldedFolders: {},
+        authorFoldedFolders: {},
+      },
+      log: { warn: vi.fn() },
+    } as unknown as LayerUI;
+
+    syncRowOrder(ui);
+    expect(Array.from(container.children)).toEqual([rowB, rowA]);
+  });
+
   it("syncRowOrder keeps a role anchor when the registry has no rows for it", () => {
     // L332 fallback loop branch: a role whose toggle-all anchor exists in the
     // DOM but no layer row of that role is in the registry. The first loop
