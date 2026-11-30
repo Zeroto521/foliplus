@@ -22,6 +22,9 @@
  *   node script/build/scan-registry.mjs [--root <path>] [--silent]
  *
  * Reads <root>/foliplus/js/ (source), writes <root>/foliplus/.build/js/.
+ *
+ * argv is parsed only inside main(), so build.mjs can import
+ * componentUsedExports without this module consuming the build's own flags.
  */
 import { help, parseArgs } from "../args.mjs";
 import { repoRoot, resolveJsRoot } from "./build-path.mjs";
@@ -38,22 +41,32 @@ const SCAN_SPEC = {
   },
   silent: { type: "bool", desc: "Suppress output messages" },
 };
-const raw = parseArgs(process.argv.slice(2), SCAN_SPEC);
-if (raw.help) {
-  console.log(help(SCAN_SPEC));
-  process.exit(0);
-}
-if (raw.errors.length) {
-  console.error(raw.errors.join("\n"));
-  console.error(help(SCAN_SPEC));
-  process.exit(1);
-}
-const opts = raw;
+/** @typedef {{root: string, silent: boolean, help: boolean, errors: string[]}} ScanOpts */
+/** @typedef {{opts: ScanOpts, help: boolean, errors: string[]}} ParsedOptions */
+/** @typedef {{root: string, srcDir: string, buildJs: string}} ResolvedPaths */
+/** @typedef {{usedExports: Record<string, string[]>, lineCount: number}} RegistryResult */
 
-const ROOT = resolve(opts.root);
-const srcDir = resolveJsRoot(ROOT);
-const buildJs = resolve(ROOT, "foliplus/.build/js");
-mkdirSync(buildJs, { recursive: true });
+/** Parse CLI flags into data. No console writes, no process.exit, no argv
+ *  read — the caller passes argv explicitly so this is unit-testable and an
+ *  importing module's flags can never be consumed here.
+ *  @param {string[]} argv
+ *  @returns {ParsedOptions} */
+const parseOptions = argv => {
+  const raw = parseArgs(argv, SCAN_SPEC);
+  return { opts: raw, help: raw.help, errors: raw.errors };
+};
+
+/** Resolve the source/output paths from a parsed root. Pure path math.
+ *  @param {{root: string, silent?: boolean}} parsed
+ *  @returns {ResolvedPaths} */
+const resolvePaths = ({ root }) => {
+  const resolvedRoot = resolve(root);
+  return {
+    root: resolvedRoot,
+    srcDir: resolveJsRoot(resolvedRoot),
+    buildJs: resolve(resolvedRoot, "foliplus/.build/js"),
+  };
+};
 
 /** Walk a component dir and return `{ canonicalSpec: [names...] }` — named and
  *  star-import usage merged, keyed the way this registry is generated from
@@ -258,9 +271,14 @@ const emitNamespace = (
   lines.push(`import { ${importNames.join(", ")} } from "${specifier}";`);
   lines.push(`window.foliplus.${registrationTarget} = { ${entryNames.join(", ")} };`);
 };
-const generateRegistry = (srcDirParam = srcDir, buildJsParam = buildJs) => {
-  const sourceDir = srcDirParam;
-  const buildDir = buildJsParam;
+/** @param {string} [srcDirParam]
+ *  @param {string} [buildJsParam]
+ *  @returns {RegistryResult} */
+const generateRegistry = (srcDirParam, buildJsParam) => {
+  const defaults = resolvePaths({ root: repoRoot(import.meta.url) });
+  const sourceDir = srcDirParam ?? defaults.srcDir;
+  const buildDir = buildJsParam ?? defaults.buildJs;
+  mkdirSync(buildDir, { recursive: true });
   const commonDir = resolve(sourceDir, "platform");
   const uiDir = resolve(sourceDir, "ui");
   const coreDir = resolve(sourceDir, "core");
@@ -414,26 +432,42 @@ const generateRegistry = (srcDirParam = srcDir, buildJsParam = buildJs) => {
   }
 
   writeFileSync(resolve(buildDir, "_shared-registry.ts"), lines.join("\n"), "utf-8");
-  // The scan this registry was generated from, recorded next to it so build.mjs
-  // can assert the generated text covers every spec WITHOUT importing this
-  // module (its argv parsing runs at import time; build's own flags would be
-  // rejected) and without a second, drifting scan.
+  // The scan is recorded next to the registry so build.mjs (and the build gate
+  // test) can assert the generated text covers every spec without a second,
+  // drifting scan. Kept as output for backward compatibility; callers that can
+  // now import this module also receive the same map as a return value.
   writeFileSync(
     resolve(buildDir, "registry-used-exports.json"),
     `${JSON.stringify(usedExports, null, 2)}\n`,
     "utf-8",
   );
-
-  if (!opts.silent) {
-    console.log(
-      `_shared-registry.ts written (${lines.length} lines, ${Object.keys(usedExports).length} specs)`,
-    );
-  }
+  return { usedExports, lineCount: lines.length };
 };
 
+/** The human summary line for a completed scan, as pure data. Kept out of
+ *  main so the output wording is unit-testable without capturing stdout. */
+const registrySummary = (usedExports, lineCount) =>
+  `_shared-registry.ts written (${lineCount} lines, ${Object.keys(usedExports).length} specs)`;
+
 /** Run the registry scan for the current working tree. */
-const main = () => {
-  generateRegistry();
+const main = (argv = process.argv.slice(2)) => {
+  const { opts, help: wantsHelp, errors } = parseOptions(argv);
+  if (wantsHelp) {
+    console.log(help(SCAN_SPEC));
+    process.exit(0);
+    return;
+  }
+  if (errors.length) {
+    console.error(errors.join("\n"));
+    console.error(help(SCAN_SPEC));
+    process.exit(1);
+    return;
+  }
+  const paths = resolvePaths(opts);
+  const { usedExports, lineCount } = generateRegistry(paths.srcDir, paths.buildJs);
+  if (!opts.silent) {
+    console.log(registrySummary(usedExports, lineCount));
+  }
 };
 
 export {
@@ -442,7 +476,10 @@ export {
   componentUsedExports,
   generateRegistry,
   main,
+  parseOptions,
+  registrySummary,
   registryUsedExports,
+  resolvePaths,
 };
 
 // CLI entry point: `node script/build/scan-registry.mjs [--root <path>] [--silent]`.
