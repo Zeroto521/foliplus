@@ -74,7 +74,7 @@ const rowLabels = (root: HTMLElement): string[] =>
 
 afterEach(() => {
   document.body.innerHTML = "";
-  delete (window.foliplus as { _TABLES?: unknown })._TABLES;
+  delete (window.foliplus as { localeTables?: unknown }).localeTables;
   vi.restoreAllMocks();
 });
 
@@ -279,7 +279,7 @@ describe("renderLabelControls — shared vocabulary", () => {
     // translator, so its "style_label_*" keys missed the heatmap's table and
     // the panel rendered raw keys. The vocabulary is now component-agnostic and
     // lives in the common table, resolved through an unscoped translator.
-    window.foliplus._TABLES = {
+    window.foliplus.localeTables = {
       en: {
         "locale.code": "en",
         "foliplus.label": "Labels!",
