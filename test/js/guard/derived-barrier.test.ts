@@ -36,11 +36,18 @@ const REPO_ROOT = process.cwd();
 // in the file, so a new call cannot hide under an already-allowed spelling and
 // a removed call cannot fade away unnoticed. The allowed line set is rebuilt
 // from source at run time (see allowedCallSiteKeys).
+//
+// `line` is an OPTIONAL provenance marker: the last line number recorded by
+// main for that call when this branch merged it. It is deliberately NOT used
+// for matching (a line shift must be absorbed); it exists so a merge of main
+// that updates a marker stays visible in the merge result instead of looking
+// like a reverted hunk to script/check/merge-fidelity. Do not assert on it.
 const ALLOWED_CALL_SITES: ReadonlyArray<{
   file: string;
   call: string;
   count: number;
   reason: string;
+  line?: number;
 }> = [
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
@@ -65,6 +72,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
+    line: 142,
     call: "refreshAllCounts(ui);",
     count: 1,
     reason:
@@ -72,6 +80,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
+    line: 474,
     call: "syncToggleAll(ui, payload.role);",
     count: 1,
     reason:
@@ -79,6 +88,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
+    line: 93,
     call: "syncToggleAll(ui, ROLE.OVERLAY);",
     count: 1,
     reason:
@@ -86,6 +96,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
+    line: 94,
     call: "syncToggleAll(ui, ROLE.BASE);",
     count: 1,
     reason:
@@ -93,6 +104,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
+    line: 121,
     call: "ui.refreshAllCounts();",
     count: 1,
     reason:
@@ -100,6 +112,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
+    line: 440,
     call: "refreshTreeConnectors(ui);",
     count: 1,
     reason:
