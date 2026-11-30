@@ -35,39 +35,11 @@ export const restoreBubble = (): void => {
   if (portalBubble) document.body.appendChild(portalBubble);
 };
 
-// ── Style-panel hover carve-out (stylesheet contract) ──
-//
-// The style panel is appended INSIDE its layer row (openStylePanel), so a
-// pointer over the panel also matches the row's `:hover` — which would light
-// the row-cursor recipe (white surface, glow, drag grip, icon) while the user
-// edits the panel. The row-cursor hover branch therefore carries a
-// `:where(:not(:has(.foliplus-row-panel:hover)))` carve-out, keyed on the
-// shared row-panel shell (every row panel — style and attrs — mounts with
-// `.foliplus-row-panel`). The style panel's own class belongs to style.css,
-// so naming it here would break the merged-CSS duplicate-token guard.
-//
-//   * the carve-out returns the owner row to its resting value while the panel
-//     is hovered (a panel hover is not a row interaction);
-//   * `:where()` keeps the carve-out's specificity contribution at zero, so the
-//     recipe stays at its pre-change (0,2,0) and does NOT out-rank the
-//     base-row quiet rule (0,3,0) — a hovered basemap row stays quiet;
-//   * the carve-out rides only the `:hover` branch, so a keyboard-focused row
-//     (`.foliplus-is-focused-row`) keeps its white surface / glow regardless of
-//     where the pointer is.
-//
-// jsdom cannot simulate `:hover` (the dynamic pseudo-class never matches, so
-// `:has(...:hover)` is inert here), so the hover-specific outcomes below are
-// SOURCE GUARDS, not behavior evidence: they assert the selector text (the
-// carve-out shape and the base-row specificity race) and prove the detection
-// would catch the regression — they do NOT prove any hover behavior. The
-// behavioral evidence — the owner row's computed background/glow while the
-// panel is hovered — comes from the browser probe
-// (test/js/browser/LayerControl/read_row_hover_carveout.js), which drives a
-// real pointer; jsdom cannot reach that. The focused-branch outcome IS
-// testable in jsdom (the focus class is static), so it is asserted
-// behaviorally. The negative control rebuilds the selector WITHOUT the
-// carve-out and proves the same source detection fails on it: dropping the
-// `:has` rule is the regression a future edit would leave behind.
+// ── Reducer-driven row-cursor stylesheet contract ──
+// Hover, keyboard focus, and panel hover are separate rail states. CSS reads
+// the projected attributes; it must not infer row interaction from :hover or
+// panel ancestry. Behavioral pointer coverage lives in railAdapter.test.ts and
+// the browser row-hover probe.
 
 export const ROOT = repoPath();
 
@@ -85,20 +57,4 @@ export const selectorOf = (source: string, start: string): string => {
   return source.slice(selStart, open).replace(/\s+/g, " ").trim();
 };
 
-// The zero-specificity carve-out the row-cursor hover branch must carry, in
-// its whitespace-collapsed form (the source keeps `:where(:not(:has(...)))`
-// on one line, so there is no whitespace to collapse inside it).
-export const CARVEOUT = ":where(:not(:has(.foliplus-row-panel:hover)))";
-
-export const ROW_PANEL_CLASS = "foliplus-row-panel";
-
-export const BASE_RULE =
-  '.foliplus-layer-item[data-layer-type="base"]:is(:hover, .foliplus-is-focused-row)';
-
-/** Whether a hover-branch selector carries the carve-out INSIDE a :where()
- *  (zero specificity). A bare `:not(:has(...))` would raise the recipe above
- *  the base-row quiet rule and is the P1-A regression. */
-export const hasZeroSpecificityCarveOut = (selector: string): boolean =>
-  selector.includes(CARVEOUT) &&
-  // No bare `:not(` that is not part of the :where() wrapper.
-  !/(?<!:where\():not\(/.test(selector);
+export const BASE_RULE = '.foliplus-layer-item[data-layer-type="base"]:is(';

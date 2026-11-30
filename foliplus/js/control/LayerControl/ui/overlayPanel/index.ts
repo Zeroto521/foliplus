@@ -23,7 +23,7 @@ import {
 } from "./menu.js";
 import { type OpenSurface, readSurface } from "./openSurface.js";
 import { finishRename, renameLayer } from "./rename.js";
-import type { PanelController } from "#core/leaflet/index.js";
+import type { PanelController } from "#control/LayerControl/ui/panelController.js";
 
 type MenuSurface = Extract<OpenSurface, { kind: "menu" }>;
 type AttrsSurface = Extract<OpenSurface, { kind: "attrs" }>;

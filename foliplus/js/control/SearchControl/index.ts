@@ -138,7 +138,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     // follows the same provider — cache keys and rate limits stay consistent.
     // Route through the shared seed so the namespace's typing stays sound.
     const api = ensureMapFoliplus(this._map);
-    api.geocodeProvider = this.config.provider ?? "nominatim";
+    api.geocodeProvider = this.config.provider;
     this.mode =
       this.config.mode === MODE.COORD || this.config.mode === MODE.ADDR
         ? this.config.mode
