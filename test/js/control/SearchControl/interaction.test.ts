@@ -39,7 +39,7 @@ function makeCtrl(): any {
     inp,
     _handlers: handlers,
     _ac: ac,
-    _cleanup: cleanup,
+    modeCleanup: cleanup,
     mode: "coord",
     marker: null,
     delIcon: null,

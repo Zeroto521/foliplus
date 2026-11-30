@@ -203,7 +203,7 @@ describe("PolygonMode — finish saves centroid", () => {
   });
 
   it("ends the mode when a complete polygon is committed (dblclick finish)", () => {
-    // Regression (polygon finish leaves the mode active): the >=3-point finish path ran only this._cleanup()
+    // Regression (polygon finish leaves the mode active): the >=3-point finish path ran only this.modeCleanup()
     // and never clearActiveMode, so after a dblclick finalization currentMode
     // stayed POLYGON and the Escape routing (manager.ts onKeyDown) returned
     // early without clearing the mode — leaving the measuring cursor and the
@@ -368,8 +368,8 @@ describe("PolygonMode — cleanup", () => {
     mode.start();
     mode.cleanup();
 
-    // start() binds map events; cleanup() unbinds via _cleanup
-    expect(mode._cleanup).toBeNull(); // cleanup consumed the callback
+    // start() binds map events; cleanup() unbinds via modeCleanup
+    expect(mode.modeCleanup).toBeNull(); // cleanup consumed the callback
     // next cleanup is a safe no-op
     expect(() => mode.cleanup()).not.toThrow();
   });

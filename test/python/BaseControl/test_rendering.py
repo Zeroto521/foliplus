@@ -50,7 +50,7 @@ class TestBaseControlRendering:
 
     def test_includes_runtime_js(self, base_map: folium.Map):
         html = render_control(SearchControl())
-        # Locale tables are bundled once per map into window.foliplus._TABLES
+        # Locale tables are bundled once per map into window.foliplus.localeTables
         assert '"locale.name": "English"' in html
         assert '"locale.name": "中文"' in html
 
@@ -63,7 +63,7 @@ class TestBaseControlRendering:
     def test_component_tables_injected(self, base_map: folium.Map):
         """Per-component locale tables are injected in the shared header."""
         html = render_control(SearchControl())
-        assert "window.foliplus._COMPONENT_TABLES" in html
+        assert "window.foliplus.componentTables" in html
 
     def test_shared_assets_deduplicated(self, base_map: folium.Map):
         """Shared assets (runtime.js, the merged stylesheet, locale tables) are injected only once per map."""
@@ -73,8 +73,8 @@ class TestBaseControlRendering:
 
         html = render(base_map)
         # Shared locale tables table definition is injected exactly once
-        assert html.count("window.foliplus._TABLES = {") == 1
-        assert html.count("window.foliplus._COMPONENT_TABLES = {") == 1
+        assert html.count("window.foliplus.localeTables = {") == 1
+        assert html.count("window.foliplus.componentTables = {") == 1
         # Common CSS root custom properties definition is injected exactly once
         assert html.count("--foliplus-ctrl-bg:") == 1
 
