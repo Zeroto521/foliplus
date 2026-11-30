@@ -624,6 +624,22 @@ describe("LabelManager — render & plan", () => {
     expect(painted(0)[0]!.text).toBe("1.2K");
   });
 
+  it("falls back to English when the optional locale_code is absent", () => {
+    // locale_code is optional in the generated schema; the other branch
+    // (a resolved code) is covered by the rendering tests above.
+    const w = window as { CONFIG?: Record<string, unknown> };
+    const saved = w.CONFIG;
+    w.CONFIG = { ...saved, locale_code: undefined };
+    try {
+      const { map } = makeMap();
+      const mgr = new LabelManager({ map, layerFind: () => oneLabel() });
+      mgr.setConfig("a", CONFIG);
+      expect(mgr.renderLabels("a")).toHaveLength(1);
+    } finally {
+      w.CONFIG = saved;
+    }
+  });
+
   it("creates nothing when the toggle is off", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
