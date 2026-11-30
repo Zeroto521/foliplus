@@ -71,7 +71,12 @@ def _load_tables(pattern: str) -> dict[str, dict[str, str]]:
 
     ``pattern`` is unchanged in the public surface; the locale fingerprint is
     an internal key argument so an in-process locale edit is visible on the
-    next call.
+    next call. Returns a dict mapping component name to a dict of language
+    code → string table. Skips ``common.*.json`` (handled by ``localeTables``).
+
+    The result is injected once per map as ``window.foliplus.componentTables``
+    so the browser can pick a language table at runtime regardless of the
+    Python-side ``locale`` parameter.
     """
     return _load_tables_cached(pattern, _locale_signature())
 

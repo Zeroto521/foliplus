@@ -5,7 +5,7 @@ inherits from :class:`BaseControl`. This module owns the Python -> JS bridge:
 
 * **Shared assets** -- the merged shared stylesheet (``css/common/*.css``),
   ``runtime.js`` (with ``runtime/*.js`` bundled), and the common locale tables
-  (``_TABLES``) plus all per-component locale tables (``_COMPONENT_TABLES``)
+  (``localeTables``) plus all per-component locale tables (``componentTables``)
   are emitted **once per map** into ``<head>`` by :meth:`BaseControl.render`,
   deduplicated by :data:`_SHARED_ASSETS_NAME`. The artifact pipeline itself lives
   in :mod:`foliplus._asset`; this module re-exports it so the historical
@@ -61,7 +61,7 @@ class BaseControl(JSCSSMixin, MacroElement):
     overriding :meth:`_extra_config`. The base class merges these with the shared
     ``name``/``position`` keys and the locale code into the ``CONFIG`` dict.
     Built-in component locale tables are injected once per map in
-    ``window.foliplus._COMPONENT_TABLES``; only user-custom strings
+    ``window.foliplus.componentTables``; only user-custom strings
     (:meth:`LocaleConfig.from_json`) ship per-instance in ``CONFIG.locale_tables``.
 
     Parameters
@@ -160,7 +160,7 @@ class BaseControl(JSCSSMixin, MacroElement):
 
         * ``locale_tables`` — user-custom string table (only from
           :meth:`LocaleConfig.from_json`; built-in component tables are injected
-          once per map in ``window.foliplus._COMPONENT_TABLES``).
+          once per map in ``window.foliplus.componentTables``).
         * ``locale_code`` — the resolved language code (``"en"``, ``"zh"``, ...).
 
         Returns ``"{}"`` when the config is empty, otherwise a JSON string safe for
@@ -174,7 +174,7 @@ class BaseControl(JSCSSMixin, MacroElement):
         """
         config = dict(self._build_config())
         # Built-in component tables are injected once per map in
-        # window.foliplus._COMPONENT_TABLES. Only user-custom strings
+        # window.foliplus.componentTables. Only user-custom strings
         # (LocaleConfig.from_json) need to ship per-instance in CONFIG.
         code = self._locale.code if self._locale else ""
         strings = self._locale._strings if self._locale else {}

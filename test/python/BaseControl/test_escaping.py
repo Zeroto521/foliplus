@@ -1,6 +1,6 @@
 """Both script-emission sites must take the same escaping path.
 
-The inline ``CONFIG`` block (built through ``_safe_json``) and the ``_TABLES``
+The inline ``CONFIG`` block (built through ``_safe_json``) and the ``localeTables``
 line in ``<head>`` both splice model data into a ``<script>`` tag, so both must
 spell ``<``, ``>``, ``&``, ``'`` and the JS line terminators as ``\\uXXXX``.
 The same injection payloads are pinned against both sites; folium's own
@@ -220,11 +220,14 @@ class TestConfBlockEscaping:
 def _staged_locale_dir(staged: Path) -> Iterator[None]:
     """Point the locale loader at *staged* for one build, then restore.
 
-    The locale loaders and ``_build_shared_header`` key their caches by the
-    directory fingerprint, so a swap is visible on the next call without any
-    manual ``cache_clear()``. The historical trap was a staged dir with no
-    component files poisoning the process-wide table cache for every later
-    render in the same xdist worker.
+    The historical trap was a staged dir with no component files poisoning the
+    process-wide table cache: ``_build_shared_header`` embeds
+    ``_load_component_tables()``, so a build here would leave ``{}`` for the
+    rest of the process and later renders would ship ``componentTables = {}``
+    (the parallel-only ``locale_zh`` / ``locale_en`` reds). The locale loaders
+    and ``_build_shared_header`` now key their caches by the directory
+    fingerprint, so a swap is visible on the next call without any manual
+    ``cache_clear()``.
     """
     original = locale._LOCALE_DIR
     locale._LOCALE_DIR = staged
@@ -235,7 +238,7 @@ def _staged_locale_dir(staged: Path) -> Iterator[None]:
 
 
 class TestSharedHeaderEscaping:
-    """The ``_TABLES`` line in ``<head>`` must take the same escaping path."""
+    """The ``localeTables`` line in ``<head>`` must take the same escaping path."""
 
     @staticmethod
     def _header_with_payload() -> str:
@@ -260,14 +263,14 @@ class TestSharedHeaderEscaping:
         assert PAYLOAD not in header
 
     def test_tables_payload_round_trips(self):
-        """The escaped ``_TABLES`` value must parse back to the original string."""
+        """The escaped ``localeTables`` value must parse back to the original string."""
         header = self._header_with_payload()
 
-        blob = header.split("window.foliplus._TABLES = ", 1)[1].split(";", 1)[0]
+        blob = header.split("window.foliplus.localeTables = ", 1)[1].split(";", 1)[0]
         assert json.loads(blob)["en"]["locale.name"] == PAYLOAD
 
     def test_tables_terminators_escaped(self):
-        """The _TABLES line takes the U+2028 pass too — same choke point as CONFIG."""
+        """The localeTables line takes the U+2028 pass too — same choke point as CONFIG."""
         with tempfile.TemporaryDirectory() as tmp:
             staged = Path(tmp)
             (staged / "common.en.json").write_text(
@@ -278,7 +281,7 @@ class TestSharedHeaderEscaping:
                 header = _build_shared_header()
 
         assert LS not in header and PS not in header
-        blob = header.split("window.foliplus._TABLES = ", 1)[1].split(";", 1)[0]
+        blob = header.split("window.foliplus.localeTables = ", 1)[1].split(";", 1)[0]
         assert json.loads(blob)["en"]["locale.name"] == LINE_TERMINATORS
 
 
@@ -289,10 +292,11 @@ class TestLocaleCacheLeak:
         """``_load_component_tables`` must still describe the shipped files.
 
         Regression for the parallel-only locale reds: the staged dir has no
-        component JSON, so a build that cached ``{}`` under a bare ``pattern``
-        key would make every later render in this worker ship an empty table.
-        The cache is now keyed by the locale directory fingerprint; this
-        assertion checks that the real directory still resolves correctly.
+        component JSON, so a bare ``pattern``-keyed cache would leave ``{}``
+        and make every later render in this worker ship ``componentTables =
+        {}``. The loader is now keyed by the locale directory fingerprint; this
+        assertion checks that the real directory still resolves to the shipped
+        tables after a staged build.
         """
         TestSharedHeaderEscaping._header_with_payload()
 

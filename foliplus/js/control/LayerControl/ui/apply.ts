@@ -33,6 +33,8 @@ import type { LayerUI } from "./surface.js";
 import {
   type DispatchFailure,
   EVENTS,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
   type SettledOperation,
 } from "#core/event/index.js";
 import {
@@ -683,7 +685,7 @@ const emitDelta = (
         id: layerInfo.id,
         kind: layerInfo.kind,
       },
-      { kind: "programmatic", via: "self" },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
     );
   }
   if (delta.intentMoved) {
@@ -703,7 +705,7 @@ const emitDelta = (
         kind: layerInfo.kind,
         intent: { visible: intentVisibleOf(ui, layerInfo.id) },
       },
-      { kind: "programmatic", via: "self" },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
     );
     // The CHANGE half's failure is the one to surface: it happened first, and
     // an INTENT that never ran because the CHANGE consumer threw is exactly

@@ -605,7 +605,7 @@ describe("ListCursor", () => {
         cols: 3,
       });
       c.bindKeys(g);
-      // No set(), no DOM focus: _index stays -1. ArrowRight falls back to 0,
+      // No set(), no DOM focus: cursorIndex stays -1. ArrowRight falls back to 0,
       // then moves one cell right (index = 0 + 1).
       key(g, "ArrowRight");
       expect(c.index).toBe(1);
@@ -705,5 +705,61 @@ describe("active row stays visible (ensureActiveVisible contract)", () => {
     expect(spies[1]).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
     expect(spies[0]).toHaveBeenCalledTimes(1);
     c.destroy();
+  });
+
+  describe("rename-adjacent branch coverage", () => {
+    it("refresh leaves a cursor inside the remaining items alone", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      c.set(1);
+      c.refresh();
+      expect(c.index).toBe(1);
+      c.destroy();
+    });
+
+    it("activate returns false when no option is current", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      c.clear();
+      expect(c.activate()).toBe(false);
+      c.destroy();
+    });
+
+    it("keydown ignores a key that does not move the cursor", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      const ev = new KeyboardEvent("keydown", { key: "Tab", bubbles: true });
+      root.dispatchEvent(ev);
+      expect(c.index).toBe(-1);
+      c.destroy();
+    });
+  });
+
+  describe("rename-adjacent branches", () => {
+    it("refresh clamps a cursor past the last item", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      c.set(5);
+      const last = root.lastElementChild!;
+      last.remove();
+      c.refresh();
+      expect(c.index).toBe(4);
+      c.destroy();
+    });
+
+    it("setIndex handles an empty list", () => {
+      const empty = document.createElement("div");
+      const c = new ListCursor({
+        root: empty,
+        itemSelector: ".opt",
+        activeClass: "on",
+      });
+      c.setIndex(0);
+      expect(c.index).toBe(-1);
+      c.destroy();
+    });
+
+    it("activate refuses when no option is current", () => {
+      const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
+      c.clear();
+      expect(c.activate()).toBe(false);
+      c.destroy();
+    });
   });
 });

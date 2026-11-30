@@ -29,11 +29,13 @@ vi.mock("#platform/storage.js", async importOriginal => ({
   createPersisted: storage.createPersisted,
 }));
 
-vi.mock("#core/event/index.js", () => ({
+vi.mock("#core/event/index.js", async importOriginal => ({
+  ...(await importOriginal<typeof import("#core/event/index.js")>()),
   EVENTS: { LAYER_ITEM_COUNT_CHANGE: "foliplus:layer:item-count:change" },
   ensureEvents: () => ({}),
   // The store publishes through the settled facade; the test still observes
-  // the same event/payload on the hoisted spy.
+  // the same event/payload on the hoisted spy. Keep the origin constants from
+  // the real module so a bare kind/via literal at the call site resolves.
   publish: (_bus: unknown, event: string, payload: unknown) =>
     events.emit(event, payload),
 }));

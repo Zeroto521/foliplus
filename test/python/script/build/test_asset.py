@@ -136,8 +136,8 @@ def test_shared_header_stamps_page_data_before_the_runtime_runs(dist_copy):
     header = _build_shared_header()
     runtime_init = header.index("isInitialized")
     markers = (
-        "window.foliplus._TABLES =",
-        "window.foliplus._COMPONENT_TABLES =",
+        "window.foliplus.localeTables =",
+        "window.foliplus.componentTables =",
         "window.foliplus.schema_fingerprint =",
     )
     for marker in markers:

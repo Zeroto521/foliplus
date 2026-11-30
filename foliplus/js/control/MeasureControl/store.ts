@@ -5,7 +5,13 @@
 // through this store, mirroring LayerControl's persistence.ts convention: one store
 // class, keys in const.ts STORAGE, no direct Storage access outside.
 import * as CONST from "./const.js";
-import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  ensureEvents,
+  publish,
+} from "#core/event/index.js";
 import { type ControlEnv } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
@@ -114,7 +120,7 @@ class MeasureStore {
       {
         id: this.layerId,
       },
-      { kind: "programmatic", via: "refresh" },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
     );
   }
 
