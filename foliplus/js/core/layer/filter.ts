@@ -197,6 +197,18 @@ interface LayerFilterModel {
    *  panel re-derives from the new dimension; the owner is the single
    *  write-through (applies the hidden class + publishes the change). */
   onField?: (field: string) => void;
+  /** The owner opted into multi-condition editing. Absent/false keeps the
+   *  original single-body panel DOM byte-for-byte. */
+  multiCondition?: boolean;
+  /** Top-level combiner projected from the committed AST (read-only). */
+  combiner?: "and" | "or";
+  /** Write callbacks for multi-condition chrome. All stay on the owner:
+   *  the panel holds no filter state, and the hooks accept a LayerDoc filter
+   *  command when that layer lands, so only the write implementation changes. */
+  onCombiner?: (kind: "and" | "or") => void;
+  onAddCondition?: () => void;
+  onRemoveCondition?: (path: readonly number[]) => void;
+  onSelectCondition?: (field: string, path: readonly number[]) => void;
 }
 
 /** The only ops a persisted filter may carry. Anything else is a record from

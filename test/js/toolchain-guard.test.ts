@@ -466,6 +466,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
+  "filter-condition-path":
+    "filter conditions are located by AST path only; no field-based findIndex or selected/active field state",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",

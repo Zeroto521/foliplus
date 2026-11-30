@@ -3,6 +3,7 @@ import { makeUnloadMap } from "../fixture.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ORDER_KIND } from "#core/layer/index.js";
 import { DEFAULT_DISMISS, type Dismiss } from "#core/leaflet/index.js";
 import {
   ESC_PRIORITY,
@@ -74,7 +75,12 @@ const registeredEscapeIds = (): Set<string> => {
       }
     }
     const block = source.slice(start, end);
-    const owner = /owner:\s*"([^"]+)"/.exec(block)?.[1];
+    // Owners may be a literal string or the single-source ORDER_KIND constant;
+    // both produce the same registry id, so resolve the constant reference too.
+    const ownerLiteral = /owner:\s*"([^"]+)"/.exec(block)?.[1];
+    const ownerKind = /owner:\s*ORDER_KIND\.([A-Z_]+)/.exec(block)?.[1] as
+      keyof typeof ORDER_KIND | undefined;
+    const owner = ownerLiteral ?? (ownerKind ? ORDER_KIND[ownerKind] : undefined);
     const localId = /localId:\s*"([^"]+)"/.exec(block)?.[1];
     if (owner && localId) registered.add(`${owner}.${localId}`);
   }
