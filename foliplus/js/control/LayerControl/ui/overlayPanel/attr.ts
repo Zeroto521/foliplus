@@ -6,10 +6,9 @@ import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { EVENTS } from "#core/event/index.js";
 import { ROLE, countChildLayersOf, isGroupRow } from "#core/layer/index.js";
-import { createRowPanel, pinRowPanel, unpinRowPanel } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
 import { formatNumber, formatTimestamp } from "#platform/format.js";
-import { PANEL_CLASS } from "#ui/index.js";
+import { PANEL_CLASS, createRowPanel, pinRowPanel, unpinRowPanel } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import {

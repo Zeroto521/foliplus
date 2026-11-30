@@ -1,6 +1,6 @@
 // control/HeatmapControl/ui/field — layer dropdown, field selector and their rebuild helpers.
 import * as CONST from "../const.js";
-import { syncSelect } from "./shared.js";
+import { syncSelect } from "./selectSync.js";
 import { type HeatmapControlUI, persist } from "./type.js";
 import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 import { dom } from "#platform/dom.js";

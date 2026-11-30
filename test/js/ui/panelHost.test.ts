@@ -1,6 +1,8 @@
 import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { panelOverlayFor } from "#core/leaflet/index.js";
+import { registerPortalRoot } from "#platform/portalRoot.js";
 import {
   ROW_PANEL_EDGE,
   ROW_PANEL_MIN_HEIGHT,
@@ -10,15 +12,14 @@ import {
   bindFoldToggle,
   bindOutsideCollapse,
   bindPanelToggle,
+  computePlacement,
   createFoldControl,
   createPanelControl,
   createPanelHeader,
   createRowPanel,
   pinRowPanel,
   unpinRowPanel,
-} from "#core/leaflet/index.js";
-import { registerPortalRoot } from "#platform/portalRoot.js";
-import { computePlacement } from "#ui/index.js";
+} from "#ui/index.js";
 
 // setup.js provides L.DomEvent mocks (disableClickPropagation, etc.),
 // but panel.js also needs on/off/stop — stub them here.
@@ -120,11 +121,11 @@ describe("bindPanelToggle", () => {
       header: ".foliplus-panel-header",
     });
 
-    expect(domEvent.on).toHaveBeenCalledTimes(2);
     btn.click();
     expect(container.classList.contains("foliplus-is-expanded")).toBe(true);
     expect(container.classList.contains("foliplus-is-collapsed")).toBe(false);
-    expect(domEvent.stop).toHaveBeenCalled();
+    // The DOM-only host uses native listeners, not Leaflet's DomEvent.
+    expect(domEvent.on).not.toHaveBeenCalled();
   });
 
   it("collapses when header clicked", () => {
@@ -147,7 +148,7 @@ describe("bindPanelToggle", () => {
     expect(() =>
       bindPanelToggle({ container, toggleBtn: ".none", header: ".none-missing" }),
     ).not.toThrow();
-    expect(domEvent.on).not.toHaveBeenCalled();
+    expect(container.childElementCount).toBe(0);
   });
 
   it("calls onExpand/onCollapse hooks", () => {
@@ -218,8 +219,10 @@ describe("bindFoldToggle", () => {
   it("stops propagation on click", () => {
     const { container, btn } = makeFold();
     bindFoldToggle({ container, toggleBtn: btn });
+    const onParent = vi.fn();
+    container.addEventListener("click", onParent);
     btn.click();
-    expect(domEvent.stop).toHaveBeenCalled();
+    expect(onParent).not.toHaveBeenCalled();
   });
 });
 
@@ -244,7 +247,7 @@ describe("bindFoldOverlay", () => {
     const map = { _leaflet_id: 1, on } as unknown as L.Map;
     const { container } = makeFold();
     const { groupOpen } = bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.panel",
       exclusiveGroup: "map:panel",
@@ -265,7 +268,7 @@ describe("bindFoldOverlay", () => {
     const { container } = makeFold();
     const canClose = vi.fn(() => true);
     bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.panel2",
       exclusiveGroup: "map:panel",
@@ -279,7 +282,7 @@ describe("bindFoldOverlay", () => {
     // (restoreFocus:false path inside close()).
     const { container: sibling } = makeFold();
     const { groupOpen: siblingOpen } = bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container: sibling,
       id: "test.sibling",
       exclusiveGroup: "map:panel",
@@ -295,7 +298,7 @@ describe("bindFoldOverlay", () => {
     // canClose false leaves the panel open.
     const { container: gated } = makeFold();
     bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container: gated,
       id: "test.gated",
       exclusiveGroup: "map:panel",
@@ -305,7 +308,7 @@ describe("bindFoldOverlay", () => {
     gated.classList.add("foliplus-is-expanded");
     gated.classList.remove("foliplus-is-collapsed");
     const { groupOpen: gateOpen } = bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container: gated,
       id: "test.gated2",
       exclusiveGroup: "map:panel",
@@ -328,7 +331,7 @@ describe("bindFoldOverlay", () => {
     attached.className = "test-attached";
     document.body.appendChild(attached);
     bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.attached",
       exclusiveGroup: "map:panel",
@@ -349,7 +352,7 @@ describe("bindFoldOverlay", () => {
     const map = { _leaflet_id: 4, on } as unknown as L.Map;
     const { container } = makeFold();
     bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.escape",
       exclusiveGroup: "map:panel",
@@ -377,7 +380,7 @@ describe("bindFoldOverlay", () => {
     const map = { _leaflet_id: 5, on } as unknown as L.Map;
     const { container } = makeFold();
     const { close } = bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.collapsed",
       exclusiveGroup: "map:panel",
@@ -394,7 +397,7 @@ describe("bindFoldOverlay", () => {
     const map = { _leaflet_id: 6, on } as unknown as L.Map;
     const { container } = makeFold();
     const { close } = bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.close",
       exclusiveGroup: "map:panel",
@@ -687,19 +690,21 @@ describe("bindOutsideCollapse", () => {
 
 describe("createFoldControl", () => {
   it("creates a fold control with toggle & toolbar", () => {
+    const isolate = vi.fn();
     const result = createFoldControl({
       cssClass: "measure-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
       isLeft: true,
+      isolate,
     });
     expect(result.container.className).toContain("leaflet-bar");
     expect(result.ctrl.className).toContain("measure-ctrl");
     expect(result.ctrl.className).toContain("foliplus-ctrl-fold");
     expect(result.toggleBtn).not.toBeNull();
     expect(result.toolBar).not.toBeNull();
-    expect(domEvent.disableClickPropagation).toHaveBeenCalledWith(result.container);
-    expect(domEvent.disableScrollPropagation).toHaveBeenCalledWith(result.container);
+    expect(isolate).toHaveBeenCalledWith(result.container);
+    expect(domEvent.disableClickPropagation).not.toHaveBeenCalled();
   });
 
   it("adds align-right class when not left", () => {
@@ -789,18 +794,20 @@ describe("createPanelControl", () => {
   });
 
   it("creates panel with toggle, header, content", () => {
+    const isolate = vi.fn();
     const result = createPanelControl({
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
       panelTitle: "Panel",
       closeTitle: "Close",
+      isolate,
     });
+    expect(isolate).toHaveBeenCalledWith(result.container);
     expect(result.ctrl.className).toContain("foliplus-panel");
     expect(result.ctrl.className).toContain("heatmap-ctrl");
     expect(result.toggleBtn).not.toBeNull();
     expect(result.panelContent).not.toBeNull();
-    expect(domEvent.disableClickPropagation).toHaveBeenCalled();
   });
 
   it("marks the header as a labeled dialog for screen readers", () => {
@@ -1618,9 +1625,9 @@ describe("pinRowPanel", () => {
   });
 });
 
-// Structural guard for core/leaflet/panel: a .foliplus-panel-content element
+// Structural guard for ui/panelHost: a .foliplus-panel-content element
 // may only be created inside the two panel factories (createRowPanel /
-// createPanelControl in core/leaflet/panel.ts), and each factory must call
+// createPanelControl in ui/panelHost.ts), and each factory must call
 // bindFloatingGestures. A third ad-hoc creation point (or a factory that
 // forgets the bind) fails here. This is a factory-location guard, not a
 // call-site enum: every resident panel body is made by these two factories,
@@ -1631,7 +1638,7 @@ describe("pinRowPanel", () => {
 //    factory-bind assertion fail with "factory createRowPanel missing
 //    bindFloatingGestures"; restoring it returned green.
 describe("floating gesture containment goes through the unified entry", () => {
-  const panelSrc = readFileSync(repoPath("foliplus/js/core/leaflet/panel.ts"), "utf8");
+  const panelSrc = readFileSync(repoPath("foliplus/js/ui/panelHost.ts"), "utf8");
 
   it("B: .foliplus-panel-content created only in the two panel factories, each bound", () => {
     const createSites: string[] = [];
@@ -1691,7 +1698,7 @@ describe("fold panel focus return (a11y)", () => {
     const map = { _leaflet_id: 90, on } as unknown as L.Map;
     const { container, btn } = makeFold();
     const { close } = bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.focus.panel",
       exclusiveGroup: "map:panel",
@@ -1712,7 +1719,7 @@ describe("fold panel focus return (a11y)", () => {
     const { container, btn } = makeFold();
     const focusSpy = vi.spyOn(btn, "focus");
     const { close } = bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.focus.panel2",
       exclusiveGroup: "map:panel",
@@ -1736,7 +1743,7 @@ describe("fold panel focus return (a11y)", () => {
     // No toggle button appended -- querySelector returns null.
     document.body.appendChild(container);
     const { close } = bindFoldOverlay({
-      map,
+      overlay: panelOverlayFor(map),
       container,
       id: "test.focus.panel3",
       exclusiveGroup: "map:panel",

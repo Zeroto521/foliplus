@@ -49,6 +49,7 @@ interface HeatmapManagerSurface {
   getPointValue(marker: L.Marker | L.CircleMarker): number;
   getSelectedPoints(): SelectedPoint[];
   ensureFilterHost(sourceId: string): void;
+  unregisterFilterHosts(): void;
   syncFilterField(): void;
   getFilterModel(): LayerFilterModel | null;
   setFilter(filter: LayerFilter | undefined): void;
@@ -78,7 +79,7 @@ interface HeatmapManagerSurface {
 }
 
 /** Object.assign is retained ONLY as the pre-split runtime shape. Batch B replaces it with explicit composition. */
-Object.assign(HeatmapManager.prototype, {
+const surfaceMethods = {
   initPersistence(this: HeatmapManager): void {
     return initMethods.initPersistence(this);
   },
@@ -162,6 +163,9 @@ Object.assign(HeatmapManager.prototype, {
   },
   ensureFilterHost(this: HeatmapManager, sourceId: string): void {
     return filterMethods.ensureFilterHost(this, sourceId);
+  },
+  unregisterFilterHosts(this: HeatmapManager): void {
+    return filterMethods.unregisterFilterHosts(this);
   },
   syncFilterField(this: HeatmapManager): void {
     return filterMethods.syncFilterField(this);
@@ -249,6 +253,9 @@ Object.assign(HeatmapManager.prototype, {
   applySavedConfig(this: HeatmapManager, saved: SavedConfig): void {
     return stateMethods.applySavedConfig(this, saved);
   },
-});
+};
+
+Object.assign(HeatmapManager.prototype, surfaceMethods);
 
 export type { HeatmapManagerSurface };
+export { surfaceMethods };

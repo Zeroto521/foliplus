@@ -211,6 +211,7 @@ class HeatmapManager {
   declare getPointValue: (marker: L.Marker | L.CircleMarker) => number;
   declare getSelectedPoints: () => SelectedPoint[];
   declare ensureFilterHost: (sourceId: string) => void;
+  declare unregisterFilterHosts: () => void;
   declare syncFilterField: () => void;
   declare getFilterModel: () => LayerFilterModel | null;
   declare setFilter: (filter: LayerFilter | undefined) => void;

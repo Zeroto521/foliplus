@@ -5,14 +5,15 @@ import { bindControls, initScan, setupObserver } from "./ui/index.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,
-  bindFoldOverlay,
-  createPanelControl,
+  isolatePanelElement,
+  panelOverlayFor,
 } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
+import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
 
 class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   config: CONFIG as ConfigHeatmap,
@@ -73,6 +74,7 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   buildDOM() {
     const { container, ctrl, panelContent, destroy } = createPanelControl({
       cssClass: CONST.CLASSES.HEATMAP_CTRL,
+      isolate: isolatePanelElement,
       toggleTitle: this.T("title"),
       toggleSvg: SVGs.ICON_HEXAGON,
       panelTitle: this.T("title"),
@@ -87,7 +89,7 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
     // surfaces (row panels, the LayerControl menu) instead of the old document
     // click listener that a stopPropagation could kill.
     const fold = bindFoldOverlay({
-      map: this.mgr.map,
+      overlay: panelOverlayFor(this.mgr.map),
       container: ctrl,
       id: "heatmap.panel",
       exclusiveGroup: "map:panel",
@@ -169,6 +171,10 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
         ],
         ["detach-layer-deleted", () => this.manager?.removeLayerDeletedListener()],
         ["detach-export", () => this.manager?.removeExportListener()],
+        // The filter store is map-level and outlives this control; its host
+        // entries hold this manager's closures, so release them here. Values
+        // and declarations stay for a re-add.
+        ["unregister-filter-hosts", () => this.manager?.unregisterFilterHosts?.()],
         ["disconnect-observer", () => this.observer?.disconnect()],
         // Flush any pending write so the last user-initiated change is durable
         // (write-through here, so the flush is a no-op safety net). A storage

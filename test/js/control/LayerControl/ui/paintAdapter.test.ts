@@ -119,17 +119,17 @@ describe("against the pre-observation read", () => {
     expect(basePaints(ui, info)).toBe(paintsNow(ui, info));
   });
 
-  it("differs from basePaints on a HIDDEN face", () => {
+  it("both reads hide a layer whose face carries HIDDEN", () => {
     const { manager, ui, map } = initFixture({ data: dataOf() });
     map.hasLayer.mockReturnValue(true);
     const face = document.createElement("div");
     face.classList.add(HIDDEN);
     map.getPane.mockReturnValue(face);
     const info = manager.layerRegistry.get("p1")!;
-    // basePaints hard-codes `container` true; the observation reads the face,
-    // so the two agree only until the face is hidden. A follow-up folds them into one read.
-    expect(basePaints(ui, info)).toBe(true);
+    // The hatch and the observation now share one gather: a hidden face is a
+    // paint fact for both, not a disagreement waiting for a follow-up PR.
     expect(paintsNow(ui, info)).toBe(false);
+    expect(basePaints(ui, info)).toBe(false);
   });
 
   it("answers without a controller gather", () => {

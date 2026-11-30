@@ -1,6 +1,6 @@
 // control/HeatmapControl/ui/focus — panel collapse, focus-after-clear and full panel reset.
 import { updateFieldSelector } from "./field.js";
-import { syncSelect } from "./shared.js";
+import { syncSelect } from "./selectSync.js";
 import { type HeatmapControlUI, resolveScheme } from "./type.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
 import { CLASS_COUNT } from "#core/value/index.js";

@@ -3,8 +3,10 @@
 // The resolver knows no LayerRole and no LayerInfo: it walks the document tree
 // (layers, folders, groups are all "nodes") and produces rows, leaf keys, and
 // branches. The view adapter (core/layer/resolve/view) maps node keys to LayerInfo and
-// partitions rows by role. The z ladder is a DFS leaf flatten of the whole subtree
-// — a branch does not change z semantics, it is only panel grouping.
+// partitions rows by role. The z ladder is a DFS leaf flatten of the whole
+// subtree: containers own no pane and no z slot, a subtree only prices its
+// leaves by DFS position, and a hidden leaf keeps its slot while leaving the
+// visible row list. Group/folder rows are panel grouping, not a z authority.
 import { ORDER_MAX_DEPTH, type OrderDoc, orderDepth } from "../model/doc.js";
 import { ORDER_KIND, type OrderKind } from "../model/kind.js";
 
@@ -24,6 +26,12 @@ interface OrderRow {
   key: string;
   /** 1-based nesting depth (root children = 1). */
   depth: number;
+  /** Structural parent key; null for a root-level row. */
+  parentKey: string | null;
+  /** Ancestor keys, outermost first; excludes the row itself. */
+  ancestorStems: readonly string[];
+  /** Last sibling under the same parent (structural, not visual). */
+  isLastSibling: boolean;
   name?: string;
   hidden?: boolean;
 }
@@ -114,18 +122,44 @@ const leafKeysOf = (doc: OrderDoc, present: Present): string[] => {
   return out;
 };
 
+/** The ancestor keys of `key`, outermost first; cycle-safe for unchecked docs. */
+const ancestorStemsOf = (doc: OrderDoc, key: string): string[] => {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  let cur = doc.nodes[key]?.parent ?? null;
+  while (cur !== null && !seen.has(cur)) {
+    seen.add(cur);
+    out.unshift(cur);
+    cur = doc.nodes[cur]?.parent ?? null;
+  }
+  return out;
+};
+
 /** Project the document into rows + leaves + branches for one role partition. */
 const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
   const rows: OrderRow[] = [];
   const leaves: string[] = [];
   const branches: BranchRow[] = [];
   const walk = (parent: string | null, depth: number): void => {
-    for (const child of childrenOf(doc, parent)) {
+    const siblings = childrenOf(doc, parent);
+    for (let index = 0; index < siblings.length; index += 1) {
+      const child = siblings[index];
       if (orderDepth(doc, child) > ORDER_MAX_DEPTH) continue;
       const node = doc.nodes[child];
+      const parentKey = parent;
+      const ancestorStems = ancestorStemsOf(doc, child);
+      const isLastSibling = index === siblings.length - 1;
       if (node.kind === ORDER_KIND.LAYER) {
         if (present(child)) {
-          rows.push({ kind: ORDER_KIND.LAYER, key: child, depth, hidden: node.hidden });
+          rows.push({
+            kind: ORDER_KIND.LAYER,
+            key: child,
+            depth,
+            parentKey,
+            ancestorStems,
+            isLastSibling,
+            hidden: node.hidden,
+          });
           leaves.push(child);
         }
       } else {
@@ -136,6 +170,9 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
           kind: node.kind as Exclude<OrderKind, typeof ORDER_KIND.LAYER>,
           key: child,
           depth,
+          parentKey,
+          ancestorStems,
+          isLastSibling,
           name: node.name,
         });
         branches.push({

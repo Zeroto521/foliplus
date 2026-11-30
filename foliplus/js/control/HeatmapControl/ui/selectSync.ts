@@ -1,4 +1,4 @@
-// control/HeatmapControl/ui/shared — programmatic select writes that also refresh the bridged dropdown.
+// control/HeatmapControl/ui/selectSync — programmatic select writes that also refresh the bridged dropdown.
 import * as CONST from "../const.js";
 import { type HeatmapControlUI } from "./type.js";
 import { dropdownOf } from "#ui/index.js";

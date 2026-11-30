@@ -19,6 +19,7 @@ import {
   type HeatmapManagerSurface,
 } from "#control/HeatmapControl/manager/index.js";
 import { stateMethods } from "#control/HeatmapControl/manager/state.js";
+import { surfaceMethods } from "#control/HeatmapControl/manager/surface.js";
 import { canvasMethods } from "#control/HeatmapControl/render/canvas.js";
 import { initMethods } from "#control/HeatmapControl/render/init.js";
 import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
@@ -889,6 +890,7 @@ const MANAGER_SURFACE = [
   "setFilter",
   "syncFilterField",
   "syncSourceMeta",
+  "unregisterFilterHosts",
   "warnDeclaration",
   "warnDeclaredFilter",
 ];
@@ -901,6 +903,29 @@ describe("HeatmapManager prototype surface", () => {
   it("keeps every public method on the prototype", () => {
     const surface: HeatmapManagerSurface = HeatmapManager.prototype;
     expect(surfaceNames(surface)).toEqual(MANAGER_SURFACE);
+  });
+
+  it("installs every contracted method on the prototype", () => {
+    const missing = MANAGER_SURFACE.filter(
+      name =>
+        typeof (HeatmapManager.prototype as Record<string, unknown>)[name] !==
+        "function",
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it("installs no uncontracted method on the prototype", () => {
+    const extra = surfaceNames(HeatmapManager.prototype).filter(
+      name => !MANAGER_SURFACE.includes(name),
+    );
+    expect(extra).toEqual([]);
+  });
+
+  it("keeps the surface method table equal to the interface set", () => {
+    const interfaceNames = MANAGER_SURFACE.filter(name => name !== "init");
+    expect(Object.keys(surfaceMethods).sort((a, b) => a.localeCompare(b))).toEqual(
+      interfaceNames,
+    );
   });
 
   it("bites when a method is missing or an extra one appears", () => {

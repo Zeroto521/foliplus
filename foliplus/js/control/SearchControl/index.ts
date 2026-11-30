@@ -10,7 +10,7 @@ import {
 } from "./logic/index.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import type { SuggestItem } from "#core/geocode/index.js";
-import { bindFoldOverlay, createFoldControl } from "#core/leaflet/index.js";
+import { isolatePanelElement, panelOverlayFor } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { ensureMapFoliplus } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
@@ -22,7 +22,13 @@ import type { Floating } from "#platform/floating.js";
 import * as Icons from "#platform/icon.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
-import { FORM_CLASS, PANEL_CLASS, closeButton } from "#ui/index.js";
+import {
+  FORM_CLASS,
+  PANEL_CLASS,
+  bindFoldOverlay,
+  closeButton,
+  createFoldControl,
+} from "#ui/index.js";
 
 class SearchControl extends defineControl<unknown, ConfigSearch>({
   config: CONFIG as ConfigSearch,
@@ -73,7 +79,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     // panel belongs to the surface too, so a press on a result row is
     // "inside" and does not collapse the fold out from under the user.
     const fold = bindFoldOverlay({
-      map: this._map,
+      overlay: panelOverlayFor(this._map),
       container: this.ctrl,
       id: "search.panel",
       exclusiveGroup: "map:panel",
@@ -93,6 +99,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
   createDOM() {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.MAP_SEARCH,
+      isolate: isolatePanelElement,
       toggleTitle: this.T("btn_title"),
       toggleSvg: SVGs.ICON_SEARCH,
       position: this.config.position,
