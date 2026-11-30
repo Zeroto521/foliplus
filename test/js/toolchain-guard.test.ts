@@ -482,8 +482,12 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "Arrow/Escape handling goes through the shared keyboard primitive",
   "label-size-sync":
     "the label font-size bounds are the same numbers on the Python and JS sides",
+  "layer-view-facade":
+    "the public layer view derives from one facade resolve and is never re-resolved or re-sorted",
   "listener-guard":
     "raw listener registrations carry an adjacent // listener-exempt: comment",
+  "search-layer-boundary":
+    "layer search consumes only public LayerAPI/event symbols, never panel DOM or core internals",
   "marker-color-preset":
     "MARKER_COLOR_PRESET_HEX stays self-consistent in both directions",
   "marker-icon-set-icon-guard":

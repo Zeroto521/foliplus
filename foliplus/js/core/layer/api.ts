@@ -3,7 +3,7 @@
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
 import { LayerFactory } from "./LayerFactory.js";
 import { PaneManager } from "./PaneManager.js";
-import type { LayerAPI } from "./query/type.js";
+import type { LayerAPI, LayerView } from "./query/type.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";
 
@@ -19,6 +19,7 @@ import { createLogger } from "#platform/log.js";
  *   layers / registerLayer / unregisterLayer / deleteLayer / forgetSavedOrder
  *     / dropPersistedLayerState / bringLayerToFront — no-op
  *   extractPoints / getLayerPanes / getLayersByType — return empty
+ *   view / getLayer / dispatch — empty view (version 0), null, false
  *
  * @param map - Leaflet map instance.
  * @returns The LayerAPI instance (always a valid object).
@@ -51,6 +52,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     /* eslint-enable @typescript-eslint/no-empty-function */
   });
 
+  const emptyView: LayerView = Object.freeze({ rows: Object.freeze([]), version: 0 });
   map.foliplus!.LayerAPI = {
     isLayerControl: false,
     layers: Object.freeze([]),
@@ -62,6 +64,9 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to reorder
     bringLayerToFront: () => {},
     setVisible: () => false,
+    view: () => emptyView,
+    getLayer: () => null,
+    dispatch: () => false,
     touchLayer: () => false,
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
