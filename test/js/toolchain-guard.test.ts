@@ -463,6 +463,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
+  "derived-field-write-points":
+    "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
