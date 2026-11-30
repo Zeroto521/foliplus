@@ -141,9 +141,7 @@ const format = (sites: Site[]): string =>
 describe("derived filter/type write funnels", () => {
   it("scans the production tree, not an empty walk", () => {
     expect(productionHits(REPO).length, "no mirror writes found").toBeGreaterThan(0);
-  }, // Parses the whole foliplus/js tree with the TypeScript AST; slow on a cold
-  // cache, and the memoised result is reused by the two assertions below.
-  60_000);
+  }, 60_000); // cache, and the memoised result is reused by the two assertions below. // Parses the whole foliplus/js tree with the TypeScript AST; slow on a cold
 
   for (const prop of MIRRORS) {
     it(`routes every ${prop} write through its named funnel`, () => {
