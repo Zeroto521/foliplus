@@ -625,3 +625,93 @@ describe("reconcileCursorByIdentity edges", () => {
     );
   });
 });
+
+describe("foldedAwayOf defensive reads", () => {
+  let cleanups: Array<() => void> = [];
+  afterEach(() => {
+    cleanups.forEach(fn => fn());
+    cleanups = [];
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  const folderFixture = () => {
+    const f = initFixture({
+      data: [{ id: "road1", name: "Road 1", role: ROLE.OVERLAY, folder: "Roads" }],
+    });
+    cleanups.push(() => f.manager.debouncedEnforce?.cancel?.());
+    const row = findItem(f.ui, "road1");
+    const header = attachedPanel(f.ui).querySelector<HTMLElement>(
+      `.${CONST.CLASSES.TOGGLE_ALL}[${CONST.DATA.ROLE}="${ROLE.OVERLAY}"]`,
+    )!;
+    return { ...f, row, header };
+  };
+
+  const litRow = (ui: LayerUI): HTMLElement | null =>
+    attachedPanel(ui).querySelector<HTMLElement>(`.${CONST.CLASSES.FOCUSED}`);
+
+  it("keeps a row with no role identity navigable even when the role is folded", () => {
+    const { ui, row, header } = folderFixture();
+    ui.listPanel.foldedRoles = { [ROLE.OVERLAY]: true };
+    row.removeAttribute(CONST.DATA.LAYER_TYPE);
+    row.removeAttribute(CONST.DATA.ROLE);
+
+    restoreCursor(ui, { kind: "layer", id: "road1" });
+
+    expect(litRow(ui)).toBe(row);
+    expect(litRow(ui)).not.toBe(header);
+  });
+
+  it("reads author-default role folds when the user opinion record is absent", () => {
+    const { ui, header } = folderFixture();
+    (ui.listPanel as any).foldedRoles = undefined;
+    ui.listPanel.authorDefaultFoldedRoles = { [ROLE.OVERLAY]: true };
+
+    restoreCursor(ui, { kind: "layer", id: "road1" });
+
+    expect(litRow(ui)).toBe(header);
+  });
+
+  it("reads the user role fold when the author-default record is absent", () => {
+    const { ui, header } = folderFixture();
+    ui.listPanel.foldedRoles = { [ROLE.OVERLAY]: true };
+    (ui.listPanel as any).authorDefaultFoldedRoles = undefined;
+
+    restoreCursor(ui, { kind: "layer", id: "road1" });
+
+    expect(litRow(ui)).toBe(header);
+  });
+
+  it("treats a role with no view entries as having no folder-folded rows", () => {
+    const { ui, row } = folderFixture();
+    ui.listPanel.foldedFolders = { [folderFoldKey(ROLE.OVERLAY, "Roads")]: true };
+    vi.spyOn(ui.c, "orderView").mockReturnValue({
+      ...ui.c.orderView(),
+      entries: { overlay: [], base: [] },
+    });
+
+    restoreCursor(ui, { kind: "layer", id: "road1" });
+
+    expect(litRow(ui)).toBe(row);
+  });
+
+  it("reads user folder folds when the author default record is absent", () => {
+    const { ui, header } = folderFixture();
+    (ui.listPanel as any).authorFoldedFolders = undefined;
+    ui.listPanel.foldedFolders = { [folderFoldKey(ROLE.OVERLAY, "Roads")]: true };
+
+    restoreCursor(ui, { kind: "layer", id: "road1" });
+
+    expect(litRow(ui)).toBe(header);
+  });
+
+  it("reads author folder folds when the user opinion record is absent", () => {
+    const { ui, header } = folderFixture();
+    ui.listPanel.authorFoldedFolders = new Set([folderFoldKey(ROLE.OVERLAY, "Roads")]);
+    (ui.listPanel as any).foldedFolders = undefined;
+
+    restoreCursor(ui, { kind: "layer", id: "road1" });
+
+    expect(litRow(ui)).toBe(header);
+  });
+});
