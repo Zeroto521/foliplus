@@ -5,11 +5,7 @@
 // side effect is an injected port; this module is pure core (no DOM/Leaflet).
 import type { OrderDoc } from "../model/doc.js";
 import type { LayerInfo } from "../model/layer.js";
-import {
-  presentOf,
-  resolveOrderView,
-  type OrderView,
-} from "../resolve/view.js";
+import { type OrderView, presentOf, resolveOrderView } from "../resolve/view.js";
 
 interface ApplyOpts {
   persist: boolean;
