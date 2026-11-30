@@ -1,0 +1,176 @@
+// test/js/control/LayerControl/ui/listPanel/rowModel — pure panel row projection (RED before implementation).
+import { describe, expect, it } from "vitest";
+import {
+  type FolderView,
+  type LayerInfo,
+  type LayerRole,
+  ORDER_KIND,
+  type ProjectedEntry,
+  ROLE,
+} from "#core/layer/index.js";
+import {
+  type RowsModelInput,
+  buildRowsModel,
+} from "#control/LayerControl/ui/listPanel/rowModel.js";
+
+const layer = (id: string, role: LayerRole = ROLE.OVERLAY): LayerInfo =>
+  ({ id, name: id, role }) as LayerInfo;
+
+const inputOf = (
+  entries: Partial<Record<LayerRole, ProjectedEntry[]>>,
+  layers: LayerInfo[],
+  extra: Partial<RowsModelInput> = {},
+): RowsModelInput => ({
+  entries: { overlay: entries.overlay ?? [], base: entries.base ?? [] },
+  layers,
+  folderView: { order: { overlay: [], base: [] } } as unknown as FolderView,
+  fold: { userRoles: {}, authorRoles: {}, authorFolders: new Set(), userFolders: {} },
+  ...extra,
+});
+
+describe("buildRowsModel", () => {
+  it("projects role headers and folder members in view order", () => {
+    const a = layer("a");
+    const b = layer("b");
+    const base = layer("m", ROLE.BASE);
+    const input = inputOf(
+      {
+        overlay: [
+          { kind: ORDER_KIND.LAYER, layer: a },
+          {
+            kind: ORDER_KIND.FOLDER,
+            key: "roads",
+            name: "Roads",
+            depth: 1,
+            members: [b],
+          },
+        ],
+        base: [{ kind: ORDER_KIND.LAYER, layer: base }],
+      },
+      [a, b, base],
+    );
+    const model = buildRowsModel(input);
+    expect(model.map(row => row.key)).toEqual([
+      "role:overlay",
+      "layer:a",
+      "folder:overlay:roads",
+      "layer:b",
+      "role:base",
+      "layer:m",
+    ]);
+    expect(model.map(row => row.folded)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(model.map(row => row.hiddenByAncestor)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("keeps a role header for a folder-only role", () => {
+    const input = inputOf({}, [], {
+      folderView: {
+        order: { overlay: ["folder:overlay:empty"], base: [] },
+      } as unknown as FolderView,
+    });
+    expect(buildRowsModel(input).map(row => row.key)).toEqual(["role:overlay"]);
+  });
+
+  it("resolves author/user fold priority and propagates hidden state", () => {
+    const member = layer("m");
+    const input = inputOf(
+      {
+        overlay: [
+          {
+            kind: ORDER_KIND.FOLDER,
+            key: "roads",
+            name: "Roads",
+            depth: 1,
+            members: [member],
+          },
+        ],
+      },
+      [member],
+      {
+        fold: {
+          userRoles: {},
+          authorRoles: { overlay: true },
+          authorFolders: new Set(["overlay::roads"]),
+          userFolders: { "overlay::roads": false },
+        },
+      },
+    );
+    const model = buildRowsModel(input);
+    // The explicit user expand beats the author default for the folder;
+    // the author-folded ROLE still hides every descendant.
+    expect(model.find(row => row.key === "role:overlay")).toMatchObject({
+      folded: true,
+      ariaExpanded: false,
+    });
+    expect(model.find(row => row.key === "folder:overlay:roads")).toMatchObject({
+      folded: false,
+      ariaExpanded: true,
+      hiddenByAncestor: true,
+    });
+    expect(model.find(row => row.key === "layer:m")?.hiddenByAncestor).toBe(true);
+  });
+
+  it("propagates an effective folder fold to its members", () => {
+    const member = layer("m");
+    const input = inputOf(
+      {
+        overlay: [
+          {
+            kind: ORDER_KIND.FOLDER,
+            key: "roads",
+            name: "Roads",
+            depth: 1,
+            members: [member],
+          },
+        ],
+      },
+      [member],
+      {
+        fold: {
+          userRoles: { overlay: false },
+          authorRoles: { overlay: true },
+          authorFolders: new Set(),
+          userFolders: { "overlay::roads": true },
+        },
+      },
+    );
+    const model = buildRowsModel(input);
+    expect(model.find(row => row.key === "folder:overlay:roads")).toMatchObject({
+      folded: true,
+      hiddenByAncestor: false,
+    });
+    expect(model.find(row => row.key === "layer:m")?.hiddenByAncestor).toBe(true);
+  });
+
+  it("tolerates a role with no entry list", () => {
+    const base = layer("m", ROLE.BASE);
+    const input = {
+      ...inputOf({}, [base]),
+      entries: { overlay: [] } as unknown as RowsModelInput["entries"],
+    };
+    expect(buildRowsModel(input).map(row => row.key)).toEqual(["role:base"]);
+  });
+
+  it("does not mutate its input and returns only serialisable facts", () => {
+    const a = layer("a");
+    const input = inputOf({ overlay: [{ kind: ORDER_KIND.LAYER, layer: a }] }, [a]);
+    const before = JSON.stringify(input.fold);
+    const model = buildRowsModel(input);
+    expect(JSON.stringify(input.fold)).toBe(before);
+    expect(JSON.parse(JSON.stringify(model))).toEqual(model);
+  });
+});
