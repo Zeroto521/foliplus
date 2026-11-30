@@ -1,10 +1,10 @@
+// core/layer/runtime/capability — capability contracts and their carrier probes.
 import * as CONST from "../const.js";
 import type { LayerKind } from "../model/layer.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { internalLayers, isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 
-// core/layer/runtime/capability — capability contracts and their carrier probes.
 // Transient type home; capability implementation settles here with the runtime contracts.
 
 /** Where a layer's paint actually lives. `LayerInfoRegistry.carrierFor` builds it
@@ -600,6 +600,4 @@ export {
   isLayerInPanes,
   paintsAtZoom,
 };
-export type { LayerCarrierProbe };
-
-export type { LayerCarrier, LayerCapabilities };
+export type { LayerCarrier, LayerCapabilities, LayerCarrierProbe };
