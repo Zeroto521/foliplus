@@ -657,7 +657,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
   // a mousedown off the row's drag handler. The registry entry is generated
   // by attachPanel below.
   const controller: PanelController = createPanel({
-    owner: "layer",
+    owner: ORDER_KIND.LAYER,
     localId: "filter",
     rank: 700,
     exclusiveGroup: "map:panel",
