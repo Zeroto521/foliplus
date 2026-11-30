@@ -1,4 +1,4 @@
-// core/layer/LayerRuntimeStore — per-layer derived/transient state.
+// core/layer/runtime/LayerRuntimeStore — per-layer derived/transient state.
 //
 // The runtime half of the base: `LayerIntentStore` holds what the user chose,
 // `LayerRuntimeStore` holds what the map actually is — projection results,
@@ -6,9 +6,9 @@
 // One row per layer id, O(1) lookup, dropped symmetrically with the intent row
 // on unregister. Derived state only: nothing here is user input, and every
 // entry is invalidatable (explicit invalidation, never a full re-scan).
-import type { LayerFilterFeatures } from "./filterFeature.js";
-import type { LayerSnapshot } from "./query/type.js";
-import type { Projection } from "./runtime/type.js";
+import type { LayerFilterFeatures } from "../filterFeature.js";
+import type { LayerSnapshot } from "../query/type.js";
+import type { Projection } from "./type.js";
 import type { LabelField } from "#core/label/index.js";
 
 /** The executor's projection snapshot: the pure projection plus the carrier

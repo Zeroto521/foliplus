@@ -348,14 +348,14 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   reason: string;
 }> = [
   {
-    file: "core/layer/LayerSurface.test.ts",
-    spec: "#core/layer/capability.js",
+    file: "core/layer/runtime/LayerSurface.test.ts",
+    spec: "#core/layer/runtime/capability.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
   {
-    file: "core/layer/LayerSurface.test.ts",
-    spec: "#core/layer/carrier.js",
+    file: "core/layer/runtime/LayerSurface.test.ts",
+    spec: "#core/layer/runtime/carrier.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
@@ -451,7 +451,7 @@ const aliasForTarget = (target: string): string | null => {
 const CORE_CYCLE_LEAF_EXCEPTIONS = new Set([
   "#core/geo/coord.js",
   "#core/geocode/geocoder.js",
-  "#core/layer/walkLeaf.js",
+  "#core/layer/runtime/walkLeaf.js",
 ]);
 const CORE_CLUSTER_RE = /^#core\/([A-Za-z0-9_]+)\//;
 
@@ -875,11 +875,11 @@ describe("readRealImports line numbers", () => {
       "",
       'import { a } from "#core/layer/intent.js";',
       "const s = \"import z from '#core/string/nope.js'\";",
-      "  import type { B } from '#core/layer/walkLeaf.js';",
+      "  import type { B } from '#core/layer/runtime/walkLeaf.js';",
     ].join("\n");
     expect(readRealImports(src)).toEqual([
       { spec: "#core/layer/intent.js", line: 3 },
-      { spec: "#core/layer/walkLeaf.js", line: 5 },
+      { spec: "#core/layer/runtime/walkLeaf.js", line: 5 },
     ]);
   });
 });
@@ -899,7 +899,7 @@ describe("barrelFor rejects synthetic violations", () => {
 
   it("a documented cycle-safe leaf deep path is allowed", () => {
     expect(
-      barrelFor("foliplus/js/core/layer/walkLeaf.ts", "#core/mapApi.js"),
+      barrelFor("foliplus/js/core/layer/runtime/walkLeaf.ts", "#core/mapApi.js"),
     ).toBeNull();
   });
 

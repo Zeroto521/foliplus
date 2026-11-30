@@ -4,7 +4,7 @@
 // tree renders, the count is how many geometry-producing leaves it holds.
 import * as CONST from "./const.js";
 import type { LabelAwareLayer } from "./model/layer.js";
-import { walkLeaf } from "./walkLeaf.js";
+import { walkLeaf } from "./runtime/walkLeaf.js";
 
 const getGeometryType = (layer: L.Layer): string => {
   const leaves: L.Layer[] = [];

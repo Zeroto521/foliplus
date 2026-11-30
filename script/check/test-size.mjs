@@ -44,9 +44,9 @@ const OVERSIZED = {
   "control/ExportControl/renderer/marker.test.ts":
     "split pending — the marker export cases were folded into the canonical file",
   "control/LayerControl/persistence.test.ts": "split pending — blocked by #1284",
-  "core/layer/LayerFactory.test.ts": "split pending",
-  "core/layer/PaneManager.test.ts": "split pending",
-  "core/layer/LayerSurface.test.ts": "split pending",
+  "core/layer/runtime/LayerFactory.test.ts": "split pending",
+  "core/layer/runtime/PaneManager.test.ts": "split pending",
+  "core/layer/runtime/LayerSurface.test.ts": "split pending",
   "control/LayerControl/label/index.test.ts": "split pending — blocked by #1284",
   "ui/panelHost.test.ts": "split pending",
   "core/overlay/overlayRegistry.test.ts": "split pending",
