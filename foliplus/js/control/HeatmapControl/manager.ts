@@ -288,6 +288,9 @@ class HeatmapManager {
   ensureFilterHost(sourceId: string): void {
     return filterMethods.ensureFilterHost(this, sourceId);
   }
+  unregisterFilterHosts(): void {
+    return filterMethods.unregisterFilterHosts(this);
+  }
   syncFilterField(): void {
     return filterMethods.syncFilterField(this);
   }

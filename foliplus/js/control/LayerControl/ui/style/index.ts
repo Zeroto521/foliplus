@@ -39,7 +39,6 @@ import { resetLayerZoomRange, syncZoomRangeRow } from "./zoomRange.js";
 import { EVENTS } from "#core/event/index.js";
 import { resolveSelectedField } from "#core/label/index.js";
 import { DIM } from "#core/layer/index.js";
-import { createRowPanel, pinRowPanel, unpinRowPanel } from "#core/leaflet/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import {
@@ -47,9 +46,12 @@ import {
   PANEL_CLASS,
   bindLiveColor,
   bindLiveNumber,
+  createRowPanel,
   finishPanelReset,
   finishSlidersIn,
   firstUsableControl,
+  pinRowPanel,
+  unpinRowPanel,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";

@@ -12,6 +12,15 @@ const ORDER_KIND = {
 
 type OrderKind = (typeof ORDER_KIND)[keyof typeof ORDER_KIND];
 
+/** The single capability table for parent → child permission. Validation and
+ *  cleanup consult this table; neither infers capacity from a DOM tree or a
+ *  key prefix. The root level accepts every kind. */
+const ORDER_KIND_DESCRIPTOR: Record<OrderKind, { canContain: readonly OrderKind[] }> = {
+  [ORDER_KIND.LAYER]: { canContain: [] },
+  [ORDER_KIND.FOLDER]: { canContain: [ORDER_KIND.LAYER] },
+  [ORDER_KIND.GROUP]: { canContain: [ORDER_KIND.LAYER, ORDER_KIND.GROUP] },
+};
+
 /** The node-key prefix for each kind (a layer key is "layer:<id>"). */
 const NODE_KEY_PREFIX = {
   LAYER: "layer:",
@@ -19,5 +28,5 @@ const NODE_KEY_PREFIX = {
   GROUP: "group:",
 } as const;
 
-export { ORDER_KIND, NODE_KEY_PREFIX };
+export { ORDER_KIND, NODE_KEY_PREFIX, ORDER_KIND_DESCRIPTOR };
 export type { OrderKind };

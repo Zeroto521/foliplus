@@ -77,11 +77,11 @@ const ALLOW_ENTRIES: Record<string, string> = {
     'ARIA role="group" (DOM accessibility), not the order kind',
   "LayerControl/ui/style/originalDetail.ts:218":
     'ARIA role="group" (DOM accessibility), not the order kind',
-  "LayerControl/ui/style/index.ts:452":
+  "LayerControl/ui/style/index.ts:454":
     'createPanel owner:"layer" — UI panel owner tag, not the order kind',
-  "LayerControl/ui/overlayPanel/attr.ts:244":
+  "LayerControl/ui/overlayPanel/attr.ts:243":
     'createPanel owner:"layer" — UI panel owner tag',
-  "LayerControl/ui/overlayPanel/filter.ts:507":
+  "LayerControl/ui/overlayPanel/filter.ts:509":
     'createPanel owner:"layer" — UI panel owner tag',
   "LayerControl/ui/overlayPanel/menu.ts:187":
     'createPanel owner:"layer" — UI panel owner tag',

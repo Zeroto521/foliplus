@@ -54,6 +54,10 @@ const SPEC = {
     default: resolve(ROOT, "test", "js", "config-fixture.ts"),
     desc: "Output path for the generated fixture",
   },
+  verify: {
+    type: "bool",
+    desc: "Byte-compare the generated fixture with the committed file; never write",
+  },
 };
 
 const _raw = parseArgs(process.argv.slice(2), SPEC);
@@ -173,9 +177,37 @@ const resolveSchemaJson = o => {
 
 /** Read the schema, render the fixture, write `out`. `o` is injectable so
  *  tests can drive every branch against temp paths. */
+const REGEN = [
+  "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+  "  node test/js/script/emit-config-fixture.mjs --json foliplus/.build/js/config-schema.json",
+];
+
 const main = async (o = opts) => {
   const schema = JSON.parse(readFileSync(resolveSchemaJson(o), "utf-8"));
   const text = await buildConfigFixture(schema);
+  if (o.verify) {
+    let existing;
+    try {
+      existing = readFileSync(o.out, "utf-8");
+    } catch {
+      console.error(
+        `test/js/config-fixture.ts is missing at ${o.out}. Regenerate with:`,
+      );
+      for (const line of REGEN) console.error(line);
+      process.exit(1);
+    }
+    // CRLF is a git-autocrlf checkout artifact, not a content drift; BOM and
+    // every other byte (including trailing newlines from format drift) are.
+    const normalized = existing.replace(/\r\n/g, "\n");
+    if (normalized !== text) {
+      console.error(
+        "test/js/config-fixture.ts is out of date with the foliplus._config_schema dump. Regenerate with:",
+      );
+      for (const line of REGEN) console.error(line);
+      process.exit(1);
+    }
+    return;
+  }
   writeFileSync(o.out, text, "utf-8");
 };
 

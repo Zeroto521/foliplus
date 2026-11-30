@@ -8,6 +8,22 @@
 // second barrel) is what the layering keeps out.
 export { buttonRow, closeButton, panelButton, sectionDivider } from "./panelChrome.js";
 export {
+  ROW_PANEL_EDGE,
+  ROW_PANEL_MIN_HEIGHT,
+  ROW_PANEL_TOP_INSET,
+  adjustPanelZIndex,
+  bindFoldOverlay,
+  bindFoldToggle,
+  bindOutsideCollapse,
+  bindPanelToggle,
+  createFoldControl,
+  createPanelControl,
+  createPanelHeader,
+  createRowPanel,
+  pinRowPanel,
+  unpinRowPanel,
+} from "./panelHost.js";
+export {
   drawCanvasLabel,
   prepareCanvasLabel,
   resolveCanvasLabelStyle,

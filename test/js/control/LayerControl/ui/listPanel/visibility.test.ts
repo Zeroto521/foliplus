@@ -1107,6 +1107,21 @@ describe("unit helpers", () => {
             hasLayer: () => true,
           },
           findLayer: () => layer,
+          // The hatch reads the shared paint observation now; supply the same
+          // six factors the real controller gathers, with opacity mirrored from
+          // the layer-info projection field this stub drives.
+          visibilityQueryOf: () => ({
+            visible: (opacity ?? 1) > 0,
+            factors: {
+              declared: true,
+              container: true,
+              zoom: true,
+              opacity: (opacity ?? 1) > 0,
+              filter: true,
+              ancestor: true,
+            },
+            reason: null,
+          }),
         },
         intentStore: new LayerIntentStore(),
         runtimeStore: new LayerRuntimeStore(),
