@@ -908,8 +908,9 @@ describe("HeatmapManager prototype surface", () => {
   it("installs every contracted method on the prototype", () => {
     const missing = MANAGER_SURFACE.filter(
       name =>
-        typeof (HeatmapManager.prototype as unknown as Record<string, unknown>)[name] !==
-        "function",
+        typeof (HeatmapManager.prototype as unknown as Record<string, unknown>)[
+          name
+        ] !== "function",
     );
     expect(missing).toEqual([]);
   });
