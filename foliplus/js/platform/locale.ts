@@ -4,7 +4,7 @@ import type { LocaleTables } from "./type.js";
 // Locale resolution for the foliplus runtime.
 //
 // Detects the browser language and selects a locale table from the
-// component tables injected once per map (`window.foliplus._COMPONENT_TABLES`).
+// component tables injected once per map (`window.foliplus.componentTables`).
 // CONFIG.locale_tables carries only user-custom strings (from LocaleConfig.from_json).
 
 /** The CONFIG fields locale resolution reads. Structural rather than the flat
@@ -115,7 +115,7 @@ const intlLocale = (code: string): string => INTL_LOCALES[code] ?? code;
  */
 const resolveLocaleCode = (config: LocaleConfig): string => {
   if (config.locale_code) return config.locale_code;
-  const componentTables = window.foliplus._COMPONENT_TABLES?.[config.name ?? ""] ?? {};
+  const componentTables = window.foliplus.componentTables?.[config.name ?? ""] ?? {};
   const tables = { ...componentTables, ...config.locale_tables };
   const table = resolveLocale("", tables);
   config.locale_code = table?.["locale.code"] ?? "en";
@@ -125,12 +125,12 @@ const resolveLocaleCode = (config: LocaleConfig): string => {
 /**
  * Create a translator function for a component.
  * Merges common tables with component-specific tables (from the shared
- * ``window.foliplus._COMPONENT_TABLES`` injection) and user-custom strings
+ * ``window.foliplus.componentTables`` injection) and user-custom strings
  * (``config.locale_tables``).
  *
  * The common tables are an optional injection seam: pass them in to keep
  * the function pure, or omit them to fall back to the runtime global
- * (``window.foliplus._TABLES``).
+ * (``window.foliplus.localeTables``).
  */
 const createTranslator = (
   config: LocaleConfig,
@@ -140,9 +140,9 @@ const createTranslator = (
   const code = resolveLocaleCode(config);
 
   // Merge common + component built-in + custom tables
-  const tables = commonTables ?? window.foliplus._TABLES ?? {};
+  const tables = commonTables ?? window.foliplus.localeTables ?? {};
   const common = tables[code] ?? {};
-  const componentTables = window.foliplus._COMPONENT_TABLES ?? {};
+  const componentTables = window.foliplus.componentTables ?? {};
   const component =
     componentTables[name]?.[code] ?? componentTables[name]?.["en"] ?? {};
   const custom = config.locale_tables?.[code] ?? {};

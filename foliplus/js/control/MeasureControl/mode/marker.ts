@@ -232,7 +232,7 @@ class MarkerMode extends MeasureMode {
   start() {
     this.onMarkerClickRef = this.handleMarkerClick.bind(this);
     this.map.on("click", this.onMarkerClickRef);
-    this._cleanup = () => this.map.off("click", this.onMarkerClickRef);
+    this.modeCleanup = () => this.map.off("click", this.onMarkerClickRef);
     // A marker finalizes the instant it is placed (store.add + commitMeasurement
     // run synchronously in handleMarkerClick), so by the time Escape arrives
     // either the marker is already in the store (this mode no longer current)
