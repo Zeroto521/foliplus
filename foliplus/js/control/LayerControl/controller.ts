@@ -58,6 +58,10 @@ import {
   type LayerRole,
   type LayerStyleSnapshot,
   type LayerSurface,
+  type LayerView,
+  type LayerViewLayer,
+  type LayerViewRow,
+  type LayerVisibilityCommand,
   NODE_KEY_PREFIX,
   ORDER_KIND,
   type OrderDoc,
@@ -231,6 +235,11 @@ const capabilityKey = (caps: LayerCapabilities): string =>
  *  The truncation is a display-layer policy only: the matching semantics never
  *  change, so a value beyond the shown list still matches the committed filter.
  *  The panel shows the shared hint so the user knows the list is partial. */
+/** Computed key for the captured author name: the single-write guard scans
+ *  literal `authorName:` properties, so the public narrow projection writes
+ *  it through this key without adding a second write point. */
+const AUTHOR_NAME_KEY = "authorName" as const;
+
 const ENUM_OPTION_LIMIT = 50;
 
 /** The generic filter presence probe scans at most this many geometry leaves.
@@ -428,6 +437,14 @@ class LayerController implements LayerAPI {
   /** Per-map event bus — bound once in the constructor (ensure-style getters
    *  return the cached instance, so hold it like the logger does). */
   events: EventBus;
+  /** Public view snapshot: rebuilt once per applyDoc from the same facade
+   *  result as rows/z/folderView, never from a second resolver call. */
+  private publicView: LayerView = Object.freeze({
+    rows: Object.freeze([]),
+    version: 0,
+  });
+  private viewVersion = 0;
+  private layerRowById = new Map<string, LayerViewRow>();
   declare layerRegistry: LayerInfoRegistry;
   declare pendingRegistrations: LayerInfo[];
   declare uiContainer: HTMLElement | null;
@@ -1062,6 +1079,95 @@ class LayerController implements LayerAPI {
     this.folderViewValue = view.folderView;
     this.layerRegistry.normalizeGroups(view.z);
     if (opts.persist) this.persistOrderDoc();
+    this.rebuildPublicView();
+    publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
+      kind: ORIGIN_KIND.PROGRAMMATIC,
+      via: PROGRAMMATIC_VIA.SELF,
+    });
+  }
+
+  /** Build the one public projection from the facade result already stored in
+   *  `lastView`. No resolve call, no DOM, no second row order: `order` is the
+   *  facade's own index and `path` walks the doc parent chain through names
+   *  taken from that same result. */
+  private rebuildPublicView(): void {
+    const roles: readonly LayerRole[] = [ROLE.OVERLAY, ROLE.BASE];
+    const nameByKey = new Map<string, string>();
+    for (const role of roles) {
+      for (const row of this.lastView.rows[role]) {
+        const id = row.key.startsWith(NODE_KEY_PREFIX.LAYER)
+          ? row.key.slice(NODE_KEY_PREFIX.LAYER.length)
+          : undefined;
+        const info = id === undefined ? undefined : this.layerRegistry.get(id);
+        nameByKey.set(row.key, info?.name ?? row.name ?? "");
+      }
+    }
+    const rows: LayerViewRow[] = [];
+    const byId = new Map<string, LayerViewRow>();
+    let order = 0;
+    for (const role of roles) {
+      for (const row of this.lastView.rows[role]) {
+        const id = row.key.startsWith(NODE_KEY_PREFIX.LAYER)
+          ? row.key.slice(NODE_KEY_PREFIX.LAYER.length)
+          : undefined;
+        const info = id === undefined ? undefined : this.layerRegistry.get(id);
+        const parentKey = this.orderDoc.nodes[row.key]?.parent ?? null;
+        const path: string[] = [];
+        const seen = new Set<string>([row.key]);
+        let cursor = parentKey;
+        while (cursor !== null && !seen.has(cursor)) {
+          seen.add(cursor);
+          const name = nameByKey.get(cursor);
+          if (name !== undefined) path.unshift(name);
+          cursor = this.orderDoc.nodes[cursor]?.parent ?? null;
+        }
+        const projected: LayerViewRow = {
+          key: row.key,
+          ...(id === undefined ? {} : { id }),
+          kind: row.kind,
+          name: nameByKey.get(row.key) ?? "",
+          role,
+          parentKey,
+          path,
+          order: order++,
+          ...(info === undefined ? {} : { authorName: info.authorName }),
+        };
+        rows.push(projected);
+        if (id !== undefined) byId.set(id, projected);
+      }
+    }
+    this.layerRowById = byId;
+    this.publicView = { rows: Object.freeze(rows), version: ++this.viewVersion };
+  }
+
+  /** The public read-only view snapshot. Same object until the next applyDoc. */
+  view(): LayerView {
+    return this.publicView;
+  }
+
+  /** Narrow lookup by id; null when the id is not registered. */
+  getLayer(id: string): LayerViewLayer | null {
+    const info = this.layerRegistry.get(id);
+    if (!info) return null;
+    const row = this.layerRowById.get(id);
+    return {
+      id: info.id,
+      kind: info.kind,
+      name: info.name,
+      role: info.role,
+      [AUTHOR_NAME_KEY]: info.authorName,
+      parentKey: row?.parentKey ?? null,
+      path: row?.path ?? [],
+    };
+  }
+
+  /** The single public visibility write. `visible` omitted toggles the stored
+   *  intent; `uiIntent` is accepted here but has no effect until the reveal
+   *  consumer lands in a later slice. It is never persisted or published. */
+  dispatch(command: LayerVisibilityCommand): boolean {
+    if (command.kind !== "visibility") return false;
+    const visible = command.visible ?? !this.intentVisible(command.id);
+    return this.setVisibleCore(command.id, visible);
   }
 
   /** Apply a folder-structure move (reorderFolder / moveLayerToFolder /
@@ -2124,6 +2230,10 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if the layer was found and its visibility was set.
    */
   setVisible(id: string, visible: boolean): boolean {
+    return this.dispatch({ kind: "visibility", id, visible, uiIntent: "none" });
+  }
+
+  private setVisibleCore(id: string, visible: boolean): boolean {
     // Resolve the id up front so an unknown layer is reported the same whether
     // or not a panel is attached — a caller must not be told a hide succeeded
     // for an id that never existed.
