@@ -8,7 +8,7 @@ import {
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Shape matches the foliplus._config_schema dump. Two controls share the `filename`
 // key with different defaults — the regression the per-control grouping fixes.
@@ -235,6 +235,89 @@ describe("main", () => {
       expect(text).toContain("export { makeConfig };");
       expect(text).toMatch(/filename: "map"/);
       expect(text).toMatch(/filename: "measurements"/);
+    },
+    SLOW,
+  );
+});
+
+describe("main --verify", () => {
+  let dir: string | undefined;
+  let jsonPath: string;
+  let outPath: string;
+  let expected: string;
+
+  beforeEach(async () => {
+    dir = mkdtempSync(join(tmpdir(), "config-fixture-verify-"));
+    jsonPath = join(dir, "config-schema.json");
+    outPath = join(dir, "config-fixture.ts");
+    writeFileSync(jsonPath, JSON.stringify(schema), "utf-8");
+    expected = await buildConfigFixture(schema);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  const verify = async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = vi
+      .spyOn(process, "exit")
+      .mockImplementation((code?: string | number | null) => {
+        throw new Error(`exit:${code}`);
+      });
+    try {
+      await main({ json: jsonPath, out: outPath, verify: true } as any);
+      return { exit: exit.mock.calls, error: error.mock.calls.join("\n") };
+    } catch (err) {
+      return {
+        exit: exit.mock.calls,
+        error: error.mock.calls.join("\n"),
+        thrown: String(err),
+      };
+    }
+  };
+
+  it(
+    "accepts byte-identical output and CRLF-only drift",
+    async () => {
+      writeFileSync(outPath, expected, "utf-8");
+      expect((await verify()).exit).toEqual([]);
+      writeFileSync(outPath, expected.replace(/\n/g, "\r\n"), "utf-8");
+      expect((await verify()).exit).toEqual([]);
+    },
+    SLOW,
+  );
+
+  it(
+    "rejects a stale hand edit and prints the regeneration commands",
+    async () => {
+      writeFileSync(
+        outPath,
+        expected.replace('filename: "map"', 'filename: "stale"'),
+        "utf-8",
+      );
+      const result = await verify();
+      expect(result.exit[0]?.[0]).toBe(1);
+      expect(result.error).toMatch(/out of date|stale/);
+      expect(result.error).toContain("python -m foliplus._config_schema --out");
+      expect(result.error).toContain("emit-config-fixture.mjs");
+    },
+    SLOW,
+  );
+
+  it(
+    "rejects a missing file, a BOM and formatting drift",
+    async () => {
+      const missing = await verify();
+      expect(missing.exit[0]?.[0]).toBe(1);
+      expect(missing.error).toMatch(/missing|not found|out of date/i);
+
+      writeFileSync(outPath, `\uFEFF${expected}`, "utf-8");
+      expect((await verify()).exit[0]?.[0]).toBe(1);
+
+      writeFileSync(outPath, `${expected}\n`, "utf-8");
+      expect((await verify()).exit[0]?.[0]).toBe(1);
     },
     SLOW,
   );

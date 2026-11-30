@@ -30,6 +30,7 @@
 //      readers.
 // No other file describes "what is open", so the exclusivity rule and the
 // close dispatch cannot drift apart.
+import { notifyRailSurfaceSync } from "../listPanel/railSurfaceSync.js";
 import type { LayerUI } from "../surface.js";
 import type { FilterPanelState } from "./filter.js";
 
@@ -93,6 +94,7 @@ const readSurface = (panel: object): OpenSurface | null => surfaces.get(panel) ?
 
 const writeSurface = (ui: LayerUI, next: OpenSurface | null): void => {
   surfaces.set(ui.overlayPanel, next);
+  notifyRailSurfaceSync(ui);
 };
 
 /** Register the close path for one surface kind. Called once at module load by

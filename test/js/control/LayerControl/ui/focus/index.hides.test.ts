@@ -864,8 +864,8 @@ describe("LayerUI focus", () => {
       it("skips a base the author declared transparent", () => {
         // The author declaration is not the user's opacity intent: a base the
         // author faded to 0 paints nothing, so focus must not exempt it as the
-        // active basemap. This is the hop the controller visibility gather
-        // does not carry yet, which is why the pane still reads basePaints.
+        // active basemap. The focus pane and the hatch share the same paint
+        // observation, so both reads agree on the declared opacity.
         registerBase("base2", { foliplus: { opacity: 0 } });
 
         ui.focusLayer("overlay1");
