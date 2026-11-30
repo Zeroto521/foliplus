@@ -130,6 +130,16 @@ def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
     if isinstance(x, list):
         if not x:
             raise ValueError(f"shape at {path}: empty array is not a valid shape")
+        # A list is a homogeneous array; the one-element convention is what the
+        # JS renderer reads. Extra elements were previously validated here and
+        # then silently truncated by renderShape(x[0]) — fail loudly on both
+        # sides instead. Unions are tuples (JSON lists of strings) and never
+        # reach this branch with non-string elements.
+        if len(x) != 1 and any(not isinstance(v, str) for v in x):
+            raise ValueError(
+                f"shape at {path}: array shape must have exactly one element "
+                f"(write homogeneous arrays as [ITEM]); got {len(x)}"
+            )
         for i, v in enumerate(x):
             validate_shape(v, f"{path}[{i}]")
         return
