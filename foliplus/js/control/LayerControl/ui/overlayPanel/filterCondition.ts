@@ -9,8 +9,9 @@ import {
   type FilterDimension,
   type FilterEnumOption,
   type LayerFilter,
+  ORDER_KIND,
   filterKey,
-} from "#core/layer/filter.js";
+} from "#core/layer/index.js";
 
 /** A condition projected from a committed filter AST. */
 type FilterConditionState = {
@@ -111,15 +112,30 @@ const dimensionShapeKey = (d: FilterDimension): string =>
     : `enum:${d.field}:${d.options.length}:${d.truncated ? 1 : 0}:${d.multi ? 1 : 0}:${fingerprint(d.options)}`;
 
 /** Identity + committed shape; same key => sync in place, no remount. */
+/** Structural identity of the condition list — combiner + path slots only.
+ *  Deliberately excludes field/value: those are display data synced in place,
+ *  and remounting on every write would close popups and reset drag state. */
+/** Identity + committed shape of the condition list (path, field, value). */
 const conditionsShapeKey = (conditions: readonly FilterConditionState[]): string =>
   conditions
     .map(
-      c => `${c.path.join(".")}:${c.field}:${c.opaque ? "group" : filterKey(c.value)}`,
+      c =>
+        `${c.path.join(".")}:${c.field}:${c.opaque ? ORDER_KIND.GROUP : filterKey(c.value)}`,
     )
     .join("|");
 
+/** Structural projection used by reconcile: combiner + top-level slot count.
+ *  Unlike conditionsShapeKey this ignores field/value writes, so typing or
+ *  dragging a body syncs in place instead of remounting and losing its popup /
+ *  pointer state. Adding or removing a condition or switching the combiner
+ *  changes this key and forces a remount. */
+const conditionStructureKey = (model: { filter?: LayerFilter }): string =>
+  isGroup(model.filter)
+    ? `${model.filter.kind}#${model.filter.children.length}`
+    : "single";
 export {
   composeFilter,
+  conditionStructureKey,
   conditionsShapeKey,
   deriveConditions,
   dimensionShapeKey,

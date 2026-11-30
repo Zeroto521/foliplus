@@ -8,11 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // renders exactly the old single-body DOM (no connector, Add or Remove chrome).
 // The import exists today; the assertion is the byte-identical contract the
 // panel must keep while the multi-condition view is added.
-import { filterKey } from "#core/layer/filter.js";
-import type {
-  FilterDimension,
-  LayerFilter,
-  LayerFilterModel,
+import {
+  type FilterDimension,
+  type LayerFilter,
+  type LayerFilterModel,
+  filterKey,
 } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";

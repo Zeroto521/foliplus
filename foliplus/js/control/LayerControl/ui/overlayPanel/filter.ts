@@ -31,14 +31,19 @@ import { displayName } from "../listPanel/rowView.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
-import { conditionsShapeKey, deriveConditions } from "./filterCondition.js";
+import {
+  conditionStructureKey,
+  conditionsShapeKey,
+  deriveConditions,
+} from "./filterCondition.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { EVENTS } from "#core/event/index.js";
-import type {
-  FilterDimension,
-  LayerFilter,
-  LayerFilterModel,
-  LayerInfo,
+import {
+  type FilterDimension,
+  type LayerFilter,
+  type LayerFilterModel,
+  type LayerInfo,
+  ORDER_KIND,
 } from "#core/layer/index.js";
 import {
   type Dismiss,
@@ -124,6 +129,7 @@ type FilterView =
       bodies: FilterBody[];
       multi: boolean;
       conditionsKey: string;
+      structureKey: string;
       shapeKeys: string[];
       add?: HTMLElement;
       focusPath?: readonly number[];
@@ -365,7 +371,7 @@ const mountView = (
   footerParts.push(footer);
   if (add) footerParts.push(add);
   const root = dom.el("div", {}, conditionHost, resultRow.row, ...footerParts);
-  const view: FilterView = {
+  const view: FilterRowsView = {
     kind: "rows",
     root,
     model,
@@ -375,6 +381,7 @@ const mountView = (
     bodies,
     multi,
     conditionsKey: conditionsShapeKey(conditions),
+    structureKey: conditionStructureKey(model),
     shapeKeys: bodies.map((_, index) =>
       dimensionShapeKey(
         model.dimensions.find(d => d.field === conditions[index]?.field) ?? dim,
@@ -436,7 +443,12 @@ const reconcile = (
       `filter owner "${state.layerId}" reports ${model.dimensions.length} dimensions; rendering only the first`,
     );
   }
-  if (state.view.kind === "rows" && state.view.shapeKey === dimensionShapeKey(dim)) {
+  if (
+    state.view.kind === "rows" &&
+    state.view.shapeKey === dimensionShapeKey(dim) &&
+    state.view.structureKey === conditionStructureKey(model) &&
+    state.view.multi === Boolean(model.multiCondition)
+  ) {
     syncView(ui, state.view, model);
     return;
   }
@@ -645,7 +657,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
   // a mousedown off the row's drag handler. The registry entry is generated
   // by attachPanel below.
   const controller: PanelController = createPanel({
-    owner: "layer",
+    owner: ORDER_KIND.LAYER,
     localId: "filter",
     rank: 700,
     exclusiveGroup: "map:panel",

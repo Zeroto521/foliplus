@@ -81,7 +81,7 @@ const ALLOW_ENTRIES: Record<string, string> = {
     'createPanel owner:"layer" — UI panel owner tag, not the order kind',
   "LayerControl/ui/overlayPanel/attr.ts:246":
     'createPanel owner:"layer" — UI panel owner tag',
-  "LayerControl/ui/overlayPanel/filter.ts:509":
+  "LayerControl/ui/overlayPanel/filter.ts:648":
     'createPanel owner:"layer" — UI panel owner tag',
   "LayerControl/ui/overlayPanel/menu.ts:187":
     'createPanel owner:"layer" — UI panel owner tag',
