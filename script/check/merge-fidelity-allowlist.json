@@ -2,5 +2,9 @@
   {
     "file": "test/js/ui/listbox.test.ts",
     "reason": "The portalled-popup geometry suite was moved verbatim into test/js/ui/listbox.scroll.test.ts by the approved listbox aspect split; all 108 added lines from main are preserved there."
+  },
+  {
+    "file": "CHANGELOG.md",
+    "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it; this test-only PR does not own a changelog entry and carries main's exact aggregate lines."
   }
 ]
