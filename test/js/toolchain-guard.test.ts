@@ -451,6 +451,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the CONFIG payload keeps one snake_case key spelling across Python and JS",
   "config-default-fallback":
     "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
+  "config-default-parity":
+    "live JS default constants stay equal to the generated Python schema fixture",
   "config-narrowing":
     "every control narrows CONFIG to its own generated Config<Name> schema",
   "data-attribute-contract":
