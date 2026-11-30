@@ -2,12 +2,7 @@
 import { updateFieldSelector } from "./field.js";
 import { syncSelect } from "./shared.js";
 import { type HeatmapControlUI, persist } from "./type.js";
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  USER_VIA,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
 
 const bindSelectionHandlers = (ctrl: HeatmapControlUI): void => {

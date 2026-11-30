@@ -12,17 +12,17 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, SettledOperation } from "#core/event/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
-import { canvasMethods } from "#control/HeatmapControl/render/canvas.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import { extractMethods } from "#control/HeatmapControl/scan/extract.js";
-import { filterMethods } from "#control/HeatmapControl/scan/filter.js";
-import { initMethods } from "#control/HeatmapControl/render/init.js";
-import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
 import {
   HeatmapManager,
   type HeatmapManagerSurface,
 } from "#control/HeatmapControl/manager/index.js";
 import { stateMethods } from "#control/HeatmapControl/manager/state.js";
+import { canvasMethods } from "#control/HeatmapControl/render/canvas.js";
+import { initMethods } from "#control/HeatmapControl/render/init.js";
+import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
+import { extractMethods } from "#control/HeatmapControl/scan/extract.js";
+import { filterMethods } from "#control/HeatmapControl/scan/filter.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 
 describe("HeatmapManager — style delegation", () => {

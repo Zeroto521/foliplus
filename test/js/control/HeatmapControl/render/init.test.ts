@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import { initMethods } from "#control/HeatmapControl/render/init.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+import { initMethods } from "#control/HeatmapControl/render/init.js";
 import type { StyleDefaults } from "#control/HeatmapControl/type.js";
 import { rebuildLayerDropdown } from "#control/HeatmapControl/ui/index.js";
 

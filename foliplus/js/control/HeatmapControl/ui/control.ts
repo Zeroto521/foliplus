@@ -4,12 +4,7 @@ import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
 import { collapseHeatmapPanel, heatmapClearFocus, resetPanel } from "./focus.js";
 import { syncSelect } from "./shared.js";
 import { type HeatmapControlUI, persist } from "./type.js";
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  USER_VIA,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { finishPanelReset } from "#ui/index.js";

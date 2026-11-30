@@ -2,12 +2,7 @@
 import * as CONST from "../const.js";
 import { syncSelect } from "./shared.js";
 import { type HeatmapControlUI, persist } from "./type.js";
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  USER_VIA,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, dropdownOf } from "#ui/index.js";
 

@@ -391,7 +391,7 @@ describe("merge-fidelity guard wiring", () => {
   it("removing the inline guard from the lint chain must fail the assertion", () => {
     const lint = pkg.scripts.lint;
     const without = lint.replace(
-      /node script\/check\/merge-fidelity\.mjs(?: && )?/g,
+      /node script\/check\/merge-fidelity\.mjs(?: --allowlist=[^ &]+)?(?: && )?/g,
       "",
     );
     expect(without).not.toContain("merge-fidelity");
