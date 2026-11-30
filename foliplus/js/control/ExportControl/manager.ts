@@ -24,6 +24,7 @@ import {
 import { type EventBus, ensureEvents } from "#core/event/index.js";
 import type { GeoBounds } from "#core/geo/index.js";
 import { type ModeManager, ensureModes } from "#core/lifecycle/index.js";
+import type { ConfigExport } from "#foliplus/config-schema.js";
 import type { DragSession } from "#platform/dragSession.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import { type RafLoop } from "#platform/rafLoop.js";
@@ -65,7 +66,7 @@ class ExportManager {
   map: L.Map;
   /** Component config — carried on the instance so the UI modules read it
    *  from `mgr.config` instead of a module-level free variable. */
-  config: ComponentConfig;
+  config: ConfigExport;
   /** Translator bound to `config`, created once in the constructor. */
   T: (key: string) => string;
   /** Per-map mode manager / event bus — bound once in the constructor
@@ -197,11 +198,14 @@ class ExportManager {
       fn: () => void,
       ms: number,
     ) => ReturnType<typeof setTimeout> = setTimeout,
+    // Production always receives the entry-narrowed config; the default keeps
+    // direct test construction working against the same IIFE CONFIG payload.
+    config: ConfigExport = CONFIG as ConfigExport,
   ) {
     this.map = mapInstance;
     this.mapContainer = this.map.getContainer();
     this.scheduler = scheduler;
-    this.config = CONFIG;
+    this.config = config;
     this.T = T;
     this.modes = ensureModes(this.map);
     this.events = ensureEvents(this.map);

@@ -62,6 +62,16 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "aggregate invariant of the resolved View → panel DOM row sequence (viewSequence.fixture.ts helper), no single production module",
   "control/LayerControl/label/labelReplay-perf":
     "wall-clock gate for the label replay (control/LayerControl/label/index.ts renderLabels); the -perf suffix marks it a timing gate, not a mirror of a labelReplay-perf module",
+  "control/ExportControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/FullscreenControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/LayerControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/LocateControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/ScaleControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
 };
 
 /** Test directories that are categories, not mirrors (each file still names the
