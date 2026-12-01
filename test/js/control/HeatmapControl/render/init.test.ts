@@ -144,6 +144,28 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     expect(renderSpy).toHaveBeenCalled();
   });
 
+  it("redraws a selected source whose features are not cached yet", async () => {
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
+    const m = makeManager();
+    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
+      { id: "lonely", name: "Lonely", layer: {} },
+    ]);
+    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
+      { lat: 1, lng: 2, marker: {} },
+    ]);
+    const ctrl = makeCtrl(m);
+    // Auto-select picks the single layer during rebuild; stubbing the redraw
+    // keeps cachedFeatures null (it is normally set by renderHexagons), so the
+    // restore branch must redraw the selected layer on the settle pass.
+    const renderSpy = vi.spyOn(m, "renderHexagons").mockImplementation(function () {});
+
+    initScan(ctrl);
+
+    expect(m.hasScanned).toBe(true);
+    expect(m.selectedLayerId).toBe("lonely");
+    expect(renderSpy).toHaveBeenCalled();
+  });
+
   it("auto-selects a single layer that appears when a control attaches", async () => {
     const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
