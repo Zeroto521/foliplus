@@ -296,8 +296,9 @@ const storeWrites = (rel: string, code: string): Hit[] => {
     const re = new RegExp(`\\b${owner}\\.(\\w+)\\s*\\(`, "g");
     let m: RegExpExecArray | null;
     while ((m = re.exec(code))) {
-      if (writes.has(m[1]))
+      if (writes.has(m[1])) {
         hits.push({ file: rel, index: m.index, key: `${owner}.${m[1]}` });
+      }
     }
     const aliasRe = new RegExp(
       `\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*[^;\\n]*${owner}\\b`,
@@ -309,8 +310,9 @@ const storeWrites = (rel: string, code: string): Hit[] => {
       const callRe = new RegExp(`\\b${a[1]}\\.(\\w+)\\s*\\(`, "g");
       let c: RegExpExecArray | null;
       while ((c = callRe.exec(code))) {
-        if (writes.has(c[1]))
+        if (writes.has(c[1])) {
           hits.push({ file: rel, index: c.index, key: `${owner}.${c[1]}` });
+        }
       }
     }
   }
@@ -360,10 +362,11 @@ const violations = (sources: Record<string, string>): string[] => {
           const range = codes.get(rel)?.get(fn);
           return !!range && range.start <= at && at <= range.end;
         });
-        if (!legal)
+        if (!legal) {
           hits.push(
             `${rel}:${code.slice(0, at).split("\n").length} ${token} outside its funnel — ${rule.why}`,
           );
+        }
         from = at + token.length;
       }
     }
@@ -384,8 +387,9 @@ const violations = (sources: Record<string, string>): string[] => {
         continue;
       }
       const body = code.slice(range.start, range.end);
-      if (!body.includes(token))
+      if (!body.includes(token)) {
         hits.push(`${rule.file}: funnel ${fn}() has no ${token}`);
+      }
       if (rule.versioned && fn !== "init" && !body.includes("bumpPanelVersion(")) {
         hits.push(`${rule.file}: funnel ${fn}() writes without bumpPanelVersion()`);
       }
