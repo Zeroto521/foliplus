@@ -24,7 +24,6 @@
   "control/HeatmapControl/ui/index",
   "control/HeatmapControl/ui/panel",
   "control/HeatmapControl/ui/scan",
-  "control/HeatmapControl/ui/selectSync",
   "control/HeatmapControl/ui/type",
   "control/LayerControl/const",
   "control/LayerControl/declared/face",

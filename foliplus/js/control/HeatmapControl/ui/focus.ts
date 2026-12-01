@@ -1,10 +1,10 @@
 // control/HeatmapControl/ui/focus — panel collapse, focus-after-clear and full panel reset.
+import * as CONST from "../const.js";
 import { updateFieldSelector } from "./field.js";
-import { syncSelect } from "./selectSync.js";
 import { type HeatmapControlUI, resolveScheme } from "./type.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
 import { CLASS_COUNT } from "#core/value/index.js";
-import { PANEL_CLASS } from "#ui/index.js";
+import { PANEL_CLASS, writeSelectValue } from "#ui/index.js";
 
 /** Collapse the heatmap panel for the dismiss branch of the Clear outcome. */
 const collapseHeatmapPanel = (ctrl: HeatmapControlUI): void => {
@@ -35,17 +35,23 @@ const resetPanel = (ctrl: HeatmapControlUI) => {
   // Read the reset values off the manager instead of recomputing the defaults —
   // resetState is the single source, and bindControls' initial clamp (see above)
   // is the one the class select needs.
-  syncSelect(ctrl, ctrl.layerSelect, "");
-  syncSelect(ctrl, ctrl.aggSelect, ctrl.mgr.agg);
-  syncSelect(
-    ctrl,
+  writeSelectValue(ctrl.layerSelect, "", {
+    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+  });
+  writeSelectValue(ctrl.aggSelect, ctrl.mgr.agg, {
+    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+  });
+  writeSelectValue(
     ctrl.classSelect,
     String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
+    { placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER },
   );
-  syncSelect(ctrl, ctrl.methodSelect, ctrl.mgr.method);
+  writeSelectValue(ctrl.methodSelect, ctrl.mgr.method, {
+    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+  });
   // resetState restores the config default, which may not be in `schemes`.
   ctrl.mgr.scheme = resolveScheme(ctrl);
-  ctrl.schemeSelectHidden.value = ctrl.mgr.scheme;
+  writeSelectValue(ctrl.schemeSelectHidden, ctrl.mgr.scheme);
   // The picker owns the color bar — just tell it the new value and count.
   ctrl.schemePicker?.setValue(ctrl.mgr.scheme);
   ctrl.schemePicker?.setNumClasses(ctrl.mgr.numClasses);
