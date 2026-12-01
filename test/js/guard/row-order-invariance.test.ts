@@ -33,7 +33,15 @@ const codeOnly = (src: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, (m: string) => " ".repeat(m.length))
     .replace(/\/\/[^\r\n]*/g, (m: string) => " ".repeat(m.length))
     .replace(/"(?:[^"\\]|\\.)*"/g, (m: string) => " ".repeat(m.length))
-    .replace(/`(?:[^`\\]|\\.)*`/g, (m: string) => " ".repeat(m.length));
+    .replace(/'(?:[^'\\]|\\.)*'/g, (m: string) => " ".repeat(m.length))
+    .replace(/`(?:[^`\\]|\\.)*`/g, (m: string) => " ".repeat(m.length))
+    // Only blank regex literals that mention a banned token: a broad regex
+    // would eat ordinary division expressions in these modules.
+    .replace(/\/(?:[^/\\\r\n]|\\.)+\/[gimsuy]*/g, (m: string) =>
+      /previousElementSibling|nextElementSibling|groupByFolder|layers\s*\.at/.test(m)
+        ? " ".repeat(m.length)
+        : m,
+    );
 
 /** The DOM row ids for one role, in document order. Every row carries a stable
  *  order key; role headers do not, so they are outside the compared sequence. */
@@ -103,8 +111,8 @@ describe("row order invariance", () => {
       ).toEqual([]);
       expect(
         code,
-        `${file}: a second groupByFolder projection is registry order`,
-      ).not.toMatch(/groupByFolder\s*\(/);
+        `${file}: groupByFolder is a second registry projection, including aliased imports`,
+      ).not.toMatch(/groupByFolder/);
       expect(
         code,
         `${file}: ui.c.layers[i - 1] is a registry neighbour snapshot`,
@@ -113,6 +121,14 @@ describe("row order invariance", () => {
         code,
         `${file}: layerRegistry.indexOf(...) is a positional anchor`,
       ).not.toMatch(/layerRegistry\.indexOf\(/);
+      expect(
+        code,
+        `${file}: layers.at(-n) is a registry neighbour snapshot`,
+      ).not.toMatch(/layers\s*\.at\s*\(\s*-/);
+      expect(
+        code,
+        `${file}: layerRegistry.at(-n) is a registry neighbour snapshot`,
+      ).not.toMatch(/layerRegistry\s*\.at\s*\(\s*-/);
     }
   });
 

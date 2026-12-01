@@ -899,3 +899,70 @@ describe("drag — placing a layer after a folder branch", () => {
     expect(move).toHaveBeenCalledWith("a1", "layer:R0");
   });
 });
+
+describe("row order projection cost", () => {
+  it("uses one branch table per pass, not a per-row entry scan", () => {
+    // 40 folders would make the removed per-row filter(...).find(...) pattern
+    // do hundreds of comparisons on every drag; a per-pass Map keeps the cost
+    // linear. The same gesture also pins the single-View projection count.
+    const keys = Array.from({ length: 40 }, (_, i) => `f${i}`);
+    const { ui } = initFixture({
+      seedLayout: {
+        version: 2,
+        folders: keys.map(k => ({ key: k, name: k })),
+        order: { overlay: keys, base: [] },
+        members: {},
+      },
+      data: keys.map(k => ({
+        id: `${k}1`,
+        name: `${k}1`,
+        role: "overlay" as const,
+        folder: k,
+        layer: { options: {}, eachLayer: vi.fn() },
+      })),
+    });
+    const originalOrderView = ui.c.orderView.bind(ui.c);
+    const scans = { find: 0, filter: 0 };
+    const instrument = <T>(arr: readonly T[]): T[] =>
+      new Proxy([...arr], {
+        get(target, prop, receiver) {
+          if (prop === "find" || prop === "filter") {
+            return (...args: unknown[]) => {
+              scans[prop] += 1;
+              const fn = Reflect.get(target, prop) as (...a: unknown[]) => unknown;
+              return Reflect.apply(fn, target, args);
+            };
+          }
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+    const viewSpy = vi.spyOn(ui.c, "orderView").mockImplementation(() => {
+      const view = originalOrderView();
+      return {
+        ...view,
+        entries: {
+          ...view.entries,
+          overlay: instrument(view.entries.overlay),
+          base: instrument(view.entries.base),
+        },
+      };
+    });
+    try {
+      handleDragStart(ui, dragEvent(rowOf(ui, "f01"), { effectAllowed: "move" }));
+      handleDragOver(ui, dragEvent(rowOf(ui, "f11"), { dropEffect: "move" }));
+      handleDrop(ui, dragEvent(folderRowOf(ui, "f20"), {}, 118));
+      // The barrier's derived pass is where tree connectors are re-derived;
+      // drive it explicitly so the scan ceiling measures that pass.
+      ui.refreshTreeConnectors();
+
+      expect(viewSpy.mock.calls.length).toBeGreaterThan(0);
+      expect(viewSpy.mock.calls.length).toBeLessThanOrEqual(keys.length + 8);
+      expect(
+        scans.find + scans.filter,
+        "one branchKey -> entry Map per pass, not a per-row filter/find",
+      ).toBeLessThanOrEqual(4);
+    } finally {
+      viewSpy.mockRestore();
+    }
+  });
+});

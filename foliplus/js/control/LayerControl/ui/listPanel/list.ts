@@ -54,6 +54,8 @@ import {
 } from "#control/LayerControl/fold/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 
+type BranchEntry = Extract<ProjectedEntry, { members: LayerInfo[] }>;
+
 /** Full re-scan of every row (used on attach/fold-toggle). Idempotent —
  *  re-run on each CONTROL_ATTACHED so late-registering components are
  *  folded in.
@@ -457,6 +459,21 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
   // the row's own data-member-of carries its branch identity (an id read, never
   // a sibling walk).
   const view = ui.c.orderView();
+  // One branchKey -> entry table per role per pass. The old code did a
+  // per-row filter(...).find(...), which is O(rows × entries) on every drag;
+  // the table keeps the lookup O(1) while still reading only this View.
+  const branchMaps = new Map<string, Map<string, BranchEntry>>();
+  const branchesFor = (role: string): Map<string, BranchEntry> => {
+    let map = branchMaps.get(role);
+    if (!map) {
+      map = new Map();
+      for (const entry of view.entries[role as LayerRole] ?? []) {
+        if (isBranchEntry(entry)) map.set(entry.key, entry);
+      }
+      branchMaps.set(role, map);
+    }
+    return map;
+  };
   for (const row of container.querySelectorAll<HTMLElement>(CONST.SEL.LAYER_ITEM)) {
     const tree = row.querySelector<HTMLElement>(CONST.SEL.FOLD_TREE);
     if (!tree) continue;
@@ -464,11 +481,7 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
     if (!id || !ui.c.layerRegistry.get(id)) continue;
     const branchKey = row.getAttribute(CONST.DATA.MEMBER_OF);
     const role = row.getAttribute(CONST.DATA.LAYER_TYPE) ?? "";
-    const entry = branchKey
-      ? (view.entries[role as LayerRole] ?? [])
-          .filter(isBranchEntry)
-          .find(e => e.key === branchKey)
-      : undefined;
+    const entry = branchKey ? branchesFor(role).get(branchKey) : undefined;
     const isLast = entry?.members[entry.members.length - 1]?.id === id;
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_LAST, isLast);
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_MID, !isLast);
@@ -1204,9 +1217,7 @@ const initLayerItem = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
  *     the layer focus overlay, or the row keyboard cursor
  */
 
-const isBranchEntry = (
-  e: ProjectedEntry,
-): e is Extract<ProjectedEntry, { members: LayerInfo[] }> =>
+const isBranchEntry = (e: ProjectedEntry): e is BranchEntry =>
   e.kind !== ORDER_KIND.LAYER;
 
 export {
