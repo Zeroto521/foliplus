@@ -1,5 +1,5 @@
 // SearchControl mode words have one JS/Python source; bare coord/addr/layer literals in mode contexts are a regression.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -8,13 +8,13 @@ const WORD = "(?:coord|addr|layer)";
 // Either a mode-bearing token followed by a quoted word on the same statement,
 // or a quoted word followed by one. Covers mode/type assignments, setMode,
 // history record/render calls and data-mode selectors.
-const CONTEXT = (
-  '(?:\\bmode\\b|\\btype\\b|setMode|renderHistory|recordHistorySearch|data-mode)[^\\n;]*["\']' +
-  WORD +
-  '["\']|["\']' +
-  WORD +
-  '["\'][^\\n;]*(?:\\bmode\\b|\\btype\\b|setMode|renderHistory|recordHistorySearch)'
-);
+const CONTEXT = [
+  "(?:\\bmode\\b|\\btype\\b|setMode|renderHistory|recordHistorySearch|data-mode)[^\\n;]*[\"']",
+  WORD,
+  "[\"']|[\"']",
+  WORD,
+  "[\"'][^\\n;]*(?:\\bmode\\b|\\btype\\b|setMode|renderHistory|recordHistorySearch)",
+].join("");
 
 const stripComments = (src: string): string =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
@@ -76,16 +76,16 @@ describe("SearchControl mode vocabulary guard", () => {
         if (path === "foliplus/js/control/SearchControl/const.ts") continue;
         if (path === "test/js/control/SearchControl/const.test.ts") {
           for (const line of src.split("\n")) {
-            if (WORD && new RegExp('["\']' + WORD + '["\']').test(line)) {
+            if (WORD && new RegExp(["[\"']", WORD, "[\"']"].join("")).test(line)) {
               if (!/CONST\.SEARCH_MODE\.[A-Z]+\)\.toBe\(/.test(line)) {
-                hits.push(path + ": " + line.trim());
+                hits.push([path, ": ", line.trim()].join(""));
               }
             }
           }
           continue;
         }
         for (const line of src.split("\n")) {
-          if (hasBareLiteral(line)) hits.push(path + ": " + line.trim());
+          if (hasBareLiteral(line)) hits.push([path, ": ", line.trim()].join(""));
         }
       }
     }
