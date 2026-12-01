@@ -178,13 +178,13 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
   switch (event.key) {
     case "ArrowUp": {
       event.preventDefault();
-      const up = findVisibleNeighbor(items, idx, -1);
+      const up = findVisibleNeighbor(ui, items, idx, -1);
       if (up !== -1) setActiveItem(ui, up);
       break;
     }
     case "ArrowDown": {
       event.preventDefault();
-      const down = findVisibleNeighbor(items, idx, 1);
+      const down = findVisibleNeighbor(ui, items, idx, 1);
       if (down !== -1) setActiveItem(ui, down);
       break;
     }
