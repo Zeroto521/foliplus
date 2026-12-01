@@ -56,7 +56,7 @@ const hideSolidBasemap = (ui: LayerUI) => {
 const resetSolidBasemap = (ui: LayerUI) => {
   ui.colorSurface = null;
   ui.currentColor = CONST.COLOR.DEFAULT;
-  ui.runtimeStore.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);
+  ui.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);
   ui.saveState();
 };
 

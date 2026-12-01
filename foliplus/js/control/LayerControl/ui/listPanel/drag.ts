@@ -33,9 +33,9 @@ const toggleFold = (ui: LayerUI, role: string): void => {
     role,
   );
   ui.listPanel.foldedRoles[role] = !current;
-  // Same rebuild the reorder APIs use: repaint, settle the counts and the
-  // readiness flag, then announce the round the replay produced.
-  rebuildList(ui);
+  // Fold repaint only: skip the author-seed / order-replay funnels so a fold
+  // cannot invalidate the role-aggregate cache it is about to read.
+  rebuildList(ui, { replay: false });
   saveFoldState(ui);
 };
 
@@ -47,7 +47,7 @@ const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
   // Record the flip as an explicit opinion in BOTH directions: an expand over
   // an author default fold has to be distinguishable from "never touched".
   ui.listPanel.foldedFolders[key] = !isFolderFolded(ui, role, name);
-  rebuildList(ui);
+  rebuildList(ui, { replay: false });
   saveFoldState(ui);
 };
 

@@ -62,19 +62,6 @@ interface SemanticQuery {
   visibilityOf: (names?: readonly string[]) => LayerVisibilitySet;
 }
 
-/** The declared-name diff projection over one query. Unavailable rows are
- *  separate from missing rows and from an all-false visibility answer. */
-interface DeclaredDiff {
-  present: LayerIdentity[];
-  absent: LayerIdentity[];
-  missing: string[];
-  /** Reserved for the order-document tombstone seam and always empty today.
-   *  Do not read an empty array as evidence that no layer was deleted. */
-  deleted: string[];
-  ambiguous: string[];
-  unavailable: string[];
-}
-
 /** Human-readable, unlocalised explanation. Display only; reasonCode is the
  *  stable contract consumers branch on. */
 /** The one place an internal factor reason becomes a public code. Only this
@@ -231,7 +218,6 @@ const createSemanticQuery = (sources: SemanticSources): SemanticQuery => ({
 
 export { createSemanticQuery };
 export type {
-  DeclaredDiff,
   LayerIdentity,
   LayerVisibilityReasonCode,
   LayerVisibilityRecord,

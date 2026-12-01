@@ -699,7 +699,7 @@ const setAllFoldersFolded = (ui: LayerUI, role: string, folded: boolean) => {
     // author-folded folder instead of leaving it folded.
     ui.listPanel.foldedFolders[folderFoldKey(role, key)] = folded;
   }
-  rebuildList(ui);
+  rebuildList(ui, { replay: false });
   saveState(ui);
 };
 
