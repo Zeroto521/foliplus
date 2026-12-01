@@ -1,17 +1,18 @@
-// HeatmapControl state — arrow functions that take the manager as their first argument.
-// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
-import * as CONST from "./const.js";
-import type { HeatmapManager } from "./manager.js";
+// control/HeatmapControl/manager/state — arrow functions that take the manager as their first argument.
+import * as CONST from "../const.js";
+import { type SavedConfig } from "../type.js";
+import type { HeatmapManager } from "./core.js";
 import {
   applySavedConfig as applySavedConfigFn,
   clearSavedConfig as clearSavedConfigFn,
   loadSavedConfig as loadSavedConfigFn,
   resolveClassifyMethod,
 } from "./persistence.js";
-import type { SavedConfig } from "./type.js";
 import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 import { bareFieldName } from "#core/label/index.js";
-import type { ConfigHeatmap } from "#foliplus/config-schema.js";
+import { type ConfigHeatmap } from "#foliplus/config-schema.js";
+
+// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
 /** Reset selection + style state to the defaults declared in `config`. Both
  *  clear entries (the panel's Clear button and LayerControl's more-menu

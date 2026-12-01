@@ -1,11 +1,12 @@
-// HeatmapControl extract — arrow functions that take the manager as their first argument.
-// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
-import * as CONST from "./const.js";
+// control/HeatmapControl/scan/extract — arrow functions that take the manager as their first argument.
+import * as CONST from "../const.js";
+import type { HeatmapManager } from "../manager/index.js";
+import { type HeatmapPointMarker, type SelectedPoint } from "../type.js";
 import { readMarkerField } from "./data.js";
-import type { HeatmapManager } from "./manager.js";
-import type { HeatmapPointMarker, SelectedPoint } from "./type.js";
 import { snapshotFromPoints } from "#core/layer/index.js";
 import { isInternalProperty } from "#core/value/index.js";
+
+// HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
 const scanMapLayers = (m: HeatmapManager) => {
   m.pointLayers = [];

@@ -10,7 +10,7 @@ import {
   buildFeatures,
   getH3Res,
   readMarkerField,
-} from "#control/HeatmapControl/data.js";
+} from "#control/HeatmapControl/scan/data.js";
 import type { SelectedPoint } from "#control/HeatmapControl/type.js";
 
 const LOG = createLogger("HeatmapControl");

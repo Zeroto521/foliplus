@@ -1,13 +1,13 @@
 // Unit tests for HeatmapControl/init — the init mixin methods.
-import { installHeatmapGlobals, makeCtrl, makeManager } from "./fixture.js";
+import { installHeatmapGlobals, makeCtrl, makeManager } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import { initMethods } from "#control/HeatmapControl/init.js";
-import { HeatmapManager } from "#control/HeatmapControl/manager.js";
+import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+import { initMethods } from "#control/HeatmapControl/render/init.js";
 import type { StyleDefaults } from "#control/HeatmapControl/type.js";
-import { rebuildLayerDropdown } from "#control/HeatmapControl/ui.js";
+import { rebuildLayerDropdown } from "#control/HeatmapControl/ui/index.js";
 
 afterEach(() => {
   // Several tests spy on HeatmapManager.prototype.init / its phases. Restore
@@ -126,7 +126,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   });
 
   it("auto-selects and renders a single layer on first initScan", async () => {
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
     window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
       { id: "lonely", name: "Lonely", layer: {} },
@@ -145,7 +145,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   });
 
   it("auto-selects a single layer that appears when a control attaches", async () => {
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
     // First scan finds nothing; a layer appears once LayerControl finishes
     // attaching (CONTROL_ATTACHED). This is still the initial scan phase
@@ -174,7 +174,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   });
 
   it("settles the no-layer hint after the synchronous attach sequence", async () => {
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
     window.map.foliplus.hint = {
       set: vi.fn(),
@@ -197,7 +197,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   });
 
   it("cleanup unsubscribes CONTROL_ATTACHED and is idempotent", async () => {
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
     window.map.foliplus.LayerAPI.isLayerControl = true;
     let calls = 0;
@@ -229,7 +229,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   it("restores a previously saved layer selection on reload", async () => {
     // Reload path: the manager restored a saved layerId from localStorage,
     // so initScan must redraw that layer without re-auto-selecting.
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
     window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
       { id: "p1", name: "P1", layer: {} },
@@ -271,7 +271,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     // Pre-fix, hasScanned is runtime-only; a persisted record with
     // layerId: null was restored by applySavedConfig without closing the
     // guard, so the reload looked like a first open and re-fired.
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     window.localStorage.clear();
 
     // Session 1: user opens the heatmap (single-layer auto-select fires),
@@ -303,7 +303,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   });
 
   it("never auto-selects with two point layers, with or without a saved record", async () => {
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     window.localStorage.clear();
 
     // No persisted record here — the guard is open on first open, so
@@ -330,7 +330,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     // Reset (clearSavedConfig) deletes the record entirely — this is the
     // deliberate back-to-declared-state path. Gate 3 proves the fix does
     // not conflate explicit-clear with Reset.
-    const { initScan } = await import("#control/HeatmapControl/ui.js");
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     window.localStorage.clear();
 
     const m1 = makeManager();
@@ -522,7 +522,7 @@ describe("initScan — the settle scan belongs to the control's timers", () => {
   it("drops the settle scan when the timer owner is disposed", async () => {
     vi.useFakeTimers();
     try {
-      const { initScan } = await import("#control/HeatmapControl/ui.js");
+      const { initScan } = await import("#control/HeatmapControl/ui/index.js");
       const mgr = makeManager();
       const ctrl = makeCtrl(mgr);
 

@@ -2,14 +2,14 @@
 // `toSavedConfig` (write side) and validated in `parseSavedConfig` (read
 // side). These tests pin the two together: a field added on one side and
 // forgotten on the other must fail, not silently drift.
-import { makeManager } from "./fixture.js";
+import { makeManager } from "../fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   SAVED_FIELDS,
   applySavedConfig,
   parseSavedConfig,
   toSavedConfig,
-} from "#control/HeatmapControl/persistence.js";
+} from "#control/HeatmapControl/manager/persistence.js";
 
 /** A manager-like state that satisfies ManagerLike with every field at a
  *  non-default value, so a round-trip on each field actually changes it. */

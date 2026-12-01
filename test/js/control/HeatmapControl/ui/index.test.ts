@@ -3,7 +3,7 @@
 // (set by the fixture), never from the ambient window.CONFIG — these tests
 // therefore prove both the behavior and the per-instance CONFIG injection.
 import { repoPath } from "#test/path.js";
-import { makeConfig, makeCtrl, makeManager } from "./fixture.js";
+import { makeConfig, makeCtrl, makeManager } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ import { CLASS_COUNT, METHOD } from "#core/value/index.js";
 import { dropdownOf } from "#ui/index.js";
 import { PANEL_CLASS } from "#ui/panelClassName.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import { HeatmapManager } from "#control/HeatmapControl/manager.js";
+import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 import {
   type HeatmapControlUI,
   bindControls,
@@ -22,7 +22,7 @@ import {
   rebuildLayerDropdown,
   resetPanel,
   setupObserver,
-} from "#control/HeatmapControl/ui.js";
+} from "#control/HeatmapControl/ui/index.js";
 
 /** Controls mounted by setup() own timers and a per-map overlay registry.
  *  Track them so teardown happens in the same test that created them — a

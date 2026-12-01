@@ -59,7 +59,7 @@ const OVERSIZED = {
   "control/SearchControl/logic/history.test.ts": "split pending",
   "core/leaflet/markerIcon.test.ts": "split pending",
   "control/SearchControl/logic/search.test.ts": "split pending",
-  "control/HeatmapControl/ui.test.ts": "split pending",
+  "control/HeatmapControl/ui/index.test.ts": "split pending",
   "script/check/patch-coverage.test.ts":
     "split pending (guard fixture-heavy; split card TBD)",
   "control/LayerControl/ui/listPanel/keyboard.test.ts":

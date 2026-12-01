@@ -80,7 +80,7 @@ describe("collect", () => {
 
   it("captures localeFallback second arg", () => {
     const keys = collect(
-      "control/HeatmapControl/ui.ts",
+      "control/HeatmapControl/ui/panel.ts",
       'localeFallback("en", "heat.label", "Label")',
     );
     expect(keys).toContain("heat.label");

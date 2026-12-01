@@ -1,14 +1,12 @@
-// HeatmapControl data aggregation — pure functions for H3 binning, class
-// breaks, color scales, and field extraction. No `this` dependency: every
-// stateful value is passed in explicitly.
-import * as CONST from "./const.js";
-import type {
-  AggregatedData,
-  HeatmapPointMarker,
-  HexCell,
-  HexFeature,
-  SelectedPoint,
-} from "./type.js";
+// control/HeatmapControl/scan/data — pure functions for H3 binning, class
+import * as CONST from "../const.js";
+import {
+  type AggregatedData,
+  type HeatmapPointMarker,
+  type HexCell,
+  type HexFeature,
+  type SelectedPoint,
+} from "../type.js";
 import { vertexMean } from "#core/geo/index.js";
 import {
   type ClassifyMethod,
@@ -16,7 +14,10 @@ import {
   safeColorScale,
   withDependencyFallback,
 } from "#core/value/index.js";
-import type { Logger } from "#platform/type.js";
+import { type Logger } from "#platform/type.js";
+
+// breaks, color scales, and field extraction. No `this` dependency: every
+// stateful value is passed in explicitly.
 
 /** Resolve the H3 resolution for a map zoom level. */
 const getH3Res = (zoom: number): number => {

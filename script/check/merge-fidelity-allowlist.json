@@ -1,5 +1,13 @@
 [
   {
+    "file": "foliplus/js/control/HeatmapControl/ui.ts",
+    "reason": "Main commit 97c90a15d replaced bare event origins with ORIGIN_KIND/USER_VIA constants in this file; Batch A moved the module into ui/*.ts and the same publish call sites now live in ui/control.ts, ui/field.ts, ui/selection.ts and manager/state.ts. The whole-file delete is a relocation, not a revert."
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main commit 97c90a15d adjusted declaration-site line numbers in this allowlist; Batch A relocated those Heatmap sites to scan/extract.ts, manager/core.ts, manager/surface.ts and ui/panel.ts. The entries were rewritten to the new mirrored paths and lines, preserving main's vocabulary at different diff positions."
+  },
+  {
     "file": "test/js/ui/listbox.test.ts",
     "reason": "The portalled-popup geometry suite was moved verbatim into test/js/ui/listbox.scroll.test.ts by the approved listbox aspect split; all 108 added lines from main are preserved there."
   },

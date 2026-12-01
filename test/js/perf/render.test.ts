@@ -13,7 +13,7 @@
 // exceeds 16ms the dual path is mandatory.
 import { loadFeature } from "../fixture.js";
 import { describe, expect, it } from "vitest";
-import { drawHexagon } from "#control/HeatmapControl/render.js";
+import { drawHexagon } from "#control/HeatmapControl/render/index.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
 
 const baseFeature = loadFeature("common", "hexagon_fuzhou") as unknown as HexFeature;
