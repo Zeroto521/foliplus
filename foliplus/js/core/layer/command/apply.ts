@@ -41,7 +41,7 @@ const applyOrder = (
   if (next === ports.current && !opts.force) return null;
   ports.assign(next);
   // Presence is produced by the resolve, not injected by the command layer:
-  // one registry walk, no second presence set that could drift from the view.
+  // one facade resolve per apply, no second presence set that could drift from the view.
   const view = resolveOrderViewOf(next, ports.layers);
   ports.commit(view);
   ports.normalizeGroups(view.z);
