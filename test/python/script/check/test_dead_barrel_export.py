@@ -10,6 +10,7 @@ Exemptions: 8 IIFE component entry ``index.ts`` files and ``config-schema.ts``.
 
 from __future__ import annotations
 
+import json
 import runpy
 import sys
 from pathlib import Path
@@ -1521,3 +1522,172 @@ class TestBurnDownBaseline:
         assert [sym for _fp, _line, sym, _kind in new_dead] == ["fresh"]
         assert [name for _rel, _line, name in new_private] == ["secret"]
         assert stale == [("export", ("foliplus/js/core/layer/old.ts", "old"))]
+
+
+class TestCoverageMirrorGaps:
+    def _analysis(self, tmp_path: Path, rel: str, content: str):
+        fp = _make(tmp_path, rel, content)
+        return str(fp), mod.parse_file(str(fp), content, str(tmp_path))
+
+    def test_test_file_import_is_not_a_sink(self, tmp_path):
+        fp, fa = self._analysis(
+            tmp_path,
+            "test/js/a.test.ts",
+            "import { x } from './a.js';\nconst seen = x;\n",
+        )
+        sinks = mod.compute_sinks({fp: fa}, {}, set())
+        assert (fp, "x") not in sinks
+
+    def test_star_import_in_real_file_is_a_sink(self, tmp_path):
+        src, src_fa = self._analysis(
+            tmp_path, "foliplus/js/core/a.ts", "export const star = 1;\n"
+        )
+        use, use_fa = self._analysis(
+            tmp_path,
+            "foliplus/js/core/b.ts",
+            "import * as ns from './a.js';\nconst v = ns.star;\n",
+        )
+        analyses = {src: src_fa, use: use_fa}
+        graph = mod.build_graph(analyses, str(tmp_path))
+        sinks = mod.compute_sinks(analyses, graph, set())
+        assert (use, "star") in sinks
+
+    def test_runtime_entry_export_is_a_sink(self, tmp_path):
+        fp, fa = self._analysis(
+            tmp_path, "foliplus/js/runtime/index.ts", "export const boot = 1;\n"
+        )
+        sinks = mod.compute_sinks({fp: fa}, {}, set())
+        assert (fp, "boot") in sinks
+
+    def test_private_check_skips_tests_and_nonproduction(self, tmp_path):
+        test_fp, test_fa = self._analysis(
+            tmp_path,
+            "test/js/a.test.ts",
+            "class T { private hidden(): number { return 1; } }\n",
+        )
+        other_fp, other_fa = self._analysis(
+            tmp_path,
+            "other/a.ts",
+            "class T { private hidden(): number { return 1; } }\n",
+        )
+        hits = mod.find_unused_private_members(
+            {test_fp: test_fa, other_fp: other_fa}, str(tmp_path)
+        )
+        assert hits == []
+
+    def test_private_check_ignores_unreadable_declaration_file(self, tmp_path):
+        real, fa = self._analysis(
+            tmp_path,
+            "foliplus/js/core/live.ts",
+            "class T { private gone(): number { return 1; } }\n",
+        )
+        missing = str(tmp_path / "foliplus" / "js" / "core" / "missing.ts")
+        assert mod.find_unused_private_members({missing: fa}, str(tmp_path)) == []
+        assert real  # keep the fixture path used
+
+    def test_missing_baseline_is_empty(self, tmp_path, monkeypatch):
+        monkeypatch.setitem(
+            mod["main"].__globals__, "BASELINE_FILE", tmp_path / "missing.json"
+        )
+        assert mod.load_baseline() == {"exports": [], "private": []}
+
+    @pytest.mark.parametrize(
+        ("mutation", "message"),
+        [
+            ("duplicate", "duplicate baseline entry"),
+            ("outside", "baseline entry outside production tree"),
+            ("card", "baseline entry has an unknown card"),
+            ("reason", "baseline reason is not an action"),
+            ("id", "baseline reason contains an internal id"),
+        ],
+    )
+    def test_baseline_rejects_bad_entries(
+        self, tmp_path, monkeypatch, mutation, message
+    ):
+        entry = {
+            "path": "foliplus/js/core/layer/a.ts",
+            "symbol": "a",
+            "card": 36,
+            "reason": "delete export",
+        }
+        entries = [entry, dict(entry)] if mutation == "duplicate" else [entry]
+        if mutation == "outside":
+            entries[0]["path"] = "other/a.ts"
+        if mutation == "card":
+            entries[0]["card"] = "36"
+        if mutation == "reason":
+            entries[0]["reason"] = "looks suspicious"
+        if mutation == "id":
+            entries[0]["reason"] = "delete export " + "task" + "-99"
+        ledger = tmp_path / "ledger.json"
+        ledger.write_text(
+            json.dumps({"exports": entries, "private": []}), encoding="utf-8"
+        )
+        monkeypatch.setitem(mod["main"].__globals__, "BASELINE_FILE", ledger)
+        with pytest.raises(ValueError, match=message):
+            mod.load_baseline()
+
+    def test_main_reports_baseline_error(self, tmp_path, monkeypatch, capsys):
+        ledger = tmp_path / "bad.json"
+        ledger.write_text("{broken", encoding="utf-8")
+        for key, value in (
+            ("REPO_ROOT", tmp_path),
+            ("BASELINE_ROOT", tmp_path),
+            ("BASELINE_FILE", ledger),
+            ("argv", ["dead_barrel_export.py"]),
+        ):
+            if key == "argv":
+                monkeypatch.setattr(sys, key, value)
+            else:
+                monkeypatch.setitem(mod["main"].__globals__, key, value)
+        assert mod.main() == 1
+        assert "baseline error" in capsys.readouterr().err
+
+    def test_main_prints_private_stale_and_marker_summaries(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        _make(
+            tmp_path,
+            "foliplus/js/core/controller.ts",
+            "class C { private orphan(): number { return 1; } }\n",
+        )
+        _make(
+            tmp_path,
+            "foliplus/js/host.ts",
+            "/** @internal uncalled */\nfunction lonely(): void {}\n",
+        )
+        ledger = tmp_path / "ledger.json"
+        ledger.write_text(
+            json.dumps(
+                {
+                    "exports": [
+                        {
+                            "path": "foliplus/js/core/gone.ts",
+                            "symbol": "gone",
+                            "card": 36,
+                            "reason": "delete export",
+                        }
+                    ],
+                    "private": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        for key, value in (
+            ("REPO_ROOT", tmp_path),
+            ("BASELINE_ROOT", tmp_path),
+            ("BASELINE_FILE", ledger),
+            ("argv", ["dead_barrel_export.py"]),
+        ):
+            if key == "argv":
+                monkeypatch.setattr(sys, key, value)
+            else:
+                monkeypatch.setitem(mod["main"].__globals__, key, value)
+        assert mod.main() == 1
+        out = capsys.readouterr()
+        assert "private 'orphan' is never used" in out.out
+        assert "stale baseline entry" in out.out
+        assert "internal declaration 'lonely'" in out.out
+        assert "unused private member(s)" in out.err
+        assert "stale baseline entr" in out.err
+        assert "marker contract violation(s)" in out.err
