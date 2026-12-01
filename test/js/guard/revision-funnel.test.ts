@@ -15,6 +15,14 @@ function* walk(dir: string): Generator<string> {
   }
 }
 
+const realSources = (): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walk(JS_ROOT)) {
+    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+  }
+  return out;
+};
+
 // Comments and string literals describe writes; they do not perform them.
 const q = String.fromCharCode(96);
 const strip = (src: string): string =>
@@ -34,6 +42,7 @@ const BANNED = [
   { key: "bumpDataRevision", re: /\bbumpDataRevision\s*(?:\?\.)?\s*\(/g },
   { key: "panelVersion += 1", re: /panelVersion\s*\+=\s*1/g },
   { key: "LayerRuntimeStore.bump", re: /\bLayerRuntimeStore\s*\.\s*bump\b/g },
+  { key: "revisionStore.bump", re: /\brevisionStore\s*\.\s*bump\s*\(/g },
 ] as const;
 
 interface LegacySite {
@@ -92,31 +101,54 @@ const INTENT_FILES = [
 const countOf = (code: string, re: RegExp): number =>
   code.match(new RegExp(re.source, "g"))?.length ?? 0;
 
-describe("revision funnel", () => {
-  it("allows only admitted legacy bump sites", () => {
-    const admitted = new Map(
-      LEGACY.map(site => [`${site.file}:${site.key}`, site.count]),
-    );
-    const problems: string[] = [];
-    for (const file of walk(JS_ROOT)) {
-      const rel = relative(JS_ROOT, file).replace(/\\/g, "/");
-      const code = strip(readFileSync(file, "utf8").replace(/\r\n/g, "\n"));
-      for (const banned of BANNED) {
-        const count = countOf(code, banned.re);
-        if (count === 0) continue;
-        const expected = admitted.get(`${rel}:${banned.key}`) ?? 0;
-        if (count !== expected) {
-          problems.push(
-            `${rel}:${banned.key} has ${count} sites, admitted ${expected}`,
-          );
-        }
-        admitted.delete(`${rel}:${banned.key}`);
+const findBumps = (sources: Record<string, string>, checkStale = true): string[] => {
+  const admitted = new Map(
+    LEGACY.map(site => [`${site.file}:${site.key}`, site.count]),
+  );
+  const problems: string[] = [];
+  for (const [rel, src] of Object.entries(sources)) {
+    const code = strip(src.replace(/\r\n/g, "\n"));
+    for (const banned of BANNED) {
+      const count = countOf(code, banned.re);
+      if (count === 0) {
+        continue;
       }
+      const expected = admitted.get(`${rel}:${banned.key}`) ?? 0;
+      if (count !== expected) {
+        problems.push(`${rel}:${banned.key} has ${count} sites, admitted ${expected}`);
+      }
+      admitted.delete(`${rel}:${banned.key}`);
     }
+  }
+  if (checkStale) {
     for (const [key, count] of admitted) {
       problems.push(`${key}: ${count} admitted sites are gone — remove the entry`);
     }
-    expect(problems, "no bump outside the declared revision funnel").toEqual([]);
+  }
+  return problems;
+};
+
+describe("revision funnel", () => {
+  it("allows only admitted legacy bump sites", () => {
+    expect(
+      findBumps(realSources()),
+      "no bump outside the declared revision funnel",
+    ).toEqual([]);
+  });
+
+  it("kills a direct store bump injected outside the funnel", () => {
+    expect(
+      findBumps(
+        {
+          "control/ScaleControl/const.ts":
+            'const probe = () => revisionStore.bump("layer:injected");\n',
+        },
+        false,
+      ),
+      "an unadmitted revisionStore.bump is a second bump channel",
+    ).toEqual([
+      "control/ScaleControl/const.ts:revisionStore.bump has 1 sites, admitted 0",
+    ]);
   });
 
   it("keeps intent-store write channels out of the bump surface", () => {

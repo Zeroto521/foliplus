@@ -1,6 +1,6 @@
 // test/js/core/layer/runtime/revisionStore — scoped revision lifecycle and scope rejection.
 import { beforeEach, describe, expect, it } from "vitest";
-import { revisionStore } from "#core/layer/runtime/revisionStore.js";
+import { revisionStore } from "#core/layer/index.js";
 
 describe("revisionStore", () => {
   beforeEach(() => revisionStore.clear());
