@@ -330,8 +330,17 @@ describe("declared-key scanner teeth", () => {
       pyDeclaredKeyMapFrom('FILL_KEY = "fill"\nBORDER_KEY = "border"\n'),
     );
     const { missing } = delta(actual, TOP_LEVEL_KEYS);
-    expect(missing).toContain("folder");
-    expect(missing).toContain("opacity");
+    expect(missing).toEqual([
+      "opacity",
+      "label",
+      "filter",
+      "icon",
+      "marker",
+      "icon_size",
+      "marker_color",
+      "zoom_range",
+      "folder",
+    ]);
   });
 
   it("flags an extra declaration key in synthetic Python source", () => {
