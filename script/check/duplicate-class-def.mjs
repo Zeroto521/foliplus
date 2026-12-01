@@ -31,7 +31,7 @@
  * and `data-foliplus-export` (an attribute) never trip it.
  *
  * The parser is the shared `parseClassDefs` from
- * `script/check/lib/source-scan.mjs`, so a single-line `const X = { DOT: "…" }`
+ * `script/check/source-scan.mjs`, so a single-line `const X = { DOT: "…" }`
  * map, a multi-line map and a nested object literal all report their owner
  * sites with the same rule the other class/literal guards use.
  *
@@ -47,7 +47,7 @@
  * absent from the list, or a *new* site for a listed name, fails `--check`.
  * The list is now empty; `EXEMPTIONS` below is the only allowed repeat.
  */
-import { collectSources, parseClassDefs } from "./lib/source-scan.mjs";
+import { collectSources, parseClassDefs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 

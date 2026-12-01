@@ -51,6 +51,7 @@ import {
   dropdownOverlay,
   formRow,
   inlineControls,
+  writeSelectValue,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredFill } from "#control/LayerControl/declared/index.js";
@@ -587,12 +588,10 @@ const buildValueDetail = (
     option.textContent = String(value.classes);
     option.title = ui.T("style_fill_classes_out_of_range");
     classes.classesSelect.append(option);
-    classes.classesSelect.value = String(value.classes);
+    writeSelectValue(classes.classesSelect, String(value.classes));
     // #793: the bridged select is hidden and the trigger is the control the
-    // user sees, so the explanation rides the dropdown's own hint channel
-    // (a `title` on the select is invisible and would be overwritten by the
-    // label render) and `refresh()` re-reads the option list just rewritten.
-    classes.classesDropdown.refresh();
+    // user sees, so the explanation rides the dropdown's own hint channel;
+    // the shared helper re-reads the option list just rewritten.
     classes.classesDropdown.setHint(ui.T("style_fill_classes_out_of_range"));
   }
 
@@ -640,10 +639,8 @@ const convergeClassesRow = (select: HTMLSelectElement, classes: number): void =>
   );
   if (!extra) return;
   extra.remove();
-  select.value = String(classes);
-  const dropdown = dropdownOf(select);
-  dropdown?.setHint("");
-  dropdown?.refresh();
+  writeSelectValue(select, String(classes));
+  dropdownOf(select)?.setHint("");
 };
 
 /** Bind the value mode's three controls, including the shared scheme picker.

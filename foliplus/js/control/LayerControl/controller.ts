@@ -35,6 +35,7 @@ import {
   type CreateLayersAPI,
   type CreateLayersOpts,
   DIM,
+  type DeclaredDiff,
   FILTER_SOURCE,
   FOLDER_NAME_MAX,
   type FilterDimension,
@@ -62,6 +63,7 @@ import {
   type LayerViewLayer,
   type LayerViewRow,
   type LayerVisibilityCommand,
+  type LayerVisibilitySet,
   NODE_KEY_PREFIX,
   ORDER_KIND,
   type OrderDoc,
@@ -71,6 +73,7 @@ import {
   RECURSION,
   ROLE,
   type RegisterLayerOpts,
+  type SemanticQuery,
   type StyleMode,
   type StyleProvenance,
   SurfaceIndex,
@@ -79,6 +82,7 @@ import {
   applyOrder,
   buildFilterFeatures,
   countFeatureGeometry,
+  createSemanticQuery,
   defaultDoc,
   ensureFilterStore,
   ensureLayerAPI,
@@ -1182,6 +1186,46 @@ class LayerController implements LayerAPI {
       [AUTHOR_NAME_KEY]: info.authorName,
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
+    };
+  }
+
+  /** Semantic query over the registry rows. The factor gather is delegated to
+   *  visibilityQueryOf - the one place that reads container (including
+   *  late-bound folium layers), zoom, opacity, filter and ancestor. The pure
+   *  query layer never re-derives visibility from row.layer === null: that is
+   *  a diagnostic unresolved flag only, so a late-bound layer on the map and
+   *  its six-factor answer cannot disagree.
+   *
+   *  ui is assigned at manager creation, before attachUI, so isLive (the
+   *  attached-panel state) is the real pre-attach guard. A query built while
+   *  detached would read an unready filter/ancestor face; null is returned
+   *  instead, distinct from the lightweight stub's empty answer. */
+  private semanticQueryOf(): SemanticQuery | null {
+    if (!this.ui?.isLive) return null;
+    return createSemanticQuery({
+      rows: this.layerRegistry.layers,
+      factorsOf: row => this.visibilityQueryOf(row.id)?.factors ?? null,
+    });
+  }
+
+  /** Declared-name diff built from the same rows/gather as the semantic query:
+   *  present = visible, absent = registered but not drawn, missing = no row,
+   *  unavailable = a row whose gather was not readable during the read. deleted
+   *  stays empty until the order-doc tombstone seam is wired; it is never
+   *  guessed from a bare name. */
+  private diffDeclaredOf(declared: readonly string[]): DeclaredDiff | null {
+    const query = this.semanticQueryOf();
+    if (!query) return null;
+    const visibility: LayerVisibilitySet = query.visibilityOf(declared);
+    const present = visibility.visible.map(r => query.resolveByName(r.id)!);
+    const absent = visibility.hidden.map(r => query.resolveByName(r.id)!);
+    return {
+      present,
+      absent,
+      missing: visibility.missing,
+      deleted: [],
+      ambiguous: visibility.ambiguous,
+      unavailable: visibility.unavailable,
     };
   }
 
@@ -2314,25 +2358,27 @@ class LayerController implements LayerAPI {
   }
 
   /** Single-source answer to "is this layer visible right now?": the AND of
-   *  the four independent factors, each gathered from its own single source,
+   *  the six independent factors, each gathered from its own single source,
    *  with the first false one named as the reason. Null for an unregistered id.
    *
-   *  The four factors and their single sources:
+   *  The six factors and their single sources:
    *
    *  - declared - the intent fact (user choice, else the author default), from
    *    `intentVisible(id)`. This is the panel checkbox's fact, NOT membership.
    *  - container - the effective container face: on the map AND not carrying
    *    the HIDDEN class (the canvas-only carrier). This is the rendered truth.
+   *  - zoom - inside the layer's own min/max zoom, from `paintsAtZoom`.
+   *  - opacity - the resolved paint opacity is > 0, from `resolvePaintOpacity`.
    *  - filter - not hidden by the layer's current feature filter, from the
    *    shared `filterLeafSet` cache (never a second walk).
    *  - ancestor - every ancestor group in the chain is expanded (not carrying
-   *    the FOLDED class), walked via `childrenOf`.
+   *    the FOLDED class), walked via the parent chain.
    *
-   *  `visible` is true only when all four hold; `reason` names the first false
-   *  factor in the fixed order declared > container > filter > ancestor (see
-   *  core/layer/visibility.ts). A feature-level filter hides individual leaves,
-   *  so a partially filtered layer is still `visible` here - the factor is
-   *  "can any leaf show", not "are all leaves showing".
+   *  `visible` is true only when all six hold; `reason` names the first false
+   *  factor in the fixed order declared > container > zoom > opacity > filter >
+   *  ancestor (see core/layer/visibility.ts). A feature-level filter hides
+   *  individual leaves, so a partially filtered layer is still `visible` here -
+   *  the factor is "can any leaf show", not "are all leaves showing".
    *
    *  @internal - LayerControl-private; not on the public LayerAPI.
    */
