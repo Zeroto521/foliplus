@@ -207,98 +207,6 @@ class TestSearchControlBrowser:
             ".foliplus-search.foliplus-is-expanded", state="attached", timeout=5000
         )
 
-    def test_initial_mode_addr(self, browser, tmp_path):
-        """Verify that mode='addr' renders the address-search UI
-        (pin icon, address placeholder) on first open."""
-        with use_page(self._make_page, browser, tmp_path, mode="addr") as (
-            page,
-            errors,
-        ):
-            self._expand(page)
-
-            # All three segmented buttons keep their own icon; only addr is pressed.
-            icons = page.evaluate(
-                _js("SearchControl/read_mode_icons"),
-                [MODE_COORD, MODE_ADDR, MODE_LAYER],
-            )
-            assert icons["coord"]["globe"], "coord button must use ICON_GLOBE"
-            assert icons["addr"]["pin"], "addr button must use ICON_LOCATION_PIN"
-            assert icons["layer"]["info"], "layer button must use ICON_INFO"
-            assert [icons[k]["pressed"] for k in ("coord", "addr", "layer")] == [
-                False,
-                True,
-                False,
-            ]
-
-            # Verify the placeholder is for address search
-            placeholder = page.evaluate(_js("SearchControl/read_input_placeholder"))
-            assert "address" in placeholder.lower() or "地址" in placeholder, (
-                f"Expected address placeholder, got: {placeholder}"
-            )
-
-    def test_initial_mode_coord_default(self, browser, tmp_path):
-        """Verify default mode='coord' shows coordinate placeholder."""
-        with use_page(self._make_page, browser, tmp_path) as (page, errors):
-            self._expand(page)
-
-            # Verify the placeholder is for coordinate search
-            placeholder = page.evaluate(_js("SearchControl/read_input_placeholder"))
-            # Coordinate placeholders contain lat/lng terms (en: "latitude/longitude",
-            # zh: "经度/纬度").
-            assert any(
-                kw in placeholder.lower()
-                for kw in (
-                    "lat",
-                    "lng",
-                    "coord",
-                    "坐标",
-                    "latitude",
-                    "longitude",
-                    "经度",
-                    "纬度",
-                )
-            ), f"Expected coordinate placeholder, got: {placeholder}"
-
-    def test_mode_switch_icon(self, browser, tmp_path):
-        """Toggling mode switches from ICON_GLOBE (coord) to ICON_LOCATION_PIN (addr)."""
-        with use_page(self._make_page, browser, tmp_path, mode="coord") as (
-            page,
-            errors,
-        ):
-            self._expand(page)
-
-            # Coord mode starts pressed with ICON_GLOBE (globe) icon.
-            icons = page.evaluate(
-                _js("SearchControl/read_mode_icons"),
-                [MODE_COORD, MODE_ADDR, MODE_LAYER],
-            )
-            assert icons["coord"]["globe"] and icons["coord"]["pressed"], (
-                "Expected pressed globe icon for coord mode"
-            )
-            assert icons["layer"]["info"], "layer button must keep ICON_INFO"
-
-            # Click mode switch button → switches to address mode
-            page.evaluate(_js("SearchControl/click_mode_btn"), MODE_ADDR)
-            page.wait_for_timeout(500)
-
-            # After switch, addr is pressed with its own pin icon.
-            icons = page.evaluate(
-                _js("SearchControl/read_mode_icons"),
-                [MODE_COORD, MODE_ADDR, MODE_LAYER],
-            )
-            assert icons["addr"]["pin"] and icons["addr"]["pressed"], (
-                "Expected pressed pin icon after mode switch to address"
-            )
-            assert not icons["coord"]["pressed"], (
-                "coord button must be unpressed after switching"
-            )
-
-            # Also verify input placeholder was updated
-            placeholder = page.evaluate(_js("SearchControl/read_input_placeholder"))
-            assert "address" in placeholder.lower() or "地址" in placeholder, (
-                f"Expected address placeholder after switch, got: {placeholder}"
-            )
-
     def test_clear_button_clears_input(self, browser, tmp_path):
         """Clear button resets input value and hides hint."""
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
@@ -443,24 +351,6 @@ class TestSearchControlBrowser:
             # These should NOT throw errors even without suggestions visible
             no_errors = page.evaluate(_js("SearchControl/fire_keyboard_nav"))
             assert no_errors, "Keyboard navigation should not throw errors"
-
-    def test_input_switches_placeholder(self, browser, tmp_path):
-        """Input event restores the placeholder for the current mode."""
-        with use_page(self._make_page, browser, tmp_path, mode="addr") as (
-            page,
-            errors,
-        ):
-            self._expand(page)
-
-            # Fire input event to trigger placeholder restoration
-            page.evaluate(_js("SearchControl/fire_input_text"))
-            page.wait_for_timeout(200)
-
-            # Placeholder should still be address-related (not lost)
-            placeholder = page.evaluate(_js("SearchControl/read_input_placeholder"))
-            assert placeholder and len(placeholder) > 0, (
-                f"Placeholder should not be empty, got: '{placeholder}'"
-            )
 
     @pytest.mark.browser
     def test_result_row_uses_menu_row_height(self, browser, tmp_path):

@@ -467,6 +467,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "no test file reaches outside its own subtree with three or more ../ segments",
   "geometry-read-points":
     "listed layout-read functions keep a fixed number of geometry reads independent of row/label/chip count",
+  "search-class-css-owner":
+    "new foliplus-search-* tokens have one const owner and a CSS rule; an undeclared or unstyled token fails",
   "order-vocabulary":
     "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
   "rail-vocabulary":
