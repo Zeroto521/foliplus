@@ -1,9 +1,10 @@
 // core/value/index — the value-domain barrel.
 //
-// The four value modules (classify, field, palette, ramp) form a self-contained
-// subgraph: ramp pulls classify/field/palette, and nothing outside core/value/
-// is reached. This barrel forwards their public names unchanged so a consumer
-// may import #core/value/index.js instead of four deep paths. The shared row
+// The five value modules (classify, field, palette, ramp, valueKind) form a
+// self-contained subgraph: ramp pulls classify/field/palette, and nothing
+// outside core/value/ is reached. This barrel forwards their public names
+// unchanged so a consumer may import #core/value/index.js instead of five deep
+// paths. The shared row
 // builders live in ui/rampForm (chrome, not domain); the individual modules
 // stay the source of truth and this file adds no names of its own.
 export {
