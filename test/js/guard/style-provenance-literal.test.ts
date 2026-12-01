@@ -1,12 +1,16 @@
 // test/js/guard/style-provenance-literal — StyleProvenance is one vocabulary in STYLE_PROVENANCE.
 //
-// The four provenance values are emitted at two sites: controller.ts prov()
-// (the style-snapshot read surface) and paintObservation.ts (the paint
-// observation fallback). The type in query/type.ts derives from the constant.
+// Three value emit sites speak this vocabulary: registry.ts is where a
+// dimension source is DECIDED (none / user / author), controller.ts prov()
+// maps that source onto the host-facing snapshot (adding declaration), and
+// paintObservation.ts supplies the fallback when a channel is absent. Both
+// types derive from the constant: StyleProvenance in query/type.ts, and
+// DimensionValueSource in control/LayerControl/type.ts (the same tiers minus
+// declaration).
 //
 // "none" is deliberately NOT banned repo-wide: it is a generic word shared
 // with capability tiers (CAP_TIER.NONE), CSS display:none, SVG fill, and
-// uiIntent. Only these three sites speak the StyleProvenance vocabulary, so
+// uiIntent. Only the three emit blocks speak the provenance vocabulary, so
 // only they are pinned. A bare quoted value there can drift from the
 // constant without a type error - a typo stays green and the host page reads
 // a value the constant no longer declares. Comments are stripped first:
@@ -20,6 +24,8 @@ const CONST = "foliplus/js/core/layer/const.ts";
 const QUERY_TYPE = "foliplus/js/core/layer/query/type.ts";
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
 const PAINT = "foliplus/js/core/layer/paintObservation.ts";
+const REGISTRY = "foliplus/js/control/LayerControl/ui/style/registry.ts";
+const CONTROL_TYPE = "foliplus/js/control/LayerControl/type.ts";
 const QUOTED = /["'](?:user|author|declaration|none)["']/g;
 
 /** Strip comments while preserving line numbers, so a hit names a real line. */
@@ -42,6 +48,11 @@ const between = (src: string, start: string, end: string): string => {
 
 const emitText = (): string =>
   [
+    between(
+      read(REGISTRY),
+      "valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {",
+      "          },",
+    ),
     between(read(CONTROLLER), "const prov = (key: string): StyleProvenance => {", "};"),
     between(
       read(PAINT),
@@ -55,6 +66,11 @@ const bare = (body: string): string[] => [...body.matchAll(QUOTED)].map(m => m[0
 
 const isDerivedType = (src: string): boolean =>
   /type StyleProvenance = \(typeof STYLE_PROVENANCE\)\[keyof typeof STYLE_PROVENANCE\];/.test(
+    src,
+  );
+
+const isDerivedSourceType = (src: string): boolean =>
+  /type DimensionValueSource = Exclude<[\s\S]*?StyleProvenance[\s\S]*?typeof STYLE_PROVENANCE\.DECLARATION[\s\S]*?>;/.test(
     src,
   );
 
@@ -75,6 +91,10 @@ describe("StyleProvenance vocabulary single source", () => {
     expect(isDerivedType(read(QUERY_TYPE))).toBe(true);
   });
 
+  it("derives DimensionValueSource from the same vocabulary", () => {
+    expect(isDerivedSourceType(read(CONTROL_TYPE))).toBe(true);
+  });
+
   it("emits provenance only through STYLE_PROVENANCE members", () => {
     expect(bare(emitText())).toEqual([]);
   });
@@ -87,5 +107,11 @@ describe("StyleProvenance vocabulary single source", () => {
 
   it("rejects a hand-written provenance union (negative fixture)", () => {
     expect(isDerivedType('type StyleProvenance = "user" | "author";')).toBe(false);
+  });
+
+  it("rejects a hand-written DimensionValueSource union (negative fixture)", () => {
+    expect(isDerivedSourceType('type DimensionValueSource = "user" | "author";')).toBe(
+      false,
+    );
   });
 });

@@ -12,7 +12,13 @@
 import type { ProjectionDelta } from "./ui/apply.js";
 import type { SchedulerFace } from "./ui/style/styleBag.js";
 import type { LayerUI } from "./ui/surface.js";
-import type { IntentKey, LayerDimKey, PersistedLayerState } from "#core/layer/index.js";
+import type {
+  IntentKey,
+  LayerDimKey,
+  PersistedLayerState,
+  STYLE_PROVENANCE,
+  StyleProvenance,
+} from "#core/layer/index.js";
 
 export type {
   LabelConfig,
@@ -56,11 +62,15 @@ type LayerPersistedRecord = {
   layers: Record<string, PersistedLayerState>;
 };
 
-/** Who currently owns this dimension's effective value. `"user"` — the
- *  store holds a provenance marker; `"author"` — declared default still in
- *  force; `"none"` — the gate rejects the layer for this dimension (an
- *  unfilled dimension is not "user" and not "author"). */
-type DimensionValueSource = "user" | "author" | "none";
+/** Who currently owns this dimension's effective value. The three
+ *  value-source tiers are the STYLE_PROVENANCE vocabulary minus
+ *  DECLARATION: a dimension source never reports CONFIG-seeded declaration,
+ *  while the host-facing StyleProvenance snapshot does. Deriving here keeps
+ *  the two related vocabularies from drifting apart. */
+type DimensionValueSource = Exclude<
+  StyleProvenance,
+  typeof STYLE_PROVENANCE.DECLARATION
+>;
 
 /** One per-layer dimension. `key` is the persistence-identifier and the
  *  registry key — one of `DIM`'s names (`"opacity"`, `"fill"`, `"border"`,
