@@ -1,6 +1,11 @@
 // Shared SearchControl logic scaffolding — coordinate parsing, called by
 // ./search.ts and ./history.ts. Moved from logic.ts.
-import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
+import type {
+  LayerIndexEntry,
+  ResultItem,
+  SearchHistoryEntry,
+  SearchType,
+} from "../type.js";
 import { type OwnedLayers } from "./owned.js";
 import { type RequestGates } from "./request.js";
 import { COORD_BOUNDS } from "#core/geo/index.js";
@@ -22,6 +27,7 @@ interface SearchControlState extends RequestGates, OwnedLayers {
   inp: HTMLInputElement;
   mode: SearchType;
   modeBtn: HTMLElement;
+  modeBtns?: Record<SearchType, HTMLElement>;
   cachedSuggestions: Cache<string, SuggestItem[]>;
   searchHistory: SearchHistoryEntry[];
   panelWrap: HTMLElement | null;
@@ -34,6 +40,14 @@ interface SearchControlState extends RequestGates, OwnedLayers {
   suggestAbortController: AbortController | null;
   debouncedFetch: Debounced;
   ctrl: HTMLElement;
+  /** Layer-search state: monotonic build seq + one view subscription. */
+  layerSeq: number;
+  layerUnsubscribe?: (() => void) | null;
+  /** Cached public-view index, rebuilt only when view.version changes. */
+  layerIndex?: readonly LayerIndexEntry[];
+  layerIndexVersion?: number;
+  /** Optional aria-live announcer installed by the entry module. */
+  announce?: (message: string) => void;
 }
 
 /** Full context for logic functions — the control's runtime state plus the

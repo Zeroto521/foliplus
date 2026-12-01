@@ -1,8 +1,15 @@
 // SearchControl constants — CSS classes, search parameters, zoom levels.
 import { scopedStorageKey } from "#platform/storage.js";
 
-const MODE = { COORD: "coord", ADDR: "addr" } as const;
-const SOURCE = { SUGGESTION: "suggestion", HISTORY: "history" } as const;
+/** Single source of SearchControl mode words; mirrored by Python MODE. */
+const SEARCH_MODE = { ADDR: "addr", COORD: "coord", LAYER: "layer" } as const;
+/** Search-mode union derived from the single source object. */
+type SearchMode = (typeof SEARCH_MODE)[keyof typeof SEARCH_MODE];
+const SOURCE = {
+  SUGGESTION: "suggestion",
+  HISTORY: "history",
+  LAYER: "layer",
+} as const;
 /** Result source: live geocode hit or saved history entry. */
 type SearchSource = (typeof SOURCE)[keyof typeof SOURCE];
 const ZOOM = { MAX: 16, MIN: 12, BASE: 18, DIVISOR: 20 };
@@ -17,10 +24,17 @@ const AUTOCOMPLETE = {
    *  makes the next keystroke refetch against the current view. */
   CACHE_TTL_MS: 5 * 60 * 1000,
 };
+/** Local (network-free) layer search tuning: 100 ms keystroke debounce,
+ *  capped result list — deliberately independent of the panel's child cap. */
+const LAYER = { DEBOUNCE_MS: 100, MAX_ITEMS: 50, HIGHLIGHT_MS: 1200 };
+
 const PARAM = { Q: "q", LNG: "lng", LAT: "lat" };
 const CLASSES = {
   MAP_SEARCH: "foliplus-search",
   SEARCH_MODE_BTN: "foliplus-search-mode-btn",
+  /** Segmented mode group: three aria-pressed buttons in one role=group. */
+  MODE_GROUP: "foliplus-search-mode-group",
+  LIVE_REGION: "foliplus-search-live",
   CLEAR: "clear",
   RESULT_PANEL: "foliplus-search-result-panel",
   RESULT_ITEM: "foliplus-search-result-item",
@@ -54,5 +68,15 @@ const HISTORY = {
  * is dropped as old data rather than migrated in place. */
 const RECORD_VERSION = 1;
 
-export { AUTOCOMPLETE, CLASSES, HISTORY, RECORD_VERSION, MODE, PARAM, SOURCE, ZOOM };
-export type { SearchSource };
+export {
+  AUTOCOMPLETE,
+  CLASSES,
+  HISTORY,
+  LAYER,
+  SEARCH_MODE,
+  PARAM,
+  RECORD_VERSION,
+  SOURCE,
+  ZOOM,
+};
+export type { SearchMode, SearchSource };

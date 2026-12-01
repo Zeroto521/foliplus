@@ -66,6 +66,13 @@ export { PaneLedger } from "./runtime/PaneLedger.js";
 export { PaneManager } from "./runtime/PaneManager.js";
 export { SurfaceIndex } from "./runtime/SurfaceIndex.js";
 export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capability.js";
+export {
+  buildLayerSearchIndex,
+  layerVisibilityCommand,
+  normalizeLayerQuery,
+  rankLayerSearch,
+} from "./search.js";
+export type { LayerMatch, LayerMatchTier, LayerSearchEntry } from "./search.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";
 export { setInteractive } from "./hitTarget.js";
 export {
@@ -135,7 +142,7 @@ export { readLayerPaint, readLeafPaints } from "./paint.js";
 export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintChannel, PaintObservation } from "./paintObservation.js";
 export type { LayerPaint, LeafPaint, PaintFace } from "./paint.js";
-export { ensureLayerAPI, requireLayerAPI } from "./api.js";
+export { ensureLayerAPI, isRealLayerControl, requireLayerAPI } from "./api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
 export { LayerRuntimeStore } from "./runtime/LayerRuntimeStore.js";
 export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./model/default.js";

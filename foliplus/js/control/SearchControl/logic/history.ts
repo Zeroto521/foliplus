@@ -1,6 +1,6 @@
 // SearchControl history logic — persistence, CRUD and history rendering. Moved
 // from logic.ts; search/suggestions live in ./search.ts.
-import { HISTORY, MODE, RECORD_VERSION, SOURCE } from "../const.js";
+import { HISTORY, RECORD_VERSION, SEARCH_MODE, SOURCE } from "../const.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
 import { ownLayer } from "./owned.js";
 import { attachSearchDelIcon, removePanel, renderResults } from "./panel.js";
@@ -87,7 +87,7 @@ const loadHistoryRows = (data: StoredHistoryEntry[] | null): SearchHistoryEntry[
       row != null &&
       typeof row === "object" &&
       typeof row.query === "string" &&
-      (row.type === MODE.COORD || row.type === MODE.ADDR) &&
+      (row.type === SEARCH_MODE.COORD || row.type === SEARCH_MODE.ADDR) &&
       typeof row.coordDisplay === "string" &&
       typeof row.addrDisplay === "string" &&
       typeof row.lng === "number" &&
@@ -160,7 +160,7 @@ const recordHistorySearch = (
 
 const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
   const entries = ctrl.searchHistory;
-  const targetType = mode === MODE.ADDR ? MODE.ADDR : MODE.COORD;
+  const targetType = mode === SEARCH_MODE.ADDR ? SEARCH_MODE.ADDR : SEARCH_MODE.COORD;
   if (entries.length === 0 || !entries.some(e => e.type === targetType)) {
     removePanel(ctrl);
     return;
@@ -173,7 +173,7 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
     .slice(0, HISTORY.MAX_DISPLAY);
 
   const items: ResultItem[] = historyEntries.map((entry: SearchHistoryEntry) => {
-    const isAddr = entry.type === MODE.ADDR;
+    const isAddr = entry.type === SEARCH_MODE.ADDR;
     // Unified panel/popup display: address first, coordinates as fallback.
     const display = entry.addrDisplay || entry.coordDisplay || "";
     // Re-entry value written into the input on click / keyboard select.

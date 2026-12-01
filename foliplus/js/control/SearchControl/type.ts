@@ -1,7 +1,7 @@
 // SearchControl shared type definitions — decoupled from the entry module.
 // Sub-modules (event.ts, logic.ts) import these instead of the index entry
 // to avoid a type-level circular dependency (index → event → index).
-import { type MODE, type SearchSource } from "./const.js";
+import { type SearchMode, type SearchSource } from "./const.js";
 import type { SuggestItem } from "#core/geocode/index.js";
 import type { ListCursor } from "#core/interaction/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
@@ -11,7 +11,7 @@ import type { Floating } from "#platform/floating.js";
 import type { Timers } from "#platform/type.js";
 
 /** Search type: coordinate pair or address keyword. */
-type SearchType = (typeof MODE)[keyof typeof MODE];
+type SearchType = SearchMode;
 
 /** Cached address result: the raw item + its formatted display name. */
 interface AddressResult {
@@ -43,10 +43,26 @@ interface SearchHistoryEntry {
   count: number;
 }
 
+/** One layer row in the local search index — a projection of LayerAPI.view(). */
+interface LayerIndexEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly role: string;
+  readonly authorName?: string;
+  readonly path: readonly string[];
+  readonly order: number;
+}
+
 /** A rendered result item in the suggestions/history panel, shared by both sources. */
 interface ResultItem {
   /** Source: live geocode result or saved history entry. */
   source: SearchSource;
+  /** Layer-search identity — present when source === SOURCE.LAYER. */
+  id?: string;
+  role?: string;
+  path?: readonly string[];
+  matchedBy?: "name" | "authorName" | "path" | "id" | "substring";
+  authorName?: string;
   /** Icon SVG to display. */
   icon: string;
   /** Primary display text (shown in RESULT_TEXT). */
@@ -73,6 +89,8 @@ interface SearchControl extends BaseControl {
   toggleBtn: HTMLElement;
   toolBar: HTMLElement;
   modeBtn: HTMLElement;
+  /** Three-segment mode switch (coord / addr / layer). */
+  modeBtns: Record<SearchType, HTMLElement>;
   inp: HTMLInputElement;
   clearBtn: HTMLElement;
   debouncedFetch: Debounced;
@@ -106,10 +124,25 @@ interface SearchControl extends BaseControl {
    *  installs the registry entry) still compile and run. */
   foldGroupOpen?: () => void;
   setMode(newMode: string): void;
+  searchLayers?: () => void;
+  rebuildLayerResults?: (seq: number) => void;
+  armLayerMode?: () => void;
+  /** Layer mode: debounced local rebuild + public-view subscription. */
+  /** Local layer index (rebuilt only on LAYER_VIEW_CHANGE). */
+  layerIndex?: readonly LayerIndexEntry[];
+  /** Monotonic build counter: stale results are dropped. */
+  layerSeq: number;
+  /** Detaches the LAYER_VIEW_CHANGE subscription. */
+  layerUnsubscribe?: (() => void) | null;
+  /** View version the cached layer index was built from. */
+  layerIndexVersion?: number;
+  /** Optional aria-live announcer installed by the entry module. */
+  announce?: (message: string) => void;
 }
 
 export type {
   AddressResult,
+  LayerIndexEntry,
   ResultItem,
   SearchControl,
   SearchHistoryEntry,

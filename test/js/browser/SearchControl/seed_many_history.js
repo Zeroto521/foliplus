@@ -1,10 +1,10 @@
-count => {
+(count, mode) => {
   const KEY = `foliplus_search_${document.querySelector(".folium-map").id}`;
   const entries = [];
   for (let i = 0; i < count; i++) {
     entries.push({
       query: `121.47,${31.23 + i}`,
-      type: "coord",
+      type: mode,
       coordDisplay: `121.4700, ${(31.23 + i).toFixed(2)}`,
       addrDisplay: `Shanghai, China #${i}`,
       lng: 121.47,
