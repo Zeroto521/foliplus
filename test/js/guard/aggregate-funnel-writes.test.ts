@@ -17,7 +17,7 @@ function* walk(dir: string): Generator<string> {
 const realSources = (): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const file of walk(JS_ROOT)) {
-    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   }
   return out;
 };
@@ -238,7 +238,7 @@ describe("role-aggregate version funnels", () => {
     const file = "control/LayerControl/ui/color.ts";
     sources[file] = sources[file].replace(
       "const hideSolidBasemap = (ui: LayerUI) => {",
-      'const hideSolidBasemap = (ui: LayerUI) => {\r\n  ui.intentStore.set("x", INTENT.VISIBLE, true);',
+      'const hideSolidBasemap = (ui: LayerUI) => {\n  ui.intentStore.set("x", INTENT.VISIBLE, true);',
     );
     expect(violations(sources).some(h => h.includes("intentStore.set("))).toBe(true);
   });
@@ -246,7 +246,7 @@ describe("role-aggregate version funnels", () => {
     const sources = realSources();
     const file = "control/LayerControl/ui/state.ts";
     sources[file] = sources[file].replace(
-      "  ui.bumpPanelVersion();\r\n  if (persist)",
+      "  ui.bumpPanelVersion();\n  if (persist)",
       "  if (persist)",
     );
     expect(
@@ -260,7 +260,7 @@ describe("role-aggregate version funnels", () => {
     const file = "control/LayerControl/ui/listPanel/drag.ts";
     sources[file] = sources[file].replace(
       "  ui.listPanel.foldedRoles[role] = !current;",
-      "  ui.listPanel.foldedRoles[role] = !current;\r\n  ui.bumpPanelVersion();",
+      "  ui.listPanel.foldedRoles[role] = !current;\n  ui.bumpPanelVersion();",
     );
     expect(
       violations(sources).some(h => h.includes("fold funnel toggleFold() bumps")),
