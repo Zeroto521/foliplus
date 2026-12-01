@@ -144,6 +144,32 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     expect(renderSpy).toHaveBeenCalled();
   });
 
+  it("redraws a selected source whose features are not cached yet", async () => {
+    const { initScan } = await import("#control/HeatmapControl/ui/index.js");
+    const m = makeManager();
+    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
+      { id: "lonely", name: "Lonely", layer: {} },
+    ]);
+    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
+      { lat: 1, lng: 2, marker: {} },
+    ]);
+    const ctrl = makeCtrl(m);
+    // Auto-select picks the single layer during rebuild; stubbing the redraw
+    // keeps cachedFeatures null (it is normally set by renderHexagons), so the
+    // restore branch must redraw the selected layer on the settle pass.
+    const renderSpy = vi.spyOn(m, "renderHexagons").mockImplementation(function () {});
+
+    initScan(ctrl);
+
+    expect(m.hasScanned).toBe(true);
+    expect(m.selectedLayerId).toBe("lonely");
+    // Exactly two redraws: the auto-select inside buildLayerListItems, then the
+    // restore branch in ui/scan.ts because the stub left cachedFeatures null.
+    // Asserting the count (not just "called") is what makes removing the
+    // restore branch fail this test.
+    expect(renderSpy).toHaveBeenCalledTimes(2);
+  });
+
   it("auto-selects a single layer that appears when a control attaches", async () => {
     const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();

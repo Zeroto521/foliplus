@@ -446,6 +446,19 @@ describe("findLayer", () => {
   it("returns null when the layer is unknown", () => {
     expect(findLayer({} as never, "nope")).toBeNull();
   });
+
+  it("returns null when no browser window exists", () => {
+    // The lookup is also imported by non-DOM Node entry points; without the
+    // guard the window id read would throw before the map lookup could answer.
+    vi.stubGlobal("window", undefined);
+    let found: L.Layer | null;
+    try {
+      found = findLayer({} as never, "myLayer");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(found).toBeNull();
+  });
 });
 
 describe("paintsAtZoom", () => {
