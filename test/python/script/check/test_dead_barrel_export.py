@@ -1344,3 +1344,180 @@ class TestMarkerParsingDefensive:
     def test_masked_strings_preserve_newlines_and_escaped_quotes(self):
         masked = mod.mask_string_contents('const a = "x\\"y";\ncall(a);\n')
         assert masked == 'const a = "    ";\ncall(a);\n'
+
+
+class TestStrictReachability:
+    def _pipeline(self, tmp_path, sources):
+        analyses = {}
+        for rel, content in sources.items():
+            fp = _make(tmp_path, rel, content)
+            analyses[str(fp)] = mod.parse_file(str(fp), content, str(tmp_path))
+        prod = {
+            fp: fa
+            for fp, fa in analyses.items()
+            if mod._relpath(fp, str(tmp_path)).startswith("foliplus/js/")
+        }
+        graph = mod.build_graph(prod, str(tmp_path))
+        sinks = mod.compute_sinks(prod, graph, set(), frozenset())
+        dead = mod.find_dead_exports(prod, graph, sinks)
+        return prod, graph, sinks, dead
+
+    def test_test_only_barrel_surface_is_dead(self, tmp_path):
+        prod, _graph, _sinks, dead = self._pipeline(
+            tmp_path,
+            {
+                "foliplus/js/core/layer/present.ts": "export const presentDeclared = 1;\n",
+                "foliplus/js/core/layer/index.ts": "export { presentDeclared } from './present.js';\n",
+                "test/js/core/layer/present.test.ts": "import { presentDeclared } from "
+                "'../../../../foliplus/js/core/layer/index.js';\n"
+                "const seen = presentDeclared;\n",
+            },
+        )
+        assert any(sym == "presentDeclared" for _fp, _line, sym, _kind in dead)
+
+    def test_runtime_entry_is_a_live_root(self, tmp_path):
+        _prod, _graph, _sinks, dead = self._pipeline(
+            tmp_path,
+            {
+                "foliplus/js/core/helper.ts": "export const helper = 1;\n",
+                "foliplus/js/runtime/index.ts": "import { helper } from '../core/helper.js';\n"
+                "const used = helper;\n",
+            },
+        )
+        assert dead == []
+
+    def test_public_surface_member_is_live_without_an_import(self, tmp_path):
+        prod, graph, _sinks, _dead = self._pipeline(
+            tmp_path,
+            {"foliplus/js/core/layer/api.ts": "export const resize = 1;\n"},
+        )
+        sinks = mod.compute_sinks(prod, graph, set(), {"resize"})
+        fp = str(tmp_path / "foliplus" / "js" / "core" / "layer" / "api.ts")
+        assert (fp, "resize") in sinks
+
+    def test_barrel_forwarding_alone_is_not_consumption(self, tmp_path):
+        _prod, _graph, _sinks, dead = self._pipeline(
+            tmp_path,
+            {
+                "foliplus/js/core/layer/a.ts": "export const forwarded = 1;\n",
+                "foliplus/js/core/layer/index.ts": "export { forwarded } from './a.js';\n",
+            },
+        )
+        assert {sym for _fp, _line, sym, _kind in dead} == {"forwarded"}
+
+
+class TestUnusedPrivateMembers:
+    def _private_hits(self, tmp_path, sources):
+        analyses = {}
+        for rel, content in sources.items():
+            fp = _make(tmp_path, rel, content)
+            analyses[str(fp)] = mod.parse_file(str(fp), content, str(tmp_path))
+        prod = {
+            fp: fa
+            for fp, fa in analyses.items()
+            if mod._relpath(fp, str(tmp_path)).startswith("foliplus/js/")
+        }
+        return mod.find_unused_private_members(prod, str(tmp_path))
+
+    def test_private_method_with_only_a_test_cast_is_dead(self, tmp_path):
+        hits = self._private_hits(
+            tmp_path,
+            {
+                "foliplus/js/control/LayerControl/controller.ts": "export class Manager {\n"
+                "  private semanticQueryOf(): number { return 1; }\n"
+                "  run(): number { return 2; }\n"
+                "}\n"
+                "export const createManager = () => new Manager();\n",
+                "test/js/control/LayerControl/controller.semantic.test.ts": "const query = (manager as any).semanticQueryOf();\n",
+            },
+        )
+        assert hits == [
+            ("foliplus/js/control/LayerControl/controller.ts", 2, "semanticQueryOf")
+        ]
+
+    def test_private_field_never_read_is_dead(self, tmp_path):
+        hits = self._private_hits(
+            tmp_path,
+            {
+                "foliplus/js/core/layer/cache.ts": "export class Cache {\n"
+                "  private readonly hidden = 1;\n"
+                "  run(): number { return 2; }\n"
+                "}\n"
+            },
+        )
+        assert hits == [("foliplus/js/core/layer/cache.ts", 2, "hidden")]
+
+    def test_private_method_called_in_its_own_file_is_live(self, tmp_path):
+        hits = self._private_hits(
+            tmp_path,
+            {
+                "foliplus/js/core/layer/cache.ts": "export class Cache {\n"
+                "  private step(): number { return 1; }\n"
+                "  run(): number { return this.step(); }\n"
+                "}\n"
+            },
+        )
+        assert hits == []
+
+    def test_graph_rule_stays_green_for_a_private_dead_method(self, tmp_path):
+        sources = {
+            "foliplus/js/control/LayerControl/controller.ts": "class Manager {\n"
+            "  private semanticQueryOf(): number { return 1; }\n"
+            "}\n"
+            "export const createManager = () => new Manager();\n",
+            "foliplus/js/control/LayerControl/index.ts": "import { createManager } from './controller.js';\n"
+            "const m = createManager();\n",
+        }
+        prod, _graph, _sinks, dead = TestStrictReachability()._pipeline(
+            tmp_path, sources
+        )
+        assert dead == []
+        hits = mod.find_unused_private_members(prod, str(tmp_path))
+        assert [name for _rel, _line, name in hits] == ["semanticQueryOf"]
+
+
+class TestBurnDownBaseline:
+    def test_real_ledger_is_exact_and_action_only(self):
+        baseline = mod.load_baseline()
+        assert len(baseline["exports"]) == 337
+        assert len(baseline["private"]) == 1
+        exports, private = mod.baseline_indexes(baseline)
+        assert all(path.startswith("foliplus/js/") for path, _sym in exports)
+        assert all(entry["card"] in mod.ALLOWED_CARDS for entry in exports.values())
+        assert all(
+            any(entry["reason"].startswith(p) for p in mod.ACTION_PREFIXES)
+            for entry in exports.values()
+        )
+        owner = private[
+            ("foliplus/js/control/LayerControl/controller.ts", "semanticQueryOf")
+        ]
+        assert owner["card"] == 101
+        assert owner["reason"].startswith("delete the private method")
+
+    def test_partition_flags_new_and_stale_entries(self, tmp_path):
+        fake = {
+            "exports": [
+                {
+                    "path": "foliplus/js/core/layer/old.ts",
+                    "symbol": "old",
+                    "card": 36,
+                    "reason": "delete export",
+                }
+            ],
+            "private": [],
+        }
+        dead = [
+            (
+                str(tmp_path / "foliplus" / "js" / "core" / "layer" / "new.ts"),
+                1,
+                "fresh",
+                "define",
+            )
+        ]
+        private = [("foliplus/js/core/layer/controller.ts", 9, "secret")]
+        new_dead, new_private, stale = mod.partition_baselined(
+            dead, private, fake, str(tmp_path)
+        )
+        assert [sym for _fp, _line, sym, _kind in new_dead] == ["fresh"]
+        assert [name for _rel, _line, name in new_private] == ["secret"]
+        assert stale == [("export", ("foliplus/js/core/layer/old.ts", "old"))]
