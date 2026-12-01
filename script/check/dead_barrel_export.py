@@ -51,11 +51,14 @@ Usage (called by pre-commit with pass_filenames: false):
 
 from __future__ import annotations
 
+import ast
 import builtins
+import io
 import json
 import keyword
 import re
 import sys
+import tokenize
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import NamedTuple
@@ -80,12 +83,16 @@ RUNTIME_ENTRY = "foliplus/js/runtime/index.ts"
 # internal identifier leaks into this source file; reasons name an action.
 BASELINE_FILE = SCRIPT_DIR / "dead_barrel_export.baseline.json"
 BASELINE_ROOT = SCRIPT_DIR.parents[1]
-ALLOWED_CARDS = frozenset({25, 36, 62, 63, 64, 65, 101})
+ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
+# Burn-down ceilings: the ledger may only shrink from its reviewed size.
+BASELINE_MAX_EXPORTS = 341
+BASELINE_MAX_PRIVATE = 1
 ACTION_PREFIXES = (
     "move to live root",
     "delete export",
     "mark @public",
     "delete the private method",
+    "dead: comment-only reference",
     "wire a live-root call",
 )
 PRIVATE_DECL_RE = re.compile(
@@ -787,30 +794,77 @@ def find_python_files(repo_root: str) -> set[str]:
     files: set[str] = set()
     path = Path(repo_root) / PY_SCAN_DIR
     if path.is_dir():
-        for fn in path.iterdir():
-            if fn.name.endswith(".py"):
-                files.add(str(fn))
+        files.update(str(p) for p in path.rglob("*.py") if p.is_file())
     return files
+
+
+def python_reference_text(text: str) -> str:
+    """Blank Python comments and docstrings, keeping executable string values.
+
+    A symbol mentioned only in a comment or a docstring is documentation, not
+    an actual Python reference; ordinary string literals remain scannable
+    because configs carry JS symbol names as strings.
+    """
+    chars = list(text)
+    line_starts = [0]
+    for match in re.finditer(r"\n", text):
+        line_starts.append(match.end())
+
+    def blank(line: int, col: int, end_line: int, end_col: int) -> None:
+        start = line_starts[line - 1] + col
+        stop = line_starts[end_line - 1] + end_col
+        for i in range(start, min(stop, len(chars))):
+            if chars[i] != "\n":
+                chars[i] = " "
+
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(text).readline):
+            if token.type == tokenize.COMMENT:
+                blank(*token.start, *token.end)
+    except (tokenize.TokenError, IndentationError):
+        pass
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return "".join(chars)
+    for node in ast.walk(tree):
+        if not isinstance(
+            node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        ):
+            continue
+        body = getattr(node, "body", [])
+        if not body:
+            continue
+        first = body[0]
+        if (
+            isinstance(first, ast.Expr)
+            and isinstance(first.value, ast.Constant)
+            and isinstance(first.value.value, str)
+        ):
+            blank(
+                first.lineno,
+                first.col_offset,
+                first.end_lineno,
+                first.end_col_offset,
+            )
+    return "".join(chars)
 
 
 def collect_python_references(
     python_files: set[str],
 ) -> set[str]:
-    """Collect symbol names referenced as strings in Python files.
+    """Collect symbol names from executable Python text under foliplus/.
 
-    Crude heuristic: any TS identifier that appears as a whole word in a
-    Python file is considered a reference. False positives are acceptable
-    (they only prevent false negatives). Filters out short names (1-2 chars)
-    and Python keywords/builtins to reduce noise — the stdlib set replaces a
-    hand-maintained list that drifted (dupes, and builtins like ``eval`` /
-    ``exec`` were missing).
+    Every nested module counts (control/, _declaration/, helpers). Comments
+    and docstrings are blanked first; false positives from ordinary strings
+    remain acceptable because they only prevent false negatives.
     """
     _PY_KEYWORDS: frozenset[str] = frozenset(keyword.kwlist) | frozenset(dir(builtins))
     refs: set[str] = set()
     for pyfile in python_files:
         try:
-            with open(pyfile, encoding="utf-8") as f:
-                text = f.read()
+            with open(pyfile, encoding="utf-8") as handle:
+                text = python_reference_text(handle.read())
         except OSError:
             continue
         for m in re.finditer(r"\b[A-Za-z_$][\w$]*\b", text):
@@ -988,6 +1042,10 @@ def load_baseline() -> dict:
     if not BASELINE_FILE.is_file():
         return {"exports": [], "private": []}
     data = json.loads(BASELINE_FILE.read_text(encoding="utf-8"))
+    if len(data["exports"]) > BASELINE_MAX_EXPORTS:
+        raise ValueError("baseline export entries may only shrink")
+    if len(data["private"]) > BASELINE_MAX_PRIVATE:
+        raise ValueError("baseline private entries may only shrink")
     banned = ("task" + "-", chr(0xA7), "stage" + "-", "phase" + "-")
     for family, key in (("exports", "symbol"), ("private", "name")):
         seen: set[tuple[str, str]] = set()

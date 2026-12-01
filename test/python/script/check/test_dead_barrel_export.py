@@ -1480,7 +1480,7 @@ class TestUnusedPrivateMembers:
 class TestBurnDownBaseline:
     def test_real_ledger_is_exact_and_action_only(self):
         baseline = mod.load_baseline()
-        assert len(baseline["exports"]) == 337
+        assert len(baseline["exports"]) == 341
         assert len(baseline["private"]) == 1
         exports, private = mod.baseline_indexes(baseline)
         assert all(path.startswith("foliplus/js/") for path, _sym in exports)
@@ -1494,6 +1494,34 @@ class TestBurnDownBaseline:
         ]
         assert owner["card"] == 101
         assert owner["reason"].startswith("delete the private method")
+        filter_delta = {
+            (entry["path"], entry["symbol"])
+            for entry in baseline["exports"]
+            if entry["symbol"] in {"matches", "select"}
+            and entry["path"].startswith("foliplus/js/core/layer/")
+        }
+        assert filter_delta == {
+            ("foliplus/js/core/layer/filter.ts", "matches"),
+            ("foliplus/js/core/layer/filter.ts", "select"),
+            ("foliplus/js/core/layer/index.ts", "matches"),
+            ("foliplus/js/core/layer/index.ts", "select"),
+        }
+        assert all(
+            entry["card"] == 30
+            for entry in baseline["exports"]
+            if entry["path"]
+            in {
+                "foliplus/js/core/layer/filter.ts",
+                "foliplus/js/core/layer/index.ts",
+            }
+            and entry["symbol"] in {"matches", "select"}
+        )
+        comment_only = {
+            (entry["path"], entry["symbol"])
+            for entry in baseline["exports"]
+            if entry["reason"] == "dead: comment-only reference in nested Python"
+        }
+        assert len(comment_only) == 8
 
     def test_partition_flags_new_and_stale_entries(self, tmp_path):
         fake = {
@@ -1522,6 +1550,53 @@ class TestBurnDownBaseline:
         assert [sym for _fp, _line, sym, _kind in new_dead] == ["fresh"]
         assert [name for _rel, _line, name in new_private] == ["secret"]
         assert stale == [("export", ("foliplus/js/core/layer/old.ts", "old"))]
+
+
+class TestPythonReferenceScan:
+    def test_find_python_files_is_recursive(self, tmp_path):
+        _make(tmp_path, "foliplus/top.py", "")
+        _make(tmp_path, "foliplus/control/LayerControl/control.py", "")
+        _make(tmp_path, "foliplus/_declaration/key.py", "")
+        files = {
+            mod._relpath(p, str(tmp_path)) for p in mod.find_python_files(str(tmp_path))
+        }
+        assert files == {
+            "foliplus/top.py",
+            "foliplus/control/LayerControl/control.py",
+            "foliplus/_declaration/key.py",
+        }
+
+    def test_nested_control_python_reference_keeps_an_export_alive(self, tmp_path):
+        _make(
+            tmp_path, "foliplus/js/core/layer/api.ts", "export const fromPython = 1;\n"
+        )
+        _make(
+            tmp_path,
+            "foliplus/control/LayerControl/control.py",
+            "def render(self):\n    names = ['fromPython']\n    return names\n",
+        )
+        files = mod.find_python_files(str(tmp_path))
+        refs = mod.collect_python_references(files)
+        assert "fromPython" in refs
+
+    def test_nested_python_comment_reference_keeps_export_dead(self, tmp_path):
+        _make(
+            tmp_path, "foliplus/js/core/layer/api.ts", "export const notedOnly = 1;\n"
+        )
+        _make(
+            tmp_path,
+            "foliplus/control/LayerControl/control.py",
+            "# notedOnly is only mentioned here\nclass C:\n    pass\n",
+        )
+        refs = mod.collect_python_references(mod.find_python_files(str(tmp_path)))
+        assert "notedOnly" not in refs
+
+    def test_comment_and_docstring_tokens_do_not_count(self):
+        text = '"""fromDocString"""\n# fromComment\nVALUE = \'fromLiteral\'\n'
+        masked = mod.python_reference_text(text)
+        assert "fromDocString" not in masked
+        assert "fromComment" not in masked
+        assert "fromLiteral" in masked
 
 
 class TestCoverageMirrorGaps:
