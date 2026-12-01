@@ -78,9 +78,11 @@ import {
   SurfaceIndex,
   type ValueConfig,
   type VisibilityQuery,
+  applyLeafClassDiff,
   applyOrder,
   buildFilterFeatures,
   countFeatureGeometry,
+  createLeafElementCache,
   createSemanticQuery,
   defaultDoc,
   ensureFilterStore,
@@ -117,7 +119,6 @@ import {
   resolvePaintOpacity,
   resolveVisibility,
   saveOrderDoc,
-  visibleDomOf,
   walkLeaf,
   zFor,
 } from "#core/layer/index.js";
@@ -526,6 +527,13 @@ class LayerController implements LayerAPI {
    *  feature snapshot already holds strong references to every leaf, so this
    *  adds no retention beyond that snapshot's own lifetime. */
   declare hiddenSets: Map<string, Set<L.Layer>>;
+  /** Leaf → element cache for class diffs. `visibleDomOf` runs only on the
+   *  first write for a leaf and after a layer add/remove (the only events
+   *  that swap an element); the cached arrays hold elements already owned by
+   *  the leaves, so this adds no leaf retention. The hidden Sets are strong
+   *  references, but the features snapshot already holds every leaf: 12k
+   *  leaves ≈ 12k × ~16B ≈ 192KB of set entries on top of that snapshot. */
+  private readonly leafClassCache = createLeafElementCache();
   /** Tier1 presence-probe cache: layerId -> {revision, has}. A menu row
    *  render must not re-scan the layer, so the probe answer is cached per
    *  (layerId, dataRevision) — a stale row (unbumped) is a cache hit. */
@@ -560,7 +568,17 @@ class LayerController implements LayerAPI {
     const id = this.layerIdOfLeaf(leaf);
     if (id === null) return;
     const hidden = this.hiddenSets.get(id);
-    if (hidden?.has(leaf)) this.applyHiddenClass(leaf, true);
+    if (hidden === undefined) return;
+    // The icon rebuild swapped the leaf's element: drop its cached DOM.
+    this.leafClassCache.forget(leaf);
+    applyLeafClassDiff(
+      [leaf],
+      new Set<L.Layer>(),
+      hidden.has(leaf) ? new Set([leaf]) : new Set<L.Layer>(),
+      CONST.CLASSES.FILTER_HIDDEN,
+      this.leafClassCache,
+      true,
+    );
   };
 
   declare onLayerAdd: (event: L.LeafletEvent) => void;
@@ -750,6 +768,8 @@ class LayerController implements LayerAPI {
     // one-time full scan, reorder only moves rows without changing any count).
 
     this.onLayerAdd = event => {
+      // A layer joining can replace leaf elements; drop cached DOM references.
+      this.leafClassCache.invalidate();
       if (
         this.isDestroyed ||
         event.layer === this.map ||
@@ -828,6 +848,8 @@ class LayerController implements LayerAPI {
     // surface. `includeSelf: false` keeps a layer's own hide/show (map
     // membership) out of content attribution — its tree did not change.
     this.onLayerRemove = event => {
+      // A layer leaving can retire leaf elements; drop cached DOM references.
+      this.leafClassCache.invalidate();
       if (
         this.isDestroyed ||
         event.layer === this.map ||
@@ -3562,12 +3584,6 @@ class LayerController implements LayerAPI {
     return null;
   }
 
-  private applyHiddenClass(leaf: L.Layer, hide: boolean): void {
-    for (const el of visibleDomOf(leaf)) {
-      el.classList.toggle(CONST.CLASSES.FILTER_HIDDEN, hide);
-    }
-  }
-
   private applyFilterClass(
     id: string,
     filter: LayerFilter | undefined,
@@ -3592,14 +3608,16 @@ class LayerController implements LayerAPI {
       ? new Set<L.Layer>()
       : (this.hiddenSets.get(id) ?? new Set<L.Layer>());
     this.hiddenSets.set(id, hidden);
-    for (const feature of features.features) {
-      const isHidden = hidden.has(feature.leaf);
-      // Only leaves that changed side need a DOM write. A full replay (fresh
-      // DOM after layeradd) forces every element to be rewritten even when
-      // its hidden state did not change.
-      if (!forceAll && previous.has(feature.leaf) === isHidden) continue;
-      this.applyHiddenClass(feature.leaf, isHidden);
-    }
+    // Full predicate scan above, one diff pass below; only leaves that changed
+    // side get a class write (forced replay rewrites every element).
+    applyLeafClassDiff(
+      features.features.map(feature => feature.leaf),
+      previous,
+      hidden,
+      CONST.CLASSES.FILTER_HIDDEN,
+      this.leafClassCache,
+      forceAll,
+    );
   }
   /** Re-apply a committed filter's hidden class after a layer's DOM elements
    *  were recreated (layeradd late-binding, LAYER_ITEM_REFRESHED). A layer that

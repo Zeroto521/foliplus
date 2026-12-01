@@ -30,6 +30,8 @@ export {
   visibleDomOf,
 } from "./runtime/carrier.js";
 export type { CarrierDecl } from "./runtime/carrier.js";
+export { applyLeafClassDiff, createLeafElementCache } from "./runtime/leafClassDiff.js";
+export type { LeafElementCache } from "./runtime/leafClassDiff.js";
 export type { LayerRole } from "./role.js";
 export {
   LABEL_Z_OFFSET,
