@@ -30,10 +30,10 @@
  *   Prints each violation as file:line: text and exits 1 when any are found.
  *
  * The tree walk and comment stripping are the shared primitives from
- * script/check/lib/source-scan.mjs, so this guard and its siblings read the
+ * script/check/source-scan.mjs, so this guard and its siblings read the
  * source identically.
  */
-import { collectSources, stripComments } from "./lib/source-scan.mjs";
+import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

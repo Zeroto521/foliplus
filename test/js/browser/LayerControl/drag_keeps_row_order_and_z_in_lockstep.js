@@ -38,6 +38,12 @@
     return el ? parseInt(getComputedStyle(el).zIndex, 10) : null;
   };
   const zsOf = ids => ids.map(id => [id, zOf(id)]);
+  // Compare an id-to-z mapping, not the position-key array: a registry reorder
+  // changes JSON.stringify(pairs) even when every pane keeps its z.
+  const zById = pairs =>
+    Object.fromEntries(
+      [...pairs].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
+    );
 
   const beforeRows = rowsOf();
   const beforeReg = regOf();
@@ -80,7 +86,7 @@
     moved: afterReg.join(",") !== beforeReg.join(","),
     rowsMatchReg: afterRows.join(",") === afterReg.join(","),
     viewMatchesReg: afterView.join(",") === afterReg.join(","),
-    zChanged: JSON.stringify(afterZ) !== JSON.stringify(beforeZ),
+    zChanged: JSON.stringify(zById(afterZ)) !== JSON.stringify(zById(beforeZ)),
     zOrderMatchesRows: zDescIds.join(",") === afterRows.join(","),
   };
 };

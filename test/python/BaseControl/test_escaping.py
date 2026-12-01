@@ -98,13 +98,13 @@ class TestSafeJson:
         """
         from jinja2.utils import htmlsafe_json_dumps
 
-        out = htmlsafe_json_dumps({"a": "x\u2028y"}, ensure_ascii=False)
+        out = htmlsafe_json_dumps({"a": "x" + LS}, ensure_ascii=False)
         # Literal U+2028 is present (NOT escaped) — this is the jinja2 behavior
         # foliplus must correct with its post-process pass.
-        assert "\u2028" in out
+        assert LS in out
 
-        out2 = htmlsafe_json_dumps({"a": "x\u2029y"}, ensure_ascii=False)
-        assert "\u2029" in out2
+        out2 = htmlsafe_json_dumps({"a": "x" + PS}, ensure_ascii=False)
+        assert PS in out2
 
 
 def _render_layer_map(layer_name: str) -> str:

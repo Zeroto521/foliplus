@@ -8,10 +8,8 @@ import {
   type LayerVisibilityReasonCode,
   type LayerVisibilityRecord,
   type LayerVisibilitySet,
-  type SemanticQuery,
   type SemanticSources,
   createSemanticQuery,
-  emptySemanticQuery,
 } from "#core/layer/semantic.js";
 
 const TRUE_FACTORS: VisibilityFactors = {
@@ -98,6 +96,7 @@ describe("core/layer/semantic", () => {
         hidden: [],
         missing: [],
         ambiguous: [],
+        unavailable: [],
       });
     });
 
@@ -124,9 +123,11 @@ describe("core/layer/semantic", () => {
       expect(answer.visible[0].reason).toBeNull();
     });
 
-    it("an unresolved row is hidden with container reason and unresolved true", () => {
+    it("a registry row without a layer is hidden only when the gather says so", () => {
       const pending = row("pending", "Pending", "Pending", "overlay", null);
-      const query = createSemanticQuery(sources([pending]));
+      const query = createSemanticQuery(
+        sources([pending], { pending: { container: false } }),
+      );
 
       const answer = query.visibilityOf(["pending"]);
       expect(answer.hidden).toHaveLength(1);
@@ -134,6 +135,51 @@ describe("core/layer/semantic", () => {
         reasonCode: "container",
         onMap: false,
         unresolved: true,
+      });
+    });
+
+    it("a late-bound row on the map follows the single six-factor gather", () => {
+      const late = row("late", "Late", "Late", "overlay", null);
+      const query = createSemanticQuery(sources([late]));
+
+      const answer = query.visibilityOf(["late"]);
+      expect(answer.visible).toHaveLength(1);
+      expect(answer.visible[0]).toMatchObject({
+        id: "late",
+        visible: true,
+        onMap: true,
+        unresolved: true,
+        reasonCode: null,
+      });
+    });
+
+    it("a null factor gather is reported as unavailable, not hidden", () => {
+      const a = row("a", "A", "A", "overlay");
+      const query = createSemanticQuery({ rows: [a], factorsOf: () => null });
+
+      expect(query.visibilityOf(["a", "missing"])).toEqual({
+        visible: [],
+        hidden: [],
+        missing: ["missing"],
+        ambiguous: [],
+        unavailable: ["a"],
+      });
+    });
+
+    it("reports a repeated unavailable row id only once", () => {
+      const first = row("a", "Alias", "Author", "overlay");
+      const duplicate = row("a", "Alias", "Author", "overlay");
+      const query = createSemanticQuery({
+        rows: [first, duplicate],
+        factorsOf: () => null,
+      });
+
+      expect(query.visibilityOf()).toEqual({
+        visible: [],
+        hidden: [],
+        missing: [],
+        ambiguous: [],
+        unavailable: ["a"],
       });
     });
 
@@ -191,27 +237,6 @@ describe("core/layer/semantic", () => {
         expect(hidden.reason).toEqual(expect.any(String));
         expect(hidden.reason?.length).toBeGreaterThan(0);
       }
-    });
-  });
-
-  describe("stub (no LayerControl)", () => {
-    it("returns the design's empty answers", () => {
-      const query: SemanticQuery = emptySemanticQuery();
-
-      expect(query.resolveByName("anything")).toBeNull();
-      expect(query.visibilityOf()).toEqual({
-        visible: [],
-        hidden: [],
-        missing: [],
-        ambiguous: [],
-      });
-      // No LayerControl is not the same claim as "this row is missing".
-      expect(query.visibilityOf(["anything"])).toEqual({
-        visible: [],
-        hidden: [],
-        missing: [],
-        ambiguous: [],
-      });
     });
   });
 });

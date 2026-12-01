@@ -457,6 +457,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
   "config-default-parity":
     "live JS default constants stay equal to the generated Python schema fixture",
+  "config-entry-contract":
+    "control entries bind only their own registered Config<Name>; no foreign/unknown config type or ComponentConfig leak in the control layer",
   "config-narrowing":
     "every control narrows CONFIG to its own generated Config<Name> schema",
   "data-attribute-contract":
@@ -465,6 +467,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the declared-key vocabulary is one set across Python key.py and JS declared/const.ts, and no bare declaration-key literal reaches a reader",
   "deep-relative-path":
     "no test file reaches outside its own subtree with three or more ../ segments",
+  "geometry-read-points":
+    "listed layout-read functions keep a fixed number of geometry reads independent of row/label/chip count",
   "order-vocabulary":
     "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
   "rail-vocabulary":
@@ -517,6 +521,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
   "role-words-sync": "the layer-role vocabulary is the same on the Python and JS sides",
   "selected-class-guard": "the selected-class spelling has one owner per widget",
+  "select-write-single-source":
+    "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",
   "single-source-primitives":
     "the three #1407 single-source primitives keep exactly one definition and one copy of every driftable shape in foliplus/js",
   "slider-inset": "the slider half-thumb offset is one token, not a repeated calc",
