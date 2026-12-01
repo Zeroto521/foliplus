@@ -210,7 +210,10 @@ class BaseControl(JSCSSMixin, MacroElement):
         Later entries win on key conflicts. The result is cached on :attr:`_config` so
         tests can inspect exactly what gets serialized into the JS ``CONFIG`` object.
         :attr:`_config_block` copies this dict before adding the locale overlay, so
-        the cache is never polluted with render-time keys.
+        the cache is never polluted with render-time keys. The snapshot is frozen
+        at first build: later changes to exported attributes are NOT reflected in
+        the serialized ``CONFIG`` — set them before the first render or use a
+        fresh control instance.
         """
         config: dict[str, object] = {"name": self._name, "position": self.position}
         for f in self._config_fields:
