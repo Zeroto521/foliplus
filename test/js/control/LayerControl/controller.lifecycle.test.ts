@@ -595,7 +595,7 @@ describe("LayerController", () => {
         { id: "b", name: "B", role: "overlay" },
       ]);
       m.uiContainer = document.createElement("div");
-      m.ui = {} as any;
+      m.ui = { bumpPanelVersion: vi.fn() } as any;
       const changes: string[] = [];
       m.events.on(EVENTS.LAYER_LIST_REBUILD, () => {
         throw new Error("list boom");

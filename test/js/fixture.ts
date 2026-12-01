@@ -354,6 +354,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
     log: createLogger("LayerControl"),
     intentStore: new LayerIntentStore(),
     runtimeStore: new LayerRuntimeStore(),
+    panelVersion: 0,
     currentColor: "#cccccc",
     // Declared handler fields
     onChange: null,
@@ -406,6 +407,15 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
       stylePanelEl: null,
     },
     ...extra,
+  };
+  // The version funnels the real class pins on LayerUI. `??=` keeps an
+  // explicit `extra` override authoritative for tests that spy on them.
+  base.bumpPanelVersion ??= vi.fn(() => {
+    base.panelVersion += 1;
+  });
+  base.setAuthorVisible ??= (id: string, visible: boolean) => {
+    base.runtimeStore.setAuthorVisible(id, visible);
+    base.bumpPanelVersion();
   };
   // `m` is a getter alias for `manager` on the real class.
   Object.defineProperty(base, "m", {

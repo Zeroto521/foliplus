@@ -71,7 +71,7 @@ const initTypesAndVisibility = (ui: LayerUI): ProjectionBatch => {
   const colorLi = ui.c.layerRegistry.get(CONST.SOLID_BASEMAP_ID);
   if (colorLi) {
     // The color basemap starts unchecked (hidden) by default.
-    ui.runtimeStore.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);
+    ui.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);
   }
 
   // Apply persisted hidden state first so initLayerItem reads the corrected

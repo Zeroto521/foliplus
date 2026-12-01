@@ -294,6 +294,9 @@ const setVisibleIntent = (
   // back". The first change is what turns the author's default into the
   // user's own state.
   ui.intentStore.set(id, INTENT.VISIBLE, visible);
+  // The only user-visibility write funnel: the version is part of the write,
+  // not a caller-side afterthought.
+  ui.bumpPanelVersion();
   if (persist) saveState(ui);
 };
 

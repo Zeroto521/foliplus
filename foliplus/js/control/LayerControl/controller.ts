@@ -1091,6 +1091,10 @@ class LayerController implements LayerAPI {
     this.layerRegistry.normalizeGroups(view.z);
     if (opts.persist) this.persistOrderDoc();
     this.rebuildPublicView();
+    // The doc apply is the single order/layout write funnel: any successful
+    // apply changes the entries the role aggregates fold over, so bump once
+    // here instead of asking every caller to remember it.
+    this.ui?.bumpPanelVersion();
     publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
       kind: ORIGIN_KIND.PROGRAMMATIC,
       via: PROGRAMMATIC_VIA.SELF,

@@ -127,6 +127,8 @@ class LayerUI implements LayerUISurface {
    *  rename teardown, delete-confirm disarm, focus auto-dismiss, opacity
    *  repaint) is named here, and one teardown step disposes the owner. */
   readonly timers: Timers;
+  /** Visibility-input version, bumped only by the write funnels. */
+  panelVersion = 0;
   /** View subsystem: row layout state (fold, cursor, drag). */
   listPanel: ListPanel;
   /** View subsystem: floating panels (menu / attrs / rename / style). */
@@ -307,6 +309,17 @@ class LayerUI implements LayerUISurface {
   }
   saveState() {
     return saveState(this);
+  }
+  /** The one version writer. Every visibility-input funnel calls this after
+   *  its write lands; aggregate caches compare only this number. */
+  bumpPanelVersion() {
+    this.panelVersion += 1;
+  }
+  /** Author-default visibility write funnel: the store write and the version
+   *  bump are one operation, so a seed/reset cannot leave a stale count. */
+  setAuthorVisible(id: string, visible: boolean) {
+    this.runtimeStore.setAuthorVisible(id, visible);
+    this.bumpPanelVersion();
   }
   /** Replay stored state for one layer (or every layer) and return the round.
    *  This method does NOT publish: it collects what moved so the caller can

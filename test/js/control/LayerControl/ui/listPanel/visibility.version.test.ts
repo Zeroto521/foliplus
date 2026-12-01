@@ -1,0 +1,72 @@
+// test/js/control/LayerControl/ui/listPanel/visibility.version — the role aggregate cache rebuilds once per visibility-input version, never on a fold.
+import { initFixture } from "../fixture.js";
+import { afterEach, expect, it, vi } from "vitest";
+import { ROLE } from "#core/layer/index.js";
+import { roleAggregates } from "#control/LayerControl/ui/listPanel/visibility.js";
+
+const state = vi.hoisted(() => ({ builds: 0 }));
+vi.mock("#core/layer/index.js", async importOriginal => {
+  const actual = await importOriginal<typeof import("#core/layer/index.js")>();
+  return {
+    ...actual,
+    buildRoleAggregates: (...args: Parameters<typeof actual.buildRoleAggregates>) => {
+      state.builds += 1;
+      return actual.buildRoleAggregates(...args);
+    },
+  };
+});
+
+const data = [
+  { id: "a", name: "A", role: ROLE.OVERLAY },
+  { id: "b", name: "B", role: ROLE.OVERLAY },
+];
+let cleanup: (() => void) | undefined;
+afterEach(() => {
+  cleanup?.();
+  cleanup = undefined;
+  document.body.innerHTML = "";
+});
+
+const fixture = () => {
+  const f = initFixture({ data });
+  cleanup = () => f.manager.debouncedEnforce?.cancel?.();
+  roleAggregates(f.ui, ROLE.OVERLAY); // prime the table at the current version
+  state.builds = 0;
+  return f;
+};
+
+describe("role aggregate version cache", () => {
+  it("serves repeated reads from one build", () => {
+    const { ui } = fixture();
+    for (let i = 0; i < 20; i++) roleAggregates(ui, ROLE.OVERLAY);
+    expect(state.builds).toBe(0);
+  });
+
+  it("does not rebuild when only a fold opinion changes", () => {
+    const { ui } = fixture();
+    ui.listPanel.foldedRoles[ROLE.OVERLAY] = true;
+    ui.listPanel.foldedFolders["overlay::roads"] = false;
+    roleAggregates(ui, ROLE.OVERLAY);
+    expect(state.builds).toBe(0);
+  });
+
+  it("rebuilds exactly once after a user visibility write", () => {
+    const { ui } = fixture();
+    ui.setVisibleIntent("a", false, false);
+    roleAggregates(ui, ROLE.OVERLAY);
+    expect(state.builds).toBe(1);
+    for (let i = 0; i < 10; i++) roleAggregates(ui, ROLE.OVERLAY);
+    expect(state.builds).toBe(1);
+  });
+
+  it("rebuilds exactly once after an order-doc apply", () => {
+    const { manager } = fixture();
+    // loadSavedOrder is one forced applyDoc call (a reorder calls applyDoc
+    // twice — once for the local commit, once to persist the re-ranked doc).
+    manager.loadSavedOrder();
+    roleAggregates(manager.ui!, ROLE.OVERLAY);
+    expect(state.builds).toBe(1);
+    roleAggregates(manager.ui!, ROLE.OVERLAY);
+    expect(state.builds).toBe(1);
+  });
+});
