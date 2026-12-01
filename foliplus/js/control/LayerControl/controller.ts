@@ -3124,7 +3124,13 @@ class LayerController implements LayerAPI {
   dropPersistedLayerState(id: string): boolean {
     const orderDropped = this.dropOrderSlot(id);
     const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
-    if (this.ui && (orderDropped || intentDropped)) this.ui.saveState();
+    if (this.ui && (orderDropped || intentDropped)) {
+      // dropRow clears override keys including visible; if there was no doc
+      // slot to drop, applyDoc did not bump — do it here so a deleted layer's
+      // aggregate count cannot stay stale (P3-2).
+      if (!orderDropped) this.ui.bumpPanelVersion();
+      this.ui.saveState();
+    }
     return orderDropped || intentDropped;
   }
 

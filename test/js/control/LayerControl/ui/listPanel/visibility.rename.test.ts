@@ -1,7 +1,8 @@
 // The aggregate table cache is keyed by the panel version, not by the folderView
-// object identity: a rename changes only the display name and keeps every count
-// the table derives, so no rebuild is paid for it. A structural change bumps the
-// version through applyDoc and the table is rebuilt once.
+// object identity. A rename applies a new order doc through applyDoc, so it bumps
+// the version and rebuilds the table once even though the counts do not change:
+// the version funnel is deliberately coarse (one version for all order writes)
+// rather than a second fingerprint that would have to exclude display names.
 import { orderFromRoles } from "../../controller.fixture.js";
 import { initFixture, polygonLayer } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,7 +39,7 @@ describe("roleAggregates version cache", () => {
     vi.restoreAllMocks();
   });
 
-  it("a folder rename keeps the existing table", async () => {
+  it("a folder rename rebuilds once but keeps the counts", async () => {
     const { manager, ui } = await fixture();
     const before = roleAggregates(ui, ROLE.OVERLAY);
     expect(before.folders.get("roads")?.total).toBe(1);

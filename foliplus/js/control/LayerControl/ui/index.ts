@@ -316,8 +316,11 @@ class LayerUI implements LayerUISurface {
     this.panelVersion += 1;
   }
   /** Author-default visibility write funnel: the store write and the version
-   *  bump are one operation, so a seed/reset cannot leave a stale count. */
+   *  bump are one operation, so a seed/reset cannot leave a stale count. An
+   *  unchanged value does not bump — seeding N layers at attach must not
+   *  invalidate N aggregate reads. */
   setAuthorVisible(id: string, visible: boolean) {
+    if (this.runtimeStore.getAuthorVisible(id) === visible) return;
     this.runtimeStore.setAuthorVisible(id, visible);
     this.bumpPanelVersion();
   }

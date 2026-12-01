@@ -348,6 +348,8 @@ const roleAggregates = (ui: LayerUI, role: string): RoleAggregates => {
   }
   // A thinned stub may have no order view at all: it has no layers to count,
   // so serve an empty table instead of throwing inside the aggregate builder.
+  // A stub built without an order view and given one later MUST call
+  // bumpPanelVersion() itself — the empty table is cached at this version.
   const tables = ui.c?.orderView
     ? buildRoleAggregates(ui.c.orderView(), id => intentVisibleOf(ui, id))
     : new Map<string, RoleAggregates>();

@@ -1,4 +1,4 @@
-// test/js/guard/aggregate-funnel-writes — visibility-input writes stay in funnels that bump panelVersion; folds never bump.
+// test/js/guard/aggregate-funnel-writes — every visibility-input write channel stays in a funnel that bumps panelVersion; folds never bump.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,6 +17,8 @@ function* walk(dir: string): Generator<string> {
 const realSources = (): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const file of walk(JS_ROOT)) {
+    // CI checks out LF; Windows working trees are CRLF. Normalise before both
+    // the scan and any injected negative control (P1-1).
     out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   }
   return out;
@@ -66,7 +68,9 @@ interface Range {
 // Only a DEFINITION counts: after the parameter list, the next brace must
 // appear before any semicolon, so a call site cannot absorb another body.
 const functionRange = (code: string, name: string): Range | undefined => {
-  const re = new RegExp(`\\b${name}\\s*=?\\s*\\(`, "g");
+  // Generic arrow definitions put `<T>` between the name and the parameter
+  // list; method definitions put nothing. Both are bodies, call sites are not.
+  const re = new RegExp(`\\b${name}\\s*(?:=\\s*)?(?:<[^<>]*>\\s*)?(?:=\\s*)?\\(`, "g");
   let m: RegExpExecArray | null;
   while ((m = re.exec(code))) {
     const paren = m.index + m[0].length - 1;
@@ -83,72 +87,218 @@ const functionRange = (code: string, name: string): Range | undefined => {
       }
     }
     if (after < 0) continue;
-    const open = code.indexOf("{", after);
-    if (open < 0 || open - after > 200) continue;
-    if (code.slice(after + 1, open).includes(";")) continue;
+    // Walk from the close paren to the body brace. A `: {` introduces a TS
+    // return-type literal (which may contain `;`) and is skipped; any other
+    // top-level `;` means this is a declaration/call, not a definition.
+    let k = after + 1;
+    let open = -1;
+    while (k < code.length) {
+      if (code[k] === ";") break;
+      if (code[k] === "{") {
+        const before = code.slice(after + 1, k).replace(/\s/g, "");
+        if (before.endsWith(":")) {
+          let nested = 0;
+          while (k < code.length) {
+            if (code[k] === "{") nested += 1;
+            else if (code[k] === "}" && --nested === 0) {
+              k += 1;
+              break;
+            }
+            k += 1;
+          }
+          continue;
+        }
+        open = k;
+        break;
+      }
+      k += 1;
+    }
+    if (open < 0 || open - after > 400) continue;
     depth = 0;
-    for (let k = open; k < code.length; k += 1) {
-      if (code[k] === "{") depth += 1;
-      else if (code[k] === "}") {
+    for (let j = open; j < code.length; j += 1) {
+      if (code[j] === "{") depth += 1;
+      else if (code[j] === "}") {
         depth -= 1;
-        if (depth === 0) return { start: m.index, end: k };
+        if (depth === 0) return { start: m.index, end: j };
       }
     }
   }
   return undefined;
 };
 
+// Every mutating method of the store is a write channel. A read method may be
+// called anywhere; a NEW write method is rejected as unregistered until a rule
+// with an explicit reason is added (no silent expansion of the write surface).
+const INTENT_WRITES = new Set([
+  "set", "setValue", "setRaw", "clear", "clearValue", "dropRow", "seedValues",
+  "seedProvenance", "replaceProvenance", "replaceIntents", "clearAll",
+]);
+const RUNTIME_WRITES = new Set(["setAuthorVisible"]);
+
 interface Rule {
-  token: string;
+  key: string;
   file: string;
   funnels: string[];
-  why: string;
   versioned: boolean;
+  why: string;
 }
+// Key = "<owner>.<method>" or "raw:<literal>". One rule per write *channel*,
+// not per token spelling: setValue / setRaw / seedValues / clear / dropRow all
+// reach intentVisibleOf and must be declared with their funnel and reason.
 const RULES: Rule[] = [
   {
-    token: "intentStore.set(",
+    key: "intentStore.set",
     file: "control/LayerControl/ui/state.ts",
     funnels: ["setVisibleIntent"],
-    why: "user visibility must bump",
     versioned: true,
+    why: "user visibility (visible) must bump",
   },
   {
-    token: "runtimeStore.setAuthorVisible(",
+    key: "intentStore.mark",
+    file: "control/LayerControl/ui/state.ts",
+    funnels: ["markOverride"],
+    versioned: false,
+    why: "provenance only; the value write is setVisibleIntent",
+  },
+  {
+    key: "intentStore.unmark",
+    file: "control/LayerControl/ui/state.ts",
+    funnels: ["unmarkOverride"],
+    versioned: false,
+    why: "provenance only; the visibility reset is setVisibleIntent",
+  },
+  {
+    key: "intentStore.dropRow",
+    file: "control/LayerControl/ui/state.ts",
+    funnels: ["dropPersistedLayerState"],
+    versioned: false,
+    why: "deletion also drops the order doc node; applyDoc bumps",
+  },
+  {
+    key: "intentStore.setValue",
+    file: "control/LayerControl/ui/intent.ts",
+    funnels: ["setIntent"],
+    versioned: false,
+    why: "name-only value helper; visible writes must use setVisibleIntent",
+  },
+  {
+    key: "intentStore.clearValue",
+    file: "control/LayerControl/ui/intent.ts",
+    funnels: ["clearIntent", "dropIntent"],
+    versioned: false,
+    why: "name/style value clears; visible writes must use setVisibleIntent",
+  },
+  {
+    key: "intentStore.seedValues",
+    file: "control/LayerControl/ui/intent.ts",
+    funnels: ["seedIntentMap"],
+    versioned: false,
+    why: "test / bulk-restore seed; no runtime visible seed path",
+  },
+  {
+    key: "intentStore.setRaw",
+    file: "control/LayerControl/ui/style/registry.ts",
+    funnels: ["writeIntentKeys"],
+    versioned: false,
+    why: "descriptor style patch; visible is not a style dimension",
+  },
+  {
+    key: "intentStore.clear",
+    file: "control/LayerControl/ui/style/registry.ts",
+    funnels: ["resetIntentKeys"],
+    versioned: false,
+    why: "descriptor style reset; visible is not a style dimension",
+  },
+  {
+    key: "intentStore.setValue",
+    file: "control/LayerControl/ui/style/zoomRange.ts",
+    funnels: ["applyZoomRangeLive"],
+    versioned: false,
+    why: "zoom-range dimension only; visible has its own funnel",
+  },
+  {
+    key: "intentStore.dropRow",
+    file: "control/LayerControl/domain/orchestration.ts",
+    funnels: ["deleteEntry"],
+    versioned: false,
+    why: "layer deletion; controller applies the doc and bumps",
+  },
+  {
+    key: "intentStore.clearValue",
+    file: "control/LayerControl/domain/orchestration.ts",
+    funnels: ["deleteEntry"],
+    versioned: false,
+    why: "name clear on deletion; no visibility effect",
+  },
+  {
+    key: "runtimeStore.setAuthorVisible",
     file: "control/LayerControl/ui/index.ts",
     funnels: ["setAuthorVisible"],
-    why: "author defaults must bump",
     versioned: true,
+    why: "author-default visible must bump",
   },
   {
-    token: "this.orderDoc =",
+    key: "raw:this.orderDoc =",
     file: "control/LayerControl/controller.ts",
     funnels: ["init", "applyDoc"],
-    why: "order doc writes happen only in init/applyDoc",
     versioned: true,
+    why: "order doc writes happen only in init/applyDoc",
   },
   {
-    token: "listPanel.foldedRoles[",
+    key: "raw:listPanel.foldedRoles[",
     file: "control/LayerControl/ui/listPanel/drag.ts",
     funnels: ["toggleFold"],
-    why: "role folds stay version-free",
     versioned: false,
+    why: "role folds stay version-free",
   },
   {
-    token: "listPanel.foldedFolders[",
+    key: "raw:listPanel.foldedFolders[",
     file: "control/LayerControl/ui/listPanel/drag.ts",
     funnels: ["toggleFolderFold"],
-    why: "folder folds stay version-free",
     versioned: false,
+    why: "folder folds stay version-free",
   },
   {
-    token: "listPanel.foldedFolders[",
+    key: "raw:listPanel.foldedFolders[",
     file: "control/LayerControl/ui/overlayPanel/menu.ts",
     funnels: ["setAllFoldersFolded"],
-    why: "expand-all stays version-free",
     versioned: false,
+    why: "expand-all stays version-free",
   },
 ];
+
+interface Hit {
+  file: string;
+  index: number;
+  key: string;
+}
+// Find every mutating store call, including aliases (`const s = ui.intentStore;
+// s.set(...)`) — a bare token whitelist cannot see either the alias or a new
+// method name, which is the bypass P2-1 found.
+const storeWrites = (rel: string, code: string): Hit[] => {
+  const hits: Hit[] = [];
+  for (const [owner, writes] of [
+    ["intentStore", INTENT_WRITES],
+    ["runtimeStore", RUNTIME_WRITES],
+  ] as const) {
+    const re = new RegExp(`\\b${owner}\\.(\\w+)\\s*\\(`, "g");
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(code))) {
+      if (writes.has(m[1])) hits.push({ file: rel, index: m.index, key: `${owner}.${m[1]}` });
+    }
+    const aliasRe = new RegExp(`\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*[^;\\n]*${owner}\\b`, "g");
+    let a: RegExpExecArray | null;
+    while ((a = aliasRe.exec(code))) {
+      if (a[1] === owner) continue;
+      const callRe = new RegExp(`\\b${a[1]}\\.(\\w+)\\s*\\(`, "g");
+      let c: RegExpExecArray | null;
+      while ((c = callRe.exec(code))) {
+        if (writes.has(c[1])) hits.push({ file: rel, index: c.index, key: `${owner}.${c[1]}` });
+      }
+    }
+  }
+  return hits;
+};
 
 const violations = (sources: Record<string, string>): string[] => {
   const hits: string[] = [];
@@ -165,35 +315,48 @@ const violations = (sources: Record<string, string>): string[] => {
     }
     codes.set(rel, ranges);
   }
-  // Any occurrence of a rule token must be inside SOME rule's legal funnel.
-  for (const rule of RULES) {
-    for (const [rel, code] of stripped) {
+  // Any write channel must be declared for its file and inside one of that
+  // rule's funnels. A new channel has no rule -> violation, never a free pass.
+  for (const [rel, code] of stripped) {
+    for (const hit of storeWrites(rel, code)) {
+      const legal = RULES.filter(r => r.key === hit.key && r.file === rel).some(r =>
+        r.funnels.some(fn => {
+          const range = codes.get(rel)?.get(fn);
+          return !!range && range.start <= hit.index && hit.index <= range.end;
+        }),
+      );
+      const line = code.slice(0, hit.index).split("\n").length;
+      if (!legal) {
+        hits.push(
+          `${rel}:${line} ${hit.key} outside its funnel — unregistered or escaped write channel`,
+        );
+      }
+    }
+    // Raw writes: order doc + fold subscripts stay pinned to their funnels.
+    for (const rule of RULES.filter(r => r.key.startsWith("raw:") && r.file === rel)) {
+      const token = rule.key.slice(4);
       let from = 0;
       while (from < code.length) {
-        const at = code.indexOf(rule.token, from);
+        const at = code.indexOf(token, from);
         if (at < 0) break;
-        const legal = RULES.filter(r => r.token === rule.token && r.file === rel).some(
-          r =>
-            r.funnels.some(fn => {
-              const range = codes.get(rel)?.get(fn);
-              return !!range && range.start <= at && at <= range.end;
-            }),
-        );
-        if (!legal) {
-          const line = code.slice(0, at).split("\n").length;
-          hits.push(`${rel}:${line} ${rule.token} outside its funnel — ${rule.why}`);
-        }
-        from = at + rule.token.length;
+        const legal = rule.funnels.some(fn => {
+          const range = codes.get(rel)?.get(fn);
+          return !!range && range.start <= at && at <= range.end;
+        });
+        if (!legal) hits.push(`${rel}:${code.slice(0, at).split("\n").length} ${token} outside its funnel — ${rule.why}`);
+        from = at + token.length;
       }
     }
   }
-  // Funnel liveness: each named funnel exists, performs its write, and bumps only when versioned.
+  // Funnel liveness: every declared funnel exists, performs its write, and
+  // bumps exactly when its channel is versioned.
   for (const rule of RULES) {
     const code = stripped.get(rule.file);
     if (code === undefined) {
       hits.push(`missing source ${rule.file}`);
       continue;
     }
+    const token = rule.key.startsWith("raw:") ? rule.key.slice(4) : `${rule.key}(`;
     for (const fn of rule.funnels) {
       const range = codes.get(rule.file)?.get(fn);
       if (!range) {
@@ -201,26 +364,41 @@ const violations = (sources: Record<string, string>): string[] => {
         continue;
       }
       const body = code.slice(range.start, range.end);
-      if (!body.includes(rule.token)) {
-        hits.push(`${rule.file}: funnel ${fn}() has no ${rule.token}`);
-      }
+      if (!body.includes(token)) hits.push(`${rule.file}: funnel ${fn}() has no ${token}`);
       if (rule.versioned && fn !== "init" && !body.includes("bumpPanelVersion(")) {
         hits.push(`${rule.file}: funnel ${fn}() writes without bumpPanelVersion()`);
       }
       if (!rule.versioned && body.includes("bumpPanelVersion(")) {
-        hits.push(`${rule.file}: fold funnel ${fn}() bumps panelVersion`);
+        hits.push(`${rule.file}: unversioned funnel ${fn}() bumps panelVersion`);
       }
+    }
+  }
+  // An unversioned helper must never receive INTENT.VISIBLE: its exemption is
+  // for a non-visibility dimension, so passing visible would silently escape.
+  for (const [rel, code] of stripped) {
+    const re = /\b(?:setIntent|clearIntent|seedIntentMap|writeIntentKeys|resetIntentKeys|applyZoomRangeLive)\s*\([^)]*INTENT\.VISIBLE/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(code))) {
+      hits.push(`${rel}:${code.slice(0, m.index).split("\n").length} unversioned helper receives INTENT.VISIBLE`);
     }
   }
   return hits;
 };
 
-describe("role-aggregate version funnels", () => {
-  it("writes visibility inputs only in version-bumping funnels", () => {
-    expect(
-      violations(realSources()),
-      "a count-affecting write escaped its funnel",
-    ).toEqual([]);
+// Inject a line into the first function body of a source and assert it landed:
+// a silently failed injection would make a negative control a fake green.
+const inject = (sources: Record<string, string>, file: string, anchor: string, line: string): void => {
+  const before = sources[file];
+  expect(before, `missing injection anchor in ${file}`).toContain(anchor);
+  const after = before.replace(anchor, `${anchor}\n  ${line}`);
+  expect(after, `injection did not land in ${file}`).not.toBe(before);
+  sources[file] = after;
+};
+const COLOR_FN = "const hideSolidBasemap = (ui: LayerUI) => {";
+
+describe("role-aggregate version write channels", () => {
+  it("routes every visibility-input write through a version-bumping funnel", () => {
+    expect(violations(realSources()), "a count-affecting write escaped its funnel").toEqual([]);
   });
   it("never bumps the aggregate version from a fold funnel", () => {
     const sources = realSources();
@@ -233,22 +411,35 @@ describe("role-aggregate version funnels", () => {
       );
     }
   });
-  it("goes RED when a visibility write escapes its funnel", () => {
-    const sources = realSources();
-    const file = "control/LayerControl/ui/color.ts";
-    sources[file] = sources[file].replace(
-      "const hideSolidBasemap = (ui: LayerUI) => {",
-      'const hideSolidBasemap = (ui: LayerUI) => {\n  ui.intentStore.set("x", INTENT.VISIBLE, true);',
-    );
-    expect(violations(sources).some(h => h.includes("intentStore.set("))).toBe(true);
-  });
+  // P2-1 / P2-3: every bypass channel the review found must go RED. A cache
+  // with no epoch fallback is only safe if a non-funnel write cannot hide.
+  for (const [label, line] of [
+    ["set", 'ui.intentStore.set("x", INTENT.VISIBLE, true);'],
+    ["setValue", 'ui.intentStore.setValue("x", INTENT.VISIBLE, true);'],
+    ["setRaw", 'ui.intentStore.setRaw("x", "visible", true);'],
+    ["seedValues", 'ui.intentStore.seedValues("visible", { x: true });'],
+    ["clear", 'ui.intentStore.clear("x", "visible");'],
+    ["clearValue", 'ui.intentStore.clearValue("x", "visible");'],
+    ["dropRow", 'ui.intentStore.dropRow("x");'],
+    ["alias", 'const s = ui.intentStore; s.setValue("x", "visible", true);'],
+    ["author default", 'ui.runtimeStore.setAuthorVisible("x", true);'],
+  ] as const) {
+    it(`goes RED when a non-funnel ${label} write bypasses the version bump`, () => {
+      const sources = realSources();
+      inject(sources, "control/LayerControl/ui/color.ts", COLOR_FN, line);
+      expect(
+        violations(sources).some(h => h.includes("outside its funnel")),
+        `${label} bypass must be detected`,
+      ).toBe(true);
+    });
+  }
   it("goes RED when a funnel writes without bumping", () => {
     const sources = realSources();
     const file = "control/LayerControl/ui/state.ts";
-    sources[file] = sources[file].replace(
-      "  ui.bumpPanelVersion();\n  if (persist)",
-      "  if (persist)",
-    );
+    const anchor = "  ui.bumpPanelVersion();\n  if (persist)";
+    expect(sources[file], "bump anchor missing").toContain(anchor);
+    sources[file] = sources[file].replace(anchor, "  if (persist)");
+    expect(sources[file], "bump removal did not land").not.toContain(anchor);
     expect(
       violations(sources).some(h =>
         h.includes("funnel setVisibleIntent() writes without bump"),
@@ -258,12 +449,10 @@ describe("role-aggregate version funnels", () => {
   it("goes RED when a fold funnel bumps the version", () => {
     const sources = realSources();
     const file = "control/LayerControl/ui/listPanel/drag.ts";
-    sources[file] = sources[file].replace(
-      "  ui.listPanel.foldedRoles[role] = !current;",
-      "  ui.listPanel.foldedRoles[role] = !current;\n  ui.bumpPanelVersion();",
-    );
+    const anchor = "  ui.listPanel.foldedRoles[role] = !current;";
+    inject(sources, file, anchor, "ui.bumpPanelVersion();");
     expect(
-      violations(sources).some(h => h.includes("fold funnel toggleFold() bumps")),
+      violations(sources).some(h => h.includes("unversioned funnel toggleFold() bumps")),
     ).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/listPanel/visibility.version — the role aggregate cache rebuilds once per visibility-input version, never on a fold.
 import { initFixture } from "../fixture.js";
 import { afterEach, expect, it, vi } from "vitest";
-import { ROLE } from "#core/layer/index.js";
+import { INTENT, ROLE } from "#core/layer/index.js";
 import { roleAggregates } from "#control/LayerControl/ui/listPanel/visibility.js";
 
 const state = vi.hoisted(() => ({ builds: 0 }));
@@ -56,6 +56,28 @@ describe("role aggregate version cache", () => {
     roleAggregates(ui, ROLE.OVERLAY);
     expect(state.builds).toBe(1);
     for (let i = 0; i < 10; i++) roleAggregates(ui, ROLE.OVERLAY);
+    expect(state.builds).toBe(1);
+  });
+
+  // P2-3: without the epoch fallback a write that escapes its funnel would
+  // stay stale forever. The guard closes the write side; this test closes the
+  // read side by proving a bump is the ONLY cache invalidation signal.
+  it("serves a stale table when a visibility value changes without a bump", () => {
+    const { ui } = fixture();
+    const before = roleAggregates(ui, ROLE.OVERLAY);
+    const initialOn = before.on;
+    expect(initialOn).toBeGreaterThan(0);
+
+    // Deliberate out-of-funnel write: the harness guard flags this pattern in
+    // production sources (see aggregate-funnel-writes.test.ts); here it shows
+    // the cache consequence if that discipline is ever broken.
+    ui.intentStore.setValue("a", INTENT.VISIBLE, false);
+
+    const after = roleAggregates(ui, ROLE.OVERLAY);
+    expect(after).toBe(before);
+    expect(after.on).toBe(initialOn);
+    ui.bumpPanelVersion();
+    expect(roleAggregates(ui, ROLE.OVERLAY).on).toBe(initialOn - 1);
     expect(state.builds).toBe(1);
   });
 
