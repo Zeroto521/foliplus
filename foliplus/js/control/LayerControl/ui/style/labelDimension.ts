@@ -41,6 +41,7 @@ import {
   inlineControls,
   numberFormatOptions,
   selectInput,
+  writeSelectValue,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LabelConfig } from "#control/LayerControl/type.js";
@@ -147,7 +148,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     },
     ...formatOpts,
   );
-  (formatSelect as HTMLSelectElement).value = cfg.format || NUMBER_FORMAT.AUTO;
+  writeSelectValue(formatSelect as HTMLSelectElement, cfg.format || NUMBER_FORMAT.AUTO);
   const formatDropdown = createDropdown({
     nativeSelect: formatSelect as HTMLSelectElement,
     ariaLabel: ui._("foliplus.label_format"),

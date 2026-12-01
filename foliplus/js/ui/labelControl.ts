@@ -21,6 +21,7 @@ import {
 import { FORM_CLASS } from "./formClassName.js";
 import { LABEL_CLASS } from "./labelClassName.js";
 import { PANEL_CLASS } from "./panelClassName.js";
+import { writeSelectValue } from "./selectSync.js";
 import type { DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
@@ -157,8 +158,10 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
       },
       ...numberFormatOptions(fmtLabel),
     );
-    (formatSelect as HTMLSelectElement).value =
-      typeof values.labelFormat === "string" ? values.labelFormat : NUMBER_FORMAT.AUTO;
+    writeSelectValue(
+      formatSelect as HTMLSelectElement,
+      typeof values.labelFormat === "string" ? values.labelFormat : NUMBER_FORMAT.AUTO,
+    );
     // The visible control is the shared dropdown; the select stays mounted
     // (hidden) as the value/change bridge the root delegation reads.
     const formatDropdown = createDropdown({
@@ -324,11 +327,10 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
       document.activeElement === formatSelect ||
       !!formatDropdown?.element.contains(document.activeElement);
     if (formatSelect && !formatFocused) {
-      formatSelect.value =
-        typeof v.labelFormat === "string" ? v.labelFormat : NUMBER_FORMAT.AUTO;
-      // A property write fires no change event, so the closed trigger has to
-      // be re-read explicitly.
-      dropdownOf(formatSelect)?.refresh();
+      writeSelectValue(
+        formatSelect,
+        typeof v.labelFormat === "string" ? v.labelFormat : NUMBER_FORMAT.AUTO,
+      );
     }
   };
 

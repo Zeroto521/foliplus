@@ -517,6 +517,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
   "role-words-sync": "the layer-role vocabulary is the same on the Python and JS sides",
   "selected-class-guard": "the selected-class spelling has one owner per widget",
+  "select-write-single-source":
+    "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",
   "single-source-primitives":
     "the three #1407 single-source primitives keep exactly one definition and one copy of every driftable shape in foliplus/js",
   "slider-inset": "the slider half-thumb offset is one token, not a repeated calc",

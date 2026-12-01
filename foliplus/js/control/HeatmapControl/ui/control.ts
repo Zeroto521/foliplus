@@ -2,12 +2,11 @@
 import * as CONST from "../const.js";
 import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
 import { collapseHeatmapPanel, heatmapClearFocus, resetPanel } from "./focus.js";
-import { syncSelect } from "./selectSync.js";
 import { type HeatmapControlUI, persist } from "./type.js";
 import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
-import { finishPanelReset } from "#ui/index.js";
+import { finishPanelReset, writeSelectValue } from "#ui/index.js";
 
 const log = createLogger("HeatmapControl");
 
@@ -51,7 +50,9 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
     // render caches (points + agg, keyed on that field) hit — the canvas
     // keeps the old coloring until some later repaint.
     ctrl.mgr.invalidateEffectiveField();
-    syncSelect(ctrl, ctrl.fieldSelect, ctrl.fieldSelect.value);
+    writeSelectValue(ctrl.fieldSelect, ctrl.fieldSelect.value, {
+      placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    });
     // The filter field is the aggregation field (read-only in the panel): a
     // field change drops a filter bound to the old field and repaints the
     // rail extent. The notification also refreshes an open panel when the

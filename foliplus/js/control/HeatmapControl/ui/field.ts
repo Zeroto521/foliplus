@@ -1,10 +1,9 @@
 // control/HeatmapControl/ui/field — layer dropdown, field selector and their rebuild helpers.
 import * as CONST from "../const.js";
-import { syncSelect } from "./selectSync.js";
 import { type HeatmapControlUI, persist } from "./type.js";
 import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 import { dom } from "#platform/dom.js";
-import { PANEL_CLASS, dropdownOf } from "#ui/index.js";
+import { PANEL_CLASS, dropdownOf, writeSelectValue } from "#ui/index.js";
 
 const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => {
   ctrl.mgr.scanMapLayers();
@@ -48,7 +47,9 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   ) {
     ctrl.mgr.selectedLayerId = ctrl.mgr.pointLayers[0].id;
     if (ctrl.extraBody) ctrl.extraBody.classList.remove(PANEL_CLASS.HIDDEN);
-    syncSelect(ctrl, sel, ctrl.mgr.selectedLayerId);
+    writeSelectValue(sel, ctrl.mgr.selectedLayerId, {
+      placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    });
     updateFieldSelector(ctrl);
     // Declared filter: the source and its field list are settled, and this is
     // the last point before the first render — the same slot the persisted
@@ -77,8 +78,11 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   // without a further user edit.
   ctrl.mgr.syncSourceMeta();
 
-  if (ctrl.mgr.selectedLayerId) sel.value = ctrl.mgr.selectedLayerId;
-  else sel.selectedIndex = 0;
+  if (ctrl.mgr.selectedLayerId) {
+    writeSelectValue(sel, ctrl.mgr.selectedLayerId, {
+      placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    });
+  } else sel.selectedIndex = 0;
 
   // listener-exempt: heatmap control-DOM select handler on a control-owned element (removed with the control)
   sel.onchange = () => {
@@ -86,7 +90,9 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     if (ctrl.extraBody) {
       ctrl.extraBody.classList.toggle(PANEL_CLASS.HIDDEN, !ctrl.mgr.selectedLayerId);
     }
-    syncSelect(ctrl, sel, sel.value);
+    writeSelectValue(sel, sel.value, {
+      placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    });
     updateFieldSelector(ctrl);
     // A hand-picked source is the same "first open" slot as the auto-selected
     // and restored ones: the declaration seeds before the frame is drawn, so
@@ -108,7 +114,9 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     persist(ctrl);
   };
 
-  syncSelect(ctrl, sel, sel.value);
+  writeSelectValue(sel, sel.value, {
+    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+  });
   if (ctrl.extraBody) {
     ctrl.extraBody.classList.toggle(PANEL_CLASS.HIDDEN, !ctrl.mgr.selectedLayerId);
   }
@@ -162,7 +170,9 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
     // next reload would skip the declaration entirely.
     if (ctrl.mgr.selectedLayerId && ctrl.mgr.agg !== CONST.AGG.COUNT) {
       ctrl.mgr.agg = CONST.AGG.COUNT;
-      syncSelect(ctrl, ctrl.aggSelect, CONST.AGG.COUNT);
+      writeSelectValue(ctrl.aggSelect, CONST.AGG.COUNT, {
+        placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+      });
       ctrl.mgr.saveConfig();
     }
     rebuildFieldOptions(ctrl, fields, "");
@@ -193,7 +203,9 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
   // manager and the record: it is the user's intent, and it comes back when
   // the data does.
   rebuildFieldOptions(ctrl, fields, effective);
-  syncSelect(ctrl, ctrl.fieldSelect, effective);
+  writeSelectValue(ctrl.fieldSelect, effective, {
+    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+  });
 };
 
 /** Rebuild the field <option>s in place: the row element and its bound
@@ -208,10 +220,11 @@ const rebuildFieldOptions = (
   fields.forEach(f => {
     dom.el("option", { value: f, parent: ctrl.fieldSelect }, f);
   });
-  ctrl.fieldSelect.value = value;
-  // The option list was replaced wholesale, so the dropdown has to re-read it
-  // even when the value itself did not move.
-  dropdownOf(ctrl.fieldSelect)?.refresh();
+  // The option list was replaced wholesale; the helper re-reads it even when
+  // the value itself did not move.
+  writeSelectValue(ctrl.fieldSelect, value, {
+    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+  });
 };
 
 /**

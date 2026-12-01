@@ -28,8 +28,8 @@ import {
   buildSchemeRow,
   createDropdown,
   createSchemePicker,
-  dropdownOf,
   dropdownOverlay,
+  writeSelectValue,
 } from "#ui/index.js";
 
 const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
@@ -145,17 +145,12 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   ctrl.schemeSelectHidden = schemeRow.hiddenSelect;
 
   // Set initial values from manager defaults
-  ctrl.classSelect.value = String(
-    Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses)),
+  writeSelectValue(
+    ctrl.classSelect,
+    String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
   );
-  ctrl.methodSelect.value = ctrl.mgr.method;
-  ctrl.aggSelect.value = ctrl.mgr.agg;
-  // The three writes above bypass syncSelect (they run before the rows'
-  // listeners exist): re-read the bridged dropdowns once so the closed
-  // triggers show the restored values.
-  dropdownOf(ctrl.classSelect)?.refresh();
-  dropdownOf(ctrl.methodSelect)?.refresh();
-  dropdownOf(ctrl.aggSelect)?.refresh();
+  writeSelectValue(ctrl.methodSelect, ctrl.mgr.method);
+  writeSelectValue(ctrl.aggSelect, ctrl.mgr.agg);
 
   // Populate scheme options and set current value. The scheme is clamped
   // first: a restored value can name a palette this render does not offer.
@@ -163,7 +158,7 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   ctrl.config.schemes.forEach(name => {
     dom.el("option", { value: name, parent: ctrl.schemeSelectHidden }, name);
   });
-  ctrl.schemeSelectHidden.value = ctrl.mgr.scheme;
+  writeSelectValue(ctrl.schemeSelectHidden, ctrl.mgr.scheme);
 
   // ── Create the shared scheme picker ──
   ctrl.schemePicker = createSchemePicker({
