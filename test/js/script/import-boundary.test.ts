@@ -359,12 +359,6 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
-  {
-    file: "core/layer/semantic.test.ts",
-    spec: "#core/layer/semantic.js",
-    reason:
-      "pure query module intentionally absent from the public barrel until wiring; its own test is the sole consumer of the module under test",
-  },
 ];
 
 // Files exempt from the test/js barrel rule at the FILE level (paths-as-data).
