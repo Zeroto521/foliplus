@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { stripComments } from "#script/check/lib/source-scan.mjs";
+import { stripComments } from "#script/check/source-scan.mjs";
 
 const ROOT = resolve(".");
 const RECT = "getBoundingClientRect()";
