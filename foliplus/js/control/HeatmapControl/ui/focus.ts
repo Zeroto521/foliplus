@@ -1,0 +1,59 @@
+// control/HeatmapControl/ui/focus — panel collapse, focus-after-clear and full panel reset.
+import { updateFieldSelector } from "./field.js";
+import { syncSelect } from "./selectSync.js";
+import { type HeatmapControlUI, resolveScheme } from "./type.js";
+import { adjustPanelZIndex } from "#core/leaflet/index.js";
+import { CLASS_COUNT } from "#core/value/index.js";
+import { PANEL_CLASS } from "#ui/index.js";
+
+/** Collapse the heatmap panel for the dismiss branch of the Clear outcome. */
+const collapseHeatmapPanel = (ctrl: HeatmapControlUI): void => {
+  ctrl.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
+  ctrl.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
+  adjustPanelZIndex({ container: ctrl.ctrl, expanded: false });
+};
+
+/** Focus after Clear: its own button while visible, otherwise the layer
+ *  dropdown trigger — the native select is hidden behind the shared dropdown,
+ *  so it cannot take focus itself. */
+const heatmapClearFocus = (
+  ctrl: HeatmapControlUI,
+  clearBtn: HTMLButtonElement,
+): HTMLElement => {
+  if (clearBtn.offsetParent) return clearBtn;
+  const trigger = ctrl.layerSelect.parentElement!.querySelector<HTMLElement>("button");
+  return trigger ?? clearBtn;
+};
+
+/** Reset the panel to its initial state — manager state back to the declared
+ *  defaults, canvas wiped, every dropdown on its placeholder. Shared by the
+ *  panel's Clear button and the LAYER_DELETED path (LayerControl's more-menu
+ *  clear) so clearing the heatmap reads the same way from either entry. */
+const resetPanel = (ctrl: HeatmapControlUI) => {
+  ctrl.mgr.resetState(ctrl.config);
+  ctrl.mgr.clearHeatmapCanvas();
+  // Read the reset values off the manager instead of recomputing the defaults —
+  // resetState is the single source, and bindControls' initial clamp (see above)
+  // is the one the class select needs.
+  syncSelect(ctrl, ctrl.layerSelect, "");
+  syncSelect(ctrl, ctrl.aggSelect, ctrl.mgr.agg);
+  syncSelect(
+    ctrl,
+    ctrl.classSelect,
+    String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
+  );
+  syncSelect(ctrl, ctrl.methodSelect, ctrl.mgr.method);
+  // resetState restores the config default, which may not be in `schemes`.
+  ctrl.mgr.scheme = resolveScheme(ctrl);
+  ctrl.schemeSelectHidden.value = ctrl.mgr.scheme;
+  // The picker owns the color bar — just tell it the new value and count.
+  ctrl.schemePicker?.setValue(ctrl.mgr.scheme);
+  ctrl.schemePicker?.setNumClasses(ctrl.mgr.numClasses);
+  updateFieldSelector(ctrl);
+  // Drop the published source rows — the canvas unregisters on clear, but the
+  // shared meta object outlives it and would repopulate stale values on re-register.
+  ctrl.mgr.syncSourceMeta();
+  ctrl.extraBody.classList.add(PANEL_CLASS.HIDDEN);
+};
+
+export { collapseHeatmapPanel, heatmapClearFocus, resetPanel };

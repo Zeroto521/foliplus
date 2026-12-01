@@ -99,7 +99,7 @@ const FILE_WHITELIST: readonly { file: string; reason: string }[] = [
     reason: "overlay registry IS the dispatch system",
   },
   {
-    file: "foliplus/js/core/layer/LayerFactory.ts",
+    file: "foliplus/js/core/layer/runtime/LayerFactory.ts",
     reason: "layer factory owns map move/resize",
   },
   {
@@ -116,7 +116,7 @@ const FILE_WHITELIST: readonly { file: string; reason: string }[] = [
     reason: "fullscreen logic owns map event setup",
   },
   {
-    file: "foliplus/js/control/HeatmapControl/lifecycle.ts",
+    file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
     reason: "heatmap lifecycle module owns map events",
   },
   {

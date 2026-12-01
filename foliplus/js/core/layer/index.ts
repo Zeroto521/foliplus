@@ -28,8 +28,8 @@ export {
   isMigratableLeaf,
   labelPaneNameOf,
   visibleDomOf,
-} from "./carrier.js";
-export type { CarrierDecl } from "./carrier.js";
+} from "./runtime/carrier.js";
+export type { CarrierDecl } from "./runtime/carrier.js";
 export type { LayerRole } from "./role.js";
 export {
   LABEL_Z_OFFSET,
@@ -39,7 +39,7 @@ export {
   topSlotZ,
   zFor,
 } from "./z.js";
-export { LayerFactory } from "./LayerFactory.js";
+export { LayerFactory } from "./runtime/LayerFactory.js";
 export { LayerInfoRegistry } from "./LayerInfoRegistry.js";
 export {
   folderEntries,
@@ -61,11 +61,11 @@ export type { FolderView, FolderEntry, FolderMember } from "./resolve/folderView
 // constructs, and its type already carries the surface contract (the interface
 // is the `implements` target those members are checked against). Exporting both
 // from this barrel would need one of them renamed for no gain.
-export { LayerSurface } from "./LayerSurface.js";
-export { PaneLedger } from "./PaneLedger.js";
-export { PaneManager } from "./PaneManager.js";
-export { SurfaceIndex } from "./SurfaceIndex.js";
-export { findLayer, isLayerInPanes, paintsAtZoom } from "./capability.js";
+export { LayerSurface } from "./runtime/LayerSurface.js";
+export { PaneLedger } from "./runtime/PaneLedger.js";
+export { PaneManager } from "./runtime/PaneManager.js";
+export { SurfaceIndex } from "./runtime/SurfaceIndex.js";
+export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capability.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";
 export { setInteractive } from "./hitTarget.js";
 export {
@@ -89,11 +89,11 @@ export {
   findLeaf,
   findNode,
   countChildLayers,
-} from "./walkLeaf.js";
+} from "./runtime/walkLeaf.js";
 // The plain childrenOf name belongs to the ORDER engine (re-exported above via
 // ./order/index.js). The leaf-tree variant is aliased so tests reach it through
 // the barrel without shadowing the document query.
-export { childrenOf as childrenOfTree } from "./walkLeaf.js";
+export { childrenOf as childrenOfTree } from "./runtime/walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { createSemanticQuery } from "./semantic.js";
 export type {
@@ -130,14 +130,14 @@ export {
   isMarkerLeaf,
   isPathLeaf,
   probeLayerCarrier,
-} from "./capability.js";
+} from "./runtime/capability.js";
 export { readLayerPaint, readLeafPaints } from "./paint.js";
 export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintChannel, PaintObservation } from "./paintObservation.js";
 export type { LayerPaint, LeafPaint, PaintFace } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
-export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./capability.js";
-export { LayerRuntimeStore } from "./LayerRuntimeStore.js";
+export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
+export { LayerRuntimeStore } from "./runtime/LayerRuntimeStore.js";
 export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./model/default.js";
 export type { LayerDeclaration } from "./model/default.js";
 export { mergeOrderDocs } from "./model/merge.js";
@@ -234,7 +234,7 @@ export {
   FILTER_SOURCE,
 } from "./filterStore.js";
 export type { FilterSourceHost, FilterStore } from "./filterStore.js";
-export type { AppliedProjection } from "./LayerRuntimeStore.js";
+export type { AppliedProjection } from "./runtime/LayerRuntimeStore.js";
 export type {
   FilterDimension,
   FilterEnumDimension,
@@ -295,3 +295,5 @@ export type {
   SnapshotPoint,
   StyleProvenance,
 } from "./query/type.js";
+
+export * from "./command/apply.js";

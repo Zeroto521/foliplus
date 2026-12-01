@@ -58,6 +58,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "aggregate test of the core/layer/order engine (doc/command/resolve/rank), which has no single module file",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
+  "control/HeatmapControl/filter.host":
+    "filter-host teardown integration across Heatmap manager/scan modules, no single module file",
   "control/LayerControl/ui/listPanel/viewSequence":
     "aggregate invariant of the resolved View → panel DOM row sequence (viewSequence.fixture.ts helper), no single production module",
   "control/LayerControl/label/labelReplay-perf":
@@ -107,8 +109,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "order-kind/key-prefix constants pinned by the order-vocabulary guard + the order engine tests",
   "core/layer/model/layer":
     "type-only declarations; behaviour is pinned by the resolve/view and LayerFactory suites",
-  "core/layer/runtime/capability":
-    "type-only landing spot; capability behaviour stays in core/layer/capability.test.ts",
   "core/layer/runtime/presence":
     "type-only landing spot; registration behaviour stays in LayerInfoRegistry and LayerFactory tests",
   "core/layer/model/util":

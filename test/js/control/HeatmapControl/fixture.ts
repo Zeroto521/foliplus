@@ -7,8 +7,8 @@ import { EVENTS, type ensureEvents } from "#core/event/index.js";
 import type { LayerFilter } from "#core/layer/index.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createTimers } from "#platform/timer.js";
-import { HeatmapManager } from "#control/HeatmapControl/manager.js";
-import type { HeatmapControlUI } from "#control/HeatmapControl/ui.js";
+import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+import type { HeatmapControlUI } from "#control/HeatmapControl/ui/index.js";
 
 // Re-export the shared GeoJSON readers so sibling tests import from the
 // control's own fixture module instead of climbing to test/js.
