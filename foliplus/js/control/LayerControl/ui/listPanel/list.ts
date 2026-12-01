@@ -55,6 +55,43 @@ import {
 import * as SVGs from "#control/LayerControl/icon.js";
 
 type BranchEntry = Extract<ProjectedEntry, { members: LayerInfo[] }>;
+type OrderView = ReturnType<LayerUI["c"]["orderView"]>;
+type MemberSlot = { branchKey: string; isLast: boolean };
+type ViewIndex = {
+  branches: Map<string, Map<string, BranchEntry>>;
+  members: Map<string, Map<string, MemberSlot>>;
+};
+
+// One index per resolved View object (the controller reuses lastView until the
+// next applyDoc), not per row and not per draw. This replaces both the old
+// per-row groupByFolder(ui.c.layers, ...) projection and the linear scan of
+// View.entries that memberInfo used to do.
+const viewIndexByView = new WeakMap<OrderView, ViewIndex>();
+const indexOfView = (view: OrderView): ViewIndex => {
+  let index = viewIndexByView.get(view);
+  if (!index) {
+    index = { branches: new Map(), members: new Map() };
+    for (const role of Object.keys(view.entries) as LayerRole[]) {
+      const branches = new Map<string, BranchEntry>();
+      const members = new Map<string, MemberSlot>();
+      for (const entry of view.entries[role] ?? []) {
+        if (!isBranchEntry(entry)) continue;
+        branches.set(entry.key, entry);
+        const lastId = entry.members[entry.members.length - 1]?.id;
+        for (const member of entry.members) {
+          members.set(member.id, {
+            branchKey: entry.key,
+            isLast: member.id === lastId,
+          });
+        }
+      }
+      index.branches.set(role, branches);
+      index.members.set(role, members);
+    }
+    viewIndexByView.set(view, index);
+  }
+  return index;
+};
 
 /** Full re-scan of every row (used on attach/fold-toggle). Idempotent —
  *  re-run on each CONTROL_ATTACHED so late-registering components are
@@ -314,6 +351,7 @@ const syncRowOrder = (ui: LayerUI): void => {
   // no View cannot order rows — leave the DOM untouched rather than falling
   // back to registry order, which would be a second truth.
   if (typeof ui.c.orderView !== "function") return;
+  const orderView = ui.c.orderView();
   const rows = new Map<string, HTMLElement>();
   const anchors = new Map<string, HTMLElement>();
   const folderRows = new Map<string, HTMLElement>();
@@ -371,7 +409,7 @@ const syncRowOrder = (ui: LayerUI): void => {
     // Row order has ONE source: the resolved View (orderView().entries).
     // A stub without a View supplies no entries — never fall back to registry
     // order, which would be a second truth that can silently drift from the doc.
-    for (const entry of displayEntries(ui, role)) {
+    for (const entry of displayEntries(ui, role, orderView)) {
       if (entry.kind === ORDER_KIND.FOLDER) {
         const row = folderRows.get(entry.key);
         if (row) targets.push(row);
@@ -458,22 +496,10 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
   // branch membership now comes from the SAME View that rendered the rows, and
   // the row's own data-member-of carries its branch identity (an id read, never
   // a sibling walk).
-  const view = ui.c.orderView();
-  // One branchKey -> entry table per role per pass. The old code did a
-  // per-row filter(...).find(...), which is O(rows × entries) on every drag;
-  // the table keeps the lookup O(1) while still reading only this View.
-  const branchMaps = new Map<string, Map<string, BranchEntry>>();
-  const branchesFor = (role: string): Map<string, BranchEntry> => {
-    let map = branchMaps.get(role);
-    if (!map) {
-      map = new Map();
-      for (const entry of view.entries[role as LayerRole] ?? []) {
-        if (isBranchEntry(entry)) map.set(entry.key, entry);
-      }
-      branchMaps.set(role, map);
-    }
-    return map;
-  };
+  // One branchKey -> entry table per View, shared with memberInfo's member
+  // index. The old per-row filter(...).find(...) was O(rows × entries) on every
+  // drag; both lookups are now O(1) against the same resolved View.
+  const branches = indexOfView(ui.c.orderView()).branches;
   for (const row of container.querySelectorAll<HTMLElement>(CONST.SEL.LAYER_ITEM)) {
     const tree = row.querySelector<HTMLElement>(CONST.SEL.FOLD_TREE);
     if (!tree) continue;
@@ -481,7 +507,7 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
     if (!id || !ui.c.layerRegistry.get(id)) continue;
     const branchKey = row.getAttribute(CONST.DATA.MEMBER_OF);
     const role = row.getAttribute(CONST.DATA.LAYER_TYPE) ?? "";
-    const entry = branchKey ? branchesFor(role).get(branchKey) : undefined;
+    const entry = branchKey ? branches.get(role)?.get(branchKey) : undefined;
     const isLast = entry?.members[entry.members.length - 1]?.id === id;
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_LAST, isLast);
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_MID, !isLast);
@@ -517,8 +543,11 @@ const hasAnyFolder = (ui: LayerUI): boolean => {
  *  into the shape the renderer walks. The ORDER lives in the derived folder
  *  same function the stacking order uses — so a row can never paint in one
  *  place and stack in another. */
-const displayEntries = (ui: LayerUI, role: string): ProjectedEntry[] =>
-  ui.c.orderView().entries[role as LayerRole] ?? [];
+const displayEntries = (
+  ui: LayerUI,
+  role: string,
+  view?: OrderView,
+): ProjectedEntry[] => (view ?? ui.c.orderView()).entries[role as LayerRole] ?? [];
 const renderInitialList = (ui: LayerUI) => {
   // Take the container once: nothing below notifies, so this local stays the
   // live panel for the whole pass.
@@ -530,6 +559,7 @@ const renderInitialList = (ui: LayerUI) => {
   // tracks the row through a reorder. Null means the cursor was never
   // established or Escape cleared it, and either way it should stay cleared.
   const ref = cursorRef(ui);
+  const view = ui.c.orderView();
   const frag = document.createDocumentFragment();
   // Headers follow the layer order: a role's header is appended the first
   // time the loop sees one of its rows, so a two-role panel keeps
@@ -556,7 +586,7 @@ const renderInitialList = (ui: LayerUI) => {
       ui.listPanel.authorDefaultFoldedRoles,
       role,
     );
-    for (const entry of displayEntries(ui, role)) {
+    for (const entry of displayEntries(ui, role, view)) {
       if (entry.kind === ORDER_KIND.FOLDER) {
         const row = renderFolderRow(
           ui,
@@ -579,14 +609,14 @@ const renderInitialList = (ui: LayerUI) => {
         if (roleFolded) row.classList.add(CONST.CLASSES.GROUP_FOLDED);
         frag.appendChild(row);
         for (const member of entry.members) {
-          const item = renderLayerItem(ui, member);
+          const item = renderLayerItem(ui, member, view);
           if (roleFolded || folderFolded) {
             item.classList.add(CONST.CLASSES.GROUP_FOLDED);
           }
           frag.appendChild(item);
         }
       } else if (entry.kind === ORDER_KIND.LAYER) {
-        const item = renderLayerItem(ui, entry.layer);
+        const item = renderLayerItem(ui, entry.layer, view);
         if (roleFolded) {
           item.classList.add(CONST.CLASSES.GROUP_FOLDED);
         }
@@ -659,6 +689,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // DOM focus stayed on the row the user is actually in.
   const ref = cursorRef(ui);
   const role = layerInfo.role;
+  const view = ui.c.orderView();
 
   // `firstOfGroup` anchors the INSERT position: the first ROW of this role,
   // not the role header. The header is checked separately so a late row
@@ -684,7 +715,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
       ),
     );
   }
-  const item = renderLayerItem(ui, layerInfo);
+  const item = renderLayerItem(ui, layerInfo, view);
   if (
     effectiveRoleFolded(
       ui.listPanel.foldedRoles,
@@ -721,7 +752,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
       )
     : null;
   if (folderRow) {
-    const entry = displayEntries(ui, role).find(
+    const entry = displayEntries(ui, role, view).find(
       (b): b is Extract<ProjectedEntry, { members: LayerInfo[] }> =>
         b.kind !== ORDER_KIND.LAYER && b.key === memberFolderKey,
     );
@@ -759,7 +790,6 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     // ui.c.layers[idx - 1] snapshot made the registry a second order source (a
     // late slot replay could point at a neighbour). DOM is an id read face here,
     // never an order oracle.
-    const view = ui.c.orderView();
     const roleRows = view.rows[role as LayerRole] ?? [];
     const ownIdx = roleRows.findIndex(
       r => r.key === `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
@@ -1064,20 +1094,14 @@ const renderFolderRow = (
 const memberInfo = (
   ui: LayerUI,
   layerInfo: LayerInfo,
+  view?: OrderView,
 ): { isMember: boolean; isLast: boolean; branchKey: string } => {
-  const entries = ui.c.orderView().entries[layerInfo.role as LayerRole] ?? [];
-  for (const entry of entries) {
-    if (entry.kind === ORDER_KIND.LAYER) continue;
-    const idx = entry.members.findIndex(m => m.id === layerInfo.id);
-    if (idx >= 0) {
-      return {
-        isMember: true,
-        isLast: idx === entry.members.length - 1,
-        branchKey: entry.key,
-      };
-    }
-  }
-  return { isMember: false, isLast: false, branchKey: "" };
+  const slot = indexOfView(view ?? ui.c.orderView())
+    .members.get(layerInfo.role)
+    ?.get(layerInfo.id);
+  return slot
+    ? { isMember: true, isLast: slot.isLast, branchKey: slot.branchKey }
+    : { isMember: false, isLast: false, branchKey: "" };
 };
 
 /** Render a single layer row.
@@ -1088,7 +1112,7 @@ const memberInfo = (
  *  render time) and refreshed by onLayerItemCountChange.
  *  @param {LayerInfo} layerInfo - Layer metadata.
  *  @returns {HTMLElement} The row element. */
-const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
+const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) => {
   const name = displayName(ui, layerInfo.id);
 
   const typeIconEl = dom.el("div", { class: CONST.CLASSES.TYPE_ICON_COL });
@@ -1111,7 +1135,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
 
   const withFolders = hasAnyFolder(ui);
   const railChildren: HTMLElement[] = [];
-  const mem = memberInfo(ui, layerInfo);
+  const mem = memberInfo(ui, layerInfo, view);
   if (withFolders) {
     // v3.6: with folders the rail slot is the tree-line (member) or empty
     // (root) at rest, and the drag grip appears on hover. The grip element is

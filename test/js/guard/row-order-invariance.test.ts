@@ -91,45 +91,71 @@ const assertRowOrder = (ui: LayerUI): void => {
   }
 };
 
+const orderViolations = (code: string, file: string): string[] => {
+  const hits: string[] = [];
+  const siblingReads = Array.from(
+    code.matchAll(/\b(?:previousElementSibling|nextElementSibling)\b[^\r\n]*/g),
+    m => m[0].trim(),
+  );
+  const unexpected = siblingReads.filter(
+    read =>
+      !(ALLOWED_SIBLING_READS[file] ?? []).some(allowed => read.includes(allowed)),
+  );
+  if (unexpected.length) {
+    hits.push(
+      `${file}: sibling reads are order/ownership oracles unless allowlisted with a reason`,
+    );
+  }
+  if (/groupByFolder/.test(code)) {
+    hits.push(
+      `${file}: groupByFolder is a second registry projection, including aliased imports`,
+    );
+  }
+  if (/ui\.c\.layers\s*\[[^\]]*[-+][^\]]*\]/.test(code)) {
+    hits.push(`${file}: ui.c.layers[i - 1] is a registry neighbour snapshot`);
+  }
+  if (/layerRegistry\.indexOf\(/.test(code)) {
+    hits.push(`${file}: layerRegistry.indexOf(...) is a positional anchor`);
+  }
+  if (/layers\s*\.at\s*\(\s*-/.test(code)) {
+    hits.push(`${file}: layers.at(-n) is a registry neighbour snapshot`);
+  }
+  if (/layerRegistry\s*\.at\s*\(\s*-/.test(code)) {
+    hits.push(`${file}: layerRegistry.at(-n) is a registry neighbour snapshot`);
+  }
+  return hits;
+};
+
 describe("row order invariance", () => {
   it("has no sibling-order or registry-neighbour source in the panel modules", () => {
     const files = readdirSync(resolve(ROOT, PANEL_DIR)).filter(f => f.endsWith(".ts"));
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
-      const code = codeOnly(read(`${PANEL_DIR}/${file}`));
-      const siblingReads = Array.from(
-        code.matchAll(/\b(?:previousElementSibling|nextElementSibling)\b[^\r\n]*/g),
-        m => m[0].trim(),
-      );
-      const unexpected = siblingReads.filter(
-        read =>
-          !(ALLOWED_SIBLING_READS[file] ?? []).some(allowed => read.includes(allowed)),
-      );
-      expect(
-        unexpected,
-        `${file}: sibling reads are order/ownership oracles unless allowlisted with a reason`,
-      ).toEqual([]);
-      expect(
-        code,
-        `${file}: groupByFolder is a second registry projection, including aliased imports`,
-      ).not.toMatch(/groupByFolder/);
-      expect(
-        code,
-        `${file}: ui.c.layers[i - 1] is a registry neighbour snapshot`,
-      ).not.toMatch(/ui\.c\.layers\s*\[[^\]]*[-+][^\]]*\]/);
-      expect(
-        code,
-        `${file}: layerRegistry.indexOf(...) is a positional anchor`,
-      ).not.toMatch(/layerRegistry\.indexOf\(/);
-      expect(
-        code,
-        `${file}: layers.at(-n) is a registry neighbour snapshot`,
-      ).not.toMatch(/layers\s*\.at\s*\(\s*-/);
-      expect(
-        code,
-        `${file}: layerRegistry.at(-n) is a registry neighbour snapshot`,
-      ).not.toMatch(/layerRegistry\s*\.at\s*\(\s*-/);
+      expect(orderViolations(codeOnly(read(`${PANEL_DIR}/${file}`)), file)).toEqual([]);
     }
+  });
+
+  it("strips single-quoted strings and regex literals before scanning", () => {
+    expect(codeOnly("const s = 'previousElementSibling';")).not.toContain(
+      "previousElementSibling",
+    );
+    expect(codeOnly("const re = /previousElementSibling/g;")).not.toContain(
+      "previousElementSibling",
+    );
+  });
+
+  it("flags layers.at(-n) and aliased groupByFolder imports", () => {
+    expect(orderViolations("const prev = ui.c.layers.at(-1);", "list.ts")).toContain(
+      "list.ts: layers.at(-n) is a registry neighbour snapshot",
+    );
+    expect(
+      orderViolations(
+        "import { groupByFolder as gb } from '#core/layer/index.js';",
+        "list.ts",
+      ),
+    ).toContain(
+      "list.ts: groupByFolder is a second registry projection, including aliased imports",
+    );
   });
 
   it("matches View.rows item by item for both roles", () => {

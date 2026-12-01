@@ -955,8 +955,10 @@ describe("row order projection cost", () => {
       // drive it explicitly so the scan ceiling measures that pass.
       ui.refreshTreeConnectors();
 
+      // One View read per pass (render / sync / insert / explicit derived
+      // pass), never one per row: 8 is the measured per-gesture ceiling.
       expect(viewSpy.mock.calls.length).toBeGreaterThan(0);
-      expect(viewSpy.mock.calls.length).toBeLessThanOrEqual(keys.length + 8);
+      expect(viewSpy.mock.calls.length).toBeLessThanOrEqual(8);
       expect(
         scans.find + scans.filter,
         "one branchKey -> entry Map per pass, not a per-row filter/find",
