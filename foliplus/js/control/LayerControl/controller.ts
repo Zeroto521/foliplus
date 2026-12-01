@@ -1181,7 +1181,6 @@ class LayerController implements LayerAPI {
     };
   }
 
-
   /** The single public visibility write. `visible` omitted toggles the stored
    *  intent; `uiIntent` is accepted here but has no effect until the reveal
    *  consumer lands in a later slice. It is never persisted or published. */
