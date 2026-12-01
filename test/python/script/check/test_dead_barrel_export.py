@@ -10,6 +10,7 @@ Exemptions: 8 IIFE component entry ``index.ts`` files and ``config-schema.ts``.
 
 from __future__ import annotations
 
+import ast
 import json
 import runpy
 import sys
@@ -1578,6 +1579,44 @@ class TestPythonReferenceScan:
         files = mod.find_python_files(str(tmp_path))
         refs = mod.collect_python_references(files)
         assert "fromPython" in refs
+
+    def test_python_reference_text_survives_tokenize_and_syntax_errors(self):
+        assert mod.python_reference_text("VALUE = '''unterminated\n")
+        assert mod.python_reference_text("def broken(:\n")
+
+    def test_python_reference_text_skips_nodes_without_a_body(self, monkeypatch):
+        tree = ast.Module(
+            body=[
+                ast.ClassDef(
+                    name="Empty",
+                    bases=[],
+                    keywords=[],
+                    body=[],
+                    decorator_list=[],
+                )
+            ],
+            type_ignores=[],
+        )
+        monkeypatch.setattr(mod.ast, "parse", lambda _text: tree)
+        assert mod.python_reference_text("class Empty:\n    pass\n") == (
+            "class Empty:\n    pass\n"
+        )
+
+    def test_baseline_cap_rejects_oversized_exports(self, tmp_path, monkeypatch):
+        payload = {"exports": [{}] * (mod.BASELINE_MAX_EXPORTS + 1), "private": []}
+        ledger = tmp_path / "ledger.json"
+        ledger.write_text(json.dumps(payload), encoding="utf-8")
+        monkeypatch.setitem(mod.load_baseline.__globals__, "BASELINE_FILE", ledger)
+        with pytest.raises(ValueError, match="only shrink"):
+            mod.load_baseline()
+
+    def test_baseline_cap_rejects_oversized_private(self, tmp_path, monkeypatch):
+        payload = {"exports": [], "private": [{}] * (mod.BASELINE_MAX_PRIVATE + 1)}
+        ledger = tmp_path / "ledger.json"
+        ledger.write_text(json.dumps(payload), encoding="utf-8")
+        monkeypatch.setitem(mod.load_baseline.__globals__, "BASELINE_FILE", ledger)
+        with pytest.raises(ValueError, match="only shrink"):
+            mod.load_baseline()
 
     def test_nested_python_comment_reference_keeps_export_dead(self, tmp_path):
         _make(
