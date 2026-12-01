@@ -154,9 +154,10 @@ class BaseControl(JSCSSMixin, MacroElement):
     def _config_block(self) -> str:
         """Render the JS ``CONFIG`` dict as a JSON string for IIFE injection.
 
-        Builds on the static config from :meth:`_build_config` (cached on
-        :attr:`_config`) and overlays the two render-time pieces only known when
-        the template is rendered:
+        Builds on the static config assembled by :meth:`_build_config` on every
+        call (the latest result is kept on :attr:`_config` for test inspection)
+        and overlays the two render-time pieces only known when the template is
+        rendered:
 
         * ``locale_tables`` — user-custom string table (only from
           :meth:`LocaleConfig.from_json`; built-in component tables are injected
