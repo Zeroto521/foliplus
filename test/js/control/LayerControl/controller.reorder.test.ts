@@ -338,7 +338,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
       { id: "b", name: "B", role: "overlay" },
     ]);
     manager.uiContainer = document.createElement("div");
-    manager.ui = {} as any;
+    manager.ui = { bumpPanelVersion: vi.fn() } as any;
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.moveLayerUp("b");
     expect(emitSpy).toHaveBeenCalledWith(EVENTS.LAYER_LIST_REBUILD, {
@@ -353,7 +353,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
       { id: "b", name: "B", role: "overlay" },
     ]);
     manager.uiContainer = document.createElement("div");
-    manager.ui = {} as any;
+    manager.ui = { bumpPanelVersion: vi.fn() } as any;
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.moveLayerDown("a");
     expect(emitSpy).toHaveBeenCalledWith(EVENTS.LAYER_LIST_REBUILD, {
@@ -522,7 +522,7 @@ describe("LayerController", () => {
     manager.registerLayer({ id: "bottom", name: "Bottom", layer: { options: {} } });
     manager.registerLayer({ id: "top", name: "Top", layer: { options: {} } });
     manager.uiContainer = document.createElement("div");
-    manager.ui = {} as any;
+    manager.ui = { bumpPanelVersion: vi.fn() } as any;
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.bringLayerToFront("bottom");
     expect(manager.layers[0].id).toBe("bottom");

@@ -254,7 +254,12 @@ const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
 const dropPersistedLayerState = (ui: LayerUI, id: string): boolean => {
   // Style dimensions + their provenance. `name` / `label` are cleared
   // by their own callers (manager delete / label destroy).
-  return ui.intentStore.dropRow(id);
+  const dropped = ui.intentStore.dropRow(id);
+  // A dropped row may have cleared `visible`, which is an aggregate input.
+  // The bump belongs to the write: a direct UI drop (no order slot, hence no
+  // applyDoc) must not leave a cached count stale (Copilot P2 / review P3-2).
+  if (dropped) ui.bumpPanelVersion();
+  return dropped;
 };
 
 /** Save user-assigned names, coalescing rapid calls. */
@@ -294,6 +299,9 @@ const setVisibleIntent = (
   // back". The first change is what turns the author's default into the
   // user's own state.
   ui.intentStore.set(id, INTENT.VISIBLE, visible);
+  // The only user-visibility write funnel: the version is part of the write,
+  // not a caller-side afterthought.
+  ui.bumpPanelVersion();
   if (persist) saveState(ui);
 };
 

@@ -7,16 +7,12 @@ import {
   applyProjectionAll,
   notifyDeltas,
 } from "../apply.js";
-import { getIntent } from "../intent.js";
 import { paintsNow } from "../paintAdapter.js";
 import { intentVisibleOf } from "../projection.js";
 import { saveState, setVisibleIntent } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
 import {
-  type FolderView,
-  INTENT,
-  type LayerRole,
   ROLE,
   type RoleAggregates,
   buildRoleAggregates,
@@ -321,159 +317,46 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
 };
 
 /** RoleAggregates is owned by the resolved-view aggregate core. */
-/** The panel state one role table is derived from, captured when it was
- *  built. `layout` compares by IDENTITY: `FolderViewManager.layout` is
- *  replaced — never mutated — by every folder write, so an identity match
- *  proves no membership moved. `visibility` hashes every layer's resolved
- *  visibility input — the explicit intent when there is one, the author
- *  default otherwise — because both stores mutate in place and carry no
- *  revision of their own. `folded` is the panel's fold opinion. The `epoch`
- *  is the task window the cache lives in (see `aggregateCaches`). */
-type AggregateStamp = {
-  epoch: number;
-  /** Structural fingerprint of the folder layout, NEVER the object identity:
-   *  a rename replaces folderView but leaves every aggregate input untouched. */
-  layout: string;
-  visibility: number;
-  folded: string;
-};
-
-type AggregateCache = {
-  stamp: AggregateStamp;
-  tables: Map<string, RoleAggregates>;
-  /** folderView the fingerprint was computed from. Same object means no rescan.
-   *  The controller replaces (never mutates) this view on every layout write. */
-  layoutRef?: FolderView;
-};
-
 /** One table cache per LayerUI, keyed weakly so its lifetime IS the UI's:
  *  two LayerControls on one page never share a count, and a torn-down control
- *  leaves no entry behind. The module owns the weak map, not a table. */
-const aggregateCaches = new WeakMap<LayerUI, AggregateCache>();
+ *  leaves no entry behind. The cache is keyed by the instance's monotonic
+ *  `panelVersion`: every aggregate-affecting write bumps it through its own
+ *  funnel (applyDoc / setVisibleIntent / setAuthorVisible), so the cache does
+ *  not have to guess from hashed state whether a write happened. Folds never
+ *  bump — counts do not depend on them. */
+type AggregateCache = {
+  version: number;
+  tables: Map<string, RoleAggregates>;
+};
 
-/** Monotonic cache window. A build schedules one bump on the next microtask,
- *  i.e. after the current synchronous render pass, so a stamp recorded during
- *  the pass stops matching once the task ends. Backstop for a mutation the
- *  stamps cannot see; the stamps are what keep a same-task edit honest. */
-let aggregateEpoch = 0;
+const aggregateCaches = new WeakMap<LayerUI, AggregateCache>();
 
 const emptyAggregates = (): RoleAggregates => ({ total: 0, on: 0, folders: new Map() });
 
-/** Only the layout facts buildRoleAggregates actually reads: folder identity
- *  keys, each role's branch ORDER, and each layer's (role, folder) assignment.
- *  Display names are deliberately excluded — a rename repaints rows but cannot
- *  change a count or a folder bucket — as are colours and other render fields.
- *  Length-prefixed strings keep keys containing separators unambiguous.
- *  O(folders + order entries + members), once per new folderView object. */
-const layoutFingerprint = (layout: FolderView | undefined): string => {
-  if (!layout) return "";
-  const enc = (value: string): string => `${value.length}:${value}`;
-  const parts = ["folders"];
-  for (const key of layout.folders.map(folder => folder.key).sort()) {
-    parts.push(enc(key));
-  }
-  for (const role of (Object.keys(layout.order) as LayerRole[]).sort()) {
-    parts.push(`order:${role}:${(layout.order[role] ?? []).map(enc).join("")}`);
-  }
-  for (const id of Object.keys(layout.members).sort()) {
-    const member = layout.members[id];
-    parts.push(`member:${enc(id)}:${member.role}:${enc(member.folder)}`);
-  }
-  return parts.join("|");
-};
-
-/** Hash the visibility INPUT of every layer, not the resolved table: the
- *  explicit intent when one exists, the author-declared default otherwise.
- *  Both halves have to be read because `intentVisibleOf` prefers the first and
- *  falls back to the second — the init pass re-seeds an author default after
- *  the first table of the attach sweep was already built, and a cache that
- *  watched only the intent store would serve that pre-seed count. The value
- *  and the provenance marker travel together (every writer sets both), so the
- *  value axis is the one to hash; a style-only intent is not read at all.
- *  One cheap pass: two map reads per layer, no layout lookup and no Map
- *  building, which is the work the cache exists to skip. */
-const visibilityHash = (ui: LayerUI): number => {
-  let hash = 0;
-  for (const info of ui.c.layerRegistry.items) {
-    const intent = getIntent(ui, info.id, INTENT.VISIBLE);
-    const visible =
-      intent !== undefined
-        ? intent
-        : (ui.runtimeStore?.getAuthorVisible(info.id) ?? true);
-    for (let i = 0; i < info.id.length; i++) {
-      hash = (Math.imul(hash, 31) + info.id.charCodeAt(i)) | 0;
-    }
-    hash = (Math.imul(hash, 31) + (visible ? 1 : 0)) | 0;
-  }
-  return hash;
-};
-
-/** The panel's fold opinion records, as a signature. Folding does not change
- *  today's numbers, but it is part of the state the table is read against: a
- *  fold repaints every group row of the role, and a table reused across that
- *  repaint would be the first thing to go stale when the counts grow a
- *  fold-dependent facet. Cost is O(roles + folders the user touched). */
-const foldSignature = (ui: LayerUI): string =>
-  [ui.listPanel?.foldedRoles, ui.listPanel?.foldedFolders]
-    .map(record =>
-      Object.keys(record ?? {})
-        .sort()
-        .map(key => `${key}=${record?.[key] ? "1" : "0"}`)
-        .join(","),
-    )
-    .join("/");
-
-/** Same-object fast path: a cache from this exact folderView keeps its
- *  fingerprint without a second structural walk. This relies on the invariant
- *  that folderView is immutable once published — `LayerController.applyDoc`
- *  replaces the whole object (`controller.ts:1062`, `this.folderViewValue =
- *  view.folderView`) instead of mutating it in place, so object identity is a
- *  valid proxy for “same structural inputs”. Thinned test stubs have no
- *  folderView at all — that is a new fingerprint (""), never a cache hit. */
-const layoutStampOf = (ui: LayerUI, cached?: AggregateCache): string => {
-  if (!cached) return layoutFingerprint(ui.c.folderView);
-  return cached.layoutRef === ui.c.folderView
-    ? cached.stamp.layout
-    : layoutFingerprint(ui.c.folderView);
-};
-
-const stampOf = (ui: LayerUI, cached?: AggregateCache): AggregateStamp => ({
-  epoch: aggregateEpoch,
-  layout: layoutStampOf(ui, cached),
-  visibility: visibilityHash(ui),
-  folded: foldSignature(ui),
-});
-
-const sameStamp = (a: AggregateStamp, b: AggregateStamp): boolean =>
-  a.epoch === b.epoch &&
-  a.layout === b.layout &&
-  a.visibility === b.visibility &&
-  a.folded === b.folded;
-
-/** One role's visibility aggregates, derived from the cached table when the
- *  panel state that produced it still matches. Invalidation is the stamp
- *  comparison: a folder move or rename (layout identity), any change to a
- *  layer's visibility input — user intent or author default — (the hash), a
- *  fold opinion change (the fold signature), and at most one rebuild per
- *  synchronous task (the epoch). Semantics are unchanged: the same fold over
- *  the same registry with the same `intentVisibleOf` / `folderOf` reads. */
+/** One role's visibility aggregates, derived from the cached tables while the
+ *  visibility-input version is unchanged. Every write that can change a count
+ *  bumps `ui.panelVersion` at its funnel; a fold never does. The same fold over
+ *  the same registry + `intentVisibleOf` reads therefore yields the same
+ *  table, without hashing state on every read. */
 const roleAggregates = (ui: LayerUI, role: string): RoleAggregates => {
-  let cache = aggregateCaches.get(ui);
-  const stamp = stampOf(ui, cache);
-  if (!cache || !sameStamp(cache.stamp, stamp)) {
-    const next: AggregateCache = {
-      stamp,
-      tables: buildRoleAggregates(ui.c.orderView(), id => intentVisibleOf(ui, id)),
-      layoutRef: ui.c.folderView,
-    };
-    cache = next;
-    aggregateCaches.set(ui, cache);
-    queueMicrotask(() => {
-      aggregateEpoch += 1;
-    });
+  // `?? 0` also gives a thinned test stub a stable version, so a cache built
+  // for a real UI is never reused by a stub whose field is missing.
+  const version = ui.panelVersion ?? 0;
+  const cache = aggregateCaches.get(ui);
+  if (cache?.version === version) {
+    return cache.tables.get(role) ?? emptyAggregates();
   }
-  return cache.tables.get(role) ?? emptyAggregates();
+  // A thinned stub may have no order view at all: it has no layers to count,
+  // so serve an empty table instead of throwing inside the aggregate builder.
+  // A stub built without an order view and given one later MUST call
+  // bumpPanelVersion() itself — the empty table is cached at this version.
+  const tables = ui.c?.orderView
+    ? buildRoleAggregates(ui.c.orderView(), id => intentVisibleOf(ui, id))
+    : new Map<string, RoleAggregates>();
+  aggregateCaches.set(ui, { version, tables });
+  return tables.get(role) ?? emptyAggregates();
 };
+
 /** Set every live member of one folder visible/hidden. The same incremental
  *  path as toggleAll — one intent write per layer (persist=false), one
  *  projection apply, one row repaint — then one save and a reconcile of the
@@ -536,7 +419,6 @@ const handleChange = (ui: LayerUI, event: Event) => {
 
 export type { RoleAggregates };
 export {
-  layoutFingerprint,
   getLayerItems,
   roleAggregates,
   toggleTarget,

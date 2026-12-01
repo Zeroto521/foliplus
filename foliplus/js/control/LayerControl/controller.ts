@@ -35,7 +35,6 @@ import {
   type CreateLayersAPI,
   type CreateLayersOpts,
   DIM,
-  type DeclaredDiff,
   FILTER_SOURCE,
   FOLDER_NAME_MAX,
   type FilterDimension,
@@ -63,7 +62,6 @@ import {
   type LayerViewLayer,
   type LayerViewRow,
   type LayerVisibilityCommand,
-  type LayerVisibilitySet,
   NODE_KEY_PREFIX,
   ORDER_KIND,
   type OrderDoc,
@@ -1102,6 +1100,10 @@ class LayerController implements LayerAPI {
       commit: view => {
         this.lastView = view;
         this.folderViewValue = view.folderView;
+        // The doc apply is the single order/layout write funnel: any successful
+        // apply changes the entries the role aggregates fold over, so bump once
+        // here instead of asking every caller to remember it.
+        this.ui?.bumpPanelVersion();
       },
       normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
       persist: () => this.persistOrderDoc(),
@@ -1206,27 +1208,6 @@ class LayerController implements LayerAPI {
       rows: this.layerRegistry.layers,
       factorsOf: row => this.visibilityQueryOf(row.id)?.factors ?? null,
     });
-  }
-
-  /** Declared-name diff built from the same rows/gather as the semantic query:
-   *  present = visible, absent = registered but not drawn, missing = no row,
-   *  unavailable = a row whose gather was not readable during the read. deleted
-   *  stays empty until the order-doc tombstone seam is wired; it is never
-   *  guessed from a bare name. */
-  private diffDeclaredOf(declared: readonly string[]): DeclaredDiff | null {
-    const query = this.semanticQueryOf();
-    if (!query) return null;
-    const visibility: LayerVisibilitySet = query.visibilityOf(declared);
-    const present = visibility.visible.map(r => query.resolveByName(r.id)!);
-    const absent = visibility.hidden.map(r => query.resolveByName(r.id)!);
-    return {
-      present,
-      absent,
-      missing: visibility.missing,
-      deleted: [],
-      ambiguous: visibility.ambiguous,
-      unavailable: visibility.unavailable,
-    };
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
@@ -3194,7 +3175,13 @@ class LayerController implements LayerAPI {
   dropPersistedLayerState(id: string): boolean {
     const orderDropped = this.dropOrderSlot(id);
     const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
-    if (this.ui && (orderDropped || intentDropped)) this.ui.saveState();
+    if (this.ui && (orderDropped || intentDropped)) {
+      // The two funnels each bump exactly when they write: applyDoc for the
+      // order slot, the UI row-drop funnel for the visibility intent. No
+      // caller-side extra bump — a double bump would just force an extra
+      // aggregate rebuild when both paths land in one operation.
+      this.ui.saveState();
+    }
     return orderDropped || intentDropped;
   }
 
