@@ -152,7 +152,11 @@ describe("no JS-side default on a required CONFIG field", () => {
     const required = requiredKeys("LocateControl");
     expect(required.has("name")).toBe(true);
     expect(
-      findDefaultIdioms("LocateControl/index.ts", 'const n = config.name ?? "x";', required),
+      findDefaultIdioms(
+        "LocateControl/index.ts",
+        'const n = config.name ?? "x";',
+        required,
+      ),
     ).toHaveLength(1);
   });
 
