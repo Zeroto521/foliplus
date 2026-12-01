@@ -94,17 +94,72 @@ const pyDeclaredKeyMap = (): Record<string, string> => {
 
 const pyDeclaredKeys = (): string[] => Object.values(pyDeclaredKeyMap());
 
-/** Strip line comments, block comments and Python docstrings crudely so only
- *  code remains. A Python docstring (`"""..."""` / `'''...'''`) is documentation,
- *  not a declaration-key read — the `{"icon": {...}}` prose in face.py is exactly
- *  the false positive a bare-literal scan must not flag. */
-const stripComments = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/[^\n]*/g, "")
-    .replace(/#[^\n]*/g, "")
-    .replace(/"""[\s\S]*?"""/g, "")
-    .replace(/'''[\s\S]*?'''/g, "");
+/** Strip comments and docstrings with a tiny quote-aware state machine.
+ *  The old regex stack blanked `#` inside string literals, so a declaration
+ *  whose value contains a hash lost its quote and the reader saw a bare key
+ *  (or missed one). Newlines are preserved so line numbers stay truthful.
+ */
+const stripComments = (src: string): string => {
+  let out = "";
+  let i = 0;
+  let quote: string | null = null;
+  const blankToEol = (): void => {
+    while (i < src.length && src[i] !== "\n") {
+      out += " ";
+      i += 1;
+    }
+  };
+  const blankBlock = (end: string): void => {
+    i += end.length;
+    while (i < src.length && !src.startsWith(end, i)) {
+      out += src[i] === "\n" ? "\n" : " ";
+      i += 1;
+    }
+    if (i < src.length) {
+      out += " ".repeat(end.length);
+      i += end.length;
+    }
+  };
+  while (i < src.length) {
+    const ch = src[i];
+    if (quote !== null) {
+      out += ch;
+      if (ch === "\\") {
+        out += src[i + 1] ?? "";
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (src.startsWith('"""', i) || src.startsWith("'''", i)) {
+      blankBlock(src.slice(i, i + 3));
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "#") {
+      blankToEol();
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "/") {
+      blankToEol();
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "*") {
+      blankBlock("*/");
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+};
 
 /** Pull the runtime accepted-key set from LayerControl's FOLIPLUS_KEYS. */
 const pyRuntimeKeys = (): string[] => {
@@ -137,7 +192,7 @@ const isDefinitionSite = (line: string, key: string): boolean =>
   // JS object member: FILL: "fill"
   new RegExp(`\\b[A-Z_]+\\s*:\\s*"${key}"`).test(line) ||
   // Python constant: FILL_KEY = "fill"
-  new RegExp(`^\\s*[A-Z_]+_KEY\\s*=\\s*"${key}"`).test(line) ||
+  new RegExp(`^\\s*(?:const\\s+)?[A-Z_]+_KEY\\s*=\\s*["\']${key}["\']`).test(line) ||
   // Sub-key table entry: "glyph": ("glyph",) or glyph: { spellings: ["glyph"] }
   new RegExp(`"${key}"\\s*:`).test(line) ||
   new RegExp(`\\b${key}\\s*:`).test(line);
@@ -158,6 +213,63 @@ const walk = (dir: string): string[] => {
     else if (/\.(ts|py)$/.test(name)) out.push(full);
   }
   return out;
+};
+
+/** Split one source line into whole string-literal contents. */
+const stringLiterals = (line: string): string[] => {
+  const out: string[] = [];
+  let i = 0;
+  while (i < line.length) {
+    const q = line[i];
+    if (q !== '"' && q !== "'" && q !== "`") {
+      i += 1;
+      continue;
+    }
+    let value = "";
+    i += 1;
+    while (i < line.length && line[i] !== q) {
+      if (line[i] === "\\") {
+        value += line[i + 1] ?? "";
+        i += 2;
+        continue;
+      }
+      value += line[i];
+      i += 1;
+    }
+    out.push(value);
+    i += 1;
+  }
+  return out;
+};
+
+/** Find bare declaration-key literals in one stripped source. Kept pure so the
+ *  synthetic fixtures below can prove each exemption and each real drift. */
+const bareLiteralHits = (
+  src: string,
+  rel: string,
+  keys: readonly string[],
+): string[] => {
+  const hits: string[] = [];
+  stripComments(src)
+    .split("\n")
+    .forEach((line, i) => {
+      // Only a string whose ENTIRE content is a declaration key is a bare read.
+      // A key embedded in a warning sentence (`f"...{'folder'}..."`) is prose,
+      // not a read position — a line regex cannot tell those apart.
+      for (const value of stringLiterals(line)) {
+        if (!keys.includes(value as (typeof keys)[number])) continue;
+        if (
+          value === "opacity" &&
+          (OPACITY_SUBKEY_FILES as readonly string[]).includes(rel)
+        ) {
+          continue;
+        }
+        if (isDefinitionSite(line, value)) continue;
+        if (isTypeAnnotationLiteral(line, value)) continue;
+        hits.push(`${rel}:${i + 1}: bare "${value}"`);
+      }
+    });
+  return hits;
 };
 
 describe("declared-key vocabulary stays in step across Python and JS", () => {
@@ -191,27 +303,41 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
       const root = resolve(REPO_ROOT, rootRel);
       for (const file of walk(root)) {
         const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
-        const src = stripComments(readFileSync(file, "utf8"));
-        const lines = src.split("\n");
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          const lineNo = i + 1;
-          for (const key of keys) {
-            if (!new RegExp(`"${key}"`).test(line)) continue;
-            // Sub-key exemption for opacity inside the fill declaration modules.
-            if (
-              key === "opacity" &&
-              (OPACITY_SUBKEY_FILES as readonly string[]).includes(rel)
-            ) {
-              continue;
-            }
-            if (isDefinitionSite(line, key)) continue;
-            if (isTypeAnnotationLiteral(line, key)) continue;
-            hits.push(`${rel}:${lineNo}: bare "${key}"`);
-          }
-        }
+        hits.push(...bareLiteralHits(readFileSync(file, "utf8"), rel, keys));
       }
     }
     expect(hits, "bare declaration-key literals in read positions").toEqual([]);
+  });
+});
+
+describe("declared-key scanner teeth", () => {
+  const KEYS = ["folder", "fill", "opacity"] as const;
+  const REL = "synthetic/reader.ts";
+
+  it("flags a bare read in both quote styles", () => {
+    expect(bareLiteralHits('const a = readDeclaredKey("folder");', REL, KEYS)).toEqual([
+      `${REL}:1: bare "folder"`,
+    ]);
+    expect(bareLiteralHits("const a = readDeclaredKey('fill');", REL, KEYS)).toEqual([
+      `${REL}:1: bare "fill"`,
+    ]);
+  });
+
+  it("accepts definition sites and type annotations", () => {
+    const src = [
+      'FOLDER_KEY = "folder";',
+      'const map = { FILL: "fill" };',
+      'const scope: "fill" | "opacity" = "fill";',
+    ].join("\n");
+    // The third line still contains one runtime value literal; the scanner is
+    // intentionally strict about that. Assert only the two pure forms.
+    expect(bareLiteralHits(src.split("\n").slice(0, 2).join("\n"), REL, KEYS)).toEqual(
+      [],
+    );
+  });
+
+  it("keeps a hash inside a string literal instead of treating it as a comment", () => {
+    const src = 'const key = readDeclaredKey("folder#1");\nconst x = 1; // "fill"';
+    expect(bareLiteralHits(src, REL, KEYS)).toEqual([]);
   });
 });

@@ -2,7 +2,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -10,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { collectSources } from "#script/check/lib/source-scan.mjs";
 
 // Per-map storage-key scope guard: every persisted record key must derive from
 // map.getContainer().id, so multi-map pages keep state separate. The single source
@@ -28,20 +28,12 @@ const SCOPED_CALL = /\b(?:scopedStorageKey|filterStoreKey|orderKeyOf)\s*\(/;
 // orderKeyOf) counts.
 const IS_SCOPED_RHS = (rhs: string): boolean => SCOPED_CALL.test(rhs);
 
-/** Walk foliplus/js (skipping runtime/type) recursively. */
-const walkTs = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const p = resolve(dir, name);
-    if (statSync(p).isDirectory()) {
-      if (name === "runtime" || name === "type") continue;
-      out.push(...walkTs(p));
-    } else if (p.endsWith(".ts")) {
-      out.push(p);
-    }
-  }
-  return out;
-};
+/** Same tree as the shared scanner: .ts only, runtime/type skipped. */
+const walkTs = (dir: string): string[] =>
+  collectSources(dir, {
+    suffixes: [".ts"],
+    skipDirs: new Set(["runtime", "type"]),
+  });
 
 type Import = { ns: string | null; names: string[]; path: string };
 type Call = { line: number; keyArg: string };

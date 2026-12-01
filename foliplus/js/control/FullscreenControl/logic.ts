@@ -5,6 +5,7 @@ import { isEnabled, ownsFullscreen } from "./api.js";
 import { CLASSES, containerId } from "./const.js";
 import * as SVGs from "./icon.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
+import type { ConfigFullscreen } from "#foliplus/config-schema.js";
 import { setPseudoFullscreen } from "#platform/fullscreen.js";
 import { PANEL_CLASS, SCALE_CLASS } from "#ui/index.js";
 
@@ -12,7 +13,7 @@ import { PANEL_CLASS, SCALE_CLASS } from "#ui/index.js";
  *  narrowed to what this module reads — `name` and `hide_*` from CONFIG, plus
  *  the scoped translator. */
 type Env = {
-  config: ComponentConfig;
+  config: ConfigFullscreen;
   T: (key: string) => string;
   /** The mounting's AbortSignal, when the caller is a mounted control. The
    *  native paths below resolve after the click that asked for them, so a
