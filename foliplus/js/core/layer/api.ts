@@ -138,4 +138,4 @@ const requireLayerAPI = (
   return api!;
 };
 
-export { ensureLayerAPI, requireLayerAPI };
+export { ensureLayerAPI, isRealLayerControl, requireLayerAPI };

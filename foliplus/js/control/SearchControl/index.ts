@@ -16,10 +16,11 @@ import {
 } from "./logic/layer.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import type { SuggestItem } from "#core/geocode/index.js";
+import { isRealLayerControl } from "#core/layer/index.js";
 import { isolatePanelElement, panelOverlayFor } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { ensureMapFoliplus } from "#core/mapApi.js";
-import { ensureHint } from "#core/overlay/index.js";
+import { HINT_DURATION, ensureHint } from "#core/overlay/index.js";
 import type { ConfigSearch } from "#foliplus/config-schema.js";
 import { Cache } from "#platform/cache.js";
 import type { Debounced } from "#platform/debounce.js";
@@ -74,6 +75,8 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
   declare currentItems: ResultItem[];
   declare layerSeq: number;
   declare layerUnsubscribe: (() => void) | null;
+  declare layerIndex?: readonly import("./type.js").LayerIndexEntry[];
+  declare layerIndexVersion?: number;
   declare announce: (message: string) => void;
   /** Belt: open this panel closes the open siblings of its exclusive group. */
   declare foldGroupOpen: () => void;
@@ -148,6 +151,8 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
         parent: modeGroup,
       }),
     } as Record<SearchType, HTMLElement>;
+    // Stable per-mode handle for browser assertions and reveal consumers.
+    for (const [key, btn] of Object.entries(modeBtns)) btn.dataset.mode = key;
     const modeBtn = modeBtns[MODE.COORD];
     const inp = dom.el("input", {
       type: "text",
@@ -257,10 +262,25 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
   /** Subscribe once; every view change rebuilds from the new public view. */
   armLayerMode(): void {
     const api = this._map.foliplus?.LayerAPI;
-    if (!api?.view) {
+    // The lightweight stub owns a view too; only the real controller can
+    // answer dispatch/getLayer. Fall back to coord instead of painting a dead
+    // LAYER mode that immediately removes its own panel.
+    if (
+      !api ||
+      !isRealLayerControl(api) ||
+      !api.view ||
+      !api.getLayer ||
+      !api.dispatch ||
+      !api.intentVisible
+    ) {
       this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_need_control"), {
-        duration: 4000,
+        duration: HINT_DURATION.LONG,
       });
+      this.mode = MODE.COORD;
+      this.inp.placeholder = this.T("coord_placeholder");
+      for (const [key, btn] of Object.entries(this.modeBtns)) {
+        btn.setAttribute("aria-pressed", String(key === MODE.COORD));
+      }
       return;
     }
     this.layerUnsubscribe = subscribeLayerView(this, seq =>

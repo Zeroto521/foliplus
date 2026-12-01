@@ -215,10 +215,16 @@ class TestSearchControlBrowser:
         ):
             self._expand(page)
 
-            # Verify the mode button shows the pin icon (ICON_LOCATION_PIN) for address mode
-            # ICON_LOCATION_PIN has a small circle at cy=9 (pin head), ICON_GLOBE has a large circle at cy=12
-            is_pin = page.evaluate(_js("SearchControl/read_mode_icon_coord"))
-            assert is_pin, "Expected pin icon (ICON_LOCATION_PIN) for address mode"
+            # All three segmented buttons keep their own icon; only addr is pressed.
+            icons = page.evaluate(_js("SearchControl/read_mode_icons"))
+            assert icons["coord"]["globe"], "coord button must use ICON_GLOBE"
+            assert icons["addr"]["pin"], "addr button must use ICON_LOCATION_PIN"
+            assert icons["layer"]["info"], "layer button must use ICON_INFO"
+            assert [icons[k]["pressed"] for k in ("coord", "addr", "layer")] == [
+                False,
+                True,
+                False,
+            ]
 
             # Verify the placeholder is for address search
             placeholder = page.evaluate(_js("SearchControl/read_input_placeholder"))
@@ -257,19 +263,24 @@ class TestSearchControlBrowser:
         ):
             self._expand(page)
 
-            # Coord mode starts with ICON_GLOBE (globe) icon
-            # ICON_GLOBE has a large circle at cy=12, ICON_LOCATION_PIN has a small circle at cy=9
-            is_globe = page.evaluate(_js("SearchControl/read_mode_icon_alt"))
-            assert is_globe, "Expected globe icon for coord mode"
+            # Coord mode starts pressed with ICON_GLOBE (globe) icon.
+            icons = page.evaluate(_js("SearchControl/read_mode_icons"))
+            assert icons["coord"]["globe"] and icons["coord"]["pressed"], (
+                "Expected pressed globe icon for coord mode"
+            )
+            assert icons["layer"]["info"], "layer button must keep ICON_INFO"
 
             # Click mode switch button → switches to address mode
             page.evaluate(_js("SearchControl/click_mode_btn"))
             page.wait_for_timeout(500)
 
-            # After switch, should be address mode with ICON_LOCATION_PIN (pin) icon
-            is_pin = page.evaluate(_js("SearchControl/read_mode_icon_coord"))
-            assert is_pin, (
-                "Expected pin icon (ICON_LOCATION_PIN) after mode switch to address"
+            # After switch, addr is pressed with its own pin icon.
+            icons = page.evaluate(_js("SearchControl/read_mode_icons"))
+            assert icons["addr"]["pin"] and icons["addr"]["pressed"], (
+                "Expected pressed pin icon after mode switch to address"
+            )
+            assert not icons["coord"]["pressed"], (
+                "coord button must be unpressed after switching"
             )
 
             # Also verify input placeholder was updated

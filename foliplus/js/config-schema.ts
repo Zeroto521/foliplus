@@ -142,7 +142,7 @@ interface ConfigScale extends ConfigCommon {
 }
 
 interface ConfigSearch extends ConfigCommon {
-  mode: "coord" | "addr";
+  mode: "coord" | "addr" | "layer";
   zoom: number;
   provider: string | ProviderConfig; // Built-in provider id or a custom ProviderConfig dict.
   /** Overrides for a built-in provider; only valid with a string provider. */
@@ -199,7 +199,7 @@ interface ComponentConfig {
   show_live_coords?: boolean;
   export_format?: "geojson" | "csv";
   show_zoom?: boolean;
-  mode?: "coord" | "addr";
+  mode?: "coord" | "addr" | "layer";
   provider?: string | ProviderConfig; // Built-in provider id or a custom ProviderConfig dict.
   /** Overrides for a built-in provider; only valid with a string provider. */
   provider_config?: ProviderConfig | null;

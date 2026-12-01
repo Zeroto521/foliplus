@@ -85,6 +85,7 @@
   "core/layer/canvasAlpha",
   "core/layer/runtime/capability",
   "core/layer/runtime/carrier",
+  "core/layer/search",
   "core/layer/const",
   "core/layer/filter",
   "core/layer/filterFeature",

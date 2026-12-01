@@ -9,7 +9,7 @@ from foliplus._validate import validate
 from foliplus.BaseControl import BaseControl
 from foliplus.locale import LocaleConfig
 
-MODE = Literal["coord", "addr"]
+MODE = Literal["coord", "addr", "layer"]
 # Single source of truth: the Literal drives both the annotation (static
 # checks) and the runtime allowlist below.
 ProviderId = Literal["nominatim", "photon", "pelias"]
@@ -129,8 +129,8 @@ class SearchControl(BaseControl):
     position : str, default "topleft"
         One of "topleft", "topright", "bottomleft", "bottomright".
 
-    mode : Literal["coord", "addr"], default "coord"
-        Default search mode on first open.
+    mode : Literal["coord", "addr", "layer"], default "coord"
+        Default search mode on first open. Layer mode needs a real LayerControl.
 
     zoom : int, default 15
         Zoom level after coordinate search, between 1 and 18.
