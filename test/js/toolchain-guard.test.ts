@@ -463,6 +463,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the declared-key vocabulary is one set across Python key.py and JS declared/const.ts, and no bare declaration-key literal reaches a reader",
   "deep-relative-path":
     "no test file reaches outside its own subtree with three or more ../ segments",
+  "geometry-read-points":
+    "listed layout-read functions keep a fixed number of geometry reads independent of row/label/chip count",
   "order-vocabulary":
     "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
   "rail-vocabulary":

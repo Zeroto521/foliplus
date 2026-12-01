@@ -2,7 +2,7 @@
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { createListbox } from "#ui/index.js";
 
-type LayoutOp = "rect" | "offset" | "style" | "scroll" | "client";
+type LayoutOp = "rect" | "offset" | "style" | "scroll" | "client" | "height" | "rects";
 type Op = LayoutOp | "write";
 type Counts = Record<LayoutOp | "writes" | "forced", number>;
 type Phase = "open" | "scroll";
@@ -11,6 +11,7 @@ type Sample = Record<Phase, Counts>;
 const ops: Op[] = [];
 let dirty = false;
 let forcedBatches = 0;
+let injectRowReads = false;
 const restorers: (() => void)[] = [];
 
 const noteRead = (kind: LayoutOp): void => {
@@ -64,6 +65,15 @@ spyGetter(HTMLElement.prototype, "offsetHeight", "offset");
 spyGetter(HTMLElement.prototype, "offsetWidth", "offset");
 spyGetter(Element.prototype, "scrollWidth", "scroll");
 spyGetter(Element.prototype, "clientWidth", "client");
+spyGetter(Element.prototype, "scrollHeight", "height");
+const originalRects = Element.prototype.getClientRects;
+Element.prototype.getClientRects = function (this: Element) {
+  noteRead("rects");
+  return originalRects.call(this);
+};
+restorers.push(() => {
+  Element.prototype.getClientRects = originalRects;
+});
 const originalComputed = window.getComputedStyle;
 window.getComputedStyle = function (
   this: Window,
@@ -130,7 +140,10 @@ const cleanupFixture = (): void => {
   resetOps();
   patched.clear();
 };
-afterEach(cleanupFixture);
+afterEach(() => {
+  cleanupFixture();
+  injectRowReads = false;
+});
 
 const count = (): Counts => ({
   rect: ops.filter(op => op === "rect").length,
@@ -138,6 +151,8 @@ const count = (): Counts => ({
   style: ops.filter(op => op === "style").length,
   scroll: ops.filter(op => op === "scroll").length,
   client: ops.filter(op => op === "client").length,
+  height: ops.filter(op => op === "height").length,
+  rects: ops.filter(op => op === "rects").length,
   writes: ops.filter(op => op === "write").length,
   forced: forcedBatches,
 });
@@ -169,6 +184,10 @@ const measure = (rows: number): Sample => {
       renderRow: item => {
         const row = document.createElement("div");
         row.textContent = item.label;
+        if (injectRowReads) {
+          void row.scrollHeight;
+          row.getClientRects();
+        }
         return row;
       },
     },
@@ -209,6 +228,8 @@ describe("listbox geometry invariants", () => {
         "style",
         "scroll",
         "client",
+        "height",
+        "rects",
         "writes",
       ] as const) {
         expect(
@@ -226,6 +247,18 @@ describe("listbox geometry invariants", () => {
       // rows); the equality above is the structural invariant.
       expect(small[phase].rect).toBeLessThanOrEqual(8);
       expect(small[phase].offset).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("detects per-row scrollHeight and getClientRects reads", () => {
+    try {
+      injectRowReads = true;
+      const small = measure(100);
+      const large = measure(2000);
+      expect(large.open.height).toBe(small.open.height + 1900);
+      expect(large.open.rects).toBe(small.open.rects + 1900);
+    } finally {
+      injectRowReads = false;
     }
   });
 
