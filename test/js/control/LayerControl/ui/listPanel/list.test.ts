@@ -599,7 +599,8 @@ describe("ui/list row placement", () => {
     panel.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="B"]`)!.remove();
 
     const realView = ui.c.orderView();
-    const rowFor = (id: string) => realView.rows.overlay.find(r => r.key.endsWith(`:${id}`))!;
+    const rowFor = (id: string) =>
+      realView.rows.overlay.find(r => r.key.endsWith(`:${id}`))!;
     vi.spyOn(ui.c, "orderView").mockReturnValue({
       ...realView,
       rows: { ...realView.rows, overlay: [rowFor("A"), rowFor("C"), rowFor("B")] },
