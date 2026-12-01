@@ -273,4 +273,16 @@ describe("build inputs vs gate scripts", () => {
     expect(files).toContain("script/build/compress.mjs");
     expect(files).not.toContain("script/build/bundle-fuse.mjs");
   });
+
+  it("skips a sourcemap even when it appears in the explicit input list", () => {
+    const map = "script/build/compress.mjs.map";
+    const root = tree({ [map]: JSON.stringify({ version: 3 }) });
+    BUILD_INPUTS.push(map);
+    try {
+      expect(sourceFiles(root)).not.toContain(map);
+      expect(computeSourceHash(root)).toBe(computeSourceHash(tree({})));
+    } finally {
+      BUILD_INPUTS.splice(BUILD_INPUTS.indexOf(map), 1);
+    }
+  });
 });
