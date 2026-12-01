@@ -206,6 +206,10 @@ describe("ui/color", () => {
       colorSurface: surface,
       currentColor: "#ff0000",
       runtimeStore: new LayerRuntimeStore(),
+      bumpPanelVersion: vi.fn(),
+      setAuthorVisible(id: string, visible: boolean) {
+        ui.runtimeStore.setAuthorVisible(id, visible);
+      },
       saveState,
     } as unknown as LayerUI;
     ui.runtimeStore.setAuthorVisible(CONST.SOLID_BASEMAP_ID, true);

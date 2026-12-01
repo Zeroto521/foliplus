@@ -1092,6 +1092,10 @@ class LayerController implements LayerAPI {
       commit: view => {
         this.lastView = view;
         this.folderViewValue = view.folderView;
+        // The doc apply is the single order/layout write funnel: any successful
+        // apply changes the entries the role aggregates fold over, so bump once
+        // here instead of asking every caller to remember it.
+        this.ui?.bumpPanelVersion();
       },
       normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
       persist: () => this.persistOrderDoc(),
@@ -3143,7 +3147,13 @@ class LayerController implements LayerAPI {
   dropPersistedLayerState(id: string): boolean {
     const orderDropped = this.dropOrderSlot(id);
     const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
-    if (this.ui && (orderDropped || intentDropped)) this.ui.saveState();
+    if (this.ui && (orderDropped || intentDropped)) {
+      // The two funnels each bump exactly when they write: applyDoc for the
+      // order slot, the UI row-drop funnel for the visibility intent. No
+      // caller-side extra bump — a double bump would just force an extra
+      // aggregate rebuild when both paths land in one operation.
+      this.ui.saveState();
+    }
     return orderDropped || intentDropped;
   }
 
