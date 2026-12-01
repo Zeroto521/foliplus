@@ -10,6 +10,7 @@ import type {
   CreateLayersAPI,
   CreateLayersOpts,
 } from "../runtime/type.js";
+import type { DeclaredDiff, LayerVisibilitySet } from "../semantic.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's
@@ -153,6 +154,12 @@ interface LayerAPI {
   view?(): LayerView;
   /** Narrow layer lookup. `null` means the id is not registered. */
   getLayer?(id: string): LayerViewLayer | null;
+  /** Semantic visibility query over the registry rows. Null means the panel
+   *  is not attached; absent on older runtimes and the lightweight stub. */
+  visibilityOf?(names?: readonly string[]): LayerVisibilitySet | null;
+  /** Declared-name diff over the same query as visibilityOf. Null means the
+   *  panel is not attached; absent on older runtimes and the lightweight stub. */
+  diffDeclared?(declared: readonly string[]): DeclaredDiff | null;
   /** The single public visibility write. Returns false for unknown ids,
    *  unsupported commands and pre-attach calls. */
   dispatch?(command: LayerVisibilityCommand): boolean;

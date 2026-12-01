@@ -95,6 +95,16 @@ export {
 // the barrel without shadowing the document query.
 export { childrenOf as childrenOfTree } from "./walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
+export { createSemanticQuery, emptySemanticQuery } from "./semantic.js";
+export type {
+  DeclaredDiff,
+  LayerIdentity,
+  LayerVisibilityReasonCode,
+  LayerVisibilityRecord,
+  LayerVisibilitySet,
+  SemanticQuery,
+  SemanticSources,
+} from "./semantic.js";
 export { buildRoleAggregates } from "./resolve/aggregate.js";
 export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
