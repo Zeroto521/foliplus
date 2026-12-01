@@ -10,7 +10,7 @@
 // + LayerSurface over a real L.Map in jsdom) and assert the invariant
 // directly: every element the layer paints through is a descendant of one of
 // the surface's own panes. The enumeration and the assertion live in
-// `core/layer/carrier.ts` (this file is its test).
+// `core/layer/runtime/carrier.ts` (this file is its test).
 //
 // What is NOT asserted here: pixel-level painting order (jsdom has no layout
 // engine). The stacking claim rests on the pane ladder — the shadow pane's z

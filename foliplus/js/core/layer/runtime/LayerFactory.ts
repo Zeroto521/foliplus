@@ -1,9 +1,8 @@
-// core/layer/LayerFactory — standalone createLayers/createCanvas factories.
+// core/layer/runtime/LayerFactory — standalone createLayers/createCanvas factories.
 // Pure logic, no CONFIG / translator dependency. Takes map + PaneManager +
 // register/unregister callbacks via dependency injection.
-import type { LayerInfoRegistry } from "./LayerInfoRegistry.js";
-import { type PaneManager } from "./PaneManager.js";
-import { withCanvasLayerAlpha } from "./canvasAlpha.js";
+import type { LayerInfoRegistry } from "../LayerInfoRegistry.js";
+import { withCanvasLayerAlpha } from "../canvasAlpha.js";
 import {
   CANVAS_PANE_PREFIX,
   COLOR_PANE_PREFIX,
@@ -12,9 +11,11 @@ import {
   KIND,
   PANE_ROLE,
   ROLE,
-} from "./const.js";
-import type { LabelAwareLayer, LayerInfo } from "./model/layer.js";
-import type { RegisterLayerOpts } from "./runtime/presence.js";
+} from "../const.js";
+import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
+import { zFor } from "../z.js";
+import { type PaneManager } from "./PaneManager.js";
+import type { RegisterLayerOpts } from "./presence.js";
 import type {
   CreateCanvasAPI,
   CreateCanvasOpts,
@@ -26,8 +27,7 @@ import type {
   PaneSpec,
   SurfaceContentHandle,
   SurfaceHandle,
-} from "./runtime/type.js";
-import { zFor } from "./z.js";
+} from "./type.js";
 import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";

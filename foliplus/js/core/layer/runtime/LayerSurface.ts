@@ -1,4 +1,4 @@
-// core/layer/LayerSurface — the rendering face of one registered layer.
+// core/layer/runtime/LayerSurface — the rendering face of one registered layer.
 //
 // Before this module the answer to "where does this layer draw, and at which z"
 // was assembled in three places inside LayerController's ordering pass: a
@@ -24,33 +24,33 @@
 //     is pinned into it, never after.
 //
 // No CONFIG / translator dependency: core/layer, not a component dir.
-import type { PaneManager } from "./PaneManager.js";
-import {
-  CLUSTER_CAPABILITIES,
-  type LayerCarrierProbe,
-  deriveLayerKind,
-  hasMarkerLeaf,
-  probeLayerCarrier,
-} from "./capability.js";
-import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
 import {
   CAP_TIER,
   FALLBACK_PANE_PREFIX,
   KIND,
   PANE_NAME_PATTERN,
   PANE_ROLE,
-} from "./const.js";
-import { getGeometryType } from "./geometry.js";
-import type { LayerKind } from "./model/layer.js";
-import type { LayerCapabilities } from "./runtime/capability.js";
+} from "../const.js";
+import { getGeometryType } from "../geometry.js";
+import type { LayerKind } from "../model/layer.js";
+import { zFor } from "../z.js";
+import type { PaneManager } from "./PaneManager.js";
+import {
+  CLUSTER_CAPABILITIES,
+  type LayerCapabilities,
+  type LayerCarrierProbe,
+  deriveLayerKind,
+  hasMarkerLeaf,
+  probeLayerCarrier,
+} from "./capability.js";
+import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
 import type {
   LayerSurface as LayerSurfaceContract,
   PaneHandle,
   PaneRole,
   PaneSpec,
   PinnableNode,
-} from "./runtime/type.js";
-import { zFor } from "./z.js";
+} from "./type.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("LayerSurface");

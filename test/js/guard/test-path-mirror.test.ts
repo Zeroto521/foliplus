@@ -109,8 +109,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "order-kind/key-prefix constants pinned by the order-vocabulary guard + the order engine tests",
   "core/layer/model/layer":
     "type-only declarations; behaviour is pinned by the resolve/view and LayerFactory suites",
-  "core/layer/runtime/capability":
-    "type-only landing spot; capability behaviour stays in core/layer/capability.test.ts",
   "core/layer/runtime/presence":
     "type-only landing spot; registration behaviour stays in LayerInfoRegistry and LayerFactory tests",
   "core/layer/model/util":

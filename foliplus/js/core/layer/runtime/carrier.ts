@@ -1,4 +1,4 @@
-// core/layer/carrier — the carrier-completeness contract, executable.
+// core/layer/runtime/carrier — the carrier-completeness contract, executable.
 //
 // Every layer capability (opacity, visibility, zoom range, focus dimming,
 // z ordering) leans on one invariant: **a write on the layer's own panes
@@ -25,7 +25,7 @@
 //
 // Leaflet privates are reached only through `#core/leafletAdapter`
 // (`layerShadow`), per that module's charter.
-import { CAP_TIER, LABEL_PANE_PREFIX } from "./const.js";
+import { CAP_TIER, LABEL_PANE_PREFIX } from "../const.js";
 import { layerShadow } from "#core/leafletAdapter.js";
 import { createLogger } from "#platform/log.js";
 

@@ -1,9 +1,9 @@
 // core/layer/api — LayerAPI facade management.
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
-import { LayerFactory } from "./LayerFactory.js";
-import { PaneManager } from "./PaneManager.js";
 import type { LayerAPI, LayerView } from "./query/type.js";
+import { LayerFactory } from "./runtime/LayerFactory.js";
+import { PaneManager } from "./runtime/PaneManager.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";
 

@@ -1,4 +1,4 @@
-// core/layer/walkLeaf — the single source of truth for layer-tree recursion.
+// core/layer/runtime/walkLeaf — the single source of truth for layer-tree recursion.
 //
 // Every walk in the codebase (PaneManager.pinTree, capability probes, style
 // bag walks, focus/label bounds collection, exclusive-interaction suspension, ...)
@@ -24,7 +24,7 @@
 // value carried on a container's own options (a folium `foliplus={...}`
 // declaration) is invisible to them. `findNode` is `findLeaf`'s
 // container-level counterpart — the only node-level short-circuit here.
-import * as CONST from "./const.js";
+import * as CONST from "../const.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 
 type UnknownLayer = L.Layer | unknown;
