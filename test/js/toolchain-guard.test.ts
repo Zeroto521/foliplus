@@ -480,6 +480,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "export-decoupling": "ExportControl must not reference LayerControl internals",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
+  "crs-type-literal":
+    "BD09 / GCJ02 / WGS84 is one CRS_TYPE vocabulary in core/geo/coord.ts, never a bare quoted literal elsewhere",
   "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",
   "folder-name-fold-sync":
     "the folder-name fold rule is the same on the Python and JS sides",
