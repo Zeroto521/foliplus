@@ -66,6 +66,7 @@ import {
   ORDER_KIND,
   type OrderDoc,
   type OrderView,
+  PLACEMENT_SOURCE,
   PaneManager,
   RECURSION,
   ROLE,
@@ -76,6 +77,7 @@ import {
   type ValueConfig,
   type VisibilityQuery,
   applyOrder,
+  assignmentOf,
   buildFilterFeatures,
   countFeatureGeometry,
   defaultDoc,
@@ -91,6 +93,7 @@ import {
   folderOf,
   layerKeyOf,
   loadOrderDoc,
+  markIntentPlacement,
   mergeOrderDocs,
   normalizeFolderName,
   childrenOf as orderChildrenOf,
@@ -105,7 +108,6 @@ import {
   rankBetween as orderRankBetween,
   rankStart as orderRankStart,
   renameBranch as orderRenameBranch,
-  rerankRoots as orderRerankRoots,
   restore as orderRestore,
   stepNode as orderStepNode,
   suppress as orderSuppress,
@@ -1081,7 +1083,13 @@ class LayerController implements LayerAPI {
    *  written with setDerived (never persisted). A no-op command (same doc
    *  reference) skips the whole apply. */
   private applyDoc(next: OrderDoc, opts: { persist: boolean; force?: boolean }): void {
-    applyOrder(next, opts, {
+    // The single intent-stamp funnel: any command that moves a node (parent or
+    // rank changes) marks it intent here, so a later declaration cannot undo a
+    // user placement. Registration/reset produce fresh docs and are stamped
+    // declared at their source, not here.
+    const stamped =
+      opts.force === true ? next : markIntentPlacement(next, this.orderDoc);
+    applyOrder(stamped, opts, {
       current: this.orderDoc,
       layers: this.layerRegistry.layers,
       assign: doc => {
@@ -1214,7 +1222,15 @@ class LayerController implements LayerAPI {
     // the saved order only names the sequence, the folder is the live intent.
     const existing = doc.nodes[key];
     if (existing !== undefined) {
-      if (folder && folderKeyOf(folder) !== "" && existing.parent === null) {
+      // A null parent is overloaded: default root, an explicit user root pin, or
+      // an unsynced node. Only a non-intent placement may be re-seeded by a late
+      // declaration; an intent (incl. a legacy saved slot) owns its parent/rank.
+      if (
+        folder &&
+        folderKeyOf(folder) !== "" &&
+        existing.parent === null &&
+        assignmentOf(existing) !== "intent"
+      ) {
         const fKey = folderDocKey(role, folderKeyOf(folder));
         if (doc.nodes[fKey] === undefined) {
           const rootSiblings = orderChildrenOf(doc, null).filter(s => s !== key);
@@ -1260,7 +1276,12 @@ class LayerController implements LayerAPI {
         prev === null && nextR === null
           ? orderRankStart()
           : orderRankBetween(prev, nextR);
-      out.nodes[key] = { kind: ORDER_KIND.LAYER, parent, rank };
+      out.nodes[key] = {
+        kind: ORDER_KIND.LAYER,
+        parent,
+        rank,
+        assignment: PLACEMENT_SOURCE.DECLARED,
+      };
     };
     if (folder && folderKeyOf(folder) !== "") {
       const fKey = folderDocKey(role, folderKeyOf(folder));
@@ -1277,6 +1298,7 @@ class LayerController implements LayerAPI {
           rank,
           name: folder,
           role,
+          assignment: PLACEMENT_SOURCE.DECLARED,
         };
       }
       insertLeaf(fKey, base === "top");
@@ -1344,13 +1366,19 @@ class LayerController implements LayerAPI {
   }
 
   saveOrder() {
-    // The tree is the single order source: persist the CURRENT registry order
-    // by re-ranking the doc's root-level entries to match (a raw registry
-    // reorder that bypassed the doc must still survive the reload). The tree
-    // structure (folders/groups) is preserved; only root ranks move.
-    const z = this.layerRegistry.layers.map(l => layerKeyOf(l.id));
-    const next = orderRerankRoots(this.orderDoc, z);
-    this.applyDoc(next, { persist: true });
+    // The doc is the single order source. The registry is a derived cache, so
+    // a raw registry reorder never writes back into the doc; every real order
+    // change goes through applyDoc with its own command. This hook remains as
+    // a commit step for callers that expect a save boundary (it re-applies the
+    // current doc without changing ranks and without a fresh write).
+    this.applyDoc(this.orderDoc, { persist: false, force: true });
+  }
+
+  /** Explicit Reset exit: drop the saved order and re-accept the current
+   *  declarations. Intent-placed nodes are frozen by the saved-wins merge, so
+   *  a declaration update only takes effect after this reset. */
+  resetOrderToDeclarations() {
+    this.applyDoc(defaultDoc(this.declarations), { persist: true, force: true });
   }
 
   replaySavedOrder() {

@@ -6,7 +6,7 @@
 // bundle execution / registration order (design note: the default rank comes from the declaration order, not the registration order). A declared folder becomes a
 // folder node at the position of its first member; members nest under it.
 import type { LayerRole } from "../role.js";
-import type { OrderDoc, OrderNode } from "./doc.js";
+import { type OrderDoc, type OrderNode, PLACEMENT_SOURCE } from "./doc.js";
 import { normalizeFolderName } from "./folderName.js";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
@@ -70,11 +70,20 @@ const defaultDoc = (declarations: readonly LayerDeclaration[]): OrderDoc => {
           parent: null,
           name: decl.folder,
           role: decl.role,
+          assignment: PLACEMENT_SOURCE.DECLARED,
         });
       }
-      appendChild(folderKey, key, { kind: ORDER_KIND.LAYER, parent: folderKey });
+      appendChild(folderKey, key, {
+        kind: ORDER_KIND.LAYER,
+        parent: folderKey,
+        assignment: PLACEMENT_SOURCE.DECLARED,
+      });
     } else {
-      appendRoot(key, { kind: ORDER_KIND.LAYER, parent: null });
+      appendRoot(key, {
+        kind: ORDER_KIND.LAYER,
+        parent: null,
+        assignment: PLACEMENT_SOURCE.DECLARED,
+      });
     }
   }
   return { nodes };

@@ -322,7 +322,13 @@ describe("moveInto short-circuits", () => {
     const out = moveInto(d, "layer:a", "folder:overlay:f", 99);
     const siblings = Object.keys(out.nodes)
       .filter(k => out.nodes[k].parent === "folder:overlay:f")
-      .sort((a, b) => out.nodes[a].rank.localeCompare(out.nodes[b].rank));
+      .sort((a, b) =>
+        out.nodes[a].rank < out.nodes[b].rank
+          ? -1
+          : out.nodes[a].rank > out.nodes[b].rank
+            ? 1
+            : 0,
+      );
     expect(siblings).toEqual(["layer:x", "layer:y", "layer:a"]);
   });
 
@@ -337,7 +343,13 @@ describe("moveInto short-circuits", () => {
     const out = moveInto(d, "layer:a", "folder:overlay:f", -5);
     const siblings = Object.keys(out.nodes)
       .filter(k => out.nodes[k].parent === "folder:overlay:f")
-      .sort((a, b) => out.nodes[a].rank.localeCompare(out.nodes[b].rank));
+      .sort((a, b) =>
+        out.nodes[a].rank < out.nodes[b].rank
+          ? -1
+          : out.nodes[a].rank > out.nodes[b].rank
+            ? 1
+            : 0,
+      );
     expect(siblings).toEqual(["layer:a", "layer:x", "layer:y"]);
   });
 });
@@ -365,7 +377,13 @@ describe("moveToIndex short-circuits", () => {
     expect(
       Object.keys(out.nodes)
         .filter(k => out.nodes[k].parent === null)
-        .sort((a, b) => out.nodes[a].rank.localeCompare(out.nodes[b].rank)),
+        .sort((a, b) =>
+          out.nodes[a].rank < out.nodes[b].rank
+            ? -1
+            : out.nodes[a].rank > out.nodes[b].rank
+              ? 1
+              : 0,
+        ),
     ).toEqual(["layer:b", "layer:c", "layer:a"]);
   });
 });

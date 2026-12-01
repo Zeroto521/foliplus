@@ -392,7 +392,13 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     const stored = readOrderTreeStorage(map)!;
     const rootIds = Object.entries(stored.nodes as Record<string, any>)
       .filter(([, n]) => n.parent === null && n.kind === "layer")
-      .sort((a, b) => (a[1].rank as string).localeCompare(b[1].rank as string))
+      .sort((a, b) =>
+        (a[1].rank as string) < (b[1].rank as string)
+          ? -1
+          : (a[1].rank as string) > (b[1].rank as string)
+            ? 1
+            : 0,
+      )
       .map(([k]) => k.replace(/^layer:/, ""));
     expect(rootIds).toEqual(["a", "c", "b"]);
 

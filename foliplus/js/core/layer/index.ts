@@ -129,7 +129,16 @@ export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
 export { LayerRuntimeStore } from "./runtime/LayerRuntimeStore.js";
 export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./model/default.js";
+export {
+  declaredRoleOf,
+  markIntentPlacement,
+  presentDeclared,
+  reconcileOf,
+} from "./command/present.js";
+export type { PlacementSource, ReconcileState } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
+export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
+export type { PlacementSource as NodePlacementSource } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export {
   childrenOfView,

@@ -33,7 +33,13 @@ const orderDocRoots = (map: any): string[] => {
   const doc = JSON.parse(raw) as { nodes?: Record<string, any> };
   return Object.entries(doc.nodes ?? {})
     .filter(([, n]) => n.parent === null && n.kind === "layer")
-    .sort((a, b) => (a[1].rank as string).localeCompare(b[1].rank as string))
+    .sort((a, b) =>
+      (a[1].rank as string) < (b[1].rank as string)
+        ? -1
+        : (a[1].rank as string) > (b[1].rank as string)
+          ? 1
+          : 0,
+    )
     .map(([k]) => k.replace(/^layer:/, ""));
 };
 /** Test-only View: entries are supplied explicitly by the test rather than

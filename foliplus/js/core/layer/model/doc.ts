@@ -32,7 +32,22 @@ interface OrderNode {
    *  folder must still render in a role segment and do role-aware duplicate
    *  checks); forbidden on layer/group nodes, whose role is the registry's. */
   role?: LayerRole;
+  /** Why this node sits at its current parent/rank. Uses the repo's source
+   *  vocabulary: author = folium registration order, declared = a foliplus
+   *  read-time declaration, intent = a user panel action. Optional: a legacy
+   *  saved node without it is read as intent (never moved by a late declaration).
+   *  Restoring the author's layout is not a value here — it is derived from
+   *  the doc matching the declaration layout. */
+  assignment?: PlacementSource;
 }
+
+const PLACEMENT_SOURCE = {
+  AUTHOR: "author",
+  DECLARED: "declared",
+  INTENT: "intent",
+} as const;
+
+type PlacementSource = (typeof PLACEMENT_SOURCE)[keyof typeof PLACEMENT_SOURCE];
 
 /** The persisted layer-order document. */
 interface OrderDoc {
@@ -100,6 +115,12 @@ const isOrderNode = (value: unknown): value is OrderNode => {
   if (typeof v.rank !== "string" || v.rank.length === 0) return false;
   if (v.name !== undefined && typeof v.name !== "string") return false;
   if (v.hidden !== undefined && v.hidden !== true) return false;
+  if (
+    v.assignment !== undefined &&
+    !Object.values(PLACEMENT_SOURCE).includes(v.assignment as PlacementSource)
+  ) {
+    return false;
+  }
   const ROLE_VALUES: readonly string[] = [ROLE.OVERLAY, ROLE.BASE];
   if (v.kind === ORDER_KIND.FOLDER) {
     if (typeof v.role !== "string" || !ROLE_VALUES.includes(v.role)) return false;
@@ -219,9 +240,17 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
   return doc;
 };
 
-export type { OrderKind, OrderNode, OrderDoc };
+/** Read a node's placement source. A missing field is a saved record written
+ *  before provenance existed: the conservative reading is intent, so a late
+ *  declaration cannot re-parent a layout the user may have placed. */
+const assignmentOf = (node: OrderNode): PlacementSource =>
+  node.assignment ?? PLACEMENT_SOURCE.INTENT;
+
+export type { OrderKind, OrderNode, OrderDoc, PlacementSource };
 
 export {
+  assignmentOf,
+  PLACEMENT_SOURCE,
   ORDER_MAX_DEPTH,
   emptyOrderDoc,
   folderDocKey,
