@@ -74,7 +74,7 @@ const indexOfView = (view: OrderView): ViewIndex => {
     for (const role of Object.keys(view.entries) as LayerRole[]) {
       const branches = new Map<string, BranchEntry>();
       const members = new Map<string, MemberSlot>();
-      for (const entry of view.entries[role] ?? []) {
+      for (const entry of view.entries[role]) {
         if (!isBranchEntry(entry)) continue;
         branches.set(entry.key, entry);
         const lastId = entry.members[entry.members.length - 1]?.id;
@@ -790,7 +790,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     // ui.c.layers[idx - 1] snapshot made the registry a second order source (a
     // late slot replay could point at a neighbour). DOM is an id read face here,
     // never an order oracle.
-    const roleRows = view.rows[role as LayerRole] ?? [];
+    const roleRows = view.rows[role as LayerRole];
     const ownIdx = roleRows.findIndex(
       r => r.key === `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
     );
@@ -805,7 +805,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
           prevRow.getAttribute(CONST.DATA.MEMBER_OF) ??
           prevRow.getAttribute(CONST.DATA.FOLDER_KEY);
         const entry = branchKey
-          ? (view.entries[role as LayerRole] ?? [])
+          ? view.entries[role as LayerRole]
               .filter(isBranchEntry)
               .find(e => e.key === branchKey)
           : undefined;
