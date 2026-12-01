@@ -303,7 +303,40 @@ describe("order node placement provenance", () => {
     expect(next.nodes["folder:overlay:reports"]!.rank < "a0").toBe(true);
   });
 
+  it("pins folder materialisation for late top and bottom inserts", () => {
+    // Explicit behaviour contract: a bottom insert materialises the folder at
+    // the root tail (rank after the first root); a top insert puts it at the
+    // head (rank before the first root). The top case is an intentional change
+    // from the old insertDeclaredLayer, which always used the tail.
+    const root: OrderDoc = {
+      nodes: {
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: null,
+          rank: "a0",
+          assignment: "declared",
+        },
+      },
+    };
+    const bottom = presentDeclared(root, "b", "overlay", "Reports", null, "bottom");
+    expect(bottom.nodes["folder:overlay:reports"]!.rank > "a0").toBe(true);
+    const top = presentDeclared(root, "b", "overlay", "Reports", null, "top");
+    expect(top.nodes["folder:overlay:reports"]!.rank < "a0").toBe(true);
+    expect(bottom.nodes["layer:b"].parent).toBe("folder:overlay:reports");
+    expect(top.nodes["layer:b"].parent).toBe("folder:overlay:reports");
+  });
 
+  it("leaves defaultDoc folder ranks on the declaration index path", () => {
+    // defaultDoc is untouched by presentDeclared: folders still get rankAfter
+    // the preceding root, independent of any base argument.
+    const doc = defaultDoc([
+      { id: "first", role: "overlay", folder: null },
+      { id: "member", role: "overlay", folder: "reports" },
+    ]);
+    expect(
+      doc.nodes["folder:overlay:reports"]!.rank > doc.nodes["layer:first"]!.rank,
+    ).toBe(true);
+  });
 
   it("presentDeclared keeps a node already inside a folder", () => {
     // The parent guard refuses to re-parent a layer that already sits in a
@@ -329,7 +362,9 @@ describe("order node placement provenance", () => {
       },
     };
     const next = presentDeclared(doc, "late", "overlay", "Reports", null, "bottom");
-    expect(next.nodes["folder:overlay:reports"]).toBe(doc.nodes["folder:overlay:reports"]);
+    expect(next.nodes["folder:overlay:reports"]).toBe(
+      doc.nodes["folder:overlay:reports"],
+    );
     expect(next.nodes["layer:late"].parent).toBe("folder:overlay:reports");
   });
 

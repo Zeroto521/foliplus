@@ -102,8 +102,12 @@ const declaredFolderNode = (
 /** Reconcile one declaration into the order document. Same-reference no-op
  *  for an intent-placed node, a hidden tombstone, a role change, or an already
  *  matching folder. A missing node materialises its declared folder at the
- *  first member position and takes the top/bottom of the target slot, exactly
- *  as the initial layout does. Pure doc → doc: apply owns the side effects. */
+ *  first member position and takes the top/bottom of the target slot.
+ *  Deliberate behaviour change for a late top insert: the materialised folder
+ *  sits at the head (rank before the first root), not the tail as the old
+ *  insertDeclaredLayer did. Bottom inserts and defaultDoc (which still appends
+ *  by declaration index via rankAfter) are unchanged.
+ *  Pure doc → doc: apply owns the side effects. */
 const presentDeclared = (
   doc: OrderDoc,
   id: string,

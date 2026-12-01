@@ -9,10 +9,6 @@
 // at the 2000-node ceiling that is roughly 32 KB of extra localStorage, a bounded
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
-// Each node carries an optional placement provenance string (~8-16 B in JSON);
-// at the 2000-node ceiling that is roughly 32 KB of extra localStorage, a bounded
-// cost with no separate quota monitor (the platform record writer already reports
-// storage failures to its caller).
 import { type OrderDoc, isOrderDoc, sanitizeOrderDoc } from "./doc.js";
 import {
   loadRecord,
