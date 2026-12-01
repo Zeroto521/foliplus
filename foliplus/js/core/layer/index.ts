@@ -18,6 +18,7 @@ export {
   CACHE,
   RECURSION,
   ROLE,
+  STYLE_PROVENANCE,
   Z_INDEX,
 } from "./const.js";
 export { readFeatureFillColors } from "./authorFill.js";

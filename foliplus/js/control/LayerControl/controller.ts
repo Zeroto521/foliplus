@@ -70,6 +70,7 @@ import {
   RECURSION,
   ROLE,
   type RegisterLayerOpts,
+  STYLE_PROVENANCE,
   type SemanticQuery,
   type StyleMode,
   type StyleProvenance,
@@ -1707,12 +1708,12 @@ class LayerController implements LayerAPI {
     /* v8 ignore start */
     const prov = (key: string): StyleProvenance => {
       const dim = getDimension(key);
-      if (!dim) return "none";
-      if (!dim.gate(ui, id)) return "none";
+      if (!dim) return STYLE_PROVENANCE.NONE;
+      if (!dim.gate(ui, id)) return STYLE_PROVENANCE.NONE;
       const src = dim.valueSource?.(ui, id);
-      if (src === "user") return "user";
-      if (src === "author") return "author";
-      return "declaration";
+      if (src === STYLE_PROVENANCE.USER) return STYLE_PROVENANCE.USER;
+      if (src === STYLE_PROVENANCE.AUTHOR) return STYLE_PROVENANCE.AUTHOR;
+      return STYLE_PROVENANCE.DECLARATION;
     };
     const snapshot: LayerStyleSnapshot = {
       id,
