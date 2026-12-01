@@ -456,7 +456,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "config-default-parity":
     "live JS default constants stay equal to the generated Python schema fixture",
   "config-entry-contract":
-    "control entries bind only their own generated Config<Name>; no cross-control config, required-key fallback, or ComponentConfig leak in the control layer",
+    "control entries bind only their own registered Config<Name>; no foreign/unknown config type or ComponentConfig leak in the control layer",
   "config-narrowing":
     "every control narrows CONFIG to its own generated Config<Name> schema",
   "data-attribute-contract":

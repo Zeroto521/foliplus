@@ -31,43 +31,78 @@ const TOKEN_RE = /^foliplus-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /**
  * Strip block + line comments, preserving newlines so line numbers survive.
  *
- * String-aware: a `//` or `/*` inside a string literal (a URL, a regex-ish
- * value, a data URI) is content, not a comment — blanking it would corrupt the
- * string and could hide a class token that follows it on the same line. Only a
- * comment outside a string is replaced (by spaces, so the source length and
- * every line number stay identical).
+ * String- and template-aware: a `//` or `/*` inside a quoted string, a
+ * template literal or a `${...}` interpolation is content, not a comment —
+ * blanking it would corrupt the source and could hide a token that follows on
+ * the same line (the classic ``const u = `http://x`; const y = CONFIG.k ?? 1``
+ * false negative). Only comments outside strings/templates are replaced (by
+ * spaces, so the source length and every line number stay identical).
  */
 const stripComments = src => {
   let out = "";
   let i = 0;
-  let inString = null; // '"' or "'"
+  let quote = null; // '"' or "'" while inside a quoted string
+  const stack = [{ kind: "code" }]; // code | template | expr
+
   while (i < src.length) {
     const ch = src[i];
-    if (inString) {
+    const next = src[i + 1];
+    const frame = stack[stack.length - 1];
+
+    if (quote) {
       out += ch;
       if (ch === "\\") {
-        out += src[i + 1] ?? "";
+        out += next ?? "";
         i += 2;
         continue;
       }
-      if (ch === inString) inString = null;
+      if (ch === quote) quote = null;
       i += 1;
       continue;
     }
+
+    if (frame.kind === "template") {
+      out += ch;
+      if (ch === "\\") {
+        out += next ?? "";
+        i += 2;
+        continue;
+      }
+      if (ch === "`") {
+        stack.pop();
+        i += 1;
+        continue;
+      }
+      if (ch === "$" && next === "{") {
+        out += "${";
+        stack.push({ kind: "expr", depth: 1 });
+        i += 2;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+
     if (ch === '"' || ch === "'") {
-      inString = ch;
+      quote = ch;
       out += ch;
       i += 1;
       continue;
     }
-    if (ch === "/" && src[i + 1] === "/") {
+    if (ch === "`") {
+      out += ch;
+      stack.push({ kind: "template" });
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
       while (i < src.length && src[i] !== "\n") {
         out += " ";
         i += 1;
       }
       continue;
     }
-    if (ch === "/" && src[i + 1] === "*") {
+    if (ch === "/" && next === "*") {
       out += " ";
       i += 1;
       while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
@@ -83,6 +118,13 @@ const stripComments = src => {
         i += 1;
       }
       continue;
+    }
+    if (frame.kind === "expr") {
+      if (ch === "{") frame.depth += 1;
+      else if (ch === "}") {
+        frame.depth -= 1;
+        if (frame.depth === 0) stack.pop();
+      }
     }
     out += ch;
     i += 1;
@@ -222,4 +264,37 @@ const parseClassDefs = source => {
   return sites;
 };
 
-export { TOKEN_RE, collectSources, parseClassDefs, stripComments };
+/**
+ * Required CONFIG fields are written by Python on every page; a JS-side
+ * default on one is dead code hiding a Python/JS default drift. This is the
+ * ONE scanner for that shape family: dot / bracket access, optional-chain
+ * calls, destructuring defaults, and the default operators (??, ??=, ||,
+ * undefined / false comparisons). Comments and template literals are stripped
+ * first, so a `//` inside a template URL cannot swallow the code after it.
+ */
+const DEFAULT_IDIOM_RE =
+  /\b(?:CONFIG|config)\s*(?:\.\s*([a-z_]\w*)|\[\s*["']([a-z_]\w*)["']\s*\])(?:\s*(?:\?\.|\.)\s*[A-Za-z_$][\w$]*\s*(?:\([^()]*\))?)*\s*(\?\?=?|\|\||===?\s*undefined|!==?\s*undefined|!==\s*false|===\s*false)/g;
+const DESTRUCTURE_RE = /\b(?:const|let|var)\s*\{([^}]+)\}\s*=\s*(?:CONFIG|config)\b/g;
+const DESTRUCTURE_KEY_RE = /^\s*([a-z_]\w*)\s*(?::\s*[A-Za-z_$][\w$]*)?\s*=/;
+
+const findDefaultIdioms = (source, required) => {
+  const code = stripComments(source);
+  const hits = [];
+  for (const match of code.matchAll(DEFAULT_IDIOM_RE)) {
+    const key = match[1] ?? match[2];
+    if (!required.has(key)) continue;
+    const line = code.slice(0, match.index ?? 0).split("\n").length;
+    hits.push({ key, operator: match[3].trim(), line });
+  }
+  for (const match of code.matchAll(DESTRUCTURE_RE)) {
+    const line = code.slice(0, match.index ?? 0).split("\n").length;
+    for (const part of match[1].split(",")) {
+      const field = part.match(DESTRUCTURE_KEY_RE);
+      if (!field || !required.has(field[1])) continue;
+      hits.push({ key: field[1], operator: "destructure default", line });
+    }
+  }
+  return hits;
+};
+
+export { TOKEN_RE, collectSources, findDefaultIdioms, parseClassDefs, stripComments };
