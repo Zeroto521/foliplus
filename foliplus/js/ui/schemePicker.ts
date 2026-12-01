@@ -11,8 +11,8 @@
 import { createListbox } from "./listbox.js";
 import { PANEL_CLASS } from "./panelClassName.js";
 import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
-import { writeSelectValue } from "./selectSync.js";
 import { publishScrollbarLane } from "./scrollbarLane.js";
+import { writeSelectValue } from "./selectSync.js";
 import type { SchemePicker } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
