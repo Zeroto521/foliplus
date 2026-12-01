@@ -248,7 +248,8 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
     rel: "HeatmapControl/scan/extract.ts",
     nearLine: 165,
     lineAnchor: 'm.warnDeclaration("layer", m.declaredLayer);',
-    contextAnchor: 'if (!hit) { m.warnDeclaration("layer", m.declaredLayer);',
+    contextAnchor:
+      'if (!hit) { m.warnDeclaration("layer", m.declaredLayer); return null;',
     reason:
       'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
   },
@@ -267,7 +268,8 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
     nearLine: 209,
     lineAnchor:
       'declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
-    contextAnchor: 'declare setAvailableFields: (fields: readonly string[]) => string;',
+    contextAnchor:
+      'declare invalidateEffectiveField: () => void; declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },
@@ -275,7 +277,8 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
     rel: "HeatmapControl/manager/surface.ts",
     nearLine: 47,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void;',
-    contextAnchor: 'invalidateEffectiveField(): void;',
+    contextAnchor:
+      'invalidateEffectiveField(): void; warnDeclaration(kind: "layer" | "field", name: string): void;',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },
@@ -284,25 +287,26 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
     nearLine: 152,
     lineAnchor:
       'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void {',
-    contextAnchor: 'invalidateEffectiveField(this: HeatmapManager): void {',
+    contextAnchor:
+      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void { return extractMethods.warnDeclaration(this, kind, name);',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },
   {
     rel: "HeatmapControl/manager/surface.ts",
     nearLine: 153,
-    lineAnchor: 'return extractMethods.warnDeclaration(this, kind, name);',
+    lineAnchor: "return extractMethods.warnDeclaration(this, kind, name);",
     contextAnchor:
-      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void {',
+      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void { return extractMethods.warnDeclaration(this, kind, name);',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },
   {
     rel: "HeatmapControl/template.ts",
     nearLine: 23,
-    lineAnchor: '<label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")</label>',
+    lineAnchor: '<label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
     contextAnchor:
-      '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")</label>',
+      '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
     reason: 'T("layer") — Heatmap locale key, not the order kind',
   },
   {
