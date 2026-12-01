@@ -110,6 +110,33 @@ describe("ui/selectSync single write path", () => {
     expect(select.classList.contains("is-placeholder")).toBe(false);
   });
 
+  it("refreshes once after an option rebuild that keeps the same value", () => {
+    const select = bridgedSelect("a");
+    const refresh = vi.spyOn(dropdownOf(select)!, "refresh");
+    const changes = vi.fn();
+    select.addEventListener("change", changes);
+    expect(labelOf(select)).toBe("Alpha");
+
+    const rebuilt = [
+      { value: "", label: "Pick one (v2)" },
+      { value: "a", label: "Alpha v2" },
+      { value: "b", label: "Beta v2" },
+    ].map(option => {
+      const el = document.createElement("option");
+      el.value = option.value;
+      el.textContent = option.label;
+      return el;
+    });
+    select.replaceChildren(...rebuilt);
+    select.value = "a";
+    expect(select.value).toBe("a");
+
+    writeSelectValue(select, "a");
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(labelOf(select)).toBe("Alpha v2");
+    expect(changes).not.toHaveBeenCalled();
+  });
+
   it("is safe when no dropdown is bridged and preserves option-rebuild refresh", () => {
     const { select } = makeCell("a", OPTIONS);
     expect(() => writeSelectValue(select, "b")).not.toThrow();
