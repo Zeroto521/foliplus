@@ -7,7 +7,6 @@ import type { OrderDoc } from "../model/doc.js";
 import type { LayerInfo } from "../model/layer.js";
 import {
   type OrderView,
-  presentOf,
   resolveOrderView as resolveOrderViewOf,
 } from "../resolve/view.js";
 
@@ -41,8 +40,9 @@ const applyOrder = (
 ): ApplyResult | null => {
   if (next === ports.current && !opts.force) return null;
   ports.assign(next);
-  const present = presentOf(ports.layers);
-  const view = resolveOrderViewOf(next, present, ports.layers);
+  // Presence is produced by the resolve, not injected by the command layer:
+  // one registry walk, no second presence set that could drift from the view.
+  const view = resolveOrderViewOf(next, ports.layers);
   ports.commit(view);
   ports.normalizeGroups(view.z);
   if (opts.persist) ports.persist();

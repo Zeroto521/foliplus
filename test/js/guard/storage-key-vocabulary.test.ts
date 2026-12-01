@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { collectSources } from "#script/check/lib/source-scan.mjs";
+import { collectSources } from "#script/check/source-scan.mjs";
 
 // Storage-key suffix vocabulary guard. Each persisted record names its suffix
 // through a local `STORAGE_SUFFIX` constant in its own module — never a bare

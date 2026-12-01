@@ -8,7 +8,7 @@
 // data) keep a fallback.
 //
 // This guard bans the fallback shape on required fields for every control.
-// The shape scanner is shared with script/check/lib/source-scan.mjs (dot,
+// The shape scanner is shared with script/check/source-scan.mjs (dot,
 // bracket, optional-chain, destructuring and template-hidden forms); this file
 // owns only the required-key projection and the boolean-allowlist reasons.
 //
@@ -16,7 +16,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { findDefaultIdioms as scanDefaultIdioms } from "#script/check/lib/source-scan.mjs";
+import { findDefaultIdioms as scanDefaultIdioms } from "#script/check/source-scan.mjs";
 
 const REPO_ROOT = resolve(".");
 const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus/js/control");

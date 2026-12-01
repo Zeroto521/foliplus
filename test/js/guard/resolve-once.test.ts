@@ -54,9 +54,10 @@ describe("resolve-once", () => {
   it("calls resolveView once in the resolve tier and never in control", () => {
     const inResolve = countCalls(RESOLVE_DIR, "resolveView(");
     const inControl = countCalls(CONTROL_DIR, "resolveView(");
-    expect(inResolve.files, "one facade owns the resolver").toEqual([
-      "foliplus/js/core/layer/resolve/view.ts x1",
-    ]);
+    expect(
+      inResolve.files,
+      "the facade and its compatibility wrapper own the resolver",
+    ).toEqual(["foliplus/js/core/layer/resolve/view.ts x2"]);
     expect(inControl.files).toEqual([]);
   });
 
@@ -65,12 +66,19 @@ describe("resolve-once", () => {
     const facade = countCalls(COMMAND_DIR, "resolveOrderViewOf(");
     const facadeInControl = countCalls(CONTROL_DIR, "resolveOrderViewOf(");
     const presentInControl = countCalls(CONTROL_DIR, "presentOf(");
+    const presentInCommand = countCalls(COMMAND_DIR, "presentOf(");
+    const presentInResolve = countCalls(RESOLVE_DIR, "presentOf(");
     const folder = countCalls(CONTROL_DIR, "projectFolderViewOf(");
     expect(facade.files, "apply.ts is the only facade caller").toEqual([
       "foliplus/js/core/layer/command/apply.ts x1",
     ]);
     expect(facadeInControl.files).toEqual([]);
     expect(presentInControl.files).toEqual([]);
+    // Presence is produced by the resolve, never injected by a caller.
+    expect(presentInCommand.files).toEqual([]);
+    expect(presentInResolve.files).toEqual([
+      "foliplus/js/core/layer/resolve/view.ts x1",
+    ]);
     expect(folder.files).toEqual([]);
   });
 

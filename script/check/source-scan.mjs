@@ -1,4 +1,4 @@
-// script/check/lib/source-scan — one shared source scanner for the class/literal guards: comment stripping, source walking and const object-literal parsing.
+// script/check/source-scan — one shared source scanner for the class/literal guards: comment stripping, source walking and const object-literal parsing.
 //
 // Every guard used to carry its own copy of "walk the tree + strip comments"
 // (and several spell the object-map parser differently), so a drift in one

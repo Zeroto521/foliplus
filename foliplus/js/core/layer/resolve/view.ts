@@ -103,8 +103,8 @@ const projectBlocks = (
   v: ResolvedView,
   registry: readonly LayerInfo[],
   role: LayerRole,
+  byId: ReadonlyMap<string, LayerInfo> = new Map(registry.map(info => [info.id, info])),
 ): ProjectedEntry[] => {
-  const byId = new Map(registry.map(info => [info.id, info]));
   const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
   const out: ProjectedEntry[] = [];
   for (const r of v.rows) {
@@ -151,14 +151,17 @@ interface OrderView {
   resolved: ResolvedView;
   /** Folder mirror derived from the same resolution, not a second one. */
   folderView: FolderView;
+  /** Presence predicate derived once from the registry by this resolve. Every
+   *  reader (rows/z/entries/folder mirror) uses this one projection; no caller
+   *  injects a second, possibly divergent presence set. */
+  present: Present;
 }
 
-const resolveOrderView = (
-  doc: OrderDoc,
-  present: Present,
-  registry: readonly LayerInfo[],
-): OrderView => {
+const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderView => {
+  // ONE registry walk for the id map and ONE for presence. Every downstream
+  // projection shares these two structures instead of rebuilding its own.
   const byId = new Map(registry.map(info => [info.id, info]));
+  const present = presentOf(registry);
   const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
   const resolved = resolveView(doc, present);
   const v = resolved;
@@ -242,7 +245,8 @@ const resolveOrderView = (
     entries,
     z,
     resolved,
-    folderView: projectFolderViewFrom(resolved, doc, registry),
+    folderView: projectFolderViewFrom(resolved, doc, byId),
+    present,
   };
 };
 
@@ -260,7 +264,7 @@ const childrenOfView = (
 const projectFolderViewFrom = (
   v: ResolvedView,
   doc: OrderDoc,
-  registry: readonly LayerInfo[],
+  byId: ReadonlyMap<string, LayerInfo>,
 ): FolderView => {
   // The mirror is the panel-facing view of the doc: folder keys are the bare
   // normalized name (the old array-model convention), never the doc's
@@ -274,7 +278,6 @@ const projectFolderViewFrom = (
   }
   const order: Partial<Record<LayerRole, string[]>> = {};
   const members: Record<string, { role: LayerRole; folder: string }> = {};
-  const byId = new Map(registry.map(info => [info.id, info]));
   for (const id of byId.keys()) {
     const key = layerKeyOf(id);
     const info = byId.get(id);
@@ -326,7 +329,12 @@ const projectFolderViewOf = (
   doc: OrderDoc,
   present: Present,
   registry: readonly LayerInfo[],
-): FolderView => resolveOrderView(doc, present, registry).folderView;
+): FolderView => {
+  // Compatibility spelling: derive the same two shared structures once, then
+  // hand them to the folder mirror — no second resolve, no extra registry walk.
+  const byId = new Map(registry.map(info => [info.id, info]));
+  return projectFolderViewFrom(resolveView(doc, present), doc, byId);
+};
 
 export type {
   RoleOf,

@@ -8,7 +8,7 @@ import {
   findDefaultIdioms,
   parseClassDefs,
   stripComments,
-} from "#script/check/lib/source-scan.mjs";
+} from "#script/check/source-scan.mjs";
 
 describe("TOKEN_RE", () => {
   it("accepts a plain foliplus class token", () => {
