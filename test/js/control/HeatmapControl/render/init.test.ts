@@ -163,7 +163,11 @@ describe("initScan — single-layer auto-select on first scan only", () => {
 
     expect(m.hasScanned).toBe(true);
     expect(m.selectedLayerId).toBe("lonely");
-    expect(renderSpy).toHaveBeenCalled();
+    // Exactly two redraws: the auto-select inside buildLayerListItems, then the
+    // restore branch in ui/scan.ts because the stub left cachedFeatures null.
+    // Asserting the count (not just "called") is what makes removing the
+    // restore branch fail this test.
+    expect(renderSpy).toHaveBeenCalledTimes(2);
   });
 
   it("auto-selects a single layer that appears when a control attaches", async () => {
