@@ -154,9 +154,10 @@ class BaseControl(JSCSSMixin, MacroElement):
     def _config_block(self) -> str:
         """Render the JS ``CONFIG`` dict as a JSON string for IIFE injection.
 
-        Builds on the static config from :meth:`_build_config` (cached on
-        :attr:`_config`) and overlays the two render-time pieces only known when
-        the template is rendered:
+        Builds on the static config assembled by :meth:`_build_config` on every
+        call (the latest result is kept on :attr:`_config` for test inspection)
+        and overlays the two render-time pieces only known when the template is
+        rendered:
 
         * ``locale_tables`` — user-custom string table (only from
           :meth:`LocaleConfig.from_json`; built-in component tables are injected
@@ -207,10 +208,13 @@ class BaseControl(JSCSSMixin, MacroElement):
         3. Dynamic data — whatever :meth:`_extra_config` returns (render-time only,
            e.g. LayerControl's layer list).
 
-        Later entries win on key conflicts. The result is cached on :attr:`_config` so
-        tests can inspect exactly what gets serialized into the JS ``CONFIG`` object.
-        :attr:`_config_block` copies this dict before adding the locale overlay, so
-        the cache is never polluted with render-time keys.
+        Later entries win on key conflicts. The result is kept on :attr:`_config`
+        only as the most recent build for test inspection: every call to
+        :meth:`_config_block` rebuilds the CONFIG from the current exported
+        attributes, so later attribute changes are reflected on the next render.
+        Only the shared header assets are cached per map (see :meth:`render`).
+        :attr:`_config_block` copies this dict before adding the locale overlay,
+        so those render-time keys never pollute :attr:`_config`.
         """
         config: dict[str, object] = {"name": self._name, "position": self.position}
         for f in self._config_fields:
