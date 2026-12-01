@@ -5,7 +5,11 @@
 // side effect is an injected port; this module is pure core (no DOM/Leaflet).
 import type { OrderDoc } from "../model/doc.js";
 import type { LayerInfo } from "../model/layer.js";
-import { type OrderView, presentOf, resolveOrderView } from "../resolve/view.js";
+import {
+  type OrderView,
+  presentOf,
+  resolveOrderView as resolveOrderViewOf,
+} from "../resolve/view.js";
 
 interface ApplyOpts {
   persist: boolean;
@@ -38,7 +42,7 @@ const applyOrder = (
   if (next === ports.current && !opts.force) return null;
   ports.assign(next);
   const present = presentOf(ports.layers);
-  const view = resolveOrderView(next, present, ports.layers);
+  const view = resolveOrderViewOf(next, present, ports.layers);
   ports.commit(view);
   ports.normalizeGroups(view.z);
   if (opts.persist) ports.persist();

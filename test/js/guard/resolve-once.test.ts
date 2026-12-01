@@ -62,7 +62,7 @@ describe("resolve-once", () => {
 
   it("calls the facade once in command and never in control", () => {
     const COMMAND_DIR = resolve(JS, "core", "layer", "command");
-    const facade = countCalls(COMMAND_DIR, "resolveOrderView(");
+    const facade = countCalls(COMMAND_DIR, "resolveOrderViewOf(");
     const facadeInControl = countCalls(CONTROL_DIR, "resolveOrderViewOf(");
     const presentInControl = countCalls(CONTROL_DIR, "presentOf(");
     const folder = countCalls(CONTROL_DIR, "projectFolderViewOf(");
