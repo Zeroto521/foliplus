@@ -176,7 +176,7 @@ describe("resolveOrderView role partitions", () => {
       },
     };
     const registry = [info("a", "overlay"), info("x", "overlay")];
-    const view = resolveOrderView(d, present(d), registry);
+    const view = resolveOrderView(d, registry);
     // The root layer a appears once in rows.overlay; the member x appears only
     // inside the folder entry's members, not as a separate row.
     expect(view.rows.overlay.map(r => r.key)).toEqual(["layer:a", "folder:overlay:f"]);
@@ -205,7 +205,7 @@ describe("resolveOrderView role partitions", () => {
         ),
       },
     };
-    const view = resolveOrderView(d, present(d), []);
+    const view = resolveOrderView(d, []);
     expect(view.rows.overlay.map(r => r.key)).toEqual(["folder:overlay:empty"]);
     expect(view.rows.base).toEqual([]);
     expect(view.entries.overlay.length).toBe(1);
@@ -218,7 +218,7 @@ describe("resolveOrderView role partitions", () => {
     const d: OrderDoc = {
       nodes: { "layer:a": layer(null, "a0") },
     };
-    const view = resolveOrderView(d, present(d), []);
+    const view = resolveOrderView(d, []);
     expect(view.rows.overlay).toEqual([]);
     expect(view.rows.base).toEqual([]);
     expect(view.entries.overlay).toEqual([]);
@@ -243,7 +243,7 @@ describe("resolveOrderView role partitions", () => {
       },
     };
     const registry = [info("x", "overlay"), info("y", "base")];
-    const view = resolveOrderView(d, present(d), registry);
+    const view = resolveOrderView(d, registry);
     expect(view.rows.overlay.map(r => r.key)).toEqual(["group:container"]);
     expect(view.rows.base.map(r => r.key)).toEqual(["group:container"]);
     expect(
