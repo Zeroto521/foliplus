@@ -99,6 +99,9 @@ describe("controller semantic wiring", () => {
       { id: "base1", name: "Tiles", authorName: "Tiles", role: "base", layer: null },
     ]);
     manager.ui = {
+      // LayerUI exists from createManager; isLive flips only at attachUI.
+      isLive: true,
+      uiContainer: document.createElement("div"),
       intentVisible: () => true,
       runtimeStore: {
         getDataRevision: () => 0,
@@ -113,8 +116,16 @@ describe("controller semantic wiring", () => {
   });
 
   it("semanticQueryOf reuses visibilityQueryOf once per row (no second judgement)", () => {
-    const gather = vi.spyOn(manager, "visibilityQueryOf");
     map.hasLayer.mockReturnValue(true);
+    // Baseline: the hasLayer reads the single gather itself performs (container
+    // and zoom). Clear constructor-era reads first.
+    map.hasLayer.mockClear();
+    manager.visibilityQueryOf("overlay1");
+    manager.visibilityQueryOf("base1");
+    const gatherCalls = map.hasLayer.mock.calls.length;
+    map.hasLayer.mockClear();
+
+    const gather = vi.spyOn(manager, "visibilityQueryOf");
     const query = (manager as any).semanticQueryOf();
     const result = query.visibilityOf();
     expect(result.visible.map((r: any) => r.id)).toEqual(["overlay1"]);
@@ -122,12 +133,47 @@ describe("controller semantic wiring", () => {
     expect(gather).toHaveBeenCalledTimes(2);
     expect(gather).toHaveBeenCalledWith("overlay1");
     expect(gather).toHaveBeenCalledWith("base1");
-    // The public records are derived from the very same gather results: no
-    // second map.hasLayer, no second resolve, no row.layer===null shortcut.
-    expect(result.visible[0].visible).toBe(gather.mock.results[0].value.visible);
-    expect(result.hidden[0].visible).toBe(gather.mock.results[1].value.visible);
-    expect(result.hidden[0].reasonCode).toBe(gather.mock.results[1].value.reason);
+    // One gather per row and no map.hasLayer reads beyond the gather itself.
+    // Expected values are literals, not the spy's own return values: a wrong
+    // visibilityQueryOf must fail this test.
+    expect(map.hasLayer).toHaveBeenCalledTimes(gatherCalls);
+    expect(result.visible[0].visible).toBe(true);
+    expect(result.visible[0].reasonCode).toBeNull();
+    expect(result.visible[0].onMap).toBe(true);
+    expect(result.hidden[0].visible).toBe(false);
+    expect(result.hidden[0].reasonCode).toBe("container");
+    expect(result.hidden[0].onMap).toBe(false);
     expect((result.visible[0] as any).factors).toBeUndefined();
+  });
+
+  it("a late-bound registry row stays consistent with the single gather", () => {
+    (window as any).base1 = { getContainer: () => document.createElement("div") };
+    try {
+      map.hasLayer.mockReturnValue(true);
+      expect(manager.visibilityQueryOf("base1")!.factors.container).toBe(true);
+      const record = manager.visibilityOf(["base1"])!.visible[0];
+      expect(record).toMatchObject({
+        id: "base1",
+        visible: true,
+        onMap: true,
+        unresolved: true,
+        reasonCode: null,
+      });
+    } finally {
+      delete (window as any).base1;
+    }
+  });
+
+  it("exposes visibilityOf and diffDeclared as public read methods", () => {
+    map.hasLayer.mockReturnValue(true);
+    expect(manager.visibilityOf(["overlay1"])!.visible.map(r => r.id)).toEqual([
+      "overlay1",
+    ]);
+    expect(manager.diffDeclared(["overlay1", "ghost"])!).toMatchObject({
+      present: [{ id: "overlay1" }],
+      missing: ["ghost"],
+      unavailable: [],
+    });
   });
 
   it("resolves by author name after rename and narrows cross-role names", () => {
@@ -145,11 +191,19 @@ describe("controller semantic wiring", () => {
     expect(diff.absent.map((r: any) => r.id)).toEqual(["base1"]);
     expect(diff.missing).toEqual(["ghost"]);
     expect(diff.deleted).toEqual([]);
+    expect(diff.unavailable).toEqual([]);
   });
 
-  it("pre-attach has its own answer, not the stub's empty answer", () => {
+  it("pre-attach (ui exists, panel not attached) has its own answer", () => {
+    manager.ui = { ...manager.ui, isLive: false } as any;
+    expect((manager as any).semanticQueryOf()).toBeNull();
+    expect(manager.visibilityOf(["overlay1"])).toBeNull();
+    expect(manager.diffDeclared(["overlay1"])).toBeNull();
+  });
+
+  it("no UI (destroyed or stub) also returns null", () => {
     manager.ui = null as any;
     expect((manager as any).semanticQueryOf()).toBeNull();
-    expect((manager as any).diffDeclaredOf(["overlay1"])).toBeNull();
+    expect(manager.diffDeclared(["overlay1"])).toBeNull();
   });
 });
