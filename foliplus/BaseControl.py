@@ -207,13 +207,13 @@ class BaseControl(JSCSSMixin, MacroElement):
         3. Dynamic data — whatever :meth:`_extra_config` returns (render-time only,
            e.g. LayerControl's layer list).
 
-        Later entries win on key conflicts. The result is cached on :attr:`_config` so
-        tests can inspect exactly what gets serialized into the JS ``CONFIG`` object.
-        :attr:`_config_block` copies this dict before adding the locale overlay, so
-        the cache is never polluted with render-time keys. The snapshot is frozen
-        at first build: later changes to exported attributes are NOT reflected in
-        the serialized ``CONFIG`` — set them before the first render or use a
-        fresh control instance.
+        Later entries win on key conflicts. The result is kept on :attr:`_config`
+        only as the most recent build for test inspection: every call to
+        :meth:`_config_block` rebuilds the CONFIG from the current exported
+        attributes, so later attribute changes are reflected on the next render.
+        Only the shared header assets are cached per map (see :meth:`render`).
+        :attr:`_config_block` copies this dict before adding the locale overlay,
+        so those render-time keys never pollute :attr:`_config`.
         """
         config: dict[str, object] = {"name": self._name, "position": self.position}
         for f in self._config_fields:
