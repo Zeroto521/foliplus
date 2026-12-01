@@ -26,7 +26,7 @@
     const out = [];
     for (const e of ui.c.orderView().entries[role] || []) {
       if (e.kind === "layer") out.push(e.layer.id);
-      else for (const member of e.members) out.push(member.id);
+      else for (const member of e.members ?? []) out.push(member.id);
     }
     return out;
   };
