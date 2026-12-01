@@ -35,7 +35,6 @@ import {
   type CreateLayersAPI,
   type CreateLayersOpts,
   DIM,
-  type DeclaredDiff,
   FILTER_SOURCE,
   FOLDER_NAME_MAX,
   type FilterDimension,
@@ -63,7 +62,6 @@ import {
   type LayerViewLayer,
   type LayerViewRow,
   type LayerVisibilityCommand,
-  type LayerVisibilitySet,
   NODE_KEY_PREFIX,
   ORDER_KIND,
   type OrderDoc,
@@ -1198,27 +1196,6 @@ class LayerController implements LayerAPI {
       rows: this.layerRegistry.layers,
       factorsOf: row => this.visibilityQueryOf(row.id)?.factors ?? null,
     });
-  }
-
-  /** Declared-name diff built from the same rows/gather as the semantic query:
-   *  present = visible, absent = registered but not drawn, missing = no row,
-   *  unavailable = a row whose gather was not readable during the read. deleted
-   *  stays empty until the order-doc tombstone seam is wired; it is never
-   *  guessed from a bare name. */
-  private diffDeclaredOf(declared: readonly string[]): DeclaredDiff | null {
-    const query = this.semanticQueryOf();
-    if (!query) return null;
-    const visibility: LayerVisibilitySet = query.visibilityOf(declared);
-    const present = visibility.visible.map(r => query.resolveByName(r.id)!);
-    const absent = visibility.hidden.map(r => query.resolveByName(r.id)!);
-    return {
-      present,
-      absent,
-      missing: visibility.missing,
-      deleted: [],
-      ambiguous: visibility.ambiguous,
-      unavailable: visibility.unavailable,
-    };
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored

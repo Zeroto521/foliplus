@@ -173,16 +173,6 @@ describe("controller semantic wiring", () => {
     expect(query.resolveByName("nope")).toBeNull();
   });
 
-  it("diffDeclaredOf splits present / absent / missing from one query", () => {
-    map.hasLayer.mockReturnValue(true);
-    const diff = (manager as any).diffDeclaredOf(["overlay1", "base1", "ghost"]);
-    expect(diff.present.map((r: any) => r.id)).toEqual(["overlay1"]);
-    expect(diff.absent.map((r: any) => r.id)).toEqual(["base1"]);
-    expect(diff.missing).toEqual(["ghost"]);
-    expect(diff.deleted).toEqual([]);
-    expect(diff.unavailable).toEqual([]);
-  });
-
   it("pre-attach (ui exists, panel not attached) has its own answer", () => {
     manager.ui = { ...manager.ui, isLive: false } as any;
     expect((manager as any).semanticQueryOf()).toBeNull();
