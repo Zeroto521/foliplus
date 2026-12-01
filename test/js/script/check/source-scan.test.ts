@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 import {
   TOKEN_RE,
   collectSources,
+  findDefaultIdioms,
   parseClassDefs,
   stripComments,
-} from "#script/check/lib/source-scan.mjs";
+} from "#script/check/source-scan.mjs";
 
 describe("TOKEN_RE", () => {
   it("accepts a plain foliplus class token", () => {
@@ -49,6 +50,23 @@ describe("stripComments", () => {
   it("keeps a // inside a single-quoted string as content", () => {
     const src = "const X = 'a // b';\nconst B = 2;\n";
     expect(stripComments(src)).toBe(src);
+  });
+
+  it("keeps a // inside a template literal as content", () => {
+    const src = "const url = `http://x`; const y = CONFIG.zoom ?? 15;\n";
+    expect(stripComments(src)).toBe(src);
+  });
+
+  it("strips a real comment after a template literal", () => {
+    const src = "const url = `http://x`; // note\nconst B = 2;\n";
+    expect(stripComments(src)).toBe(src.replace("// note", "       "));
+  });
+
+  it("does not throw on a trailing escape in a quoted string or template", () => {
+    const quoted = 'const x = "abc\\';
+    const templated = "`abc\\";
+    expect(stripComments(quoted)).toBe(quoted);
+    expect(stripComments(templated)).toBe(templated);
   });
 });
 
@@ -93,6 +111,31 @@ describe("collectSources", () => {
     expect(collectSources(path.join(os.tmpdir(), "source-scan-missing-xyz"))).toEqual(
       [],
     );
+  });
+});
+
+describe("findDefaultIdioms", () => {
+  const required = new Set(["zoom"]);
+
+  it("covers dot, bracket, optional-chain, destructuring and template-hidden defaults", () => {
+    for (const source of [
+      "const a = config.zoom ?? 15;",
+      'const a = CONFIG["zoom"] ?? 15;',
+      "const a = CONFIG.zoom?.valueOf() ?? 15;",
+      "const { zoom = 15 } = CONFIG as ConfigLocate;",
+      "const url = `http://x`; const a = config.zoom ?? 15;",
+    ]) {
+      expect(findDefaultIdioms(source, required), source).toHaveLength(1);
+    }
+  });
+
+  it("ignores optional keys and commented-out defaults", () => {
+    expect(findDefaultIdioms("const a = config.other ?? 15;", required)).toEqual([]);
+    expect(findDefaultIdioms("// const a = config.zoom ?? 15;", required)).toEqual([]);
+  });
+
+  it("ignores a destructured key with no default value", () => {
+    expect(findDefaultIdioms("const { zoom } = CONFIG;", required)).toEqual([]);
   });
 });
 

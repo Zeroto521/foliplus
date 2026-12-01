@@ -30,6 +30,9 @@ interface LayerVisibilityRecord extends LayerIdentity {
   visible: boolean;
   reasonCode: LayerVisibilityReasonCode | null;
   reason: string | null;
+  /** Effective container visibility: map membership AND no HIDDEN face.
+   *  Deliberately not a literal `map.hasLayer` answer — a hidden layer can be
+   *  on the map while its painted face is suppressed. */
   onMap: boolean;
   unresolved: boolean;
 }
@@ -39,19 +42,37 @@ interface LayerVisibilitySet {
   hidden: LayerVisibilityRecord[];
   missing: string[];
   ambiguous: string[];
+  /** Registered rows whose factor gather was unavailable at read time. Kept
+   *  distinct from missing (no row) and from an all-false visibility answer. */
+  unavailable: string[];
 }
 
 /** Everything the pure layer needs. The caller owns the factor gather: the
  *  same snapshot feeds resolveVisibility in the controller, so no factor is
- *  re-derived here (see core/layer/visibility.ts's single-source rule). */
+ *  re-derived here (see core/layer/visibility.ts's single-source rule). A null
+ *  gather means "unavailable", never all-false: a missing source must not be
+ *  turned into a confident hidden-by-declared answer. */
 interface SemanticSources {
   rows: readonly LayerInfo[];
-  factorsOf: (row: LayerInfo) => VisibilityFactors;
+  factorsOf: (row: LayerInfo) => VisibilityFactors | null;
 }
 
 interface SemanticQuery {
   resolveByName: (name: string, options?: { role?: LayerRole }) => LayerIdentity | null;
   visibilityOf: (names?: readonly string[]) => LayerVisibilitySet;
+}
+
+/** The declared-name diff projection over one query. Unavailable rows are
+ *  separate from missing rows and from an all-false visibility answer. */
+interface DeclaredDiff {
+  present: LayerIdentity[];
+  absent: LayerIdentity[];
+  missing: string[];
+  /** Reserved for the order-document tombstone seam and always empty today.
+   *  Do not read an empty array as evidence that no layer was deleted. */
+  deleted: string[];
+  ambiguous: string[];
+  unavailable: string[];
 }
 
 /** Human-readable, unlocalised explanation. Display only; reasonCode is the
@@ -126,6 +147,7 @@ const emptySet = (): LayerVisibilitySet => ({
   hidden: [],
   missing: [],
   ambiguous: [],
+  unavailable: [],
 });
 
 const addRecord = (
@@ -133,17 +155,19 @@ const addRecord = (
   row: LayerInfo,
   factors: VisibilityFactors,
 ): void => {
+  // row.layer === null is a diagnostic about the registry snapshot only.
+  // Visibility and on-map come from the caller's single six-factor gather: a
+  // late-bound folium layer can resolve on the map while its registry row is
+  // still unset, and re-deriving container from the row would contradict it.
   const unresolved = row.layer === null;
-  const query = unresolved
-    ? { visible: false, reason: "container" as VisibilityReason }
-    : resolveVisibility(factors);
+  const query = resolveVisibility(factors);
   const reasonCode = toReasonCode(query.reason);
   const record: LayerVisibilityRecord = {
     ...identityOf(row),
     visible: query.visible,
     reasonCode,
     reason: reasonCode === null ? null : REASON_TEXT[reasonCode],
-    onMap: unresolved ? false : factors.container,
+    onMap: factors.container,
     unresolved,
   };
   (record.visible ? set.visible : set.hidden).push(record);
@@ -155,8 +179,20 @@ const visibilityOf = (
 ): LayerVisibilitySet => {
   const { rows, factorsOf } = sources;
   const set = emptySet();
+  const seenUnavailable = new Set<string>();
+  const record = (row: LayerInfo): void => {
+    const factors = factorsOf(row);
+    if (!factors) {
+      if (!seenUnavailable.has(row.id)) {
+        seenUnavailable.add(row.id);
+        set.unavailable.push(row.id);
+      }
+      return;
+    }
+    addRecord(set, row, factors);
+  };
   if (names === undefined) {
-    for (const row of rows) addRecord(set, row, factorsOf(row));
+    for (const row of rows) record(row);
     return set;
   }
   const seenIds = new Set<string>();
@@ -180,7 +216,7 @@ const visibilityOf = (
     // in first-token order.
     if (seenIds.has(match.row.id)) continue;
     seenIds.add(match.row.id);
-    addRecord(set, match.row, factorsOf(match.row));
+    record(match.row);
   }
   return set;
 };
@@ -193,15 +229,9 @@ const createSemanticQuery = (sources: SemanticSources): SemanticQuery => ({
   visibilityOf: names => visibilityOf(sources, names),
 });
 
-/** The no-LayerControl answer: no identity, and an empty set whatever was
- *  requested — a missing row is a different statement than "no LayerControl". */
-const emptySemanticQuery = (): SemanticQuery => ({
-  resolveByName: () => null,
-  visibilityOf: () => emptySet(),
-});
-
-export { createSemanticQuery, emptySemanticQuery };
+export { createSemanticQuery };
 export type {
+  DeclaredDiff,
   LayerIdentity,
   LayerVisibilityReasonCode,
   LayerVisibilityRecord,
