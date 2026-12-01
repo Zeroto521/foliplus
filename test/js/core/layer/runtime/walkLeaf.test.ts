@@ -99,7 +99,8 @@ describe("walkLeaf", () => {
       internalLayers: () => undefined,
     }));
     vi.resetModules();
-    const { walkLeaf: walkLeafMocked } = await import("#core/layer/walkLeaf.js");
+    const { walkLeaf: walkLeafMocked } =
+      await import("#core/layer/runtime/walkLeaf.js");
     const node = { __forceGroup: true };
     const visited: unknown[] = [];
     walkLeafMocked(node, l => visited.push(l));
