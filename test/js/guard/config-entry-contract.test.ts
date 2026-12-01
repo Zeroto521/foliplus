@@ -16,7 +16,10 @@ import { stripComments } from "#script/check/lib/source-scan.mjs";
 const ROOT = resolve(".");
 const CONTROL_ROOT = join(ROOT, "foliplus/js/control");
 
-/** Control directory -> generated Config<Name> its entry must bind. */
+/** Control directory -> generated Config<Name> its entry must bind.
+ *  Deliberately a hand-maintained single-point mapping: adding a control must
+ *  update this table here, and the registry-vs-directory assertion below stays
+ *  RED until that sync is made. Do not derive the binding from file names. */
 const ENTRY_CONFIG: Record<string, string> = {
   ExportControl: "ConfigExport",
   FullscreenControl: "ConfigFullscreen",

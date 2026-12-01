@@ -61,6 +61,13 @@ describe("stripComments", () => {
     const src = "const url = `http://x`; // note\nconst B = 2;\n";
     expect(stripComments(src)).toBe(src.replace("// note", "       "));
   });
+
+  it("does not throw on a trailing escape in a quoted string or template", () => {
+    const quoted = 'const x = "abc\\';
+    const templated = "`abc\\";
+    expect(stripComments(quoted)).toBe(quoted);
+    expect(stripComments(templated)).toBe(templated);
+  });
 });
 
 describe("collectSources", () => {
@@ -125,6 +132,10 @@ describe("findDefaultIdioms", () => {
   it("ignores optional keys and commented-out defaults", () => {
     expect(findDefaultIdioms("const a = config.other ?? 15;", required)).toEqual([]);
     expect(findDefaultIdioms("// const a = config.zoom ?? 15;", required)).toEqual([]);
+  });
+
+  it("ignores a destructured key with no default value", () => {
+    expect(findDefaultIdioms("const { zoom } = CONFIG;", required)).toEqual([]);
   });
 });
 

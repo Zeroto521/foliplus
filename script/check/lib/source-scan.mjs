@@ -283,11 +283,11 @@ const findDefaultIdioms = (source, required) => {
   for (const match of code.matchAll(DEFAULT_IDIOM_RE)) {
     const key = match[1] ?? match[2];
     if (!required.has(key)) continue;
-    const line = code.slice(0, match.index ?? 0).split("\n").length;
+    const line = code.slice(0, match.index).split("\n").length;
     hits.push({ key, operator: match[3].trim(), line });
   }
   for (const match of code.matchAll(DESTRUCTURE_RE)) {
-    const line = code.slice(0, match.index ?? 0).split("\n").length;
+    const line = code.slice(0, match.index).split("\n").length;
     for (const part of match[1].split(",")) {
       const field = part.match(DESTRUCTURE_KEY_RE);
       if (!field || !required.has(field[1])) continue;

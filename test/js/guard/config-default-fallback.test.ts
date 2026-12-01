@@ -59,6 +59,15 @@ const requiredKeys = (control: string): Set<string> => {
     const field = line.match(/^\s{2}([a-z_]+)(\?)?:/);
     if (field && !field[2]) keys.add(field[1]);
   }
+  // ConfigCommon is inherited by every Config<Name>: its required fields are
+  // required on every control too, not just on the control-local interface.
+  const common = text.match(/interface ConfigCommon \{[\s\S]*?\n\}/);
+  if (common) {
+    for (const line of common[0].split("\n")) {
+      const field = line.match(/^\s{2}([a-z_]+)(\?)?:/);
+      if (field && !field[2]) keys.add(field[1]);
+    }
+  }
   return keys;
 };
 
@@ -137,6 +146,14 @@ describe("no JS-side default on a required CONFIG field", () => {
       })
       .map(([key]) => key);
     expect(stale).toEqual([]);
+  });
+
+  it("includes the inherited required ConfigCommon.name", () => {
+    const required = requiredKeys("LocateControl");
+    expect(required.has("name")).toBe(true);
+    expect(
+      findDefaultIdioms("LocateControl/index.ts", 'const n = config.name ?? "x";', required),
+    ).toHaveLength(1);
   });
 
   it("rejects default idioms other than ?? on required fields", () => {
