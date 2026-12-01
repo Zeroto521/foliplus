@@ -68,7 +68,7 @@ type Range = { start: number; end: number };
 
 /** Definition body of fn, found by paren + brace depth after its parameter list. */
 const functionRange = (code: string, fn: string): Range | undefined => {
-  const re = new RegExp("\\b" + fn + "\\s*=?\\s*\\(", "g");
+  const re = new RegExp(`\\b${fn}\\s*=?\\s*\\(`, "g");
   let m: RegExpExecArray | null;
   while ((m = re.exec(code))) {
     const paren = m.index + m[0].length - 1;
@@ -114,24 +114,14 @@ const violations = (sources: Record<string, string>): string[] => {
     const code = sources[rule.file];
     const range = functionRange(code, rule.fn);
     if (!range) {
-      hits.push(rule.file + ": missing function " + rule.fn);
+      hits.push(`${rule.file}: missing function ${rule.fn}`);
       continue;
     }
     const body = code.slice(range.start, range.end);
     const actual = body.split(RECT).length - 1;
     if (actual !== rule.expected) {
       hits.push(
-        rule.file +
-          " " +
-          rule.fn +
-          ": " +
-          actual +
-          " " +
-          RECT +
-          " reads, expected " +
-          rule.expected +
-          " — " +
-          rule.why,
+        `${rule.file} ${rule.fn}: ${actual} ${RECT} reads, expected ${rule.expected} — ${rule.why}`,
       );
     }
   }
@@ -144,15 +134,15 @@ describe("listed geometry-read sites", () => {
   });
 
   for (const rule of RULES) {
-    it("goes RED when " + rule.fn + " gains a layout read", () => {
+    it(`goes RED when ${rule.fn} gains a layout read`, () => {
       const sources = load();
       const code = sources[rule.file];
       const range = functionRange(code, rule.fn)!;
       sources[rule.file] =
-        code.slice(0, range.end) + " void (0)." + RECT + ";" + code.slice(range.end);
+        `${code.slice(0, range.end)} void (0).${RECT};${code.slice(range.end)}`;
       expect(
-        violations(sources).some(hit => hit.includes(rule.fn + ": ")),
-        rule.file + " " + rule.fn,
+        violations(sources).some(hit => hit.includes(`${rule.fn}: `)),
+        `${rule.file} ${rule.fn}`,
       ).toBe(true);
     });
   }
