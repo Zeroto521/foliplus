@@ -5,7 +5,7 @@
 // every foliplus-search-* token in production code is declared by the SearchControl
 // class vocabulary, and the three new layout tokens keep their CSS rule file.
 import { readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { VISUALLY_HIDDEN_CLASS } from "#ui/index.js";
 import { CLASSES } from "#control/SearchControl/const.js";
@@ -35,7 +35,7 @@ const tokensUnder = (dir: string, suffix: RegExp): string[] =>
     .flatMap(file => tokensIn(readFileSync(file, "utf8")));
 
 const hasRule = (css: string, token: string): boolean =>
-  new RegExp("\\." + token + "(?![A-Za-z0-9_-])").test(css);
+  new RegExp(`\\.${token}(?![A-Za-z0-9_-])`).test(css);
 
 const STYLED = [
   {
@@ -69,7 +69,7 @@ describe("SearchControl class tokens keep one vocabulary and one CSS rule", () =
   it("keeps the new layout tokens styled in their owner stylesheet", () => {
     for (const { token, file, label } of STYLED) {
       const css = readFileSync(join(ROOT, file), "utf8");
-      expect(hasRule(css, token), label + " has no CSS rule: " + token).toBe(true);
+      expect(hasRule(css, token), `${label} has no CSS rule: ${token}`).toBe(true);
     }
   });
 
@@ -85,7 +85,7 @@ describe("SearchControl class tokens keep one vocabulary and one CSS rule", () =
       join(ROOT, "foliplus/css/control/SearchControl.css"),
       "utf8",
     );
-    expect(hasRule(css.replace("." + CLASSES.MODE_GROUP, ""), CLASSES.MODE_GROUP)).toBe(
+    expect(hasRule(css.replace(`.${CLASSES.MODE_GROUP}`, ""), CLASSES.MODE_GROUP)).toBe(
       false,
     );
   });
