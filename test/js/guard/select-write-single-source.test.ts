@@ -8,7 +8,7 @@
 // "select" (or an HTMLSelectElement cast) count. input.value (search prompts,
 // colour/size inputs), option.value (fresh <option> nodes) and the helper's own
 // generic `el.value` are not select writes and must stay untouched.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 

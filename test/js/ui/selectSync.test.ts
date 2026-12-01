@@ -4,25 +4,20 @@
 // steps (write value, toggle a placeholder class, re-read the bridged dropdown).
 // This suite kills the old copies: all nine write-point policies go through the
 // same helper, one event per write, none on a repeated same-value write.
+import { repoPath } from "#test/path.js";
+import { makeCell } from "./fixture.js";
 import type * as L from "leaflet";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { repoPath } from "#test/path.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { createDropdown, dropdownOf, writeSelectValue } from "#ui/index.js";
-import { makeCell } from "./fixture.js";
 
-let activeRegistry: ReturnType<typeof ensureOverlayRegistry> | null = null;
 const cleanup: (() => void)[] = [];
 
 const mockOverlay = () => {
   const map = { on: (_event: string, _handler: () => void) => {} } as unknown as L.Map;
   const registry = ensureOverlayRegistry(map);
-  activeRegistry = registry;
-  cleanup.push(() => {
-    activeRegistry = null;
-    registry.destroy();
-  });
+  cleanup.push(() => registry.destroy());
   return {
     register: registry.register.bind(registry),
     id: "foliplus-dropdown",

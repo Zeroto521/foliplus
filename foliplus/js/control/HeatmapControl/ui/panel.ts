@@ -28,7 +28,6 @@ import {
   buildSchemeRow,
   createDropdown,
   createSchemePicker,
-  dropdownOf,
   dropdownOverlay,
   writeSelectValue,
 } from "#ui/index.js";
