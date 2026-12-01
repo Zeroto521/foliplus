@@ -918,6 +918,12 @@ describe("allowlist validation", () => {
     expect(loadAllowlist(allowPath, repo)).toEqual(new Set(["F.txt"]));
   });
 
+  it("rethrows a non-missing allowlist read error", () => {
+    const { repo } = makeErrorRepo();
+    mkdirSync(join(repo, "allow.json"));
+    expect(() => loadAllowlist("allow.json", repo)).toThrow();
+  });
+
   it("rejects a non-array document", () => {
     const { repo } = makeErrorRepo();
     writeFileSync(join(repo, "allow.json"), JSON.stringify({}));
@@ -949,13 +955,19 @@ describe("argument and environment errors", () => {
     }
   });
 
-  it("returns 2 when the allowlist cannot be read", () => {
+  it("warns but does not fail when the allowlist file is missing", () => {
     const { repo } = makeErrorRepo();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(main(parseArgs([`--cwd=${repo}`, "--allowlist=missing.json"]))).toBe(2);
-      expect(error).toHaveBeenCalled();
+      expect(loadAllowlist("missing.json", repo)).toEqual(new Set());
+      expect(warn).toHaveBeenCalledWith(
+        "[merge-fidelity] allowlist not found: missing.json; treating as empty",
+      );
+      main(parseArgs([`--cwd=${repo}`, "--allowlist=missing.json"]));
+      expect(error.mock.calls.flat().join(" ")).not.toContain("cannot read allowlist");
     } finally {
+      warn.mockRestore();
       error.mockRestore();
     }
   });

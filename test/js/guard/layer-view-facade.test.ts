@@ -38,10 +38,12 @@ const countCalls = (dir: string, needle: string): string[] => {
 describe("layer view facade guard", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it("still resolves the order document exactly once in control", () => {
-    expect(countCalls(CONTROL_DIR, "resolveOrderViewOf(")).toEqual([
-      "foliplus/js/control/LayerControl/controller.ts x1",
+  it("resolves the order document once in the command pipeline, never in control", () => {
+    const commandDir = resolve(ROOT, "foliplus", "js", "core", "layer", "command");
+    expect(countCalls(commandDir, "resolveOrderViewOf(")).toEqual([
+      "foliplus/js/core/layer/command/apply.ts x1",
     ]);
+    expect(countCalls(CONTROL_DIR, "resolveOrderViewOf(")).toEqual([]);
   });
 
   it("caches view() on the controller instead of resolving again", () => {

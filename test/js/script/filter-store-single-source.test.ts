@@ -21,8 +21,8 @@ const read = (rel: string) => readFileSync(resolve(REPO_ROOT, rel), "utf8");
 
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
 const MEASURE_MGR = "foliplus/js/control/MeasureControl/manager.ts";
-const HEATMAP_MGR = "foliplus/js/control/HeatmapControl/manager.ts";
-const HEATMAP_INIT = "foliplus/js/control/HeatmapControl/init.ts";
+const HEATMAP_MGR = "foliplus/js/control/HeatmapControl/manager/core.ts";
+const HEATMAP_INIT = "foliplus/js/control/HeatmapControl/render/init.ts";
 
 describe("generic filter single-source guard (G1)", () => {
   it("the controller no longer keeps a layerFilters mirror map", () => {

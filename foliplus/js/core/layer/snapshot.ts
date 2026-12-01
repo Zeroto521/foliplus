@@ -24,7 +24,7 @@
 // layer so a silently dropped value is not invisible.
 import type { LabelAwareLayer } from "./model/layer.js";
 import type { LayerSnapshot, SnapshotPoint } from "./query/type.js";
-import { walkLeaf } from "./walkLeaf.js";
+import { walkLeaf } from "./runtime/walkLeaf.js";
 import type { Logger } from "#platform/type.js";
 
 /** Extended marker carrying the folium data contract. Mirrors
