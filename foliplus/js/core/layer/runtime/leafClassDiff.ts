@@ -45,8 +45,8 @@ const createLeafElementCache = (): LeafElementCache => {
  *     diagnostics only; production callers ignore it.
  *  3. The caller must guarantee `previous` is the last set written with the
  *     SAME `className`; mixing channels would clear another channel's class.
- *  4. This is channel-agnostic: task-94 reuses it for visibility/fold/marker,
- *     so no filter-specific logic belongs here.
+ *  4. This is channel-agnostic: later visibility/fold/marker class passes
+ *     reuse it, so no filter-specific logic belongs here.
  */
 const applyLeafClassDiff = (
   subjects: Iterable<LeafSubject>,
