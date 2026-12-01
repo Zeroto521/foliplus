@@ -502,6 +502,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "raw listener registrations carry an adjacent // listener-exempt: comment",
   "search-layer-boundary":
     "layer search consumes only public LayerAPI/event symbols, never panel DOM or core internals",
+  "search-mode-vocabulary":
+    "SearchControl mode words come from one SEARCH_MODE object, never bare coord/addr/layer literals",
   "marker-color-preset":
     "MARKER_COLOR_PRESET_HEX stays self-consistent in both directions",
   "marker-icon-set-icon-guard":
