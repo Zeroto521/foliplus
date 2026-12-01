@@ -433,6 +433,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "aggregate-funnel-writes":
+    "visibility-input writes stay in the funnels that bump panelVersion; folds never invalidate aggregates",
   "panel-row-sequence":
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "resolve-once":
