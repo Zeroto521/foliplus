@@ -21,7 +21,9 @@ export {
   planLayerRebuild,
   rankLayers,
   resetLayerMode,
+  resumeLayerMode,
   subscribeLayerView,
+  suspendLayerMode,
   toggleLayer,
 } from "./layer.js";
 

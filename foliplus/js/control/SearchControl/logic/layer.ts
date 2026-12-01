@@ -20,8 +20,11 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import { ICON_INFO } from "#platform/icon.js";
 
 const buildLayerIndex = buildLayerSearchIndex;
-const rankLayers = (index: Parameters<typeof rankLayerSearch>[0], raw: string) =>
-  rankLayerSearch(index, raw, LAYER.MAX_ITEMS);
+const rankLayers = (
+  index: Parameters<typeof rankLayerSearch>[0],
+  raw: string,
+  cap = LAYER.MAX_ITEMS,
+) => rankLayerSearch(index, raw, cap);
 
 const announceLayer = (ctrl: SearchControlCtx, message: string): void => {
   if (ctrl.announce) {
@@ -133,6 +136,7 @@ const subscribeLayerView = (
 /** What a LAYER rebuild should paint, decided from the public view alone. */
 type LayerRebuildPlan =
   | { readonly kind: "stale" }
+  | { readonly kind: "suspended" }
   | { readonly kind: "unavailable" }
   | { readonly kind: "empty"; readonly hintKey: "layer_empty" | "layer_no_match" }
   | {
@@ -145,6 +149,9 @@ type LayerRebuildPlan =
 /** Plan one rebuild. A stale signal is dropped before any view read, so a late
  *  subscription callback can never overwrite a newer result set. */
 const planLayerRebuild = (ctrl: SearchControlCtx, seq: number): LayerRebuildPlan => {
+  // A dismissed panel is not a render target: a late view event or a pending
+  // debounce must never resurrect a result list the user closed.
+  if (ctrl.layerSuspended) return { kind: "suspended" };
   if (ctrl.mode !== SEARCH_MODE.LAYER || seq < ctrl.layerSeq) return { kind: "stale" };
   ctrl.layerSeq = seq;
   const api = map.foliplus?.LayerAPI;
@@ -169,11 +176,13 @@ const planLayerRebuild = (ctrl: SearchControlCtx, seq: number): LayerRebuildPlan
   }
   const index = ctrl.layerIndex;
   const raw = ctrl.inp.value.trim();
-  // A layer unregistered between two views has no live row: drop it instead
-  // of painting a result whose click can only fail.
-  const matches = rankLayers(index, raw).filter(match =>
+  // Rank the whole match set before the display cap: the truncation notice
+  // needs the count of matching layers BEFORE slicing. Dead ids are filtered
+  // first so a removed layer cannot fake a "more layers" hint either.
+  const liveMatches = rankLayers(index, raw, Number.POSITIVE_INFINITY).filter(match =>
     api.getLayer?.(match.entry.id),
   );
+  const matches = liveMatches.slice(0, LAYER.MAX_ITEMS);
   const items = layerResultItems(ctrl, matches);
   if (items.length === 0) {
     return {
@@ -188,14 +197,14 @@ const planLayerRebuild = (ctrl: SearchControlCtx, seq: number): LayerRebuildPlan
       raw.length > 0
         ? `${items.length} ${ctrl.T("layer_match_count")}`
         : ctrl.T("layer_empty"),
-    truncated: index.length > items.length,
+    truncated: liveMatches.length > LAYER.MAX_ITEMS,
   };
 };
 
 /** One plan, one hint at most: an empty/unavailable state never stacks two
  *  hints, and a healthy result list is only annotated when the cap bit. */
 const applyLayerPlan = (ctrl: SearchControlCtx, plan: LayerRebuildPlan): void => {
-  if (plan.kind === "stale") return;
+  if (plan.kind === "stale" || plan.kind === "suspended") return;
   if (plan.kind === "unavailable") {
     hintLayer(ctrl, ctrl.T("layer_need_control"));
     removePanel(ctrl);
@@ -214,12 +223,24 @@ const applyLayerPlan = (ctrl: SearchControlCtx, plan: LayerRebuildPlan): void =>
 
 /** Hard boundary for a mode switch or destroy: no late debounce, no reveal
  *  highlight, no view subscription, and the build counter restarts at zero. */
+/** Close is a render boundary: cancel the queued local search and refuse
+ *  late view callbacks until an expand or fresh input re-arms the panel. */
+const suspendLayerMode = (ctrl: SearchControlCtx): void => {
+  ctrl.layerSuspended = true;
+  ctrl.timers.clear("layer-search");
+};
+
+const resumeLayerMode = (ctrl: SearchControlCtx): void => {
+  ctrl.layerSuspended = false;
+};
+
 const resetLayerMode = (ctrl: SearchControlCtx): void => {
   ctrl.timers.clear("layer-search");
   clearRevealHighlight(ctrl);
   ctrl.layerUnsubscribe?.();
   ctrl.layerUnsubscribe = null;
   ctrl.layerSeq = 0;
+  ctrl.layerSuspended = false;
   ctrl.layerIndex = undefined;
   ctrl.layerIndexVersion = undefined;
 };
@@ -232,6 +253,8 @@ export {
   planLayerRebuild,
   rankLayers,
   resetLayerMode,
+  resumeLayerMode,
   subscribeLayerView,
+  suspendLayerMode,
   toggleLayer,
 };

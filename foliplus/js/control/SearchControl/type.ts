@@ -134,6 +134,8 @@ interface SearchControl extends BaseControl {
   layerSeq: number;
   /** Detaches the LAYER_VIEW_CHANGE subscription. */
   layerUnsubscribe?: (() => void) | null;
+  /** True between panel dismissal and the next reopen/fresh input. */
+  layerSuspended?: boolean;
   /** View version the cached layer index was built from. */
   layerIndexVersion?: number;
   /** Optional aria-live announcer installed by the entry module. */

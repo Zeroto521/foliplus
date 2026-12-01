@@ -58,6 +58,30 @@ describe("core/layer/search", () => {
     expect(rankLayerSearch(index, "Alpha", 1)).toHaveLength(1);
   });
 
+  it("matches full-width indexed fields against a normalized query", () => {
+    // Normalization is one function for both sides: name, authorName, path
+    // and id all fold NFKC, while the query is NFKC + lowercased.
+    const index = buildLayerSearchIndex({
+      rows: [
+        row("id-1", "ＡＢＣ Riverside", 0, {
+          authorName: "ＡＢＣ Maker",
+          path: ["ＡＢＣ District"],
+        }),
+        row("ＩＤ-2", "Zeta", 1),
+      ] as never,
+      version: 1,
+    });
+    expect(rankLayerSearch(index, "abc", 10).map(hit => hit.entry.id)).toContain(
+      "id-1",
+    );
+    expect(rankLayerSearch(index, "ＡＢＣ", 10).map(hit => hit.entry.id)).toContain(
+      "id-1",
+    );
+    expect(rankLayerSearch(index, "id-2", 10).map(hit => hit.entry.id)).toContain(
+      "ＩＤ-2",
+    );
+  });
+
   it("builds the single reveal-command payload", () => {
     expect(layerVisibilityCommand("a", false)).toEqual({
       kind: "visibility",

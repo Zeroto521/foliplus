@@ -5,10 +5,11 @@ import {
   positionPanel,
   releaseMarkerLayers,
   removePanel,
+  resumeLayerMode,
   searchAddress,
   searchCoord,
 } from "./logic/index.js";
-import { toggleLayer } from "./logic/layer.js";
+import { suspendLayerMode, toggleLayer } from "./logic/layer.js";
 import type { SearchControl } from "./type.js";
 import { ListCursor, ensureInteraction } from "#core/interaction/index.js";
 import { type ControlEnv, guardBlocked } from "#core/lifecycle/index.js";
@@ -46,7 +47,12 @@ const ensureListCursor = (ctrl: InteractionCtrl): ListCursor | null => {
     paintOptionContract: false,
     onMove: (i, el) => {
       ctrl.selectedIdx = i;
-      if (el) ctrl.inp.value = resultItemValue(el);
+      // In LAYER mode data-query holds the layer id, not a search term.
+      // Writing it back would make the next debounced rebuild search for the
+      // id and wipe the selection; keep the user's query untouched.
+      if (el && ctrl.mode !== SEARCH_MODE.LAYER) {
+        ctrl.inp.value = resultItemValue(el);
+      }
     },
   });
   return ctrl.listCursor;
@@ -95,9 +101,11 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
     toggleBtn: ctrl.toggleBtn,
     onExpand: () => {
       ctrl.foldGroupOpen?.();
+      resumeLayerMode(ctrl);
       ctrl.inp.focus();
     },
     onCollapse: () => {
+      if (ctrl.mode === SEARCH_MODE.LAYER) suspendLayerMode(ctrl);
       map.foliplus!.hint.clear(ctrl.config.name);
       removePanel(ctrl);
     },
@@ -119,6 +127,8 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
           : ctrl.T("addr_placeholder");
 
     if (ctrl.mode === SEARCH_MODE.LAYER) {
+      // A fresh keystroke re-arms a panel the user had dismissed.
+      resumeLayerMode(ctrl);
       // Local index only: cancel the geocode debounce and schedule a 100 ms
       // rebuild. No fetch, no AbortController, no suggestion sequence.
       ctrl.debouncedFetch.cancel();
@@ -142,6 +152,7 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
       element: ctrl.inp,
       handler: () => {
         if (ctrl.panelWrap) {
+          if (ctrl.mode === SEARCH_MODE.LAYER) suspendLayerMode(ctrl);
           removePanel(ctrl);
           return;
         }
@@ -213,7 +224,10 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   // Watch for collapse state changes (via toggle, Escape, or outside click)
   // to remove the floating history/suggestions panel.
   const collapseObserver = new MutationObserver(() => {
-    if (ctrl.ctrl.classList.contains(PANEL_CLASS.COLLAPSED)) removePanel(ctrl);
+    if (ctrl.ctrl.classList.contains(PANEL_CLASS.COLLAPSED)) {
+      if (ctrl.mode === SEARCH_MODE.LAYER) suspendLayerMode(ctrl);
+      removePanel(ctrl);
+    }
   });
   collapseObserver.observe(ctrl.ctrl, { attributes: true, attributeFilter: ["class"] });
 

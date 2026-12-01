@@ -129,4 +129,22 @@ describe("LAYER mode interaction", () => {
     });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
+
+  it("arrow keys keep the user's query instead of copying the item id", () => {
+    const ctrl = makeCtrl();
+    ctrl.inp.value = "Bridge";
+    ctrl.panelWrap = dom.el("div");
+    ctrl.panelWrap.append(
+      dom.el("div", { class: "foliplus-search-result-item", "data-query": "a" }),
+    );
+    ctrl.currentItems = [
+      { id: "a", source: "layer", primaryText: "Alpha", onClick: () => false },
+    ];
+    bindEvents(ctrl);
+    ctrl.inp.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    );
+    expect(ctrl.selectedIdx).toBe(0);
+    expect(ctrl.inp.value).toBe("Bridge");
+  });
 });

@@ -42,6 +42,9 @@ interface SearchControlState extends RequestGates, OwnedLayers {
   ctrl: HTMLElement;
   /** Layer-search state: monotonic build seq + one view subscription. */
   layerSeq: number;
+  /** True while the result panel is dismissed: late view/debounce callbacks
+   *  are refused until an expand or fresh input re-arms LAYER results. */
+  layerSuspended?: boolean;
   layerUnsubscribe?: (() => void) | null;
   /** Cached public-view index, rebuilt only when view.version changes. */
   layerIndex?: readonly LayerIndexEntry[];

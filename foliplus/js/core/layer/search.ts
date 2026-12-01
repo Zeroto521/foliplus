@@ -46,17 +46,22 @@ const buildLayerSearchIndex = (view: LayerView): readonly LayerSearchEntry[] =>
     }));
 
 const tierOf = (entry: LayerSearchEntry, q: string): LayerMatchTier | null => {
-  if (entry.name.toLocaleLowerCase().startsWith(q)) return "name";
-  if (entry.authorName?.toLocaleLowerCase().startsWith(q)) return "authorName";
-  if (entry.path.some(part => part.toLocaleLowerCase().startsWith(q))) {
-    return "path";
-  }
-  if (entry.id.toLocaleLowerCase().startsWith(q)) return "id";
+  // Both sides of every comparison go through the same normalizer: a query
+  // typed in half-width form must find a full-width registered name (and vice
+  // versa), for name, author name, path components and id alike.
+  const name = normalizeLayerQuery(entry.name);
+  const author = entry.authorName && normalizeLayerQuery(entry.authorName);
+  const path = entry.path.map(normalizeLayerQuery);
+  const id = normalizeLayerQuery(entry.id);
+  if (name.startsWith(q)) return "name";
+  if (author?.startsWith(q)) return "authorName";
+  if (path.some(part => part.startsWith(q))) return "path";
+  if (id.startsWith(q)) return "id";
   if (
-    entry.name.toLocaleLowerCase().includes(q) ||
-    entry.authorName?.toLocaleLowerCase().includes(q) ||
-    entry.path.some(part => part.toLocaleLowerCase().includes(q)) ||
-    entry.id.toLocaleLowerCase().includes(q)
+    name.includes(q) ||
+    author?.includes(q) ||
+    path.some(part => part.includes(q)) ||
+    id.includes(q)
   ) {
     return "substring";
   }

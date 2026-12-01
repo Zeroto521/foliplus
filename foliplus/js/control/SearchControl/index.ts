@@ -74,6 +74,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
   declare suggestSeq: number;
   declare currentItems: ResultItem[];
   declare layerSeq: number;
+  declare layerSuspended: boolean;
   declare layerUnsubscribe: (() => void) | null;
   declare layerIndex?: readonly import("./type.js").LayerIndexEntry[];
   declare layerIndexVersion?: number;
@@ -205,6 +206,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     this.suggestSeq = 0;
     this.currentItems = [];
     this.layerSeq = 0;
+    this.layerSuspended = false;
     this.layerUnsubscribe = null;
     const live = dom.el("div", {
       class: CLASSES.LIVE_REGION,
@@ -292,6 +294,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
 
   /** 100 ms local debounce: no network, no suggestSeq, no AbortController. */
   searchLayers(): void {
+    this.layerSuspended = false;
     this.timers.timeout(
       "layer-search",
       () => {
