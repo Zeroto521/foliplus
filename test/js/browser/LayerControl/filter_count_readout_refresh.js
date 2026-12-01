@@ -5,10 +5,7 @@ fixtures => {
   const ui = mgr && mgr.ui;
   if (!api || !mgr || !ui || !ui.uiContainer) return null;
   const ID = "__agg_filter__";
-  const layer = L.layerGroup([
-    L.polygon(fixtures.poly),
-    L.polygon(fixtures.poly2),
-  ]);
+  const layer = L.layerGroup([L.polygon(fixtures.poly), L.polygon(fixtures.poly2)]);
   layer.eachLayer(leaf => {
     leaf.feature = { properties: { value: 1 } };
   });
