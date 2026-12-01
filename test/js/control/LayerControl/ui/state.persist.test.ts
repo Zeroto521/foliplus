@@ -912,3 +912,35 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
     ).toBe(false);
   });
 });
+
+describe("dropPersistedLayerState version funnel", () => {
+  it("does not bump when the id has no stored row", () => {
+    // The false arm of the funnel's if(dropped) guard: nothing was erased,
+    // so no aggregate input changed and no rebuild should be paid for.
+    const bare = {
+      intentStore: makeStore(),
+      bumpPanelVersion: vi.fn(),
+    } as unknown as LayerUI;
+    expect(dropPersistedLayerState(bare, "never-stored")).toBe(false);
+    expect(bare.bumpPanelVersion).not.toHaveBeenCalled();
+  });
+
+  it("bumps from the UI funnel even when the order slot is absent", () => {
+    // Controller's old caller-side compensation is gone. With dropOrderSlot
+    // forced false (no applyDoc bump), the only version writer left is the
+    // row-drop funnel in state.ts — this is its single-source kill test.
+    const { manager, ui } = initFixture();
+    ui.setVisibleIntent("overlay1", false, false);
+    const slot = vi
+      .spyOn(
+        manager as unknown as { dropOrderSlot: (id: string) => boolean },
+        "dropOrderSlot",
+      )
+      .mockReturnValue(false);
+    const bump = vi.spyOn(ui, "bumpPanelVersion");
+
+    expect(manager.dropPersistedLayerState("overlay1")).toBe(true);
+    expect(slot).toHaveBeenCalledWith("overlay1");
+    expect(bump).toHaveBeenCalledTimes(1);
+  });
+});
