@@ -168,6 +168,23 @@ describe("core/layer/semantic", () => {
       });
     });
 
+    it("reports a repeated unavailable row id only once", () => {
+      const first = row("a", "Alias", "Author", "overlay");
+      const duplicate = row("a", "Alias", "Author", "overlay");
+      const query = createSemanticQuery({
+        rows: [first, duplicate],
+        factorsOf: () => null,
+      });
+
+      expect(query.visibilityOf()).toEqual({
+        visible: [],
+        hidden: [],
+        missing: [],
+        ambiguous: [],
+        unavailable: ["a"],
+      });
+    });
+
     it("separates missing and ambiguous tokens and de-duplicates repeats", () => {
       const first = row("first", "same", "first-author", "overlay");
       const second = row("second", "same", "second-author", "base");
