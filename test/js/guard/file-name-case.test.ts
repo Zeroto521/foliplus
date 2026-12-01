@@ -8,8 +8,13 @@ import { describe, expect, it } from "vitest";
 // kebab-case tooling mirrors and dotted aspect tests are established naming,
 // owned by test-path-mirror, not by this case guard). index/barrel, the
 // generated registry and .d.ts declaration files are explicit exemptions.
-// Every allowlisted file MUST be deleted or renamed in stage E; entries are
-// burn-down only: a stale or newly added entry fails the integrity test below.
+// index.ts barrels are exempt at any depth (including control/<Name>/index.ts):
+// a barrel forwards symbols, it does not consume them.
+// Every allowlisted file MUST be deleted or renamed by the tracked burn-down
+// card; entries are burn-down only, and a stale or newly added entry fails the
+// integrity test below.
+// Vitest's module runner exposes a non-file import.meta.url, so the repo root
+// comes from cwd (vitest always runs from the repo root).
 const ROOT = process.cwd();
 const JS_DIR = resolve(ROOT, "foliplus/js");
 const TEST_DIR = resolve(ROOT, "test/js");
@@ -21,29 +26,29 @@ const TOOLING_PREFIX = "test/js/script/";
 const MODULE = /^[a-z][A-Za-z0-9]*$/;
 const PROD_EXEMPT = new Set(["index.ts", "config-schema.ts", "_shared-registry.ts"]);
 
-/** Legacy PascalCase modules: reason names the stage-E deletion/rename that
- *  removes the entry. Never add a new file here — fix the filename instead. */
+/** Legacy PascalCase modules: the reason names a real rename or delete action.
+ *  The tracking card lives in the PR; internal ids stay out of source. Never
+ *  add a new file here — fix the filename instead. */
 const ALLOWED: Record<string, string> = {
-  "foliplus/js/BaseControl.ts":
-    "stage E: root module lowercased to baseControl.ts with the runtime registration sweep",
+  "foliplus/js/BaseControl.ts": "rename when the owning tier moves; no earlier card",
   "foliplus/js/core/event/EventBus.ts":
-    "stage E: event/ folded into lifecycle; renamed eventBus.ts on the move",
+    "rename when the owning tier moves; no earlier card",
   "foliplus/js/control/LayerControl/domain/LayerIntentStore.ts":
-    "stage E: domain/ folds into model/resolve; renamed layerIntentStore.ts or removed with the store",
+    "rename when the owning tier moves; no earlier card",
   "foliplus/js/core/layer/LayerInfoRegistry.ts":
-    "stage E: registry moves into model/ as layerInfoRegistry.ts",
+    "rename-with-stage-E (registry moves into model/ as layerInfoRegistry.ts)",
   "foliplus/js/core/layer/runtime/LayerFactory.ts":
-    "stage E: runtime/ rename to layerFactory.ts (kept per design §6)",
+    "rename-with-stage-E (kept in runtime/ as layerFactory.ts)",
   "foliplus/js/core/layer/runtime/LayerRuntimeStore.ts":
-    "stage E: deleted when presence merges (design §6 deletion list)",
+    "delete when presence merges (design deletion list)",
   "foliplus/js/core/layer/runtime/LayerSurface.ts":
-    "stage E: runtime/ rename to layerSurface.ts (kept per design §6)",
+    "rename-with-stage-E (kept in runtime/ as layerSurface.ts)",
   "foliplus/js/core/layer/runtime/PaneLedger.ts":
-    "stage E: merged into panes.ts (design §6 deletion list)",
+    "delete and merge into panes.ts (design deletion list)",
   "foliplus/js/core/layer/runtime/PaneManager.ts":
-    "stage E: runtime/ rename to paneManager.ts (kept per design §6)",
+    "rename-with-stage-E (kept in runtime/ as paneManager.ts)",
   "foliplus/js/core/layer/runtime/SurfaceIndex.ts":
-    "stage E: deleted/merged into presence.ts (design §6 deletion list)",
+    "delete and merge into presence.ts (design deletion list)",
 };
 
 const walk = (dir: string): string[] =>
@@ -106,7 +111,9 @@ describe("file-name case", () => {
       if (MODULE.test(stemOf(basename(rel)))) {
         issues.push(`${rel}: no longer violates the rule — remove it`);
       }
-      if (!reason.trim()) issues.push(`${rel}: missing stage-E removal reason`);
+      if (!/^(rename when|rename-with-stage-E|delete)/.test(reason)) {
+        issues.push(`${rel}: reason must name a real rename or delete action`);
+      }
       return issues;
     });
     expect(problems).toEqual([]);
