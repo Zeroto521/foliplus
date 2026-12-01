@@ -30,29 +30,39 @@ const sources = (dir: string): string[] => {
 const REL = (file: string): string =>
   file.replace(/\\/g, "/").replace(/^.*foliplus\/js\//, "");
 
-const WRITE_RE = /\b([A-Za-z_$][\w$]*(?:select|Select)[\w$]*)\s*\.\s*value\s*=/g;
+// The receiver may be exactly "select" or start with it ("selectInput"), so
+// the prefix before "select" is optional. The assignment lookahead keeps
+// equality checks (value === x) from being read as writes.
+const RECEIVER = String.raw`(?:[A-Za-z_$][\w$]*)?[Ss]elect[\w$]*`;
+const WRITE_RE = new RegExp(String.raw`\b(${RECEIVER})\s*\.\s*value\s*=(?!=)`, "g");
 const CAST_RE =
-  /\(\s*([A-Za-z_$][\w$]*)\s+as\s+HTMLSelectElement\s*\)\s*\.\s*value\s*=/g;
-const DISPATCH_RE =
-  /\b([A-Za-z_$][\w$]*(?:select|Select)[\w$]*)\s*\.\s*dispatchEvent\(\s*new Event\(\s*["']change["']/g;
+  /\(\s*([A-Za-z_$][\w$]*)\s+as\s+HTMLSelectElement\s*\)\s*\.\s*value\s*=(?!=)/g;
+const DISPATCH_RE = new RegExp(
+  String.raw`\b(${RECEIVER})\s*\.\s*dispatchEvent\(\s*new Event\(\s*["']change["']`,
+  "g",
+);
+
+const violationsIn = (text: string, rel: string): string[] => {
+  const hits: string[] = [];
+  for (const [label, re] of [
+    ["direct value write", WRITE_RE],
+    ["cast value write", CAST_RE],
+    ["hand-rolled change dispatch", DISPATCH_RE],
+  ] as const) {
+    for (const match of text.matchAll(re)) {
+      const line = text.slice(0, match.index ?? 0).split("\n").length;
+      const site = `${rel}:${line}: ${match[0].trim()}`;
+      if (ALLOWED[site] === undefined) hits.push(`${label} — ${site}`);
+    }
+  }
+  return hits;
+};
 
 const violations = (): string[] => {
   const hits: string[] = [];
   for (const root of ROOTS) {
     for (const file of sources(root)) {
-      const rel = REL(file);
-      const text = readFileSync(file, "utf8");
-      for (const [label, re] of [
-        ["direct value write", WRITE_RE],
-        ["cast value write", CAST_RE],
-        ["hand-rolled change dispatch", DISPATCH_RE],
-      ] as const) {
-        for (const match of text.matchAll(re)) {
-          const line = text.slice(0, match.index ?? 0).split("\n").length;
-          const site = `${rel}:${line}: ${match[0].trim()}`;
-          if (ALLOWED[site] === undefined) hits.push(`${label} — ${site}`);
-        }
-      }
+      hits.push(...violationsIn(readFileSync(file, "utf8"), REL(file)));
     }
   }
   return hits;
@@ -69,5 +79,39 @@ describe("programmatic select writes have one home", () => {
 
   it("has no direct select value write or hand-rolled change dispatch", () => {
     expect(violations(), violations().join("\n")).toEqual([]);
+  });
+
+  it("matches bare and prefix select receivers but not comparisons", () => {
+    const src = [
+      'select.value = "a";',
+      'selectInput.value = "b";',
+      'xSelect.value = "c";',
+      'fieldSelect.value === "a";',
+      "x.value === y;",
+      'input.value = "prompt";',
+      'option.value = "new";',
+      'select.dispatchEvent(new Event("change"));',
+      'selectInput.dispatchEvent(new Event("change"));',
+    ].join("\n");
+    const hits = violationsIn(src, "probe.ts");
+    const joined = hits.join("\n");
+    expect(joined).toContain("select.value =");
+    expect(joined).toContain("selectInput.value =");
+    expect(joined).toContain("xSelect.value =");
+    expect(joined).toContain('select.dispatchEvent(new Event("change"');
+    expect(joined).toContain('selectInput.dispatchEvent(new Event("change"');
+    expect(hits.some(hit => hit.includes("==="))).toBe(false);
+    expect(hits.some(hit => hit.includes("input.value"))).toBe(false);
+    expect(hits.some(hit => hit.includes("option.value"))).toBe(false);
+
+    const castHits = violationsIn(
+      [
+        "(x as HTMLSelectElement).value = y;",
+        "(x as HTMLSelectElement).value === y;",
+      ].join("\n"),
+      "probe.ts",
+    );
+    expect(castHits.join("\n")).toContain("(x as HTMLSelectElement).value =");
+    expect(castHits.some(hit => hit.includes("==="))).toBe(false);
   });
 });
