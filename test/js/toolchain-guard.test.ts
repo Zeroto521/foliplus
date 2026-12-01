@@ -488,6 +488,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "folder-name-max-sync": "FOLDER_NAME_MAX is one number, not two hand-copied literals",
   "generated-id-vocabulary":
     "generated DOM id prefixes stay pinned to their class-name owners",
+  "trigger-a11y":
+    "the combobox-trigger ARIA identity attributes are spelled only in applyTriggerA11y; adapters route through it",
   "glyph-prefix-guard":
     "the panel glyph prefix is single-sourced while the author prefix stays free-form",
   "overlay-registration":

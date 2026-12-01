@@ -9,6 +9,7 @@
 //
 // Does NOT import any Heatmap or LayerControl module.
 import { createListbox } from "./listbox.js";
+import { applyTriggerA11y } from "./optionRow.js";
 import { PANEL_CLASS } from "./panelClassName.js";
 import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 import { publishScrollbarLane } from "./scrollbarLane.js";
@@ -207,8 +208,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   // aria-label is required because the adjacent <label> cannot name a
   // <div role="combobox"> automatically (no `for` attribute). The consumer
   // injects the localized name; the factory carries no locale table.
-  trigger.setAttribute("aria-haspopup", "listbox");
-  trigger.setAttribute("aria-expanded", "false");
+  applyTriggerA11y({ el: trigger, expanded: false });
   if (!trigger.hasAttribute("aria-label") && !trigger.hasAttribute("aria-labelledby")) {
     trigger.setAttribute("aria-label", options.label ?? "Color scheme");
   }
