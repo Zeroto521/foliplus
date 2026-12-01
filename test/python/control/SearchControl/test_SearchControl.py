@@ -21,6 +21,7 @@ from conftest import (
 )
 
 from foliplus import LayerControl, SearchControl
+from foliplus.control.SearchControl import MODE_ADDR, MODE_COORD, MODE_LAYER
 
 
 class TestSearchControlConstructor:
@@ -216,7 +217,10 @@ class TestSearchControlBrowser:
             self._expand(page)
 
             # All three segmented buttons keep their own icon; only addr is pressed.
-            icons = page.evaluate(_js("SearchControl/read_mode_icons"))
+            icons = page.evaluate(
+                _js("SearchControl/read_mode_icons"),
+                [MODE_COORD, MODE_ADDR, MODE_LAYER],
+            )
             assert icons["coord"]["globe"], "coord button must use ICON_GLOBE"
             assert icons["addr"]["pin"], "addr button must use ICON_LOCATION_PIN"
             assert icons["layer"]["info"], "layer button must use ICON_INFO"
@@ -264,18 +268,24 @@ class TestSearchControlBrowser:
             self._expand(page)
 
             # Coord mode starts pressed with ICON_GLOBE (globe) icon.
-            icons = page.evaluate(_js("SearchControl/read_mode_icons"))
+            icons = page.evaluate(
+                _js("SearchControl/read_mode_icons"),
+                [MODE_COORD, MODE_ADDR, MODE_LAYER],
+            )
             assert icons["coord"]["globe"] and icons["coord"]["pressed"], (
                 "Expected pressed globe icon for coord mode"
             )
             assert icons["layer"]["info"], "layer button must keep ICON_INFO"
 
             # Click mode switch button → switches to address mode
-            page.evaluate(_js("SearchControl/click_mode_btn"))
+            page.evaluate(_js("SearchControl/click_mode_btn"), MODE_ADDR)
             page.wait_for_timeout(500)
 
             # After switch, addr is pressed with its own pin icon.
-            icons = page.evaluate(_js("SearchControl/read_mode_icons"))
+            icons = page.evaluate(
+                _js("SearchControl/read_mode_icons"),
+                [MODE_COORD, MODE_ADDR, MODE_LAYER],
+            )
             assert icons["addr"]["pin"] and icons["addr"]["pressed"], (
                 "Expected pressed pin icon after mode switch to address"
             )
@@ -457,7 +467,7 @@ class TestSearchControlBrowser:
         """A search result row resolves to the shared menu-row height."""
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             # A seeded coord-history entry renders a result row offline.
-            page.evaluate(_js("SearchControl/seed_history_entry"))
+            page.evaluate(_js("SearchControl/seed_history_entry"), MODE_COORD)
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
             self._expand(page)
@@ -482,7 +492,7 @@ class TestSearchControlBrowser:
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             # Seed one coord history entry whose address differs from its
             # query, then reload so the component picks it up on init.
-            page.evaluate(_js("SearchControl/seed_history_entry"))
+            page.evaluate(_js("SearchControl/seed_history_entry"), MODE_COORD)
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
             self._expand(page)
@@ -503,7 +513,7 @@ class TestSearchControlBrowser:
         """ArrowDown onto a coord history entry puts the coord display into
         the input (real fromWgs84, keyboard path)."""
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
-            page.evaluate(_js("SearchControl/seed_history_entry"))
+            page.evaluate(_js("SearchControl/seed_history_entry"), MODE_COORD)
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
             self._expand(page)
@@ -528,7 +538,7 @@ class TestSearchControlBrowser:
         stay fixed while the panel scroll position advances.
         """
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
-            page.evaluate(_js("SearchControl/seed_scrollable_history"))
+            page.evaluate(_js("SearchControl/seed_scrollable_history"), MODE_COORD)
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
             self._expand(page)
@@ -585,7 +595,7 @@ class TestSearchControlBrowser:
         """ArrowDown navigation keeps the active history row inside the panel
         viewport (the list cursor scrolls the panel, not the map)."""
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
-            page.evaluate(_js("SearchControl/seed_scrollable_history"))
+            page.evaluate(_js("SearchControl/seed_scrollable_history"), MODE_COORD)
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
             self._expand(page)
@@ -628,7 +638,7 @@ class TestSearchControlPlacementBrowser:
 
     def _open_history_panel(self, page, count=1):
         """Seed history and expand the control to mount the floating panel."""
-        page.evaluate(_js("SearchControl/seed_many_history"), count)
+        page.evaluate(_js("SearchControl/seed_many_history"), count, MODE_COORD)
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
         page.evaluate(_js("SearchControl/click_toggle_btn"))
@@ -743,7 +753,7 @@ class TestSearchControlPlacementBrowser:
             errors,
         ):
             # Seed + reload WITHOUT the toggle (the reload would reset the size).
-            page.evaluate(_js("SearchControl/seed_many_history"), 1)
+            page.evaluate(_js("SearchControl/seed_many_history"), 1, MODE_COORD)
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
             # Shrink the map to a 600x400 box (smaller than the viewport).
@@ -832,7 +842,7 @@ class TestSearchResultRowHighlightBrowser:
         return page, errors
 
     def _open_history(self, page, count):
-        page.evaluate(_js("SearchControl/seed_many_history"), count)
+        page.evaluate(_js("SearchControl/seed_many_history"), count, MODE_COORD)
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
         page.evaluate(_js("SearchControl/click_toggle_btn"))
@@ -922,7 +932,7 @@ class TestSearchPanelTouchBrowser:
         ):
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
             # 25 history entries overflow the panel, so it can actually scroll.
-            page.evaluate(snippet("SearchControl/seed_search_history"))
+            page.evaluate(snippet("SearchControl/seed_search_history"), MODE_ADDR)
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
             page.evaluate(

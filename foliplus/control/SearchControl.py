@@ -10,6 +10,10 @@ from foliplus.BaseControl import BaseControl
 from foliplus.locale import LocaleConfig
 
 MODE = Literal["coord", "addr", "layer"]
+# The default is written once here; __init__ and the docs refer to this name.
+# Mirrors SEARCH_MODE.COORD in js/control/SearchControl/const.ts.
+MODE_COORD, MODE_ADDR, MODE_LAYER = get_args(MODE)
+DEFAULT_MODE = MODE_COORD
 # Single source of truth: the Literal drives both the annotation (static
 # checks) and the runtime allowlist below.
 ProviderId = Literal["nominatim", "photon", "pelias"]
@@ -129,7 +133,7 @@ class SearchControl(BaseControl):
     position : str, default "topleft"
         One of "topleft", "topright", "bottomleft", "bottomright".
 
-    mode : Literal["coord", "addr", "layer"], default "coord"
+    mode : MODE, default DEFAULT_MODE
         Default search mode on first open. Layer mode needs a real LayerControl.
 
     zoom : int, default 15
@@ -203,7 +207,7 @@ class SearchControl(BaseControl):
         self,
         *,
         position: ControlPosition = "topleft",
-        mode: MODE = "coord",
+        mode: MODE = DEFAULT_MODE,
         zoom: Zoom = 15,
         provider: Annotated[
             ProviderId | CustomProvider,
