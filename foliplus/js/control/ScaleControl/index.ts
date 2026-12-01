@@ -1,11 +1,14 @@
 import { CLASSES } from "./const.js";
 import { primeControlMap } from "#core/leafletAdapter.js";
 import { defineControl } from "#core/lifecycle/index.js";
+import type { ConfigScale } from "#foliplus/config-schema.js";
 import { dom } from "#platform/dom.js";
 import { SCALE_CLASS } from "#ui/index.js";
 
-const ScaleControl = defineControl({
-  config: CONFIG,
+const config = CONFIG as ConfigScale;
+
+const ScaleControl = defineControl<unknown, ConfigScale>({
+  config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   buildDOM(this: any) {
     const scaleCtrl = L.control.scale({ metric: true, imperial: false });
@@ -14,7 +17,7 @@ const ScaleControl = defineControl({
     const ctrl = (scaleCtrl.onAdd as (map: L.Map) => HTMLElement)(this._map);
     ctrl.classList.add(SCALE_CLASS.WRAP);
 
-    if (this.config.show_zoom) {
+    if (config.show_zoom) {
       const zoomLabel = dom.el("span", {
         class: CLASSES.ZOOM_LABEL,
         parent: ctrl,

@@ -144,7 +144,7 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
     color,
     glyph,
     hasOpacity ? opacityIntent : (declared?.colorOpacity ?? undefined),
-    coerceGlyphPrefix(ui.config.icon_prefix ?? undefined),
+    coerceGlyphPrefix(ui.config.icon_prefix),
     declaredIconSizeOf(layer),
   );
 };
@@ -218,7 +218,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
       authorColor ?? "#ffffff",
       glyph,
       declared.colorOpacity,
-      coerceGlyphPrefix(ui.config.icon_prefix ?? undefined),
+      coerceGlyphPrefix(ui.config.icon_prefix),
       declaredIconSizeOf(layer),
     );
     return;
@@ -231,7 +231,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
       authorColor,
       glyph,
       undefined,
-      coerceGlyphPrefix(ui.config.icon_prefix ?? undefined),
+      coerceGlyphPrefix(ui.config.icon_prefix),
       declaredIconSizeOf(layer),
     );
   } else {
@@ -244,7 +244,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
         "#ffffff",
         glyph,
         undefined,
-        coerceGlyphPrefix(ui.config.icon_prefix ?? undefined),
+        coerceGlyphPrefix(ui.config.icon_prefix),
         declaredIconSizeOf(layer),
       );
     }

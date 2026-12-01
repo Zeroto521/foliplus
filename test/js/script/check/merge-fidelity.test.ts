@@ -358,6 +358,57 @@ describe("main (CLI, real throwaway git repo)", () => {
     }
   }, 30000);
 
+  it("lets --allowlist=none disable the checked-in exceptions", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchNested: true,
+      mainTouchNested: true,
+      resolveBranchSide: true,
+    });
+    mkdirSync(join(repo, "script", "check"), { recursive: true });
+    writeFileSync(
+      join(repo, "script/check/merge-fidelity-allowlist.json"),
+      JSON.stringify([{ file: "nested/F.txt", reason: "moved to a sibling" }]),
+    );
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const code = main(
+        parseArgs([
+          `--cwd=${repo}`,
+          `--base=${baseRef}`,
+          `--main=${mainRef}`,
+          "--allowlist=none",
+        ]),
+      );
+      expect(code).toBe(1);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
+  }, 30000);
+  it("uses the checked-in reviewed allowlist when no flag is given", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchNested: true,
+      mainTouchNested: true,
+      resolveBranchSide: true,
+    });
+    mkdirSync(join(repo, "script", "check"), { recursive: true });
+    writeFileSync(
+      join(repo, "script/check/merge-fidelity-allowlist.json"),
+      JSON.stringify([{ file: "nested/F.txt", reason: "moved to a sibling" }]),
+    );
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const code = main(
+        parseArgs([`--cwd=${repo}`, `--base=${baseRef}`, `--main=${mainRef}`]),
+      );
+      expect(code).toBe(0);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
+  }, 30000);
   it("honors a reviewed allowlist file and exits 0", () => {
     const { repo, baseRef, mainRef } = buildMergedRepo({
       branchTouchNested: true,
@@ -833,6 +884,22 @@ describe("low-level git helpers", () => {
   });
 });
 
+describe("checked-in merge-fidelity allowlist", () => {
+  it("gives every entry a non-empty reason", () => {
+    const entries = JSON.parse(
+      readFileSync(resolve("script/check/merge-fidelity-allowlist.json"), "utf8"),
+    );
+    expect(Array.isArray(entries)).toBe(true);
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      expect(entry).toMatchObject({
+        file: expect.any(String),
+        reason: expect.any(String),
+      });
+      expect(entry.reason.trim()).not.toBe("");
+    }
+  });
+});
 describe("allowlist validation", () => {
   it("accepts an absent allowlist and normalizes a relative file", () => {
     const { repo } = makeErrorRepo();
@@ -849,6 +916,12 @@ describe("allowlist validation", () => {
     const allowPath = join(repo, "allow.json");
     writeFileSync(allowPath, JSON.stringify([{ file: "F.txt", reason: "reviewed" }]));
     expect(loadAllowlist(allowPath, repo)).toEqual(new Set(["F.txt"]));
+  });
+
+  it("rethrows a non-missing allowlist read error", () => {
+    const { repo } = makeErrorRepo();
+    mkdirSync(join(repo, "allow.json"));
+    expect(() => loadAllowlist("allow.json", repo)).toThrow();
   });
 
   it("rejects a non-array document", () => {
@@ -882,13 +955,19 @@ describe("argument and environment errors", () => {
     }
   });
 
-  it("returns 2 when the allowlist cannot be read", () => {
+  it("warns but does not fail when the allowlist file is missing", () => {
     const { repo } = makeErrorRepo();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(main(parseArgs([`--cwd=${repo}`, "--allowlist=missing.json"]))).toBe(2);
-      expect(error).toHaveBeenCalled();
+      expect(loadAllowlist("missing.json", repo)).toEqual(new Set());
+      expect(warn).toHaveBeenCalledWith(
+        "[merge-fidelity] allowlist not found: missing.json; treating as empty",
+      );
+      main(parseArgs([`--cwd=${repo}`, "--allowlist=missing.json"]));
+      expect(error.mock.calls.flat().join(" ")).not.toContain("cannot read allowlist");
     } finally {
+      warn.mockRestore();
       error.mockRestore();
     }
   });

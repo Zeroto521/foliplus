@@ -58,14 +58,36 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "aggregate test of the core/layer/order engine (doc/command/resolve/rank), which has no single module file",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
+  "control/HeatmapControl/filter.host":
+    "filter-host teardown integration across Heatmap manager/scan modules, no single module file",
   "control/LayerControl/ui/listPanel/viewSequence":
     "aggregate invariant of the resolved View → panel DOM row sequence (viewSequence.fixture.ts helper), no single production module",
   "control/LayerControl/label/labelReplay-perf":
     "wall-clock gate for the label replay (control/LayerControl/label/index.ts renderLabels); the -perf suffix marks it a timing gate, not a mirror of a labelReplay-perf module",
+  "control/ExportControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/FullscreenControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/LayerControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/LocateControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
+  "control/ScaleControl/config.type":
+    "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
 };
 
 /** Test directories that are categories, not mirrors (each file still names the
  *  module it exercises). */
+/** Paths abandoned when the order engine moved into model/ and resolve/tree.
+ *  A file resurfacing at one of these stems means a rename was reverted or a
+ *  new test followed an obsolete example; neither should pass the mirror. */
+const LEGACY_TEST_PATHS: readonly string[] = [
+  "core/layer/order/doc",
+  "core/layer/order/resolve",
+  "core/layer/resolve/resolve",
+  "core/layer/order/persist",
+];
+
 const NON_MIRRORED_DIR: Record<string, string> = {
   guard: "repo-wide invariant guards, each names the invariant it checks, not a module",
   perf: "wall-clock gates grouped by measurement category (see perf/collision.test.ts); each file still names the production module it times",
@@ -205,6 +227,10 @@ describe("test-path mirror", () => {
     expect(modules.size).toBeGreaterThanOrEqual(200);
   });
 
+  it("no test returns to a path left behind by a module move", () => {
+    expect(tests.filter(stem => LEGACY_TEST_PATHS.includes(stem))).toEqual([]);
+  });
+
   it("every module test names a module at the mirrored path", () => {
     const problems = problemsFor(tests, modules);
     const exceptions = [
@@ -272,6 +298,13 @@ describe("test-path mirror", () => {
   // The real tree proves today's cleanliness; these prove the rule has teeth
   // after a future relaxation. Each case is the exact drift the guard exists to
   // catch, fed through the same pure function the real assertions use.
+
+  it("teeth: a revived legacy path is reported", () => {
+    const revived = (stems: readonly string[]) =>
+      stems.filter(stem => LEGACY_TEST_PATHS.includes(stem));
+    expect(revived(tests)).toEqual([]);
+    expect(revived([...tests, ...LEGACY_TEST_PATHS])).toEqual(LEGACY_TEST_PATHS);
+  });
 
   it("teeth: a test in the wrong tier is reported", () => {
     // A test in platform/ naming a module that lives under core/ is the

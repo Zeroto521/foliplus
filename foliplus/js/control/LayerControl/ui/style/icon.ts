@@ -95,7 +95,7 @@ const applyIconToLayer = (ui: LayerUI, layerId: string): void => {
   const declared = declaredIconOf(layer, layerId);
   const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
   const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
-  const panelPrefix = coerceGlyphPrefix(ui.config.icon_prefix ?? undefined);
+  const panelPrefix = coerceGlyphPrefix(ui.config.icon_prefix);
   const color = typeof colorIntent === "string" ? colorIntent : declared?.color;
   const opacity =
     typeof opacityIntent === "number" ? opacityIntent : declared?.colorOpacity;
@@ -150,8 +150,7 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
   // the GLYPH_PREFIXES table) must come back as `fas`, not silently as the
   // coerced panel default.
   const prefix =
-    authorGlyphPrefix(ui, layerId) ??
-    coerceGlyphPrefix(ui.config.icon_prefix ?? undefined);
+    authorGlyphPrefix(ui, layerId) ?? coerceGlyphPrefix(ui.config.icon_prefix);
   if (declared?.glyph !== undefined) {
     applyIconToLeaves(
       layer,
@@ -300,7 +299,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // knob), coerced so only a known family reaches the stylesheet, then the
     // panel default.
     const panelPrefix: string =
-      authorPrefix ?? coerceGlyphPrefix(ui.config.icon_prefix ?? undefined);
+      authorPrefix ?? coerceGlyphPrefix(ui.config.icon_prefix);
     // Probe the SAME stack the render paints, so a name the map actually
     // draws is never reported unavailable.
     const available = glyph ? glyphAvailable(glyph, panelPrefix) : false;
@@ -443,7 +442,7 @@ const buildGlyphGrid = (
   // (the panel's own prefix), so a picked glyph always previews what the
   // panel would paint. A layer-author prefix does NOT reach the grid: the
   // grid is a control-surface shortcut, not a per-layer render.
-  const gridPrefix: GlyphPrefix = coerceGlyphPrefix(ui.config.icon_prefix ?? undefined);
+  const gridPrefix: GlyphPrefix = coerceGlyphPrefix(ui.config.icon_prefix);
   const grid = dom.el("div", {
     class: CONST.CLASSES.STYLE_ICON_GRID,
     role: "grid",

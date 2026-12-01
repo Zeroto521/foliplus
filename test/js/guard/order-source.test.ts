@@ -343,6 +343,24 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     ).toEqual([]);
   });
 
+  it("routes applyDoc through the single applyOrder port", () => {
+    const controller = readFileSync(
+      join(JS_ROOT, "control", "LayerControl", "controller.ts"),
+      "utf-8",
+    );
+    const range = methodRanges(controller).find(r => r.name === "applyDoc");
+    expect(range, "applyDoc must exist").toBeDefined();
+    const body = controller.slice(range!.start, range!.end);
+    expect(countWord(body, "applyOrder")).toBe(1);
+    expect(body).toMatch(/assign\s*:/);
+    expect(body).toMatch(/commit\s*:/);
+    expect(body).toMatch(/normalizeGroups\s*:/);
+    const calls = body.match(/\b(?:resolveOrderViewOf|presentOf)\s*\(/g) ?? [];
+    expect(calls, "no direct resolver call in control").toEqual([]);
+    expect(body).toMatch(/persist\s*:\s*\(\)\s*=>\s*this\.persistOrderDoc/);
+    expect(body).toMatch(/rebuild\s*:\s*\(\)\s*=>\s*this\.rebuildPublicView/);
+  });
+
   it("writes the order document only at the init seed and in applyDoc", () => {
     // The doc is the single order source: the only legitimate writes are the
     // init's one-shot seed from storage and applyDoc's post-command

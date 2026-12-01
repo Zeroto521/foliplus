@@ -8,7 +8,8 @@
 // data) keep a fallback.
 //
 // This guard bans the fallback shape on required fields for every MIGRATED
-// control. The matcher covers CONFIG.x, this.config.x and bare config.x.
+// control. The matcher covers CONFIG.x, this.config.x and bare config.x;
+// with the last two burn-down entries removed, every control is migrated.
 // Controls still carrying fallbacks are listed in NOT_YET_MIGRATED with a
 // burn-down note; once migrated, any new fallback on a required key fails.
 //
@@ -21,14 +22,11 @@ const REPO_ROOT = resolve(".");
 const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus/js/control");
 const SCHEMA_FILE = resolve(REPO_ROOT, "foliplus/js/config-schema.ts");
 
-/** Controls whose sources still carry required-key `??` fallbacks, and the task
- *  that removes them. Batch A (Heatmap + Measure) is migrated and therefore
- *  NOT here — a new fallback on a required key in either control is a guard
- *  failure immediately. */
-const NOT_YET_MIGRATED: Record<string, string> = {
-  ExportControl: "batch 2 follow-up",
-  LayerControl: "the panel migration rewrites its placement code first",
-};
+/** Every control is migrated: batch A (Heatmap + Measure), batch B (Export,
+ *  Fullscreen, LayerControl, LocateControl, ScaleControl), plus the main-side
+ *  bare-`config` matcher with SearchControl's boolean allowlist. An empty
+ *  burn-down makes any new required-key fallback fail immediately. */
+const NOT_YET_MIGRATED: Record<string, string> = {};
 
 const controlDirs = (): string[] =>
   readdirSync(CONTROL_ROOT)
@@ -74,7 +72,7 @@ const DEFAULT_IDIOM_RE =
  * is keyed by file + exact source line so a line move cannot silently widen the
  * exemption, and the reason names the Python default it mirrors. */
 const ALLOWED_BOOLEAN_DEFAULTS: Record<string, string> = {
-  "HeatmapControl/manager.ts|this.labelShow = this.config.label_show !== false;":
+  "HeatmapControl/manager/core.ts|this.labelShow = this.config.label_show !== false;":
     "label_show — Python default True; explicit false turns labels off",
   "HeatmapControl/index.ts|canClose: () => this.config.collapse_on_outside !== false,":
     "collapse_on_outside — Python default True",
@@ -160,7 +158,7 @@ describe("no JS-side default on a required CONFIG field", () => {
       "CONFIG.label_show ??= true;",
     ]) {
       expect(
-        findDefaultIdioms("HeatmapControl/manager.ts", source, required),
+        findDefaultIdioms("HeatmapControl/manager/core.ts", source, required),
         source,
       ).toHaveLength(1);
     }
@@ -170,14 +168,14 @@ describe("no JS-side default on a required CONFIG field", () => {
     const required = requiredKeys("HeatmapControl");
     expect(
       findDefaultIdioms(
-        "HeatmapControl/ui.ts",
+        "HeatmapControl/ui/panel.ts",
         "const show = CONFIG.label_show !== false;",
         required,
       ),
     ).toHaveLength(1);
     expect(
       findDefaultIdioms(
-        "HeatmapControl/manager.ts",
+        "HeatmapControl/manager/core.ts",
         "this.labelShow = this.config.label_show !== false;",
         required,
       ),

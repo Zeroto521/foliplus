@@ -28,11 +28,7 @@ import {
 } from "#core/label/index.js";
 import { NO_FEATURE_TREE_KINDS, labelProjection, walkLeaf } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
-import type {
-  ComponentConfig,
-  LayerData,
-  NumberStyle,
-} from "#foliplus/config-schema.js";
+import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { formatLabelNumber } from "#platform/format.js";
 import { createLogger } from "#platform/log.js";
@@ -129,7 +125,7 @@ class LabelManager {
   /** Component config injected by the controller — this module never reads
    *  the free CONFIG global, so a second LayerControl on the same page cannot
    *  leak one map's declaration/defaults into another's labels. */
-  private readonly configRef: ComponentConfig;
+  private readonly configRef: ConfigLayer;
   private readonly declared: Map<string, Partial<LabelConfig>>;
   /** The labels each layer wants drawn. */
   private readonly labelsByLayer = new Map<string, LayerLabel[]>();
@@ -167,7 +163,7 @@ class LabelManager {
   constructor(opts: {
     map: L.Map;
     layerFind: (id: string) => L.Layer | null;
-    config: ComponentConfig;
+    config: ConfigLayer;
   }) {
     this.map = opts.map;
     this.layerFind = opts.layerFind;
@@ -273,7 +269,7 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      collide: this.configRef.label_collide ?? true,
+      collide: this.configRef.label_collide,
     };
   }
 

@@ -13,9 +13,11 @@
  * --base is an optional override; by default the guard computes
  * merge-base(main, HEAD). --allowlist points to a JSON array of
  * { file, reason } entries. Reasons are required so an exception is reviewable.
+ * With no --allowlist flag this repo uses the checked-in reviewed exceptions
+ * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -53,12 +55,30 @@ const allowlistSet = allowlist => {
   return new Set(allowlist.map(normalizeRepoPath));
 };
 
+const DEFAULT_ALLOWLIST = "script/check/merge-fidelity-allowlist.json";
+
 const loadAllowlist = (allowlistPath, repo) => {
-  if (!allowlistPath) return new Set();
+  if (!allowlistPath) {
+    const checkedIn = path.resolve(repo, DEFAULT_ALLOWLIST);
+    return existsSync(checkedIn) ? loadAllowlist(checkedIn, repo) : new Set();
+  }
+  if (allowlistPath === "none") return new Set();
   const resolved = path.isAbsolute(allowlistPath)
     ? allowlistPath
     : path.resolve(repo, allowlistPath);
-  const parsed = JSON.parse(readFileSync(resolved, "utf8"));
+  let document;
+  try {
+    document = readFileSync(resolved, "utf8");
+  } catch (error) {
+    if (error && error.code === "ENOENT") {
+      console.warn(
+        `[merge-fidelity] allowlist not found: ${allowlistPath}; treating as empty`,
+      );
+      return new Set();
+    }
+    throw error;
+  }
+  const parsed = JSON.parse(document);
   if (!Array.isArray(parsed)) {
     throw new Error("merge-fidelity allowlist must be a JSON array");
   }

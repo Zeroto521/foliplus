@@ -39,7 +39,6 @@ const LIMIT = 1200;
 /** Today's oversized files, keyed repo-relative under test/js/. Each entry names
  *  the split card that removes it. A split deletes its entry in the same PR. */
 const OVERSIZED = {
-  "ui/listbox.test.ts": "split pending",
   "ui/slider.test.ts": "split pending",
   "control/ExportControl/renderer/index.test.ts": "split pending",
   "control/ExportControl/renderer/marker.test.ts":
@@ -60,7 +59,7 @@ const OVERSIZED = {
   "control/SearchControl/logic/history.test.ts": "split pending",
   "core/leaflet/markerIcon.test.ts": "split pending",
   "control/SearchControl/logic/search.test.ts": "split pending",
-  "control/HeatmapControl/ui.test.ts": "split pending",
+  "control/HeatmapControl/ui/index.test.ts": "split pending",
   "script/check/patch-coverage.test.ts":
     "split pending (guard fixture-heavy; split card TBD)",
   "control/LayerControl/ui/listPanel/keyboard.test.ts":

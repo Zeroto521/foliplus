@@ -1,6 +1,7 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { collectSources } from "#script/check/lib/source-scan.mjs";
 
 // Storage-key suffix vocabulary guard. Each persisted record names its suffix
 // through a local `STORAGE_SUFFIX` constant in its own module — never a bare
@@ -23,20 +24,12 @@ const HISTORICAL_SUFFIXES = [
   "layer_order",
 ];
 
-/** Walk foliplus/js (skipping runtime/type) recursively. */
-const walkTs = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const p = resolve(dir, name);
-    if (statSync(p).isDirectory()) {
-      if (name === "runtime" || name === "type") continue;
-      out.push(...walkTs(p));
-    } else if (p.endsWith(".ts")) {
-      out.push(p);
-    }
-  }
-  return out;
-};
+/** Same tree as the shared scanner: .ts only, runtime/type skipped. */
+const walkTs = (dir: string): string[] =>
+  collectSources(dir, {
+    suffixes: [".ts"],
+    skipDirs: new Set(["runtime", "type"]),
+  });
 
 /** Find a scopedStorageKey call whose suffix arg is a bare string literal. */
 const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] => {

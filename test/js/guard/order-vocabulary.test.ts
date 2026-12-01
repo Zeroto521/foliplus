@@ -61,6 +61,11 @@ type AllowEntry = {
 //   "LayerControl/ui/overlayPanel/attr.ts:244":
 //   "LayerControl/ui/overlayPanel/filter.ts:507":
 // The live allowlist below uses rel + anchors so an import move does not go stale.
+// Provenance (this merge): the Heatmap entries were relocated from
+// extract.ts/manager.ts/ui.ts to scan/extract.ts, manager/core.ts,
+// manager/surface.ts and ui/panel.ts by the manager/+ui/ split; main's
+// reason strings are kept verbatim at the new mirrored paths.
+
 const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "LayerControl/ui/focus/hint.ts",
@@ -240,16 +245,17 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
       'DECLARED_KEY.FOLDER: "folder" — the JS declared-key vocabulary single source (declared/const.ts), not the order node kind',
   },
   {
-    rel: "HeatmapControl/extract.ts",
-    nearLine: 164,
+    rel: "HeatmapControl/scan/extract.ts",
+    nearLine: 165,
     lineAnchor: 'm.warnDeclaration("layer", m.declaredLayer);',
-    contextAnchor: 'if (!hit) { m.warnDeclaration("layer", m.declaredLayer);',
+    contextAnchor:
+      'if (!hit) { m.warnDeclaration("layer", m.declaredLayer); return null;',
     reason:
       'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
   },
   {
-    rel: "HeatmapControl/extract.ts",
-    nearLine: 218,
+    rel: "HeatmapControl/scan/extract.ts",
+    nearLine: 219,
     lineAnchor:
       'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
     contextAnchor:
@@ -258,10 +264,40 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
       'warnDeclaration kind: "layer" | "field" — Heatmap declaration kind vocabulary',
   },
   {
-    rel: "HeatmapControl/manager.ts",
-    nearLine: 276,
-    lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
-    contextAnchor: '} warnDeclaration(kind: "layer" | "field", name: string): void {',
+    rel: "HeatmapControl/manager/core.ts",
+    nearLine: 209,
+    lineAnchor:
+      'declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
+    contextAnchor:
+      'declare invalidateEffectiveField: () => void; declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
+    reason:
+      'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
+  },
+  {
+    rel: "HeatmapControl/manager/surface.ts",
+    nearLine: 47,
+    lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void;',
+    contextAnchor:
+      'invalidateEffectiveField(): void; warnDeclaration(kind: "layer" | "field", name: string): void;',
+    reason:
+      'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
+  },
+  {
+    rel: "HeatmapControl/manager/surface.ts",
+    nearLine: 152,
+    lineAnchor:
+      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void {',
+    contextAnchor:
+      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void { return extractMethods.warnDeclaration(this, kind, name);',
+    reason:
+      'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
+  },
+  {
+    rel: "HeatmapControl/manager/surface.ts",
+    nearLine: 153,
+    lineAnchor: "return extractMethods.warnDeclaration(this, kind, name);",
+    contextAnchor:
+      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void { return extractMethods.warnDeclaration(this, kind, name);',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },
@@ -274,8 +310,8 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
     reason: 'T("layer") — Heatmap locale key, not the order kind',
   },
   {
-    rel: "HeatmapControl/ui.ts",
-    nearLine: 142,
+    rel: "HeatmapControl/ui/panel.ts",
+    nearLine: 63,
     lineAnchor: 'ariaLabel: ctrl.T("layer"),',
     contextAnchor: 'nativeSelect: ctrl.layerSelect, ariaLabel: ctrl.T("layer"),',
     reason: 'T("layer") — Heatmap locale key, not the order kind',
