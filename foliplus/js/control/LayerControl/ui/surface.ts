@@ -48,6 +48,10 @@ interface LayerUI {
   // ── stores + transient state ──
   readonly intentStore: LayerIntentStore;
   runtimeStore: LayerRuntimeStore;
+  /** Monotonic visibility-input version. Every aggregate-affecting write
+   *  (order doc apply, user intent, author default) bumps it through
+   *  `bumpPanelVersion`; a fold never does (counts do not depend on fold). */
+  panelVersion: number;
   currentColor: string;
   colorSurface: CreateColorAPI | null;
   geometryMarqueeCleanup?: (() => void) | null;
@@ -84,6 +88,8 @@ interface LayerUI {
   refreshTreeConnectors(): void;
   syncToggleAll(role: string): void;
   saveState(): void;
+  bumpPanelVersion(): void;
+  setAuthorVisible(id: string, visible: boolean): void;
   applyUserState(id?: string): ProjectionBatch;
   initTypesAndVisibility(): ProjectionBatch;
   handleOutsideMousedown(event: MouseEvent): void;

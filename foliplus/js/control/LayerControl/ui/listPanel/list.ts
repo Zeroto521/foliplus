@@ -62,16 +62,26 @@ import * as SVGs from "#control/LayerControl/icon.js";
  *  that own the panel — attach, the init timer, the control-attached re-run and
  *  `rebuildList` — finish their own rows, counts and readiness first, and only
  *  they know when that is done. */
-const initTypesAndVisibility = (ui: LayerUI): ProjectionBatch => {
-  // The color basemap is a first-class base-role layer: `getColorSurface`
-  // registers it and returns the surface; a re-run is a no-op. Only after the
-  // registry entry exists is its author default marked hidden — the entry is
-  // what `setAuthorVisible` keys on.
-  getColorSurface(ui);
-  const colorLi = ui.c.layerRegistry.get(CONST.SOLID_BASEMAP_ID);
-  if (colorLi) {
-    // The color basemap starts unchecked (hidden) by default.
-    ui.runtimeStore.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);
+const initTypesAndVisibility = (
+  ui: LayerUI,
+  opts: { replay?: boolean } = {},
+): ProjectionBatch => {
+  // A fold repaint only changes which rows are visible; it must NOT re-seed
+  // the color basemap default or replay the saved order doc. Both are version
+  // funnels (setAuthorVisible / applyDoc) and would invalidate the role
+  // aggregate cache even though a fold changes no count. The skip is opt-in:
+  // the attach/init paths keep the full pass and its one replay round.
+  if (opts.replay !== false) {
+    // The color basemap is a first-class base-role layer: `getColorSurface`
+    // registers it and returns the surface; a re-run is a no-op. Only after the
+    // registry entry exists is its author default marked hidden — the entry is
+    // what `setAuthorVisible` keys on.
+    getColorSurface(ui);
+    const colorLi = ui.c.layerRegistry.get(CONST.SOLID_BASEMAP_ID);
+    if (colorLi) {
+      // The color basemap starts unchecked (hidden) by default.
+      ui.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);
+    }
   }
 
   // Apply persisted hidden state first so initLayerItem reads the corrected
@@ -80,7 +90,7 @@ const initTypesAndVisibility = (ui: LayerUI): ProjectionBatch => {
   // registry is skipped by the sweep, not dropped from the record —
   // stored
   // state is erased only by an explicit delete.
-  const moved = ui.c.replayStoredStateAll();
+  const moved = opts.replay === false ? [] : ui.c.replayStoredStateAll();
 
   // First-load visibility is the author's `show=`: no code fallback for
   // "no basemap visible" — the A′ hatch (see paintNoBasemapHatch) is the
@@ -113,12 +123,12 @@ const markSettled = (ui: LayerUI): void => {
  *  `data-ready` comes down first: the rows are about to be replaced with bare
  *  ones, and leaving the previous pass's value up would report an arrangement
  *  that no longer exists as settled. */
-const rebuildList = (ui: LayerUI): void => {
+const rebuildList = (ui: LayerUI, opts: { replay?: boolean } = {}): void => {
   const container = ui.uiContainer;
   if (!container) return;
   container.removeAttribute("data-ready");
   renderInitialList(ui);
-  const moved = initTypesAndVisibility(ui);
+  const moved = initTypesAndVisibility(ui, opts);
   ui.refreshAllCounts();
   container.setAttribute("data-ready", "true");
   // Last: the rows are painted, the counts and the tri-state agree with them,

@@ -58,6 +58,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     const schedule = vi.fn();
     const bare = {
       intentStore: makeStore(),
+      bumpPanelVersion: vi.fn(),
       c: {
         persistence: { schedule },
         label: { configEntries: () => [] },
@@ -86,6 +87,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         { overlay1: { visible: false } },
         { overlay1: ["visible"] },
       ),
+      bumpPanelVersion: vi.fn(),
       c: {
         persistence: { schedule },
         label: { configEntries: () => [] },
@@ -110,6 +112,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // a reload.
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(
         { overlay1: { zoomRange: [4, 10] } },
         { overlay1: ["zoomRange"] },
@@ -136,6 +139,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // say "the user reset this", so absence is what restores the declared value.
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["zoomRange"] }),
       c: {
         persistence: { schedule },
@@ -158,6 +162,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // other choices -- wiping the whole entry here would make one Reset button
     // forget the opacity the user set moments earlier.
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["visible", "zoomRange"] }),
     } as unknown as LayerUI;
 
@@ -173,6 +178,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // persisted marker has a value.
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["opacity"] }),
       c: {
         persistence: { schedule },
@@ -196,6 +202,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       c: {
         persistence: { schedule },
@@ -219,6 +226,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // toPersisted writes only the marker (no LIVE rule yet), keeping the
     // disk contract intact.
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       c: {
         persistence: { schedule: vi.fn() },
@@ -238,6 +246,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // The label config rides `layers[id].label`; a corrupt entry
     // must not seed an intent, and an id with only a bad config drops out.
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
       c: {
@@ -267,6 +276,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // Defensive read: persistence normally pairs value + provenance, but a
     // direct record (or a future writer) can declare a marker with a bad value.
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
       c: {
@@ -291,6 +301,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("saveNamesState keeps only intents that carry a name", () => {
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore({
         a: { opacity: 0.5 },
         b: { name: "Renamed" },
@@ -312,6 +323,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // name simply contributes nothing to the saved names.
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       c: {
         persistence: { schedule },
@@ -338,6 +350,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // out of the next write and the user's action would vanish silently.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       c: { persistence: { schedule: vi.fn() } },
       log: createLogger("LayerControl"),
@@ -419,6 +432,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // is the only projection to disk. Pin the contract so a future field rename
     // cannot silently change what older sessions read back.
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(
         {
           overlay1: {
@@ -477,6 +491,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("persists an opacity change together with its provenance", () => {
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore({ overlay1: { opacity: 0.6 } }, { overlay1: ["opacity"] }),
       c: {
         persistence: { schedule },
@@ -504,6 +519,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // this layer disagree with applyBorderToLayer's `!== undefined` reads.
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore(
         {
           kept: { borderColor: "#0000ff" },
@@ -636,6 +652,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // path (applyUserState) is exercised.
     const schedule = vi.fn();
     const bare = {
+      bumpPanelVersion: vi.fn(),
       intentStore: makeStore({ overlay1: { name: "Renamed" } }),
       c: {
         persistence: { schedule },
