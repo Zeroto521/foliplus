@@ -183,8 +183,8 @@ const RULES: Rule[] = [
     key: "intentStore.dropRow",
     file: "control/LayerControl/ui/state.ts",
     funnels: ["dropPersistedLayerState"],
-    versioned: false,
-    why: "deletion also drops the order doc node; applyDoc bumps",
+    versioned: true,
+    why: "dropRow clears visible intent; the funnel itself bumps (no order-slot dependency)",
   },
   {
     key: "intentStore.setValue",
@@ -469,9 +469,14 @@ describe("role-aggregate version write channels", () => {
       ).toBe(true);
     });
   }
-  it("goes RED when a funnel writes without bumping", () => {
+  it("goes RED when a funnel writes without bumping (EOL-agnostic)", () => {
     const sources = realSources();
     const file = "control/LayerControl/ui/state.ts";
+    // realSources() normalises CRLF to LF, so this anchor and its negation
+    // hold on both Windows and Linux checkouts (Copilot P2): never build a
+    // negative control from a raw readFileSync of a CRLF file.
+    // The normalised source must be LF-only whatever the checkout used.
+    expect(sources[file], "sources must be LF-normalised").not.toContain("\r\n");
     const anchor = "  ui.bumpPanelVersion();\n  if (persist)";
     expect(sources[file], "bump anchor missing").toContain(anchor);
     sources[file] = sources[file].replace(anchor, "  if (persist)");

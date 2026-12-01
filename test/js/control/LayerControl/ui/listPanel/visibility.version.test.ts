@@ -81,6 +81,20 @@ describe("role aggregate version cache", () => {
     expect(state.builds).toBe(1);
   });
 
+  it("builds zero tables through the real fold handlers", async () => {
+    // Copilot P2: the fold handlers repaint through rebuildList, whose
+    // init pass used to re-seed the author default (a version write) and
+    // replay the saved order (applyDoc, another bump). Both are skipped on
+    // a fold repaint, so folding never invalidates the table it reads.
+    const { ui } = fixture();
+    const { toggleFold, toggleFolderFold } =
+      await import("#control/LayerControl/ui/listPanel/drag.js");
+    toggleFold(ui, ROLE.OVERLAY);
+    toggleFolderFold(ui, ROLE.OVERLAY, "roads");
+    expect(roleAggregates(ui, ROLE.OVERLAY)).toBeTruthy();
+    expect(state.builds).toBe(0);
+  });
+
   it("rebuilds exactly once after an order-doc apply", () => {
     const { manager } = fixture();
     // loadSavedOrder is one forced applyDoc call (a reorder calls applyDoc
