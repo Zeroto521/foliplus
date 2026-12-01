@@ -30,6 +30,9 @@ interface LayerVisibilityRecord extends LayerIdentity {
   visible: boolean;
   reasonCode: LayerVisibilityReasonCode | null;
   reason: string | null;
+  /** Effective container visibility: map membership AND no HIDDEN face.
+   *  Deliberately not a literal `map.hasLayer` answer — a hidden layer can be
+   *  on the map while its painted face is suppressed. */
   onMap: boolean;
   unresolved: boolean;
 }
@@ -65,6 +68,8 @@ interface DeclaredDiff {
   present: LayerIdentity[];
   absent: LayerIdentity[];
   missing: string[];
+  /** Reserved for the order-document tombstone seam and always empty today.
+   *  Do not read an empty array as evidence that no layer was deleted. */
   deleted: string[];
   ambiguous: string[];
   unavailable: string[];
@@ -224,14 +229,7 @@ const createSemanticQuery = (sources: SemanticSources): SemanticQuery => ({
   visibilityOf: names => visibilityOf(sources, names),
 });
 
-/** The no-LayerControl answer: no identity, and an empty set whatever was
- *  requested — a missing row is a different statement than "no LayerControl". */
-const emptySemanticQuery = (): SemanticQuery => ({
-  resolveByName: () => null,
-  visibilityOf: () => emptySet(),
-});
-
-export { createSemanticQuery, emptySemanticQuery };
+export { createSemanticQuery };
 export type {
   DeclaredDiff,
   LayerIdentity,

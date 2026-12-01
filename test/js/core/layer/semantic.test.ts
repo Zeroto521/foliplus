@@ -11,7 +11,6 @@ import {
   type SemanticQuery,
   type SemanticSources,
   createSemanticQuery,
-  emptySemanticQuery,
 } from "#core/layer/semantic.js";
 
 const TRUE_FACTORS: VisibilityFactors = {
@@ -239,29 +238,6 @@ describe("core/layer/semantic", () => {
         expect(hidden.reason).toEqual(expect.any(String));
         expect(hidden.reason?.length).toBeGreaterThan(0);
       }
-    });
-  });
-
-  describe("stub (no LayerControl)", () => {
-    it("returns the design's empty answers", () => {
-      const query: SemanticQuery = emptySemanticQuery();
-
-      expect(query.resolveByName("anything")).toBeNull();
-      expect(query.visibilityOf()).toEqual({
-        visible: [],
-        hidden: [],
-        missing: [],
-        ambiguous: [],
-        unavailable: [],
-      });
-      // No LayerControl is not the same claim as "this row is missing".
-      expect(query.visibilityOf(["anything"])).toEqual({
-        visible: [],
-        hidden: [],
-        missing: [],
-        ambiguous: [],
-        unavailable: [],
-      });
     });
   });
 });

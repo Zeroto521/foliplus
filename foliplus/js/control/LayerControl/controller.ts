@@ -1216,17 +1216,6 @@ class LayerController implements LayerAPI {
     };
   }
 
-  /** Public LayerAPI read side: semantic visibility over the current rows.
-   *  Null means the panel is not attached (no reliable filter/ancestor face). */
-  visibilityOf(names?: readonly string[]): LayerVisibilitySet | null {
-    return this.semanticQueryOf()?.visibilityOf(names) ?? null;
-  }
-
-  /** Public LayerAPI read side: declared-name diff over the same query. */
-  diffDeclared(declared: readonly string[]): DeclaredDiff | null {
-    return this.diffDeclaredOf(declared);
-  }
-
   /** The single public visibility write. `visible` omitted toggles the stored
    *  intent; `uiIntent` is accepted here but has no effect until the reveal
    *  consumer lands in a later slice. It is never persisted or published. */

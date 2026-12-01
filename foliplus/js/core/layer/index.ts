@@ -95,7 +95,7 @@ export {
 // the barrel without shadowing the document query.
 export { childrenOf as childrenOfTree } from "./walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
-export { createSemanticQuery, emptySemanticQuery } from "./semantic.js";
+export { createSemanticQuery } from "./semantic.js";
 export type {
   DeclaredDiff,
   LayerIdentity,

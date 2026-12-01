@@ -151,7 +151,8 @@ describe("controller semantic wiring", () => {
     try {
       map.hasLayer.mockReturnValue(true);
       expect(manager.visibilityQueryOf("base1")!.factors.container).toBe(true);
-      const record = manager.visibilityOf(["base1"])!.visible[0];
+      const record = (manager as any).semanticQueryOf()!.visibilityOf(["base1"])
+        .visible[0];
       expect(record).toMatchObject({
         id: "base1",
         visible: true,
@@ -162,18 +163,6 @@ describe("controller semantic wiring", () => {
     } finally {
       delete (window as any).base1;
     }
-  });
-
-  it("exposes visibilityOf and diffDeclared as public read methods", () => {
-    map.hasLayer.mockReturnValue(true);
-    expect(manager.visibilityOf(["overlay1"])!.visible.map(r => r.id)).toEqual([
-      "overlay1",
-    ]);
-    expect(manager.diffDeclared(["overlay1", "ghost"])!).toMatchObject({
-      present: [{ id: "overlay1" }],
-      missing: ["ghost"],
-      unavailable: [],
-    });
   });
 
   it("resolves by author name after rename and narrows cross-role names", () => {
@@ -197,13 +186,10 @@ describe("controller semantic wiring", () => {
   it("pre-attach (ui exists, panel not attached) has its own answer", () => {
     manager.ui = { ...manager.ui, isLive: false } as any;
     expect((manager as any).semanticQueryOf()).toBeNull();
-    expect(manager.visibilityOf(["overlay1"])).toBeNull();
-    expect(manager.diffDeclared(["overlay1"])).toBeNull();
   });
 
   it("no UI (destroyed or stub) also returns null", () => {
     manager.ui = null as any;
     expect((manager as any).semanticQueryOf()).toBeNull();
-    expect(manager.diffDeclared(["overlay1"])).toBeNull();
   });
 });
