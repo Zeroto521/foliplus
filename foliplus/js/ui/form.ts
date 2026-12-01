@@ -4,6 +4,7 @@
 // from drifting.
 import { FORM_CLASS } from "./formClassName.js";
 import { PANEL_CLASS } from "./panelClassName.js";
+import { writeSelectValue } from "./selectSync.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 
@@ -141,7 +142,7 @@ const selectInput = (opts: {
       ),
     );
   }
-  select.value = opts.value;
+  writeSelectValue(select, opts.value);
   return select;
 };
 
