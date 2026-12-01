@@ -78,7 +78,7 @@
     .sort((a, b) => {
       const az = a[1] ?? -Infinity;
       const bz = b[1] ?? -Infinity;
-      return bz === az ? 0 : bz > az ? -1 : 1;
+      return bz === az ? 0 : bz > az ? 1 : -1;
     })
     .map(pair => pair[0]);
 
