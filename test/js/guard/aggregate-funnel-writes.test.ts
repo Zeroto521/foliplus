@@ -19,7 +19,10 @@ const realSources = (): Record<string, string> => {
   for (const file of walk(JS_ROOT)) {
     // CI checks out LF; Windows working trees are CRLF. Normalise before both
     // the scan and any injected negative control (P1-1).
-    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(
+      file,
+      "utf8",
+    ).replace(/\r\n/g, "\n");
   }
   return out;
 };
@@ -130,8 +133,17 @@ const functionRange = (code: string, name: string): Range | undefined => {
 // called anywhere; a NEW write method is rejected as unregistered until a rule
 // with an explicit reason is added (no silent expansion of the write surface).
 const INTENT_WRITES = new Set([
-  "set", "setValue", "setRaw", "clear", "clearValue", "dropRow", "seedValues",
-  "seedProvenance", "replaceProvenance", "replaceIntents", "clearAll",
+  "set",
+  "setValue",
+  "setRaw",
+  "clear",
+  "clearValue",
+  "dropRow",
+  "seedValues",
+  "seedProvenance",
+  "replaceProvenance",
+  "replaceIntents",
+  "clearAll",
 ]);
 const RUNTIME_WRITES = new Set(["setAuthorVisible"]);
 
@@ -284,16 +296,21 @@ const storeWrites = (rel: string, code: string): Hit[] => {
     const re = new RegExp(`\\b${owner}\\.(\\w+)\\s*\\(`, "g");
     let m: RegExpExecArray | null;
     while ((m = re.exec(code))) {
-      if (writes.has(m[1])) hits.push({ file: rel, index: m.index, key: `${owner}.${m[1]}` });
+      if (writes.has(m[1]))
+        hits.push({ file: rel, index: m.index, key: `${owner}.${m[1]}` });
     }
-    const aliasRe = new RegExp(`\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*[^;\\n]*${owner}\\b`, "g");
+    const aliasRe = new RegExp(
+      `\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*[^;\\n]*${owner}\\b`,
+      "g",
+    );
     let a: RegExpExecArray | null;
     while ((a = aliasRe.exec(code))) {
       if (a[1] === owner) continue;
       const callRe = new RegExp(`\\b${a[1]}\\.(\\w+)\\s*\\(`, "g");
       let c: RegExpExecArray | null;
       while ((c = callRe.exec(code))) {
-        if (writes.has(c[1])) hits.push({ file: rel, index: c.index, key: `${owner}.${c[1]}` });
+        if (writes.has(c[1]))
+          hits.push({ file: rel, index: c.index, key: `${owner}.${c[1]}` });
       }
     }
   }
@@ -343,7 +360,10 @@ const violations = (sources: Record<string, string>): string[] => {
           const range = codes.get(rel)?.get(fn);
           return !!range && range.start <= at && at <= range.end;
         });
-        if (!legal) hits.push(`${rel}:${code.slice(0, at).split("\n").length} ${token} outside its funnel — ${rule.why}`);
+        if (!legal)
+          hits.push(
+            `${rel}:${code.slice(0, at).split("\n").length} ${token} outside its funnel — ${rule.why}`,
+          );
         from = at + token.length;
       }
     }
@@ -364,7 +384,8 @@ const violations = (sources: Record<string, string>): string[] => {
         continue;
       }
       const body = code.slice(range.start, range.end);
-      if (!body.includes(token)) hits.push(`${rule.file}: funnel ${fn}() has no ${token}`);
+      if (!body.includes(token))
+        hits.push(`${rule.file}: funnel ${fn}() has no ${token}`);
       if (rule.versioned && fn !== "init" && !body.includes("bumpPanelVersion(")) {
         hits.push(`${rule.file}: funnel ${fn}() writes without bumpPanelVersion()`);
       }
@@ -376,10 +397,13 @@ const violations = (sources: Record<string, string>): string[] => {
   // An unversioned helper must never receive INTENT.VISIBLE: its exemption is
   // for a non-visibility dimension, so passing visible would silently escape.
   for (const [rel, code] of stripped) {
-    const re = /\b(?:setIntent|clearIntent|seedIntentMap|writeIntentKeys|resetIntentKeys|applyZoomRangeLive)\s*\([^)]*INTENT\.VISIBLE/g;
+    const re =
+      /\b(?:setIntent|clearIntent|seedIntentMap|writeIntentKeys|resetIntentKeys|applyZoomRangeLive)\s*\([^)]*INTENT\.VISIBLE/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(code))) {
-      hits.push(`${rel}:${code.slice(0, m.index).split("\n").length} unversioned helper receives INTENT.VISIBLE`);
+      hits.push(
+        `${rel}:${code.slice(0, m.index).split("\n").length} unversioned helper receives INTENT.VISIBLE`,
+      );
     }
   }
   return hits;
@@ -387,7 +411,12 @@ const violations = (sources: Record<string, string>): string[] => {
 
 // Inject a line into the first function body of a source and assert it landed:
 // a silently failed injection would make a negative control a fake green.
-const inject = (sources: Record<string, string>, file: string, anchor: string, line: string): void => {
+const inject = (
+  sources: Record<string, string>,
+  file: string,
+  anchor: string,
+  line: string,
+): void => {
   const before = sources[file];
   expect(before, `missing injection anchor in ${file}`).toContain(anchor);
   const after = before.replace(anchor, `${anchor}\n  ${line}`);
@@ -398,7 +427,10 @@ const COLOR_FN = "const hideSolidBasemap = (ui: LayerUI) => {";
 
 describe("role-aggregate version write channels", () => {
   it("routes every visibility-input write through a version-bumping funnel", () => {
-    expect(violations(realSources()), "a count-affecting write escaped its funnel").toEqual([]);
+    expect(
+      violations(realSources()),
+      "a count-affecting write escaped its funnel",
+    ).toEqual([]);
   });
   it("never bumps the aggregate version from a fold funnel", () => {
     const sources = realSources();
@@ -452,7 +484,9 @@ describe("role-aggregate version write channels", () => {
     const anchor = "  ui.listPanel.foldedRoles[role] = !current;";
     inject(sources, file, anchor, "ui.bumpPanelVersion();");
     expect(
-      violations(sources).some(h => h.includes("unversioned funnel toggleFold() bumps")),
+      violations(sources).some(h =>
+        h.includes("unversioned funnel toggleFold() bumps"),
+      ),
     ).toBe(true);
   });
 });
