@@ -34,7 +34,7 @@ describe("filter hidden-set retirement", () => {
       }
     ).leafClassCache;
     for (let round = 0; round < 10; round += 1) {
-      const id = "cycle" + round;
+      const id = `cycle${round}`;
       manager.registerLayer({
         id,
         name: "C",
