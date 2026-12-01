@@ -11,9 +11,11 @@ import {
   type OrderDoc,
   type OrderNode,
   assignmentOf,
+  declaredRoleOf,
   defaultDoc,
   isOrderDoc,
   loadOrderDoc,
+  markIntentPlacement,
   mergeOrderDocs,
   orderKeyOf,
   presentDeclared,
@@ -128,5 +130,230 @@ describe("order node placement provenance", () => {
     }
     expect(isOrderDoc(node("restored"))).toBe(false);
     expect(isOrderDoc(node("user"))).toBe(false);
+  });
+
+  it("declaredRoleOf reads a folder key, a fallback folder node, and node role", () => {
+    const baseFolder: OrderNode = {
+      kind: ORDER_KIND.FOLDER,
+      parent: null,
+      rank: "a2",
+      name: "roads",
+      role: "base",
+    };
+    const doc: OrderDoc = {
+      nodes: {
+        "folder:overlay:reports": folder("a0"),
+        // Non-standard key: fallback builds folder:<role>:<name> and reads it.
+        custom: {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a1",
+          name: "roads",
+          role: "base",
+        },
+        "folder:base:roads": baseFolder,
+        // Fallback folder missing: node's own role is returned.
+        ghost: {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a3",
+          name: "ghost",
+          role: "overlay",
+        },
+        "layer:unknown": { kind: ORDER_KIND.LAYER, parent: null, rank: "a4" },
+      },
+    };
+    expect(declaredRoleOf(doc, "folder:overlay:reports", null)).toBe("overlay");
+    expect(declaredRoleOf(doc, "custom", null)).toBe("base");
+    expect(declaredRoleOf(doc, "ghost", null)).toBe("overlay");
+    expect(declaredRoleOf(doc, "layer:unknown", null)).toBeNull();
+    expect(declaredRoleOf(doc, "layer:unknown", "overlay")).toBe("overlay");
+    expect(declaredRoleOf(doc, "missing", "overlay")).toBeNull();
+  });
+
+  it("reconcileOf covers missing, hidden, role-changed, no-op and present states", () => {
+    const empty: OrderDoc = { nodes: {} };
+    expect(reconcileOf(empty, "new", "overlay", "Reports", null)).toEqual({
+      state: "present",
+      folderKey: "folder:overlay:reports",
+    });
+    expect(reconcileOf(empty, "new", "overlay", null, null)).toEqual({
+      state: "present",
+      folderKey: null,
+    });
+    const hidden: OrderDoc = {
+      nodes: {
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: null,
+          rank: "a0",
+          hidden: true,
+        },
+      },
+    };
+    expect(reconcileOf(hidden, "a", "overlay", "Reports", "overlay").state).toBe(
+      "hidden",
+    );
+    const intent: OrderDoc = {
+      nodes: {
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: null,
+          rank: "a0",
+          assignment: "intent",
+        },
+      },
+    };
+    expect(reconcileOf(intent, "a", "overlay", "Reports", "overlay").state).toBe(
+      "no-op",
+    );
+    const matched = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
+    expect(reconcileOf(matched, "a", "overlay", "Reports", "overlay").state).toBe(
+      "no-op",
+    );
+    const root = defaultDoc([{ id: "a", role: "overlay", folder: null }]);
+    expect(reconcileOf(root, "a", "overlay", "Reports", "overlay").state).toBe(
+      "present",
+    );
+  });
+
+  it("presentDeclared re-parents a present node only when the folder exists", () => {
+    const doc = defaultDoc([{ id: "a", role: "overlay", folder: null }]);
+    expect(presentDeclared(doc, "a", "overlay", "Reports")).toBe(doc);
+    const withFolder: OrderDoc = {
+      nodes: { ...doc.nodes, "folder:overlay:reports": folder("z9") },
+    };
+    const next = presentDeclared(withFolder, "a", "overlay", "Reports");
+    expect(next.nodes["layer:a"]?.parent).toBe("folder:overlay:reports");
+    expect(next.nodes["layer:a"]?.assignment).toBe("declared");
+  });
+
+  it("presentDeclared appends a new root node after siblings and at the head", () => {
+    const one = defaultDoc([{ id: "a", role: "overlay", folder: null }]);
+    const two = presentDeclared(one, "b", "overlay", null);
+    expect(two.nodes["layer:b"]?.parent).toBeNull();
+    expect(two.nodes["layer:b"]?.rank > two.nodes["layer:a"]!.rank).toBe(true);
+    expect(two.nodes["layer:b"]?.assignment).toBe("declared");
+    const fresh = presentDeclared({ nodes: {} }, "only", "overlay", null);
+    expect(fresh.nodes["layer:only"]?.rank).toBe("a0");
+  });
+
+  it("presentDeclared appends a new member after folder members and at the head", () => {
+    const doc = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
+    const next = presentDeclared(doc, "b", "overlay", "Reports");
+    expect(next.nodes["layer:b"]?.parent).toBe("folder:overlay:reports");
+    expect(next.nodes["layer:b"]?.rank > next.nodes["layer:a"]!.rank).toBe(true);
+    const fresh = presentDeclared({ nodes: {} }, "a", "overlay", "Reports");
+    expect(fresh.nodes["layer:a"]?.rank).toBe("a0");
+    expect(fresh.nodes["folder:overlay:reports"]?.role).toBe("overlay");
+  });
+
+  it("markIntentPlacement stamps rank-only moves and leaves untouched docs alone", () => {
+    const current = defaultDoc([
+      { id: "a", role: "overlay", folder: null },
+      { id: "b", role: "overlay", folder: null },
+    ]);
+    const next: OrderDoc = {
+      nodes: {
+        ...current.nodes,
+        "layer:a": { ...current.nodes["layer:a"]!, rank: "a5" },
+        "layer:new": {
+          kind: ORDER_KIND.LAYER,
+          parent: null,
+          rank: "a6",
+          assignment: "declared",
+        },
+      },
+    };
+    const stamped = markIntentPlacement(next, current);
+    expect(stamped.nodes["layer:a"]?.assignment).toBe("intent");
+    expect(stamped.nodes["layer:new"]?.assignment).toBe("declared");
+    expect(markIntentPlacement(current, current)).toBe(current);
+  });
+
+  it("declaredRoleOf falls back through a role-less folder node and no-name", () => {
+    // The non-folder-key arm builds folder:<role>:<name> from the node's own
+    // role/name; when the looked-up folder exists but has no role, its null
+    // role is returned; when it is missing, the node's role is returned.
+    const doc: OrderDoc = {
+      nodes: {
+        odd: {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a0",
+          name: "x",
+        } as OrderNode,
+        "folder:overlay:x": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a1",
+          name: "x",
+        } as OrderNode,
+        bare: {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a2",
+        } as OrderNode,
+      },
+    };
+    expect(declaredRoleOf(doc, "odd", "overlay")).toBeNull();
+    expect(declaredRoleOf(doc, "bare", "base")).toBeNull();
+  });
+
+  it("reconcileOf treats an empty folder string as a root placement", () => {
+    const doc: OrderDoc = {
+      nodes: {
+        "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
+      },
+    };
+    expect(reconcileOf(doc, "missing", "overlay", "", null)).toEqual({
+      state: "present",
+      folderKey: null,
+    });
+  });
+
+  it("declaredRoleOf handles a non-folder node at the fallback key and a role-less folder", () => {
+    const doc: OrderDoc = {
+      nodes: {
+        // Fallback key resolves to a LAYER node, not a folder branch.
+        wrongKind: {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a0",
+          name: "dup",
+          role: "overlay",
+        },
+        "folder:overlay:dup": { kind: ORDER_KIND.LAYER, parent: null, rank: "a1" },
+        // Fallback key resolves to a folder branch that carries no role.
+        roleless: {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a2",
+          name: "none",
+          role: "base",
+        },
+        "folder:base:none": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a3",
+          name: "none",
+        } as OrderNode,
+      },
+    };
+    // folder?.kind !== FOLDER -> node's own role.
+    expect(declaredRoleOf(doc, "wrongKind", null)).toBe("overlay");
+    // folder.kind === FOLDER but folder.role is null -> null.
+    expect(declaredRoleOf(doc, "roleless", null)).toBeNull();
+  });
+
+  it("presentDeclared materialises a folder at the role tail when roots exist", () => {
+    const doc = defaultDoc([
+      { id: "a", role: "overlay", folder: null },
+      { id: "b", role: "overlay", folder: null },
+    ]);
+    const next = presentDeclared(doc, "c", "overlay", "Reports");
+    const folderRank = next.nodes["folder:overlay:reports"]!.rank;
+    const rootRanks = ["layer:a", "layer:b"].map(k => next.nodes[k]!.rank);
+    expect(folderRank > rootRanks[rootRanks.length - 1]).toBe(true);
   });
 });

@@ -77,7 +77,6 @@ import {
   type ValueConfig,
   type VisibilityQuery,
   applyOrder,
-  assignmentOf,
   buildFilterFeatures,
   countFeatureGeometry,
   defaultDoc,
@@ -91,6 +90,7 @@ import {
   folderNameLength,
   folderNameTooLong,
   folderOf,
+  isIntentPlacement,
   layerKeyOf,
   loadOrderDoc,
   markIntentPlacement,
@@ -1229,7 +1229,7 @@ class LayerController implements LayerAPI {
         folder &&
         folderKeyOf(folder) !== "" &&
         existing.parent === null &&
-        assignmentOf(existing) !== "intent"
+        !isIntentPlacement(existing)
       ) {
         const fKey = folderDocKey(role, folderKeyOf(folder));
         if (doc.nodes[fKey] === undefined) {

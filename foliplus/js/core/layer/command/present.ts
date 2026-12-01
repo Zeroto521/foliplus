@@ -9,8 +9,8 @@
 import { folderKeyOf, layerKeyOf } from "../model/default.js";
 import {
   type OrderDoc,
+  type OrderNode,
   PLACEMENT_SOURCE,
-  type PlacementSource,
   assignmentOf,
   folderDocKey,
 } from "../model/doc.js";
@@ -20,6 +20,12 @@ import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "#core/layer/index.js";
 
 type ReconcileState = "hidden" | "role-changed" | "no-op" | "present";
+
+/** One comparison point for the intent priority: a placement the user owns is
+ *  authoritative against a later declaration. Both the present path and the
+ *  late-registration path ask this, not their own string literal. */
+const isIntentPlacement = (node: OrderNode): boolean =>
+  assignmentOf(node) === PLACEMENT_SOURCE.INTENT;
 
 /** The role a layer node belongs to. A folder key encodes its role; a layer
  *  node's role comes from the current registry declarations supplied by the
@@ -49,25 +55,25 @@ const reconcileOf = (
   role: LayerRole,
   folder: string | null,
   registryRole: LayerRole | null,
-): { source: PlacementSource; state: ReconcileState; folderKey: string | null } => {
+): { state: ReconcileState; folderKey: string | null } => {
   const key = layerKeyOf(id);
   const node = doc.nodes[key];
   const fKey =
     folder === null || folder === "" ? null : folderDocKey(role, folderKeyOf(folder));
   if (node === undefined) {
-    return { source: "declared", state: "present", folderKey: fKey };
+    return { state: "present", folderKey: fKey };
   }
   if (node.hidden) {
-    return { source: assignmentOf(node), state: "hidden", folderKey: fKey };
+    return { state: "hidden", folderKey: fKey };
   }
   const currentRole = declaredRoleOf(doc, key, registryRole);
   if (currentRole !== null && currentRole !== role) {
-    return { source: assignmentOf(node), state: "role-changed", folderKey: fKey };
+    return { state: "role-changed", folderKey: fKey };
   }
-  if (assignmentOf(node) === "intent" || node.parent === fKey) {
-    return { source: assignmentOf(node), state: "no-op", folderKey: fKey };
+  if (isIntentPlacement(node) || node.parent === fKey) {
+    return { state: "no-op", folderKey: fKey };
   }
-  return { source: assignmentOf(node), state: "present", folderKey: fKey };
+  return { state: "present", folderKey: fKey };
 };
 
 /** Reconcile one declaration into the order document. Same-reference no-op
@@ -113,6 +119,7 @@ const presentDeclared = (
     };
     return out;
   }
+  // fKey !== null implies folder is a non-empty string (see reconcileOf).
   if (out.nodes[fKey] === undefined) {
     const roots = childrenOf(doc, null);
     const prev = roots.length > 0 ? doc.nodes[roots[roots.length - 1]].rank : null;
@@ -121,7 +128,7 @@ const presentDeclared = (
       kind: ORDER_KIND.FOLDER,
       parent: null,
       rank,
-      name: folder ?? undefined,
+      name: folder!,
       role,
       assignment: PLACEMENT_SOURCE.DECLARED,
     };
@@ -161,5 +168,11 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
   return changed ? { nodes } : next;
 };
 
-export type { PlacementSource, ReconcileState };
-export { declaredRoleOf, markIntentPlacement, presentDeclared, reconcileOf };
+export type { ReconcileState };
+export {
+  declaredRoleOf,
+  isIntentPlacement,
+  markIntentPlacement,
+  presentDeclared,
+  reconcileOf,
+};

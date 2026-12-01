@@ -131,11 +131,12 @@ export { LayerRuntimeStore } from "./runtime/LayerRuntimeStore.js";
 export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./model/default.js";
 export {
   declaredRoleOf,
+  isIntentPlacement,
   markIntentPlacement,
   presentDeclared,
   reconcileOf,
 } from "./command/present.js";
-export type { PlacementSource, ReconcileState } from "./command/present.js";
+export type { ReconcileState } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export type { PlacementSource as NodePlacementSource } from "./model/doc.js";
