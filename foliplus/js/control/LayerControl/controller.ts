@@ -78,6 +78,7 @@ import {
   SurfaceIndex,
   type ValueConfig,
   type VisibilityQuery,
+  applyLeafClass,
   applyLeafClassDiff,
   applyOrder,
   buildFilterFeatures,
@@ -119,6 +120,7 @@ import {
   resolvePaintOpacity,
   resolveVisibility,
   saveOrderDoc,
+  visibleDomOf,
   walkLeaf,
   zFor,
 } from "#core/layer/index.js";
@@ -522,17 +524,18 @@ class LayerController implements LayerAPI {
   private readonly filterStore: FilterStore;
   /** Generic filter hosts already registered on the store, per layer id. */
   /** The generic filter's hidden-leaf set per layer id, kept so the label
-   *  label walk can skip hidden leaves without recomputing the filter, and so
-   *  the class pass can diff old vs new. Set (not WeakSet) is iterable: the
-   *  feature snapshot already holds strong references to every leaf, so this
-   *  adds no retention beyond that snapshot's own lifetime. */
+   *  walk can skip hidden leaves without recomputing the filter, and so the
+   *  class pass can diff old vs new. Set (not WeakSet) is iterable, hence a
+   *  strong reference: 12k leaves ≈ 12k × ~16B ≈ 192KB while the layer is
+   *  registered. Every retirement funnel (unregisterLayer, deleteLayer, the
+   *  component-owned clear, and retireEntry itself) deletes this entry, so
+   *  the set never outlives its layer's registry entry. */
   declare hiddenSets: Map<string, Set<L.Layer>>;
-  /** Leaf → element cache for class diffs. `visibleDomOf` runs only on the
-   *  first write for a leaf and after a layer add/remove (the only events
-   *  that swap an element); the cached arrays hold elements already owned by
-   *  the leaves, so this adds no leaf retention. The hidden Sets are strong
-   *  references, but the features snapshot already holds every leaf: 12k
-   *  leaves ≈ 12k × ~16B ≈ 192KB of set entries on top of that snapshot. */
+  /** Leaf → element cache for class diffs. `visibleDomOf` runs on the first
+   *  write for a leaf, on the matching layer add/remove event, and on an icon
+   *  rebuild that swaps the element; cached arrays hold elements already
+   *  owned by the leaves, so this adds no leaf retention. Group add/remove
+   *  clears the whole cache; a single leaf only forgets itself. */
   private readonly leafClassCache = createLeafElementCache();
   /** Tier1 presence-probe cache: layerId -> {revision, has}. A menu row
    *  render must not re-scan the layer, so the probe answer is cached per
@@ -569,16 +572,10 @@ class LayerController implements LayerAPI {
     if (id === null) return;
     const hidden = this.hiddenSets.get(id);
     if (hidden === undefined) return;
-    // The icon rebuild swapped the leaf's element: drop its cached DOM.
+    // The icon rebuild swapped the leaf's element: read the fresh DOM once
+    // and write the class directly. No temporary Sets on this hot path.
     this.leafClassCache.forget(leaf);
-    applyLeafClassDiff(
-      [leaf],
-      new Set<L.Layer>(),
-      hidden.has(leaf) ? new Set([leaf]) : new Set<L.Layer>(),
-      CONST.CLASSES.FILTER_HIDDEN,
-      this.leafClassCache,
-      true,
-    );
+    applyLeafClass(visibleDomOf(leaf), hidden.has(leaf), CONST.CLASSES.FILTER_HIDDEN);
   };
 
   declare onLayerAdd: (event: L.LeafletEvent) => void;
@@ -768,8 +765,10 @@ class LayerController implements LayerAPI {
     // one-time full scan, reorder only moves rows without changing any count).
 
     this.onLayerAdd = event => {
-      // A layer joining can replace leaf elements; drop cached DOM references.
-      this.leafClassCache.invalidate();
+      // Only a container can change its descendant leaves' elements; a
+      // single joining layer only replaces its own.
+      if (isGroupLike(event.layer)) this.leafClassCache.invalidate();
+      else this.leafClassCache.forget(event.layer);
       if (
         this.isDestroyed ||
         event.layer === this.map ||
@@ -848,8 +847,10 @@ class LayerController implements LayerAPI {
     // surface. `includeSelf: false` keeps a layer's own hide/show (map
     // membership) out of content attribution — its tree did not change.
     this.onLayerRemove = event => {
-      // A layer leaving can retire leaf elements; drop cached DOM references.
-      this.leafClassCache.invalidate();
+      // A container removal can retire descendant elements; a single leaf
+      // only needs its own cached element dropped.
+      if (isGroupLike(event.layer)) this.leafClassCache.invalidate();
+      else this.leafClassCache.forget(event.layer);
       if (
         this.isDestroyed ||
         event.layer === this.map ||
@@ -2490,6 +2491,8 @@ class LayerController implements LayerAPI {
     // not answer for a re-registered layer with different data.
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
+    this.hiddenSets.delete(id);
+    this.leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
     // a long session of add/remove must not grow the two count maps forever.
     this.forgetCount(id);
@@ -2579,6 +2582,15 @@ class LayerController implements LayerAPI {
     let cursor: CursorRef = null;
     const failed = finalize(
       [
+        // The hidden Set is a strong reference keyed by id: it must die with
+        // the registry entry even on a retireEntry bypass.
+        [
+          "forget-hidden-set",
+          () => {
+            this.hiddenSets.delete(id);
+            this.leafClassCache.invalidate();
+          },
+        ],
         // A drag started with the retiring entry has no future: the source row
         // is about to leave the panel, and a native dragend off a detached
         // source cannot be relied on to bubble back. It is a throwable DOM
@@ -2738,6 +2750,9 @@ class LayerController implements LayerAPI {
         { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
       );
       const { intentDropped } = this.domain.deleteEntry(id);
+      // A clear drops the previous draw's leaves; keep no strong hidden set.
+      this.hiddenSets.delete(id);
+      this.leafClassCache.invalidate();
       // The cleared id stays registerable; drop its doc slot (the doc is the
       // order source) so a re-add lands by baseInsert rather than a stale rank.
       const orderDropped = this.dropOrderSlot(id);
@@ -2826,6 +2841,8 @@ class LayerController implements LayerAPI {
     // 50k layers churned through add/drop would grow these maps).
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
+    this.hiddenSets.delete(id);
+    this.leafClassCache.invalidate();
     // A deleted layer's count cache is gone with it; a re-add of the same id
     // must recompute, and a long session of add/delete must not grow the
     // two count maps forever.
@@ -3595,28 +3612,42 @@ class LayerController implements LayerAPI {
     // feature-build slice has not run) — the class pass happens later, on
     // layeradd, once the layer's geometry is on the map.
     if (!this.ui) {
-      this.hiddenSets.set(id, new Set());
+      this.clearHiddenClass(id);
       return;
     }
     const features = this.ensureFilterFeatures(id);
     if (!features) {
-      this.hiddenSets.set(id, new Set());
+      this.clearHiddenClass(id);
       return;
     }
     const hidden = filterLeafSet(features.features, filter);
-    const previous = forceAll
-      ? new Set<L.Layer>()
-      : (this.hiddenSets.get(id) ?? new Set<L.Layer>());
+    const empty = new Set<L.Layer>();
+    const previous = forceAll ? empty : (this.hiddenSets.get(id) ?? empty);
     this.hiddenSets.set(id, hidden);
     // Full predicate scan above, one diff pass below; only leaves that changed
-    // side get a class write (forced replay rewrites every element).
+    // side get a class write (forced replay rewrites every element). The
+    // snapshot's {leaf} records are passed straight through, no per-frame map.
     applyLeafClassDiff(
-      features.features.map(feature => feature.leaf),
+      features.features,
       previous,
       hidden,
       CONST.CLASSES.FILTER_HIDDEN,
       this.leafClassCache,
       forceAll,
+    );
+  }
+  /** Clear a hidden set that has no live snapshot: diff against the previous
+   *  set so its leaves lose the class too, instead of stranding stale DOM. */
+  private clearHiddenClass(id: string): void {
+    const previous = this.hiddenSets.get(id) ?? new Set<L.Layer>();
+    const empty = new Set<L.Layer>();
+    this.hiddenSets.set(id, empty);
+    applyLeafClassDiff(
+      previous,
+      previous,
+      empty,
+      CONST.CLASSES.FILTER_HIDDEN,
+      this.leafClassCache,
     );
   }
   /** Re-apply a committed filter's hidden class after a layer's DOM elements

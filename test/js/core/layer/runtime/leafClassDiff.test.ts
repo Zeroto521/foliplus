@@ -1,6 +1,10 @@
 // test/js/core/layer/runtime/leafClassDiff — reusable leaf-state class diff applier.
 import { describe, expect, it, vi } from "vitest";
-import { applyLeafClassDiff, createLeafElementCache } from "#core/layer/index.js";
+import {
+  applyLeafClass,
+  applyLeafClassDiff,
+  createLeafElementCache,
+} from "#core/layer/index.js";
 
 const leafOf = (el: HTMLElement): L.Layer =>
   ({ getElement: () => el }) as unknown as L.Layer;
@@ -47,6 +51,31 @@ describe("leaf class diff applier", () => {
     applyLeafClassDiff(leaves, hidden, hidden, "marker", cache, true);
 
     for (const spy of spies) expect(spy).toHaveBeenCalledWith("marker", true);
+  });
+
+  it("writes a rebuilt element directly without temporary Sets", () => {
+    const elements = Array.from({ length: 3 }, () => document.createElement("path"));
+    const spies = elements.map(el => vi.spyOn(el.classList, "toggle"));
+    const writes = applyLeafClass(elements, true, "marker");
+    expect(writes).toBe(3);
+    for (const spy of spies) expect(spy).toHaveBeenCalledWith("marker", true);
+  });
+
+  it("accepts {leaf} snapshot records on the forced replay path", () => {
+    const cache = createLeafElementCache();
+    const el = document.createElement("path");
+    const spy = vi.spyOn(el.classList, "toggle");
+    const subject = { leaf: leafOf(el), fields: { value: 1 } };
+    const writes = applyLeafClassDiff(
+      [subject],
+      new Set<L.Layer>(),
+      new Set([subject.leaf]),
+      "marker",
+      cache,
+      true,
+    );
+    expect(writes).toBe(1);
+    expect(spy).toHaveBeenCalledWith("marker", true);
   });
 
   it("caches leaf elements and drops them only on explicit invalidation", () => {
