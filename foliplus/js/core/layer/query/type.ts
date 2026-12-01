@@ -10,7 +10,6 @@ import type {
   CreateLayersAPI,
   CreateLayersOpts,
 } from "../runtime/type.js";
-import type { DeclaredDiff, LayerVisibilitySet } from "../semantic.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's

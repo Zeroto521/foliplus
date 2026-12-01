@@ -8,7 +8,6 @@ import {
   type LayerVisibilityReasonCode,
   type LayerVisibilityRecord,
   type LayerVisibilitySet,
-  type SemanticQuery,
   type SemanticSources,
   createSemanticQuery,
 } from "#core/layer/semantic.js";
