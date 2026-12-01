@@ -30,6 +30,7 @@ import {
   syncToggleAll,
 } from "./visibility.js";
 import {
+  type LayerInfo,
   type LayerRole,
   NODE_KEY_PREFIX,
   ORDER_KIND,
@@ -37,7 +38,6 @@ import {
   ROLE,
   folderEntries,
   folderOf,
-  groupByFolder,
 } from "#core/layer/index.js";
 import { dom, updateItemLabel } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
@@ -451,32 +451,25 @@ const syncRowOrder = (ui: LayerUI): void => {
 const refreshTreeConnectors = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
-  const layout = ui.c.folderView;
-  // One entry map per role, built once. memberInfo() rebuilds the whole role's
-  // entry map per row, which made every reorder O(rows × registry) — the one
-  // path that runs on every drag, not just on a full rebuild.
-  const branchesByRole = new Map<string, ReturnType<typeof groupByFolder>>();
-  const branchesFor = (role: string) => {
-    let entries = branchesByRole.get(role);
-    if (!entries) {
-      entries = groupByFolder(ui.c.layers, role as LayerRole, layout);
-      branchesByRole.set(role, entries);
-    }
-    return entries;
-  };
+  // One View read per pass. The old per-role groupByFolder(ui.c.layers, ...)
+  // rebuilt the registry projection a second time and cached it per role;
+  // branch membership now comes from the SAME View that rendered the rows, and
+  // the row's own data-member-of carries its branch identity (an id read, never
+  // a sibling walk).
+  const view = ui.c.orderView();
   for (const row of container.querySelectorAll<HTMLElement>(CONST.SEL.LAYER_ITEM)) {
     const tree = row.querySelector<HTMLElement>(CONST.SEL.FOLD_TREE);
     if (!tree) continue;
     const id = row.getAttribute(CONST.DATA.LAYER_ID);
-    const info = id ? ui.c.layerRegistry.get(id) : undefined;
-    if (!info) continue;
-    const folderKey = folderOf(layout, info);
-    const entry = folderKey ? branchesFor(info.role).get(folderKey) : undefined;
-    // Only a member entry carries a tree guide, so a missing entry means "not a
-    // member" and the connector is irrelevant.
-    const isLast = entry
-      ? entry.members[entry.members.length - 1]?.id === info.id
-      : false;
+    if (!id || !ui.c.layerRegistry.get(id)) continue;
+    const branchKey = row.getAttribute(CONST.DATA.MEMBER_OF);
+    const role = row.getAttribute(CONST.DATA.LAYER_TYPE) ?? "";
+    const entry = branchKey
+      ? (view.entries[role as LayerRole] ?? [])
+          .filter(isBranchEntry)
+          .find(e => e.key === branchKey)
+      : undefined;
+    const isLast = entry?.members[entry.members.length - 1]?.id === id;
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_LAST, isLast);
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_MID, !isLast);
   }
@@ -636,8 +629,9 @@ const renderInitialList = (ui: LayerUI) => {
  *  restoreCursor) must keep it; only the pointer path adopts (strips). */
 
 const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
-  const idx = ui.c.layerRegistry.indexOf(layerInfo);
-  if (idx === -1) return;
+  // Identity, not position: the registry owns id → entry, and a late row must
+  // never be inserted for a layer that is no longer registered.
+  if (!ui.c.layerRegistry.has(layerInfo.id)) return;
   const container = ui.uiContainer;
   if (!container) {
     // Only reachable when a teardown retired the control between the signal
@@ -747,16 +741,39 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     if (nextAnchor) container.insertBefore(frag, nextAnchor);
     else container.appendChild(frag);
   } else {
-    // The row lands where the registry put the layer, not at the role's top: a
-    // late registration replayed onto a stored slot must sit at that depth in
-    // the panel too, so the panel's visual order matches the drawn z-order.
-    // The neighbor above is used rather than the one below so the last row of
-    // a role has something to anchor on at all.
-    const above = idx > 0 ? ui.c.layers[idx - 1] : null;
-    const anchor =
-      above?.role === layerInfo.role
-        ? container.querySelector(`[${CONST.DATA.LAYER_ID}="${CSS.escape(above.id)}"]`)
-        : null;
+    // Root layer: resolve its predecessor from the SAME View that owns the row
+    // sequence, then look the row up by its stable key. The removed
+    // ui.c.layers[idx - 1] snapshot made the registry a second order source (a
+    // late slot replay could point at a neighbour). DOM is an id read face here,
+    // never an order oracle.
+    const view = ui.c.orderView();
+    const roleRows = view.rows[role as LayerRole] ?? [];
+    const ownIdx = roleRows.findIndex(
+      r => r.key === `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
+    );
+    const prevKey = ownIdx > 0 ? roleRows[ownIdx - 1].key : null;
+    let anchor: HTMLElement | null = null;
+    if (prevKey) {
+      const prevRow = container.querySelector<HTMLElement>(
+        `[${CONST.DATA.ORDER_KEY}="${CSS.escape(prevKey)}"]`,
+      );
+      if (prevRow) {
+        const branchKey =
+          prevRow.getAttribute(CONST.DATA.MEMBER_OF) ??
+          prevRow.getAttribute(CONST.DATA.FOLDER_KEY);
+        const entry = branchKey
+          ? (view.entries[role as LayerRole] ?? [])
+              .filter(isBranchEntry)
+              .find(e => e.key === branchKey)
+          : undefined;
+        const lastId = entry?.members[entry.members.length - 1]?.id;
+        anchor = lastId
+          ? container.querySelector<HTMLElement>(
+              `[${CONST.DATA.LAYER_ID}="${CSS.escape(lastId)}"]`,
+            )
+          : prevRow;
+      }
+    }
     if (anchor) anchor.after(frag);
     else container.insertBefore(frag, firstOfGroup);
   }
@@ -1027,19 +1044,27 @@ const renderFolderRow = (
   );
 };
 
-/** Whether a layer is a folder member and, if so, whether it is the last one
- *  in its folder (drives the └ vs ├ tree connector). */
+/** Whether a layer is a folder member, which branch owns it, and whether
+ *  it is the last member (drives the └ vs ├ tree connector). The membership is
+ *  read from the SAME View the rows were rendered from — no second
+ *  groupByFolder(ui.c.layers, ...) projection of registry order. */
 const memberInfo = (
   ui: LayerUI,
   layerInfo: LayerInfo,
-): { isMember: boolean; isLast: boolean } => {
-  const layout = ui.c.folderView;
-  const folderKey = folderOf(layout, layerInfo);
-  if (!folderKey) return { isMember: false, isLast: false };
-  const entry = groupByFolder(ui.c.layers, layerInfo.role, layout).get(folderKey);
-  if (!entry) return { isMember: false, isLast: false };
-  const idx = entry.members.findIndex(m => m.id === layerInfo.id);
-  return { isMember: true, isLast: idx === entry.members.length - 1 };
+): { isMember: boolean; isLast: boolean; branchKey: string } => {
+  const entries = ui.c.orderView().entries[layerInfo.role as LayerRole] ?? [];
+  for (const entry of entries) {
+    if (entry.kind === ORDER_KIND.LAYER) continue;
+    const idx = entry.members.findIndex(m => m.id === layerInfo.id);
+    if (idx >= 0) {
+      return {
+        isMember: true,
+        isLast: idx === entry.members.length - 1,
+        branchKey: entry.key,
+      };
+    }
+  }
+  return { isMember: false, isLast: false, branchKey: "" };
 };
 
 /** Render a single layer row.
@@ -1073,13 +1098,13 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
 
   const withFolders = hasAnyFolder(ui);
   const railChildren: HTMLElement[] = [];
+  const mem = memberInfo(ui, layerInfo);
   if (withFolders) {
     // v3.6: with folders the rail slot is the tree-line (member) or empty
     // (root) at rest, and the drag grip appears on hover. The grip element is
     // always present (existing drag-probe readers query it); the tree node is
     // the sibling the hover swap toggles. At rest the grip is opacity 0
     // (existing recipe) and the tree is the visible occupant.
-    const mem = memberInfo(ui, layerInfo);
     if (mem.isMember) {
       railChildren.push(
         dom.el("span", {
@@ -1116,6 +1141,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     moreBtn,
   ];
 
+  const memberOf = mem.branchKey;
   return dom.el(
     "div",
     {
@@ -1125,6 +1151,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
       [CONST.DATA.LAYER_ID]: layerInfo.id,
       [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
       [CONST.DATA.LAYER_TYPE]: layerInfo.role,
+      ...(memberOf ? { [CONST.DATA.MEMBER_OF]: memberOf } : {}),
     },
     ...children,
   );
@@ -1176,6 +1203,11 @@ const initLayerItem = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
  *   Escape - Cancel: inline rename, overflow menu, the attributes panel,
  *     the layer focus overlay, or the row keyboard cursor
  */
+
+const isBranchEntry = (
+  e: ProjectedEntry,
+): e is Extract<ProjectedEntry, { members: LayerInfo[] }> =>
+  e.kind !== ORDER_KIND.LAYER;
 
 export {
   displayEntries,

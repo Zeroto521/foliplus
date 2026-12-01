@@ -110,6 +110,21 @@ describe("entry-order gap drop", () => {
     expect(ui.listPanel.dragEntry).toBeNull();
   });
 
+  it("keeps a member's branch identity when the DOM rows are scrambled", () => {
+    // Death test for the removed previousElementSibling walk: a1 is moved under
+    // folder b in the DOM only. Its stamped View branch is still "a", so a gap
+    // drop on that row must resolve the View branch, not the DOM neighbour.
+    const { ui } = folderFixture(["a", "b"]);
+    folderRowOf(ui, "b").after(rowOf(ui, "a1"));
+    withRect(rowOf(ui, "a1"), 100, 36);
+    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
+    handleDragStart(ui, dragEvent(rowOf(ui, "b1"), { effectAllowed: "" }));
+
+    dropInGap(ui, 110);
+
+    expect(move).toHaveBeenCalledWith("b1", "a");
+  });
+
   it("stops the walk at the role header and falls back to the root entry", () => {
     const { ui } = folderFixture(["a", "b"]);
     const panel = attachedPanel(ui);
