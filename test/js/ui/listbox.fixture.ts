@@ -1,10 +1,12 @@
 // Shared listbox engine factories for the aspect test files.
 // Callers own vi.mock hoisting and call afterEach(drainCleanup) themselves.
-import { makeCell } from "./fixture.js";
-import type * as L from "leaflet";
+import {
+  activeRegistry,
+  cleanup,
+  mockOverlay,
+  stubOverlay,
+} from "./listbox.shared.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import { DROPDOWN_OVERLAY_ID } from "#ui/dropdown.js";
 import {
   type Dropdown,
   type DropdownSurface,
@@ -14,20 +16,12 @@ import {
   createSchemePicker,
 } from "#ui/index.js";
 
-/** A registry stub for engine tests: the open list registers successfully and
- *  the stub unregisters it; dismissal itself is the real registry's business,
- *  proven end-to-end in schemePicker.dismiss.test.ts. */
-export const stubOverlay = () => ({
-  register: () => () => {},
-  id: "test.listbox",
-  rank: 1,
-});
-
-export const cleanup: (() => void)[] = [];
-export const drainCleanup = (): void => {
-  while (cleanup.length > 0) cleanup.pop()?.();
-  document.body.innerHTML = "";
-};
+export {
+  cleanup,
+  drainCleanup,
+  mockOverlay,
+  stubOverlay,
+} from "./listbox.shared.fixture.js";
 
 export const makePicker = (
   items: readonly {
@@ -483,31 +477,6 @@ export const describeListboxFixture = (fixtures: ListboxFixture[]): void => {
 // ── 1. bridged single (Heatmap aggregation / rampForm field) ───────────
 
 // A real registry the fixtures wire into owning surfaces: the single
-// Escape/outside-press dispatcher the production dropdowns now use. The registry
-// installs document-capture listeners while entries are open, so Escape and
-// outside mousedown actually reach the surface.
-let activeRegistry: ReturnType<typeof ensureOverlayRegistry> | null = null;
-export const mockOverlay = () => {
-  const map = {
-    on: (_event: string, _handler: () => void) => {},
-  } as unknown as L.Map;
-  const registry = ensureOverlayRegistry(map);
-  activeRegistry = registry;
-  cleanup.push(() => {
-    activeRegistry = null;
-    registry.destroy();
-  });
-  return {
-    overlay: {
-      register: registry.register.bind(registry),
-      id: DROPDOWN_OVERLAY_ID,
-      rank: 860,
-    },
-    registered: [] as unknown[],
-    registry,
-  };
-};
-
 export const bridgedFixture: ListboxFixture = {
   name: "contract: bridged single select",
   create() {
@@ -864,97 +833,9 @@ export const pickerPortalFixture: ListboxFixture = {
   },
 };
 
-// ── Row contract (moved from listbox.rowContract.test.ts) ────────────
-
-// ── Dropdown shape (the real adapter shape from dropdown.ts) ────────────
-
-export const bridged = (
-  value: string,
-  options: readonly { value: string; label: string; disabled?: boolean }[],
-  extra: Record<string, unknown> = {},
-): { select: HTMLSelectElement; cell: HTMLElement; dropdown: Dropdown } => {
-  const { select, cell } = makeCell(value, options);
-  const dropdown = createDropdown({
-    overlay: mockOverlay().overlay,
-    nativeSelect: select,
-    ...extra,
-  });
-  cleanup.push(() => dropdown.destroy());
-  return { select, cell, dropdown };
-};
-
-export const optionEls = (dropdown: Dropdown): HTMLButtonElement[] =>
-  Array.from(
-    dropdown
-      .getList()
-      ?.querySelectorAll<HTMLButtonElement>(".foliplus-dropdown-option") ?? [],
-  );
-
-export const makeRowPicker = (
-  items: readonly { value: string; label: string; disabled?: boolean }[],
-  selected: readonly string[] = [],
-  dismiss?: {
-    register: (e: {
-      id: string;
-      isOpen(): boolean;
-      close(opts: { restoreFocus: boolean }): void | boolean;
-      panels(): Element[];
-      dismissOn: "mousedown" | "click";
-      pressPriority: number;
-      escapeRank?: number;
-    }) => () => void;
-    id: string;
-    rank: number;
-  },
-) => {
-  const cell = document.createElement("div");
-  cell.className = "picker-cell";
-  const trigger = document.createElement("div");
-  trigger.className = "picker-trigger";
-  trigger.setAttribute("role", "combobox");
-  trigger.setAttribute("aria-label", "Color scheme");
-  trigger.setAttribute("tabindex", "0");
-  cell.appendChild(trigger);
-  document.body.appendChild(cell);
-
-  const activated: number[] = [];
-  const onSurfaceChange = vi.fn<() => () => void>(() => () => {});
-  const surface: DropdownSurface = { onSurfaceChange: onSurfaceChange as never };
-
-  const listbox = createListbox({
-    trigger,
-    items: () => items,
-    selected: () => selected,
-    shape: {
-      rowTag: "div",
-      dataKey: "data-scheme-name",
-      selectedClass: "foliplus-is-active",
-      disabledAttr: "aria-disabled",
-      activedescendant: "trigger",
-      renderRow: (item, ctx) => {
-        const bar = document.createElement("div");
-        bar.className = "picker-bar";
-        bar.textContent = item.label;
-        if (ctx.selected) bar.setAttribute("data-selected", "true");
-        return bar;
-      },
-    },
-    classes: {
-      list: "picker-list",
-      row: "picker-row",
-      portal: "is-portalled",
-      up: "is-up",
-      open: "is-open",
-    },
-    surface,
-    dismiss: dismiss ?? stubOverlay(),
-    onRowActivate: index => {
-      activated.push(index);
-    },
-  });
-  cleanup.push(() => listbox.destroy());
-  return { cell, trigger, listbox, activated };
-};
-
-export const pickerRows = (listbox: ReturnType<typeof createListbox>) =>
-  Array.from(listbox.getList()?.querySelectorAll<HTMLElement>(".picker-row") ?? []);
+export {
+  bridged,
+  makeRowPicker,
+  optionEls,
+  pickerRows,
+} from "./listbox.picker.fixture.js";

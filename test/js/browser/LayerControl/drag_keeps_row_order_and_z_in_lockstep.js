@@ -35,7 +35,9 @@
     const li = m.layerRegistry.get(id);
     const surf = li && m.surfaceFor(li);
     const el = surf && surf.panes[0] && surf.panes[0].element;
-    return el ? parseInt(getComputedStyle(el).zIndex, 10) : null;
+    if (!el) return null;
+    const z = parseInt(getComputedStyle(el).zIndex, 10);
+    return Number.isFinite(z) ? z : null;
   };
   const zsOf = ids => ids.map(id => [id, zOf(id)]);
   // Compare an id-to-z mapping, not the position-key array: a registry reorder
@@ -73,7 +75,11 @@
   // z). Compare id sequences, never ladder numbers, so no constant is baked in.
   const zDescIds = afterZ
     .slice()
-    .sort((a, b) => b[1] - a[1])
+    .sort((a, b) => {
+      const az = a[1] ?? -Infinity;
+      const bz = b[1] ?? -Infinity;
+      return bz === az ? 0 : bz > az ? -1 : 1;
+    })
     .map(pair => pair[0]);
 
   return {

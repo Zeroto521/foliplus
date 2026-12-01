@@ -572,7 +572,7 @@ describe("rail adapter remaining branch coverage", () => {
     const ui = makeUi({ containers: ["a"] });
     ui.c.orderView = () => ({ entries: {} }) as ReturnType<typeof ui.c.orderView>;
     ui.listPanel.authorDefaultFoldedRoles = {};
-    (ui as any).overlayPanel = { surface: null };
+    Object.assign(ui, { overlayPanel: { surface: null } });
     expect(ui.c.folderView).toBeUndefined();
     expect(() => syncRailState(ui)).not.toThrow();
     flushRailState(ui);
