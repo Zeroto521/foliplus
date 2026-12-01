@@ -521,8 +521,11 @@ class LayerController implements LayerAPI {
   private readonly filterStore: FilterStore;
   /** Generic filter hosts already registered on the store, per layer id. */
   /** The generic filter's hidden-leaf set per layer id, kept so the label
-   *  label walk can skip hidden leaves without recomputing the filter. */
-  declare hiddenSets: Map<string, WeakSet<L.Layer>>;
+   *  label walk can skip hidden leaves without recomputing the filter, and so
+   *  the class pass can diff old vs new. Set (not WeakSet) is iterable: the
+   *  feature snapshot already holds strong references to every leaf, so this
+   *  adds no retention beyond that snapshot's own lifetime. */
+  declare hiddenSets: Map<string, Set<L.Layer>>;
   /** Tier1 presence-probe cache: layerId -> {revision, has}. A menu row
    *  render must not re-scan the layer, so the probe answer is cached per
    *  (layerId, dataRevision) — a stale row (unbumped) is a cache hit. */
@@ -3565,25 +3568,37 @@ class LayerController implements LayerAPI {
     }
   }
 
-  private applyFilterClass(id: string, filter: LayerFilter | undefined): void {
+  private applyFilterClass(
+    id: string,
+    filter: LayerFilter | undefined,
+    forceAll = false,
+  ): void {
     // The snapshot builder reads the runtime store, so it is attach-time
     // only. Before attach there is no snapshot and no builder: the
     // constructor's declared-filter replay is intentionally a no-op (the
     // feature-build slice has not run) — the class pass happens later, on
     // layeradd, once the layer's geometry is on the map.
     if (!this.ui) {
-      this.hiddenSets.set(id, new WeakSet());
+      this.hiddenSets.set(id, new Set());
       return;
     }
     const features = this.ensureFilterFeatures(id);
     if (!features) {
-      this.hiddenSets.set(id, new WeakSet());
+      this.hiddenSets.set(id, new Set());
       return;
     }
     const hidden = filterLeafSet(features.features, filter);
+    const previous = forceAll
+      ? new Set<L.Layer>()
+      : (this.hiddenSets.get(id) ?? new Set<L.Layer>());
     this.hiddenSets.set(id, hidden);
     for (const feature of features.features) {
-      this.applyHiddenClass(feature.leaf, hidden.has(feature.leaf));
+      const isHidden = hidden.has(feature.leaf);
+      // Only leaves that changed side need a DOM write. A full replay (fresh
+      // DOM after layeradd) forces every element to be rewritten even when
+      // its hidden state did not change.
+      if (!forceAll && previous.has(feature.leaf) === isHidden) continue;
+      this.applyHiddenClass(feature.leaf, isHidden);
     }
   }
   /** Re-apply a committed filter's hidden class after a layer's DOM elements
@@ -3592,7 +3607,7 @@ class LayerController implements LayerAPI {
   private replayFilter(id: string): void {
     const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
     if (filter === undefined) return;
-    this.applyFilterClass(id, filter);
+    this.applyFilterClass(id, filter, true);
   }
   private notifyCapabilityChanges(): void {
     const next = new Map<string, string>();
