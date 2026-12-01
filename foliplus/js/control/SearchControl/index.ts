@@ -7,18 +7,15 @@ import {
   loadHistory,
   releaseMarkerLayers,
   removePanel,
-  renderResults,
 } from "./logic/index.js";
 import {
-  buildLayerIndex,
-  clearRevealHighlight,
-  layerResultItems,
-  rankLayers,
+  applyLayerPlan,
+  planLayerRebuild,
+  resetLayerMode,
   subscribeLayerView,
 } from "./logic/layer.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import type { SuggestItem } from "#core/geocode/index.js";
-import type { LayerView } from "#core/layer/index.js";
 import { isolatePanelElement, panelOverlayFor } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { ensureMapFoliplus } from "#core/mapApi.js";
@@ -228,10 +225,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     // A mode switch is a hard boundary: drop the previous mode's async and
     // UI-only state before arming the next one.
     this.debouncedFetch?.cancel();
-    this.timers.clear("layer-search");
-    clearRevealHighlight(this);
-    this.layerUnsubscribe?.();
-    this.layerUnsubscribe = null;
+    resetLayerMode(this);
     if (newMode === MODE.LAYER) {
       this.inp.placeholder = this.T("layer_placeholder");
     } else {
@@ -254,40 +248,10 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
 
   /** Rebuild the local index from the current public view. Every call carries
    *  a monotonic seq; a late call with a stale seq drops its results. */
+  /** Decide then apply: the plan owns stale-signal rejection, the single
+   *  empty-state hint and the cap notice; the entry only renders the verdict. */
   rebuildLayerResults(seq: number): void {
-    if (this.mode !== MODE.LAYER || seq < this.layerSeq) return;
-    this.layerSeq = seq;
-    const api = this._map.foliplus?.LayerAPI;
-    if (!api?.view || !api.intentVisible || !api.dispatch) {
-      this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_need_control"), {
-        duration: 4000,
-      });
-      removePanel(this);
-      return;
-    }
-    const view: LayerView = api.view();
-    const matches = rankLayers(buildLayerIndex(view), this.inp.value.trim());
-    const items = layerResultItems(this, matches);
-    if (items.length === 0) {
-      if (this.inp.value.trim().length === 0) {
-        this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_empty"), {
-          duration: 4000,
-        });
-      }
-      this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_no_match"), {
-        duration: 4000,
-      });
-      removePanel(this);
-      this.announce?.(this.T("layer_no_match"));
-      return;
-    }
-    renderResults(this, items);
-    this.announce?.(`${items.length} ${this.T("layer_match_count")}`);
-    if (view.rows.length > items.length) {
-      this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_more"), {
-        duration: 4000,
-      });
-    }
+    applyLayerPlan(this, planLayerRebuild(this, seq));
   }
 
   /** Subscribe once; every view change rebuilds from the new public view. */

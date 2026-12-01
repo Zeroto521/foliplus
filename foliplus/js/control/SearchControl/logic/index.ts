@@ -13,11 +13,14 @@ export {
 } from "./search.js";
 
 export {
+  applyLayerPlan,
   buildLayerIndex,
   clearRevealHighlight,
   layerResultItems,
   normalizeLayerQuery,
+  planLayerRebuild,
   rankLayers,
+  resetLayerMode,
   subscribeLayerView,
   toggleLayer,
 } from "./layer.js";

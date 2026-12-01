@@ -114,7 +114,9 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
     ctrl.inp.placeholder =
       ctrl.mode === MODE.COORD
         ? ctrl.T("coord_placeholder")
-        : ctrl.T("addr_placeholder");
+        : ctrl.mode === MODE.LAYER
+          ? ctrl.T("layer_placeholder")
+          : ctrl.T("addr_placeholder");
 
     if (ctrl.mode === MODE.LAYER) {
       // Local index only: cancel the geocode debounce and schedule a 100 ms

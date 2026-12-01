@@ -226,11 +226,16 @@ describe("layer view subscription", () => {
 describe("layer reveal timing", () => {
   it("restarts one cancelable highlight timer and clears it on exit", () => {
     const { ctrl } = ctrlWithApi([row("a", "Alpha", 0)]);
-    const [item] = layerResultItems(ctrl, rankLayers(buildLayerIndex(view([row("a", "Alpha", 0)])), "alpha"));
+    const [item] = layerResultItems(
+      ctrl,
+      rankLayers(buildLayerIndex(view([row("a", "Alpha", 0)])), "alpha"),
+    );
     item.onClick();
     expect(ctrl.timers.names()).toContain("layer-reveal");
     item.onClick();
-    expect(ctrl.timers.names().filter(n => n === "layer-reveal")).toHaveLength(1);
+    expect(
+      ctrl.timers.names().filter((n: string) => n === "layer-reveal"),
+    ).toHaveLength(1);
     clearRevealHighlight(ctrl);
     expect(ctrl.timers.names()).not.toContain("layer-reveal");
   });
