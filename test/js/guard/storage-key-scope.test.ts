@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { collectSources } from "#script/check/lib/source-scan.mjs";
+import { collectSources } from "#script/check/source-scan.mjs";
 
 // Per-map storage-key scope guard: every persisted record key must derive from
 // map.getContainer().id, so multi-map pages keep state separate. The single source

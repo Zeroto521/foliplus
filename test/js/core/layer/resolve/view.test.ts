@@ -186,7 +186,7 @@ describe("project", () => {
   });
 
   it("resolveOrderView returns typed rows/branches/z from one resolve (single source)", () => {
-    const view = resolveOrderView(doc, present, registry);
+    const view = resolveOrderView(doc, registry);
     expect(view.z).toEqual(["a", "x", "y", "b"]);
     expect(view.rows.overlay.map(r => r.key)).toEqual([
       "layer:a",
@@ -200,7 +200,7 @@ describe("project", () => {
   });
 
   it("derives z and branch membership from the same resolved entries", () => {
-    const view = resolveOrderView(doc, present, registry);
+    const view = resolveOrderView(doc, registry);
     const leaves = (["overlay", "base"] as const).flatMap(role =>
       (view.entries[role] ?? []).flatMap(entry =>
         entry.kind === ORDER_KIND.LAYER
@@ -212,8 +212,40 @@ describe("project", () => {
     expect(view.resolved).toEqual(resolveView(doc, present));
   });
 
+  it("produces presence once per resolve from the registry, not a caller set", () => {
+    // Count LayerInfo.id reads: presence (a Set) and the id map share the
+    // registry, while the folder mirror reuses the map instead of rebuilding
+    // a third index. Two walks per resolve, not three.
+    let idReads = 0;
+    const counted = [info("count-a", "overlay"), info("count-b", "base")].map(
+      i =>
+        new Proxy(i, {
+          get(target, key) {
+            if (key === "id") idReads += 1;
+            return Reflect.get(target, key);
+          },
+        }),
+    );
+    const d2: OrderDoc = {
+      nodes: {
+        "layer:count-a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
+        "layer:count-b": { kind: ORDER_KIND.LAYER, parent: null, rank: "a1" },
+      },
+    };
+    const view = resolveOrderView(d2, counted);
+    expect(idReads).toBe(counted.length * 2);
+    expect(view.present("layer:count-a")).toBe(true);
+    expect(view.present("layer:ghost")).toBe(false);
+    // One predicate per resolve; repeated reads of the same view never
+    // recompute it. A second resolve produces its own predicate.
+    expect(idReads).toBe(counted.length * 2);
+    const again = resolveOrderView(d2, counted);
+    expect(again.present).not.toBe(view.present);
+    expect(idReads).toBe(counted.length * 4);
+  });
+
   it("exposes the folder mirror derived from the same resolution", () => {
-    const view = resolveOrderView(doc, present, registry);
+    const view = resolveOrderView(doc, registry);
     expect(view.folderView).toEqual(projectFolderViewOf(doc, present, registry));
     for (const role of ["overlay", "base"] as const) {
       for (const entry of view.entries[role] ?? []) {
@@ -344,7 +376,7 @@ describe("projection edges", () => {
       "layer:q1": { kind: ORDER_KIND.LAYER, parent: null, rank: "a2" },
     });
     const reg = [info("p1", "overlay"), info("q1", "base")];
-    const view = resolveOrderView(d, presentOf(reg), reg);
+    const view = resolveOrderView(d, reg);
     expect(view.rows.overlay.some(r => r.kind === "folder")).toBe(true);
     expect(view.rows.base.some(r => r.key === "layer:gone")).toBe(false);
     expect(view.rows.overlay.some(r => r.key === "layer:p1")).toBe(true);
