@@ -151,7 +151,7 @@ describe("LayerController", () => {
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
     manager.intentStore = makeStore({ new1: { visible: false } });
-    manager.ui = { saveState: vi.fn() } as any;
+    manager.ui = { saveState: vi.fn(), bumpPanelVersion: vi.fn() } as any;
     manager.registerLayer({ id: "new1", name: "New", layer } as any);
 
     // Hidden layer is kept off the map entirely (no add, no remove) so
@@ -167,7 +167,7 @@ describe("LayerController", () => {
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
     manager.intentStore = makeStore({ canvas1: { visible: false } });
-    manager.ui = { saveState: vi.fn() } as any;
+    manager.ui = { saveState: vi.fn(), bumpPanelVersion: vi.fn() } as any;
     manager.registerLayer({
       id: "canvas1",
       name: "Canvas",
@@ -188,7 +188,7 @@ describe("LayerController", () => {
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
     manager.intentStore = makeStore({ new1: { visible: false } });
-    manager.ui = { saveState: vi.fn() } as any;
+    manager.ui = { saveState: vi.fn(), bumpPanelVersion: vi.fn() } as any;
     manager.registerLayer({ id: "new1", name: "New", layer } as any);
 
     // Hidden layers must be kept off the map entirely (skip addLayer) so
@@ -203,7 +203,7 @@ describe("LayerController", () => {
     const removeLayer = vi.fn();
     manager.map.removeLayer = removeLayer;
     manager.intentStore = makeStore({ other: { visible: false } });
-    manager.ui = { saveState: vi.fn() } as any;
+    manager.ui = { saveState: vi.fn(), bumpPanelVersion: vi.fn() } as any;
     manager.registerLayer({ id: "visible1", name: "V", layer } as any);
 
     expect(removeLayer).not.toHaveBeenCalled();

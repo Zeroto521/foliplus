@@ -75,7 +75,7 @@ const seedIntentMap = <K extends IntentKey>(
  *  `?? true` is folium's own default for a layer whose author declared
  *  nothing — this helper is the only place that fallback is spelled out. */
 const seedAuthorVisible = (ui: LayerUI, layerInfo: LayerInfo): void => {
-  ui.runtimeStore.setAuthorVisible(layerInfo.id, layerInfo.show ?? true);
+  ui.setAuthorVisible(layerInfo.id, layerInfo.show ?? true);
 };
 
 export {
