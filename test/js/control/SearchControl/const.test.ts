@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PANEL_CLASS } from "#ui/index.js";
+import { PANEL_CLASS, VISUALLY_HIDDEN_CLASS } from "#ui/index.js";
 import * as CONST from "#control/SearchControl/const.js";
 
 describe("SEARCH_MODE", () => {
@@ -59,6 +59,9 @@ describe("CLASSES", () => {
   it("defines CSS class constants", () => {
     expect(CONST.CLASSES.MAP_SEARCH).toBe("foliplus-search");
     expect(CONST.CLASSES.RESULT_PANEL).toBe("foliplus-search-result-panel");
+    expect(CONST.CLASSES.MODE_GROUP).toBe("foliplus-search-mode-group");
+    expect(CONST.CLASSES.LIVE_REGION).toBe("foliplus-search-live");
+    expect(VISUALLY_HIDDEN_CLASS.ROOT).toBe("foliplus-visually-hidden");
     expect(PANEL_CLASS.ACTIVE).toBe("foliplus-is-active");
   });
 });

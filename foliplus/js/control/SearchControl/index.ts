@@ -29,6 +29,7 @@ import type { Floating } from "#platform/floating.js";
 import * as Icons from "#platform/icon.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
+import { VISUALLY_HIDDEN_CLASS } from "#ui/index.js";
 import {
   FORM_CLASS,
   PANEL_CLASS,
@@ -207,7 +208,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     this.layerSeq = 0;
     this.layerUnsubscribe = null;
     const live = dom.el("div", {
-      class: CLASSES.LIVE_REGION,
+      class: `${CLASSES.LIVE_REGION} ${VISUALLY_HIDDEN_CLASS.ROOT}`,
       "aria-live": "polite",
     });
     this.announce = (message: string) => {

@@ -42,6 +42,7 @@ export {
 export { SCALE_CLASS } from "./scaleClassName.js";
 export { FORM_CLASS } from "./formClassName.js";
 export { GLYPH_CLASS } from "./glyphClassName.js";
+export { VISUALLY_HIDDEN_CLASS } from "./visuallyHiddenClassName.js";
 export {
   POPUP_ESCAPE_DELTA,
   POPUP_HOST_RANK,

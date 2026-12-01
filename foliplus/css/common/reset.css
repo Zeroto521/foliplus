@@ -71,6 +71,22 @@
   display: none !important;
 }
 
+/* ── Shared visually-hidden state ──
+   For aria-live regions and labels that must be announced but must not take
+   layout space. The element stays rendered and in the accessibility tree:
+   display:none / aria-hidden would silence the announcement. */
+.foliplus-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @keyframes foliplus-input-breathe {
   0%,
   100% {

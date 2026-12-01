@@ -4,6 +4,25 @@
     height: auto;
   }
 
+  /* ── Mode Button Group ──
+     The three mode buttons inherit the shared tool-button chrome from
+     common/button.css. Without a row here they stack as block-level boxes and
+     the toolbar grows to three times its height. */
+
+  .foliplus-search-mode-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* The aria-live region is hidden from layout by the shared
+     .foliplus-visually-hidden utility applied in index.ts. This hook only
+     keeps it from intercepting clicks over the toolbar. */
+  .foliplus-search-live {
+    pointer-events: none;
+  }
+
   /* ── Clear Button Wrapper ── */
   .clear {
     position: relative;
