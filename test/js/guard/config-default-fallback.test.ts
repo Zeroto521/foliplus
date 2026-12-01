@@ -7,16 +7,16 @@
 // CONTRACT form is a direct read; only genuinely optional fields (locale_code,
 // data) keep a fallback.
 //
-// This guard bans the fallback shape on required fields for every MIGRATED
-// control. The matcher covers CONFIG.x, this.config.x and bare config.x;
-// with the last two burn-down entries removed, every control is migrated.
-// Controls still carrying fallbacks are listed in NOT_YET_MIGRATED with a
-// burn-down note; once migrated, any new fallback on a required key fails.
+// This guard bans the fallback shape on required fields for every control.
+// The shape scanner is shared with script/check/lib/source-scan.mjs (dot,
+// bracket, optional-chain, destructuring and template-hidden forms); this file
+// owns only the required-key projection and the boolean-allowlist reasons.
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { findDefaultIdioms as scanDefaultIdioms } from "#script/check/lib/source-scan.mjs";
 
 const REPO_ROOT = resolve(".");
 const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus/js/control");
@@ -59,14 +59,17 @@ const requiredKeys = (control: string): Set<string> => {
     const field = line.match(/^\s{2}([a-z_]+)(\?)?:/);
     if (field && !field[2]) keys.add(field[1]);
   }
+  // ConfigCommon is inherited by every Config<Name>: its required fields are
+  // required on every control too, not just on the control-local interface.
+  const common = text.match(/interface ConfigCommon \{[\s\S]*?\n\}/);
+  if (common) {
+    for (const line of common[0].split("\n")) {
+      const field = line.match(/^\s{2}([a-z_]+)(\?)?:/);
+      if (field && !field[2]) keys.add(field[1]);
+    }
+  }
   return keys;
 };
-
-/* Every way a required field can acquire a JS-side default. A required field
- * is written by BaseControl._build_config() on every page, so any of these on
- * a required key is dead code hiding a Python/JS default drift. */
-const DEFAULT_IDIOM_RE =
-  /(?:\bCONFIG\b|\bconfig\b)\s*\.\s*([a-z_]+)\s*(\?\?=|\?\?|\|\||===?\s*undefined|!==?\s*undefined|!==\s*false|===\s*false)/g;
 
 /* Boolean idioms that deliberately mirror Python's default True. Each entry
  * is keyed by file + exact source line so a line move cannot silently widen the
@@ -88,24 +91,20 @@ const ALLOWED_BOOLEAN_DEFAULTS: Record<string, string> = {
     "show_live_coords — Python default True",
 };
 
-/** Find required-key default idioms in one source text. */
+/** The shared scanner plus this file's file+line boolean allowlist. */
 const findDefaultIdioms = (
   rel: string,
   text: string,
   required: Set<string>,
 ): string[] => {
-  const lines = text.split("\n");
   const relKey = rel.replace(/\\/g, "/");
-  const hits: string[] = [];
-  for (const match of text.matchAll(DEFAULT_IDIOM_RE)) {
-    const key = match[1];
-    if (!required.has(key)) continue;
-    const lineNo = text.slice(0, match.index ?? 0).split("\n").length;
-    const line = lines[lineNo - 1].trim();
-    if (ALLOWED_BOOLEAN_DEFAULTS[`${relKey}|${line}`] !== undefined) continue;
-    hits.push(`${relKey}: ${key} ${match[2].trim()} <default>`);
-  }
-  return hits;
+  const lines = text.split("\n");
+  return scanDefaultIdioms(text, required)
+    .filter(hit => {
+      const line = lines[hit.line - 1]?.trim() ?? "";
+      return ALLOWED_BOOLEAN_DEFAULTS[`${relKey}|${line}`] === undefined;
+    })
+    .map(hit => `${relKey}:${hit.line}: ${hit.key} ${hit.operator} <default>`);
 };
 
 const findFallbacks = (rel: string, required: Set<string>): string[] =>
@@ -147,6 +146,18 @@ describe("no JS-side default on a required CONFIG field", () => {
       })
       .map(([key]) => key);
     expect(stale).toEqual([]);
+  });
+
+  it("includes the inherited required ConfigCommon.name", () => {
+    const required = requiredKeys("LocateControl");
+    expect(required.has("name")).toBe(true);
+    expect(
+      findDefaultIdioms(
+        "LocateControl/index.ts",
+        'const n = config.name ?? "x";',
+        required,
+      ),
+    ).toHaveLength(1);
   });
 
   it("rejects default idioms other than ?? on required fields", () => {
@@ -196,6 +207,20 @@ describe("no JS-side default on a required CONFIG field", () => {
     ).toHaveLength(1);
   });
 
+  it("catches bracket, optional-chain, destructuring and template-hidden defaults", () => {
+    const required = requiredKeys("LocateControl");
+    for (const source of [
+      'const probeBracket = CONFIG["zoom"] ?? 15;',
+      "const probeChain = CONFIG.zoom?.valueOf() ?? 15;",
+      "const { zoom = 15 } = CONFIG as ConfigLocate;",
+      "const probeTpl = `http://x`; const probeHidden = config.zoom ?? 15;",
+    ]) {
+      expect(
+        findDefaultIdioms("LocateControl/index.ts", source, required),
+        source,
+      ).toHaveLength(1);
+    }
+  });
   it("keeps the burn-down list honest", () => {
     // A control that no longer carries any required-key fallback must be
     // removed from NOT_YET_MIGRATED (stale entry = red).
