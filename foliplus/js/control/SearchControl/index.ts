@@ -1,4 +1,4 @@
-import { AUTOCOMPLETE, CLASSES, LAYER, MODE } from "./const.js";
+import { AUTOCOMPLETE, CLASSES, LAYER, SEARCH_MODE } from "./const.js";
 import * as SVGs from "./icon.js";
 import { bindEvents, initFromUrl } from "./interaction.js";
 import {
@@ -132,19 +132,19 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     // Three independent buttons, not a cycling toggle: each mode is one Tab
     // step and exposes its own aria-pressed state.
     const modeBtns = {
-      [MODE.COORD]: createIconButton({
+      [SEARCH_MODE.COORD]: createIconButton({
         class: CLASSES.SEARCH_MODE_BTN,
         title: this.T("mode_coord"),
         svg: Icons.ICON_GLOBE,
         parent: modeGroup,
       }),
-      [MODE.ADDR]: createIconButton({
+      [SEARCH_MODE.ADDR]: createIconButton({
         class: CLASSES.SEARCH_MODE_BTN,
         title: this.T("mode_addr"),
         svg: Icons.ICON_LOCATION_PIN,
         parent: modeGroup,
       }),
-      [MODE.LAYER]: createIconButton({
+      [SEARCH_MODE.LAYER]: createIconButton({
         class: CLASSES.SEARCH_MODE_BTN,
         title: this.T("mode_layer"),
         svg: Icons.ICON_INFO,
@@ -153,7 +153,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     } as Record<SearchType, HTMLElement>;
     // Stable per-mode handle for browser assertions and reveal consumers.
     for (const [key, btn] of Object.entries(modeBtns)) btn.dataset.mode = key;
-    const modeBtn = modeBtns[MODE.COORD];
+    const modeBtn = modeBtns[SEARCH_MODE.COORD];
     const inp = dom.el("input", {
       type: "text",
       class: FORM_CLASS.INPUT,
@@ -186,11 +186,11 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     const api = ensureMapFoliplus(this._map);
     api.geocodeProvider = this.config.provider;
     this.mode =
-      this.config.mode === MODE.COORD ||
-      this.config.mode === MODE.ADDR ||
-      this.config.mode === MODE.LAYER
+      this.config.mode === SEARCH_MODE.COORD ||
+      this.config.mode === SEARCH_MODE.ADDR ||
+      this.config.mode === SEARCH_MODE.LAYER
         ? this.config.mode
-        : MODE.COORD;
+        : SEARCH_MODE.COORD;
     this.panelWrap = null;
     this.panelFloating = null;
     this.selectedIdx = -1;
@@ -231,11 +231,11 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     // UI-only state before arming the next one.
     this.debouncedFetch?.cancel();
     resetLayerMode(this);
-    if (newMode === MODE.LAYER) {
+    if (newMode === SEARCH_MODE.LAYER) {
       this.inp.placeholder = this.T("layer_placeholder");
     } else {
       this.inp.placeholder =
-        newMode === MODE.COORD
+        newMode === SEARCH_MODE.COORD
           ? this.T("coord_placeholder")
           : this.T("addr_placeholder");
     }
@@ -247,7 +247,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     if (this.suggestAbortController) this.suggestAbortController.abort();
     this._map.foliplus!.hint.clear(this.config.name);
     removePanel(this);
-    if (newMode === MODE.LAYER) this.armLayerMode();
+    if (newMode === SEARCH_MODE.LAYER) this.armLayerMode();
     this.inp.focus();
   }
 
@@ -276,10 +276,10 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
       this._map.foliplus!.hint.set(this.config.name, "", this.T("layer_need_control"), {
         duration: HINT_DURATION.LONG,
       });
-      this.mode = MODE.COORD;
+      this.mode = SEARCH_MODE.COORD;
       this.inp.placeholder = this.T("coord_placeholder");
       for (const [key, btn] of Object.entries(this.modeBtns)) {
-        btn.setAttribute("aria-pressed", String(key === MODE.COORD));
+        btn.setAttribute("aria-pressed", String(key === SEARCH_MODE.COORD));
       }
       return;
     }

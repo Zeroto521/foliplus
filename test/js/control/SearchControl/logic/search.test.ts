@@ -3,7 +3,7 @@ import { markRequest } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { Cache } from "#foliplus/platform/cache.js";
 import { createTimers } from "#platform/timer.js";
-import { AUTOCOMPLETE, MODE } from "#control/SearchControl/const.js";
+import { AUTOCOMPLETE, SEARCH_MODE } from "#control/SearchControl/const.js";
 import {
   buildSearchUrl,
   fetchSuggestions,
@@ -63,7 +63,7 @@ const ctx = () => ({
 const makeFixture = (extra: Record<string, unknown> = {}) =>
   ({
     ...ctx(),
-    mode: MODE.ADDR,
+    mode: SEARCH_MODE.ADDR,
     cachedSuggestions: new Cache<string, object>(50),
     panelWrap: null,
     timers: createTimers(),
@@ -105,7 +105,7 @@ describe("initDebouncedFetch", () => {
       ) as unknown as typeof fetch;
       const ctrl: any = {
         ...ctx(),
-        mode: "addr",
+        mode: SEARCH_MODE.ADDR,
         inp: { value: "search" },
         debouncedFetch: null,
         cachedSuggestions: new Cache<string, object>(50),
@@ -351,7 +351,7 @@ describe("fetchSuggestions", () => {
   it("removes suggestions when not in ADDR mode", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "coord",
+      mode: SEARCH_MODE.COORD,
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -363,7 +363,7 @@ describe("fetchSuggestions", () => {
   it("ignores queries below min chars", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -378,7 +378,7 @@ describe("fetchSuggestions", () => {
     cache.set("abc", [{ display_name: "Cached" }]);
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: cache,
       panelWrap: null,
       timers: createTimers(),
@@ -399,7 +399,7 @@ describe("fetchSuggestions", () => {
     ensureModes(window.map).setMode("MeasureControl", "distance");
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -420,7 +420,7 @@ describe("fetchSuggestions", () => {
     const ctrl: any = {
       ...ctx(),
       config: { ...ctx().config, locale_code: "zh" },
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: (() => {
         const c = new Cache<string, object>(50);
         c.set("abc", [{ display_name: "Rue de Rivoli, 75001, Paris, France" }]);
@@ -448,7 +448,7 @@ describe("fetchSuggestions", () => {
     ) as unknown as typeof fetch;
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -504,7 +504,7 @@ describe("fetchSuggestions", () => {
     const cache = new Cache<string, object>(50);
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: cache,
       panelWrap: null,
       timers: createTimers(),
@@ -529,7 +529,7 @@ describe("fetchSuggestions", () => {
     markRequest("nominatim", Date.now()); // a geocoder request just landed
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -665,7 +665,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -698,7 +698,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -726,7 +726,7 @@ describe("fetchSuggestions: throttle and abort", () => {
   it("aborts previous request when new query arrives", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -753,7 +753,7 @@ describe("fetchSuggestions: throttle and abort", () => {
   it("ignores stale response when query changed", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -874,14 +874,14 @@ describe("fetchSuggestions: empty query shows history", () => {
   it("renders history panel when query is empty and history exists", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "coord",
+      mode: SEARCH_MODE.COORD,
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
       searchHistory: [
         {
           query: "121.47,31.23",
-          type: "coord",
+          type: SEARCH_MODE.COORD,
           coordDisplay: "121.4700, 31.2300",
           addrDisplay: "",
           lat: 31.23,
@@ -905,7 +905,7 @@ describe("fetchSuggestions: empty query shows history", () => {
     document.body.appendChild(el);
     const ctrl: any = {
       ...ctx(),
-      mode: "coord",
+      mode: SEARCH_MODE.COORD,
       panelWrap: el,
       timers: createTimers(),
       selectedIdx: 0,
@@ -922,14 +922,14 @@ describe("fetchSuggestions: empty query shows history", () => {
   it("filters history by mode when query is empty", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
       searchHistory: [
         {
           query: "121.47,31.23",
-          type: "coord",
+          type: SEARCH_MODE.COORD,
           coordDisplay: "121.4700, 31.2300",
           addrDisplay: "",
           lat: 31.23,
@@ -962,7 +962,7 @@ describe("fetchSuggestions: render behavior", () => {
     ) as unknown as typeof fetch;
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -989,7 +989,7 @@ describe("fetchSuggestions: render behavior", () => {
     document.body.appendChild(el);
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: el,
       timers: createTimers(),
@@ -1018,7 +1018,7 @@ describe("fetchSuggestions: render behavior", () => {
     ) as unknown as typeof fetch;
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -1060,7 +1060,7 @@ describe("fetchSuggestions: render behavior", () => {
     const cacheSuggestionSpy = vi.spyOn(window.foliplus, "cacheSuggestion");
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -1103,7 +1103,7 @@ describe("fetchSuggestions: render behavior", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -1129,7 +1129,7 @@ describe("fetchSuggestions: render behavior", () => {
     expect(ctrl.marker).not.toBeNull();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].query).toBe("abc");
-    expect(ctrl.searchHistory[0].type).toBe("addr");
+    expect(ctrl.searchHistory[0].type).toBe(SEARCH_MODE.ADDR);
     vi.restoreAllMocks();
   });
 
@@ -1239,7 +1239,7 @@ describe("fetchSuggestions: render behavior", () => {
     document.body.appendChild(el);
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: el,
       timers: createTimers(),
@@ -1272,7 +1272,7 @@ describe("fetchSuggestions: render behavior", () => {
     ) as unknown as typeof fetch;
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -1312,7 +1312,7 @@ describe("mode-lock guard: suggestion click when a mode is held", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
       timers: createTimers(),
@@ -1357,7 +1357,7 @@ describe("fetchSuggestions — empty input renders history", () => {
   it("renders search history when input is empty and history exists", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1368,7 +1368,7 @@ describe("fetchSuggestions — empty input renders history", () => {
       searchHistory: [
         {
           query: "Paris",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "2.3, 48.8",
           addrDisplay: "Paris, France",
           lat: 48.8,
@@ -1388,7 +1388,7 @@ describe("fetchSuggestions — empty input renders history", () => {
   it("removes suggestions when input is empty and history is empty", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1401,7 +1401,7 @@ describe("fetchSuggestions — empty input renders history", () => {
   it("removes history panel when switching to coord mode", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1412,7 +1412,7 @@ describe("fetchSuggestions — empty input renders history", () => {
       searchHistory: [
         {
           query: "A",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "A",
           lat: 0,
@@ -1424,7 +1424,7 @@ describe("fetchSuggestions — empty input renders history", () => {
     };
     fetchSuggestions(ctrl, "");
     expect(ctrl.panelWrap).not.toBeNull();
-    ctrl.mode = "coord";
+    ctrl.mode = SEARCH_MODE.COORD;
     fetchSuggestions(ctrl, "");
     expect(ctrl.panelWrap).toBeNull();
   });
@@ -1436,7 +1436,7 @@ describe("fetchSuggestions — history does not interfere with suggestions", () 
     cache.set("abc", [{ display_name: "Result" }]);
     const ctrl: any = {
       ...ctx(),
-      mode: "addr",
+      mode: SEARCH_MODE.ADDR,
       cachedSuggestions: cache,
       panelWrap: null,
       timers: createTimers(),
@@ -1448,7 +1448,7 @@ describe("fetchSuggestions — history does not interfere with suggestions", () 
       searchHistory: [
         {
           query: "Old",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Old",
           lat: 0,

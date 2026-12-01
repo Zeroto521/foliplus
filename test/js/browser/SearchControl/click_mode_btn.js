@@ -1,1 +1,2 @@
-() => document.querySelector('.foliplus-search-mode-btn[data-mode="addr"]').click();
+mode =>
+  document.querySelector(`.foliplus-search-mode-btn[data-mode="${mode}"]`).click();

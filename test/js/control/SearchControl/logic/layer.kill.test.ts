@@ -3,7 +3,7 @@
 // one empty-state hint, reveal payload, translated fallback and hard reset.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTimers } from "#platform/timer.js";
-import { MODE, SOURCE } from "#control/SearchControl/const.js";
+import { SEARCH_MODE, SOURCE } from "#control/SearchControl/const.js";
 import {
   applyLayerPlan,
   buildLayerIndex,
@@ -51,7 +51,7 @@ const makeCtrl = (rows: any[], opts: any = {}): any => {
     inp: Object.assign(document.createElement("input"), {
       value: opts.query ?? "",
     }),
-    mode: MODE.LAYER,
+    mode: SEARCH_MODE.LAYER,
     layerSeq: opts.seq ?? 0,
     layerUnsubscribe: null,
     timers: createTimers(),

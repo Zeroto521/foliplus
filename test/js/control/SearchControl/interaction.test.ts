@@ -3,7 +3,7 @@ import { ensureModes } from "#core/lifecycle/index.js";
 import { Cache } from "#foliplus/platform/cache.js";
 import { dom } from "#foliplus/platform/dom.js";
 import { createTimers } from "#platform/timer.js";
-import { HISTORY } from "#control/SearchControl/const.js";
+import { HISTORY, SEARCH_MODE } from "#control/SearchControl/const.js";
 import { bindEvents, initFromUrl } from "#control/SearchControl/interaction.js";
 
 function makeCtrl(): any {
@@ -40,7 +40,7 @@ function makeCtrl(): any {
     _handlers: handlers,
     _ac: ac,
     modeCleanup: cleanup,
-    mode: "coord",
+    mode: SEARCH_MODE.COORD,
     marker: null,
     delIcon: null,
     debouncedFetch: { cancel: vi.fn() },
@@ -276,7 +276,7 @@ describe("bindEvents", () => {
       Promise.resolve({ lng: 2.3, lat: 48.8, displayName: "Paris" }),
     ) as unknown as typeof window.foliplus.geocode;
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     ctrl.panelWrap = dom.el("div");
     ctrl.inp.value = "Paris";
     bindEvents(ctrl);
@@ -362,7 +362,7 @@ describe("bindEvents", () => {
 
   it("adopts the keyboard-highlighted entry on Enter", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     const mk = (text: string) =>
       dom.el(
         "div",
@@ -404,7 +404,7 @@ describe("bindEvents", () => {
     // selection or fly the map.
     ensureModes(map).setMode("MeasureControl", "distance");
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     const click = vi.fn(() => false);
     ctrl.currentItems = [{ primaryText: "One", coordDisplay: null, onClick: click }];
     ctrl.selectedIdx = 0;
@@ -427,7 +427,7 @@ describe("bindEvents", () => {
 
   it("falls back to a normal search on Enter with no highlighted entry", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     const click = vi.fn();
     ctrl.currentItems = [{ primaryText: "One", coordDisplay: null, onClick: click }];
     ctrl.selectedIdx = -1;
@@ -446,7 +446,7 @@ describe("bindEvents", () => {
     // search, so a measuring control keeps the panel open for the user.
     ensureModes(map).setMode("MeasureControl", "distance");
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     ctrl.currentItems = [];
     ctrl.selectedIdx = -1;
     ctrl.panelWrap = dom.el("div");
@@ -464,7 +464,7 @@ describe("bindEvents", () => {
 
   it("does nothing on Enter when the input is empty", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     const click = vi.fn();
     ctrl.currentItems = [{ primaryText: "One", coordDisplay: null, onClick: click }];
     ctrl.selectedIdx = 0;
@@ -519,7 +519,7 @@ describe("bindEvents", () => {
 
   it("debounce-fetches on addr input with non-empty value", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     ctrl.inp.value = "abc";
     ctrl.debouncedFetch = vi.fn();
     bindEvents(ctrl);
@@ -529,7 +529,7 @@ describe("bindEvents", () => {
 
   it("cancels debounced fetch on coord input with non-empty value", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "coord";
+    ctrl.mode = SEARCH_MODE.COORD;
     ctrl.inp.value = "abc";
     ctrl.debouncedFetch = { cancel: vi.fn() };
     bindEvents(ctrl);
@@ -542,7 +542,7 @@ describe("bindEvents", () => {
       Promise.resolve({ json: () => Promise.resolve([]) }),
     ) as unknown as typeof fetch;
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     ctrl.inp.value = "abcdef";
     ctrl.lastSuggestFetch = 0;
     ctrl.suggestSeq = 0;
@@ -554,12 +554,12 @@ describe("bindEvents", () => {
 
   it("renders search history on focus when input is empty", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     ctrl.inp.value = "";
     ctrl.searchHistory = [
       {
         query: "Paris",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "2.3, 48.8",
         addrDisplay: "Paris, France",
         lat: 48.8,
@@ -576,7 +576,7 @@ describe("bindEvents", () => {
 
   it("does nothing on focus when input is empty and no history exists", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     ctrl.inp.value = "";
     ctrl.searchHistory = [];
     bindEvents(ctrl);
@@ -587,7 +587,7 @@ describe("bindEvents", () => {
   it("does not fetch suggestions on focus in coord mode with non-empty input", () => {
     globalThis.fetch = vi.fn();
     const ctrl = makeCtrl();
-    ctrl.mode = "coord";
+    ctrl.mode = SEARCH_MODE.COORD;
     ctrl.inp.value = "abc";
     bindEvents(ctrl);
     ctrl._handlers.focus();
@@ -643,12 +643,12 @@ describe("bindEvents", () => {
 
   it("uses window-only scroll targets when no leaflet-container exists", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     ctrl.inp.value = "abc";
     ctrl.searchHistory = [
       {
         query: "Paris",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "2.3, 48.8",
         addrDisplay: "Paris, France",
         lat: 48.8,
@@ -669,7 +669,7 @@ describe("bindEvents", () => {
 
   it("skips the history group header when navigating with ArrowDown", () => {
     const ctrl = makeCtrl();
-    ctrl.mode = "addr";
+    ctrl.mode = SEARCH_MODE.ADDR;
     ctrl.panelWrap = dom.el("div");
     // History panel: group header (non-selectable) + history entry
     const header = dom.el(
@@ -754,7 +754,7 @@ describe("bindEvents", () => {
     expect(map.flyTo).toHaveBeenCalled();
     expect(window.foliplus.hint.set).not.toHaveBeenCalledWith(
       "SearchControl",
-      expect.stringContaining("coord"),
+      expect.stringContaining(SEARCH_MODE.COORD),
     );
     // Panel is removed once the search runs.
     expect(ctrl.panelWrap).toBeNull();
@@ -836,7 +836,7 @@ describe("initFromUrl", () => {
     const ctrl = makeCtrl();
     ctrl.setMode = vi.fn();
     initFromUrl(ctrl);
-    expect(ctrl.setMode).toHaveBeenCalledWith("coord");
+    expect(ctrl.setMode).toHaveBeenCalledWith(SEARCH_MODE.COORD);
     expect(map.flyTo).toHaveBeenCalled();
   });
 
@@ -846,7 +846,7 @@ describe("initFromUrl", () => {
     ctrl.setMode = vi.fn();
     ctrl.inp.value = "";
     initFromUrl(ctrl);
-    expect(ctrl.setMode).toHaveBeenCalledWith("addr");
+    expect(ctrl.setMode).toHaveBeenCalledWith(SEARCH_MODE.ADDR);
     expect(ctrl.inp.value).toBe("hello");
   });
 

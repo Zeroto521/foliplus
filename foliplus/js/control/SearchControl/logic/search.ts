@@ -1,6 +1,6 @@
 // SearchControl search/suggestion logic — geocoding, suggestions, result panel
 // and the result marker. Moved from logic.ts; history lives in ./history.ts.
-import { AUTOCOMPLETE, MODE, SOURCE, ZOOM } from "../const.js";
+import { AUTOCOMPLETE, SEARCH_MODE, SOURCE, ZOOM } from "../const.js";
 import type { AddressResult, ResultItem } from "../type.js";
 import { recordHistorySearch, renderHistory, saveHistory } from "./history.js";
 import { ownLayer } from "./owned.js";
@@ -97,7 +97,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   // NOTE: reverse-geocode updates the existing entry in-place to avoid
   // incrementing the count (a later addHistoryEntry for the same type:query
   // key would treat it as a repeat).
-  recordHistorySearch(ctrl, key, MODE.COORD, coordDisplay, "", lng, lat);
+  recordHistorySearch(ctrl, key, SEARCH_MODE.COORD, coordDisplay, "", lng, lat);
   // The gate covers the reverse read too: its late address label must not write
   // history after a newer search or after the control was removed.
   const reverseSeq = beginRequest(ctrl, "reverse");
@@ -165,7 +165,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
       recordHistorySearch(
         ctrl,
         query,
-        MODE.ADDR,
+        SEARCH_MODE.ADDR,
         coordDisplay,
         addrDisplay,
         wgs[0],
@@ -261,7 +261,7 @@ const renderSuggestions = (
         recordHistorySearch(
           ctrl,
           query,
-          MODE.ADDR,
+          SEARCH_MODE.ADDR,
           coordDisplay,
           displayName,
           parseFloat(item.lng),
@@ -294,7 +294,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
     return;
   }
 
-  if (ctrl.mode !== MODE.ADDR) {
+  if (ctrl.mode !== SEARCH_MODE.ADDR) {
     removePanel(ctrl);
     return;
   }

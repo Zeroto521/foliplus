@@ -1,9 +1,9 @@
-() => {
-  // One read for all three segmented buttons: coord = globe, addr = pin,
-  // layer = info. data-mode is the stable handle; aria-pressed is the mode.
+modes => {
+  // One read for all requested segmented buttons; data-mode is the stable
+  // handle and aria-pressed reports the active mode.
   const read = mode => {
     const btn = document.querySelector(
-      '.foliplus-search-mode-btn[data-mode="' + mode + '"]',
+      `.foliplus-search-mode-btn[data-mode="${mode}"]`,
     );
     return {
       globe: !!btn?.querySelector('circle[cx="12"][cy="12"][r="10"]'),
@@ -12,5 +12,5 @@
       pressed: btn?.getAttribute("aria-pressed") === "true",
     };
   };
-  return { coord: read("coord"), addr: read("addr"), layer: read("layer") };
+  return Object.fromEntries(modes.map(m => [m, read(m)]));
 };

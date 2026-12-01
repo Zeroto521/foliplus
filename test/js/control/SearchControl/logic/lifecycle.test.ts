@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest } from "#core/geocode/index.js";
 import { Cache } from "#foliplus/platform/cache.js";
 import { createTimers } from "#platform/timer.js";
-import { MODE } from "#control/SearchControl/const.js";
+import { SEARCH_MODE } from "#control/SearchControl/const.js";
 import { destroyControl } from "#control/SearchControl/logic/lifecycle.js";
 import {
   fetchSuggestions,
@@ -37,7 +37,7 @@ const makeControl = (extra: Record<string, unknown> = {}) => {
   return {
     ...ctx(),
     inp: { value: "B", focus: vi.fn() },
-    mode: MODE.ADDR,
+    mode: SEARCH_MODE.ADDR,
     modeBtn,
     clearBtn,
     marker,

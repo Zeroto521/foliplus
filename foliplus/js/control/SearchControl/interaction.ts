@@ -1,5 +1,5 @@
 // SearchControl event binding — standalone functions called with `this` as ctrl.
-import { CLASSES, MODE, PARAM } from "./const.js";
+import { CLASSES, PARAM, SEARCH_MODE } from "./const.js";
 import {
   fetchSuggestions,
   positionPanel,
@@ -112,13 +112,13 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
 
   ctrl.on(ctrl.inp, "input", () => {
     ctrl.inp.placeholder =
-      ctrl.mode === MODE.COORD
+      ctrl.mode === SEARCH_MODE.COORD
         ? ctrl.T("coord_placeholder")
-        : ctrl.mode === MODE.LAYER
+        : ctrl.mode === SEARCH_MODE.LAYER
           ? ctrl.T("layer_placeholder")
           : ctrl.T("addr_placeholder");
 
-    if (ctrl.mode === MODE.LAYER) {
+    if (ctrl.mode === SEARCH_MODE.LAYER) {
       // Local index only: cancel the geocode debounce and schedule a 100 ms
       // rebuild. No fetch, no AbortController, no suggestion sequence.
       ctrl.debouncedFetch.cancel();
@@ -127,7 +127,7 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
       // Input cleared — show history immediately
       ctrl.debouncedFetch.cancel();
       fetchSuggestions(ctrl, "");
-    } else if (ctrl.mode === MODE.ADDR) {
+    } else if (ctrl.mode === SEARCH_MODE.ADDR) {
       ctrl.debouncedFetch();
     } else {
       ctrl.debouncedFetch.cancel();
@@ -170,7 +170,7 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
         const selected =
           ctrl.selectedIdx >= 0 ? ctrl.currentItems[ctrl.selectedIdx] : undefined;
         const raw = ctrl.inp.value.trim();
-        if (ctrl.mode === MODE.LAYER) {
+        if (ctrl.mode === SEARCH_MODE.LAYER) {
           if (selected?.id) {
             toggleLayer(ctrl, selected.id);
             return;
@@ -194,7 +194,9 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
         }
         if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
         removePanel(ctrl);
-        ctrl.mode === MODE.COORD ? searchCoord(ctrl, raw) : searchAddress(ctrl, raw);
+        ctrl.mode === SEARCH_MODE.COORD
+          ? searchCoord(ctrl, raw)
+          : searchAddress(ctrl, raw);
       },
     },
   ]);
@@ -203,9 +205,9 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
     const val = ctrl.inp.value.trim();
     // Empty input — show search history for current mode;
     // non-empty — fetch suggestions (addr mode only)
-    if (ctrl.mode === MODE.LAYER) ctrl.searchLayers?.();
+    if (ctrl.mode === SEARCH_MODE.LAYER) ctrl.searchLayers?.();
     else if (val.length === 0) fetchSuggestions(ctrl, "");
-    else if (ctrl.mode === MODE.ADDR) fetchSuggestions(ctrl, val);
+    else if (ctrl.mode === SEARCH_MODE.ADDR) fetchSuggestions(ctrl, val);
   });
 
   // Watch for collapse state changes (via toggle, Escape, or outside click)
@@ -236,8 +238,8 @@ const initFromUrl = (ctrl: InteractionCtrl): void => {
   try {
     const params = new URLSearchParams(window.location.search);
     const modeParam = params.get("mode");
-    if (modeParam === MODE.LAYER) {
-      ctrl.setMode(MODE.LAYER);
+    if (modeParam === SEARCH_MODE.LAYER) {
+      ctrl.setMode(SEARCH_MODE.LAYER);
       return;
     }
 
@@ -252,10 +254,10 @@ const initFromUrl = (ctrl: InteractionCtrl): void => {
         .split(",")
         .map(Number);
       if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-        ctrl.setMode(MODE.COORD);
+        ctrl.setMode(SEARCH_MODE.COORD);
         searchCoord(ctrl, q);
       } else {
-        ctrl.setMode(MODE.ADDR);
+        ctrl.setMode(SEARCH_MODE.ADDR);
         ctrl.inp.value = q;
         searchAddress(ctrl, q);
       }
@@ -263,7 +265,7 @@ const initFromUrl = (ctrl: InteractionCtrl): void => {
       const lng = parseFloat(lngParam);
       const lat = parseFloat(latParam);
       if (!isNaN(lng) && !isNaN(lat)) {
-        ctrl.setMode(MODE.COORD);
+        ctrl.setMode(SEARCH_MODE.COORD);
         searchCoord(ctrl, `${lng},${lat}`);
       }
     }

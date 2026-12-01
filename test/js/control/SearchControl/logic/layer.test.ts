@@ -10,7 +10,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import { createTimers } from "#platform/timer.js";
-import { LAYER, MODE, SOURCE } from "#control/SearchControl/const.js";
+import { LAYER, SEARCH_MODE, SOURCE } from "#control/SearchControl/const.js";
 import {
   buildLayerIndex,
   clearRevealHighlight,
@@ -65,7 +65,7 @@ const ctrlWithApi = (
     _: (k: string) => k,
     log: { msg: (m: string) => m, warn: vi.fn(), error: vi.fn() },
     inp: document.createElement("input"),
-    mode: MODE.LAYER,
+    mode: SEARCH_MODE.LAYER,
     hint: { set: vi.fn(), clear: vi.fn() },
     timers: createTimers(),
     layerSeq: 0,

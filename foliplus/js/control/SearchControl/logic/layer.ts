@@ -3,7 +3,7 @@
 // Only LayerAPI's documented read/write slots and the semantic event bus are
 // used here. No panel DOM, no controller, no core/layer internals: the view is
 // a read-only projection supplied by the controller and consumed as-is.
-import { LAYER, MODE, SOURCE } from "../const.js";
+import { LAYER, SEARCH_MODE, SOURCE } from "../const.js";
 import type { ResultItem } from "../type.js";
 import { removePanel, renderResults } from "./search.js";
 import { type SearchControlCtx } from "./util.js";
@@ -145,7 +145,7 @@ type LayerRebuildPlan =
 /** Plan one rebuild. A stale signal is dropped before any view read, so a late
  *  subscription callback can never overwrite a newer result set. */
 const planLayerRebuild = (ctrl: SearchControlCtx, seq: number): LayerRebuildPlan => {
-  if (ctrl.mode !== MODE.LAYER || seq < ctrl.layerSeq) return { kind: "stale" };
+  if (ctrl.mode !== SEARCH_MODE.LAYER || seq < ctrl.layerSeq) return { kind: "stale" };
   ctrl.layerSeq = seq;
   const api = map.foliplus?.LayerAPI;
   // Capability check, not the self-reported flag: the lightweight stub owns a

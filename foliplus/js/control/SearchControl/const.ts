@@ -1,7 +1,10 @@
 // SearchControl constants — CSS classes, search parameters, zoom levels.
 import { scopedStorageKey } from "#platform/storage.js";
 
-const MODE = { COORD: "coord", ADDR: "addr", LAYER: "layer" } as const;
+/** Single source of SearchControl mode words; mirrored by Python MODE. */
+const SEARCH_MODE = { ADDR: "addr", COORD: "coord", LAYER: "layer" } as const;
+/** Search-mode union derived from the single source object. */
+type SearchMode = (typeof SEARCH_MODE)[keyof typeof SEARCH_MODE];
 const SOURCE = {
   SUGGESTION: "suggestion",
   HISTORY: "history",
@@ -70,10 +73,10 @@ export {
   CLASSES,
   HISTORY,
   LAYER,
-  MODE,
+  SEARCH_MODE,
   PARAM,
   RECORD_VERSION,
   SOURCE,
   ZOOM,
 };
-export type { SearchSource };
+export type { SearchMode, SearchSource };

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { dom } from "#foliplus/platform/dom.js";
 import { createTimers } from "#platform/timer.js";
-import { MODE } from "#control/SearchControl/const.js";
+import { SEARCH_MODE } from "#control/SearchControl/const.js";
 import { bindEvents } from "#control/SearchControl/interaction.js";
 
 const makeCtrl = (): any => {
@@ -43,7 +43,7 @@ const makeCtrl = (): any => {
     toggleBtn: document.createElement("button"),
     clearBtn: document.createElement("button"),
     inp,
-    mode: MODE.LAYER,
+    mode: SEARCH_MODE.LAYER,
     marker: null,
     delIcon: null,
     debouncedFetch: Object.assign(vi.fn(), { cancel: vi.fn() }),

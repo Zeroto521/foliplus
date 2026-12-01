@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { createTimers } from "#platform/timer.js";
-import { HISTORY, MODE, RECORD_VERSION } from "#control/SearchControl/const.js";
+import { HISTORY, RECORD_VERSION, SEARCH_MODE } from "#control/SearchControl/const.js";
 import {
   addHistoryEntry,
   clearHistory,
@@ -55,7 +55,7 @@ describe("searchCoord — history recording", () => {
     await new Promise(r => setTimeout(r, 0));
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].query).toBe("121.47,31.23");
-    expect(ctrl.searchHistory[0].type).toBe("coord");
+    expect(ctrl.searchHistory[0].type).toBe(SEARCH_MODE.COORD);
     expect(ctrl.searchHistory[0].coordDisplay).toBe("121.470000, 31.230000");
     expect(ctrl.searchHistory[0].lat).toBe(31.23);
     expect(ctrl.searchHistory[0].lng).toBe(121.47);
@@ -216,7 +216,7 @@ describe("searchAddress — history recording", () => {
     await new Promise(r => setTimeout(r, 0));
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].query).toBe("Paris");
-    expect(ctrl.searchHistory[0].type).toBe("addr");
+    expect(ctrl.searchHistory[0].type).toBe(SEARCH_MODE.ADDR);
     expect(ctrl.searchHistory[0].lat).toBe(48.8);
     expect(ctrl.searchHistory[0].lng).toBe(2.3);
   });
@@ -242,7 +242,7 @@ describe("addHistoryEntry", () => {
     const ctrl: any = { ...ctx(), searchHistory: [] };
     addHistoryEntry(ctrl, {
       query: "Paris",
-      type: "addr",
+      type: SEARCH_MODE.ADDR,
       coordDisplay: "121.4700, 31.2300",
       addrDisplay: "Paris",
       lng: 2.3,
@@ -262,7 +262,7 @@ describe("addHistoryEntry", () => {
       searchHistory: [
         {
           query: "A",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "A",
           lng: 0,
@@ -272,7 +272,7 @@ describe("addHistoryEntry", () => {
         },
         {
           query: "Paris",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "1.0, 2.0",
           addrDisplay: "Paris",
           lng: 1.0,
@@ -282,7 +282,7 @@ describe("addHistoryEntry", () => {
         },
         {
           query: "B",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "B",
           lng: 0,
@@ -294,7 +294,7 @@ describe("addHistoryEntry", () => {
     };
     addHistoryEntry(ctrl, {
       query: "Paris",
-      type: "addr",
+      type: SEARCH_MODE.ADDR,
       coordDisplay: "1.5, 2.5",
       addrDisplay: "Paris, France",
       lng: 1.5,
@@ -319,7 +319,7 @@ describe("addHistoryEntry", () => {
       searchHistory: [
         {
           query: "Paris",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Paris",
           lng: 2.3,
@@ -331,7 +331,7 @@ describe("addHistoryEntry", () => {
     };
     addHistoryEntry(ctrl, {
       query: "Paris",
-      type: "addr",
+      type: SEARCH_MODE.ADDR,
       coordDisplay: "2.3, 48.8",
       addrDisplay: "Paris, France",
       lng: 2.3,
@@ -351,7 +351,7 @@ describe("addHistoryEntry", () => {
       ...ctx(),
       searchHistory: Array.from({ length: HISTORY.MAX_ENTRIES }, (_, i) => ({
         query: `q${i}`,
-        type: "addr" as const,
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "",
         addrDisplay: `L${i}`,
         lng: 0,
@@ -362,7 +362,7 @@ describe("addHistoryEntry", () => {
     };
     addHistoryEntry(ctrl, {
       query: "new",
-      type: "addr",
+      type: SEARCH_MODE.ADDR,
       coordDisplay: "1.0, 1.0",
       addrDisplay: "New",
       lng: 1,
@@ -385,7 +385,7 @@ describe("addHistoryEntry", () => {
       ...ctx(),
       searchHistory: Array.from({ length: HISTORY.MAX_ENTRIES }, (_, i) => ({
         query: `q${i}`,
-        type: "addr" as const,
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "",
         addrDisplay: `L${i}`,
         lng: 0,
@@ -396,7 +396,7 @@ describe("addHistoryEntry", () => {
     };
     addHistoryEntry(ctrl, {
       query: "new",
-      type: "addr",
+      type: SEARCH_MODE.ADDR,
       coordDisplay: "1.0, 1.0",
       addrDisplay: "New",
       lng: 1,
@@ -417,7 +417,7 @@ describe("deleteHistoryEntry", () => {
       searchHistory: [
         {
           query: "A",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "A",
           lng: 0,
@@ -427,7 +427,7 @@ describe("deleteHistoryEntry", () => {
         },
         {
           query: "B",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "B",
           lng: 0,
@@ -451,7 +451,7 @@ describe("deleteHistoryEntry", () => {
       searchHistory: [
         {
           query: "A",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "A",
           lng: 0,
@@ -471,7 +471,7 @@ describe("deleteHistoryEntry", () => {
       searchHistory: [
         {
           query: "Only",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Only",
           lng: 0,
@@ -495,7 +495,7 @@ describe("clearHistory", () => {
       searchHistory: [
         {
           query: "A",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "A",
           lng: 0,
@@ -505,7 +505,7 @@ describe("clearHistory", () => {
         },
         {
           query: "B",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "B",
           lng: 0,
@@ -534,14 +534,14 @@ describe("recordHistorySearch", () => {
     recordHistorySearch(
       ctrl,
       "121.47,31.23",
-      "coord",
+      SEARCH_MODE.COORD,
       "121.4700, 31.2300",
       "",
       121.47,
       31.23,
     );
     expect(ctrl.searchHistory).toHaveLength(1);
-    expect(ctrl.searchHistory[0].type).toBe("coord");
+    expect(ctrl.searchHistory[0].type).toBe(SEARCH_MODE.COORD);
     expect(ctrl.searchHistory[0].coordDisplay).toBe("121.4700, 31.2300");
     expect(ctrl.searchHistory[0].addrDisplay).toBe("");
     expect(ctrl.searchHistory[0].lat).toBe(31.23);
@@ -551,9 +551,17 @@ describe("recordHistorySearch", () => {
 
   it("records a completed addr search", () => {
     const ctrl: any = { ...ctx(), searchHistory: [] };
-    recordHistorySearch(ctrl, "Paris", "addr", "2.3, 48.8", "Paris, France", 2.3, 48.8);
+    recordHistorySearch(
+      ctrl,
+      "Paris",
+      SEARCH_MODE.ADDR,
+      "2.3, 48.8",
+      "Paris, France",
+      2.3,
+      48.8,
+    );
     expect(ctrl.searchHistory).toHaveLength(1);
-    expect(ctrl.searchHistory[0].type).toBe("addr");
+    expect(ctrl.searchHistory[0].type).toBe(SEARCH_MODE.ADDR);
     expect(ctrl.searchHistory[0].addrDisplay).toBe("Paris, France");
     expect(ctrl.searchHistory[0].coordDisplay).toBe("2.3, 48.8");
   });
@@ -561,7 +569,7 @@ describe("recordHistorySearch", () => {
   it("records the current timestamp", () => {
     const ctrl: any = { ...ctx(), searchHistory: [] };
     const before = Date.now();
-    recordHistorySearch(ctrl, "A", "addr", "", "A", 0, 0);
+    recordHistorySearch(ctrl, "A", SEARCH_MODE.ADDR, "", "A", 0, 0);
     const after = Date.now();
     expect(ctrl.searchHistory[0].ts).toBeGreaterThanOrEqual(before);
     expect(ctrl.searchHistory[0].ts).toBeLessThanOrEqual(after);
@@ -569,10 +577,26 @@ describe("recordHistorySearch", () => {
 
   it("stores raw query as key for deduplication", () => {
     const ctrl: any = { ...ctx(), searchHistory: [] };
-    recordHistorySearch(ctrl, "Paris", "addr", "2.3, 48.8", "Paris, France", 2.3, 48.8);
+    recordHistorySearch(
+      ctrl,
+      "Paris",
+      SEARCH_MODE.ADDR,
+      "2.3, 48.8",
+      "Paris, France",
+      2.3,
+      48.8,
+    );
     expect(ctrl.searchHistory[0].query).toBe("Paris");
     // Re-record with same query — dedup should apply and increment count
-    recordHistorySearch(ctrl, "Paris", "addr", "2.3, 48.8", "Paris, France", 2.3, 48.8);
+    recordHistorySearch(
+      ctrl,
+      "Paris",
+      SEARCH_MODE.ADDR,
+      "2.3, 48.8",
+      "Paris, France",
+      2.3,
+      48.8,
+    );
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].count).toBe(2);
   });
@@ -595,7 +619,7 @@ describe("renderHistory", () => {
 
   it("removes suggestions when history is empty", () => {
     const ctrl = makeHistoryCtrl([]);
-    renderHistory(ctrl, "addr");
+    renderHistory(ctrl, SEARCH_MODE.ADDR);
     expect(ctrl.panelWrap).toBeNull();
   });
 
@@ -603,7 +627,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "Paris",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "2.3, 48.8",
         addrDisplay: "Paris, France",
         lng: 2.3,
@@ -613,7 +637,7 @@ describe("renderHistory", () => {
       },
       {
         query: "121.47,31.23",
-        type: "coord",
+        type: SEARCH_MODE.COORD,
         coordDisplay: "121.4700, 31.2300",
         addrDisplay: "",
         lng: 121.47,
@@ -622,7 +646,7 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "addr");
+    renderHistory(ctrl, SEARCH_MODE.ADDR);
     expect(ctrl.panelWrap).not.toBeNull();
     expect(ctrl.panelWrap.innerHTML).toContain("Paris, France");
     // Only addr items shown, coord items filtered out
@@ -639,7 +663,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "Paris",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "2.3, 48.8",
         addrDisplay: "Paris, France",
         lng: 2.3,
@@ -649,7 +673,7 @@ describe("renderHistory", () => {
       },
       {
         query: "121.47,31.23",
-        type: "coord",
+        type: SEARCH_MODE.COORD,
         coordDisplay: "121.4700, 31.2300",
         addrDisplay: "",
         lng: 121.47,
@@ -658,7 +682,7 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "coord");
+    renderHistory(ctrl, SEARCH_MODE.COORD);
     expect(ctrl.panelWrap).not.toBeNull();
     expect(ctrl.panelWrap.innerHTML).toContain("121.4700, 31.2300");
     // Only coord items shown, addr items filtered out
@@ -676,7 +700,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "A",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "",
         addrDisplay: "A",
         lng: 0,
@@ -686,7 +710,7 @@ describe("renderHistory", () => {
       },
       {
         query: "B",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "",
         addrDisplay: "B",
         lng: 0,
@@ -696,7 +720,7 @@ describe("renderHistory", () => {
       },
       {
         query: "C",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "",
         addrDisplay: "C",
         lng: 0,
@@ -705,7 +729,7 @@ describe("renderHistory", () => {
         count: 5,
       },
     ]);
-    renderHistory(ctrl, "addr");
+    renderHistory(ctrl, SEARCH_MODE.ADDR);
     const items = ctrl.panelWrap.querySelectorAll(".foliplus-search-result-text");
     expect(items[0].textContent).toBe("C");
     expect(items[1].textContent).toBe("B");
@@ -717,7 +741,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "Paris",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "2.3, 48.8",
         addrDisplay: "Paris, France",
         lng: 2.3,
@@ -727,7 +751,7 @@ describe("renderHistory", () => {
       },
     ]);
     ctrl.config = { ...ctrl.config, zoom: 14 };
-    renderHistory(ctrl, "addr");
+    renderHistory(ctrl, SEARCH_MODE.ADDR);
     const item = ctrl.panelWrap.querySelector(".foliplus-search-result-item")!;
     item.dispatchEvent(
       new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
@@ -744,7 +768,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "121.47,31.23",
-        type: "coord",
+        type: SEARCH_MODE.COORD,
         coordDisplay: "121.4700, 31.2300",
         addrDisplay: "Shanghai, China",
         lng: 121.47,
@@ -753,7 +777,7 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "coord");
+    renderHistory(ctrl, SEARCH_MODE.COORD);
     // The item displays the reverse-geocoded address as its primary text...
     expect(
       ctrl.panelWrap.querySelector(".foliplus-search-result-text")?.textContent,
@@ -776,7 +800,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "121.47,31.23",
-        type: "coord",
+        type: SEARCH_MODE.COORD,
         coordDisplay: "",
         addrDisplay: "",
         lng: 121.47,
@@ -785,7 +809,7 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "coord");
+    renderHistory(ctrl, SEARCH_MODE.COORD);
     // With both displays empty, data-query falls back to entry.query.
     expect(
       ctrl.panelWrap
@@ -802,7 +826,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "121.47,31.23",
-        type: "coord",
+        type: SEARCH_MODE.COORD,
         coordDisplay: "121.4700, 31.2300",
         addrDisplay: "",
         lng: 121.47,
@@ -811,7 +835,7 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "coord");
+    renderHistory(ctrl, SEARCH_MODE.COORD);
     const items = ctrl.panelWrap.querySelectorAll(".foliplus-search-result-text");
     expect(items).toHaveLength(1);
     expect(items[0].textContent).toBe("121.4700, 31.2300");
@@ -821,7 +845,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "Paris",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "2.3, 48.8",
         addrDisplay: "Paris, France",
         lng: 2.3,
@@ -830,14 +854,14 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "coord");
+    renderHistory(ctrl, SEARCH_MODE.COORD);
     expect(ctrl.panelWrap).toBeNull();
   });
 
   it("limits display to 5 entries per type group", () => {
     const entries = Array.from({ length: 10 }, (_, i) => ({
       query: `q${i}`,
-      type: "addr" as const,
+      type: SEARCH_MODE.ADDR,
       coordDisplay: `${i}.0, ${i}.0`,
       addrDisplay: `Addr ${i}`,
       lng: i,
@@ -846,7 +870,7 @@ describe("renderHistory", () => {
       count: 1,
     }));
     const ctrl = makeHistoryCtrl(entries);
-    renderHistory(ctrl, "addr");
+    renderHistory(ctrl, SEARCH_MODE.ADDR);
     const items = ctrl.panelWrap.querySelectorAll(".foliplus-search-result-item");
     expect(items.length).toBeLessThanOrEqual(5);
   });
@@ -855,7 +879,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "121.47,31.23",
-        type: "coord",
+        type: SEARCH_MODE.COORD,
         coordDisplay: "121.4700, 31.2300",
         addrDisplay: "Shanghai, China",
         lng: 121.47,
@@ -864,7 +888,7 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "coord");
+    renderHistory(ctrl, SEARCH_MODE.COORD);
     const items = ctrl.panelWrap.querySelectorAll(".foliplus-search-result-text");
     // Primary (title) shows address when available
     expect(items[0].textContent).toBe("Shanghai, China");
@@ -876,7 +900,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "121.47,31.23",
-        type: "coord",
+        type: SEARCH_MODE.COORD,
         coordDisplay: "121.4700, 31.2300",
         addrDisplay: "",
         lat: 31.23,
@@ -885,7 +909,7 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "coord");
+    renderHistory(ctrl, SEARCH_MODE.COORD);
     const items = ctrl.panelWrap.querySelectorAll(".foliplus-search-result-text");
     // No address → primary falls back to coord display
     expect(items[0].textContent).toBe("121.4700, 31.2300");
@@ -895,7 +919,7 @@ describe("renderHistory", () => {
     const ctrl = makeHistoryCtrl([
       {
         query: "Paris",
-        type: "addr",
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "2.3, 48.8",
         addrDisplay: "Paris, France",
         lng: 2.3,
@@ -904,7 +928,7 @@ describe("renderHistory", () => {
         count: 1,
       },
     ]);
-    renderHistory(ctrl, "addr");
+    renderHistory(ctrl, SEARCH_MODE.ADDR);
     const items = ctrl.panelWrap.querySelectorAll(".foliplus-search-result-text");
     expect(items[0].textContent).toBe("Paris, France");
     const coord = ctrl.panelWrap.querySelector(".foliplus-search-result-coord");
@@ -916,7 +940,7 @@ describe("mode-lock guard: history entry click when a mode is held", () => {
   it("history entry click is blocked and panel stays open when a mode is held", () => {
     const ctrl: any = {
       ...ctx(),
-      mode: "coord",
+      mode: SEARCH_MODE.COORD,
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -925,7 +949,7 @@ describe("mode-lock guard: history entry click when a mode is held", () => {
       searchHistory: [
         {
           query: "121.47,31.23",
-          type: MODE.COORD,
+          type: SEARCH_MODE.COORD,
           coordDisplay: "121.4700, 31.2300",
           addrDisplay: "",
           lng: 121.47,
@@ -967,7 +991,7 @@ describe("SearchControl history — versioned envelope", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Paris",
-          type: MODE.ADDR,
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Paris, France",
           lng: 0,
@@ -995,7 +1019,7 @@ describe("SearchControl history — versioned envelope", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Paris",
-          type: MODE.ADDR,
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Paris",
           lng: 0,
@@ -1015,7 +1039,7 @@ describe("SearchControl history — versioned envelope", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Paris",
-          type: MODE.ADDR,
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Paris",
           lng: 0,
@@ -1037,7 +1061,7 @@ describe("SearchControl history — versioned envelope", () => {
       // ones, so a bare array of well-formed entries still loads.
       const row: SearchHistoryEntry = {
         query: "",
-        type: MODE.ADDR,
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "",
         addrDisplay: "Paris",
         lng: 0,
@@ -1085,7 +1109,7 @@ describe("SearchControl history — versioned envelope", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Paris",
-          type: MODE.ADDR,
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Paris",
           lng: 0,
@@ -1101,7 +1125,7 @@ describe("SearchControl history — versioned envelope", () => {
     it("a bare-array record of complete rows is re-wrapped on the next save", () => {
       const row: SearchHistoryEntry = {
         query: "",
-        type: MODE.ADDR,
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "",
         addrDisplay: "Paris",
         lng: 0,
@@ -1131,7 +1155,7 @@ describe("SearchControl history — versioned envelope", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Paris",
-          type: MODE.ADDR,
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "121.4700, 31.2300",
           addrDisplay: "Paris",
           lng: 121.47,
@@ -1158,7 +1182,7 @@ describe("SearchControl history — versioned envelope", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Tokyo",
-          type: MODE.ADDR,
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Tokyo",
           lng: 139.69,
@@ -1179,7 +1203,7 @@ describe("SearchControl history — versioned envelope", () => {
     const scopedRows: SearchHistoryEntry[] = [
       {
         query: "",
-        type: MODE.ADDR,
+        type: SEARCH_MODE.ADDR,
         coordDisplay: "",
         addrDisplay: "Scoped",
         lng: 1.0,
@@ -1197,12 +1221,12 @@ describe("SearchControl history — versioned envelope", () => {
     it("drops partial rows an older version wrote instead of filling defaults", () => {
       // C7: old-version tolerance removed — a row missing any current-format
       // field is old data and is dropped, not defaulted.
-      store([{ type: MODE.ADDR, addrDisplay: "Paris", lng: 0, lat: 0 }]);
+      store([{ type: SEARCH_MODE.ADDR, addrDisplay: "Paris", lng: 0, lat: 0 }]);
       expect(loadHistory(ctx())).toEqual([]);
     });
 
     it("drops a partial coord entry with no display fields", () => {
-      store([{ query: "120, 32", type: MODE.COORD, ts: 1000 }]);
+      store([{ query: "120, 32", type: SEARCH_MODE.COORD, ts: 1000 }]);
       expect(loadHistory(ctx())).toEqual([]);
     });
 
@@ -1210,17 +1234,22 @@ describe("SearchControl history — versioned envelope", () => {
       store([
         {
           query: "120,32",
-          type: MODE.COORD,
+          type: SEARCH_MODE.COORD,
           coordDisplay: "120.000000, 32.000000",
           ts: 500,
         },
-        { query: "120,32", type: MODE.COORD, coordDisplay: "", ts: 900 },
+        { query: "120,32", type: SEARCH_MODE.COORD, coordDisplay: "", ts: 900 },
       ]);
       expect(loadHistory(ctx())).toEqual([]);
     });
 
     it("drops null, non-object, and partial rows instead of crashing", () => {
-      store([null, "text", 42, { type: MODE.ADDR, ts: 1000 }] as unknown as object[]);
+      store([
+        null,
+        "text",
+        42,
+        { type: SEARCH_MODE.ADDR, ts: 1000 },
+      ] as unknown as object[]);
       expect(loadHistory(ctx())).toEqual([]);
     });
 
@@ -1238,7 +1267,7 @@ describe("SearchControl history — versioned envelope", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Paris",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "121.4700, 31.2300",
           addrDisplay: "Paris",
           lng: 2.3,
@@ -1248,7 +1277,7 @@ describe("SearchControl history — versioned envelope", () => {
         },
         {
           query: "121.47,31.23",
-          type: "coord",
+          type: SEARCH_MODE.COORD,
           coordDisplay: "121.4700, 31.2300",
           addrDisplay: "",
           lng: 121.47,
@@ -1271,7 +1300,7 @@ describe("SearchControl history — versioned envelope", () => {
       const otherRows: SearchHistoryEntry[] = [
         {
           query: "",
-          type: MODE.ADDR,
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Other",
           lng: 9,
@@ -1291,7 +1320,7 @@ describe("SearchControl history — versioned envelope", () => {
       const rowsB: SearchHistoryEntry[] = [
         {
           query: "",
-          type: MODE.ADDR,
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Tokyo",
           lng: 0,
@@ -1327,7 +1356,7 @@ describe("SearchControl history — versioned envelope", () => {
         JSON.stringify([
           {
             query: "Paris",
-            type: "addr",
+            type: SEARCH_MODE.ADDR,
             label: "Paris, France",
             lng: 2.3,
             lat: 48.8,
@@ -1335,7 +1364,7 @@ describe("SearchControl history — versioned envelope", () => {
           },
           {
             query: "121.47,31.23",
-            type: "coord",
+            type: SEARCH_MODE.COORD,
             label: "121.4700, 31.2300",
             lng: 121.47,
             lat: 31.23,
@@ -1350,7 +1379,7 @@ describe("SearchControl history — versioned envelope", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "A",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "A",
           lng: 0,
@@ -1375,7 +1404,7 @@ describe("SearchControl history — versioned envelope", () => {
         JSON.stringify([
           {
             query: "120, 32",
-            type: "coord",
+            type: SEARCH_MODE.COORD,
             coordDisplay: "120.000000, 32.000000",
             addrDisplay: "",
             lng: 120,
@@ -1385,7 +1414,7 @@ describe("SearchControl history — versioned envelope", () => {
           },
           {
             query: "120，32",
-            type: "coord",
+            type: SEARCH_MODE.COORD,
             coordDisplay: "120.000000, 32.000000",
             addrDisplay: "",
             lng: 120,
@@ -1395,7 +1424,7 @@ describe("SearchControl history — versioned envelope", () => {
           },
           {
             query: "120,32",
-            type: "coord",
+            type: SEARCH_MODE.COORD,
             coordDisplay: "120.000000, 32.000000",
             addrDisplay: "Hangzhou, China",
             lng: 120,
@@ -1416,7 +1445,7 @@ describe("SearchControl history — versioned envelope", () => {
         JSON.stringify([
           {
             query: "121.47 , 31.23",
-            type: "coord",
+            type: SEARCH_MODE.COORD,
             coordDisplay: "",
             addrDisplay: "",
             lng: 121.47,
@@ -1426,7 +1455,7 @@ describe("SearchControl history — versioned envelope", () => {
           },
           {
             query: "Paris",
-            type: "addr",
+            type: SEARCH_MODE.ADDR,
             coordDisplay: "",
             addrDisplay: "Paris, France",
             lng: 2.3,
@@ -1440,7 +1469,7 @@ describe("SearchControl history — versioned envelope", () => {
       expect(loaded).toHaveLength(2);
       expect(loaded[0].query).toBe("121.47 , 31.23");
       // Address queries are never rewritten either.
-      expect(loaded.find(e => e.type === "addr")?.query).toBe("Paris");
+      expect(loaded.find(e => e.type === SEARCH_MODE.ADDR)?.query).toBe("Paris");
     });
 
     it("does not collapse out-of-range coord keys that fail to validate", () => {
@@ -1451,7 +1480,7 @@ describe("SearchControl history — versioned envelope", () => {
         JSON.stringify([
           {
             query: "200,32",
-            type: "coord",
+            type: SEARCH_MODE.COORD,
             coordDisplay: "1.000000, 1.000000",
             addrDisplay: "",
             lng: 1,
@@ -1461,7 +1490,7 @@ describe("SearchControl history — versioned envelope", () => {
           },
           {
             query: "999,32",
-            type: "coord",
+            type: SEARCH_MODE.COORD,
             coordDisplay: "2.000000, 2.000000",
             addrDisplay: "",
             lng: 2,
@@ -1485,7 +1514,7 @@ describe("SearchControl history — versioned envelope", () => {
         JSON.stringify([
           {
             query: "120,32",
-            type: "coord",
+            type: SEARCH_MODE.COORD,
             coordDisplay: "120.000000, 32.000000",
             addrDisplay: "",
             lng: 120,
@@ -1495,7 +1524,7 @@ describe("SearchControl history — versioned envelope", () => {
           },
           {
             query: "120,32",
-            type: "addr",
+            type: SEARCH_MODE.ADDR,
             coordDisplay: "120.000000, 32.000000",
             addrDisplay: "Somewhere",
             lng: 120,
@@ -1507,15 +1536,15 @@ describe("SearchControl history — versioned envelope", () => {
       );
       const loaded = loadHistory(ctx());
       expect(loaded).toHaveLength(2);
-      expect(loaded.filter(e => e.type === "coord")).toHaveLength(1);
-      expect(loaded.filter(e => e.type === "addr")).toHaveLength(1);
+      expect(loaded.filter(e => e.type === SEARCH_MODE.COORD)).toHaveLength(1);
+      expect(loaded.filter(e => e.type === SEARCH_MODE.ADDR)).toHaveLength(1);
     });
 
     it("keeps the newest-first order for non-duplicate entries", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Paris",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Paris",
           lng: 0,
@@ -1525,7 +1554,7 @@ describe("SearchControl history — versioned envelope", () => {
         },
         {
           query: "Berlin",
-          type: "addr",
+          type: SEARCH_MODE.ADDR,
           coordDisplay: "",
           addrDisplay: "Berlin",
           lng: 0,

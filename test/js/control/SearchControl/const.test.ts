@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/SearchControl/const.js";
 
-describe("MODE", () => {
+describe("SEARCH_MODE", () => {
   it("defines search modes", () => {
-    expect(CONST.MODE.COORD).toBe("coord");
-    expect(CONST.MODE.ADDR).toBe("addr");
+    expect(CONST.SEARCH_MODE.COORD).toBe("coord");
+    expect(CONST.SEARCH_MODE.ADDR).toBe("addr");
+    expect(CONST.SEARCH_MODE.LAYER).toBe("layer");
   });
 });
 
