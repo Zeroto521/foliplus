@@ -12,6 +12,7 @@ import { createListbox } from "./listbox.js";
 import { PANEL_CLASS } from "./panelClassName.js";
 import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 import { publishScrollbarLane } from "./scrollbarLane.js";
+import { writeSelectValue } from "./selectSync.js";
 import type { SchemePicker } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
@@ -197,7 +198,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
     schemes.forEach(name => {
       dom.el("option", { value: name, parent: hiddenSelect }, name);
     });
-    hiddenSelect.value = options.value;
+    writeSelectValue(hiddenSelect, options.value);
     hiddenSelect.setAttribute("tabindex", "-1");
     hiddenSelect.setAttribute("aria-hidden", "true");
   }
@@ -247,7 +248,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   // (click/Enter/Space) and the adapter calls it for trigger-key cycling.
   const applyScheme = (name: string): void => {
     value = name;
-    if (hiddenSelect) hiddenSelect.value = name;
+    if (hiddenSelect) writeSelectValue(hiddenSelect, name);
     trigger.title = schemeLabel(name);
     syncBar();
     listbox.close({ restoreFocus: true });
@@ -364,7 +365,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
         );
       }
       value = name;
-      if (hiddenSelect) hiddenSelect.value = name;
+      if (hiddenSelect) writeSelectValue(hiddenSelect, name);
       trigger.title = schemeLabel(name);
       syncBar();
       if (listbox.isOpen()) listbox.refresh();
