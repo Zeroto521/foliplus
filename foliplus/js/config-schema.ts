@@ -8,7 +8,7 @@
 // control interfaces are stricter and use the schema's optional flag.
 import type { ControlPosition } from "leaflet";
 
-const SCHEMA_FINGERPRINT = "bfee2929ffc9";
+const SCHEMA_FINGERPRINT = "18cabe29bfef";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };

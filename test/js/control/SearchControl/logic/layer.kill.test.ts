@@ -34,14 +34,17 @@ const makeCtrl = (rows: any[], opts: any = {}): any => {
       ? { id, name: found.name, role: "overlay", parentKey: null, path: [] }
       : null;
   });
-  const api = {
+  const api: any = {
     isLayerControl: opts.stub !== true,
+    // isRealLayerControl checks for a getter, not the self-reported flag.
     view: () => ({ rows, version: 1 }),
     getLayer,
     intentVisible: () => false,
     dispatch,
     setVisible: vi.fn(() => true),
   };
+  if (opts.stub === true) api.layers = [];
+  else Object.defineProperty(api, "layers", { get: () => rows });
   const ctrl = {
     config: { name: "SearchControl" },
     T: vi.fn(key => `T:${key}`),
