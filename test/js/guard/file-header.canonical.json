@@ -139,6 +139,7 @@
   "core/layer/query/type",
   "core/layer/runtime/capability",
   "core/layer/runtime/presence",
+  "core/layer/runtime/revisionStore",
   "core/layer/runtime/type",
   "core/layer/resolve/aggregate",
   "core/layer/resolve/dimension/icon",

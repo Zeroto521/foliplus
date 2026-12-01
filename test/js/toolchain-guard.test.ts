@@ -437,6 +437,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "visibility-input writes stay in the funnels that bump panelVersion; folds never invalidate aggregates",
   "panel-row-sequence":
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
+  "revision-funnel":
+    "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
   "underscore-prefix":
