@@ -97,7 +97,6 @@ export { childrenOf as childrenOfTree } from "./runtime/walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { createSemanticQuery } from "./semantic.js";
 export type {
-  DeclaredDiff,
   LayerIdentity,
   LayerVisibilityReasonCode,
   LayerVisibilityRecord,
