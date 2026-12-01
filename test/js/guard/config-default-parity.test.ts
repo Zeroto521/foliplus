@@ -52,12 +52,16 @@ const assertSchemes = (src: string, schemes: readonly string[]): void => {
 /** The expected value is explicit so a negative test can pass a drifted value
  *  without mutating the production constants. */
 const assertLabelSize = (src: string, expected: number): void => {
-  expect(Number(fixtureScalar(src, "label_size")), "LABEL_SIZE.SIZE_DEFAULT").toBe(expected);
+  expect(Number(fixtureScalar(src, "label_size")), "LABEL_SIZE.SIZE_DEFAULT").toBe(
+    expected,
+  );
 };
 
 const assertLabelColor = (src: string, expected: string): void => {
   const actual = fixtureScalar(src, "label_color").replace(/^"|"$/g, "");
-  expect(normalizeHexColor(actual), "DEFAULT_LABEL_COLOR").toBe(normalizeHexColor(expected));
+  expect(normalizeHexColor(actual), "DEFAULT_LABEL_COLOR").toBe(
+    normalizeHexColor(expected),
+  );
 };
 
 describe("Python schema default parity for live JS constants", () => {
@@ -94,11 +98,16 @@ describe("Python schema default parity for live JS constants", () => {
   });
 
   it("rejects a drifted JS label_size constant (negative fixture)", () => {
-    expect(() => assertLabelSize(committedFixture(), LABEL_SIZE.SIZE_DEFAULT + 1)).toThrow();
+    expect(() =>
+      assertLabelSize(committedFixture(), LABEL_SIZE.SIZE_DEFAULT + 1),
+    ).toThrow();
   });
 
   it("rejects a drifted fixture label_color (negative fixture)", () => {
-    const drifted = committedFixture().replace(`label_color: "#fff"`, `label_color: "#000000"`);
+    const drifted = committedFixture().replace(
+      `label_color: "#fff"`,
+      `label_color: "#000000"`,
+    );
     expect(drifted).not.toBe(committedFixture());
     expect(() => assertLabelColor(drifted, DEFAULT_LABEL_COLOR)).toThrow();
   });
