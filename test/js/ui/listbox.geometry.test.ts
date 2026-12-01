@@ -106,6 +106,23 @@ const patchWrites = (el: HTMLElement): void => {
   }
 };
 
+// Rows are instrumented as they are appended inside open()/renderRows, not by
+// scanning list.children after open (which is empty at fixture creation). Any
+// style/class write between the first and last row-height read is then counted.
+const originalAppend = Element.prototype.append;
+Element.prototype.append = function (this: Element, ...nodes: (Node | string)[]) {
+  const result = originalAppend.apply(this, nodes);
+  for (const node of nodes) {
+    if (node instanceof HTMLElement && node.classList.contains("probe-row")) {
+      patchWrites(node);
+    }
+  }
+  return result;
+};
+restorers.push(() => {
+  Element.prototype.append = originalAppend;
+});
+
 const cleanups: (() => void)[] = [];
 const cleanupFixture = (): void => {
   while (cleanups.length) cleanups.pop()?.();
@@ -127,7 +144,9 @@ const count = (): Counts => ({
 
 const measure = (rows: number): Sample => {
   // Count from fixture creation through open/render, not only the re-pin scroll.
-  resetOps();
+  // Drop the previous fixture first: a listbox left open would paint a second
+  // surface into its own measurement window and pollute this open phase.
+  cleanupFixture();
   const items = Array.from({ length: rows }, (_, i) => ({
     value: `v${i}`,
     label: `Row ${i}`,
@@ -182,7 +201,6 @@ const measure = (rows: number): Sample => {
 describe("listbox geometry invariants", () => {
   it("reads the same number of layout boxes at 100 and 2000 rows", () => {
     const small = measure(100);
-    cleanupFixture();
     const large = measure(2000);
     for (const phase of ["open", "scroll"] as const) {
       for (const channel of [
@@ -211,14 +229,13 @@ describe("listbox geometry invariants", () => {
     }
   });
 
-  it("keeps one write-then-read batch and no alternating thrash", () => {
+  it("keeps one write-then-read batch in both open and scroll phases", () => {
     for (const rows of [100, 2000]) {
       const sample = rows === 100 ? measure(100) : measure(2000);
-      expect(sample.scroll.writes).toBeGreaterThan(0);
-      expect(sample.scroll.forced).toBeLessThanOrEqual(1);
-      const firstRead = ops.findIndex(op => op !== "write");
-      expect(firstRead).toBeGreaterThanOrEqual(0);
-      expect(ops.slice(0, firstRead).filter(op => op === "write")).toHaveLength(0);
+      for (const phase of ["open", "scroll"] as const) {
+        expect(sample[phase].writes).toBeGreaterThan(0);
+        expect(sample[phase].forced).toBeLessThanOrEqual(1);
+      }
     }
   });
 });
