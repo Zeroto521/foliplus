@@ -74,6 +74,7 @@ const SURFACE_KINDS = [
 
 type _MissingKind = Exclude<SurfaceKind, (typeof SURFACE_KINDS)[number]>;
 const _everyKindListed: _MissingKind extends never ? true : never = true;
+void _everyKindListed;
 
 /** The dispatch table. Deliberately populated by the owners rather than
  *  imported here: a table literal would make this module import the panels

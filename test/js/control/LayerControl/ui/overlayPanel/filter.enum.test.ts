@@ -15,6 +15,7 @@ describe("LayerUI filter panel", () => {
   let ui: LayerUI;
 
   let _map: any;
+  void _map;
 
   const registerPoints = (id = "pnt", owner = makeOwner([10, 20, 30])) => {
     manager.registerLayer({

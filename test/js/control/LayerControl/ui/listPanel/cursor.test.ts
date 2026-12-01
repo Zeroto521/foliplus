@@ -496,6 +496,7 @@ describe("folder refs (refOf / rowByRef / restoreCursor)", () => {
   let manager: LayerController;
   let ui: LayerUI;
   let _map: any;
+  void _map;
 
   const layoutFromRoles = (sections: Record<string, string[]>) => {
     const keys = new Set<string>();
@@ -580,6 +581,7 @@ describe("reconcileCursorByIdentity edges", () => {
   let manager: LayerController;
   let ui: LayerUI;
   let _map: any;
+  void _map;
 
   beforeEach(() => {
     ({ manager, ui, map: _map } = initFixture());
