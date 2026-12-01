@@ -66,7 +66,6 @@ import {
   ORDER_KIND,
   type OrderDoc,
   type OrderView,
-  PLACEMENT_SOURCE,
   PaneManager,
   RECURSION,
   ROLE,
@@ -88,11 +87,9 @@ import {
   filterStep,
   findLayer,
   folderDocKey,
-  folderKeyOf,
   folderNameLength,
   folderNameTooLong,
   folderOf,
-  isIntentPlacement,
   layerKeyOf,
   loadOrderDoc,
   markIntentPlacement,
@@ -106,14 +103,12 @@ import {
   moveInto as orderMoveInto,
   moveToIndex as orderMoveToIndex,
   pruneEmptyFolders as orderPruneEmptyFolders,
-  rankAfter as orderRankAfter,
-  rankBetween as orderRankBetween,
-  rankStart as orderRankStart,
   renameBranch as orderRenameBranch,
   restore as orderRestore,
   stepNode as orderStepNode,
   suppress as orderSuppress,
   paintsAtZoom,
+  presentDeclared,
   resolvePaintOpacity,
   resolveVisibility,
   saveOrderDoc,
@@ -1229,11 +1224,10 @@ class LayerController implements LayerAPI {
     if (this.ui) this.ui.rebuildAfterLayoutChange();
   }
 
-  /** Insert a freshly registered layer into the doc (idempotent: a node
-   *  already present is returned unchanged — a re-registration must not
-   *  re-rank the layer). A declared folder is materialised at the position of
-   *  its first member (the default layout rule); `base` selects top/bottom of
-   *  the target slot. `folder` is the author-declared spelling (null = root). */
+  /** Insert a freshly registered layer into the doc. All placement decisions
+   *  (idempotence, intent priority, folder materialisation, top/bottom rank)
+   *  live in the pure presentDeclared command; the controller only applies the
+   *  resulting document. */
   private insertDeclaredLayer(
     doc: OrderDoc,
     id: string,
@@ -1241,96 +1235,7 @@ class LayerController implements LayerAPI {
     folder: string | null,
     base: "top" | "bottom",
   ): OrderDoc {
-    const key = layerKeyOf(id);
-    // A late layer with a saved slot (flat seed order) registers at root; if it
-    // declares a folder, move it into that folder at the member list's end —
-    // the saved order only names the sequence, the folder is the live intent.
-    const existing = doc.nodes[key];
-    if (existing !== undefined) {
-      // A null parent is overloaded: default root, an explicit user root pin, or
-      // an unsynced node. Only a non-intent placement may be re-seeded by a late
-      // declaration; an intent (incl. a legacy saved slot) owns its parent/rank.
-      if (
-        folder &&
-        folderKeyOf(folder) !== "" &&
-        existing.parent === null &&
-        !isIntentPlacement(existing)
-      ) {
-        const fKey = folderDocKey(role, folderKeyOf(folder));
-        if (doc.nodes[fKey] === undefined) {
-          const rootSiblings = orderChildrenOf(doc, null).filter(s => s !== key);
-          const prev =
-            rootSiblings.length > 0
-              ? doc.nodes[rootSiblings[rootSiblings.length - 1]].rank
-              : null;
-          const rank = prev === null ? orderRankStart() : orderRankAfter(prev);
-          const out: OrderDoc = {
-            nodes: {
-              ...doc.nodes,
-              [fKey]: {
-                kind: ORDER_KIND.FOLDER,
-                parent: null,
-                rank,
-                name: folder,
-                role,
-              },
-            },
-          };
-          return {
-            nodes: { ...out.nodes, [key]: { ...out.nodes[key], parent: fKey } },
-          };
-        }
-        return { nodes: { ...doc.nodes, [key]: { ...doc.nodes[key], parent: fKey } } };
-      }
-      return doc;
-    }
-    const out: OrderDoc = { nodes: { ...doc.nodes } };
-    const insertLeaf = (parent: string | null, atTop: boolean): void => {
-      const siblings = orderChildrenOf(doc, parent).filter(s => s !== key);
-      const prev = atTop
-        ? null
-        : siblings.length > 0
-          ? doc.nodes[siblings[siblings.length - 1]].rank
-          : null;
-      const nextR = atTop
-        ? siblings.length > 0
-          ? doc.nodes[siblings[0]].rank
-          : null
-        : null;
-      const rank =
-        prev === null && nextR === null
-          ? orderRankStart()
-          : orderRankBetween(prev, nextR);
-      out.nodes[key] = {
-        kind: ORDER_KIND.LAYER,
-        parent,
-        rank,
-        assignment: PLACEMENT_SOURCE.DECLARED,
-      };
-    };
-    if (folder && folderKeyOf(folder) !== "") {
-      const fKey = folderDocKey(role, folderKeyOf(folder));
-      if (out.nodes[fKey] === undefined) {
-        const rootSiblings = orderChildrenOf(doc, null);
-        const prev =
-          rootSiblings.length > 0
-            ? doc.nodes[rootSiblings[rootSiblings.length - 1]].rank
-            : null;
-        const rank = prev === null ? orderRankStart() : orderRankAfter(prev);
-        out.nodes[fKey] = {
-          kind: ORDER_KIND.FOLDER,
-          parent: null,
-          rank,
-          name: folder,
-          role,
-          assignment: PLACEMENT_SOURCE.DECLARED,
-        };
-      }
-      insertLeaf(fKey, base === "top");
-    } else {
-      insertLeaf(null, base === "top");
-    }
-    return out;
+    return presentDeclared(doc, id, role, folder, null, base);
   }
 
   /** The display name of the folder a layer currently belongs to (from the

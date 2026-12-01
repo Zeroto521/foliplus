@@ -89,6 +89,60 @@ describe("LayerController", () => {
     expect(m.orderView().rows.overlay[0].key).toBe("layer:late");
   });
 
+  it("a late folder declaration never re-seeds a re-registered intent node", () => {
+    // Direct controller-level death test: the late-registration path asks the
+    // shared isIntentPlacement helper, not a hand-spelled parent/rank check.
+    // Stubbing that helper to false must move the pinned node and fail here.
+    const stored = {
+      nodes: {
+        "layer:pinned": {
+          kind: "layer",
+          parent: null,
+          rank: "a0",
+          assignment: "intent",
+        },
+      },
+    };
+    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    const m = new LayerController(map, [
+      { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
+    ]);
+    // Re-registration of the same id is the real controller entry point.
+    m.registerLayer({
+      id: "pinned",
+      name: "Pinned",
+      role: "overlay",
+      folder: "Reports",
+    });
+    expect((m as any).orderDoc.nodes["layer:pinned"].parent).toBeNull();
+  });
+
+  it("late declaration into a missing folder goes through the single command", () => {
+    // Saved flat seed: the layer sits at root with intent, a late folder
+    // declaration must not move it; a second layer without a saved slot must
+    // materialise the folder and land inside it (presentDeclared semantics).
+    const stored = {
+      nodes: {
+        "layer:pinned": {
+          kind: "layer",
+          parent: null,
+          rank: "a0",
+          assignment: "intent",
+        },
+      },
+    };
+    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    const m = new LayerController(map, [
+      { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
+      { id: "fresh", name: "Fresh", role: "overlay", folder: "Reports" },
+    ]);
+    expect((m as any).orderDoc.nodes["layer:pinned"].parent).toBeNull();
+    expect((m as any).orderDoc.nodes["layer:fresh"].parent).toBe(
+      "folder:overlay:reports",
+    );
+    expect(m.orderView().rows.overlay[0].key).toBe("layer:pinned");
+  });
+
   it("a user step stamps intent so a later declaration cannot undo the move", () => {
     // The other half of the assignment model: a declared node that the user
     // explicitly moves becomes intent at the commit funnel. A subsequent

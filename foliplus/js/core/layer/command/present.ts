@@ -1,11 +1,10 @@
 // core/layer/command/present — late declaration reconcile for the order document.
 //
-// Two independent axes, never one union:
-//  - placement source (author | declared | intent) answers WHY a node sits at
-//    its parent/rank. Persisted on the node, optional for legacy records.
-//  - reconcile state (hidden | role-changed | no-op | present) answers WHAT a
-//    present input found. Derived per call, never stored.
-// A declaration seeds placement once; it never re-parents an intent-placed node.
+// The placement source (author | declared | intent) is persisted on the node
+// (optional for legacy records); the reconcile state is derived per call and
+// never stored. A declaration seeds placement once; it never re-parents an
+// intent-placed node. This command is the ONE writer of a declared slot — both
+// initial layout and late registrations call it instead of hand-ranking.
 import { folderKeyOf, layerKeyOf } from "../model/default.js";
 import {
   type OrderDoc,
@@ -15,7 +14,7 @@ import {
   folderDocKey,
 } from "../model/doc.js";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "../model/kind.js";
-import { rankAfter, rankStart } from "../model/order.js";
+import { rankBetween, rankStart } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "#core/layer/index.js";
 
@@ -46,9 +45,8 @@ const declaredRoleOf = (
   return node.role ?? null;
 };
 
-/** Classify a late-present input. Returns BOTH axes: the source that owns the
- *  current placement and the derived reconcile state. A role change is detected
- *  from the registry role passed in, never silently ignored. */
+/** Classify a declared input: hidden / role-changed / no-op / present. A role
+ *  change is detected from the registry role passed in, never silently ignored. */
 const reconcileOf = (
   doc: OrderDoc,
   id: string,
@@ -76,70 +74,93 @@ const reconcileOf = (
   return { state: "present", folderKey: fKey };
 };
 
+/** One folder node at its first member's position: tail for bottom
+ *  inserts, head for top. Shared by the new-node and saved-slot paths. */
+const declaredFolderNode = (
+  doc: OrderDoc,
+  fKey: string,
+  role: LayerRole,
+  folder: string | null,
+  base: "top" | "bottom",
+): OrderNode => {
+  const roots = childrenOf(doc, null).filter(s => s !== fKey);
+  const prev =
+    base === "bottom" && roots.length > 0
+      ? doc.nodes[roots[roots.length - 1]].rank
+      : null;
+  const next = base === "top" && roots.length > 0 ? doc.nodes[roots[0]].rank : null;
+  return {
+    kind: ORDER_KIND.FOLDER,
+    parent: null,
+    rank: prev === null && next === null ? rankStart() : rankBetween(prev, next),
+    name: folder!,
+    role,
+    assignment: PLACEMENT_SOURCE.DECLARED,
+  };
+};
+
 /** Reconcile one declaration into the order document. Same-reference no-op
  *  for an intent-placed node, a hidden tombstone, a role change, or an already
- *  matching folder. A missing node materialises its declared folder (at the
- *  role tail) and takes the declared slot. Pure doc → doc: apply owns effects. */
+ *  matching folder. A missing node materialises its declared folder at the
+ *  first member position and takes the top/bottom of the target slot, exactly
+ *  as the initial layout does. Pure doc → doc: apply owns the side effects. */
 const presentDeclared = (
   doc: OrderDoc,
   id: string,
   role: LayerRole,
   folder: string | null,
   registryRole: LayerRole | null = null,
+  base: "top" | "bottom" = "bottom",
 ): OrderDoc => {
   const key = layerKeyOf(id);
   const { state, folderKey: fKey } = reconcileOf(doc, id, role, folder, registryRole);
   const existing = doc.nodes[key];
-  if (existing !== undefined) {
-    if (state !== "present" || fKey === null || doc.nodes[fKey] === undefined) {
-      return doc;
-    }
-    return {
-      nodes: {
-        ...doc.nodes,
-        [key]: {
-          ...existing,
-          parent: fKey,
-          assignment: PLACEMENT_SOURCE.DECLARED,
-        },
-      },
-    };
-  }
   const out: OrderDoc = { nodes: { ...doc.nodes } };
-  if (fKey === null) {
-    const siblings = childrenOf(doc, null);
+  if (existing !== undefined) {
+    // A hidden tombstone, a role change, an intent-placed node and an already
+    // matched folder are all no-ops — a late declaration never overrides them.
+    if (state !== "present" || fKey === null) return doc;
+    // A node already inside a folder owns that placement: only a flat/root
+    // slot may be re-seeded into a declared folder by a late declaration.
+    if (existing.parent !== null) return doc;
+    // A saved slot may put a late layer at root with no folder node yet. The
+    // folder is materialised here (at the first member's position) so the
+    // declaration wins over the flat seed without a second writer.
+    out.nodes[fKey] ??= declaredFolderNode(out, fKey, role, folder, base);
+    out.nodes[key] = {
+      ...existing,
+      parent: fKey,
+      assignment: PLACEMENT_SOURCE.DECLARED,
+    };
+    return out;
+  }
+  // One insertion rule for the whole command: top inserts before the first
+  // sibling, bottom after the last; a fractional rank keeps both sides stable.
+  const insertRank = (parent: string | null): string => {
+    const siblings = childrenOf(out, parent).filter(s => s !== key);
     const prev =
-      siblings.length > 0 ? doc.nodes[siblings[siblings.length - 1]].rank : null;
-    const rank = prev === null ? rankStart() : rankAfter(prev);
+      base === "bottom" && siblings.length > 0
+        ? out.nodes[siblings[siblings.length - 1]].rank
+        : null;
+    const next =
+      base === "top" && siblings.length > 0 ? out.nodes[siblings[0]].rank : null;
+    return prev === null && next === null ? rankStart() : rankBetween(prev, next);
+  };
+  if (fKey === null) {
     out.nodes[key] = {
       kind: ORDER_KIND.LAYER,
       parent: null,
-      rank,
+      rank: insertRank(null),
       assignment: PLACEMENT_SOURCE.DECLARED,
     };
     return out;
   }
   // fKey !== null implies folder is a non-empty string (see reconcileOf).
-  if (out.nodes[fKey] === undefined) {
-    const roots = childrenOf(doc, null);
-    const prev = roots.length > 0 ? doc.nodes[roots[roots.length - 1]].rank : null;
-    const rank = prev === null ? rankStart() : rankAfter(prev);
-    out.nodes[fKey] = {
-      kind: ORDER_KIND.FOLDER,
-      parent: null,
-      rank,
-      name: folder!,
-      role,
-      assignment: PLACEMENT_SOURCE.DECLARED,
-    };
-  }
-  const members = childrenOf(out, fKey);
-  const prev = members.length > 0 ? out.nodes[members[members.length - 1]].rank : null;
-  const rank = prev === null ? rankStart() : rankAfter(prev);
+  out.nodes[fKey] ??= declaredFolderNode(out, fKey, role, folder, base);
   out.nodes[key] = {
     kind: ORDER_KIND.LAYER,
     parent: fKey,
-    rank,
+    rank: insertRank(fKey),
     assignment: PLACEMENT_SOURCE.DECLARED,
   };
   return out;

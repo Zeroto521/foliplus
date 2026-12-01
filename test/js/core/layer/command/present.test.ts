@@ -217,9 +217,8 @@ describe("order node placement provenance", () => {
     );
   });
 
-  it("presentDeclared re-parents a present node only when the folder exists", () => {
+  it("presentDeclared materialises a missing folder for a present node", () => {
     const doc = defaultDoc([{ id: "a", role: "overlay", folder: null }]);
-    expect(presentDeclared(doc, "a", "overlay", "Reports")).toBe(doc);
     const withFolder: OrderDoc = {
       nodes: { ...doc.nodes, "folder:overlay:reports": folder("z9") },
     };
@@ -246,6 +245,92 @@ describe("order node placement provenance", () => {
     const fresh = presentDeclared({ nodes: {} }, "a", "overlay", "Reports");
     expect(fresh.nodes["layer:a"]?.rank).toBe("a0");
     expect(fresh.nodes["folder:overlay:reports"]?.role).toBe("overlay");
+  });
+
+  it("presentDeclared honours base top/bottom for root and member insertion", () => {
+    const doc = defaultDoc([
+      { id: "a", role: "overlay", folder: null },
+      { id: "b", role: "overlay", folder: "reports" },
+      { id: "c", role: "overlay", folder: "reports" },
+    ]);
+    const topRoot = presentDeclared(doc, "newRoot", "overlay", null, null, "top");
+    expect(topRoot.nodes["layer:newRoot"]!.rank < doc.nodes["layer:a"]!.rank).toBe(
+      true,
+    );
+    const bottomRoot = presentDeclared(doc, "newRoot", "overlay", null, null, "bottom");
+    expect(bottomRoot.nodes["layer:newRoot"]!.rank > doc.nodes["layer:b"]!.rank).toBe(
+      true,
+    );
+    const topMember = presentDeclared(
+      doc,
+      "newMember",
+      "overlay",
+      "Reports",
+      null,
+      "top",
+    );
+    expect(topMember.nodes["layer:newMember"]!.rank < doc.nodes["layer:b"]!.rank).toBe(
+      true,
+    );
+    const bottomMember = presentDeclared(
+      doc,
+      "newMember",
+      "overlay",
+      "Reports",
+      null,
+      "bottom",
+    );
+    expect(
+      bottomMember.nodes["layer:newMember"]!.rank > doc.nodes["layer:c"]!.rank,
+    ).toBe(true);
+  });
+
+  it("presentDeclared materialises a folder for a saved-slot node", () => {
+    // The exact late-registration case: an existing node at root receives a
+    // declared folder; the folder is created and the node re-parented here.
+    const doc: OrderDoc = {
+      nodes: {
+        "layer:late": {
+          kind: ORDER_KIND.LAYER,
+          parent: null,
+          rank: "a0",
+          assignment: "declared",
+        },
+      },
+    };
+    const next = presentDeclared(doc, "late", "overlay", "Reports", null, "top");
+    expect(next.nodes["layer:late"].parent).toBe("folder:overlay:reports");
+    expect(next.nodes["folder:overlay:reports"]!.rank < "a0").toBe(true);
+  });
+
+
+
+  it("presentDeclared keeps a node already inside a folder", () => {
+    // The parent guard refuses to re-parent a layer that already sits in a
+    // folder when a later declaration names a different one.
+    const doc = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
+    const next = presentDeclared(doc, "a", "overlay", "Other", "overlay", "top");
+    expect(next).toBe(doc);
+    expect(next.nodes["layer:a"]!.parent).toBe("folder:overlay:reports");
+  });
+
+  it("presentDeclared reuses an existing folder for a saved-slot node", () => {
+    // The ??= keeps an already-materialised folder (and its rank/members)
+    // instead of creating a second one for the late layer.
+    const doc: OrderDoc = {
+      nodes: {
+        "folder:overlay:reports": folder("a0"),
+        "layer:late": {
+          kind: ORDER_KIND.LAYER,
+          parent: null,
+          rank: "a1",
+          assignment: "declared",
+        },
+      },
+    };
+    const next = presentDeclared(doc, "late", "overlay", "Reports", null, "bottom");
+    expect(next.nodes["folder:overlay:reports"]).toBe(doc.nodes["folder:overlay:reports"]);
+    expect(next.nodes["layer:late"].parent).toBe("folder:overlay:reports");
   });
 
   it("markIntentPlacement stamps rank-only moves and leaves untouched docs alone", () => {
