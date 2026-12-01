@@ -29,7 +29,7 @@
 // LayerFilter }, so it is unit-testable without a browser.
 import { type LayerFilter, matchesValues } from "./filter.js";
 import type { LabelAwareLayer } from "./model/layer.js";
-import { walkLeaf } from "./walkLeaf.js";
+import { walkLeaf } from "./runtime/walkLeaf.js";
 import { isInternalProperty } from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean

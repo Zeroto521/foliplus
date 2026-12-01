@@ -39,7 +39,7 @@ import {
   markerColorHexOf,
   presetNameOfHex,
 } from "./markerColorPreset.js";
-import { walkLeaf } from "#core/layer/walkLeaf.js";
+import { walkLeaf } from "#core/layer/runtime/walkLeaf.js";
 import { detachMarkerIcons, mountedIconElement } from "#core/leafletAdapter.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";

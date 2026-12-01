@@ -1,0 +1,103 @@
+// test/js/core/layer/command/apply.test.ts — the order-apply pipeline and its five-step port sequence.
+import { describe, expect, it } from "vitest";
+import {
+  type ApplyPorts,
+  type LayerInfo,
+  type OrderDoc,
+  type OrderView,
+  applyOrder,
+} from "#core/layer/index.js";
+
+const layers = [
+  { id: "a", role: "overlay", name: "a" },
+  { id: "b", role: "overlay", name: "b" },
+  { id: "c", role: "base", name: "c" },
+] as unknown as LayerInfo[];
+
+const doc = (): OrderDoc =>
+  ({
+    nodes: {
+      "layer:a": { kind: "layer", rank: "a0", hidden: false },
+      "layer:b": { kind: "layer", rank: "a1", hidden: false },
+      "layer:c": { kind: "layer", rank: "a2", hidden: false },
+    },
+  }) as unknown as OrderDoc;
+
+const ports = (current: OrderDoc) => {
+  const calls: string[] = [];
+  let committed: OrderView | null = null;
+  const p: ApplyPorts = {
+    current,
+    layers,
+    assign: () => calls.push("assign"),
+    commit: view => {
+      calls.push("commit");
+      committed = view;
+    },
+    normalizeGroups: () => calls.push("normalizeGroups"),
+    persist: () => calls.push("persist"),
+    rebuild: () => calls.push("rebuild"),
+    publish: () => calls.push("publish"),
+  };
+  return { p, calls, committed: () => committed };
+};
+
+describe("applyOrder", () => {
+  it("runs all five steps in the documented order", () => {
+    const current = doc();
+    const next = doc();
+    const { p, calls } = ports(current);
+    const result = applyOrder(next, { persist: true }, p)!;
+    expect(result.doc).toBe(next);
+    expect(calls).toEqual([
+      "assign",
+      "commit",
+      "normalizeGroups",
+      "persist",
+      "rebuild",
+      "publish",
+    ]);
+  });
+
+  it("returns null and calls no port for a same-reference no-op", () => {
+    const current = doc();
+    const { p, calls } = ports(current);
+    expect(applyOrder(current, { persist: true }, p)).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  it("force runs all steps even on the same reference", () => {
+    const current = doc();
+    const { p, calls } = ports(current);
+    expect(applyOrder(current, { persist: true, force: true }, p)).not.toBeNull();
+    expect(calls).toEqual([
+      "assign",
+      "commit",
+      "normalizeGroups",
+      "persist",
+      "rebuild",
+      "publish",
+    ]);
+  });
+
+  it("skips persist but still publishes when persist is false", () => {
+    const current = doc();
+    const { p, calls } = ports(current);
+    applyOrder(doc(), { persist: false }, p);
+    expect(calls).toEqual([
+      "assign",
+      "commit",
+      "normalizeGroups",
+      "rebuild",
+      "publish",
+    ]);
+  });
+
+  it("commits the same view whose folder view is exposed", () => {
+    const current = doc();
+    const { p, committed } = ports(current);
+    const result = applyOrder(doc(), { persist: false }, p)!;
+    expect(committed!()).toBe(result.view);
+    expect(committed!()!.folderView).toBe(result.view.folderView);
+  });
+});

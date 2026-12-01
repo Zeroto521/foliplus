@@ -7,8 +7,8 @@ import {
   deriveLayerKind,
 } from "#core/layer/index.js";
 import * as CONST from "#core/layer/index.js";
-import * as capabilityModule from "#foliplus/core/layer/capability.js";
-import * as carrierModule from "#foliplus/core/layer/carrier.js";
+import * as capabilityModule from "#foliplus/core/layer/runtime/capability.js";
+import * as carrierModule from "#foliplus/core/layer/runtime/carrier.js";
 
 // Minimal Leaflet shapes: the surface only reads `options`, `eachLayer`
 // (groups), `getElement` + `_map` (attached DOM) and the `instanceof`
