@@ -16,6 +16,7 @@
   // scope so the ambient CONFIG/map declarations are picked up.
   "extends": "../../tsconfig.json",
   "compilerOptions": {
+    "noUnusedLocals": true,
     "types": ["vitest/globals", "node"],
     "paths": {
       "#platform/*": ["../../foliplus/js/platform/*"],

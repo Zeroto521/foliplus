@@ -71,9 +71,6 @@ class LayerOrchestration {
   private map: L.Map;
   private layerRegistry: LayerInfoRegistry;
   private panes: PaneManager;
-  private factory: LayerFactory;
-  private persistence: LayerPersistence;
-  private label: LabelManager;
   private surfaceIndex: SurfaceIndex;
   /** Per-layer intent store — the single source for every user-chosen
    *  dimension (visible / fill / border / opacity / zoomRange / name /
@@ -109,9 +106,6 @@ class LayerOrchestration {
     this.map = deps.map;
     this.layerRegistry = deps.layerRegistry;
     this.panes = deps.panes;
-    this.factory = deps.factory;
-    this.persistence = deps.persistence;
-    this.label = deps.label;
     this.surfaceIndex = deps.surfaceIndex;
   }
 
