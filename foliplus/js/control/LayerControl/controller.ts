@@ -1230,20 +1230,6 @@ class LayerController implements LayerAPI {
     if (this.ui) this.ui.rebuildAfterLayoutChange();
   }
 
-  /** Insert a freshly registered layer into the doc. All placement decisions
-   *  (idempotence, intent priority, folder materialisation, top/bottom rank)
-   *  live in the pure presentDeclared command; the controller only applies the
-   *  resulting document. */
-  private insertDeclaredLayer(
-    doc: OrderDoc,
-    id: string,
-    role: LayerRole,
-    folder: string | null,
-    base: "top" | "bottom",
-  ): OrderDoc {
-    return presentDeclared(doc, id, role, folder, null, base);
-  }
-
   /** The display name of the folder a layer currently belongs to (from the
    *  layout's member assignment), or null when the layer is at role root. */
   folderNameOf(layerId: string): string | null {
@@ -1897,17 +1883,17 @@ class LayerController implements LayerAPI {
     // idempotent — a re-registration already in the doc is a no-op, and a
     // late layer's declared folder is materialised on first insert. The
     // derived mirror + registry follow via applyDoc.
-    let nextDoc = this.insertDeclaredLayer(
+    let nextDoc = presentDeclared(
       this.orderDoc,
       layerInfo.id,
       layerInfo.role,
       layerInfo.folder ?? null,
-      opts.baseInsert ?? "top",
+      { base: opts.baseInsert ?? "top" },
     );
     // A re-registration of a user-deleted layer restores the hidden tombstone:
     // the node stays in the tree with hidden:true, and re-registering the same
     // id un-hides it so the layer returns to its original slot.
-    // insertDeclaredLayer is idempotent (a node already present returns
+    // presentDeclared is idempotent (a node already present returns
     // unchanged), so the restore is the explicit step.
     const regKey = layerKeyOf(layerInfo.id);
     if (nextDoc.nodes[regKey]?.hidden) {

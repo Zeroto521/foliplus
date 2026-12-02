@@ -105,16 +105,22 @@ const declaredFolderNode = (
  *  first member position and takes the top/bottom of the target slot.
  *  Deliberate behaviour change for a late top insert: the materialised folder
  *  sits at the head (rank before the first root), not the tail as the old
- *  insertDeclaredLayer did. Bottom inserts and defaultDoc (which still appends
+ *  the old wrapper did. Bottom inserts and defaultDoc (which still appends
  *  by declaration index via rankAfter) are unchanged.
  *  Pure doc → doc: apply owns the side effects. */
+type PresentDeclaredOptions = {
+  /** The registry role of a layer node; the pure doc stores no role on it. */
+  registryRole?: LayerRole | null;
+  /** Which edge of the target slot a late declaration takes. */
+  base?: "top" | "bottom";
+};
+
 const presentDeclared = (
   doc: OrderDoc,
   id: string,
   role: LayerRole,
   folder: string | null,
-  registryRole: LayerRole | null = null,
-  base: "top" | "bottom" = "bottom",
+  { registryRole = null, base = "bottom" }: PresentDeclaredOptions = {},
 ): OrderDoc => {
   const key = layerKeyOf(id);
   const { state, folderKey: fKey } = reconcileOf(doc, id, role, folder, registryRole);
