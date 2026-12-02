@@ -501,8 +501,6 @@ class LayerController implements LayerAPI {
   orderDoc!: OrderDoc;
   /** CONF.data declaration order (the default layout source). */
   private declarations: LayerDeclaration[] = [];
-  /** Whether the current orderDoc was loaded from storage (vs the default). */
-  private orderDocPersisted = false;
   /** The last derived OrderView (rows/entries/z). Set by every applyDoc + the boot;
    *  the panel reads this — the UI and the registry share ONE projection. */
   private lastView!: OrderView;
@@ -1093,14 +1091,12 @@ class LayerController implements LayerAPI {
   private readOrderDoc(): OrderDoc {
     const saved = loadOrderDoc(this.map);
     const defaults = defaultDoc(this.declarations);
-    this.orderDocPersisted = saved !== null;
     return saved ? mergeOrderDocs(saved, defaults) : defaults;
   }
 
   /** Persist the doc as a bare record (raw JSON, no version). */
   private persistOrderDoc(): void {
     saveOrderDoc(this.map, this.orderDoc);
-    this.orderDocPersisted = true;
   }
 
   /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call

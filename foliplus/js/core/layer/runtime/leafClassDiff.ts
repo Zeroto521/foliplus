@@ -92,4 +92,3 @@ const applyLeafClass = (
 };
 
 export { applyLeafClass, applyLeafClassDiff, createLeafElementCache };
-export type { LeafElementCache, LeafSubject };
