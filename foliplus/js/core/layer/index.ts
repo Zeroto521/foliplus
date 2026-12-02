@@ -107,10 +107,7 @@ export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
-export type {
-  VisibilityFactors,
-  VisibilityQuery,
-} from "./visibility.js";
+export type { VisibilityFactors, VisibilityQuery } from "./visibility.js";
 // `isArealStyleLeaf` is the fill walker's leaf predicate. The build's registry
 // scan folds any `#core/layer/<file>.js` import into this barrel, so a name
 // the barrel does not re-export fails the build loudly rather than shimming to

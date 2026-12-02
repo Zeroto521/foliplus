@@ -193,9 +193,4 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
   return changed ? { nodes } : next;
 };
 
-export {
-  declaredRoleOf,
-  markIntentPlacement,
-  presentDeclared,
-  reconcileOf,
-};
+export { declaredRoleOf, markIntentPlacement, presentDeclared, reconcileOf };
