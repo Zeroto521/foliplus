@@ -36,6 +36,7 @@ import {
   ORDER_KIND,
   type ProjectedEntry,
   ROLE,
+  ROLE_ORDER,
   folderEntries,
   folderOf,
 } from "#core/layer/index.js";
@@ -435,8 +436,9 @@ const syncRowOrder = (ui: LayerUI): void => {
       }
     }
   };
-  for (const layerInfo of ui.c.layers) pushRole(layerInfo.role);
-  for (const role of [ROLE.OVERLAY, ROLE.BASE]) pushRole(role);
+  // Headers follow the fixed panel/z role order, not registry encounter order.
+  // A registry reorder must never flip the header order.
+  for (const role of ROLE_ORDER) pushRole(role);
   // The length check is the cheap side of the panel-matches-registry
   // invariant; only when it breaks is the diff computed and named, so the
   // hot path never pays for the diagnostics. One warn names both sides of
@@ -636,6 +638,8 @@ const renderInitialList = (ui: LayerUI) => {
   };
   // Roles in the order the layer sequence introduces them (overlay then base
   // for a two-role panel), then any role that owns only an empty folder key.
+  // An empty role's header intentionally trails the live rows (see the
+  // empty-role test); syncRowOrder re-anchors headers to ROLE_ORDER afterwards.
   const seenRoleOrder: string[] = [];
   for (const layerInfo of ui.c.layers) {
     if (!seenRoleOrder.includes(layerInfo.role)) {

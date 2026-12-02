@@ -15,7 +15,6 @@ import {
   folderEntries,
   folderKeysOfRole,
   folderOf,
-  groupByFolder,
   nextFolderDefaultName,
   rootLayerEntry,
 } from "#core/layer/index.js";
@@ -161,41 +160,5 @@ describe("folderKeysOfRole", () => {
       },
     });
     expect(folderKeysOfRole(l, "overlay")).toEqual(["roads"]);
-  });
-});
-
-describe("groupByFolder", () => {
-  it("groups one role's members into branches keyed by normalised name", () => {
-    const l = layout({
-      folders: [{ key: "roads", name: "Roads" }],
-      members: {
-        a: { role: "overlay", folder: "roads" },
-        b: { role: "overlay", folder: "roads" },
-        c: { role: "overlay", folder: "water" },
-      },
-    });
-    const blocks = groupByFolder(
-      [
-        entry("a", "overlay", "Roads", 0),
-        entry("b", "overlay", "Roads", 1),
-        entry("c", "overlay", "Water", 2),
-      ],
-      "overlay",
-      l,
-    );
-    expect([...blocks.keys()]).toEqual(["roads", "water"]);
-    expect(blocks.get("roads")?.members.map(m => m.id)).toEqual(["a", "b"]);
-    expect(blocks.get("roads")?.anchor).toBe(0);
-    expect(blocks.get("water")?.members.map(m => m.id)).toEqual(["c"]);
-  });
-
-  it("skips root members and members of a different role", () => {
-    const l = layout({ members: { a: { role: "overlay", folder: "" } } });
-    const blocks = groupByFolder(
-      [entry("a", "overlay", "Roads", 0), entry("b", "base", "Water", 1)],
-      "overlay",
-      l,
-    );
-    expect(blocks.size).toBe(0);
   });
 });
