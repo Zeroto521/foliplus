@@ -12,7 +12,14 @@ import { createLogger } from "#platform/log.js";
 // library name is the only prefix that is correct here.
 const log = createLogger("foliplus");
 
-type CrsType = "BD09" | "GCJ02" | "WGS84";
+/** The CRS vocabulary — one source; every consumer derives from it. */
+const CRS_TYPE = {
+  BD09: "BD09",
+  GCJ02: "GCJ02",
+  WGS84: "WGS84",
+} as const;
+
+type CrsType = (typeof CRS_TYPE)[keyof typeof CRS_TYPE];
 
 /** The two facts CRS detection reads from a live map. */
 interface Probe {
@@ -123,9 +130,9 @@ const ensureGcoord = (): boolean => {
  */
 const getMapCrsType = (map: L.Map | null): CrsType => {
   const probe = probeMap(map);
-  if (isBaiduCRS(map, probe)) return "BD09";
-  if (isDomesticMap(probe)) return "GCJ02";
-  return "WGS84";
+  if (isBaiduCRS(map, probe)) return CRS_TYPE.BD09;
+  if (isDomesticMap(probe)) return CRS_TYPE.GCJ02;
+  return CRS_TYPE.WGS84;
 };
 
 /**
@@ -136,9 +143,9 @@ const convert = (map: L.Map, lng: number, lat: number, toWgs84: boolean): number
   if (!ensureGcoord()) return [lng, lat];
 
   const crsType = getMapCrsType(map);
-  if (crsType === "WGS84") return [lng, lat];
+  if (crsType === CRS_TYPE.WGS84) return [lng, lat];
 
-  const mapCrs = crsType === "BD09" ? gcoord.BD09 : gcoord.GCJ02;
+  const mapCrs = crsType === CRS_TYPE.BD09 ? gcoord.BD09 : gcoord.GCJ02;
   return toWgs84
     ? gcoord.transform([lng, lat], mapCrs, gcoord.WGS84)
     : gcoord.transform([lng, lat], gcoord.WGS84, mapCrs);
@@ -152,4 +159,4 @@ const toWgs84 = (map: L.Map, lng: number, lat: number): number[] =>
 const fromWgs84 = (map: L.Map, lng: number, lat: number): number[] =>
   convert(map, lng, lat, false);
 
-export { COORD_BOUNDS, getMapCrsType, toWgs84, fromWgs84 };
+export { COORD_BOUNDS, CRS_TYPE, getMapCrsType, toWgs84, fromWgs84 };
