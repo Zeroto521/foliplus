@@ -587,7 +587,6 @@ export {
   FILL_OPT_IN,
   hasFillLeaf,
   hasMarkerLeaf,
-  hasMarkerColorLeaf,
   isMarkerLeaf,
   isPathLeaf,
   hasRadiusLeaf,

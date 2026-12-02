@@ -86,8 +86,8 @@ BASELINE_ROOT = SCRIPT_DIR.parents[1]
 ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # Burn-down ceilings: the ledger may only shrink from its reviewed size.
 # Temporary scaffold ceiling: the 18 filter-intent entries are removed by
-# the wiring PR, which restores this cap to 351.
-BASELINE_MAX_EXPORTS = 369
+# the wiring PR, which restores this cap to 317.
+BASELINE_MAX_EXPORTS = 333
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

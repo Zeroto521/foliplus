@@ -188,4 +188,4 @@ const filterLeafSet = (
 };
 
 export { buildFilterFeatures, filterLeafSet };
-export type { FilterFeature, FilterFieldValue, LayerFilterFeatures };
+export type { LayerFilterFeatures };

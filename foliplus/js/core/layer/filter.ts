@@ -502,7 +502,6 @@ export {
 export type {
   FilterDimension,
   FilterEnumDimension,
-  FilterEnumOption,
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
