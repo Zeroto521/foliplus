@@ -33,11 +33,6 @@ const folderKeyOf = (name: string): string => normalizeFolderName(name);
 /** The doc node key for a layer id. */
 const layerKeyOf = (id: string): string => `${NODE_KEY_PREFIX.LAYER}${id}`;
 
-/** The node key of a group (container layer): a distinct namespace from the
- *  no-prefix folder key so a folder name and a layer id can never collide.
- *  (The key stays stable across renames.) */
-const groupKeyOf = (layerId: string): string => `${NODE_KEY_PREFIX.GROUP}${layerId}`;
-
 /** Build the default document from CONF.data declaration order. Folders are
  *  created at the position of their first member; a layer's rank encodes its
  *  declaration index, so a late registration lands at its default slot (design note: a late registration lands at its declared slot, not at the end). */
@@ -96,4 +91,4 @@ const defaultDoc = (declarations: readonly LayerDeclaration[]): OrderDoc => {
 
 export type { LayerDeclaration };
 
-export { folderKeyOf, layerKeyOf, groupKeyOf, defaultDoc };
+export { folderKeyOf, layerKeyOf, defaultDoc };

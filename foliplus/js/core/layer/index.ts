@@ -36,7 +36,6 @@ export {
   applyLeafClassDiff,
   createLeafElementCache,
 } from "./runtime/leafClassDiff.js";
-export type { LeafElementCache, LeafSubject } from "./runtime/leafClassDiff.js";
 export type { LayerRole } from "./role.js";
 export {
   LABEL_Z_OFFSET,
@@ -63,7 +62,7 @@ export {
   folderNameLength,
   folderNameTooLong,
 } from "./model/folderName.js";
-export type { FolderView, FolderEntry, FolderMember } from "./resolve/folderView.js";
+export type { FolderView } from "./resolve/folderView.js";
 // The class, not `type.ts`'s interface of the same name: it is what the manager
 // constructs, and its type already carries the surface contract (the interface
 // is the `implements` target those members are checked against). Exporting both
@@ -111,7 +110,6 @@ export { visibilityOf } from "./resolve/dimension/visibility.js";
 export type {
   VisibilityFactors,
   VisibilityQuery,
-  VisibilityReason,
 } from "./visibility.js";
 // `isArealStyleLeaf` is the fill walker's leaf predicate. The build's registry
 // scan folds any `#core/layer/<file>.js` import into this barrel, so a name
@@ -131,23 +129,20 @@ export {
 } from "./runtime/capability.js";
 export { readLayerPaint, readLeafPaints } from "./paint.js";
 export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
-export type { PaintChannel, PaintObservation } from "./paintObservation.js";
-export type { LayerPaint, LeafPaint, PaintFace } from "./paint.js";
+export type { PaintObservation } from "./paintObservation.js";
+export type { LayerPaint } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
 export { LayerRuntimeStore } from "./runtime/LayerRuntimeStore.js";
-export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./model/default.js";
+export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
 export {
   declaredRoleOf,
-  isIntentPlacement,
   markIntentPlacement,
   presentDeclared,
   reconcileOf,
 } from "./command/present.js";
-export type { ReconcileState } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
-export type { PlacementSource as NodePlacementSource } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export {
   childrenOfView,
@@ -158,7 +153,6 @@ export {
   projectView,
   projectZ,
   resolveOrderView,
-  ROLE_ORDER,
 } from "./resolve/view.js";
 export type { OrderView, ProjectedEntry, RoleOf } from "./resolve/view.js";
 export {
@@ -246,17 +240,12 @@ export type { AppliedProjection } from "./runtime/LayerRuntimeStore.js";
 export type {
   FilterDimension,
   FilterEnumDimension,
-  FilterEnumOption,
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
 } from "./filter.js";
 export { buildFilterFeatures, filterLeafSet } from "./filterFeature.js";
-export type {
-  FilterFeature,
-  FilterFieldValue,
-  LayerFilterFeatures,
-} from "./filterFeature.js";
+export type { LayerFilterFeatures } from "./filterFeature.js";
 export type { Projection } from "./runtime/type.js";
 export type {
   StyleMode,

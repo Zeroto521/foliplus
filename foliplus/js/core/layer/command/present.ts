@@ -193,10 +193,8 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
   return changed ? { nodes } : next;
 };
 
-export type { ReconcileState };
 export {
   declaredRoleOf,
-  isIntentPlacement,
   markIntentPlacement,
   presentDeclared,
   reconcileOf,
