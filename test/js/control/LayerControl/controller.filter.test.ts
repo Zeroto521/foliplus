@@ -22,6 +22,7 @@ import {
   filterLeafSet,
 } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import type { FrameScheduler } from "#platform/frameBatch.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { commitGlyph } from "#control/LayerControl/ui/style/icon.js";
@@ -693,6 +694,39 @@ describe("generic data-layer filter (controller wiring)", () => {
   });
 
   describe("setLayerFilter", () => {
+    it("coalesces same-frame writes before filterStore and keeps the last value", () => {
+      const queue: Array<() => void> = [];
+      const scheduler: FrameScheduler = {
+        schedule: flush => {
+          queue.push(flush);
+          return flush;
+        },
+        cancel: handle => {
+          const i = queue.indexOf(handle as () => void);
+          if (i >= 0) queue.splice(i, 1);
+        },
+      };
+      const fixture = initFixture({ filterScheduler: scheduler });
+      const batched = fixture.manager;
+      batched.ui = manager.ui;
+      const features = makeFeatures();
+      fixture.ui.runtimeStore.setFilterFeatures("flt1", features);
+      const storeSpy = vi.spyOn((batched as any).filterStore, "setFilter");
+      const first = between("value", [2, 5]);
+      const last = between("value", [1, 5]);
+
+      batched.setLayerFilter("flt1", first);
+      batched.setLayerFilter("flt1", last);
+      expect(storeSpy).not.toHaveBeenCalled();
+      expect(queue).toHaveLength(1);
+      queue.shift()?.();
+      expect(storeSpy).toHaveBeenCalledExactlyOnceWith(
+        "flt1",
+        FILTER_SOURCE.GENERIC,
+        last,
+      );
+    });
+
     it("applies FILTER_HIDDEN to non-matching leaves and publishes the change", () => {
       const features = makeFeatures();
       ui.runtimeStore.setFilterFeatures("flt1", features);

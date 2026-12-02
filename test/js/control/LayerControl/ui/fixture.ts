@@ -11,6 +11,7 @@ import {
 import { type OverlayRegistry, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.js";
 import { createLogger } from "#platform/log.js";
+import type { FrameScheduler } from "#platform/frameBatch.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -25,6 +26,14 @@ beforeEach(() => {
 /** Translator env for LayerUI constructed in tests — mirrors the identity
  *  translators the old NO_OP_ENV default provided, so `ui.T("key")` reads
  *  `LayerControl.key` and `ui._("key")` reads `key`. */
+const SYNC_FILTER_FRAME: FrameScheduler = {
+  schedule: flush => {
+    flush();
+    return 0;
+  },
+  cancel: () => {},
+};
+
 export const TEST_ENV = {
   T: (key: string) => `LayerControl.${key}`,
   _: (key: string) => key,
@@ -454,6 +463,8 @@ const initFixture = (
     /** Runs after attachUI but before the attach timer fires — the point
      *  where a test can rewire the map so the init pass announces. */
     afterAttach?: (manager: LayerController, ui: LayerUI) => void;
+    /** Replace the sync test frame scheduler with a controllable one. */
+    filterScheduler?: FrameScheduler;
   } = {},
 ): { manager: LayerController; ui: LayerUI; map: any } => {
   window.CONFIG.name = "LayerControl";
@@ -677,6 +688,8 @@ const initFixture = (
         paneName: "tilePane",
       },
     ],
+    undefined,
+    options.filterScheduler ?? SYNC_FILTER_FRAME,
   );
   manager.enforceOrder();
   manager.ui = new LayerUI(manager, TEST_ENV);

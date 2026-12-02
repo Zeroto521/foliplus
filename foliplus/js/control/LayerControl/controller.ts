@@ -122,6 +122,11 @@ import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import type { ConfigLayer, NumberStyle } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
+import {
+  createFrameBatch,
+  type FrameBatch,
+  type FrameScheduler,
+} from "#platform/frameBatch.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
@@ -540,6 +545,8 @@ class LayerController implements LayerAPI {
    *  dataRevision; a mismatch means the feature set changed and the row
    *  must be rebuilt. */
   private readonly filterFeaturesRev = new Map<string, number>();
+  /** Filter writes are coalesced to one store commit per frame. */
+  private readonly filterFrame: FrameBatch<string, LayerFilter | undefined>;
   /** Count cache for the row's feature-count column: layerId -> {count,
    *  dataVersion}. `dataVersion` is the layer's content version at the time
    *  the count was computed; a mismatch means the content changed and the
@@ -586,6 +593,7 @@ class LayerController implements LayerAPI {
     mapInstance: L.Map,
     data: LayerInfo[],
     env: LayerControllerEnv = NO_OP_ENV,
+    filterFrame?: FrameScheduler,
   ) {
     this.map = mapInstance;
     this.T = env.T;
@@ -593,6 +601,10 @@ class LayerController implements LayerAPI {
     this.configRef = env.config;
     this.events = ensureEvents(this.map);
     this.filterStore = ensureFilterStore(this.map);
+    this.filterFrame = createFrameBatch(
+      (id, filter) => this.commitFilter(id, filter),
+      filterFrame,
+    );
     this.persistence = new LayerPersistence();
     // Delegates to `init` so storage recovery, factory assembly, application
     // tail, and LayerAPI mounting live in a separate phase (mirrors
@@ -902,6 +914,7 @@ class LayerController implements LayerAPI {
     this.events.on(
       EVENTS.BEFORE_EXPORT,
       () => {
+        this.filterFrame.flushNow();
         const { failed } = this.enforceOrder();
         if (failed.length) {
           this.log.warn(
@@ -3448,6 +3461,12 @@ class LayerController implements LayerAPI {
    *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
    *  (the ramp/legend domain must not follow the filter). */
   setLayerFilter(id: string, filter: LayerFilter | undefined): void {
+    this.filterFrame.add(id, filter);
+  }
+
+  /** The committed half of setLayerFilter, called once per frame by the
+   *  filter batch. filterStore remains the only write funnel. */
+  private commitFilter(id: string, filter: LayerFilter | undefined): void {
     // Route the write through the shared per-map filter store (the generic
     // surface is the third host after Measure / Heatmap). The store normalizes,
     // compares, persists, applies through the registered host and publishes;
@@ -3540,6 +3559,7 @@ class LayerController implements LayerAPI {
    *  were recreated (layeradd late-binding, LAYER_ITEM_REFRESHED). A layer that
    *  was never filtered is skipped; a cleared filter re-applies no-hidden. */
   private replayFilter(id: string): void {
+    this.filterFrame.flushNow();
     const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
     if (filter === undefined) return;
     this.applyFilterClass(id, filter, true);
@@ -3691,6 +3711,8 @@ class LayerController implements LayerAPI {
         // Flush before destroy: the writes are debounced at 100ms, wide enough
         // for the control to be removed before the timer fires. unbindEvents
         // also flushes, but it only runs when a panel is attached.
+        ["flush-filter-frame", () => this.filterFrame.flushNow()],
+        ["dispose-filter-frame", () => this.filterFrame.dispose()],
         ["flush-persistence", () => this.persistence.flushAll()],
         ["destroy-label", () => this.label.destroy()],
         ["unbind-ui", () => this.ui?.unbindEvents()],
