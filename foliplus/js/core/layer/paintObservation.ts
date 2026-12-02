@@ -19,6 +19,7 @@
 // recomputed: the dimension registry's default `valueSource` is the one place
 // that answers "who set this", so a second derivation here would be the exact
 // drift this module exists to remove.
+import { STYLE_PROVENANCE } from "./const.js";
 import { type LayerPaint, readLayerPaint } from "./paint.js";
 import type { LayerStyleSnapshot, StyleProvenance } from "./query/type.js";
 import { type VisibilityFactors, paintProjection } from "./visibility.js";
@@ -41,10 +42,10 @@ interface PaintObservation {
 }
 
 const NO_SOURCE: Record<PaintChannel, StyleProvenance> = {
-  fill: "none",
-  border: "none",
-  icon: "none",
-  opacity: "none",
+  fill: STYLE_PROVENANCE.NONE,
+  border: STYLE_PROVENANCE.NONE,
+  icon: STYLE_PROVENANCE.NONE,
+  opacity: STYLE_PROVENANCE.NONE,
 };
 
 /** The resolved opacity of one layer, from the four inputs every read path has:
@@ -82,10 +83,10 @@ const observePaint = (input: {
     style,
     source: style
       ? {
-          fill: style.provenance.fill ?? "none",
-          border: style.provenance.border ?? "none",
-          icon: style.provenance.icon ?? "none",
-          opacity: style.provenance.opacity ?? "none",
+          fill: style.provenance.fill ?? STYLE_PROVENANCE.NONE,
+          border: style.provenance.border ?? STYLE_PROVENANCE.NONE,
+          icon: style.provenance.icon ?? STYLE_PROVENANCE.NONE,
+          opacity: style.provenance.opacity ?? STYLE_PROVENANCE.NONE,
         }
       : NO_SOURCE,
   };

@@ -459,6 +459,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
   "config-default-parity":
     "live JS default constants stay equal to the generated Python schema fixture",
+  "style-provenance-literal":
+    "StyleProvenance is one STYLE_PROVENANCE vocabulary; only its two emit blocks are pinned, not the generic word none",
   "config-entry-contract":
     "control entries bind only their own registered Config<Name>; no foreign/unknown config type or ComponentConfig leak in the control layer",
   "config-narrowing":

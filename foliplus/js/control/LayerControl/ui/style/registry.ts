@@ -65,7 +65,11 @@
 import { saveState } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { dimsInRole } from "./dimTable.js";
-import { type IntentKey, type LayerOverride } from "#core/layer/index.js";
+import {
+  type IntentKey,
+  type LayerOverride,
+  STYLE_PROVENANCE,
+} from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import type {
   DimensionValueSource,
@@ -102,7 +106,7 @@ const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
       ? {
           ...d,
           valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {
-            if (!d.gate(ui, layerId)) return "none";
+            if (!d.gate(ui, layerId)) return STYLE_PROVENANCE.NONE;
             // Every owned key is a provenance-marked override (the style dims
             // that install this default all stamp LayerOverride keys); the
             // type is IntentKey[] because PaintDimension.intentKeys is that
@@ -110,8 +114,8 @@ const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
             return d.intentKeys!.some(key =>
               ui.intentStore.isUserSet(layerId, key as LayerOverride),
             )
-              ? "user"
-              : "author";
+              ? STYLE_PROVENANCE.USER
+              : STYLE_PROVENANCE.AUTHOR;
           },
         }
       : d;
