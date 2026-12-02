@@ -1319,12 +1319,6 @@ class LayerController implements LayerAPI {
     this.applyDoc(next, { persist: true, force: true });
   }
 
-  /** Explicit Reset exit: re-accept all current declarations (the historical
-   *  whole-order reset). */
-  resetOrderToDeclarations() {
-    this.resetAssignments();
-  }
-
   replaySavedOrder() {
     // The tree is the single order source: re-derive the registry from the
     // doc (force so an unchanged doc still re-applies the ranks a prior

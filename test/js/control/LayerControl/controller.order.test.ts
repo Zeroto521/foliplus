@@ -183,7 +183,7 @@ describe("LayerController", () => {
     spy.mockRestore();
   });
 
-  it("resetOrderToDeclarations is the explicit exit from frozen provenance", () => {
+  it("resetAssignments() is the explicit exit from frozen provenance", () => {
     // A saved doc wins the merge, so a user-placed node freezes its declared
     // placement. The reset command drops the saved doc and re-accepts the
     // declarations through the same applyDoc funnel (persisted immediately).
@@ -191,7 +191,7 @@ describe("LayerController", () => {
       { id: "a", name: "A", role: "overlay", folder: null },
     ]);
     const spy = vi.spyOn(Storage, "saveRecord");
-    m.resetOrderToDeclarations();
+    m.resetAssignments();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0][0]).toBe(orderKeyOf(map));
     const doc = spy.mock.calls[0][1] as any;
