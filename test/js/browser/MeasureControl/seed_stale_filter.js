@@ -1,10 +1,20 @@
 () => {
   const mm = window.__measureManager;
-  localStorage.setItem(
-    mm.filterStorageKey,
-    JSON.stringify({
-      version: 1,
-      filter: { kind: "enum", field: "type", values: ["bogus"] },
-    }),
-  );
+  const key = "foliplus_layer_order_" + window.map.getContainer().id;
+  const raw = localStorage.getItem(key);
+  let doc = { nodes: {} };
+  try {
+    if (raw) doc = JSON.parse(raw) || doc;
+  } catch {
+    // An unreadable record is replaced by a minimal valid one.
+  }
+  doc.filters = {
+    foliplus_measure: {
+      measure: {
+        touched: true,
+        value: { kind: "enum", field: "type", values: ["bogus"] },
+      },
+    },
+  };
+  localStorage.setItem(key, JSON.stringify(doc));
 };

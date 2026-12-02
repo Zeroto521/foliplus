@@ -186,7 +186,9 @@ class TestMeasureTypeFilterBrowser:
             assert _counts(cleared) == _counts(baseline), (cleared, baseline)
             assert not errors, f"JS errors: {errors}"
 
-    def test_filter_survives_reload_and_drops_stale_records(self, browser, tmp_path):
+    def test_filter_does_not_survive_reload_and_drops_stale_records(
+        self, browser, tmp_path
+    ):
         with use_page(_make_page, browser, tmp_path) as (page, errors):
             baseline = _draw_all(page)
             distance_only = _select(page, ["distance"])
@@ -200,24 +202,14 @@ class TestMeasureTypeFilterBrowser:
             _open_filter(page)
             restored = page.evaluate(READ_STATE)
 
-            assert restored["filter"] == {
-                "kind": "enum",
-                "field": "type",
-                "values": ["distance"],
-            }, restored
-            assert restored["visible"] == ["distance"], restored
-            assert _count(restored) == 1, restored
-            assert "25%" in restored["result"], restored
-            # The rebuilt leaves are hidden again after restore: exact counts,
-            # not just "fewer than baseline".
-            assert _counts(restored) == distance_counts, (restored, distance_counts)
+            # A standalone MeasureControl has no order-document owner, so its
+            # live filter is session-only: reload returns to the declaration.
+            assert restored["filter"] is None, restored
+            assert _count(restored) == 4, restored
+            assert "100%" in restored["result"], restored
+            assert _counts(restored) == _counts(baseline), (restored, baseline)
 
-            assert page.evaluate(CLEAR)
-            page.wait_for_timeout(250)
-            cleared = page.evaluate(READ_STATE)
-            assert _counts(cleared) == _counts(baseline), (cleared, baseline)
-
-            # A stale condition from an older record must read as no filter.
+            # A stale order-document condition must read as no filter.
             page.evaluate(_js("MeasureControl/seed_stale_filter"))
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(
