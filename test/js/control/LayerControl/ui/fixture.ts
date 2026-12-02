@@ -10,8 +10,8 @@ import {
 } from "#core/layer/index.js";
 import { type OverlayRegistry, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.js";
-import { createLogger } from "#platform/log.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
+import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";

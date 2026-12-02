@@ -4,7 +4,7 @@
 // a loose upper bound so a slow runner cannot fake a red.
 import { describe, expect, it, vi } from "vitest";
 import { filterLeafSet } from "#core/layer/index.js";
-import { createFrameBatch, type FrameScheduler } from "#platform/frameBatch.js";
+import { type FrameScheduler, createFrameBatch } from "#platform/frameBatch.js";
 
 const N = 12000;
 const features = Array.from({ length: N }, (_unused, i) => ({
@@ -40,13 +40,10 @@ describe("12k slider frame", () => {
       filterLeafSet(features, steps[directScans % steps.length]);
     };
     let batchedScans = 0;
-    const batch = createFrameBatch<string, (typeof steps)[number]>(
-      (_id, filter) => {
-        batchedScans += 1;
-        filterLeafSet(features, filter);
-      },
-      scheduler,
-    );
+    const batch = createFrameBatch<string, (typeof steps)[number]>((_id, filter) => {
+      batchedScans += 1;
+      filterLeafSet(features, filter);
+    }, scheduler);
 
     for (let i = 0; i < steps.length; i += 1) {
       directApply();

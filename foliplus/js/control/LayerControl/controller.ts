@@ -122,12 +122,12 @@ import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import type { ConfigLayer, NumberStyle } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
+import { finalize } from "#platform/finalize.js";
 import {
-  createFrameBatch,
   type FrameBatch,
   type FrameScheduler,
+  createFrameBatch,
 } from "#platform/frameBatch.js";
-import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
 import { finishSlidersIn } from "#ui/index.js";
@@ -600,7 +600,7 @@ class LayerController implements LayerAPI {
     this.events = ensureEvents(this.map);
     this.filterStore = ensureFilterStore(this.map);
     this.filterFrame = createFrameBatch(
-      (id, filter) => this.commitFilter(id, filter),
+      (id, filter) => this.setLayerFilter(id, filter),
       filterFrame,
     );
     this.persistence = new LayerPersistence();
@@ -1836,7 +1836,7 @@ class LayerController implements LayerAPI {
     ) {
       target.filterProvider = () => this.genericFilterModel(id);
       target.filterSetter = (filter: LayerFilter | undefined) =>
-        this.setLayerFilter(id, filter);
+        this.queueLayerFilter(id, filter);
       // Eager host registration: the menu must be able to probe presence
       // without opening the panel, so the host exists before first render.
       // The registration itself is a pure map write — no leaf walk, no
@@ -3236,7 +3236,7 @@ class LayerController implements LayerAPI {
     return {
       ...model,
       fields,
-      onField: () => this.setLayerFilter(id, undefined),
+      onField: () => this.queueLayerFilter(id, undefined),
     };
   }
 
@@ -3456,8 +3456,18 @@ class LayerController implements LayerAPI {
    *  and announce LAYER_FILTER_CHANGE. The label label walk reads the
    *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
    *  (the ramp/legend domain must not follow the filter). */
-  setLayerFilter(id: string, filter: LayerFilter | undefined): void {
+  /** Queue a panel-originated write. Panel sliders can land many times in
+   *  one frame; only the last value is committed. The public setLayerFilter
+   *  path below stays synchronous so a caller can read the result on return. */
+  private queueLayerFilter(id: string, filter: LayerFilter | undefined): void {
     this.filterFrame.add(id, filter);
+  }
+
+  setLayerFilter(id: string, filter: LayerFilter | undefined): void {
+    this.filterFrame.flushNow();
+    this.commitFilter(id, filter);
+    const li = this.layerRegistry.get(id);
+    if (li) li.filter = filter;
   }
 
   /** The committed half of setLayerFilter, called once per frame by the
@@ -3466,18 +3476,15 @@ class LayerController implements LayerAPI {
     // Route the write through the shared per-map filter store (the generic
     // surface is the third host after Measure / Heatmap). The store normalizes,
     // compares, persists, applies through the registered host and publishes;
-    // setLayerFilter itself carries no write path — the store's host.apply is
-    // the single carrier, and this method only keeps the registry slot in sync
-    // for the read side.
+    // the store's host.apply is the single carrier; the mirror write belongs to
+    // the setLayerFilter funnel, which calls this helper synchronously.
     this.ensureGenericHost(id);
     this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
     // Keep the per-layer mirror slot (the registry slot) in
     // sync with the write-through so the panel never re-derives the committed
     // state. The store's `apply` (the host's carrier) already wrote the hidden
-    // class and the publish callback announced the change; this mirror is the
-    // read-side alias only.
-    const li = this.layerRegistry.get(id);
-    if (li) li.filter = filter;
+    // class and the publish callback announced the change; the read-side alias
+    // is updated by the setLayerFilter funnel.
   }
 
   /** Compute the filter's hidden set and toggle the hidden class on every

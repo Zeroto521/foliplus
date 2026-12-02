@@ -1,6 +1,6 @@
 // test/js/platform/frameBatch — one-shot frame coalescing semantics.
 import { describe, expect, it, vi } from "vitest";
-import { createFrameBatch, type FrameScheduler } from "#platform/frameBatch.js";
+import { type FrameScheduler, createFrameBatch } from "#platform/frameBatch.js";
 
 const manual = () => {
   const queue: Array<() => void> = [];

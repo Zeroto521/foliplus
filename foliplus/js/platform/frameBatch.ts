@@ -5,6 +5,8 @@
 // for all writes that land before the next frame. The scheduler is injectable
 // so tests can drive the queue deterministically and no rAF environment can
 // still use the helper.
+import { createTimers } from "./timer.js";
+
 type FrameScheduler = {
   readonly schedule: (flush: () => void) => unknown;
   readonly cancel: (handle: unknown) => void;
@@ -21,23 +23,25 @@ type FrameBatch<K, V> = {
   pending: () => number;
 };
 
-const defaultScheduler: FrameScheduler = {
-  schedule: flush =>
-    typeof requestAnimationFrame === "function"
-      ? requestAnimationFrame(() => flush())
-      : setTimeout(flush, 0),
-  cancel: handle => {
-    if (typeof cancelAnimationFrame === "function" && typeof handle === "number") {
-      cancelAnimationFrame(handle);
-    } else {
-      clearTimeout(handle as ReturnType<typeof setTimeout>);
-    }
-  },
+const createDefaultScheduler = (): FrameScheduler => {
+  const timers = createTimers();
+  const name = "frameBatch";
+  return {
+    schedule: flush => {
+      if (typeof requestAnimationFrame === "function") {
+        timers.raf(name, () => flush());
+      } else {
+        timers.timeout(name, flush, 0);
+      }
+      return name;
+    },
+    cancel: () => timers.clear(name),
+  };
 };
 
 const createFrameBatch = <K, V>(
   apply: (key: K, value: V) => void,
-  scheduler: FrameScheduler = defaultScheduler,
+  scheduler: FrameScheduler = createDefaultScheduler(),
 ): FrameBatch<K, V> => {
   const pending = new Map<K, V>();
   let armed = false;
