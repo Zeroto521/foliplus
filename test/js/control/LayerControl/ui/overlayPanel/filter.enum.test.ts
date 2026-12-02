@@ -14,8 +14,6 @@ describe("LayerUI filter panel", () => {
 
   let ui: LayerUI;
 
-  let _map: any;
-
   const registerPoints = (id = "pnt", owner = makeOwner([10, 20, 30])) => {
     manager.registerLayer({
       id,
@@ -33,7 +31,7 @@ describe("LayerUI filter panel", () => {
   };
 
   beforeEach(() => {
-    ({ manager, ui, map: _map } = initFixture());
+    ({ manager, ui } = initFixture());
     // Folded-group state is persisted to localStorage and would leak across
     // tests — same cleanup attr.test.ts applies.
     ui.listPanel.foldedRoles = {};

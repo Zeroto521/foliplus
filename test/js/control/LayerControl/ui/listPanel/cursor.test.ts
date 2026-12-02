@@ -495,7 +495,6 @@ describe("LayerUI cursor (pure cursor primitives)", () => {
 describe("folder refs (refOf / rowByRef / restoreCursor)", () => {
   let manager: LayerController;
   let ui: LayerUI;
-  let _map: any;
 
   const layoutFromRoles = (sections: Record<string, string[]>) => {
     const keys = new Set<string>();
@@ -514,11 +513,7 @@ describe("folder refs (refOf / rowByRef / restoreCursor)", () => {
     ) as HTMLElement;
 
   beforeEach(() => {
-    ({
-      manager,
-      ui,
-      map: _map,
-    } = initFixture({
+    ({ manager, ui } = initFixture({
       seedLayout: layoutFromRoles({ overlay: ["roads"] }),
       data: [
         {
@@ -579,10 +574,9 @@ describe("folder refs (refOf / rowByRef / restoreCursor)", () => {
 describe("reconcileCursorByIdentity edges", () => {
   let manager: LayerController;
   let ui: LayerUI;
-  let _map: any;
 
   beforeEach(() => {
-    ({ manager, ui, map: _map } = initFixture());
+    ({ manager, ui } = initFixture());
     if (!manager.layerRegistry.get("overlay2")) {
       manager.registerLayer({
         id: "overlay2",

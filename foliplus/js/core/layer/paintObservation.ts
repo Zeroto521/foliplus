@@ -93,4 +93,4 @@ const observePaint = (input: {
 };
 
 export { observePaint, resolvePaintOpacity };
-export type { PaintChannel, PaintObservation };
+export type { PaintObservation };

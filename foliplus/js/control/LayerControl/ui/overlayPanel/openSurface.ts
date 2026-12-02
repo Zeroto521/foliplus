@@ -60,7 +60,7 @@ type SurfaceCloser = (ui: LayerUI) => void;
 
 /** Runtime mirror of the `OpenSurface` kind set. Both halves of the extension
  *  point are compiler-checked: `satisfies` rejects a listed kind that is not a
- *  union member, and `_everyKindListed` rejects a union member that is not
+ *  union member, and `EVERY_SURFACE_KIND_LISTED` rejects a union member that is not
  *  listed. That is what makes the closer-table test below an assertion instead
  *  of a tautology — a new kind cannot compile until it is listed here, and the
  *  test then fails until its owner registers a closer. */
@@ -72,8 +72,14 @@ const SURFACE_KINDS = [
   "style",
 ] as const satisfies readonly SurfaceKind[];
 
-type _MissingKind = Exclude<SurfaceKind, (typeof SURFACE_KINDS)[number]>;
-const _everyKindListed: _MissingKind extends never ? true : never = true;
+// Compile-time exhaustiveness assertion; void keeps it alive under noUnusedLocals.
+const EVERY_SURFACE_KIND_LISTED: Exclude<
+  SurfaceKind,
+  (typeof SURFACE_KINDS)[number]
+> extends never
+  ? true
+  : never = true;
+void EVERY_SURFACE_KIND_LISTED;
 
 /** The dispatch table. Deliberately populated by the owners rather than
  *  imported here: a table literal would make this module import the panels
