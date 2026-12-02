@@ -69,4 +69,44 @@ describe("frame batch", () => {
     expect(apply).not.toHaveBeenCalled();
     expect(queue).toHaveLength(0);
   });
+  it("default scheduler owns the raf arm and its cancel", () => {
+    const raf = vi.fn((flush: FrameRequestCallback) => {
+      queueMicrotask(() => flush(0));
+      return 7;
+    });
+    const cancel = vi.fn();
+    vi.stubGlobal("requestAnimationFrame", raf);
+    vi.stubGlobal("cancelAnimationFrame", cancel);
+    try {
+      const apply = vi.fn();
+      const batch = createFrameBatch<string, string>(apply);
+      batch.add("one", "v");
+      expect(raf).toHaveBeenCalledTimes(1);
+      batch.flushNow();
+      expect(cancel).toHaveBeenCalledWith(7);
+      expect(apply).toHaveBeenCalledExactlyOnceWith("one", "v");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("default scheduler falls back to an owned timeout", () => {
+    vi.stubGlobal("requestAnimationFrame", undefined);
+    vi.useFakeTimers();
+    try {
+      const apply = vi.fn();
+      const batch = createFrameBatch<string, string>(apply);
+      batch.add("one", "v");
+      expect(apply).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(0);
+      expect(apply).toHaveBeenCalledExactlyOnceWith("one", "v");
+      batch.add("two", "w");
+      batch.dispose();
+      vi.advanceTimersByTime(0);
+      expect(apply).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
 });
