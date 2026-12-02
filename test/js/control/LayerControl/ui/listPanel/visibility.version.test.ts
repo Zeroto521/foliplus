@@ -2,7 +2,10 @@
 import { initFixture } from "../fixture.js";
 import { afterEach, expect, it, vi } from "vitest";
 import { INTENT, ROLE } from "#core/layer/index.js";
+import * as CONST from "#control/LayerControl/const.js";
 import { roleAggregates } from "#control/LayerControl/ui/listPanel/visibility.js";
+import { MENU_ACTIONS } from "#control/LayerControl/ui/overlayPanel/menu.js";
+import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 const state = vi.hoisted(() => ({ builds: 0 }));
 vi.mock("#core/layer/index.js", async importOriginal => {
@@ -81,17 +84,56 @@ describe("role aggregate version cache", () => {
     expect(state.builds).toBe(1);
   });
 
-  it("builds zero tables through the real fold handlers", async () => {
-    // Copilot P2: the fold handlers repaint through rebuildList, whose
-    // init pass used to re-seed the author default (a version write) and
-    // replay the saved order (applyDoc, another bump). Both are skipped on
-    // a fold repaint, so folding never invalidates the table it reads.
-    const { ui } = fixture();
+  it("builds zero tables through all three real fold handlers", async () => {
+    // A fold repaint skips both version funnels: seedAuthorVisible (which calls
+    // setAuthorVisible) and replayStoredStateAll (which calls applyDoc). Spy on
+    // the funnels themselves so a replay sneaking back in is RED, not a guessed
+    // count from a rebuilt table.
+    const { ui, manager } = fixture();
+    const seed = vi.spyOn(ui, "setAuthorVisible");
+    const replay = vi.spyOn(ui.c, "replayStoredStateAll");
+    const applyDoc = vi.spyOn(manager, "applyDoc");
     const { toggleFold, toggleFolderFold } =
       await import("#control/LayerControl/ui/listPanel/drag.js");
     toggleFold(ui, ROLE.OVERLAY);
     toggleFolderFold(ui, ROLE.OVERLAY, "roads");
+    openSurface(ui, {
+      kind: "menu",
+      item: document.createElement("button"),
+      menu: document.createElement("ul"),
+      layerId: "",
+      role: ROLE.OVERLAY,
+    });
+    MENU_ACTIONS[CONST.ACTION.COLLAPSE_ALL](ui, {} as never);
+    expect(seed).not.toHaveBeenCalled();
+    expect(replay).not.toHaveBeenCalled();
+    expect(applyDoc).not.toHaveBeenCalled();
     expect(roleAggregates(ui, ROLE.OVERLAY)).toBeTruthy();
+    expect(state.builds).toBe(0);
+  });
+
+  it("rebuilds exactly once when the version is bumped directly", () => {
+    const { ui } = fixture();
+    ui.bumpPanelVersion();
+    roleAggregates(ui, ROLE.OVERLAY);
+    expect(state.builds).toBe(1);
+    for (let i = 0; i < 5; i++) roleAggregates(ui, ROLE.OVERLAY);
+    expect(state.builds).toBe(1);
+  });
+
+  it("serves an empty table from a thinned stub without panelVersion", () => {
+    // The ?? 0 fallback is a real path: thinned stubs used by dimension tests
+    // have no panelVersion and no order view. They must get a stable empty
+    // table, not a throw and not a builder call.
+    state.builds = 0;
+    const stub = {
+      intentStore: { visibleOf: () => false },
+      listPanel: { foldedRoles: {}, foldedFolders: {} },
+    } as unknown as Parameters<typeof roleAggregates>[0];
+    const first = roleAggregates(stub, ROLE.OVERLAY);
+    expect(first.total).toBe(0);
+    expect(first.on).toBe(0);
+    expect(roleAggregates(stub, ROLE.OVERLAY).total).toBe(0);
     expect(state.builds).toBe(0);
   });
 

@@ -546,6 +546,39 @@ class TestFilterApplyBrowser:
                         )
             assert not errors, f"JS errors: {errors}"
 
+    def test_filter_refreshes_count_without_role_rebuild(self, browser, tmp_path):
+        """A committed filter repaints the row count without a role-aggregate build.
+
+        The filter's own store publishes LAYER_FILTER_CHANGE and the owner row
+        repaints its funnel + kept count. None of that is a visibility-input
+        write, so ui.panelVersion must not move: the role table is reused, and
+        only the per-layer count cell is refreshed.
+        """
+        with use_page(self._probe, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=10000,
+            )
+            result = page.evaluate(
+                _js("LayerControl/filter_count_readout_refresh"),
+                {
+                    "poly": leaflet_path(
+                        "LayerControl", "polygon_fuzhou_triangle_small"
+                    ),
+                    "poly2": leaflet_path("LayerControl", "polygon_zone_a"),
+                },
+            )
+            assert result is not None, "filter count readout probe failed"
+            assert result["before"]["text"] is not None, result
+            assert result["after"]["filtered"] is True, result
+            # Geometry count is unchanged; the readout narrows to the kept set.
+            assert result["after"]["count"] == result["before"]["count"], result
+            # No visibility funnel ran: the aggregate cache stays warm.
+            assert result["versionDelta"] == 0, result
+            assert not errors, f"JS errors: {errors}"
+
 
 class TestFilterRangeSliderLabelAlignment(LayerControlBrowserBase):
     """The filter range slider's end labels sit on the control's two edges."""
