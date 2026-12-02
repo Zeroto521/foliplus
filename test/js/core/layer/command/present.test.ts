@@ -100,7 +100,9 @@ describe("order node placement provenance", () => {
     expect(reconcileOf(doc, "a", "base", "other", "overlay").state).toBe(
       "role-changed",
     );
-    expect(presentDeclared(doc, "a", "base", "Other", "overlay")).toBe(doc);
+    expect(
+      presentDeclared(doc, "a", "base", "Other", { registryRole: "overlay" }),
+    ).toBe(doc);
   });
 
   it("keeps hidden nodes and already-matched nodes as no-op states", () => {
@@ -253,33 +255,27 @@ describe("order node placement provenance", () => {
       { id: "b", role: "overlay", folder: "reports" },
       { id: "c", role: "overlay", folder: "reports" },
     ]);
-    const topRoot = presentDeclared(doc, "newRoot", "overlay", null, null, "top");
+    const topRoot = presentDeclared(doc, "newRoot", "overlay", null, {
+      base: "top",
+    });
     expect(topRoot.nodes["layer:newRoot"]!.rank < doc.nodes["layer:a"]!.rank).toBe(
       true,
     );
-    const bottomRoot = presentDeclared(doc, "newRoot", "overlay", null, null, "bottom");
+    const bottomRoot = presentDeclared(doc, "newRoot", "overlay", null, {
+      base: "bottom",
+    });
     expect(bottomRoot.nodes["layer:newRoot"]!.rank > doc.nodes["layer:b"]!.rank).toBe(
       true,
     );
-    const topMember = presentDeclared(
-      doc,
-      "newMember",
-      "overlay",
-      "Reports",
-      null,
-      "top",
-    );
+    const topMember = presentDeclared(doc, "newMember", "overlay", "Reports", {
+      base: "top",
+    });
     expect(topMember.nodes["layer:newMember"]!.rank < doc.nodes["layer:b"]!.rank).toBe(
       true,
     );
-    const bottomMember = presentDeclared(
-      doc,
-      "newMember",
-      "overlay",
-      "Reports",
-      null,
-      "bottom",
-    );
+    const bottomMember = presentDeclared(doc, "newMember", "overlay", "Reports", {
+      base: "bottom",
+    });
     expect(
       bottomMember.nodes["layer:newMember"]!.rank > doc.nodes["layer:c"]!.rank,
     ).toBe(true);
@@ -298,7 +294,9 @@ describe("order node placement provenance", () => {
         },
       },
     };
-    const next = presentDeclared(doc, "late", "overlay", "Reports", null, "top");
+    const next = presentDeclared(doc, "late", "overlay", "Reports", {
+      base: "top",
+    });
     expect(next.nodes["layer:late"].parent).toBe("folder:overlay:reports");
     expect(next.nodes["folder:overlay:reports"]!.rank < "a0").toBe(true);
   });
@@ -307,7 +305,7 @@ describe("order node placement provenance", () => {
     // Explicit behaviour contract: a bottom insert materialises the folder at
     // the root tail (rank after the first root); a top insert puts it at the
     // head (rank before the first root). The top case is an intentional change
-    // from the old insertDeclaredLayer, which always used the tail.
+    // from the old forwarding wrapper, which always used the tail.
     const root: OrderDoc = {
       nodes: {
         "layer:a": {
@@ -318,9 +316,13 @@ describe("order node placement provenance", () => {
         },
       },
     };
-    const bottom = presentDeclared(root, "b", "overlay", "Reports", null, "bottom");
+    const bottom = presentDeclared(root, "b", "overlay", "Reports", {
+      base: "bottom",
+    });
     expect(bottom.nodes["folder:overlay:reports"]!.rank > "a0").toBe(true);
-    const top = presentDeclared(root, "b", "overlay", "Reports", null, "top");
+    const top = presentDeclared(root, "b", "overlay", "Reports", {
+      base: "top",
+    });
     expect(top.nodes["folder:overlay:reports"]!.rank < "a0").toBe(true);
     expect(bottom.nodes["layer:b"].parent).toBe("folder:overlay:reports");
     expect(top.nodes["layer:b"].parent).toBe("folder:overlay:reports");
@@ -342,7 +344,10 @@ describe("order node placement provenance", () => {
     // The parent guard refuses to re-parent a layer that already sits in a
     // folder when a later declaration names a different one.
     const doc = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
-    const next = presentDeclared(doc, "a", "overlay", "Other", "overlay", "top");
+    const next = presentDeclared(doc, "a", "overlay", "Other", {
+      registryRole: "overlay",
+      base: "top",
+    });
     expect(next).toBe(doc);
     expect(next.nodes["layer:a"]!.parent).toBe("folder:overlay:reports");
   });
@@ -361,7 +366,9 @@ describe("order node placement provenance", () => {
         },
       },
     };
-    const next = presentDeclared(doc, "late", "overlay", "Reports", null, "bottom");
+    const next = presentDeclared(doc, "late", "overlay", "Reports", {
+      base: "bottom",
+    });
     expect(next.nodes["folder:overlay:reports"]).toBe(
       doc.nodes["folder:overlay:reports"],
     );
@@ -475,5 +482,15 @@ describe("order node placement provenance", () => {
     const folderRank = next.nodes["folder:overlay:reports"]!.rank;
     const rootRanks = ["layer:a", "layer:b"].map(k => next.nodes[k]!.rank);
     expect(folderRank > rootRanks[rootRanks.length - 1]).toBe(true);
+  });
+
+  it("uses null registryRole and bottom base when options are omitted", () => {
+    const doc = defaultDoc([{ id: "a", role: "overlay", folder: null }]);
+    expect(presentDeclared(doc, "late", "overlay", null)).toEqual(
+      presentDeclared(doc, "late", "overlay", null, {
+        registryRole: null,
+        base: "bottom",
+      }),
+    );
   });
 });

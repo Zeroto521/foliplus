@@ -884,7 +884,7 @@ describe("late registration keeps the persisted folder placement", () => {
   });
 
   it("keeps the persisted parent when a later declaration names another folder", () => {
-    // insertDeclaredLayer early-returns for a node already in the document. The
+    // presentDeclared early-returns for a node already in the document. The
     // user-dragged parent must win over a new non-empty folder declaration, not
     // just over folder=null: the saved record owns placement after the first
     // registration. (A root pin plus a non-empty declaration is a separate,
