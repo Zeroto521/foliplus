@@ -319,12 +319,6 @@ const ALLOWED: ReadonlyArray<{
     spec: "#foliplus/config-schema.js",
     reason: "global type declaration reuses the config schema",
   },
-  {
-    file: "control/LayerControl/ui/listPanel/list.ts",
-    spec: "#core/layer/resolve/view.js",
-    reason:
-      "ROLE_ORDER is a source-private constant; the barrel no longer exports it and re-exporting would recreate the dead surface",
-  },
 ];
 
 // Test-side exemptions for the test/js barrel rule. Each entry names the

@@ -36,10 +36,10 @@ import {
   ORDER_KIND,
   type ProjectedEntry,
   ROLE,
+  ROLE_ORDER,
   folderEntries,
   folderOf,
 } from "#core/layer/index.js";
-import { ROLE_ORDER } from "#core/layer/resolve/view.js";
 import { dom, updateItemLabel } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
 import {
