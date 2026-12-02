@@ -117,19 +117,41 @@ const CODE_ONLY = (src: string): string =>
  *  Type annotations (`map: L.Map`) and `.map()` calls are not reads. */
 const moduleLevelFreeReads = (src: string): string[] => {
   let depth = 0;
+  // An arrow whose body starts on the next line keeps the body open until a
+  // semicolon (or a brace, which raises depth) closes it.
+  let arrowContinuation = false;
   const hits: string[] = [];
-  for (const line of CODE_ONLY(src).split(/\r?\n/)) {
+  for (const raw of CODE_ONLY(src).split(/\r?\n/)) {
     const before = depth;
-    for (const ch of line) {
+    for (const ch of raw) {
       if (ch === "{") depth++;
       else if (ch === "}") depth--;
     }
-    if (before !== 0) continue;
-    if (
-      /\bCONFIG\b/.test(line) ||
-      (/(^|[^.\w])map\b/.test(line) && !/\bmap\s*:/.test(line))
-    ) {
-      if (!/^\s*(import|export)\b/.test(line)) hits.push(line.trim());
+    const atModuleScope = before === 0 && !arrowContinuation;
+    if (arrowContinuation && (raw.includes(";") || before !== 0)) {
+      arrowContinuation = false;
+    }
+    if (atModuleScope) {
+      // `export const x = CONFIG.y` is a real module-level read: strip the
+      // export keyword instead of skipping the whole line. Pure re-exports and
+      // type exports carry no value read and pass the check below naturally.
+      let line = raw.replace(/^\s*(?:export\s+)?(?:default\s+)?/, "");
+      // Everything after `=>` is a function body (including a single-line
+      // arrow), not a module-level read. The parameter list before it is a
+      // binding, not a free-variable read either.
+      const arrowAt = line.indexOf("=>");
+      if (arrowAt >= 0) {
+        line = line.slice(0, arrowAt).replace(/\([^)]*\)\s*$/, "");
+        if (!/[^\s;]/.test(raw.slice(raw.indexOf("=>") + 2))) {
+          arrowContinuation = true;
+        }
+      }
+      if (
+        /\bCONFIG\b/.test(line) ||
+        (/(^|[^.\w])map\b/.test(line) && !/\bmap\s*:/.test(line))
+      ) {
+        hits.push(raw.trim());
+      }
     }
   }
   return hits;
@@ -150,6 +172,17 @@ describe("non-entry control modules read IIFE free variables inside functions", 
     expect(
       offenders,
       "read CONFIG/map inside a function (constructor injection is preferred); never at module scope in a non-entry module",
+    ).toEqual([]);
+  });
+
+  it("flags an exported module-level CONFIG read, but not a single-line arrow body", () => {
+    expect(
+      moduleLevelFreeReads("export const badProbe = CONFIG.name;\n"),
+      "an export prefix does not make a module-level read legal",
+    ).toEqual(["export const badProbe = CONFIG.name;"]);
+    expect(
+      moduleLevelFreeReads("const probe = () => CONFIG.name;\n"),
+      "a single-line arrow body is inside a function, not module scope",
     ).toEqual([]);
   });
 
