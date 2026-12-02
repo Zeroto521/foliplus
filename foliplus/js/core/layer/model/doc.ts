@@ -7,6 +7,7 @@
 // no version field and no migrator: an unknown or incomplete shape fails isOrderDoc
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
+import { type FilterRecord, sanitizeFilterRecord } from "./filterIntent.js";
 import {
   NODE_KEY_PREFIX,
   ORDER_KIND,
@@ -49,9 +50,11 @@ const PLACEMENT_SOURCE = {
 
 type PlacementSource = (typeof PLACEMENT_SOURCE)[keyof typeof PLACEMENT_SOURCE];
 
-/** The persisted layer-order document. */
+/** The persisted layer-order document. `filters` holds user filter intents
+ *  by layer id and namespace; declarations and derived matches are not stored. */
 interface OrderDoc {
   nodes: Record<string, OrderNode>;
+  filters?: FilterRecord;
 }
 
 /** Maximum persisted nesting depth: role → container → container → leaf.
@@ -211,6 +214,8 @@ const rankAfterLast = (doc: OrderDoc, parent: string): string => {
 const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
   if (!isOrderDoc(value)) return null;
   const doc: OrderDoc = { nodes: { ...value.nodes } };
+  const filters = sanitizeFilterRecord(value.filters);
+  if (filters !== undefined) doc.filters = filters;
   const overDeep = Object.keys(doc.nodes)
     .filter(k => orderDepth(doc, k) > ORDER_MAX_DEPTH)
     .sort((a, b) => orderDepth(doc, b) - orderDepth(doc, a));

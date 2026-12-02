@@ -17,14 +17,14 @@
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
-    "reason": "This PR removes two stale revisionStore baseline entries after wiring the revision funnel; the strict graph dump now finds the shrunken count, matching the lowered ceiling. Main's ledger was correct before those entries became live here, so the difference is an intentional burn-down, not a lost merge change."
+    "reason": "Main's #1592 burn-down (two stale revisionStore entries) is preserved verbatim; this slice adds 18 temporary filterIntent ledger entries on top of the strict 309 baseline (309 -> 327). The wiring PR supplies live-root consumers and deletes those 18 entries, restoring 309."
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "The single ceiling constant follows this PR's regenerated ledger. No check logic changed; the same guard still fails on any growth or stale entry, so lowering the cap is part of the reviewed burn-down."
+    "reason": "Main's #1592 cap is 309; this slice adds 18 temporary wire-a-live-root-call filterIntent entries, so the reviewed cap becomes 327. The wiring PR removes the scaffold exports and restores 309. No other guard logic changed."
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "This PR adds two reviewed exceptions for its intentional baseline and ceiling burn-down on top of main's existing exception list. Main's entries are preserved verbatim; only the two PR-owned entries were appended, so the allowlist file itself is not a reverted main change."
+    "reason": "This PR adds reviewed exceptions for its intentional baseline and ceiling burn-down on top of main's existing exception list. Main's entries are preserved verbatim; only PR-owned entries were appended, so the allowlist file itself is not a reverted main change."
   }
 ]

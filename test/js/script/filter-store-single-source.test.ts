@@ -33,6 +33,13 @@ describe("generic filter single-source guard (G1)", () => {
     expect(src).toMatch(/filterStore\.drop\(id, FILTER_SOURCE\.GENERIC\)/);
   });
 
+  it("uses FILTER_SOURCE symbols, never literal namespaces at call sites", () => {
+    const src = read(CONTROLLER);
+    expect(src).not.toMatch(
+      /filterStore\.(?:getFilter|setFilter|drop|reset)\([^,]+,\s*["']/,
+    );
+  });
+
   it("reintroducing the mirror trips the guard (counterexample)", () => {
     const src = read(CONTROLLER);
     expect(src).not.toMatch(/layerFilters\s*=\s*new Map/);
