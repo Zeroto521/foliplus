@@ -324,6 +324,14 @@ const findMergeReverts = ({
     }
     for (const file of changedBeforeMerge) {
       if (allowed.has(normalizeRepoPath(file))) continue;
+      // A merge may have dropped a main hunk that a later branch commit has
+      // already restored. When the PR head and current main carry the exact
+      // same blob, no main content is missing and the historical revert is a
+      // false positive. A file deleted at head (null blob) stays a violation:
+      // identical content is the only safe proof that nothing was lost.
+      const mainBlob = blobId(main, file, repo);
+      const headBlob = blobId(branch, file, repo);
+      if (mainBlob !== null && mainBlob === headBlob) continue;
       const resultContent = fileContent(merge, file, repo);
       if (resultContent === fileContent(autoTree, file, repo)) continue;
       const patch = mainPatch(baseAtMerge, mainParent, file, repo);
