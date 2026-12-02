@@ -197,6 +197,21 @@ export {
   folderBareOf,
 } from "./model/doc.js";
 export type { OrderDoc, OrderNode } from "./model/doc.js";
+export {
+  filterNamespaceOf,
+  migrateFilterStoreV1,
+  readFilterIntent,
+  resetFilterIntent,
+  resolveFilterIntent,
+  sanitizeFilterRecord,
+  setFilterIntent,
+} from "./model/filterIntent.js";
+export type {
+  FilterIntent,
+  FilterNamespace,
+  FilterRecord,
+  FilterValue,
+} from "./model/filterIntent.js";
 export { isNonEmptyString } from "./model/util.js";
 export {
   buildLayerSnapshot,
