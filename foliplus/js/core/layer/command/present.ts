@@ -53,6 +53,7 @@ const reconcileOf = (
   role: LayerRole,
   folder: string | null,
   registryRole: LayerRole | null,
+  force = false,
 ): { state: ReconcileState; folderKey: string | null } => {
   const key = layerKeyOf(id);
   const node = doc.nodes[key];
@@ -68,7 +69,10 @@ const reconcileOf = (
   if (currentRole !== null && currentRole !== role) {
     return { state: "role-changed", folderKey: fKey };
   }
-  if (isIntentPlacement(node) || node.parent === fKey) {
+  // Only an intent-placed node (legacy records included) is frozen. A
+  // declared/author node follows the current declaration even when it already
+  // sits somewhere else; a node already at the target slot is a cheap no-op.
+  if (!force && (isIntentPlacement(node) || node.parent === fKey)) {
     return { state: "no-op", folderKey: fKey };
   }
   return { state: "present", folderKey: fKey };
@@ -113,6 +117,10 @@ type PresentDeclaredOptions = {
   registryRole?: LayerRole | null;
   /** Which edge of the target slot a late declaration takes. */
   base?: "top" | "bottom";
+  /** Reset path: re-parent even a node still stamped intent. The caller has
+   *  already released it in the same pure-doc chain; a normal declaration
+   *  never sets this. */
+  force?: boolean;
 };
 
 const presentDeclared = (
@@ -120,32 +128,23 @@ const presentDeclared = (
   id: string,
   role: LayerRole,
   folder: string | null,
-  { registryRole = null, base = "bottom" }: PresentDeclaredOptions = {},
+  { registryRole = null, base = "bottom", force = false }: PresentDeclaredOptions = {},
 ): OrderDoc => {
   const key = layerKeyOf(id);
-  const { state, folderKey: fKey } = reconcileOf(doc, id, role, folder, registryRole);
+  const { state, folderKey: fKey } = reconcileOf(
+    doc,
+    id,
+    role,
+    folder,
+    registryRole,
+    force,
+  );
   const existing = doc.nodes[key];
   const out: OrderDoc = { nodes: { ...doc.nodes } };
-  if (existing !== undefined) {
-    // A hidden tombstone, a role change, an intent-placed node and an already
-    // matched folder are all no-ops — a late declaration never overrides them.
-    if (state !== "present" || fKey === null) return doc;
-    // A node already inside a folder owns that placement: only a flat/root
-    // slot may be re-seeded into a declared folder by a late declaration.
-    if (existing.parent !== null) return doc;
-    // A saved slot may put a late layer at root with no folder node yet. The
-    // folder is materialised here (at the first member's position) so the
-    // declaration wins over the flat seed without a second writer.
-    out.nodes[fKey] ??= declaredFolderNode(out, fKey, role, folder, base);
-    out.nodes[key] = {
-      ...existing,
-      parent: fKey,
-      assignment: PLACEMENT_SOURCE.DECLARED,
-    };
-    return out;
-  }
   // One insertion rule for the whole command: top inserts before the first
   // sibling, bottom after the last; a fractional rank keeps both sides stable.
+  // Hoisted above both branches so a re-parent and a fresh insert use the same
+  // rank rule — two copies would drift.
   const insertRank = (parent: string | null): string => {
     const siblings = childrenOf(out, parent).filter(s => s !== key);
     const prev =
@@ -156,6 +155,35 @@ const presentDeclared = (
       base === "top" && siblings.length > 0 ? out.nodes[siblings[0]].rank : null;
     return prev === null && next === null ? rankStart() : rankBetween(prev, next);
   };
+  if (existing !== undefined) {
+    // A hidden tombstone, a role change, an intent-placed node and an already
+    // matched folder are all no-ops — a late declaration never overrides them.
+    // A declared/author node, however, follows the current declaration: the
+    // parent guard used to freeze it forever, which made a folder/order update
+    // in CONF invisible until an explicit Reset.
+    if (state !== "present") return doc;
+    // A saved folder membership is a user placement even when its assignment
+    // predates provenance (the layout itself is the evidence). Only a root
+    // slot may be re-seeded into a declared folder by a late declaration;
+    // moving a node out of an existing folder needs an explicit Reset.
+    if (existing.parent !== null && !force) return doc;
+    // A saved slot may lack the folder node the declaration now names. The
+    // folder is materialised here (at the first member's position) so the
+    // declaration wins without a second writer. A root declaration (fKey null)
+    // needs no folder node.
+    if (fKey !== null) {
+      out.nodes[fKey] ??= declaredFolderNode(out, fKey, role, folder, base);
+    }
+    // Keep the saved rank: it already carries the node's relative order, and
+    // re-ranking here would move a re-parented member ahead of its folder peers
+    // on a top insert. Only a brand-new node takes the slot edge.
+    out.nodes[key] = {
+      ...existing,
+      parent: fKey,
+      assignment: PLACEMENT_SOURCE.DECLARED,
+    };
+    return out;
+  }
   if (fKey === null) {
     out.nodes[key] = {
       kind: ORDER_KIND.LAYER,
@@ -199,4 +227,31 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
   return changed ? { nodes } : next;
 };
 
-export { declaredRoleOf, markIntentPlacement, presentDeclared, reconcileOf };
+/** Selective Reset: release the named layers from user placement ownership.
+ *  Only the provenance changes — parent/rank, hidden markers, folders and every
+ *  other node are untouched. The caller follows this with presentDeclared for
+ *  each released declaration, then commits both through the one applyDoc funnel.
+ *  Reuses DECLARED: there is no fourth provenance value for "restored".
+ *  Pure doc → doc: same-reference no-op when nothing was released. */
+const resetAssignment = (doc: OrderDoc, ids: readonly string[]): OrderDoc => {
+  const nodes: OrderDoc["nodes"] = { ...doc.nodes };
+  let changed = false;
+  for (const id of ids) {
+    const key = layerKeyOf(id);
+    const node = nodes[key];
+    if (node === undefined || node.assignment === PLACEMENT_SOURCE.DECLARED) {
+      continue;
+    }
+    nodes[key] = { ...node, assignment: PLACEMENT_SOURCE.DECLARED };
+    changed = true;
+  }
+  return changed ? { nodes } : doc;
+};
+
+export {
+  declaredRoleOf,
+  markIntentPlacement,
+  presentDeclared,
+  reconcileOf,
+  resetAssignment,
+};
