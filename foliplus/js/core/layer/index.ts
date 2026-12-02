@@ -52,7 +52,6 @@ export {
   folderEntries,
   folderKeysOfRole,
   folderOf,
-  groupByFolder,
   nextFolderDefaultName,
   rootLayerEntry,
 } from "./resolve/folderView.js";

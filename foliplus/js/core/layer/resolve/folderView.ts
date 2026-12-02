@@ -5,7 +5,7 @@
 // from the doc, and the controller holds it as the derived mirror). It owns:
 //   - the FolderView / FolderEntry / FolderMember view shapes,
 //   - the pure read helpers over a layout (folderOf / folderKeysOfRole /
-//     nextFolderDefaultName / folderEntries / groupByFolder / rootLayerEntry).
+//     nextFolderDefaultName / folderEntries / rootLayerEntry).
 //
 // There is NO persistence here: the order doc is persisted (model/persist),
 // the layout mirror is never written, and a folder's create / rename / delete /
@@ -47,18 +47,6 @@ interface FolderView {
   order: Partial<Record<LayerRole, string[]>>;
   /** layerId → assignment (derived from the doc's node parent). */
   members: Record<string, FolderMember>;
-}
-
-/** One folder branch: every member sharing (role, normalize(name)). */
-interface FolderBranch {
-  /** The identity key = normalize(displayName). Never used for display. */
-  key: string;
-  /** The current display spelling (directory name, or first-seen). */
-  displayName: string;
-  /** Branch anchor = min(member GLOBAL registry index). */
-  anchor: number;
-  /** Members in registry (anchor) order. */
-  members: LayerInfo[];
 }
 
 /** Prefix that marks a ROOT-LAYER entry in a role's branch order.
@@ -141,43 +129,10 @@ const nextFolderDefaultName = (
  *  author's `layerInfo.folder` declaration ONLY when the layout has no entry
  *  for that layer (the seed rule). A persisted assignment never loses to an
  *  author declaration. */
-const groupByFolder = (
-  registryEntries: readonly LayerInfo[],
-  role: LayerRole,
-  layout: FolderView,
-): Map<string, FolderBranch> => {
-  const map = new Map<string, FolderBranch>();
-  registryEntries.forEach((entry, globalIndex) => {
-    if (entry.role !== role) return;
-    // folderOf already returns the normalised key — normalising again would
-    // only re-run NFC + whitespace + lowercase on a value that is already in
-    // that form.
-    const key = folderOf(layout, entry);
-    if (!key) return;
-    let branch = map.get(key);
-    if (!branch) {
-      // The directory entry's name is the current display spelling (a rename
-      // updates it while keeping the key); a not-yet-directory member uses its
-      // own spelling.
-      const named = layout.folders.find(f => f.key === key);
-      branch = {
-        key,
-        displayName: named ? named.name : key,
-        anchor: globalIndex,
-        members: [],
-      };
-      map.set(key, branch);
-    }
-    branch.members.push(entry);
-  });
-  return map;
-};
-
 export {
   folderEntries,
   folderKeysOfRole,
   folderOf,
-  groupByFolder,
   nextFolderDefaultName,
   rootLayerEntry,
 };
