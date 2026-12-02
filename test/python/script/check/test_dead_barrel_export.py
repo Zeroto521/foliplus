@@ -1481,7 +1481,7 @@ class TestUnusedPrivateMembers:
 class TestBurnDownBaseline:
     def test_real_ledger_is_exact_and_action_only(self):
         baseline = mod.load_baseline()
-        assert len(baseline["exports"]) == 317
+        assert len(baseline["exports"]) == 311
         assert len(baseline["private"]) == 0
         exports, private = mod.baseline_indexes(baseline)
         assert all(path.startswith("foliplus/js/") for path, _sym in exports)

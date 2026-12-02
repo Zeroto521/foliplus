@@ -142,6 +142,7 @@ export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export {
   childrenOfView,
+  ROLE_ORDER,
   presentOf,
   projectBlocks,
   projectRows,
@@ -289,4 +290,5 @@ export type {
   StyleProvenance,
 } from "./query/type.js";
 
-export * from "./command/apply.js";
+export { applyOrder } from "./command/apply.js";
+export type { ApplyPorts } from "./command/apply.js";
