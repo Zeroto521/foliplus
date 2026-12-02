@@ -16,7 +16,15 @@
     "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it; this test-only PR does not own a changelog entry and carries main's exact aggregate lines."
   },
   {
+    "file": "script/check/dead_barrel_export.baseline.json",
+    "reason": "This PR removes two stale revisionStore baseline entries after wiring the revision funnel; the strict graph dump now finds the shrunken count, matching the lowered ceiling. Main's ledger was correct before those entries became live here, so the difference is an intentional burn-down, not a lost merge change."
+  },
+  {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "This PR removes four dead ledger entries, so BASELINE_MAX_EXPORTS intentionally drops from main's reviewed 315 to the strict dump value 311. The cap follows the shrunken baseline; no other line in the guard changed."
+    "reason": "The single ceiling constant follows this PR's regenerated ledger. No check logic changed; the same guard still fails on any growth or stale entry, so lowering the cap is part of the reviewed burn-down."
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "This PR adds two reviewed exceptions for its intentional baseline and ceiling burn-down on top of main's existing exception list. Main's entries are preserved verbatim; only the two PR-owned entries were appended, so the allowlist file itself is not a reverted main change."
   }
 ]

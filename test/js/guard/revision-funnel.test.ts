@@ -58,9 +58,9 @@ interface LegacySite {
 const LEGACY: LegacySite[] = [
   {
     file: "control/LayerControl/controller.ts",
-    key: "bumpCountVersion",
-    count: 4,
-    why: "legacy count revision; moves into the single content-change funnel",
+    key: "revisionStore.bump",
+    count: 1,
+    why: "the single layer-content funnel; every reader follows this bump",
   },
   {
     file: "control/LayerControl/controller.ts",
