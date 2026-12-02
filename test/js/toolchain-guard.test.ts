@@ -527,6 +527,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "marker-icon-set-icon-guard":
     "marker icon writes flow only through the whitelisted setLeafIcon call site",
   "mock-specifier": "every vi.mock/vi.doMock specifier resolves to a real file",
+  "mode-blocking-declaration":
+    "every registered component declares a mode role and the blocking matrix is derived, never hand-written",
   "nested-depth-clamp":
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":
