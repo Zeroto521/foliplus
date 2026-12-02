@@ -12,7 +12,7 @@ import {
 } from "../event/index.js";
 import { COMPONENTS, assertComponentName } from "./component.js";
 import { suspendMapInteractions } from "#core/interaction/index.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 
 interface ModeChangePayload {
@@ -193,8 +193,7 @@ const ensureModes = (map: L.Map): ModeManager => {
   if (existing) return existing;
   const manager = new ModeManager(ensureEvents(map), map);
   instances.set(map, manager);
-  const api = ensureMapFoliplus(map);
-  api.modes = manager;
+  mountMapApi(map, "modes", manager);
   // On map unload, clear modes and release the interaction lock so manager
   // state and the disabled-layers closure do not outlive the map (mirrors the
   // per-map cleanup pattern used by core/interaction).

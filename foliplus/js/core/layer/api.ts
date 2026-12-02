@@ -4,6 +4,7 @@
 import type { LayerAPI, LayerView } from "./query/type.js";
 import { LayerFactory } from "./runtime/LayerFactory.js";
 import { PaneManager } from "./runtime/PaneManager.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";
 
@@ -53,7 +54,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   });
 
   const emptyView: LayerView = Object.freeze({ rows: Object.freeze([]), version: 0 });
-  map.foliplus!.LayerAPI = {
+  mountMapApi(map, "LayerAPI", {
     isLayerControl: false,
     layers: Object.freeze([]),
     registerLayer: () => null,
@@ -77,7 +78,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     dataChanged: () => {},
     getLayerPanes: () => [],
     getLayersByType: () => [],
-  } satisfies LayerAPI;
+  } satisfies LayerAPI);
   return map.foliplus!.LayerAPI;
 };
 

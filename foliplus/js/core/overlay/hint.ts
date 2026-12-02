@@ -3,7 +3,7 @@
 // `map.foliplus.showHint/hideHint`.  No global state leaks to `window.foliplus`.
 import { parseSVG } from "../sanitize.js";
 import { HINT_CLASS } from "./hintClassName.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
 import { type FinalizeStep, finalize } from "#platform/finalize.js";
@@ -320,13 +320,13 @@ class HintManager {
 const destroyManager = (map: L.Map, mgr: HintManager): void => {
   mgr.destroy();
   instances.delete(map);
-  map.foliplus!.hint = {
+  unmountMapApi(map, "hint", {
     set: () => log.warn("hint.set called after the map unloaded"),
     /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
     clear: () => {},
     /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
     registerIcon: () => {},
-  };
+  });
 };
 
 /** Ensure `map.foliplus` has a per-map HintManager.  Idempotent. */
@@ -339,14 +339,13 @@ const ensureHint = (map: L.Map): HintManager => {
     typeof map.getContainer === "function" ? map.getContainer() : null,
   );
   instances.set(map, mgr);
-  const api = ensureMapFoliplus(map);
-  api.hint = {
+  mountMapApi(map, "hint", {
     set: mgr.set.bind(mgr),
     clear: mgr.clear.bind(mgr),
     registerIcon: (key: string, svg: string) => {
       registerHintIcon(key, svg); // syncs every active manager
     },
-  };
+  });
   // On map unload, tear down hints and drop the surface subscription. Without
   // this the manager outlives its map: the WeakMap entry frees the instance,
   // but document.body hints, the open setTimeout timers, and the surface

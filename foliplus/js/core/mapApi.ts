@@ -30,4 +30,55 @@ const ensureMapFoliplus = (map: L.Map): MapFoliplus => {
   return map.foliplus;
 };
 
-export { ensureMapFoliplus };
+/** The one owner table for `map.foliplus` fields. Every mount and unmount goes
+ *  through the helpers below, which consult this table; a new factory must add
+ *  its field here or the static guard fails. */
+const MAP_API_MOUNTS = [
+  {
+    field: "LayerAPI",
+    owners: ["core/layer/api.ts", "control/LayerControl/controller.ts"],
+  },
+  { field: "hint", owners: ["core/overlay/hint.ts"] },
+  { field: "events", owners: ["core/event/EventBus.ts"] },
+  { field: "modes", owners: ["core/lifecycle/mode.ts"] },
+  { field: "interaction", owners: ["core/interaction/interactionManager.ts"] },
+  { field: "filterStore", owners: ["core/layer/filterStore.ts"] },
+  { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
+] as const satisfies ReadonlyArray<{
+  field: keyof MapFoliplus;
+  owners: readonly string[];
+}>;
+
+type MapApiField = (typeof MAP_API_MOUNTS)[number]["field"];
+
+const isMapApiField = (field: string): field is MapApiField =>
+  MAP_API_MOUNTS.some(entry => entry.field === field);
+
+/** Mount one registered field. The runtime check is guard teeth for callers
+ *  that bypass the type (the static guard catches source-level bypasses). */
+const mountMapApi = <K extends MapApiField>(
+  map: L.Map,
+  field: K,
+  value: MapFoliplus[K],
+): MapFoliplus[K] => {
+  if (!isMapApiField(field)) {
+    throw new Error(`unregistered map API field: ${field}`);
+  }
+  Object.assign(ensureMapFoliplus(map), { [field]: value });
+  return value;
+};
+
+/** Unmount one registered field, optionally restoring a seed/replacement. */
+const unmountMapApi = <K extends MapApiField>(
+  map: L.Map,
+  field: K,
+  replacement?: MapFoliplus[K],
+): void => {
+  if (!isMapApiField(field)) {
+    throw new Error(`unregistered map API field: ${field}`);
+  }
+  if (replacement === undefined) Reflect.deleteProperty(ensureMapFoliplus(map), field);
+  else Object.assign(ensureMapFoliplus(map), { [field]: replacement });
+};
+
+export { ensureMapFoliplus, mountMapApi, unmountMapApi };

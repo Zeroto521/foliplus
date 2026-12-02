@@ -461,6 +461,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "every browser probe is cited by a consumer and no two probes share a body",
   "config-contract-keys":
     "the CONFIG payload keeps one snake_case key spelling across Python and JS",
+  "map-api-mount-registry":
+    "every map.foliplus field mount is declared in the single owner registry and goes through its helpers",
   "config-default-fallback":
     "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
   "config-default-parity":
