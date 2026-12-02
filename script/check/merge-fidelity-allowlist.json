@@ -22,5 +22,9 @@
   {
     "file": "script/check/dead_barrel_export.baseline.json",
     "reason": "This slice adds 18 temporary filterIntent ledger entries on top of main's strict 311 baseline (311 -> 329); main's #1599 removals are kept. The wiring PR supplies live-root consumers and deletes those 18 entries."
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "The merge adds two reviewed entries for the temporary dead-export ledger and cap (baseline.json and dead_barrel_export.py); every entry inherited from main is preserved byte-for-byte. Recording those exceptions necessarily changes this allowlist file itself."
   }
 ]
