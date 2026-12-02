@@ -35,29 +35,8 @@
  * surface-specific policy (the row panel's comfort floor, the listbox's width
  * preference) is passed in as options, not re-implemented.
  */
+import { clamp } from "./placementMath.js";
 import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "./type.js";
-
-/**
- * Clamp `value` into `[min, max]`. When `min > max` (a degenerate range, e.g.
- * the surface is wider than the bounds) it returns `min`, so a caller that
- * clamps a position against an over-capacity bound still lands on the edge.
- */
-const clamp = (value: number, min: number, max: number): number => {
-  if (min > max) return min;
-  return Math.min(Math.max(value, min), max);
-};
-
-/**
- * The intersection of two axis-aligned rectangles. A non-overlapping pair
- * yields a degenerate rectangle (`top >= bottom` or `left >= right`), which
- * {@link isDegenerate} detects.
- */
-const intersect = (a: PlacementBox, b: PlacementBox): PlacementBox => ({
-  top: Math.max(a.top, b.top),
-  right: Math.min(a.right, b.right),
-  bottom: Math.min(a.bottom, b.bottom),
-  left: Math.max(a.left, b.left),
-});
 
 /** True when a rectangle has zero or negative area. */
 const isDegenerate = (rect: PlacementBox): boolean =>
@@ -199,4 +178,4 @@ const computePlacement = (
   return { top, left, side, maxWidth, maxHeight };
 };
 
-export { clamp, computePlacement, intersect, isDegenerate };
+export { computePlacement, isDegenerate };
