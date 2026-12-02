@@ -1507,7 +1507,9 @@ class LayerController implements LayerAPI {
     // Provider-driven data change: the count cache must recompute on the
     // next read. Same single-source rule as invalidateType — content change
     // only, never a style change.
-    this.dataChanged(id);
+    // Publish only the legacy notification; the one subscriber is the sole
+    // route into dataChanged, so a refreshCount is exactly one bump / one
+    // content event. PR2 retires the legacy event and calls the funnel directly.
     // Settled: one consumer throwing must not keep the other count listeners
     // (the row repaint, the fill ramp) from seeing the final geometry.
     publish(

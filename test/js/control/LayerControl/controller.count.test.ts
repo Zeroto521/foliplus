@@ -594,5 +594,22 @@ describe("LayerController", () => {
       expect(manager.getFeatureCount("cnt")).toBe(7);
       expect((manager as any).countDataVersion).toBeUndefined();
     });
+
+    it("refreshCount is one bump and one content event via the legacy subscriber", () => {
+      layerMod.revisionStore.clear();
+      const bus = map.foliplus!.events;
+      const handler = vi.fn();
+      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      manager.refreshCount("once");
+      expect(layerMod.revisionStore.get("layer:once")).toBe(1);
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(handler).toHaveBeenCalledWith(
+        { id: "once" },
+        {
+          origin: { kind: "programmatic", via: "refresh" },
+          revision: expect.any(Number),
+        },
+      );
+    });
   });
 });

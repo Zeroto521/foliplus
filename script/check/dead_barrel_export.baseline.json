@@ -1314,14 +1314,6 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "groupByFolder",
-      "line": 51,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "folderDisplayName",
       "line": 52,
       "kind": "re-export",
@@ -1359,14 +1351,6 @@
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "revisionStore",
-      "line": 105,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
@@ -1470,14 +1454,6 @@
       "line": 140,
       "kind": "re-export",
       "card": 101,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "ROLE_ORDER",
-      "line": 143,
-      "kind": "re-export",
-      "card": 36,
       "reason": "delete export"
     },
     {
@@ -1946,14 +1922,6 @@
     },
     {
       "path": "foliplus/js/core/layer/resolve/folderView.ts",
-      "symbol": "groupByFolder",
-      "line": 176,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/folderView.ts",
       "symbol": "FolderEntry",
       "line": 184,
       "kind": "define",
@@ -1991,14 +1959,6 @@
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "ROLE_ORDER",
-      "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "delete export"
     },
     {
       "path": "foliplus/js/core/layer/resolve/view.ts",
@@ -2124,14 +2084,6 @@
       "path": "foliplus/js/core/layer/runtime/leafClassDiff.ts",
       "symbol": "LeafSubject",
       "line": 95,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/revisionStore.ts",
-      "symbol": "revisionStore",
-      "line": 45,
       "kind": "re-export",
       "card": 101,
       "reason": "delete export"
