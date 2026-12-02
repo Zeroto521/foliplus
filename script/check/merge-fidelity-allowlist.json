@@ -14,5 +14,9 @@
   {
     "file": "CHANGELOG.md",
     "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it; this test-only PR does not own a changelog entry and carries main's exact aggregate lines."
+  },
+  {
+    "file": "script/check/dead_barrel_export.py",
+    "reason": "This PR removes four dead ledger entries, so BASELINE_MAX_EXPORTS intentionally drops from main's reviewed 315 to the strict dump value 311. The cap follows the shrunken baseline; no other line in the guard changed."
   }
 ]

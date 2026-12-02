@@ -51,5 +51,5 @@ const applyOrder = (
   return { doc: next, view };
 };
 
-export type { ApplyOpts, ApplyPorts, ApplyResult };
+export type { ApplyPorts };
 export { applyOrder };
