@@ -370,7 +370,12 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
       for (const node of roleNodes) {
         if (!node) continue;
         if (node.kind === "layer" && node.id !== undefined) {
-          nodes[`layer:${node.id}`] = { kind: "layer", parent: null, rank: nextRank() };
+          nodes[`layer:${node.id}`] = {
+            kind: "layer",
+            parent: null,
+            rank: nextRank(),
+            assignment: "declared",
+          };
         } else if (node.key !== undefined) {
           const name = blocks[node.key]?.name ?? node.key;
           // The OLD tree keys folders by bare name; the NEW doc namespaces them
@@ -396,7 +401,12 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
             if (child?.kind === "layer" && child.id !== undefined) {
               const cr: string =
                 cprev === null ? rankStart() : rankBetween(cprev, null);
-              nodes[`layer:${child.id}`] = { kind: "layer", parent: nodeKey, rank: cr };
+              nodes[`layer:${child.id}`] = {
+                kind: "layer",
+                parent: nodeKey,
+                rank: cr,
+                assignment: "declared",
+              };
               cprev = cr;
             }
           }
@@ -410,7 +420,12 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
       const key = String(entry).startsWith("layer:")
         ? String(entry)
         : `layer:${String(entry)}`;
-      nodes[key] = { kind: "layer", parent: null, rank: nextRank() };
+      nodes[key] = {
+        kind: "layer",
+        parent: null,
+        rank: nextRank(),
+        assignment: "declared",
+      };
     }
     return { nodes };
   }

@@ -15,7 +15,6 @@ export {
   moveToIndex,
   pruneEmptyFolders,
   renameBranch,
-  rerankRoots,
   resetOrder,
   restore,
   stepNode,

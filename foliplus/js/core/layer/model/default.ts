@@ -3,10 +3,15 @@
 //
 // The default is a pure function of CONF.data (declaration order): each layer gets
 // a rank by its declaration index, so the default layout is independent of the JS
-// bundle execution / registration order (design note: the default rank comes from the declaration order, not the registration order). A declared folder becomes a
-// folder node at the position of its first member; members nest under it.
+// bundle execution / registration order (design note: the default rank comes from
+// the declaration order, not the registration order). A declared folder becomes a
+// folder node at the position of its first member; members nest under it. A root
+// layer without a folder declaration has no declared folder to own its placement;
+// its rank still follows the declaration index, i.e. the folium registration order,
+// and the node carries PLACEMENT_SOURCE.DECLARED (the foliplus read-time fact).
+// "author" is reserved for genuinely folium-native facts, not for this projection.
 import type { LayerRole } from "../role.js";
-import type { OrderDoc, OrderNode } from "./doc.js";
+import { type OrderDoc, type OrderNode, PLACEMENT_SOURCE } from "./doc.js";
 import { normalizeFolderName } from "./folderName.js";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
@@ -70,11 +75,20 @@ const defaultDoc = (declarations: readonly LayerDeclaration[]): OrderDoc => {
           parent: null,
           name: decl.folder,
           role: decl.role,
+          assignment: PLACEMENT_SOURCE.DECLARED,
         });
       }
-      appendChild(folderKey, key, { kind: ORDER_KIND.LAYER, parent: folderKey });
+      appendChild(folderKey, key, {
+        kind: ORDER_KIND.LAYER,
+        parent: folderKey,
+        assignment: PLACEMENT_SOURCE.DECLARED,
+      });
     } else {
-      appendRoot(key, { kind: ORDER_KIND.LAYER, parent: null });
+      appendRoot(key, {
+        kind: ORDER_KIND.LAYER,
+        parent: null,
+        assignment: PLACEMENT_SOURCE.DECLARED,
+      });
     }
   }
   return { nodes };
