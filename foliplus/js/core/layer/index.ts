@@ -142,7 +142,6 @@ export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export {
   childrenOfView,
-  ROLE_ORDER,
   presentOf,
   projectBlocks,
   projectRows,
