@@ -1,42 +1,49 @@
 #!/usr/bin/env python3
-"""Detect dead exports and marker-contract violations in foliplus/js.
+"""Detect dead exports, unused private members and marker-contract violations.
 
-Two checks share this hook (no new dependency, no new pre-commit action):
+Three checks share this hook (no new dependency, no new pre-commit action):
 
 1. Export graph: scans every production .ts under foliplus/js - barrels,
    type collections, and regular modules - for named re-exports, star
    re-exports, export type lists, and inline definitions. It builds a
-   (file, symbol) dependency graph across production and test .ts files
-   and reports exports with no reachable consumer. A consumer imports the
-   symbol (a bare re-export is not consumption) and is a real code file,
-   test file, or a Python string reference. Barrel chains are resolved by BFS.
+   (file, symbol) dependency graph over production files only and reports
+   exports with no reachable consumer. Live roots are the component IIFE
+   entries, the shared runtime entry, config-schema.ts, Python string
+   references and the LayerAPI public-surface registry. A consumer imports
+   the symbol; a bare re-export is forwarding, not consumption. Files under
+   test/js and fixture modules are outside the graph: a test-only surface is
+   not a production consumer. Barrel chains are resolved by BFS.
 
-2. JSDoc marker contracts: declarations explicitly tagged @internal must
+2. Unused private members: a private method or field that is never mentioned
+   again inside its own file has no live caller. Test-side property access
+   such as an explicitly cast manager does not make it live. This check
+   exists because the export graph cannot see a dead private method behind a
+   genuinely imported dependency.
+
+3. JSDoc marker contracts: declarations explicitly tagged @internal must
    have at least one code reference outside their declaration file, and
    declarations tagged @public must be listed in the LayerAPI public
-   surface registry (under foliplus/js/core/layer). Untagged
-   declarations are not checked. Comments and string contents never count
-   as references; the declaration file itself never counts (a method
-   calling itself is not a consumer), and neither is a bare re-export in
-   another file: forwarding is not using. References from test/js DO count:
-   the guard targets repo-wide zero-reference dead code, so test-only
-   seams remain legal. This is the boundary between a dead declaration
-   and a test fixture surface.
+   surface registry. Untagged declarations are not checked. Comments and
+   string contents never count as references; the declaration file itself
+   never counts, and neither does a bare re-export in another file.
+   References from test/js count here: this is a different contract from
+   the export graph and pins the existing test-only declaration seams.
 
 Known limits (deliberate; this hook does no TypeScript symbol analysis):
 - Reference counting is identifier-level text matching, not symbol resolution.
-  An unrelated same-named identifier in another file can satisfy @internal,
-  and a same-named LayerAPI member can satisfy @public.
-- A reference is counted per file, not per call site: a test that merely
-  mentions the name is a consumer, by design.
-- A JSDoc block followed by an intervening line or block comment is not
-  associated with the declaration, so its marker is missed.
-- Template literal contents, including `${expressions}`, are masked
-  with strings; a sole consumer inside one is not seen (a false RED).
+  An unrelated same-named identifier in another file can satisfy a contract.
+- The export graph does not cover private dead methods; check 2 does.
+- Template literal contents, including embedded expressions, are masked;
+  a sole consumer inside one is not seen (a false RED).
+
+A checked-in baseline lists the existing dead exports and the one unused
+private member. Entries carry a numeric owning-card field and an action-only
+reason; they may only be removed, never added. New violations fail the hook.
 
 Exemptions from the export graph (Python Jinja loads these at runtime):
 - 8 IIFE component entry index.ts files (contain new XxxControl(...))
-- config-schema.ts (the Python _config_schema package reads it)
+- config-schema.ts (the Python config-schema package reads it)
+- the shared runtime entry index.ts
 
 Usage (called by pre-commit with pass_filenames: false):
     python script/check/dead_barrel_export.py
@@ -44,10 +51,14 @@ Usage (called by pre-commit with pass_filenames: false):
 
 from __future__ import annotations
 
+import ast
 import builtins
+import io
+import json
 import keyword
 import re
 import sys
+import tokenize
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import NamedTuple
@@ -66,6 +77,28 @@ PY_SCAN_DIR = "foliplus"
 
 # Hard-coded exemptions.
 CONFIG_SCHEMA = "foliplus/js/config-schema.ts"
+RUNTIME_ENTRY = "foliplus/js/runtime/index.ts"
+
+# Checked-in burn-down ledger. Cards are stored as plain integers so no
+# internal identifier leaks into this source file; reasons name an action.
+BASELINE_FILE = SCRIPT_DIR / "dead_barrel_export.baseline.json"
+BASELINE_ROOT = SCRIPT_DIR.parents[1]
+ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
+# Burn-down ceilings: the ledger may only shrink from its reviewed size.
+BASELINE_MAX_EXPORTS = 351
+BASELINE_MAX_PRIVATE = 0
+ACTION_PREFIXES = (
+    "move to live root",
+    "delete export",
+    "mark @public",
+    "delete the private method",
+    "dead: comment-only reference",
+    "wire a live-root call",
+)
+PRIVATE_DECL_RE = re.compile(
+    r"\bprivate\s+(?:static\s+)?(?:readonly\s+)?(?:get\s+|set\s+)?"
+    r"([A-Za-z_$][\w$]*)\s*(?:<[^<>]*>)?\s*(?:\(|:|=|;)"
+)
 
 # Directory that holds one sub-directory per control; each control's IIFE entry
 # is its ``index.ts``. Enumerating the directory (rather than trusting a regex
@@ -761,30 +794,77 @@ def find_python_files(repo_root: str) -> set[str]:
     files: set[str] = set()
     path = Path(repo_root) / PY_SCAN_DIR
     if path.is_dir():
-        for fn in path.iterdir():
-            if fn.name.endswith(".py"):
-                files.add(str(fn))
+        files.update(str(p) for p in path.rglob("*.py") if p.is_file())
     return files
+
+
+def python_reference_text(text: str) -> str:
+    """Blank Python comments and docstrings, keeping executable string values.
+
+    A symbol mentioned only in a comment or a docstring is documentation, not
+    an actual Python reference; ordinary string literals remain scannable
+    because configs carry JS symbol names as strings.
+    """
+    chars = list(text)
+    line_starts = [0]
+    for match in re.finditer(r"\n", text):
+        line_starts.append(match.end())
+
+    def blank(line: int, col: int, end_line: int, end_col: int) -> None:
+        start = line_starts[line - 1] + col
+        stop = line_starts[end_line - 1] + end_col
+        for i in range(start, min(stop, len(chars))):
+            if chars[i] != "\n":
+                chars[i] = " "
+
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(text).readline):
+            if token.type == tokenize.COMMENT:
+                blank(*token.start, *token.end)
+    except (tokenize.TokenError, IndentationError):
+        pass
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return "".join(chars)
+    for node in ast.walk(tree):
+        if not isinstance(
+            node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        ):
+            continue
+        body = getattr(node, "body", [])
+        if not body:
+            continue
+        first = body[0]
+        if (
+            isinstance(first, ast.Expr)
+            and isinstance(first.value, ast.Constant)
+            and isinstance(first.value.value, str)
+        ):
+            blank(
+                first.lineno,
+                first.col_offset,
+                first.end_lineno,
+                first.end_col_offset,
+            )
+    return "".join(chars)
 
 
 def collect_python_references(
     python_files: set[str],
 ) -> set[str]:
-    """Collect symbol names referenced as strings in Python files.
+    """Collect symbol names from executable Python text under foliplus/.
 
-    Crude heuristic: any TS identifier that appears as a whole word in a
-    Python file is considered a reference. False positives are acceptable
-    (they only prevent false negatives). Filters out short names (1-2 chars)
-    and Python keywords/builtins to reduce noise — the stdlib set replaces a
-    hand-maintained list that drifted (dupes, and builtins like ``eval`` /
-    ``exec`` were missing).
+    Every nested module counts (control/, _declaration/, helpers). Comments
+    and docstrings are blanked first; false positives from ordinary strings
+    remain acceptable because they only prevent false negatives.
     """
     _PY_KEYWORDS: frozenset[str] = frozenset(keyword.kwlist) | frozenset(dir(builtins))
     refs: set[str] = set()
     for pyfile in python_files:
         try:
-            with open(pyfile, encoding="utf-8") as f:
-                text = f.read()
+            with open(pyfile, encoding="utf-8") as handle:
+                text = python_reference_text(handle.read())
         except OSError:
             continue
         for m in re.finditer(r"\b[A-Za-z_$][\w$]*\b", text):
@@ -878,69 +958,136 @@ def compute_sinks(
     analyses: dict[str, FileAnalysis],
     graph: dict[tuple[str, str], list[tuple[str, str]]],
     python_refs: set[str],
+    public_surface: frozenset[str] | set[str] | None = None,
 ) -> set[tuple[str, str]]:
-    """Compute the set of sink nodes.
+    """Return the live sinks reachable from production export nodes.
 
-    A node (file, symbol) is a sink if:
-    1. The file is an IIFE entry (Python Jinja loads it).
-    2. The file is config-schema.ts (Python Jinja reads it).
-    3. The file is a test file AND the file imports the symbol.
-    4. The file is a real code file (not pure barrel) AND imports the symbol.
-    5. The symbol appears in Python references.
+    Live roots are component IIFE entries, the shared runtime entry,
+    config-schema.ts, Python string references and public LayerAPI members.
+    A real production file's imports are sinks; a pure barrel only forwards
+    names. Files under test/js are outside this graph entirely: a test-only
+    surface is not a production consumer. The graph rule does not cover
+    private dead methods; the private-member check does.
     """
+    public = public_surface or frozenset()
     sinks: set[tuple[str, str]] = set()
 
     for fp, fa in analyses.items():
-        # Rule 1: IIFE entry — any export is a sink
-        if fa.is_iife_entry:
-            for sym in fa.exports:
-                sinks.add((fp, sym))
-
-        # Rule 2: config-schema.ts — any export is a sink
-        if fa.is_exempt:
-            for sym in fa.exports:
-                sinks.add((fp, sym))
-
-        # Rule 3: test file — imports are sinks
         if fa.is_test_file:
-            for local_sym in fa.named_imports:
-                sinks.add((fp, local_sym))
-            for source in fa.star_imports:
-                pass  # Star imports in tests: handled below
-
-        # Rule 4: real code file — imports are sinks. An IIFE entry is a real
-        # consumer too: its body runs its imports, so the entry cannot be
-        # excluded here. Rule 1 already marks the entry's *exports* as sinks
-        # (Python Jinja loads them); this marks the entry's *imports* as sinks.
-        if not fa.is_pure_barrel and not fa.is_exempt:
-            for local_sym in fa.named_imports:
-                sinks.add((fp, local_sym))
-            for source in fa.star_imports:
-                pass  # Star imports: handled below
-
-    # Handle star imports in real code / test files (IIFE entries included:
-    # their body consumes the star-imported namespace like any real code file).
-    for fp, fa in analyses.items():
-        if fa.is_exempt:
             continue
-        if fa.is_test_file or not fa.is_pure_barrel:
+
+        if (
+            fa.is_iife_entry
+            or fa.is_exempt
+            or fp.replace("\\", "/").endswith(RUNTIME_ENTRY)
+        ):
+            for sym in fa.exports:
+                sinks.add((fp, sym))
+
+        if not fa.is_pure_barrel and not fa.is_exempt:
+            for sym in fa.named_imports:
+                sinks.add((fp, sym))
             for source in fa.star_imports:
                 if source in analyses:
                     for sym in analyses[source].exports:
                         sinks.add((fp, sym))
 
-    # Rule 5: Python references — any (file, symbol) where symbol is in refs
-    for fp, fa in analyses.items():
         for sym in fa.exports:
-            if sym in python_refs:
+            if sym in python_refs or sym in public:
                 sinks.add((fp, sym))
 
     return sinks
 
 
 # ---------------------------------------------------------------------------
-# Reachability
+# Private members and the burn-down baseline
 # ---------------------------------------------------------------------------
+
+
+def find_unused_private_members(
+    analyses: dict[str, FileAnalysis],
+    repo_root: str,
+    codes: dict[str, str] | None = None,
+) -> list[tuple[str, int, str]]:
+    """Find private methods/fields with no other mention in their own file.
+
+    A test calling through an explicit property cast is not a production
+    caller: only the declaring file can make a private member live.
+    """
+    hits: set[tuple[str, int, str]] = set()
+    for fp, fa in analyses.items():
+        rel = _relpath(fp, repo_root)
+        if not rel.startswith("foliplus/js/") or fa.is_test_file:
+            continue
+        code = (codes or {}).get(fp)
+        if code is None:
+            try:
+                code = code_for_references(Path(fp).read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError):
+                continue
+        for match in PRIVATE_DECL_RE.finditer(code):
+            name = match.group(1)
+            if len(re.findall(r"\b" + re.escape(name) + r"\b", code)) <= 1:
+                line = code.count("\n", 0, match.start()) + 1
+                hits.add((rel, line, name))
+    return sorted(hits)
+
+
+def load_baseline() -> dict:
+    """Load and validate the checked-in burn-down ledger.
+
+    Cards are integers and reasons name an action only. A malformed entry
+    fails the hook rather than silently widening the exemption.
+    """
+    if not BASELINE_FILE.is_file():
+        return {"exports": [], "private": []}
+    data = json.loads(BASELINE_FILE.read_text(encoding="utf-8"))
+    if len(data["exports"]) > BASELINE_MAX_EXPORTS:
+        raise ValueError("baseline export entries may only shrink")
+    if len(data["private"]) > BASELINE_MAX_PRIVATE:
+        raise ValueError("baseline private entries may only shrink")
+    banned = ("task" + "-", chr(0xA7), "stage" + "-", "phase" + "-")
+    for family, key in (("exports", "symbol"), ("private", "name")):
+        seen: set[tuple[str, str]] = set()
+        for entry in data[family]:
+            ident = (entry["path"], entry[key])
+            if ident in seen:
+                raise ValueError(f"duplicate baseline entry: {ident}")
+            seen.add(ident)
+            if not entry["path"].startswith("foliplus/js/"):
+                raise ValueError(f"baseline entry outside production tree: {ident}")
+            if not isinstance(entry["card"], int) or entry["card"] not in ALLOWED_CARDS:
+                raise ValueError(f"baseline entry has an unknown card: {ident}")
+            reason = entry["reason"]
+            if not any(reason.startswith(prefix) for prefix in ACTION_PREFIXES):
+                raise ValueError(f"baseline reason is not an action: {ident}")
+            if any(token in reason for token in banned):
+                raise ValueError(f"baseline reason contains an internal id: {ident}")
+    return data
+
+
+def baseline_indexes(baseline: dict) -> tuple[dict, dict]:
+    """Index the ledger by stable key; line numbers drift, keys do not."""
+    exports = {(entry["path"], entry["symbol"]): entry for entry in baseline["exports"]}
+    private = {(entry["path"], entry["name"]): entry for entry in baseline["private"]}
+    return exports, private
+
+
+def partition_baselined(
+    dead: list[tuple[str, int, str, str]],
+    private_hits: list[tuple[str, int, str]],
+    baseline: dict,
+    repo_root: str,
+) -> tuple[list, list, list]:
+    """Split current violations into new, known and stale baseline entries."""
+    exports, private = baseline_indexes(baseline)
+    dead_keys = {(_relpath(fp, repo_root), sym) for fp, _, sym, _ in dead}
+    private_keys = {(rel, name) for rel, _, name in private_hits}
+    new_dead = [d for d in dead if (_relpath(d[0], repo_root), d[2]) not in exports]
+    new_private = [h for h in private_hits if (h[0], h[2]) not in private]
+    stale = [("export", k) for k in exports if k not in dead_keys]
+    stale += [("private", k) for k in private if k not in private_keys]
+    return new_dead, new_private, stale
 
 
 def find_dead_exports(
@@ -999,7 +1146,8 @@ def find_dead_exports(
 def main() -> int:
     repo_root = str(REPO_ROOT)
 
-    # Find and parse all .ts files
+    # Parse every .ts file: production modules feed the graph, all files feed
+    # the marker contracts below.
     ts_files = find_ts_files(repo_root)
     analyses: dict[str, FileAnalysis] = {}
     texts: dict[str, str] = {}
@@ -1014,77 +1162,99 @@ def main() -> int:
         analyses[filepath] = parse_file(filepath, text, repo_root)
         marked[filepath] = parse_marked_declarations(filepath, text, repo_root)
 
-    # Find Python references
     py_files = find_python_files(repo_root)
     python_refs = collect_python_references(py_files)
-
-    # Build graph
-    graph = build_graph(analyses, repo_root)
-
-    # Compute sinks
-    sinks = compute_sinks(analyses, graph, python_refs)
-
-    # Check scope: every production .ts under foliplus/js/ — barrels
-    # (index.ts), type collections (type.ts), and regular modules. The graph
-    # still spans foliplus/js + test/js so test files and IIFE entries act as
-    # consumers; only the *check* narrows to production. find_dead_exports
-    # skips the explicit exemptions (config-schema.ts, IIFE entries).
-    prod_files = {
-        fp: fa
-        for fp, fa in analyses.items()
-        if _relpath(fp, repo_root).startswith("foliplus/js/")
-    }
-
-    # Find dead exports
-    dead = find_dead_exports(prod_files, graph, sinks)
-
-    # Sort by file path, then line number
-    dead.sort(key=lambda d: (d[0], d[1]))
-
-    # Marker contracts share this hook: comments and strings are blanked
-    # before counting references, and the declaring file is excluded.
-    reference_texts = {fp: code_for_references(src) for fp, src in texts.items()}
     try:
         public_surface = collect_public_surface(repo_root)
     except ValueError as exc:
         print(f"marker contract error: {exc}", file=sys.stderr)
         return 1
+
+    # The graph contains production modules only. Test files and fixtures are
+    # outside it; a test-only surface is not a live consumer.
+    prod_files = {
+        fp: fa
+        for fp, fa in analyses.items()
+        if _relpath(fp, repo_root).startswith("foliplus/js/")
+    }
+    graph = build_graph(prod_files, repo_root)
+    sinks = compute_sinks(prod_files, graph, python_refs, public_surface)
+    dead = find_dead_exports(prod_files, graph, sinks)
+    dead.sort(key=lambda d: (d[0], d[1]))
+    # One masked-code pass serves both the private check and marker contracts.
+    reference_texts = {fp: code_for_references(src) for fp, src in texts.items()}
+    private_hits = find_unused_private_members(prod_files, repo_root, reference_texts)
+
+    # Temporary repos used by the unit tests have no ledger of their own; the
+    # checked-in ledger applies only to the real checkout.
+    if Path(repo_root) == BASELINE_ROOT:
+        try:
+            baseline = load_baseline()
+            new_dead, new_private, stale = partition_baselined(
+                dead, private_hits, baseline, repo_root
+            )
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+            print(f"baseline error: {exc}", file=sys.stderr)
+            return 1
+    else:
+        new_dead, new_private, stale = dead, private_hits, []
+
     marker_violations = find_marker_violations(
         marked, reference_texts, public_surface, repo_root
     )
 
-    if not dead and not marker_violations:
+    if not new_dead and not new_private and not stale and not marker_violations:
         return 0
 
-    # Report dead exports
-    for filepath, lineno, sym, kind in dead:
+    for filepath, lineno, sym, _kind in new_dead:
         rel = _relpath(filepath, repo_root)
         loc = f"{rel}:{lineno}" if lineno else rel
         print(
             f"{loc}: dead export '{sym}' — "
-            f"no consumer found. Remove export or the symbol."
+            "no live consumer found. Remove export or the symbol."
         )
 
-    # Report broken marker contracts
+    for rel, lineno, name in new_private:
+        print(
+            f"{rel}:{lineno}: private '{name}' is never used in its declaring "
+            "file — delete it or wire a live-root call."
+        )
+
+    for family, key in stale:
+        print(
+            f"stale baseline entry: {family} {key[0]} {key[1]} — "
+            "the violation is gone, remove the entry."
+        )
+
     for rel, decl, reason in marker_violations:
         print(
             f"{rel}:{decl.line}: {decl.kind} declaration '{decl.name}' — {reason}. "
             "Remove it, or mark it @public and register it in the public surface."
         )
 
-    if dead:
+    if new_dead:
         print(
-            f"\n{len(dead)} dead export(s). "
-            "An export is alive only if reachable via "
-            "import/re-export chain to a real code file, test file, "
-            "IIFE entry, config-schema.ts, or Python string reference.",
+            f"\n{len(new_dead)} dead export(s). "
+            "An export is alive only if reachable from a live root: a component "
+            "entry, the shared runtime entry, config-schema.ts, a Python "
+            "reference or the public LayerAPI registry. Test files are not roots; "
+            "this rule does not cover private dead methods, which the private "
+            "member check handles.",
             file=sys.stderr,
         )
+    if new_private:
+        print(
+            f"\n{len(new_private)} unused private member(s). "
+            "A private declaration is alive only when its own file uses it.",
+            file=sys.stderr,
+        )
+    if stale:
+        print(f"\n{len(stale)} stale baseline entr(ies).", file=sys.stderr)
     if marker_violations:
         print(
             f"\n{len(marker_violations)} marker contract violation(s). "
-            "@internal requires a code reference outside the declaration file "
-            "(test files count); @public requires a LayerAPI registry entry.",
+            "An internal declaration needs a code reference outside its file "
+            "(test files count); a public declaration needs a registry entry.",
             file=sys.stderr,
         )
     return 1
