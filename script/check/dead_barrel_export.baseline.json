@@ -1074,27 +1074,11 @@
     },
     {
       "path": "foliplus/js/core/layer/command/apply.ts",
-      "symbol": "ApplyOpts",
-      "line": 54,
-      "kind": "define",
-      "card": 36,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/command/apply.ts",
       "symbol": "ApplyPorts",
       "line": 54,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/command/apply.ts",
-      "symbol": "ApplyResult",
-      "line": 54,
-      "kind": "define",
-      "card": 36,
-      "reason": "delete export"
     },
     {
       "path": "foliplus/js/core/layer/command/operation.ts",
@@ -1602,27 +1586,11 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "ApplyOpts",
-      "line": 298,
-      "kind": "star-re-export",
-      "card": 36,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "ApplyPorts",
       "line": 298,
       "kind": "star-re-export",
       "card": 36,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "ApplyResult",
-      "line": 298,
-      "kind": "star-re-export",
-      "card": 36,
-      "reason": "delete export"
     },
     {
       "path": "foliplus/js/core/layer/model/childKey.ts",

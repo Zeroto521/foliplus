@@ -292,4 +292,5 @@ export type {
   StyleProvenance,
 } from "./query/type.js";
 
-export * from "./command/apply.js";
+export { applyOrder } from "./command/apply.js";
+export type { ApplyPorts } from "./command/apply.js";
