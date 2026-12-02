@@ -362,14 +362,14 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "helper deliberately kept out of the public barrel; own test is sole consumer",
   },
   {
-    file: "core/label/hides.test.ts",
-    spec: "#core/label/hides.js",
+    file: "core/label/hide.test.ts",
+    spec: "#core/label/hide.js",
     reason:
       "helper deliberately kept out of the public barrel; own test is sole consumer",
   },
   {
     file: "core/label/labelCollision.test.ts",
-    spec: "#core/label/hides.js",
+    spec: "#core/label/hide.js",
     reason:
       "helper deliberately kept out of the public barrel; labelCollision is its production consumer",
   },
