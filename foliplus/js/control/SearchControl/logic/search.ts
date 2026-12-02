@@ -371,8 +371,9 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
           query,
           parseFloat(first.lng),
           parseFloat(first.lat),
-          formatAddress(first.display_name, map, ctrl.config.locale_code) || query,
+          first.display_name || query,
           ...providerArgs(ctrl.config),
+          ctrl.config.locale_code ?? "en",
         );
       }
       renderSuggestions(ctrl, results, query);

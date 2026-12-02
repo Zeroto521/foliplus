@@ -476,6 +476,7 @@ describe("fetchSuggestions", () => {
       expect.any(String),
       undefined,
       undefined,
+      "en",
     );
   });
 
@@ -1042,6 +1043,7 @@ describe("fetchSuggestions: render behavior", () => {
       expect.any(String),
       undefined,
       undefined,
+      "en",
     );
     expect(
       ctrl.panelWrap.querySelectorAll(".foliplus-search-result-item"),
@@ -1080,9 +1082,10 @@ describe("fetchSuggestions: render behavior", () => {
       "abc",
       120,
       30,
-      "abc", // formatAddress("12345") returns "" → falls back to the query
+      "12345", // raw provider display_name; formatting happens on cache read
       undefined,
       undefined,
+      "en",
     );
     cacheSuggestionSpy.mockRestore();
   });

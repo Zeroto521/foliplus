@@ -177,6 +177,7 @@ declare global {
       provider?: string | ProviderConfig,
       providerConfig?: Record<string, unknown> | null,
     ) => Promise<{ lng: number; lat: number; display_name: string } | null>;
+    /** lng/lat are map CRS; displayName is the provider's raw display_name. */
     cacheSuggestion: (
       map: Leaflet.Map,
       address: string,
@@ -185,6 +186,7 @@ declare global {
       displayName: string,
       provider?: string | ProviderConfig,
       providerConfig?: Record<string, unknown> | null,
+      code?: string,
     ) => void;
     localeTables: LocaleTables;
     /** Per-component locale tables injected once per map by BaseControl.py.
