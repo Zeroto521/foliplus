@@ -1258,14 +1258,6 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "revisionStore",
-      "line": 105,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "FILL_OPT_IN",
       "line": 122,
       "kind": "re-export",
@@ -1815,14 +1807,6 @@
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/revisionStore.ts",
-      "symbol": "revisionStore",
-      "line": 45,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
     },
     {
       "path": "foliplus/js/core/layer/runtime/walkLeaf.ts",
