@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { cssVar } from "#platform/cssvar.js";
 import { debounce } from "#platform/debounce.js";
 import {
-  LAT_LNG_PRECISION,
   NUMBER_FORMAT,
   formatCoord,
   formatLabelNumber,
@@ -190,8 +189,8 @@ describe("formatCoord / formatLatLng", () => {
     expect(formatLatLng(1.5, -2.25, 0)).toBe("2, -2");
   });
 
-  it("exposes the precision so persistence and display cannot drift apart", () => {
-    expect(LAT_LNG_PRECISION).toBe(6);
+  it("uses six decimals by default so displays cannot drift apart", () => {
+    expect(formatCoord(1.23456789)).toBe("1.234568");
   });
 });
 

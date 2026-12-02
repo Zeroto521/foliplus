@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PSEUDO_FULLSCREEN_CLASS,
-  announceFullscreenSurface,
   dropdownSurface,
   fullscreenSurface,
   onFullscreenSurfaceChange,
   setPseudoFullscreen,
 } from "#platform/fullscreen.js";
+
+// Drive the production native binding instead of importing the private announcer.
+const announceFullscreenSurface = (): void => {
+  document.dispatchEvent(new Event("fullscreenchange"));
+};
 
 // jsdom ships no real Fullscreen API — stub the document property per test.
 // configurable: true lets each stub replace the previous one.

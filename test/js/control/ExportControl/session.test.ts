@@ -3,9 +3,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
-import { announceFullscreenSurface } from "#platform/fullscreen.js";
 import { canvasToBlob } from "#control/ExportControl/manager.js";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
+
+// Drive the production native binding instead of importing the private announcer.
+const announceFullscreenSurface = (): void => {
+  document.dispatchEvent(new Event("fullscreenchange"));
+};
 
 const modeMocks = vi.hoisted(() => ({
   guardBlocked: vi.fn(() => false),

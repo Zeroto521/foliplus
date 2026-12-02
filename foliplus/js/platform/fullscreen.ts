@@ -122,7 +122,6 @@ const dropdownSurface = (
 
 export {
   PSEUDO_FULLSCREEN_CLASS,
-  announceFullscreenSurface,
   dropdownSurface,
   fullscreenSurface,
   onFullscreenSurfaceChange,

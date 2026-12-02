@@ -12,7 +12,7 @@
 // a non-const alias are NOT covered — assert only what the scan actually sees.
 //
 // Allowed funnels (all inside control/LayerControl/controller.ts):
-//   filter — init (author declaration seed) and setLayerFilter (write-through)
+//   filter — init (author declaration seed) and commitFilter (committed write-through)
 //   type   — getLayerType (lazy cache) and invalidateType (snapshot refresh)
 import {
   mkdirSync,
@@ -32,7 +32,7 @@ const OWNER = "foliplus/js/control/LayerControl/controller.ts";
 const MIRRORS = ["filter", "type"] as const;
 type Mirror = (typeof MIRRORS)[number];
 const ALLOWED: Record<Mirror, { file: string; funnels: string[] }> = {
-  filter: { file: OWNER, funnels: ["init", "setLayerFilter"] },
+  filter: { file: OWNER, funnels: ["init", "commitFilter"] },
   type: { file: OWNER, funnels: ["getLayerType", "invalidateType"] },
 };
 

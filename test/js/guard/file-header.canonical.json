@@ -162,6 +162,7 @@
   "core/value/valueKind",
   "platform/cache",
   "platform/color",
+  "platform/frameBatch",
   "platform/cssvar",
   "platform/debounce",
   "platform/dom",

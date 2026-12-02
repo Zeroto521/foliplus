@@ -126,6 +126,11 @@ import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapt
 import type { ConfigLayer, NumberStyle } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
+import {
+  type FrameBatch,
+  type FrameScheduler,
+  createFrameBatch,
+} from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
 import { finishSlidersIn } from "#ui/index.js";
@@ -541,6 +546,8 @@ class LayerController implements LayerAPI {
    *  dataRevision; a mismatch means the feature set changed and the row
    *  must be rebuilt. */
   private readonly filterFeaturesRev = new Map<string, number>();
+  /** Filter writes are coalesced to one store commit per frame. */
+  private readonly filterFrame: FrameBatch<string, LayerFilter | undefined>;
   /** Count cache for the row's feature-count column: layerId -> {count,
    *  dataVersion}. `dataVersion` is the layer's content version at the time
    *  the count was computed; a mismatch means the content changed and the
@@ -586,6 +593,7 @@ class LayerController implements LayerAPI {
     mapInstance: L.Map,
     data: LayerInfo[],
     env: LayerControllerEnv = NO_OP_ENV,
+    filterFrame?: FrameScheduler,
   ) {
     this.map = mapInstance;
     this.T = env.T;
@@ -596,6 +604,10 @@ class LayerController implements LayerAPI {
       read: () => this.orderDoc?.filters,
       write: (filters, layerId) => this.writeFilterDoc(filters, layerId),
     });
+    this.filterFrame = createFrameBatch(
+      (id, filter) => this.setLayerFilter(id, filter),
+      filterFrame,
+    );
     this.persistence = new LayerPersistence();
     // Delegates to `init` so storage recovery, factory assembly, application
     // tail, and LayerAPI mounting live in a separate phase (mirrors
@@ -905,6 +917,7 @@ class LayerController implements LayerAPI {
     this.events.on(
       EVENTS.BEFORE_EXPORT,
       () => {
+        this.filterFrame.flushNow();
         const { failed } = this.enforceOrder();
         if (failed.length) {
           this.log.warn(
@@ -1865,7 +1878,7 @@ class LayerController implements LayerAPI {
     ) {
       target.filterProvider = () => this.genericFilterModel(id);
       target.filterSetter = (filter: LayerFilter | undefined) =>
-        this.setLayerFilter(id, filter);
+        this.queueLayerFilter(id, filter);
       // Eager host registration: the menu must be able to probe presence
       // without opening the panel, so the host exists before first render.
       // The registration itself is a pure map write — no leaf walk, no
@@ -3265,7 +3278,7 @@ class LayerController implements LayerAPI {
     return {
       ...model,
       fields,
-      onField: () => this.setLayerFilter(id, undefined),
+      onField: () => this.queueLayerFilter(id, undefined),
     };
   }
 
@@ -3485,13 +3498,26 @@ class LayerController implements LayerAPI {
    *  and announce LAYER_FILTER_CHANGE. The label label walk reads the
    *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
    *  (the ramp/legend domain must not follow the filter). */
+  /** Queue a panel-originated write. Panel sliders can land many times in
+   *  one frame; only the last value is committed. The public setLayerFilter
+   *  path below stays synchronous so a caller can read the result on return. */
+  private queueLayerFilter(id: string, filter: LayerFilter | undefined): void {
+    this.filterFrame.add(id, filter);
+  }
+
   setLayerFilter(id: string, filter: LayerFilter | undefined): void {
+    this.filterFrame.flushNow();
+    this.commitFilter(id, filter);
+  }
+
+  /** The committed half of setLayerFilter, called once per frame by the
+   *  filter batch. filterStore remains the only write funnel. */
+  private commitFilter(id: string, filter: LayerFilter | undefined): void {
     // Route the write through the shared per-map filter store (the generic
     // surface is the third host after Measure / Heatmap). The store normalizes,
     // compares, persists, applies through the registered host and publishes;
-    // setLayerFilter itself carries no write path — the store's host.apply is
-    // the single carrier, and this method only keeps the registry slot in sync
-    // for the read side.
+    // the store's host.apply is the single carrier; the mirror write belongs to
+    // the setLayerFilter funnel, which calls this helper synchronously.
     this.ensureGenericHost(id);
     if (filter === undefined) {
       // Panel Reset deletes the user intent (it is NOT a tombstone): the
@@ -3500,8 +3526,9 @@ class LayerController implements LayerAPI {
     } else {
       this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
     }
-    // Keep the per-layer mirror slot (the registry slot) in sync with the
-    // settled read side, whether the write was a value or a reset.
+    // Keep the per-layer mirror slot in sync with the settled read side,
+    // whether the write was a value or a reset. Batched writes land here
+    // directly, so the mirror must be updated in the committed half too.
     const li = this.layerRegistry.get(id);
     if (li) li.filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
   }
@@ -3581,6 +3608,7 @@ class LayerController implements LayerAPI {
    *  were recreated (layeradd late-binding, LAYER_ITEM_REFRESHED). A layer that
    *  was never filtered is skipped; a cleared filter re-applies no-hidden. */
   private replayFilter(id: string): void {
+    this.filterFrame.flushNow();
     const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
     if (filter === undefined) return;
     this.applyFilterClass(id, filter, true);
@@ -3732,6 +3760,8 @@ class LayerController implements LayerAPI {
         // Flush before destroy: the writes are debounced at 100ms, wide enough
         // for the control to be removed before the timer fires. unbindEvents
         // also flushes, but it only runs when a panel is attached.
+        ["flush-filter-frame", () => this.filterFrame.flushNow()],
+        ["dispose-filter-frame", () => this.filterFrame.dispose()],
         ["flush-persistence", () => this.persistence.flushAll()],
         ["destroy-label", () => this.label.destroy()],
         ["unbind-ui", () => this.ui?.unbindEvents()],

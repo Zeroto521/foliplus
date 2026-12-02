@@ -2097,46 +2097,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/platform/download.ts",
-      "symbol": "DEFAULT_REVOKE_DELAY",
-      "line": 42,
-      "kind": "define",
-      "card": 63,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/dragSession.ts",
-      "symbol": "RETIRE",
-      "line": 120,
-      "kind": "define",
-      "card": 63,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/finalize.ts",
-      "symbol": "FinalizeEachFailure",
-      "line": 143,
-      "kind": "define",
-      "card": 63,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/format.ts",
-      "symbol": "LAT_LNG_PRECISION",
-      "line": 151,
-      "kind": "define",
-      "card": 63,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/fullscreen.ts",
-      "symbol": "announceFullscreenSurface",
-      "line": 123,
-      "kind": "define",
-      "card": 63,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/ui/checkbox.ts",
       "symbol": "TriState",
       "line": 148,
