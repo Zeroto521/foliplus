@@ -1248,14 +1248,7 @@
       "card": 36,
       "reason": "move to live root"
     },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "groupByFolder",
-      "line": 51,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
+
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "folderDisplayName",
@@ -1728,14 +1721,7 @@
       "card": 36,
       "reason": "move to live root"
     },
-    {
-      "path": "foliplus/js/core/layer/resolve/folderView.ts",
-      "symbol": "groupByFolder",
-      "line": 176,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
+
     {
       "path": "foliplus/js/core/layer/resolve/tree.ts",
       "symbol": "leafKeysOf",
