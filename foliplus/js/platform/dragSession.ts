@@ -32,10 +32,9 @@ interface DragMoveEvent {
   buttons?: number;
 }
 
-/** @internal Strong-ref slot for the page-level retire callback. gesture.ts
- *  holds registrations in a WeakRef by design, so the consumer must own its
- *  callback while the gesture is live. Exported only so a test can assert the
- *  lifetime deterministically; no production caller should read it. */
+/** Private strong-ref slot for the page-level retire callback. gesture.ts
+ *  holds registrations in a WeakRef by design, so the session itself owns its
+ *  callback while the gesture is live; no production caller reads the slot. */
 const RETIRE = Symbol("dragSession.retire");
 
 interface DragSession {
@@ -117,5 +116,5 @@ const beginDragSession = (
   return session;
 };
 
-export { RETIRE, beginDragSession };
+export { beginDragSession };
 export type { DragSession };

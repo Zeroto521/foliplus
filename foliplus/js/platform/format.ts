@@ -153,7 +153,6 @@ export {
   withUnit,
   formatNumber,
   formatTimestamp,
-  LAT_LNG_PRECISION,
   formatCoord,
   formatLabelNumber,
   formatLatLng,

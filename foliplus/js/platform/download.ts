@@ -39,4 +39,4 @@ const download = (
   }
 };
 
-export { download, DEFAULT_REVOKE_DELAY };
+export { download };

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { announceFullscreenSurface } from "#platform/fullscreen.js";
+// Drive the production native binding instead of importing the private announcer.
+const announceFullscreenSurface = (): void => {
+  document.dispatchEvent(new Event("fullscreenchange"));
+};
 import { createTimers } from "#platform/timer.js";
 import {
   attachSearchDelIcon,

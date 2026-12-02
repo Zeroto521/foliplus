@@ -1,8 +1,15 @@
 // test/js/platform/dragSession.retire.test.ts — a live drag strongly owns its retire callback.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RETIRE, beginDragSession } from "#platform/dragSession.js";
+import { beginDragSession } from "#platform/dragSession.js";
 
 type Retire = (event: Event) => void;
+
+// The retire slot is internal; discover its symbol instead of importing it.
+const retireOf = (session: object): Retire | null => {
+  const key = Reflect.ownKeys(session).find(k => typeof k === "symbol");
+  if (typeof key !== "symbol") throw new Error("retire slot missing");
+  return Reflect.get(session, key) as Retire | null;
+};
 
 // The mock keeps only WeakRefs to what dragSession registers. A strong array of
 // the callbacks would keep the very object this test is trying to let GC claim.
@@ -45,15 +52,15 @@ afterEach(() => {
 describe("dragSession retire ownership", () => {
   it("holds the callback on the live session and clears it on end", () => {
     const session = beginDragSession(() => {});
-    expect(typeof session[RETIRE]).toBe("function");
+    expect(typeof retireOf(session)).toBe("function");
     expect(refs).toHaveLength(1);
 
     session.end();
 
-    expect(session[RETIRE]).toBeNull();
+    expect(retireOf(session)).toBeNull();
     // Idempotent: a second end must not resurrect the holder.
     session.end();
-    expect(session[RETIRE]).toBeNull();
+    expect(retireOf(session)).toBeNull();
   });
 });
 
