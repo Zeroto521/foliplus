@@ -85,9 +85,9 @@ BASELINE_FILE = SCRIPT_DIR / "dead_barrel_export.baseline.json"
 BASELINE_ROOT = SCRIPT_DIR.parents[1]
 ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # Burn-down ceilings: the ledger may only shrink from its reviewed size.
-# Temporary scaffold ceiling: the filter-intent entries are removed by the
-# wiring PR, which restores this cap to the post-hotfix baseline.
-BASELINE_MAX_EXPORTS = 333
+# Temporary scaffold ceiling: the 18 filter-intent entries are removed by the
+# wiring PR, which restores this cap to main's post-#1599 baseline of 311.
+BASELINE_MAX_EXPORTS = 329
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

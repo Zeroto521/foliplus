@@ -144,13 +144,60 @@ describe("v1 migration", () => {
     expect(second.migrated).toBe(false);
   });
 
-  it("skips a touched v1 entry with no value", () => {
+  it("drops a non-record raw envelope", () => {
+    expect(migrateFilterStoreV1(undefined, 42)).toEqual({
+      filters: undefined,
+      migrated: false,
+    });
+  });
+  it("drops a version-2 envelope without layers", () => {
+    expect(
+      migrateFilterStoreV1(undefined, { version: 2, data: { layers: legacy.layers } }),
+    ).toEqual({ filters: undefined, migrated: false });
+  });
+  it("accepts a version-1 data envelope", () => {
+    const { filters, migrated } = migrateFilterStoreV1(undefined, {
+      version: 1,
+      data: { layers: legacy.layers },
+    });
+    expect(migrated).toBe(true);
+    expect(filters?.a.generic.value).toEqual(ATOM);
+  });
+  it("skips a corrupted v1 entry value", () => {
     const broken = {
       version: 1,
-      layers: { a: { sources: { generic: { touched: true } } } },
+      layers: {
+        a: {
+          sources: { generic: { touched: true, value: { kind: "nope" } } },
+        },
+      },
     };
-    const { filters, migrated } = migrateFilterStoreV1(undefined, broken);
-    expect(migrated).toBe(false);
-    expect(filters).toBeUndefined();
+    expect(migrateFilterStoreV1(undefined, broken)).toEqual({
+      filters: undefined,
+      migrated: false,
+    });
+  });
+  it("skips an empty layer id", () => {
+    const broken = {
+      layers: { "": { sources: { generic: { touched: true, value: ATOM } } } },
+    };
+    expect(migrateFilterStoreV1(undefined, broken)).toEqual({
+      filters: undefined,
+      migrated: false,
+    });
+  });
+});
+
+describe("record sanitize edges", () => {
+  it("returns undefined for a non-record", () => {
+    expect(sanitizeFilterRecord(42)).toBeUndefined();
+  });
+  it("skips an empty layer id and a non-record namespace", () => {
+    expect(
+      sanitizeFilterRecord({
+        "": { generic: { touched: true, value: ATOM } },
+        a: "not-a-record",
+      }),
+    ).toBeUndefined();
   });
 });

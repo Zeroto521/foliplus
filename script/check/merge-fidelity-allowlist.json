@@ -17,10 +17,10 @@
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "The merge of origin/main (#1600 cap 315) kept this branch's temporary scaffold ceiling of 333: this slice adds 18 filter-intent scaffold exports that have no production consumer until the wiring PR. The wiring PR removes those exports and restores the cap; keeping 333 now is required for the guard to accept the temporary ledger."
+    "reason": "Main's #1599 cap is 311; this slice adds 18 temporary wire-a-live-root-call filterIntent entries, so the reviewed cap becomes 329. The wiring PR removes the scaffold exports and restores 311. No other line in the guard changed."
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
-    "reason": "This slice adds 18 temporary wire-a-live-root-call baseline entries for the new filterIntent scaffold exports (315 -> 333), plus the branch-side baseline rows. The wiring PR supplies the live-root consumers and deletes those 18 entries. The merge intentionally keeps the branch ledger rather than main's 315-entry version."
+    "reason": "This slice adds 18 temporary filterIntent ledger entries on top of main's strict 311 baseline (311 -> 329); main's #1599 removals are kept. The wiring PR supplies live-root consumers and deletes those 18 entries."
   }
 ]
