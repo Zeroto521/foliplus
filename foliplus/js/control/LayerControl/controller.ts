@@ -70,14 +70,18 @@ import {
   RECURSION,
   ROLE,
   type RegisterLayerOpts,
+  STYLE_PROVENANCE,
   type StyleMode,
   type StyleProvenance,
   SurfaceIndex,
   type ValueConfig,
   type VisibilityQuery,
+  applyLeafClass,
+  applyLeafClassDiff,
   applyOrder,
   buildFilterFeatures,
   countFeatureGeometry,
+  createLeafElementCache,
   defaultDoc,
   ensureFilterStore,
   ensureLayerAPI,
@@ -85,12 +89,12 @@ import {
   filterStep,
   findLayer,
   folderDocKey,
-  folderKeyOf,
   folderNameLength,
   folderNameTooLong,
   folderOf,
   layerKeyOf,
   loadOrderDoc,
+  markIntentPlacement,
   mergeOrderDocs,
   normalizeFolderName,
   childrenOf as orderChildrenOf,
@@ -101,15 +105,12 @@ import {
   moveInto as orderMoveInto,
   moveToIndex as orderMoveToIndex,
   pruneEmptyFolders as orderPruneEmptyFolders,
-  rankAfter as orderRankAfter,
-  rankBetween as orderRankBetween,
-  rankStart as orderRankStart,
   renameBranch as orderRenameBranch,
-  rerankRoots as orderRerankRoots,
   restore as orderRestore,
   stepNode as orderStepNode,
   suppress as orderSuppress,
   paintsAtZoom,
+  presentDeclared,
   resolvePaintOpacity,
   resolveVisibility,
   saveOrderDoc,
@@ -517,8 +518,19 @@ class LayerController implements LayerAPI {
   private readonly filterStore: FilterStore;
   /** Generic filter hosts already registered on the store, per layer id. */
   /** The generic filter's hidden-leaf set per layer id, kept so the label
-   *  label walk can skip hidden leaves without recomputing the filter. */
-  declare hiddenSets: Map<string, WeakSet<L.Layer>>;
+   *  walk can skip hidden leaves without recomputing the filter, and so the
+   *  class pass can diff old vs new. Set (not WeakSet) is iterable, hence a
+   *  strong reference: 12k leaves ≈ 12k × ~16B ≈ 192KB while the layer is
+   *  registered. Every retirement funnel (unregisterLayer, deleteLayer, the
+   *  component-owned clear, and retireEntry itself) deletes this entry, so
+   *  the set never outlives its layer's registry entry. */
+  declare hiddenSets: Map<string, Set<L.Layer>>;
+  /** Leaf → element cache for class diffs. `visibleDomOf` runs on the first
+   *  write for a leaf, on the matching layer add/remove event, and on an icon
+   *  rebuild that swaps the element; cached arrays hold elements already
+   *  owned by the leaves, so this adds no leaf retention. Group add/remove
+   *  clears the whole cache; a single leaf only forgets itself. */
+  private readonly leafClassCache = createLeafElementCache();
   /** Tier1 presence-probe cache: layerId -> {revision, has}. A menu row
    *  render must not re-scan the layer, so the probe answer is cached per
    *  (layerId, dataRevision) — a stale row (unbumped) is a cache hit. */
@@ -553,7 +565,11 @@ class LayerController implements LayerAPI {
     const id = this.layerIdOfLeaf(leaf);
     if (id === null) return;
     const hidden = this.hiddenSets.get(id);
-    if (hidden?.has(leaf)) this.applyHiddenClass(leaf, true);
+    if (hidden === undefined) return;
+    // The icon rebuild swapped the leaf's element: read the fresh DOM once
+    // and write the class directly. No temporary Sets on this hot path.
+    this.leafClassCache.forget(leaf);
+    applyLeafClass(visibleDomOf(leaf), hidden.has(leaf), CONST.CLASSES.FILTER_HIDDEN);
   };
 
   declare onLayerAdd: (event: L.LeafletEvent) => void;
@@ -743,6 +759,10 @@ class LayerController implements LayerAPI {
     // one-time full scan, reorder only moves rows without changing any count).
 
     this.onLayerAdd = event => {
+      // Only a container can change its descendant leaves' elements; a
+      // single joining layer only replaces its own.
+      if (isGroupLike(event.layer)) this.leafClassCache.invalidate();
+      else this.leafClassCache.forget(event.layer);
       if (
         this.isDestroyed ||
         event.layer === this.map ||
@@ -821,6 +841,10 @@ class LayerController implements LayerAPI {
     // surface. `includeSelf: false` keeps a layer's own hide/show (map
     // membership) out of content attribution — its tree did not change.
     this.onLayerRemove = event => {
+      // A container removal can retire descendant elements; a single leaf
+      // only needs its own cached element dropped.
+      if (isGroupLike(event.layer)) this.leafClassCache.invalidate();
+      else this.leafClassCache.forget(event.layer);
       if (
         this.isDestroyed ||
         event.layer === this.map ||
@@ -1081,7 +1105,13 @@ class LayerController implements LayerAPI {
    *  written with setDerived (never persisted). A no-op command (same doc
    *  reference) skips the whole apply. */
   private applyDoc(next: OrderDoc, opts: { persist: boolean; force?: boolean }): void {
-    applyOrder(next, opts, {
+    // The single intent-stamp funnel: any command that moves a node (parent or
+    // rank changes) marks it intent here, so a later declaration cannot undo a
+    // user placement. Registration/reset produce fresh docs and are stamped
+    // declared at their source, not here.
+    const stamped =
+      opts.force === true ? next : markIntentPlacement(next, this.orderDoc);
+    applyOrder(stamped, opts, {
       current: this.orderDoc,
       layers: this.layerRegistry.layers,
       assign: doc => {
@@ -1200,11 +1230,10 @@ class LayerController implements LayerAPI {
     if (this.ui) this.ui.rebuildAfterLayoutChange();
   }
 
-  /** Insert a freshly registered layer into the doc (idempotent: a node
-   *  already present is returned unchanged — a re-registration must not
-   *  re-rank the layer). A declared folder is materialised at the position of
-   *  its first member (the default layout rule); `base` selects top/bottom of
-   *  the target slot. `folder` is the author-declared spelling (null = root). */
+  /** Insert a freshly registered layer into the doc. All placement decisions
+   *  (idempotence, intent priority, folder materialisation, top/bottom rank)
+   *  live in the pure presentDeclared command; the controller only applies the
+   *  resulting document. */
   private insertDeclaredLayer(
     doc: OrderDoc,
     id: string,
@@ -1212,82 +1241,7 @@ class LayerController implements LayerAPI {
     folder: string | null,
     base: "top" | "bottom",
   ): OrderDoc {
-    const key = layerKeyOf(id);
-    // A late layer with a saved slot (flat seed order) registers at root; if it
-    // declares a folder, move it into that folder at the member list's end —
-    // the saved order only names the sequence, the folder is the live intent.
-    const existing = doc.nodes[key];
-    if (existing !== undefined) {
-      if (folder && folderKeyOf(folder) !== "" && existing.parent === null) {
-        const fKey = folderDocKey(role, folderKeyOf(folder));
-        if (doc.nodes[fKey] === undefined) {
-          const rootSiblings = orderChildrenOf(doc, null).filter(s => s !== key);
-          const prev =
-            rootSiblings.length > 0
-              ? doc.nodes[rootSiblings[rootSiblings.length - 1]].rank
-              : null;
-          const rank = prev === null ? orderRankStart() : orderRankAfter(prev);
-          const out: OrderDoc = {
-            nodes: {
-              ...doc.nodes,
-              [fKey]: {
-                kind: ORDER_KIND.FOLDER,
-                parent: null,
-                rank,
-                name: folder,
-                role,
-              },
-            },
-          };
-          return {
-            nodes: { ...out.nodes, [key]: { ...out.nodes[key], parent: fKey } },
-          };
-        }
-        return { nodes: { ...doc.nodes, [key]: { ...doc.nodes[key], parent: fKey } } };
-      }
-      return doc;
-    }
-    const out: OrderDoc = { nodes: { ...doc.nodes } };
-    const insertLeaf = (parent: string | null, atTop: boolean): void => {
-      const siblings = orderChildrenOf(doc, parent).filter(s => s !== key);
-      const prev = atTop
-        ? null
-        : siblings.length > 0
-          ? doc.nodes[siblings[siblings.length - 1]].rank
-          : null;
-      const nextR = atTop
-        ? siblings.length > 0
-          ? doc.nodes[siblings[0]].rank
-          : null
-        : null;
-      const rank =
-        prev === null && nextR === null
-          ? orderRankStart()
-          : orderRankBetween(prev, nextR);
-      out.nodes[key] = { kind: ORDER_KIND.LAYER, parent, rank };
-    };
-    if (folder && folderKeyOf(folder) !== "") {
-      const fKey = folderDocKey(role, folderKeyOf(folder));
-      if (out.nodes[fKey] === undefined) {
-        const rootSiblings = orderChildrenOf(doc, null);
-        const prev =
-          rootSiblings.length > 0
-            ? doc.nodes[rootSiblings[rootSiblings.length - 1]].rank
-            : null;
-        const rank = prev === null ? orderRankStart() : orderRankAfter(prev);
-        out.nodes[fKey] = {
-          kind: ORDER_KIND.FOLDER,
-          parent: null,
-          rank,
-          name: folder,
-          role,
-        };
-      }
-      insertLeaf(fKey, base === "top");
-    } else {
-      insertLeaf(null, base === "top");
-    }
-    return out;
+    return presentDeclared(doc, id, role, folder, null, base);
   }
 
   /** The display name of the folder a layer currently belongs to (from the
@@ -1348,13 +1302,19 @@ class LayerController implements LayerAPI {
   }
 
   saveOrder() {
-    // The tree is the single order source: persist the CURRENT registry order
-    // by re-ranking the doc's root-level entries to match (a raw registry
-    // reorder that bypassed the doc must still survive the reload). The tree
-    // structure (folders/groups) is preserved; only root ranks move.
-    const z = this.layerRegistry.layers.map(l => layerKeyOf(l.id));
-    const next = orderRerankRoots(this.orderDoc, z);
-    this.applyDoc(next, { persist: true });
+    // The doc is the single order source. The registry is a derived cache, so
+    // a raw registry reorder never writes back into the doc; every real order
+    // change goes through applyDoc with its own command. This hook remains as
+    // a commit step for callers that expect a save boundary (it re-applies the
+    // current doc without changing ranks and without a fresh write).
+    this.applyDoc(this.orderDoc, { persist: false, force: true });
+  }
+
+  /** Explicit Reset exit: drop the saved order and re-accept the current
+   *  declarations. Intent-placed nodes are frozen by the saved-wins merge, so
+   *  a declaration update only takes effect after this reset. */
+  resetOrderToDeclarations() {
+    this.applyDoc(defaultDoc(this.declarations), { persist: true, force: true });
   }
 
   replaySavedOrder() {
@@ -1686,12 +1646,12 @@ class LayerController implements LayerAPI {
     /* v8 ignore start */
     const prov = (key: string): StyleProvenance => {
       const dim = getDimension(key);
-      if (!dim) return "none";
-      if (!dim.gate(ui, id)) return "none";
+      if (!dim) return STYLE_PROVENANCE.NONE;
+      if (!dim.gate(ui, id)) return STYLE_PROVENANCE.NONE;
       const src = dim.valueSource?.(ui, id);
-      if (src === "user") return "user";
-      if (src === "author") return "author";
-      return "declaration";
+      if (src === STYLE_PROVENANCE.USER) return STYLE_PROVENANCE.USER;
+      if (src === STYLE_PROVENANCE.AUTHOR) return STYLE_PROVENANCE.AUTHOR;
+      return STYLE_PROVENANCE.DECLARATION;
     };
     const snapshot: LayerStyleSnapshot = {
       id,
@@ -2425,6 +2385,8 @@ class LayerController implements LayerAPI {
     // not answer for a re-registered layer with different data.
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
+    this.hiddenSets.delete(id);
+    this.leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
     // a long session of add/remove must not grow the two count maps forever.
     this.forgetCount(id);
@@ -2514,6 +2476,15 @@ class LayerController implements LayerAPI {
     let cursor: CursorRef = null;
     const failed = finalize(
       [
+        // The hidden Set is a strong reference keyed by id: it must die with
+        // the registry entry even on a retireEntry bypass.
+        [
+          "forget-hidden-set",
+          () => {
+            this.hiddenSets.delete(id);
+            this.leafClassCache.invalidate();
+          },
+        ],
         // A drag started with the retiring entry has no future: the source row
         // is about to leave the panel, and a native dragend off a detached
         // source cannot be relied on to bubble back. It is a throwable DOM
@@ -2673,6 +2644,9 @@ class LayerController implements LayerAPI {
         { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
       );
       const { intentDropped } = this.domain.deleteEntry(id);
+      // A clear drops the previous draw's leaves; keep no strong hidden set.
+      this.hiddenSets.delete(id);
+      this.leafClassCache.invalidate();
       // The cleared id stays registerable; drop its doc slot (the doc is the
       // order source) so a re-add lands by baseInsert rather than a stale rank.
       const orderDropped = this.dropOrderSlot(id);
@@ -2761,6 +2735,8 @@ class LayerController implements LayerAPI {
     // 50k layers churned through add/drop would grow these maps).
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
+    this.hiddenSets.delete(id);
+    this.leafClassCache.invalidate();
     // A deleted layer's count cache is gone with it; a re-add of the same id
     // must recompute, and a long session of add/delete must not grow the
     // two count maps forever.
@@ -3525,32 +3501,54 @@ class LayerController implements LayerAPI {
     return null;
   }
 
-  private applyHiddenClass(leaf: L.Layer, hide: boolean): void {
-    for (const el of visibleDomOf(leaf)) {
-      el.classList.toggle(CONST.CLASSES.FILTER_HIDDEN, hide);
-    }
-  }
-
-  private applyFilterClass(id: string, filter: LayerFilter | undefined): void {
+  private applyFilterClass(
+    id: string,
+    filter: LayerFilter | undefined,
+    forceAll = false,
+  ): void {
     // The snapshot builder reads the runtime store, so it is attach-time
     // only. Before attach there is no snapshot and no builder: the
     // constructor's declared-filter replay is intentionally a no-op (the
     // feature-build slice has not run) — the class pass happens later, on
     // layeradd, once the layer's geometry is on the map.
     if (!this.ui) {
-      this.hiddenSets.set(id, new WeakSet());
+      this.clearHiddenClass(id);
       return;
     }
     const features = this.ensureFilterFeatures(id);
     if (!features) {
-      this.hiddenSets.set(id, new WeakSet());
+      this.clearHiddenClass(id);
       return;
     }
     const hidden = filterLeafSet(features.features, filter);
+    const empty = new Set<L.Layer>();
+    const previous = forceAll ? empty : (this.hiddenSets.get(id) ?? empty);
     this.hiddenSets.set(id, hidden);
-    for (const feature of features.features) {
-      this.applyHiddenClass(feature.leaf, hidden.has(feature.leaf));
-    }
+    // Full predicate scan above, one diff pass below; only leaves that changed
+    // side get a class write (forced replay rewrites every element). The
+    // snapshot's {leaf} records are passed straight through, no per-frame map.
+    applyLeafClassDiff(
+      features.features,
+      previous,
+      hidden,
+      CONST.CLASSES.FILTER_HIDDEN,
+      this.leafClassCache,
+      forceAll,
+    );
+  }
+  /** Clear a hidden set that has no live snapshot: diff against the previous
+   *  set so its leaves lose the class too, instead of stranding stale DOM. */
+  private clearHiddenClass(id: string): void {
+    const previous = this.hiddenSets.get(id) ?? new Set<L.Layer>();
+    const empty = new Set<L.Layer>();
+    this.hiddenSets.set(id, empty);
+    applyLeafClassDiff(
+      previous,
+      previous,
+      empty,
+      CONST.CLASSES.FILTER_HIDDEN,
+      this.leafClassCache,
+    );
   }
   /** Re-apply a committed filter's hidden class after a layer's DOM elements
    *  were recreated (layeradd late-binding, LAYER_ITEM_REFRESHED). A layer that
@@ -3558,7 +3556,7 @@ class LayerController implements LayerAPI {
   private replayFilter(id: string): void {
     const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
     if (filter === undefined) return;
-    this.applyFilterClass(id, filter);
+    this.applyFilterClass(id, filter, true);
   }
   private notifyCapabilityChanges(): void {
     const next = new Map<string, string>();

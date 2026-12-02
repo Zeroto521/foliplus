@@ -5,6 +5,10 @@
 // field and NO migrator: an unknown/incomplete shape fails isOrderDoc and the caller
 // falls back to defaultDoc() (design note: an unknown/incomplete shape is discarded, not migrated). The pre-order-doc records (the v2 folder-layout key,
 // the old arrangement key and the layer_state order/removed fields) are not read, migrated or deleted here.
+// Each node carries an optional placement provenance string (~8-16 B in JSON);
+// at the 2000-node ceiling that is roughly 32 KB of extra localStorage, a bounded
+// cost with no separate quota monitor (the platform record writer already reports
+// storage failures to its caller).
 import { type OrderDoc, isOrderDoc, sanitizeOrderDoc } from "./doc.js";
 import {
   loadRecord,

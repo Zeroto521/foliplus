@@ -1,6 +1,6 @@
 // Tests for the shared option-row ARIA contract (ui/optionRow.ts).
 import { describe, expect, it } from "vitest";
-import { applyOptionRowA11y, nextOptionId } from "#ui/optionRow.js";
+import { applyOptionRowA11y, applyTriggerA11y, nextOptionId } from "#ui/optionRow.js";
 
 describe("applyOptionRowA11y — the shared option-row ARIA contract", () => {
   it("paints role, tabindex and aria-selected on the row", () => {
@@ -43,6 +43,35 @@ describe("applyOptionRowA11y — the shared option-row ARIA contract", () => {
   });
 });
 
+describe("applyTriggerA11y — the shared combobox-trigger ARIA contract", () => {
+  it("paints the four trigger attributes from one list id", () => {
+    const el = document.createElement("button");
+    applyTriggerA11y({ el, listId: "list-7", expanded: false });
+    expect(el.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(el.getAttribute("aria-expanded")).toBe("false");
+    expect(el.getAttribute("aria-controls")).toBe("list-7");
+    expect(el.getAttribute("aria-owns")).toBe("list-7");
+  });
+
+  it("flips only aria-expanded on an open trigger", () => {
+    const el = document.createElement("button");
+    applyTriggerA11y({ el, listId: "list-7", expanded: true });
+    expect(el.getAttribute("aria-expanded")).toBe("true");
+    expect(el.getAttribute("aria-controls")).toBe("list-7");
+    expect(el.getAttribute("aria-owns")).toBe("list-7");
+  });
+
+  it("skips controls/owns when no list id is given, leaving other attributes alone", () => {
+    const el = document.createElement("button");
+    el.setAttribute("aria-label", "Scheme");
+    applyTriggerA11y({ el, expanded: false });
+    expect(el.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(el.getAttribute("aria-expanded")).toBe("false");
+    expect(el.hasAttribute("aria-controls")).toBe(false);
+    expect(el.hasAttribute("aria-owns")).toBe(false);
+    expect(el.getAttribute("aria-label")).toBe("Scheme");
+  });
+});
 describe("nextOptionId — the single option-row id source", () => {
   it("mints distinct ids under the caller's prefix", () => {
     const a = nextOptionId("listbox-row");

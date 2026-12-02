@@ -14,7 +14,9 @@ import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { repoRoot } from "#script/build/build-path.mjs";
 import {
+  BUILD_INPUTS,
   CONFIG_FILES,
+  GATE_SCRIPTS,
   computeSourceHash,
   sourceFiles,
 } from "#script/build/source-hash.mjs";
@@ -220,5 +222,67 @@ describe("root config inputs stay in step with the build scripts", () => {
       `${readFileSync(scriptPath, "utf8")}\n// batch A1 hash probe\n`,
     );
     expect(computeSourceHash(root)).not.toBe(before);
+  });
+});
+
+describe("build inputs vs gate scripts", () => {
+  it("does not change the hash when a pure report script changes", () => {
+    const root = tree({
+      "foliplus/js/a.ts": "export const a = 1;\n",
+      "script/build/build.mjs": "// build v1\n",
+      "script/build/codecov-bundle-report.mjs": "// report v1\n",
+    });
+    const before = computeSourceHash(root);
+    writeFileSync(
+      join(root, "script/build/codecov-bundle-report.mjs"),
+      "// report v2\n",
+    );
+    expect(computeSourceHash(root)).toBe(before);
+  });
+
+  it("changes the hash when a real transform input changes", () => {
+    const root = tree({
+      "foliplus/js/a.ts": "export const a = 1;\n",
+      "script/build/compress.mjs": "// transform v1\n",
+    });
+    const before = computeSourceHash(root);
+    writeFileSync(join(root, "script/build/compress.mjs"), "// transform v2\n");
+    expect(computeSourceHash(root)).not.toBe(before);
+  });
+
+  it("lists every build script in exactly one manifest", () => {
+    const repo = repoRoot(import.meta.url);
+    const scripts = readdirSync(join(repo, "script", "build"))
+      .filter(name => name.endsWith(".mjs"))
+      .sort();
+    const inputs = BUILD_INPUTS.filter(path => path.startsWith("script/build/")).map(
+      path => path.split("/").pop() ?? "",
+    );
+    const gates = GATE_SCRIPTS.map(path => path.split("/").pop() ?? "");
+    const all = [...inputs, ...gates].sort();
+    expect(all).toEqual(scripts);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("excludes gate scripts but keeps build inputs in sourceFiles", () => {
+    const root = tree({
+      "script/build/compress.mjs": "// transform\n",
+      "script/build/bundle-fuse.mjs": "// gate\n",
+    });
+    const files = sourceFiles(root);
+    expect(files).toContain("script/build/compress.mjs");
+    expect(files).not.toContain("script/build/bundle-fuse.mjs");
+  });
+
+  it("skips a sourcemap even when it appears in the explicit input list", () => {
+    const map = "script/build/compress.mjs.map";
+    const root = tree({ [map]: JSON.stringify({ version: 3 }) });
+    BUILD_INPUTS.push(map);
+    try {
+      expect(sourceFiles(root)).not.toContain(map);
+      expect(computeSourceHash(root)).toBe(computeSourceHash(tree({})));
+    } finally {
+      BUILD_INPUTS.splice(BUILD_INPUTS.indexOf(map), 1);
+    }
   });
 });

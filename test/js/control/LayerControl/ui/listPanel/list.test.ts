@@ -582,6 +582,39 @@ describe("ui/list row placement", () => {
     expect(bIdx).toBe(folderIdx + 1);
   });
 
+  it("anchors a late root row at the group head when its View predecessor is absent from the panel", () => {
+    // P3 coverage: prevKey is resolved from the View, but its DOM row can be
+    // missing mid-drain. The defensive lookup misses, so the insert falls back
+    // to before the group's first live row — never to a registry neighbour.
+    const { manager, ui } = initFixture({
+      seed: { order: ["A", "C", "B"] },
+      data: [
+        { id: "A", name: "A", role: "overlay", folder: "", layer: polygonLayer() },
+        { id: "C", name: "C", role: "overlay", folder: "", layer: polygonLayer() },
+        { id: "B", name: "B", role: "overlay", folder: "", layer: polygonLayer() },
+      ],
+    });
+    const panel = attachedPanel(ui);
+    panel.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="C"]`)!.remove();
+    panel.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="B"]`)!.remove();
+
+    const realView = ui.c.orderView();
+    const rowFor = (id: string) =>
+      realView.rows.overlay.find(r => r.key.endsWith(`:${id}`))!;
+    vi.spyOn(ui.c, "orderView").mockReturnValue({
+      ...realView,
+      rows: { ...realView.rows, overlay: [rowFor("A"), rowFor("C"), rowFor("B")] },
+    });
+
+    insertLayerItem(ui, manager.layerRegistry.get("B")!);
+
+    const children = Array.from(panel.children);
+    const aIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "A");
+    const bIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "B");
+    expect(aIdx).toBeGreaterThanOrEqual(0);
+    expect(bIdx).toBe(aIdx - 1);
+  });
+
   it("renders a folder row folded when its role is folded", () => {
     // Folding a role hides the whole branch, header included — the folder's own
     // fold state is untouched, so unfolding the role restores the same view.

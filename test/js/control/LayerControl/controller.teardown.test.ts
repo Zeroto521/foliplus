@@ -442,17 +442,17 @@ describe("LayerController", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("saveOrder persists immediately to the order key (no pending debounce)", () => {
-    // saveOrder re-ranks the root blocks and writes the order doc through
-    // saveRecord right away; there is no debounced order write left for
-    // destroy to flush, so a reorder immediately before teardown survives.
+  it("a command reorder persists immediately to the order key (no pending debounce)", () => {
+    // A real reorder writes the doc through saveRecord right away; there is no
+    // debounced order write left for destroy to flush. A raw registry reorder
+    // (derived cache) must never produce a save — see controller.order.test.ts.
     const m = new LayerController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
     m.persistence = new LayerPersistence();
     const save = vi.spyOn(Storage, "saveRecord");
-    m.saveOrder();
+    m.reorderLayer("b", "a");
     expect(save).toHaveBeenCalledWith(
       orderKeyOf(map),
       expect.anything(),
@@ -461,9 +461,15 @@ describe("LayerController", () => {
     const doc = save.mock.calls[0]![1] as any;
     const rootIds = Object.entries(doc.nodes as Record<string, any>)
       .filter(([, n]) => n.parent === null && n.kind === "layer")
-      .sort((a, b) => (a[1].rank as string).localeCompare(b[1].rank as string))
+      .sort((a, b) =>
+        (a[1].rank as string) < (b[1].rank as string)
+          ? -1
+          : (a[1].rank as string) > (b[1].rank as string)
+            ? 1
+            : 0,
+      )
       .map(([k]) => k.replace(/^layer:/, ""));
-    expect(rootIds).toEqual(["a", "b"]);
+    expect(rootIds).toEqual(["b", "a"]);
   });
 
   it("destroy flushes a pending intent write instead of cancelling it", () => {
