@@ -106,6 +106,9 @@ export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
+// The build registry folds every #core/layer deep import into this barrel, so
+// ROLE_ORDER must be published here even though view.ts defines it as source.
+export { ROLE_ORDER } from "./resolve/view.js";
 export type { VisibilityFactors, VisibilityQuery } from "./visibility.js";
 // `isArealStyleLeaf` is the fill walker's leaf predicate. The build's registry
 // scan folds any `#core/layer/<file>.js` import into this barrel, so a name
@@ -142,7 +145,6 @@ export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export {
   childrenOfView,
-  ROLE_ORDER,
   presentOf,
   projectBlocks,
   projectRows,
