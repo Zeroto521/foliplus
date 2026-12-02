@@ -485,6 +485,7 @@ export {
   filterKey,
   filterStep,
   filtersEqual,
+  isNumeric,
   matches,
   matchesValues,
   normalizeEnumValues,
@@ -501,6 +502,7 @@ export {
 };
 export type {
   FilterDimension,
+  FilterExpr,
   FilterEnumDimension,
   FilterEnumOption,
   FilterRangeDimension,

@@ -211,6 +211,7 @@ export {
   filterKey,
   filterStep,
   filtersEqual,
+  isNumeric,
   matches,
   matchesValues,
   normalizeEnumValues,
@@ -246,12 +247,23 @@ export type { AppliedProjection } from "./runtime/LayerRuntimeStore.js";
 export type {
   FilterDimension,
   FilterEnumDimension,
+  FilterExpr,
   FilterEnumOption,
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
 } from "./filter.js";
 export { buildFilterFeatures, filterLeafSet } from "./filterFeature.js";
+export {
+  compileFilter,
+  createFilterPredicateCache,
+  filterPredicateSignature,
+} from "./filterPredicate.js";
+export type {
+  FilterPredicateCache,
+  Predicate,
+  PredicateStats,
+} from "./filterPredicate.js";
 export type {
   FilterFeature,
   FilterFieldValue,

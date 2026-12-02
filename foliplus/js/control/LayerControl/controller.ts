@@ -81,11 +81,11 @@ import {
   applyOrder,
   buildFilterFeatures,
   countFeatureGeometry,
+  createFilterPredicateCache,
   createLeafElementCache,
   defaultDoc,
   ensureFilterStore,
   ensureLayerAPI,
-  filterLeafSet,
   filterStep,
   findLayer,
   folderDocKey,
@@ -540,6 +540,9 @@ class LayerController implements LayerAPI {
    *  dataRevision; a mismatch means the feature set changed and the row
    *  must be rebuilt. */
   private readonly filterFeaturesRev = new Map<string, number>();
+  /** Compiled filter predicates, bounded per controller. The key is AST +
+   *  field domain + the runtime-store revision, so no second counter is read. */
+  private readonly filterPredicateCache = createFilterPredicateCache();
   /** Count cache for the row's feature-count column: layerId -> {count,
    *  dataVersion}. `dataVersion` is the layer's content version at the time
    *  the count was computed; a mismatch means the content changed and the
@@ -2309,7 +2312,7 @@ class LayerController implements LayerAPI {
     if (features && features.features.length > 0) {
       const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
       if (filter) {
-        const hidden = filterLeafSet(features.features, filter);
+        const hidden = this.hiddenSetOf(id, features, filter);
         const anyVisible = features.features.some(f => !hidden.has(f.leaf));
         filterOk = anyVisible;
       }
@@ -3430,7 +3433,7 @@ class LayerController implements LayerAPI {
     const features = this.ensureFilterFeatures(id);
     if (!features) return { kept: 0, total: 0 };
     const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
-    const hidden = filterLeafSet(features.features, filter);
+    const hidden = this.hiddenSetOf(id, features, filter);
     let kept = features.total;
     for (const feature of features.features) {
       if (hidden.has(feature.leaf)) kept--;
@@ -3501,6 +3504,20 @@ class LayerController implements LayerAPI {
     return null;
   }
 
+  /** One compiled-predicate read for a layer. The revision comes from the
+   *  single runtime-store counter; no second revision source is read. */
+  private hiddenSetOf(
+    id: string,
+    features: LayerFilterFeatures,
+    filter: LayerFilter | undefined,
+  ): Set<L.Layer> {
+    return this.filterPredicateCache.compileHiddenSet(
+      features,
+      filter,
+      this.ui!.runtimeStore.getDataRevision(id),
+    );
+  }
+
   private applyFilterClass(
     id: string,
     filter: LayerFilter | undefined,
@@ -3520,7 +3537,7 @@ class LayerController implements LayerAPI {
       this.clearHiddenClass(id);
       return;
     }
-    const hidden = filterLeafSet(features.features, filter);
+    const hidden = this.hiddenSetOf(id, features, filter);
     const empty = new Set<L.Layer>();
     const previous = forceAll ? empty : (this.hiddenSets.get(id) ?? empty);
     this.hiddenSets.set(id, hidden);

@@ -88,6 +88,7 @@
   "core/layer/const",
   "core/layer/filter",
   "core/layer/filterFeature",
+  "core/layer/filterPredicate",
   "core/layer/filterStore",
   "core/layer/geometry",
   "core/layer/hitTarget",
