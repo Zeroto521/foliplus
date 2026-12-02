@@ -140,4 +140,4 @@ const finalizeEach = <T>(
 };
 
 export { finalize, finalizeEach };
-export type { FinalizeEachFailure, FinalizeFailure, FinalizeResult, FinalizeStep };
+export type { FinalizeFailure, FinalizeResult, FinalizeStep };

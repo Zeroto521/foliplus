@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { announceFullscreenSurface } from "#platform/fullscreen.js";
 import { createTimers } from "#platform/timer.js";
 import {
   attachSearchDelIcon,
@@ -7,6 +6,11 @@ import {
   removePanel,
   renderResults,
 } from "#control/SearchControl/logic/panel.js";
+
+// Drive the production native binding instead of importing the private announcer.
+const announceFullscreenSurface = (): void => {
+  document.dispatchEvent(new Event("fullscreenchange"));
+};
 
 // ─── Fixture helpers ───
 // Direct tests of the 4 panel.ts exports; imports bypass the search.ts
