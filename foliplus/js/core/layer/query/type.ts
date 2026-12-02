@@ -244,6 +244,10 @@ interface LayerAPI {
    *  bundle is versioned independently). Callers fall back to the
    *  panel when the method is absent. */
   getStyle?: (id: string) => LayerStyleSnapshot | null;
+  /** The single write funnel for a layer's content change: bumps that layer's
+   *  derived-state revision and publishes LAYER_ITEM_CONTENT_CHANGE. Providers
+   *  call this instead of bumping any cache or emitting a legacy count event. */
+  dataChanged: (id: string) => void;
 }
 
 /** One dimension's provenance in a style snapshot — who owns the effective

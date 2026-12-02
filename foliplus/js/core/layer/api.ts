@@ -73,6 +73,8 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     extractPoints: () => [],
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to walk
     forEachPoint: () => {},
+    // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
+    dataChanged: () => {},
     getLayerPanes: () => [],
     getLayersByType: () => [],
   } satisfies LayerAPI;
