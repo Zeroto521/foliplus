@@ -246,7 +246,7 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
 const assignmentOf = (node: OrderNode): PlacementSource =>
   node.assignment ?? PLACEMENT_SOURCE.INTENT;
 
-export type { OrderKind, OrderNode, OrderDoc, PlacementSource };
+export type { OrderKind, OrderNode, OrderDoc };
 
 export {
   assignmentOf,

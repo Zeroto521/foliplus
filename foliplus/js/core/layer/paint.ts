@@ -148,4 +148,4 @@ const readLayerPaint = (layer: unknown): LayerPaint => {
 };
 
 export { readLayerPaint, readLeafPaints };
-export type { LayerPaint, LeafPaint, PaintFace };
+export type { LayerPaint };

@@ -136,4 +136,4 @@ export {
   nextFolderDefaultName,
   rootLayerEntry,
 };
-export type { FolderView, FolderEntry, FolderMember };
+export type { FolderView };
