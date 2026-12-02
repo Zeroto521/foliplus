@@ -14,5 +14,13 @@
   {
     "file": "CHANGELOG.md",
     "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it; this test-only PR does not own a changelog entry and carries main's exact aggregate lines."
+  },
+  {
+    "file": "script/check/dead_barrel_export.baseline.json",
+    "reason": "This PR removes two stale revisionStore baseline entries after wiring the revision funnel; the strict graph dump now finds 313 dead exports, matching the lowered ceiling. Main's larger ledger was correct before those entries became live here, so the difference is an intentional burn-down, not a lost merge change."
+  },
+  {
+    "file": "script/check/dead_barrel_export.py",
+    "reason": "The single ceiling constant follows this PR's regenerated ledger (315 to 313). No check logic changed; the same guard still fails on any growth or stale entry, so lowering it is part of the reviewed burn-down."
   }
 ]
