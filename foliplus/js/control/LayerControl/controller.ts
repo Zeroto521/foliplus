@@ -82,6 +82,7 @@ import {
   buildFilterFeatures,
   countFeatureGeometry,
   createLeafElementCache,
+  revisionStore,
   defaultDoc,
   ensureFilterStore,
   ensureLayerAPI,
@@ -553,7 +554,6 @@ class LayerController implements LayerAPI {
   >();
   /** Per-layer content version for the count cache. Bumped only by content
    *  changes (see `bumpCountVersion`), never by style changes. */
-  private readonly countDataVersion = new Map<string, number>();
   /** Unsubscribe for the count-cache invalidation listener; null until the
    *  constructor wires it. Cleaned on destroy. */
   private countChangeOff: (() => void) | null = null;
@@ -911,14 +911,12 @@ class LayerController implements LayerAPI {
       },
       "internal",
     );
-    // The count cache invalidates on LAYER_ITEM_COUNT_CHANGE — the canonical
-    // "content changed" signal. refreshCount publishes it (a double-bump
-    // is harmless); an external publisher (third-party provider) or a
-    // direct emit also invalidates, so the cache stays single-source on
-    // this event. Style changes never publish it, so they never re-walk.
+    // Legacy count events are notification-only: they enter the same funnel
+    // as every other content change, so the bump still lives in one place.
+    // The rename batch retires LAYER_ITEM_COUNT_CHANGE entirely.
     this.countChangeOff = this.events.on(
       EVENTS.LAYER_ITEM_COUNT_CHANGE,
-      ({ id }: { id: string }) => this.bumpCountVersion(id),
+      ({ id }: { id: string }) => this.dataChanged(id),
       "internal",
     );
     // Ensure the lightweight LayerAPI exists (consumers always have a valid
@@ -1397,7 +1395,7 @@ class LayerController implements LayerAPI {
     // must recompute on the next read. invalidateType is the factory's
     // content-change path, so this is the single source of count invalidation
     // for structural changes.
-    this.bumpCountVersion(id);
+    this.dataChanged(id);
     surface?.invalidate();
     if (layerInfo) layerInfo.type = null;
     // A destroyed manager must not schedule, whatever the id: check this
@@ -1440,7 +1438,7 @@ class LayerController implements LayerAPI {
     // cached count is returned without re-walking the layer tree. The cache
     // is keyed by layerId and validated against the layer's content version
     // (`countDataVersion`), which only content changes bump.
-    const dataVersion = this.countDataVersion.get(id) ?? 0;
+    const dataVersion = revisionStore.get(`${NODE_KEY_PREFIX.LAYER}${id}`);
     const cached = this.countCache.get(id);
     if (cached?.dataVersion === dataVersion) return cached.count;
     const count = this.computeFeatureCount(id, layerInfo);
@@ -1484,8 +1482,14 @@ class LayerController implements LayerAPI {
   /** Bump a layer's content version so the count cache recomputes on the
    *  next read. Single source of count invalidation: content changes call
    *  this, style changes never do. */
-  private bumpCountVersion(id: string): void {
-    this.countDataVersion.set(id, (this.countDataVersion.get(id) ?? 0) + 1);
+  dataChanged(id: string): void {
+    revisionStore.bump(`${NODE_KEY_PREFIX.LAYER}${id}`);
+    publish(
+      this.events,
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+      { id },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
+    );
   }
 
   /** Drop a layer's count-cache state on unregister. Without this the two
@@ -1494,7 +1498,7 @@ class LayerController implements LayerAPI {
    *  nothing else deletes the entries. */
   private forgetCount(id: string): void {
     this.countCache.delete(id);
-    this.countDataVersion.delete(id);
+    revisionStore.delete(`${NODE_KEY_PREFIX.LAYER}${id}`);
   }
 
   /** Notify subscribers that a layer's feature count may have changed.
@@ -1517,7 +1521,7 @@ class LayerController implements LayerAPI {
     // Provider-driven data change: the count cache must recompute on the
     // next read. Same single-source rule as invalidateType — content change
     // only, never a style change.
-    this.bumpCountVersion(id);
+    this.dataChanged(id);
     // Settled: one consumer throwing must not keep the other count listeners
     // (the row repaint, the fill ramp) from seeing the final geometry.
     publish(

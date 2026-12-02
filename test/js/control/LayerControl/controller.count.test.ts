@@ -313,14 +313,13 @@ describe("LayerController", () => {
       });
       expect(manager.getFeatureCount("gone")).toBe(5);
       const cache = (manager as any).countCache;
-      const versions = (manager as any).countDataVersion;
       // The count was cached (a number), so the cache answers for the id.
       expect(cache.has("gone")).toBe(true);
       manager.unregisterLayer("gone");
       // forgetCount deletes both maps' entries for the departed id, so a
       // re-add recomputes and a long session does not grow them forever.
       expect(cache.has("gone")).toBe(false);
-      expect(versions.has("gone")).toBe(false);
+      expect(layerMod.revisionStore.get("layer:gone")).toBe(0);
     });
 
     it("counts only data features when a label sub-group is nested under mainLayer", () => {
@@ -558,6 +557,42 @@ describe("LayerController", () => {
           revision: expect.any(Number),
         },
       );
+    });
+
+    it("dataChanged is the single layer revision bump and publishes the content-change event", () => {
+      layerMod.revisionStore.clear();
+      const bus = map.foliplus!.events;
+      const handler = vi.fn();
+      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      manager.dataChanged("alpha");
+      expect(layerMod.revisionStore.get("layer:alpha")).toBe(1);
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(handler).toHaveBeenCalledWith(
+        { id: "alpha" },
+        {
+          origin: { kind: "programmatic", via: "refresh" },
+          revision: expect.any(Number),
+        },
+      );
+      manager.dataChanged("alpha");
+      expect(layerMod.revisionStore.get("layer:alpha")).toBe(2);
+    });
+
+    it("the count cache follows the funnel revision, not a private version map", () => {
+      layerMod.revisionStore.clear();
+      let count = 2;
+      manager.registerLayer({
+        id: "cnt",
+        name: "Count",
+        layer: { options: {} },
+        featureCountProvider: () => count,
+      });
+      expect(manager.getFeatureCount("cnt")).toBe(2);
+      count = 7;
+      expect(manager.getFeatureCount("cnt")).toBe(2); // cached at same revision
+      manager.dataChanged("cnt");
+      expect(manager.getFeatureCount("cnt")).toBe(7);
+      expect((manager as any).countDataVersion).toBeUndefined();
     });
   });
 });
