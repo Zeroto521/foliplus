@@ -347,8 +347,8 @@ export type {
 };
 
 export {
-  presentOf,
   ROLE_ORDER,
+  presentOf,
   projectRows,
   projectZ,
   projectBlocks,
