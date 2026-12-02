@@ -1,0 +1,169 @@
+// test/js/guard/revision-funnel — only declared write channels may bump a revision scope.
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const JS_ROOT = join(process.cwd(), "foliplus", "js");
+const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
+
+function* walk(dir: string): Generator<string> {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP.has(entry.name)) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) yield* walk(full);
+    else if (entry.name.endsWith(".ts")) yield full;
+  }
+}
+
+const realSources = (): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walk(JS_ROOT)) {
+    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+  }
+  return out;
+};
+
+// Comments and string literals describe writes; they do not perform them.
+const q = String.fromCharCode(96);
+const strip = (src: string): string =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/[^\n]*/g, "")
+    .replace(
+      new RegExp(
+        `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|${q}(?:\\\\.|[^${q}\\\\])*${q}`,
+        "g",
+      ),
+      "",
+    );
+
+const BANNED = [
+  { key: "bumpCountVersion", re: /\bbumpCountVersion\s*\(/g },
+  { key: "bumpDataRevision", re: /\bbumpDataRevision\s*(?:\?\.)?\s*\(/g },
+  { key: "panelVersion += 1", re: /panelVersion\s*\+=\s*1/g },
+  { key: "LayerRuntimeStore.bump", re: /\bLayerRuntimeStore\s*\.\s*bump\b/g },
+  { key: "revisionStore.bump", re: /\brevisionStore\s*\.\s*bump\s*\(/g },
+] as const;
+
+interface LegacySite {
+  file: string;
+  key: string;
+  count: number;
+  why: string;
+}
+// Burn-down admission list: every legacy site is expected to disappear when
+// its write channel moves into the single revision funnel. A new site in an
+// admitted file changes the count and fails; a removed site leaves a stale
+// entry and fails too. Reasons name the action, not an internal id.
+const LEGACY: LegacySite[] = [
+  {
+    file: "control/LayerControl/controller.ts",
+    key: "bumpCountVersion",
+    count: 4,
+    why: "legacy count revision; moves into the single content-change funnel",
+  },
+  {
+    file: "control/LayerControl/controller.ts",
+    key: "bumpDataRevision",
+    count: 1,
+    why: "legacy registerLayer bump; moves into the single content-change funnel",
+  },
+  {
+    file: "core/layer/runtime/LayerRuntimeStore.ts",
+    key: "bumpDataRevision",
+    count: 1,
+    why: "legacy store method; disappears when the single revision store takes over",
+  },
+  {
+    file: "control/LayerControl/ui/style/label.ts",
+    key: "bumpDataRevision",
+    count: 1,
+    why: "legacy label content sink; moves into the single content-change funnel",
+  },
+  {
+    file: "control/LayerControl/ui/index.ts",
+    key: "panelVersion += 1",
+    count: 1,
+    why: "legacy panel funnel; becomes the one panel-scope bump",
+  },
+];
+
+// The visibility-input write channels inherit the aggregate funnel guard;
+// none of them may ever bump a revision directly.
+const INTENT_FILES = [
+  "control/LayerControl/domain/LayerIntentStore.ts",
+  "control/LayerControl/ui/intent.ts",
+  "control/LayerControl/ui/state.ts",
+  "control/LayerControl/ui/style/registry.ts",
+  "control/LayerControl/ui/style/zoomRange.ts",
+];
+
+const countOf = (code: string, re: RegExp): number =>
+  code.match(new RegExp(re.source, "g"))?.length ?? 0;
+
+const findBumps = (sources: Record<string, string>, checkStale = true): string[] => {
+  const admitted = new Map(
+    LEGACY.map(site => [`${site.file}:${site.key}`, site.count]),
+  );
+  const problems: string[] = [];
+  for (const [rel, src] of Object.entries(sources)) {
+    const code = strip(src.replace(/\r\n/g, "\n"));
+    for (const banned of BANNED) {
+      const count = countOf(code, banned.re);
+      if (count === 0) {
+        continue;
+      }
+      const expected = admitted.get(`${rel}:${banned.key}`) ?? 0;
+      if (count !== expected) {
+        problems.push(`${rel}:${banned.key} has ${count} sites, admitted ${expected}`);
+      }
+      admitted.delete(`${rel}:${banned.key}`);
+    }
+  }
+  if (checkStale) {
+    for (const [key, count] of admitted) {
+      problems.push(`${key}: ${count} admitted sites are gone — remove the entry`);
+    }
+  }
+  return problems;
+};
+
+describe("revision funnel", () => {
+  it("allows only admitted legacy bump sites", () => {
+    expect(
+      findBumps(realSources()),
+      "no bump outside the declared revision funnel",
+    ).toEqual([]);
+  });
+
+  it("kills a direct store bump injected outside the funnel", () => {
+    expect(
+      findBumps(
+        {
+          "control/ScaleControl/const.ts":
+            'const probe = () => revisionStore.bump("layer:injected");\n',
+        },
+        false,
+      ),
+      "an unadmitted revisionStore.bump is a second bump channel",
+    ).toEqual([
+      "control/ScaleControl/const.ts:revisionStore.bump has 1 sites, admitted 0",
+    ]);
+  });
+
+  it("keeps intent-store write channels out of the bump surface", () => {
+    const offenders = INTENT_FILES.filter(rel => {
+      const code = strip(
+        readFileSync(join(JS_ROOT, rel), "utf8").replace(/\r\n/g, "\n"),
+      );
+      return BANNED.some(banned => countOf(code, banned.re) > 0);
+    });
+    expect(offenders, "intent writes reach the panel funnel indirectly").toEqual([]);
+  });
+
+  it("keeps every admission entry unique and reasoned", () => {
+    const keys = LEGACY.map(site => `${site.file}:${site.key}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(LEGACY.every(site => site.count > 0 && site.why.length > 20)).toBe(true);
+  });
+});

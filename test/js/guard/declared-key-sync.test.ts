@@ -67,8 +67,7 @@ const SCAN_ROOTS = [
 ] as const;
 
 /** Pull the declaration-key value set out of the JS DECLARED_KEY object. */
-const jsDeclaredKeys = (): string[] => {
-  const src = readSource("foliplus/js/control/LayerControl/declared/const.ts");
+const jsDeclaredKeysFrom = (src: string): string[] => {
   const body = src.match(/const DECLARED_KEY = \{([\s\S]*?)\} as const;/);
   if (!body) {
     throw new Error(
@@ -77,10 +76,11 @@ const jsDeclaredKeys = (): string[] => {
   }
   return [...body[1].matchAll(/\b[A-Z_]+:\s*"([^"]+)"/g)].map(m => m[1]);
 };
+const jsDeclaredKeys = (): string[] =>
+  jsDeclaredKeysFrom(readSource("foliplus/js/control/LayerControl/declared/const.ts"));
 
 /** Pull the declaration-key value set out of the Python *_KEY constants. */
-const pyDeclaredKeyMap = (): Record<string, string> => {
-  const src = readSource("foliplus/_declaration/key.py");
+const pyDeclaredKeyMapFrom = (src: string): Record<string, string> => {
   const out: Record<string, string> = {};
   // Every *_KEY = "value" constant that is a declaration key (not a bound or a
   // measure-type field). The value is a plain string literal.
@@ -91,6 +91,8 @@ const pyDeclaredKeyMap = (): Record<string, string> => {
   }
   return out;
 };
+const pyDeclaredKeyMap = (): Record<string, string> =>
+  pyDeclaredKeyMapFrom(readSource("foliplus/_declaration/key.py"));
 
 const pyDeclaredKeys = (): string[] => Object.values(pyDeclaredKeyMap());
 
@@ -162,15 +164,15 @@ const stripComments = (src: string): string => {
 };
 
 /** Pull the runtime accepted-key set from LayerControl's FOLIPLUS_KEYS. */
-const pyRuntimeKeys = (): string[] => {
-  const src = stripComments(readSource("foliplus/control/LayerControl/_layer.py"));
-  const body = src.match(/FOLIPLUS_KEYS\s*=\s*frozenset\(\s*\{([\s\S]*?)\}\s*\)/);
+const pyRuntimeKeysFrom = (src: string, declared: Record<string, string>): string[] => {
+  const body = stripComments(src).match(
+    /FOLIPLUS_KEYS\s*=\s*frozenset\(\s*\{([\s\S]*?)\}\s*\)/,
+  );
   if (!body) {
     throw new Error(
       "declared-key-sync: could not locate FOLIPLUS_KEYS in LayerControl/_layer.py",
     );
   }
-  const declared = pyDeclaredKeyMap();
   const values = [...body[1].matchAll(/\b[A-Z_]+_KEY\b/g)].map(m => {
     const value = declared[m[0]];
     if (value === undefined) {
@@ -184,6 +186,11 @@ const pyRuntimeKeys = (): string[] => {
   }
   return values;
 };
+const pyRuntimeKeys = (): string[] =>
+  pyRuntimeKeysFrom(
+    readSource("foliplus/control/LayerControl/_layer.py"),
+    pyDeclaredKeyMap(),
+  );
 
 /** Is this line a definition site for a declaration key? A definition writes
  *  `NAME: "key"` (JS object) or `NAME_KEY = "key"` (Python constant), or is a
@@ -313,6 +320,47 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
 describe("declared-key scanner teeth", () => {
   const KEYS = ["folder", "fill", "opacity"] as const;
   const REL = "synthetic/reader.ts";
+  const delta = (actual: readonly string[], expected: readonly string[]) => ({
+    missing: expected.filter(key => !actual.includes(key)),
+    extra: actual.filter(key => !expected.includes(key)),
+  });
+
+  it("flags a missing declaration key in synthetic Python source", () => {
+    const actual = Object.values(
+      pyDeclaredKeyMapFrom('FILL_KEY = "fill"\nBORDER_KEY = "border"\n'),
+    );
+    const { missing } = delta(actual, TOP_LEVEL_KEYS);
+    expect(missing).toEqual([
+      "opacity",
+      "label",
+      "filter",
+      "icon",
+      "marker",
+      "icon_size",
+      "marker_color",
+      "zoom_range",
+      "folder",
+    ]);
+  });
+
+  it("flags an extra declaration key in synthetic Python source", () => {
+    const actual = Object.values(
+      pyDeclaredKeyMapFrom('FILL_KEY = "fill"\nEXTRA_KEY = "extra"\n'),
+    );
+    expect(delta(actual, TOP_LEVEL_KEYS).extra).toEqual(["extra"]);
+  });
+
+  it("flags a runtime accepted-key set that drops a declared key", () => {
+    const declared = Object.fromEntries(
+      TOP_LEVEL_KEYS.map(key => [`${key.toUpperCase()}_KEY`, key]),
+    );
+    const runtime = pyRuntimeKeysFrom(
+      "FOLIPLUS_KEYS = frozenset({ FILL_KEY, BORDER_KEY })",
+      declared,
+    );
+    expect(runtime).toEqual(["fill", "border"]);
+    expect(delta(runtime, TOP_LEVEL_KEYS).missing).toContain("folder");
+  });
 
   it("flags a bare read in both quote styles", () => {
     expect(bareLiteralHits('const a = readDeclaredKey("folder");', REL, KEYS)).toEqual([
