@@ -111,6 +111,7 @@ import {
   suppress as orderSuppress,
   paintsAtZoom,
   presentDeclared,
+  resetAssignment,
   resolvePaintOpacity,
   resolveVisibility,
   saveOrderDoc,
@@ -1292,11 +1293,38 @@ class LayerController implements LayerAPI {
     this.applyDoc(this.orderDoc, { persist: false, force: true });
   }
 
-  /** Explicit Reset exit: drop the saved order and re-accept the current
-   *  declarations. Intent-placed nodes are frozen by the saved-wins merge, so
-   *  a declaration update only takes effect after this reset. */
+  /** Explicit Reset exit: release the selected layers from user placement and
+   *  re-accept their current declarations through the ONE applyDoc funnel.
+   *  Released nodes become DECLARED (no fourth provenance value); every other
+   *  node -- and every hidden/fold marker -- is untouched. With no ids, all
+   *  declared layers are reset, the historical "reset the whole order" case.
+   *  Forced apply: markIntentPlacement must not re-stamp the freshly released
+   *  nodes just because their declaration moved them. */
+  resetAssignments(ids?: readonly string[]): void {
+    const targets =
+      ids === undefined
+        ? this.declarations.map(d => d.id)
+        : ids.filter(id => this.declarations.some(d => d.id === id));
+    if (targets.length === 0) return;
+    let next = resetAssignment(this.orderDoc, targets);
+    for (const declaration of this.declarations) {
+      if (!targets.includes(declaration.id)) continue;
+      next = presentDeclared(
+        next,
+        declaration.id,
+        declaration.role,
+        declaration.folder ?? null,
+        { registryRole: declaration.role, force: true },
+      );
+    }
+    if (next === this.orderDoc) return;
+    this.applyDoc(next, { persist: true, force: true });
+  }
+
+  /** Explicit Reset exit: re-accept all current declarations (the historical
+   *  whole-order reset). */
   resetOrderToDeclarations() {
-    this.applyDoc(defaultDoc(this.declarations), { persist: true, force: true });
+    this.resetAssignments();
   }
 
   replaySavedOrder() {

@@ -405,7 +405,7 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
                 kind: "layer",
                 parent: nodeKey,
                 rank: cr,
-                assignment: "declared",
+                assignment: "intent",
               };
               cprev = cr;
             }

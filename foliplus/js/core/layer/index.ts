@@ -139,6 +139,7 @@ export {
   markIntentPlacement,
   presentDeclared,
   reconcileOf,
+  resetAssignment,
 } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
