@@ -1090,6 +1090,44 @@ describe("fetchSuggestions: render behavior", () => {
     cacheSuggestionSpy.mockRestore();
   });
 
+  it("uses the raw query and en locale when the suggestion has no display name or locale", async () => {
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve({
+        json: () => Promise.resolve([{ lat: "30.0", lon: "120.0", display_name: "" }]),
+      }),
+    ) as unknown as typeof fetch;
+    const cacheSuggestionSpy = vi.spyOn(window.foliplus, "cacheSuggestion");
+    const ctrl: any = {
+      ...ctx(),
+      config: { ...ctx().config, locale_code: undefined },
+      mode: "addr",
+      cachedSuggestions: new Cache<string, object>(50),
+      panelWrap: null,
+      timers: createTimers(),
+      selectedIdx: -1,
+      lastSuggestFetch: 0,
+      suggestSeq: 0,
+      suggestAbortController: null,
+      ctrl: {
+        getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
+      },
+      inp: { value: "abc" },
+    };
+    fetchSuggestions(ctrl, "abc");
+    await new Promise(r => setTimeout(r, 50));
+    expect(cacheSuggestionSpy).toHaveBeenCalledWith(
+      map,
+      "abc",
+      120,
+      30,
+      "abc",
+      undefined,
+      undefined,
+      "en",
+    );
+    cacheSuggestionSpy.mockRestore();
+  });
+
   it("onmousedown on suggestion item triggers renderAddressResult and records history", async () => {
     globalThis.fetch = vi.fn(() =>
       Promise.resolve({

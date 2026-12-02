@@ -45,6 +45,17 @@ describe("reverseGeocode", () => {
     expect(addr).toBe("Address not found");
   });
 
+  it("falls back to the not-found text when a cached raw name is unformattable", async () => {
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ display_name: "12345" }),
+    );
+    const first = await reverseGeocode(mockMap, 110.31, 30.31, "en");
+    const second = await reverseGeocode(mockMap, 110.31, 30.31, "en");
+    expect(first).toBe("Address not found");
+    expect(second).toBe("Address not found");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("shares one provider-space cache across CRS and formats per reading map", async () => {
     const domesticMap = {
       _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
