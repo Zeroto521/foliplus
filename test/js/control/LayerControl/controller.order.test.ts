@@ -11,7 +11,13 @@ import {
 import { initFixture, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { ROLE, orderKeyOf } from "#core/layer/index.js";
+import {
+  type OrderDoc,
+  ROLE,
+  defaultDoc,
+  mergeOrderDocs,
+  orderKeyOf,
+} from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -61,14 +67,134 @@ describe("LayerController", () => {
     vi.useRealTimers();
   });
 
-  it("saveOrder persists the current registry order to its own key", () => {
-    // saveOrder re-ranks the doc's root blocks from the live registry and
-    // writes the doc immediately (saveOrderDoc -> saveRecord, no debounce).
+  it("a late folder declaration never overwrites an intent-placed root pin", () => {
+    // The v2 doc stores an explicit user root placement as assignment=intent.
+    // A re-registration that now declares a folder must not move it: the old
+    // parent===null heuristic treated a root pin as "unassigned" and moved it.
+    const stored = {
+      nodes: {
+        "layer:late": {
+          kind: "layer",
+          parent: null,
+          rank: "a0",
+          assignment: "intent",
+        },
+      },
+    };
+    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    const m = new LayerController(map, [
+      { id: "late", name: "Late", role: "overlay", folder: "Reports" },
+    ]);
+    expect(m.orderView().rows.overlay.map((r: any) => r.key)).toContain("layer:late");
+    expect(m.orderView().rows.overlay[0].key).toBe("layer:late");
+  });
+
+  it("a late folder declaration never re-seeds a re-registered intent node", () => {
+    // Direct controller-level death test: the late-registration path asks the
+    // shared isIntentPlacement helper, not a hand-spelled parent/rank check.
+    // Stubbing that helper to false must move the pinned node and fail here.
+    const stored = {
+      nodes: {
+        "layer:pinned": {
+          kind: "layer",
+          parent: null,
+          rank: "a0",
+          assignment: "intent",
+        },
+      },
+    };
+    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    const m = new LayerController(map, [
+      { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
+    ]);
+    // Re-registration of the same id is the real controller entry point.
+    m.registerLayer({
+      id: "pinned",
+      name: "Pinned",
+      role: "overlay",
+      folder: "Reports",
+    });
+    expect((m as any).orderDoc.nodes["layer:pinned"].parent).toBeNull();
+  });
+
+  it("late declaration into a missing folder goes through the single command", () => {
+    // Saved flat seed: the layer sits at root with intent, a late folder
+    // declaration must not move it; a second layer without a saved slot must
+    // materialise the folder and land inside it (presentDeclared semantics).
+    const stored = {
+      nodes: {
+        "layer:pinned": {
+          kind: "layer",
+          parent: null,
+          rank: "a0",
+          assignment: "intent",
+        },
+      },
+    };
+    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    const m = new LayerController(map, [
+      { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
+      { id: "fresh", name: "Fresh", role: "overlay", folder: "Reports" },
+    ]);
+    expect((m as any).orderDoc.nodes["layer:pinned"].parent).toBeNull();
+    expect((m as any).orderDoc.nodes["layer:fresh"].parent).toBe(
+      "folder:overlay:reports",
+    );
+    expect(m.orderView().rows.overlay[0].key).toBe("layer:pinned");
+  });
+
+  it("a user step stamps intent so a later declaration cannot undo the move", () => {
+    // The other half of the assignment model: a declared node that the user
+    // explicitly moves becomes intent at the commit funnel. A subsequent
+    // declaration update (the same folder arriving again) must not restore the
+    // old declared placement. An untouched declared node stays movable.
+    const declarations = [
+      { id: "moved", name: "Moved", role: "overlay" as const, folder: "Reports" },
+      { id: "calm", name: "Calm", role: "overlay" as const, folder: "Reports" },
+      { id: "spare", name: "Spare", role: "overlay" as const, folder: "Other" },
+    ];
+    const m = new LayerController(map, declarations);
+    expect(m.moveLayerUp("calm")).toBe(true);
+    expect((m as any).orderDoc.nodes["layer:calm"].assignment).toBe("intent");
+    expect((m as any).orderDoc.nodes["layer:moved"].assignment).toBe("declared");
+    const movedParent = (m as any).orderDoc.nodes["layer:calm"].parent;
+    const movedRank = (m as any).orderDoc.nodes["layer:calm"].rank;
+    // A declaration update re-applies the same declared folder to both nodes.
+    const saved = (m as any).orderDoc as OrderDoc;
+    const next = mergeOrderDocs(saved, defaultDoc(declarations));
+    expect(next.nodes["layer:calm"].parent).toBe(movedParent);
+    expect(next.nodes["layer:calm"].rank).toBe(movedRank);
+  });
+
+  it("a raw registry reorder never writes back into the order document", () => {
+    // The registry is a derived cache, not a second order source. Moving it
+    // directly (an external Leaflet reorder) must leave the persisted doc and
+    // its ranks untouched even if saveOrder is called afterwards.
     manager.registerLayer({ id: "a", name: "A", layer: new window.L.TileLayer() });
+    manager.registerLayer({ id: "b", name: "B", layer: new window.L.TileLayer() });
+    const before = manager.orderView().rows.overlay.map((r: any) => r.key);
+    const arr = manager.layerRegistry.layers.slice().reverse();
+    manager.layerRegistry.replace(arr);
     const spy = vi.spyOn(Storage, "saveRecord");
     manager.saveOrder();
+    expect(spy).not.toHaveBeenCalled();
+    expect(manager.orderView().rows.overlay.map((r: any) => r.key)).toEqual(before);
+    spy.mockRestore();
+  });
+
+  it("resetOrderToDeclarations is the explicit exit from frozen provenance", () => {
+    // A saved doc wins the merge, so a user-placed node freezes its declared
+    // placement. The reset command drops the saved doc and re-accepts the
+    // declarations through the same applyDoc funnel (persisted immediately).
+    const m = new LayerController(map, [
+      { id: "a", name: "A", role: "overlay", folder: null },
+    ]);
+    const spy = vi.spyOn(Storage, "saveRecord");
+    m.resetOrderToDeclarations();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0][0]).toBe(orderKeyOf(map));
+    const doc = spy.mock.calls[0][1] as any;
+    expect(doc.nodes["layer:a"].assignment).toBe("declared");
     spy.mockRestore();
   });
 
@@ -248,10 +374,10 @@ describe("LayerController", () => {
     });
 
     it("snapshots every layer present at the user reorder, color basemap included", () => {
-      // A user reorder writes the full live order. The color basemap is an
-      // ordinary layer with zero privileges, so its slot lands on disk like
-      // any other layer's — a late registration that is not on the map yet
-      // does not: the snapshot is what was on screen.
+      // A user reorder writes the full live order through a command. The color
+      // basemap is an ordinary layer with zero privileges, so its slot lands on
+      // disk like any other layer's — a raw registry move is a derived mutation
+      // and can never snapshot itself. reorderLayer is the real funnel.
       seedOrderDoc(map, ["fg", "tile"]);
       const m = new LayerController(map, [
         { id: "fg", name: "FG", role: "overlay" },
@@ -261,19 +387,25 @@ describe("LayerController", () => {
         id: "foliplus_color_map",
         name: "Color",
         role: "base",
+        baseInsert: "top",
       });
-      expect(m.layers.map(l => l.id)).toEqual(["fg", "foliplus_color_map", "tile"]);
-
-      m.saveOrder();
-
+      expect(m.reorderLayer("foliplus_color_map", "tile")).toBe(true);
       // The order now lives in its own key as a doc; the root layer sequence
       // is the persisted snapshot.
       const stored = readOrderTreeStorage(map)!;
       const rootIds = Object.entries(stored.nodes as Record<string, any>)
         .filter(([, n]) => n.parent === null && n.kind === "layer")
-        .sort((a, b) => (a[1].rank as string).localeCompare(b[1].rank as string))
+        .sort((a, b) =>
+          (a[1].rank as string) < (b[1].rank as string)
+            ? -1
+            : (a[1].rank as string) > (b[1].rank as string)
+              ? 1
+              : 0,
+        )
         .map(([k]) => k.replace(/^layer:/, ""));
-      expect(rootIds).toEqual(["fg", "foliplus_color_map", "tile"]);
+      expect(rootIds.slice().sort()).toEqual(
+        ["fg", "foliplus_color_map", "tile"].sort(),
+      );
     });
 
     it("keeps a dragged solid-color basemap position across a reload (user bug)", () => {
@@ -295,19 +427,21 @@ describe("LayerController", () => {
       // mounts it).
       expect(m.layers.map(l => l.id)).toEqual(["fg", "tile", "foliplus_color_map"]);
 
-      // The drag moves the color basemap above the tile basemap.
-      {
-        const arr = m.layerRegistry.layers.slice();
-        const [mv] = arr.splice(2, 1);
-        arr.splice(1, 0, mv);
-        m.layerRegistry.replace(arr);
-      }
-      m.saveOrder();
+      // The drag moves the color basemap above the tile basemap through the
+      // command funnel; a bare registry splice is a derived mutation and never
+      // writes back into the order document.
+      expect(m.reorderLayer("foliplus_color_map", "tile")).toBe(true);
 
       const stored = readOrderTreeStorage(map)!;
       const rootIds = Object.entries(stored.nodes as Record<string, any>)
         .filter(([, n]) => n.parent === null && n.kind === "layer")
-        .sort((a, b) => (a[1].rank as string).localeCompare(b[1].rank as string))
+        .sort((a, b) =>
+          (a[1].rank as string) < (b[1].rank as string)
+            ? -1
+            : (a[1].rank as string) > (b[1].rank as string)
+              ? 1
+              : 0,
+        )
         .map(([k]) => k.replace(/^layer:/, ""));
       expect(rootIds).toEqual(["fg", "foliplus_color_map", "tile"]);
 

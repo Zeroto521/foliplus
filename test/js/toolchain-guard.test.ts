@@ -437,6 +437,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "visibility-input writes stay in the funnels that bump panelVersion; folds never invalidate aggregates",
   "panel-row-sequence":
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
+  "row-order-invariance":
+    "DOM rows item-by-item equal View.rows per role; DOM is an id read face, not an order or ownership oracle",
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
   "underscore-prefix":
@@ -457,6 +459,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
   "config-default-parity":
     "live JS default constants stay equal to the generated Python schema fixture",
+  "style-provenance-literal":
+    "StyleProvenance is one STYLE_PROVENANCE vocabulary; only its two emit blocks are pinned, not the generic word none",
   "config-entry-contract":
     "control entries bind only their own registered Config<Name>; no foreign/unknown config type or ComponentConfig leak in the control layer",
   "config-narrowing":
@@ -464,7 +468,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "data-attribute-contract":
     "data-* contract attribute names are spelled only at their single owner constant",
   "declared-key-sync":
-    "the declared-key vocabulary is one set across Python key.py and JS declared/const.ts, and no bare declaration-key literal reaches a reader",
+    "the declared-key vocabulary is one set across Python key.py, JS declared/const.ts and the runtime accepted FOLIPLUS_KEYS set, and no bare declaration-key literal reaches a reader",
   "deep-relative-path":
     "no test file reaches outside its own subtree with three or more ../ segments",
   "geometry-read-points":
@@ -482,6 +486,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-type-literal":
     "BD09 / GCJ02 / WGS84 is one CRS_TYPE vocabulary in core/geo/coord.ts, never a bare quoted literal elsewhere",
+  "file-name-case":
+    "TS module filenames stay lower-camelCase; test/fixture stems use the same case rule and legacy PascalCase files are burn-down only",
   "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",
   "folder-name-fold-sync":
     "the folder-name fold rule is the same on the Python and JS sides",
@@ -490,6 +496,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "folder-name-max-sync": "FOLDER_NAME_MAX is one number, not two hand-copied literals",
   "generated-id-vocabulary":
     "generated DOM id prefixes stay pinned to their class-name owners",
+  "trigger-a11y":
+    "the combobox-trigger ARIA identity attributes are spelled only in applyTriggerA11y; adapters route through it",
   "glyph-prefix-guard":
     "the panel glyph prefix is single-sourced while the author prefix stays free-form",
   "overlay-registration":

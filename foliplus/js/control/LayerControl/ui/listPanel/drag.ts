@@ -177,27 +177,17 @@ const folderDropTarget = (ui: LayerUI, event: DragEvent): HTMLElement | null => 
 const isGroupDrag = (ui: LayerUI, layerId: string): boolean =>
   isGroupRow(ui.c.layerRegistry.get(layerId), ui.c.findLayer(layerId));
 
-/** The entry a row belongs to: a folder row's key, a root layer
- *  row's `layer:<id>`, or — for a member row — the folder branch above it. */
+/** The entry a row belongs to. Ownership is stamped on the row from the
+ *  resolved View (data-member-of); the DOM is an id read face, never an order
+ *  oracle. The removed previousElementSibling walk made a root row below a
+ *  member resolve to the wrong branch. */
 const entryOfRow = (row: HTMLElement): string | null => {
+  const memberOf = row.getAttribute(CONST.DATA.MEMBER_OF);
+  if (memberOf) return memberOf;
   const folderKey = row.getAttribute(CONST.DATA.FOLDER_KEY);
   if (folderKey) return folderKey;
   const id = row.getAttribute(CONST.DATA.LAYER_ID);
-  if (!id) return null;
-  // A member row carries the tree guide; a root layer row does not (list.ts
-  // renders the guide only when memberInfo.isMember). Only a member row belongs
-  // to the folder branch above it — a root layer row is an entry of its own, so
-  // walking up here would return the folder key to a root row that sits below a
-  // member row and silently drop the folder onto itself.
-  if (!row.querySelector(CONST.SEL.FOLD_TREE)) return rootLayerEntry(id);
-  let prev = row.previousElementSibling as HTMLElement | null;
-  while (prev) {
-    const key = prev.getAttribute(CONST.DATA.FOLDER_KEY);
-    if (key) return key;
-    if (prev.classList.contains(CONST.CLASSES.ROLE_ROW)) break;
-    prev = prev.previousElementSibling as HTMLElement | null;
-  }
-  return rootLayerEntry(id);
+  return id ? rootLayerEntry(id) : null;
 };
 
 /** The entry that follows `entry` in the role's entry order, or

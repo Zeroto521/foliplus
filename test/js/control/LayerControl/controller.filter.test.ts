@@ -19,6 +19,7 @@ import {
   FILTER_SOURCE,
   type LayerFilterFeatures,
   LayerRuntimeStore,
+  filterLeafSet,
 } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
@@ -687,7 +688,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       expect(manager.layerRegistry.get("flt1")?.filter).toEqual(filter);
       // With no feature snapshot the empty-features branch installs an empty
       // hidden set; a WeakSet has no .size here, so assert by identity.
-      expect(manager.hiddenSets.get("flt1")).toBeInstanceOf(WeakSet);
+      expect(manager.hiddenSets.get("flt1")).toBeInstanceOf(Set);
     });
   });
 
@@ -911,6 +912,96 @@ describe("generic data-layer filter (controller wiring)", () => {
       // The row-missing branch: deleting a snapshot for a layer that was
       // never registered must not throw or touch anything.
       expect(() => ui.runtimeStore.deleteFilterFeatures("nope")).not.toThrow();
+    });
+  });
+
+  describe("diff-based hidden class application", () => {
+    const apply = (filter: unknown, forceAll = false): void => {
+      (manager as any).applyFilterClass("flt1", filter, forceAll);
+    };
+    const spyToggles = (features: LayerFilterFeatures) =>
+      features.features.map(feature => {
+        const el = (feature.leaf as { getElement: () => HTMLElement }).getElement();
+        return vi.spyOn(el.classList, "toggle");
+      });
+    const hiddenClass = (feature: { leaf: L.Layer }): boolean =>
+      (feature.leaf as { getElement: () => HTMLElement })
+        .getElement()
+        .classList.contains(CONST.CLASSES.FILTER_HIDDEN);
+
+    it("writes no class when the same filter is applied twice", () => {
+      const features = makeFeatures();
+      ui.runtimeStore.setFilterFeatures("flt1", features);
+      apply(between("value", [2, 5]));
+      const spies = spyToggles(features);
+
+      apply(between("value", [2, 5]));
+
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("flips only leaves entering or leaving the hidden set on a slider step", () => {
+      const features = makeFeatures();
+      ui.runtimeStore.setFilterFeatures("flt1", features);
+      apply(between("value", [2, 5]));
+      const spies = spyToggles(features);
+
+      apply(between("value", [1, 5]));
+
+      expect(spies[0]).toHaveBeenCalledWith(CONST.CLASSES.FILTER_HIDDEN, false);
+      expect(spies[1]).not.toHaveBeenCalled();
+      expect(spies[2]).not.toHaveBeenCalled();
+    });
+
+    it("clearing a filter flips back only the leaves it had hidden", () => {
+      const features = makeFeatures();
+      ui.runtimeStore.setFilterFeatures("flt1", features);
+      apply(between("value", [2, 5]));
+      const spies = spyToggles(features);
+
+      apply(undefined);
+
+      expect(spies[0]).toHaveBeenCalledWith(CONST.CLASSES.FILTER_HIDDEN, false);
+      expect(spies[1]).not.toHaveBeenCalled();
+      expect(spies[2]).not.toHaveBeenCalled();
+    });
+
+    it("replayFilter rewrites every element after the DOM classes were cleared", () => {
+      const features = makeFeatures();
+      ui.runtimeStore.setFilterFeatures("flt1", features);
+      manager.setLayerFilter("flt1", between("value", [2, 5]));
+      for (const feature of features.features) {
+        (feature.leaf as { getElement: () => HTMLElement })
+          .getElement()
+          .classList.remove(CONST.CLASSES.FILTER_HIDDEN);
+      }
+      const spies = spyToggles(features);
+
+      (manager as any).replayFilter("flt1");
+
+      for (const spy of spies) expect(spy).toHaveBeenCalled();
+      expect(hiddenClass(features.features[0])).toBe(true);
+      expect(hiddenClass(features.features[1])).toBe(false);
+      expect(hiddenClass(features.features[2])).toBe(false);
+    });
+
+    it("keeps the diff result semantically equal to a full hidden-set computation", () => {
+      const features = makeFeatures();
+      ui.runtimeStore.setFilterFeatures("flt1", features);
+      for (const filter of [
+        between("value", [2, 5]),
+        between("value", [1, 5]),
+        between("value", [5, 5]),
+        undefined,
+      ]) {
+        apply(filter);
+        const expected = filterLeafSet(features.features, filter as never);
+        const actual = manager.hiddenSets.get("flt1") as Set<L.Layer>;
+        expect([...actual]).toEqual([...expected]);
+        for (const feature of features.features) {
+          expect(hiddenClass(feature)).toBe(actual.has(feature.leaf));
+        }
+      }
     });
   });
 
