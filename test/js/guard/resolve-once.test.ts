@@ -51,7 +51,7 @@ describe("resolve-once", () => {
     window.localStorage.clear();
   });
 
-  it("calls resolveView once in the resolve tier and never in control", () => {
+  it("calls resolveView in the resolve tier only, never in control", () => {
     const inResolve = countCalls(RESOLVE_DIR, "resolveView(");
     const inControl = countCalls(CONTROL_DIR, "resolveView(");
     expect(

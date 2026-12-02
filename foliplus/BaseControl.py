@@ -124,6 +124,9 @@ class BaseControl(JSCSSMixin, MacroElement):
         if not cls.__module__.startswith("foliplus."):
             return
         cls._config_fields = config_fields(derive_schema(cls))
+        # Snapshot at class definition. load_cdn follows cdn.json freshness,
+        # but an already-defined class keeps the list resolved here; a live
+        # edit needs a re-import or re-registration to update class defaults.
         cls.default_js = load_cdn(cls.__name__)
 
     @validate
