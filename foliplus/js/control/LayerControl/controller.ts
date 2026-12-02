@@ -40,6 +40,7 @@ import {
   type FilterDimension,
   type FilterEnumDimension,
   type FilterRangeDimension,
+  type FilterRecord,
   type FilterStore,
   type FolderView,
   GEOM_TYPE,
@@ -591,7 +592,10 @@ class LayerController implements LayerAPI {
     this.log = env.log;
     this.configRef = env.config;
     this.events = ensureEvents(this.map);
-    this.filterStore = ensureFilterStore(this.map);
+    this.filterStore = ensureFilterStore(this.map, {
+      read: () => this.orderDoc?.filters,
+      write: (filters, layerId) => this.writeFilterDoc(filters, layerId),
+    });
     this.persistence = new LayerPersistence();
     // Delegates to `init` so storage recovery, factory assembly, application
     // tail, and LayerAPI mounting live in a separate phase (mirrors
@@ -1083,6 +1087,16 @@ class LayerController implements LayerAPI {
   /** Persist the doc as a bare record (raw JSON, no version). */
   private persistOrderDoc(): void {
     saveOrderDoc(this.map, this.orderDoc);
+  }
+
+  /** The single filter-write funnel. The filter store hands back a whole new
+   *  FilterRecord; the order doc is the only persisted intent home, so the
+   *  write goes through applyDoc (the same funnel as reorder/rename) and the
+   *  layer's content revision moves once. No filter module calls storage. */
+  private writeFilterDoc(filters: FilterRecord | undefined, layerId: string): void {
+    const next: OrderDoc = { ...this.orderDoc, filters };
+    this.applyDoc(next, { persist: true });
+    this.dataChanged(layerId);
   }
 
   /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call
@@ -3479,14 +3493,17 @@ class LayerController implements LayerAPI {
     // the single carrier, and this method only keeps the registry slot in sync
     // for the read side.
     this.ensureGenericHost(id);
-    this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
-    // Keep the per-layer mirror slot (the registry slot) in
-    // sync with the write-through so the panel never re-derives the committed
-    // state. The store's `apply` (the host's carrier) already wrote the hidden
-    // class and the publish callback announced the change; this mirror is the
-    // read-side alias only.
+    if (filter === undefined) {
+      // Panel Reset deletes the user intent (it is NOT a tombstone): the
+      // declaration/author default seeds again and the host repaints it.
+      this.filterStore.reset(id, FILTER_SOURCE.GENERIC);
+    } else {
+      this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
+    }
+    // Keep the per-layer mirror slot (the registry slot) in sync with the
+    // settled read side, whether the write was a value or a reset.
     const li = this.layerRegistry.get(id);
-    if (li) li.filter = filter;
+    if (li) li.filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
   }
 
   /** Compute the filter's hidden set and toggle the hidden class on every

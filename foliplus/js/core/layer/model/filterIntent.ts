@@ -7,7 +7,13 @@
 // declaration/author default applies. No DOM, no storage, no events: callers
 // own apply, publish and persistence.
 import { type LayerFilter, parsePersistedFilter } from "../filter.js";
-import { FILTER_SOURCE } from "../filterStore.js";
+
+/** The two built-in filter slots. Kept here (not in filterStore) so the pure
+ *  model never depends on the host orchestration module. */
+const FILTER_SOURCE = {
+  MEASURE: "measure",
+  GENERIC: "generic",
+} as const;
 
 type FilterNamespace = string;
 type FilterValue = NonNullable<LayerFilter> | null;
@@ -103,36 +109,10 @@ const sanitizeFilterRecord = (raw: unknown): FilterRecord | undefined => {
   return Object.keys(out).length > 0 ? out : undefined;
 };
 
-/** One-shot v1 migration from the retired per-map `filter_store` record.
- *  A record that already has `filters` wins: the caller deletes the legacy
- *  key instead of merging the two shapes. This function never reads or
- *  deletes storage — that impure step belongs to the later wiring PR. */
-const migrateFilterStoreV1 = (
-  filters: FilterRecord | undefined,
-  raw: unknown,
-): { filters: FilterRecord | undefined; migrated: boolean } => {
-  if (filters !== undefined) return { filters, migrated: false };
-  const envelope =
-    isRecord(raw) && raw.version === 1 && isRecord(raw.data) ? raw.data : raw;
-  if (!isRecord(envelope) || !isRecord(envelope.layers)) {
-    return { filters: undefined, migrated: false };
-  }
-  let next: FilterRecord | undefined;
-  for (const [layerId, layer] of Object.entries(envelope.layers)) {
-    if (!layerId || !isRecord(layer) || !isRecord(layer.sources)) continue;
-    for (const [source, entry] of Object.entries(layer.sources)) {
-      if (!source || !isRecord(entry) || entry.touched !== true) continue;
-      const value = entry.value === null ? null : parsePersistedFilter(entry.value);
-      if (value === undefined) continue;
-      next = setFilterIntent(next, layerId, filterNamespaceOf(source), value);
-    }
-  }
-  return { filters: next, migrated: next !== undefined };
-};
-
 export {
+  FILTER_SOURCE,
+  HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
-  migrateFilterStoreV1,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,

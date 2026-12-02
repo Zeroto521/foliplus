@@ -399,7 +399,12 @@ class MeasureManager {
    *  (normalize → store → apply → publish) is the owner's; the control adds
    *  only the label re-plan that follows a visibility change. */
   setFilter(filter: LayerFilter): void {
-    if (!this.filterStore.setFilter(this.layerId, FILTER_SOURCE.MEASURE, filter)) {
+    if (filter === undefined) {
+      // Panel Reset deletes the intent; the declaration seeds again.
+      this.filterStore.reset(this.layerId, FILTER_SOURCE.MEASURE);
+    } else if (
+      !this.filterStore.setFilter(this.layerId, FILTER_SOURCE.MEASURE, filter)
+    ) {
       return;
     }
     this.requestLabelPlan();
