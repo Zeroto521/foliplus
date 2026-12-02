@@ -135,6 +135,7 @@
   "core/layer/model/persist",
   "core/layer/model/order",
   "core/layer/model/util",
+  "core/layer/model/filterIntent",
   "core/layer/model/folderName",
   "core/layer/model/layer",
   "core/layer/query/type",
