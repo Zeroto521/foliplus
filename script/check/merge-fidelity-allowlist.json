@@ -16,15 +16,19 @@
     "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it; this test-only PR does not own a changelog entry and carries main's exact aggregate lines."
   },
   {
+    "file": "script/check/dead_barrel_export.baseline.json",
+    "reason": "This PR removes two stale revisionStore baseline entries after wiring the revision funnel; the strict graph dump now finds the shrunken count, matching the lowered ceiling. Main's ledger was correct before those entries became live here, so the difference is an intentional burn-down, not a lost merge change."
+  },
+  {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "Main's #1599 cap is 311; this slice adds 18 temporary wire-a-live-root-call filterIntent entries, so the reviewed cap becomes 329. The wiring PR removes the scaffold exports and restores 311. No other line in the guard changed."
+    "reason": "Main's #1592 cap is 309; this slice adds 18 temporary wire-a-live-root-call filterIntent entries, so the reviewed cap becomes 327. The wiring PR removes the scaffold exports and restores 309. No other guard logic changed."
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
-    "reason": "This slice adds 18 temporary filterIntent ledger entries on top of main's strict 311 baseline (311 -> 329); main's #1599 removals are kept. The wiring PR supplies live-root consumers and deletes those 18 entries."
+    "reason": "This slice adds 18 temporary filterIntent ledger entries on top of main's strict 309 baseline (309 -> 327); main's #1592 removals are kept. The wiring PR supplies live-root consumers and deletes those 18 entries."
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "The merge adds two reviewed entries for the temporary dead-export ledger and cap (baseline.json and dead_barrel_export.py); every entry inherited from main is preserved byte-for-byte. Recording those exceptions necessarily changes this allowlist file itself."
+    "reason": "This PR adds reviewed exceptions for its intentional baseline and ceiling burn-down on top of main's existing exception list. Main's entries are preserved verbatim; only PR-owned entries were appended, so the allowlist file itself is not a reverted main change."
   }
 ]
