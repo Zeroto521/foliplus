@@ -32,6 +32,30 @@ const applyOptionRowA11y = (opts: OptionRowA11y): void => {
   if (opts.id !== undefined) opts.el.setAttribute("id", opts.id);
 };
 
+/** The ARIA contract shared by every listbox trigger: a button or a
+ *  consumer-drawn combobox that opens one listbox. Three adapters used to
+ *  spell the same four attributes (dropdown, schemePicker, listbox); collapse
+ *  them into one owner so the popup identity cannot drift from the trigger.
+ *  Like applyOptionRowA11y this ONLY paints ARIA — the caller owns the DOM,
+ *  the list id and the open state. */
+type TriggerA11y = {
+  /** The trigger element to annotate. */
+  el: HTMLElement;
+  /** Id of the listbox this trigger controls/owns. Omit when the list id is
+   *  not yet known; the caller can call again once it has one. */
+  listId?: string;
+  /** Whether the popup is currently open. */
+  expanded: boolean;
+};
+
+const applyTriggerA11y = (opts: TriggerA11y): void => {
+  opts.el.setAttribute("aria-haspopup", "listbox");
+  opts.el.setAttribute("aria-expanded", opts.expanded ? "true" : "false");
+  if (opts.listId === undefined) return;
+  opts.el.setAttribute("aria-controls", opts.listId);
+  opts.el.setAttribute("aria-owns", opts.listId);
+};
+
 /** The single id source for option rows that need an aria-activedescendant
  *  target. Prefix distinguishes surfaces (listbox picker rows vs
  *  SearchControl result rows) so ids stay unique per surface while flowing
@@ -47,4 +71,4 @@ const nextOptionId = (prefix: string): string =>
 
 let optionIdCounter = 0;
 
-export { applyOptionRowA11y, nextOptionId };
+export { applyOptionRowA11y, applyTriggerA11y, nextOptionId };
