@@ -14,5 +14,13 @@
   {
     "file": "CHANGELOG.md",
     "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it; this test-only PR does not own a changelog entry and carries main's exact aggregate lines."
+  },
+  {
+    "file": "script/check/dead_barrel_export.py",
+    "reason": "The merge of origin/main (#1600 cap 315) kept this branch's temporary scaffold ceiling of 333: this slice adds 18 filter-intent scaffold exports that have no production consumer until the wiring PR. The wiring PR removes those exports and restores the cap; keeping 333 now is required for the guard to accept the temporary ledger."
+  },
+  {
+    "file": "script/check/dead_barrel_export.baseline.json",
+    "reason": "This slice adds 18 temporary wire-a-live-root-call baseline entries for the new filterIntent scaffold exports (315 -> 333), plus the branch-side baseline rows. The wiring PR supplies the live-root consumers and deletes those 18 entries. The merge intentionally keeps the branch ledger rather than main's 315-entry version."
   }
 ]
