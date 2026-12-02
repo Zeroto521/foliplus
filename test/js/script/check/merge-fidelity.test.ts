@@ -304,6 +304,30 @@ describe("findMergeReverts (pure detection)", () => {
     });
     expect(after).toEqual([]);
   }, 30000);
+
+  it("ignores a historical merge revert already restored to main's blob at head", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchF: true,
+      mainTouchF: true,
+      resolveBranchSide: true,
+      postMergeBranchF: "v2\n",
+    });
+    // The merge resolution dropped main's v2, but the final PR commit restored
+    // the file byte-for-byte; head and main now share the same blob.
+    expect(detect({ repo, base: baseRef, main: mainRef })).toEqual([]);
+  }, 30000);
+
+  it("still reports a historical merge revert kept at head", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchF: true,
+      mainTouchF: true,
+      resolveBranchSide: true,
+      postMergeBranchF: "v1b + later edit\n",
+    });
+    const violations = detect({ repo, base: baseRef, main: mainRef });
+    const f = violations.find(v => v.file === "F.txt");
+    expect(f, "head still carries the reverted line").toBeTruthy();
+  }, 30000);
 });
 
 describe("parseArgs / help", () => {
