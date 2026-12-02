@@ -95,7 +95,6 @@
   "core/layer/paint",
   "core/layer/paintObservation",
   "core/layer/role",
-  "core/layer/semantic",
   "core/layer/snapshot",
   "core/layer/traverse",
   "core/layer/visibility",

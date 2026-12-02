@@ -103,15 +103,6 @@ export {
 export { childrenOf as childrenOfTree } from "./runtime/walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
-export { createSemanticQuery } from "./semantic.js";
-export type {
-  LayerIdentity,
-  LayerVisibilityReasonCode,
-  LayerVisibilityRecord,
-  LayerVisibilitySet,
-  SemanticQuery,
-  SemanticSources,
-} from "./semantic.js";
 export { buildRoleAggregates } from "./resolve/aggregate.js";
 export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";

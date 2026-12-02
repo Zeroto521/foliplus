@@ -71,7 +71,6 @@ import {
   ROLE,
   type RegisterLayerOpts,
   STYLE_PROVENANCE,
-  type SemanticQuery,
   type StyleMode,
   type StyleProvenance,
   SurfaceIndex,
@@ -83,7 +82,6 @@ import {
   buildFilterFeatures,
   countFeatureGeometry,
   createLeafElementCache,
-  createSemanticQuery,
   defaultDoc,
   ensureFilterStore,
   ensureLayerAPI,
@@ -1211,25 +1209,6 @@ class LayerController implements LayerAPI {
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
     };
-  }
-
-  /** Semantic query over the registry rows. The factor gather is delegated to
-   *  visibilityQueryOf - the one place that reads container (including
-   *  late-bound folium layers), zoom, opacity, filter and ancestor. The pure
-   *  query layer never re-derives visibility from row.layer === null: that is
-   *  a diagnostic unresolved flag only, so a late-bound layer on the map and
-   *  its six-factor answer cannot disagree.
-   *
-   *  ui is assigned at manager creation, before attachUI, so isLive (the
-   *  attached-panel state) is the real pre-attach guard. A query built while
-   *  detached would read an unready filter/ancestor face; null is returned
-   *  instead, distinct from the lightweight stub's empty answer. */
-  private semanticQueryOf(): SemanticQuery | null {
-    if (!this.ui?.isLive) return null;
-    return createSemanticQuery({
-      rows: this.layerRegistry.layers,
-      factorsOf: row => this.visibilityQueryOf(row.id)?.factors ?? null,
-    });
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
