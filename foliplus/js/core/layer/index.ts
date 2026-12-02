@@ -141,6 +141,7 @@ export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export {
+  ROLE_ORDER,
   childrenOfView,
   presentOf,
   projectBlocks,
