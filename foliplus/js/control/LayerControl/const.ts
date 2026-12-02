@@ -388,6 +388,9 @@ const DATA = {
   ACTION: "data-action",
   /** The normalized folder key a row belongs to (folder rows and their members). */
   FOLDER_KEY: "data-folder-key",
+  /** Branch key stamped on a MEMBER row from the resolved View. DOM is an id
+   *  read face: drag reads this instead of walking siblings for ownership. */
+  MEMBER_OF: "data-member-of",
   /** The folder's display name (folder rows only). */
   FOLDER_NAME: "data-folder-name",
   /** The order-document node key of a row (layer, folder, or group); the

@@ -2,8 +2,7 @@
 //
 // Pins the partial branches the aggregate suite reaches only by accident:
 // moveBranch's rank-gap selection (the before/after arms and the end-of-list
-// arms), deleteBranch's member-promotion neighbours, rerankRoots' z-order
-// fallback for a branch whose first leaf is not in zOrder, pruneEmptyFolders'
+// arms), deleteBranch's member-promotion neighbours, pruneEmptyFolders'
 // empty-doc short-circuit and dropNode's missing-key no-op. It also pins the
 // short-circuit arms: moveInto's unknown-node and unknown-container guards,
 // moveToIndex's same guards, stepNode's sibling lookup miss, createBranch's
@@ -24,7 +23,6 @@ import {
   moveInto,
   moveToIndex,
   pruneEmptyFolders,
-  rerankRoots,
   resetOrder,
   stepNode,
 } from "#core/layer/index.js";
@@ -206,56 +204,6 @@ describe("deleteBranch member promotion", () => {
   });
 });
 
-describe("rerankRoots z-order fallback", () => {
-  it("ranks a branch by its first leaf's z position when the branch key is absent", () => {
-    // zOrder lists leaves, not branch keys — the branch inherits the earliest
-    // position among its leaves.
-    const d = doc({
-      "layer:a": layer(null, "a0"),
-      "folder:overlay:f": folder("folder:overlay:f", "F", "a1"),
-      "layer:x": layer("folder:overlay:f", "b0"),
-      "layer:y": layer("folder:overlay:f", "b1"),
-      "layer:b": layer(null, "a2"),
-    });
-    // zOrder puts x (inside the folder) before a and b, so the folder moves to
-    // the head and the roots follow in the z order they carry.
-    const out = rerankRoots(d, ["layer:x", "layer:a", "layer:b"]);
-    expect(childrenOf(out, null)).toEqual(["folder:overlay:f", "layer:a", "layer:b"]);
-    const ranks = childrenOf(out, null).map(k => out.nodes[k].rank);
-    expect(ranks[0] < ranks[1] && ranks[1] < ranks[2]).toBe(true);
-  });
-
-  it("places a branch whose leaves are all absent from zOrder at the tail", () => {
-    // The MAX_SAFE_INTEGER sentinel resolves to -1, which sorts before every
-    // real z position — the branch lands at the head, not dropped.
-    const d = doc({
-      "layer:a": layer(null, "a0"),
-      "folder:overlay:f": folder("folder:overlay:f", "F", "a1"),
-      "layer:x": layer("folder:overlay:f", "b0"),
-    });
-    const out = rerankRoots(d, ["layer:a"]);
-    expect(childrenOf(out, null)).toEqual(["folder:overlay:f", "layer:a"]);
-  });
-
-  it("ranks a direct root hit by its z position, not by its doc insertion", () => {
-    // The direct-hit arm of rootPos: a root layer in zOrder keeps its position
-    // from zOrder, not from childrenOf's rank sort.
-    const d = doc({
-      "layer:a": layer(null, "a0"),
-      "layer:b": layer(null, "a1"),
-      "layer:c": layer(null, "a2"),
-    });
-    const out = rerankRoots(d, ["layer:c", "layer:a", "layer:b"]);
-    expect(childrenOf(out, null)).toEqual(["layer:c", "layer:a", "layer:b"]);
-  });
-
-  it("skips a root key the doc no longer lists (zOrder outlived a delete)", () => {
-    const d = doc({ "layer:a": layer(null, "a0") });
-    const out = rerankRoots(d, ["layer:gone", "layer:a"]);
-    expect(childrenOf(out, null)).toEqual(["layer:a"]);
-  });
-});
-
 describe("pruneEmptyFolders empty-doc short-circuit", () => {
   it("returns the same doc when no folder is empty (no clone, no mutation)", () => {
     const d = doc({
@@ -322,7 +270,13 @@ describe("moveInto short-circuits", () => {
     const out = moveInto(d, "layer:a", "folder:overlay:f", 99);
     const siblings = Object.keys(out.nodes)
       .filter(k => out.nodes[k].parent === "folder:overlay:f")
-      .sort((a, b) => out.nodes[a].rank.localeCompare(out.nodes[b].rank));
+      .sort((a, b) =>
+        out.nodes[a].rank < out.nodes[b].rank
+          ? -1
+          : out.nodes[a].rank > out.nodes[b].rank
+            ? 1
+            : 0,
+      );
     expect(siblings).toEqual(["layer:x", "layer:y", "layer:a"]);
   });
 
@@ -337,7 +291,13 @@ describe("moveInto short-circuits", () => {
     const out = moveInto(d, "layer:a", "folder:overlay:f", -5);
     const siblings = Object.keys(out.nodes)
       .filter(k => out.nodes[k].parent === "folder:overlay:f")
-      .sort((a, b) => out.nodes[a].rank.localeCompare(out.nodes[b].rank));
+      .sort((a, b) =>
+        out.nodes[a].rank < out.nodes[b].rank
+          ? -1
+          : out.nodes[a].rank > out.nodes[b].rank
+            ? 1
+            : 0,
+      );
     expect(siblings).toEqual(["layer:a", "layer:x", "layer:y"]);
   });
 });
@@ -365,7 +325,13 @@ describe("moveToIndex short-circuits", () => {
     expect(
       Object.keys(out.nodes)
         .filter(k => out.nodes[k].parent === null)
-        .sort((a, b) => out.nodes[a].rank.localeCompare(out.nodes[b].rank)),
+        .sort((a, b) =>
+          out.nodes[a].rank < out.nodes[b].rank
+            ? -1
+            : out.nodes[a].rank > out.nodes[b].rank
+              ? 1
+              : 0,
+        ),
     ).toEqual(["layer:b", "layer:c", "layer:a"]);
   });
 });

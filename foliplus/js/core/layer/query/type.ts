@@ -1,5 +1,6 @@
 // core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
+import type { STYLE_PROVENANCE } from "../const.js";
 import type { StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -251,7 +252,7 @@ interface LayerAPI {
  *  declared value (the author wrote an entry, so it is not just the
  *  built-in default); `"none"` — the gate rejects the layer for this
  *  dimension (the surface cannot carry it), so the read is absent. */
-type StyleProvenance = "user" | "author" | "declaration" | "none";
+type StyleProvenance = (typeof STYLE_PROVENANCE)[keyof typeof STYLE_PROVENANCE];
 
 /** A layer's current effective style, read once through
  *  {@link LayerAPI.getStyle}. Aggregates the per-dimension `value()`

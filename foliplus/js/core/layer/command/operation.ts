@@ -11,7 +11,7 @@ import {
   isOrderDoc,
 } from "../model/doc.js";
 import { ORDER_KIND } from "../model/kind.js";
-import { rankAfter, rankBetween, rankFirst, rankStart } from "../model/order.js";
+import { rankBetween, rankFirst } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "#core/layer/index.js";
 
@@ -264,36 +264,6 @@ const deleteBranch = (doc: OrderDoc, key: string): OrderDoc => {
   return out;
 };
 
-/** Re-rank the root-level branches to match a target z order (a raw registry
- *  reorder that bypassed the doc must still survive the reload). The tree
- *  structure (folders/groups) is preserved; only root ranks move. */
-const rerankRoots = (doc: OrderDoc, zOrder: string[]): OrderDoc => {
-  const zPos = new Map(zOrder.map((k, i) => [k, i]));
-  const roots = childrenOf(doc, null);
-  const rootPos = (key: string): number => {
-    const direct = zPos.get(key);
-    if (direct !== undefined) return direct;
-    // A folder/group branch ranks at its first contained layer's z position.
-    const leaves = childrenOf(doc, key);
-    let best = Number.MAX_SAFE_INTEGER;
-    for (const leaf of leaves) {
-      const p = zPos.get(leaf);
-      if (p !== undefined && p < best) best = p;
-    }
-    return best === Number.MAX_SAFE_INTEGER ? -1 : best;
-  };
-  const orderedRoots = [...roots].sort((a, b) => rootPos(a) - rootPos(b));
-  const nodes = { ...doc.nodes };
-  let cursor: string | null = null;
-  for (const key of orderedRoots) {
-    const node = nodes[key];
-    if (!node) continue;
-    cursor = cursor === null ? rankStart() : rankAfter(cursor);
-    nodes[key] = { ...node, rank: cursor };
-  }
-  return { nodes };
-};
-
 /** Remove every EMPTY folder key from one role in one operation. Returns the
  *  doc with the empty folder nodes removed (the unchanged doc when nothing is
  *  empty — the caller reports 0 removed). */
@@ -332,7 +302,6 @@ export {
   resetOrder,
   moveBranch,
   deleteBranch,
-  rerankRoots,
   pruneEmptyFolders,
   dropNode,
 };

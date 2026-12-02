@@ -26,7 +26,7 @@
 import { DROPDOWN_CLASS } from "./dropdownClassName.js";
 import { FORM_CLASS } from "./formClassName.js";
 import { createListbox } from "./listbox.js";
-import { applyOptionRowA11y } from "./optionRow.js";
+import { applyOptionRowA11y, applyTriggerA11y } from "./optionRow.js";
 import type { Dropdown, DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
@@ -237,9 +237,8 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   const trigger = dom.el("button", {
     type: "button",
     class: `${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT} ${DROPDOWN_CLASS.TRIGGER}`,
-    "aria-haspopup": "listbox",
-    "aria-expanded": "false",
   }) as HTMLButtonElement;
+  applyTriggerA11y({ el: trigger, expanded: false });
   const labelEl = dom.el("span", { class: DROPDOWN_CLASS.LABEL });
   trigger.appendChild(labelEl);
 
@@ -332,8 +331,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   const engineList = listbox.getList();
   if (engineList) {
     engineList.id = listId;
-    trigger.setAttribute("aria-controls", listId);
-    trigger.setAttribute("aria-owns", listId);
+    applyTriggerA11y({ el: trigger, listId, expanded: false });
   }
 
   wrapper.append(engineList!);

@@ -18,6 +18,7 @@ export {
   CACHE,
   RECURSION,
   ROLE,
+  STYLE_PROVENANCE,
   Z_INDEX,
 } from "./const.js";
 export { readFeatureFillColors } from "./authorFill.js";
@@ -30,6 +31,12 @@ export {
   visibleDomOf,
 } from "./runtime/carrier.js";
 export type { CarrierDecl } from "./runtime/carrier.js";
+export {
+  applyLeafClass,
+  applyLeafClassDiff,
+  createLeafElementCache,
+} from "./runtime/leafClassDiff.js";
+export type { LeafElementCache, LeafSubject } from "./runtime/leafClassDiff.js";
 export type { LayerRole } from "./role.js";
 export {
   LABEL_Z_OFFSET,
@@ -139,7 +146,17 @@ export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
 export { LayerRuntimeStore } from "./runtime/LayerRuntimeStore.js";
 export { defaultDoc, folderKeyOf, groupKeyOf, layerKeyOf } from "./model/default.js";
+export {
+  declaredRoleOf,
+  isIntentPlacement,
+  markIntentPlacement,
+  presentDeclared,
+  reconcileOf,
+} from "./command/present.js";
+export type { ReconcileState } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
+export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
+export type { PlacementSource as NodePlacementSource } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export {
   childrenOfView,

@@ -21,7 +21,7 @@
 //
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
-import { applyOptionRowA11y, nextOptionId } from "./optionRow.js";
+import { applyOptionRowA11y, applyTriggerA11y, nextOptionId } from "./optionRow.js";
 import { placeSurface } from "./placementAdapter.js";
 import { ensureActiveVisible } from "./scrollIntoView.js";
 import type { DropdownSurface } from "./type.js";
@@ -474,7 +474,7 @@ const close = (state: InternalState, opts?: { restoreFocus?: boolean }): void =>
   classRemove(state.list, state.spec.classes.portal);
   state.list.style.maxHeight = "";
   state.trigger.classList.remove(state.spec.classes.open);
-  state.trigger.setAttribute("aria-expanded", "false");
+  applyTriggerA11y({ el: state.trigger, expanded: false });
   state.trigger.removeAttribute("aria-activedescendant");
   state.floating?.release();
   state.floating = null;
@@ -515,7 +515,7 @@ const open = (state: InternalState): void => {
     state.list.hidden = false;
     state.isOpen = true;
     state.trigger.classList.add(state.spec.classes.open);
-    state.trigger.setAttribute("aria-expanded", "true");
+    applyTriggerA11y({ el: state.trigger, expanded: true });
     state.spec.onPosition?.();
   } else {
     state.floating = mountFloating({
@@ -528,7 +528,7 @@ const open = (state: InternalState): void => {
     state.list.hidden = false;
     state.isOpen = true;
     state.trigger.classList.add(state.spec.classes.open);
-    state.trigger.setAttribute("aria-expanded", "true");
+    applyTriggerA11y({ el: state.trigger, expanded: true });
     positionList(state);
   }
 
@@ -711,10 +711,7 @@ const createListbox = (spec: ListboxSpec): Listbox => {
   // portal) so it binds here via the unified bindFloatingGestures entry.
   // Either way one entry point — no caller remembers a raw touch/wheel bind.
   if (spec.inline) bindFloatingGestures(list);
-  spec.trigger.setAttribute("aria-haspopup", "listbox");
-  spec.trigger.setAttribute("aria-expanded", "false");
-  spec.trigger.setAttribute("aria-controls", listId);
-  spec.trigger.setAttribute("aria-owns", listId);
+  applyTriggerA11y({ el: spec.trigger, listId, expanded: false });
 
   const state: InternalState = {
     trigger: spec.trigger,

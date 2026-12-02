@@ -178,8 +178,8 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
 const filterLeafSet = (
   features: ReadonlyArray<FilterFeature>,
   filter: LayerFilter,
-): WeakSet<L.Layer> => {
-  const hidden = new WeakSet<L.Layer>();
+): Set<L.Layer> => {
+  const hidden = new Set<L.Layer>();
   if (!filter) return hidden;
   for (const feature of features) {
     if (!matchesValues(feature.fields, filter)) hidden.add(feature.leaf);

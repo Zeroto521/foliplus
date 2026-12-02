@@ -304,7 +304,13 @@ describe("LayerController", () => {
       ((manager as any).orderDoc?.nodes ?? {}) as Record<string, any>,
     )
       .filter(([, n]) => n.parent === null && n.kind === "layer")
-      .sort((a, b) => (a[1].rank as string).localeCompare(b[1].rank as string))
+      .sort((a, b) =>
+        (a[1].rank as string) < (b[1].rank as string)
+          ? -1
+          : (a[1].rank as string) > (b[1].rank as string)
+            ? 1
+            : 0,
+      )
       .map(([k]) => k.replace(/^layer:/, ""));
     expect(docRoots[0]).toBe("B");
     // The rows follow the committed arrangement too: a stale panel was the
