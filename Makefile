@@ -97,7 +97,7 @@ bundle-gates: build-js
 	@if [ -f base-sizes.json ]; then \
 		node script/build/bundle-size-check.mjs --baseline=base-sizes.json --enforce; \
 	else \
-		@echo "No baseline — skipping delta check."; \
+		echo "No baseline — skipping delta check."; \
 	fi
 
 build-python:

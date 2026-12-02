@@ -466,7 +466,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "data-attribute-contract":
     "data-* contract attribute names are spelled only at their single owner constant",
   "declared-key-sync":
-    "the declared-key vocabulary is one set across Python key.py and JS declared/const.ts, and no bare declaration-key literal reaches a reader",
+    "the declared-key vocabulary is one set across Python key.py, JS declared/const.ts and the runtime accepted FOLIPLUS_KEYS set, and no bare declaration-key literal reaches a reader",
   "deep-relative-path":
     "no test file reaches outside its own subtree with three or more ../ segments",
   "geometry-read-points":
