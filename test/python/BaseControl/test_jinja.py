@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 from textwrap import dedent
+from unittest.mock import patch
 
 import folium
 import pytest
 from conftest import render
+from jinja2 import Environment
+from jinja2 import Template as JinjaTemplate
 
 from foliplus import (
     ExportControl,
@@ -20,7 +24,11 @@ from foliplus import (
     ScaleControl,
     SearchControl,
 )
-from foliplus.BaseControl import _load_asset, control_assets
+from foliplus.BaseControl import (
+    _build_component_template,
+    _load_asset,
+    control_assets,
+)
 
 # All controls with their CONST.name value
 _CONTROLS = {
@@ -93,6 +101,38 @@ class TestJinjaIntegrity:
         if errors:
             pytest.fail("Brace imbalance:\n" + "\n".join(errors))
 
+    def test_real_template_source_is_valid_jinja(self):
+        """Validate the template production compiles, not a hand-copied stand-in.
+
+        ``template_sources`` above rebuilds the Jinja shape by interpolating the
+        bundled JS/CSS into this file's own string. A change to the real builder
+        in ``_asset.py`` would leave that fixture checking a different template.
+        Capture the source Jinja actually receives for every control and parse
+        it with Jinja, so a broken delimiter or unbalanced brace in the
+        production template fails here instead of at render time.
+        """
+        module = sys.modules[_build_component_template.__module__]
+        for name in _CONTROLS:
+            captured: list[str] = []
+
+            def capture(source: str, *args, **kwargs):
+                captured.append(source)
+                return JinjaTemplate(source, *args, **kwargs)
+
+            with patch.object(module, "Template", capture):
+                module._build_component_template_cached.cache_clear()
+                _build_component_template(name)
+            assert captured, f"{name}: Jinja never compiled a template source"
+            source = captured[-1]
+            # Parse the real source rather than counting braces in a copy.
+            try:
+                Environment().parse(source)
+            except Exception as exc:
+                pytest.fail(f"{name}: production template is not valid Jinja: {exc}")
+            assert source.count("{") == source.count("}"), (
+                f"{name}: production template source has unbalanced braces"
+            )
+
     def test_all_components_render(self):
         m = folium.Map()
         components = [
@@ -118,6 +158,9 @@ class TestJinjaIntegrity:
         html = render(m)
         assert "SearchControl.coord_placeholder" in html
         assert '"zh"' in html
+        # The translated value, not just its key: a partial locale table that
+        # ships the key but drops the message must fail this assertion.
+        assert "请输入：经度,纬度" in html
 
     def test_all_components_render_with_zh(self):
         """All components must render without error with Chinese locale."""
