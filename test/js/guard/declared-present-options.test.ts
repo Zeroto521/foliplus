@@ -30,7 +30,7 @@ describe("declared present options", () => {
       "utf8",
     );
     expect(src).toMatch(
-      /\{\s*registryRole\s*=\s*null,\s*base\s*=\s*"bottom"\s*\}\s*:\s*PresentDeclaredOptions\s*=\s*\{\}/,
+      /\{\s*registryRole\s*=\s*null,\s*base\s*=\s*"bottom"(?:,\s*force\s*=\s*false)?\s*\}\s*:\s*PresentDeclaredOptions\s*=\s*\{\}/,
     );
     expect(src).not.toMatch(/registryRole:\s*LayerRole\s*\|\s*null\s*=\s*null/);
   });
@@ -49,12 +49,19 @@ describe("declared present options", () => {
     }
   });
 
-  it("calls presentDeclared directly with a named base in the controller", () => {
+  it("calls presentDeclared directly with named options in the controller", () => {
     const src = readFileSync(
       join(ROOT, "foliplus/js/control/LayerControl/controller.ts"),
       "utf8",
     );
-    expect(src.match(/\bpresentDeclared\s*\(/g) ?? []).toHaveLength(1);
+    // Two direct calls, no wrapper: late registration (named base) and the
+    // explicit reset funnel (named force). Both keep options named at the call
+    // site so a positional argument cannot silently flip the insert edge.
+    const calls = src.match(/\bpresentDeclared\s*\(/g) ?? [];
+    expect(calls).toHaveLength(2);
     expect(src).toMatch(/let nextDoc = presentDeclared\([\s\S]{0,300}?\{\s*base:/);
+    expect(src).toMatch(
+      /next = presentDeclared\([\s\S]{0,300}?\{\s*registryRole:[\s\S]{0,120}?force:\s*true/,
+    );
   });
 });
