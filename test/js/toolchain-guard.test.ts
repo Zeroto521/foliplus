@@ -539,6 +539,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":
     "the label number-format vocabulary is one list across Python, the generated schema and JS",
+  "order-write-funnel":
+    "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
+  "assignment-schema":
+    "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":
