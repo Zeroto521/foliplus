@@ -192,6 +192,7 @@
   "ui/buttonClassName",
   "ui/canvasLabel",
   "ui/checkbox",
+  "ui/aria",
   "ui/checkboxClassName",
   "ui/dropdown",
   "ui/dropdownClassName",
