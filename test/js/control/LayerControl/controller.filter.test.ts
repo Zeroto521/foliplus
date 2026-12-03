@@ -688,7 +688,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       expect(manager.layerRegistry.get("flt1")?.filter).toEqual(filter);
       // With no feature snapshot the empty-features branch installs an empty
       // hidden set; a WeakSet has no .size here, so assert by identity.
-      expect(manager.hiddenFilterSets().get("flt1")).toBeInstanceOf(Set);
+      expect(manager.hiddenFilterQuery.filterSetOf("flt1")).toBeInstanceOf(Set);
     });
   });
 
@@ -793,7 +793,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       // The layeradd late-binding replay must skip a layer that was never
       // filtered — the early return must not touch the hidden set.
       (manager as unknown as { replayFilter(id: string): void }).replayFilter("flt1");
-      expect(manager.hiddenFilterSets().get("flt1")).toBeUndefined();
+      expect(manager.hiddenFilterQuery.filterSetOf("flt1")).toBeUndefined();
     });
 
     it("replayFilter re-applies the committed filter (late-binding layeradd)", () => {
@@ -996,7 +996,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       ]) {
         apply(filter);
         const expected = filterLeafSet(features.features, filter as never);
-        const actual = manager.hiddenFilterSets().get("flt1") as Set<L.Layer>;
+        const actual = manager.hiddenFilterQuery.filterSetOf("flt1") as Set<L.Layer>;
         expect([...actual]).toEqual([...expected]);
         for (const feature of features.features) {
           expect(hiddenClass(feature)).toBe(actual.has(feature.leaf));
@@ -1160,14 +1160,14 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     m.setLayerFilter("flt1", between("value", [2, 5]));
     const firstEl = marker.getElement();
     expect(hasHiddenClass(firstEl)).toBe(true);
-    expect(m.hiddenFilterSets().get("flt1")?.has(marker)).toBe(true);
+    expect(m.hiddenFilterQuery.hasBit("flt1", marker)).toBe(true);
     const elementBefore = marker.getElement();
     commitGlyph(u, "flt1", "star");
     flushStyleDimApply(FACE.ICON, "flt1");
     const elementAfter = marker.getElement();
     expect(elementAfter).not.toBe(elementBefore);
     expect(marker.setIcon).toHaveBeenCalled();
-    const labelWillSkip = m.hiddenFilterSets().get("flt1")?.has(marker) ?? false;
+    const labelWillSkip = m.hiddenFilterQuery.hasBit("flt1", marker);
     const domHidden = hasHiddenClass(elementAfter);
     expect(domHidden).toBe(labelWillSkip);
     expect(domHidden).toBe(true);
@@ -1194,6 +1194,6 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     flushStyleDimApply(FACE.ICON, "flt1");
     expect(marker.setIcon).toHaveBeenCalled();
     expect(hasHiddenClass(marker.getElement())).toBe(false);
-    expect(m.hiddenFilterSets().get("flt1")).toBeUndefined();
+    expect(m.hiddenFilterQuery.filterSetOf("flt1")).toBeUndefined();
   });
 });

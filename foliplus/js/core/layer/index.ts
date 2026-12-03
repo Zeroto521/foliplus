@@ -306,6 +306,7 @@ export type {
   SnapshotPoint,
   StyleProvenance,
 } from "./query/type.js";
+export { createHiddenFilterQuery } from "./query/hidden.js";
 
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
