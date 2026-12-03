@@ -83,6 +83,7 @@ import {
   applyLeafClass,
   buildFilterFeatures,
   countFeatureGeometry,
+  createHiddenFilterQuery,
   createLeafElementCache,
   createLeafHiddenIndex,
   defaultDoc,
@@ -534,11 +535,8 @@ class LayerController implements LayerAPI {
    *  component-owned clear, and retireEntry itself) deletes this entry, so
    *  the set never outlives its layer's registry entry. */
   private readonly hiddenIndex = createLeafHiddenIndex();
-  /** Read-only compatibility view for callers/tests that still read the old
-   *  Set shape; the mask is the single source. Removed once all readers move. */
-  hiddenFilterSets(): Map<string, Set<L.Layer>> {
-    return this.hiddenIndex.asSets();
-  }
+  /** The sole read face of the hidden mask; all Filter-bit reads go here. */
+  readonly hiddenFilterQuery = createHiddenFilterQuery(this.hiddenIndex);
   /** Leaf → element cache for class diffs. `visibleDomOf` runs on the first
    *  write for a leaf, on the matching layer add/remove event, and on an icon
    *  rebuild that swaps the element; cached arrays hold elements already
@@ -579,7 +577,7 @@ class LayerController implements LayerAPI {
   private readonly onIconReplay: (leaf: L.Layer) => void = (leaf: L.Layer): void => {
     const id = this.layerIdOfLeaf(leaf);
     if (id === null) return;
-    if (!this.hiddenIndex.hasBit(id, leaf, HIDDEN_BIT.Filter)) return;
+    if (!this.hiddenFilterQuery.hasBit(id, leaf)) return;
     this.hiddenIndex.noteElementReplay(id, leaf);
     // The icon rebuild swapped the leaf's element: read the fresh DOM once
     // and write the class directly. No temporary Sets on this hot path.
@@ -894,9 +892,7 @@ class LayerController implements LayerAPI {
       layerFind: this.findLayer,
       config: this.configRef,
     });
-    this.label.setHiddenCheck((id, leaf) =>
-      this.hiddenIndex.hasBit(id, leaf, HIDDEN_BIT.Filter),
-    );
+    this.label.setHiddenCheck((id, leaf) => this.hiddenFilterQuery.hasBit(id, leaf));
     this.domain = new LayerOrchestration({
       map: this.map,
       layerRegistry: this.layerRegistry,
