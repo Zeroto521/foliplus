@@ -51,6 +51,7 @@ const EXEMPT_RE = /\/\/\s*listener-exempt:\s*\S+/;
 const FILE_WHITELIST: readonly {
   file: string;
   line: number;
+  lines: number[];
   reason: string;
 }[] = [
   // Core infrastructure: these modules implement the listener lifecycle the
@@ -58,173 +59,207 @@ const FILE_WHITELIST: readonly {
   {
     file: "foliplus/js/core/interaction/interactionManager.ts",
     line: 172,
+    lines: [98, 172, 197, 209, 232, 239],
     reason: "registers per-element keyboard listeners with explicit unregister",
   },
   {
     file: "foliplus/js/core/interaction/listCursor.ts",
     line: 289,
+    lines: [289, 291, 295],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {
     file: "foliplus/js/core/leaflet/mapEvent.ts",
     line: 15,
+    lines: [3, 15],
     reason: "this helper is the sanctioned map.on/off adapter",
   },
   {
     file: "foliplus/js/core/leaflet/mapSync.ts",
     line: 24,
+    lines: [24, 35],
     reason: "this helper is the sanctioned map.on/off sync adapter",
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
     line: 380,
+    lines: [380, 381, 385, 400, 401, 407, 478, 483, 548],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
     line: 355,
+    lines: [355],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
     file: "foliplus/js/core/lifecycle/mode.ts",
     line: 185,
+    lines: [185, 201],
     reason: "mode manager owns map unload cleanup for its shortcuts",
   },
   {
     file: "foliplus/js/core/leaflet/zoomRange.ts",
     line: 141,
+    lines: [141],
     reason: "range visibility is driven by map zoom events with cleanup",
   },
   {
     file: "foliplus/js/core/layer/runtime/LayerFactory.ts",
     line: 607,
+    lines: [607, 610, 748, 751],
     reason: "runtime layer binding is torn down with the map runtime",
   },
   // UI shells: they own their DOM and tear listeners down in destroy().
   {
     file: "foliplus/js/ui/panelHost.ts",
     line: 92,
+    lines: [92, 205, 206, 210, 211, 690, 691, 706, 707],
     reason: "panel shell owns outside-press listeners for its own DOM",
   },
   {
     file: "foliplus/js/ui/labelControl.ts",
     line: 252,
+    lines: [252],
     reason: "label control refresh listener is bound to its own element",
   },
   {
     file: "foliplus/js/ui/dropdown.ts",
     line: 356,
+    lines: [356, 414],
     reason: "native change listener belongs to the dropdown trigger",
   },
   {
     file: "foliplus/js/ui/form.ts",
     line: 99,
+    lines: [99, 100, 190, 194, 209],
     reason: "input focus/blur listeners belong to shared form fields",
   },
   {
     file: "foliplus/js/ui/listbox.ts",
     line: 330,
+    lines: [330, 349, 738, 739, 740, 769, 770, 771],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
     file: "foliplus/js/ui/slider.ts",
     line: 130,
+    lines: [130, 803, 804, 805, 806, 807, 812, 814, 815, 816, 817],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.
   {
     file: "foliplus/js/control/LayerControl/ui/panelController.ts",
     line: 248,
+    lines: [248],
     reason: "press dismissal is owned by this panel controller",
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
     line: 356,
+    lines: [356, 360],
     reason: "export preview click is owned by the export session",
   },
   {
     file: "foliplus/js/control/FullscreenControl/logic.ts",
     line: 221,
+    lines: [221],
     reason: "fullscreen map event wiring is owned by this logic module",
   },
   {
     file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
     line: 49,
+    lines: [49],
     reason: "heatmap render lifecycle owns its map event subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
     line: 849,
+    lines: [849, 871],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/focusMarquee.ts",
     line: 105,
+    lines: [105, 106, 107, 110, 111],
     reason: "focusin/focusout and map moveend belong to the marquee",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/index.ts",
     line: 243,
+    lines: [243, 353, 354],
     reason: "focus controller owns map moveend/zoomend teardown",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
     line: 357,
+    lines: [357, 358, 359, 360, 361, 362, 363, 364, 365, 368, 374, 375, 391, 650],
     reason: "container/map listeners are unbound through this lifecycle",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/attr.ts",
     line: 266,
+    lines: [266],
     reason: "attribute panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/filter.ts",
     line: 236,
+    lines: [236, 533],
     reason: "filter panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
     line: 151,
+    lines: [151, 152, 159, 160, 216, 223],
     reason: "menu owns window scroll/resize plus events.on subscriptions",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
     line: 297,
+    lines: [297],
     reason: "icon-color input listener is owned by its style row",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/index.ts",
     line: 176,
+    lines: [176, 255],
     reason: "style panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
     line: 306,
+    lines: [306],
     reason: "marker-color input listener is owned by its style row",
   },
   {
     file: "foliplus/js/control/MeasureControl/edit.ts",
     line: 63,
+    lines: [63, 214, 215],
     reason: "measure edit owns map click/mousemove/mouseup until teardown",
   },
   {
     file: "foliplus/js/control/MeasureControl/manager.ts",
     line: 600,
+    lines: [600, 631, 887],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {
     file: "foliplus/js/control/MeasureControl/mode/circle.ts",
     line: 268,
+    lines: [268, 271],
     reason: "circle mode owns its ripple animationend listener",
   },
   {
     file: "foliplus/js/control/MeasureControl/mode/marker.ts",
     line: 234,
+    lines: [234],
     reason: "marker mode owns marker click/popupopen listeners",
   },
   {
     file: "foliplus/js/control/MeasureControl/util.ts",
     line: 167,
+    lines: [167, 171],
     reason: "measure util owns the animationend cleanup helper",
   },
 ];
@@ -254,12 +289,18 @@ function collectViolations(file: string): { line: number; text: string }[] {
   return violations;
 }
 
-function isWhitelisted(relFile: string): boolean {
-  return FILE_WHITELIST.some(w => relFile === w.file);
+function isWhitelisted(
+  relFile: string,
+  line: number,
+  entries = FILE_WHITELIST,
+): boolean {
+  return entries.some(
+    w => relFile === w.file && (w.line === line || w.lines.includes(line)),
+  );
 }
 
 function staleWhitelistEntries(
-  entries: readonly { file: string; line: number; reason: string }[],
+  entries: readonly { file: string; line: number; lines: number[]; reason: string }[],
 ): string[] {
   const stale: string[] = [];
   for (const w of entries) {
@@ -268,8 +309,11 @@ function staleWhitelistEntries(
       stale.push(`${w.file} — file missing`);
       continue;
     }
-    const line = readFileSync(full, "utf8").split(/\r?\n/)[w.line - 1] ?? "";
-    if (!LISTENER_RE.test(line)) stale.push(`${w.file}:${w.line} — no raw listener`);
+    const source = readFileSync(full, "utf8").split(/\r?\n/);
+    for (const n of [w.line, ...w.lines]) {
+      const line = source[n - 1] ?? "";
+      if (!LISTENER_RE.test(line)) stale.push(`${w.file}:${n} — no raw listener`);
+    }
   }
   return stale;
 }
@@ -282,9 +326,9 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
   it("every raw listener has an adjacent listener-exempt comment", () => {
     const violations: string[] = [];
     for (const file of files) {
-      if (isWhitelisted(file)) continue;
       const full = resolve(REPO_ROOT, file);
       for (const v of collectViolations(full)) {
+        if (isWhitelisted(file, v.line)) continue;
         violations.push(`${file}:${v.line} — ${v.text}`);
       }
     }
@@ -295,7 +339,7 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
     // The whitelist documents existing raw-listener debt. It should not grow:
     //     new files must use listenDOM/listenMap (or a listener-exempt comment).
     //     Existing entries are grandfathered and should shrink over time.
-    expect(FILE_WHITELIST.length).toBeLessThanOrEqual(50);
+    expect(FILE_WHITELIST.length).toBeLessThanOrEqual(34);
     for (const w of FILE_WHITELIST) {
       expect(w.reason.length).toBeGreaterThan(5);
     }
@@ -379,9 +423,24 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
     expect(staleWhitelistEntries(FILE_WHITELIST)).toEqual([]);
   });
 
+  it("a whitelisted file is exempt only at its pinned line (self-test)", () => {
+    const file = "foliplus/js/core/lifecycle/mode.ts";
+    const full = resolve(REPO_ROOT, file);
+    const shifted = FILE_WHITELIST.map(w =>
+      w.file === file ? { ...w, line: w.line + 1, lines: w.lines.map(n => n + 1) } : w,
+    );
+    const violations = collectViolations(full)
+      .filter(v => !isWhitelisted(file, v.line, shifted))
+      .map(v => `${file}:${v.line}`);
+    expect(violations).toContain(`${file}:185`);
+  });
+
   it("stale whitelist entry is detected (self-test)", () => {
-    const probe = [{ file: "foliplus/js/core/geo/coord.ts", line: 1, reason: "probe" }];
+    const probe = [
+      { file: "foliplus/js/core/geo/coord.ts", line: 1, lines: [1], reason: "probe" },
+    ];
     expect(staleWhitelistEntries(probe)).toEqual([
+      "foliplus/js/core/geo/coord.ts:1 — no raw listener",
       "foliplus/js/core/geo/coord.ts:1 — no raw listener",
     ]);
   });
