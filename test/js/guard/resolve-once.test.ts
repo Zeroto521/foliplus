@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 const JS = resolve(ROOT, "foliplus", "js");
 const RESOLVE_DIR = resolve(JS, "core", "layer", "resolve");
+const RUNTIME_DIR = resolve(JS, "core", "layer", "runtime");
 const CONTROL_DIR = resolve(JS, "control", "LayerControl");
 
 const walk = (dir: string): string[] => {
@@ -68,16 +69,23 @@ describe("resolve-once", () => {
     const presentInControl = countCalls(CONTROL_DIR, "presentOf(");
     const presentInCommand = countCalls(COMMAND_DIR, "presentOf(");
     const presentInResolve = countCalls(RESOLVE_DIR, "presentOf(");
+    const derivedInResolve = countCalls(RESOLVE_DIR, "derivePresenceIndex(");
+    const derivedInRuntime = countCalls(RUNTIME_DIR, "derivePresenceIndex(");
     const folder = countCalls(CONTROL_DIR, "projectFolderViewOf(");
     expect(facade.files, "apply.ts is the only facade caller").toEqual([
       "foliplus/js/core/layer/command/apply.ts x1",
     ]);
     expect(facadeInControl.files).toEqual([]);
     expect(presentInControl.files).toEqual([]);
-    // Presence is produced by the resolve, never injected by a caller.
+    // Presence is derived once by the runtime presence module and consumed
+    // by the resolve facade; no caller injects a second set.
     expect(presentInCommand.files).toEqual([]);
-    expect(presentInResolve.files).toEqual([
+    expect(presentInResolve.files).toEqual([]);
+    expect(derivedInResolve.files).toEqual([
       "foliplus/js/core/layer/resolve/view.ts x1",
+    ]);
+    expect(derivedInRuntime.files).toEqual([
+      "foliplus/js/core/layer/runtime/presence.ts x1",
     ]);
     expect(folder.files).toEqual([]);
   });

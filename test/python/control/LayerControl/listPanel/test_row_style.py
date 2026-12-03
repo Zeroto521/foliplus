@@ -604,3 +604,74 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
             )
 
             assert not errors, f"console errors: {errors}"
+
+    def _matrix(self, page, selector):
+        page.wait_for_timeout(350)
+        return page.evaluate(_js("LayerControl/matrix_rail_paint"), [selector])
+
+    def test_computed_style_matrix_follows_rail_attributes(self, browser, tmp_path):
+        """The computed paint matrix reads reducer attributes in one snapshot.
+
+        Root/member × rest/hover/focus/panelHover and depth are sampled from the
+        same row; grip/tree opacity and row paint must agree with the rail
+        attributes, never with a second :hover or panel class path. The
+        role-folded dimension stays with the separate reducer-fold task (root
+        rows' rail fold attribute is the known gap) and is deliberately not
+        asserted here.
+        """
+        with use_page(self._page, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            page.wait_for_selector(
+                ".foliplus-layer-item", state="attached", timeout=5000
+            )
+            member_sel = ".foliplus-layer-item:has(.foliplus-fold-tree)"
+            root_sel = (
+                ".foliplus-layer-item:not(:has(.foliplus-fold-tree))"
+                ":not(.foliplus-layer-item-folder)"
+            )
+            page.mouse.move(0, 0)
+            page.evaluate(_js("LayerControl/clear_row_cursor"))
+            page.wait_for_timeout(300)
+
+            rest_m = self._matrix(page, member_sel)
+            rest_r = self._matrix(page, root_sel)
+            assert rest_m and rest_r
+            assert rest_m["attrs"]["interaction"] == "rest", rest_m["attrs"]
+            assert rest_r["attrs"]["interaction"] == "rest", rest_r["attrs"]
+            assert rest_m["grip"] == "0" and rest_m["tree"] == "1", rest_m
+            assert rest_r["grip"] == "0" and rest_r["hasTree"] is False, rest_r
+            assert int(rest_m["attrs"]["depth"]) > int(rest_r["attrs"]["depth"]), (
+                "member depth must be one level below its role root",
+                rest_m["attrs"],
+                rest_r["attrs"],
+            )
+
+            page.hover(member_sel + " .foliplus-layer-label")
+            hover_m = self._matrix(page, member_sel)
+            assert hover_m["attrs"]["interaction"] == "hover", hover_m["attrs"]
+            assert hover_m["grip"] == "1" and hover_m["tree"] == "0", hover_m
+            assert hover_m["styles"]["boxShadow"] != rest_m["styles"]["boxShadow"], (
+                "hover must change the painted row through the one recipe",
+                hover_m["styles"],
+                rest_m["styles"],
+            )
+
+            page.mouse.move(0, 0)
+            page.evaluate(_js("LayerControl/clear_row_cursor"))
+            page.wait_for_timeout(300)
+            page.evaluate(_js("LayerControl/read_rail_state"), [member_sel])
+            focus_m = self._matrix(page, member_sel)
+            assert focus_m["focusedClass"] is True, focus_m
+            assert focus_m["grip"] == "1" and focus_m["tree"] == "0", focus_m
+            assert focus_m["styles"]["boxShadow"] == hover_m["styles"]["boxShadow"], (
+                "focus and hover share the same rail paint recipe",
+                focus_m["styles"],
+                hover_m["styles"],
+            )
+
+            assert not errors, f"console errors: {errors}"
