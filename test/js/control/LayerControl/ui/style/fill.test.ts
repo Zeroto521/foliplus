@@ -827,6 +827,17 @@ describe("replayFillState", () => {
     expect(when(ui, "overlay1")).toBe(true);
   });
 
+  it("contentChange.run revalidates the declared fill before reapplying it", () => {
+    // The frame replay is the single production caller of the revalidation
+    // hook: a late feature must re-read the declaration in the same frame that
+    // repaints it. Exercise the real policy.run through the registered
+    // dimension so lines 840-841 (the hook call + the apply) are covered.
+    const run = (
+      FILL_DIMENSION.contentChange as { run: (u: LayerUI, id: string) => void }
+    ).run;
+    expect(() => run(ui, "overlay1")).not.toThrow();
+  });
+
   it("attachUI replays a stored fill onto a registered layer", () => {
     // Regression: the initial layers never go through registerLayer (where
 

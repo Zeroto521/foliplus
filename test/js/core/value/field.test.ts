@@ -301,6 +301,14 @@ describe("inferFieldKind", () => {
     expect(inferFieldKind(layer, "score")).toBe("empty");
   });
 
+  it("caches per field, so a second field on the same layer gets its own entry", () => {
+    const leaf = makeLeaf({ v: 1, label: "x" });
+    const layer = makeGroup([leaf]);
+    expect(inferFieldKind(layer, "v")).toBe("numeric");
+    expect(inferFieldKind(layer, "label")).toBe("category");
+    expect(inferFieldKind(layer, "v")).toBe("numeric");
+  });
+
   it("caches the result per (layer, field) — a changed value is not re-inferred", () => {
     const leaf = makeLeaf({ v: 1 });
     const layer = makeGroup([leaf]);

@@ -1280,6 +1280,15 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
     );
   });
 
+  it("revalidation ignores an id with no live layer", () => {
+    // A stale content event can name a layer already removed: the hook must
+    // return before touching either cache (the `layer === null` guard).
+    const ui = {
+      c: { layerRegistry: new Map(), findLayer: () => null },
+    } as any;
+    expect(() => revalidateDeclaredFill(ui, "ghost")).not.toThrow();
+  });
+
   it("keeps a permanently empty declared layer dropped after revalidation", () => {
     const layer = {
       options: { foliplus: { fill: { field: "score" } } },
