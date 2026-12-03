@@ -1,7 +1,7 @@
 () => {
   // Register, hide the layer through the public intent API, unregister,
   // re-register. The stored intent must survive the re-entry — that is what
-  // `applyUserState` replays on first registration. `intentVisible` reports
+  // `applyIntentState` replays on first registration. `intentVisible` reports
   // the user's own choice (persisted), so `true` here means the intent
   // default stood through the re-registration; `false` means the hide
   // recorded by `setVisible` still stands.

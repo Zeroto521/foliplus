@@ -1,12 +1,12 @@
 // test/js/guard/style-provenance-literal — StyleProvenance is one vocabulary in STYLE_PROVENANCE.
 //
 // Three value emit sites speak this vocabulary: registry.ts is where a
-// dimension source is DECIDED (none / user / author), controller.ts prov()
-// maps that source onto the host-facing snapshot (adding declaration), and
+// dimension source is DECIDED (none / intent / author), controller.ts prov()
+// maps that source onto the host-facing snapshot (adding declared), and
 // paintObservation.ts supplies the fallback when a channel is absent. Both
 // types derive from the constant: StyleProvenance in query/type.ts, and
 // DimensionValueSource in control/LayerControl/type.ts (the same tiers minus
-// declaration).
+// declared).
 //
 // "none" is deliberately NOT banned repo-wide: it is a generic word shared
 // with capability tiers (CAP_TIER.NONE), CSS display:none, SVG fill, and
@@ -26,7 +26,7 @@ const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
 const PAINT = "foliplus/js/core/layer/paintObservation.ts";
 const REGISTRY = "foliplus/js/control/LayerControl/ui/style/registry.ts";
 const CONTROL_TYPE = "foliplus/js/control/LayerControl/type.ts";
-const QUOTED = /["'](?:user|author|declaration|none)["']/g;
+const QUOTED = /["'](?:intent|author|declared|none)["']/g;
 
 /** Strip comments while preserving line numbers, so a hit names a real line. */
 const codeOnly = (src: string): string =>
@@ -70,7 +70,7 @@ const isDerivedType = (src: string): boolean =>
   );
 
 const isDerivedSourceType = (src: string): boolean =>
-  /type DimensionValueSource = Exclude<[\s\S]*?StyleProvenance[\s\S]*?typeof STYLE_PROVENANCE\.DECLARATION[\s\S]*?>;/.test(
+  /type DimensionValueSource = Exclude<[\s\S]*?StyleProvenance[\s\S]*?typeof STYLE_PROVENANCE\.DECLARED[\s\S]*?>;/.test(
     src,
   );
 
@@ -78,9 +78,9 @@ describe("StyleProvenance vocabulary single source", () => {
   it("owns all four values in STYLE_PROVENANCE", () => {
     const src = read(CONST);
     for (const [member, value] of [
-      ["USER", "user"],
+      ["INTENT", "intent"],
       ["AUTHOR", "author"],
-      ["DECLARATION", "declaration"],
+      ["DECLARED", "declared"],
       ["NONE", "none"],
     ]) {
       expect(src, `STYLE_PROVENANCE.${member}`).toContain(`${member}: "${value}"`);
@@ -106,12 +106,12 @@ describe("StyleProvenance vocabulary single source", () => {
   });
 
   it("rejects a hand-written provenance union (negative fixture)", () => {
-    expect(isDerivedType('type StyleProvenance = "user" | "author";')).toBe(false);
+    expect(isDerivedType('type StyleProvenance = "intent" | "author";')).toBe(false);
   });
 
   it("rejects a hand-written DimensionValueSource union (negative fixture)", () => {
-    expect(isDerivedSourceType('type DimensionValueSource = "user" | "author";')).toBe(
-      false,
-    );
+    expect(
+      isDerivedSourceType('type DimensionValueSource = "intent" | "author";'),
+    ).toBe(false);
   });
 });

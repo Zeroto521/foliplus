@@ -29,6 +29,12 @@ from conftest import _js, load_geojson, make_browser_page, snippet, use_page
 from foliplus import LayerControl
 
 from ..helper_browser import LayerControlBrowserBase
+from .helper_rail_style import (
+    assert_hidden_rail,
+    read_matrix,
+    read_rail,
+    read_rail_hover,
+)
 
 _POINT = json.dumps(load_geojson("LayerControl", "point_11934_2611"))
 
@@ -490,8 +496,7 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
         return page, errors
 
     def _rail(self, page, selector):
-        page.wait_for_timeout(350)
-        return page.evaluate(_js("LayerControl/read_rail_state"), [selector])
+        return read_rail(page, selector)
 
     def test_rail_state_machine_agrees_between_root_and_member(self, browser, tmp_path):
         with use_page(self._page, browser, tmp_path) as (page, errors):
@@ -578,7 +583,7 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
             page.evaluate(_js("LayerControl/clear_row_cursor"))
             page.mouse.move(0, 0)
             page.wait_for_timeout(300)
-            rest = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            rest = read_rail_hover(page, member_sel)
             assert rest is not None and rest["hasPanel"] is True, (
                 f"style panel must mount on the member row, got {rest}"
             )
@@ -588,14 +593,14 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
 
             page.hover(member_sel + " .foliplus-layer-label")
             page.wait_for_timeout(200)
-            hover = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            hover = read_rail_hover(page, member_sel)
             assert hover["grip"] == "1" and hover["tree"] == "0", (
                 f"plain row hover must show grip and hide tree, got {hover}"
             )
 
             page.hover(".foliplus-row-panel")
             page.wait_for_timeout(200)
-            panel = page.evaluate(_js("LayerControl/read_rail_hover"), [member_sel])
+            panel = read_rail_hover(page, member_sel)
             assert panel["grip"] == "0", (
                 f"panel hover must keep the grip hidden, got {panel}"
             )
@@ -606,8 +611,7 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
             assert not errors, f"console errors: {errors}"
 
     def _matrix(self, page, selector):
-        page.wait_for_timeout(350)
-        return page.evaluate(_js("LayerControl/matrix_rail_paint"), [selector])
+        return read_matrix(page, selector)
 
     def test_computed_style_matrix_follows_rail_attributes(self, browser, tmp_path):
         """The computed paint matrix reads reducer attributes in one snapshot.
@@ -706,10 +710,7 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
             assert header["attrs"]["fold"] == "collapsed", header
             assert header["attrs"]["hiddenBy"] is None, header
             for folded in (folded_root, folded_member):
-                assert folded["attrs"]["interaction"] == "hidden", folded
-                assert folded["attrs"]["fold"] == "hidden", folded
-                assert folded["attrs"]["hiddenBy"] == "role:overlay", folded
-                assert folded["styles"]["display"] == "none", folded
+                assert_hidden_rail(folded, "role:overlay")
 
             assert page.evaluate(_js("LayerControl/click_row_fold"), _ROLE) is True
             expanded = self._matrix(page, root_sel)

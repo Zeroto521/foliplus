@@ -8,9 +8,9 @@ import type { CropRect } from "./type.js";
 import { resolveExportBackground } from "./util.js";
 import {
   EVENTS,
+  INTENT_VIA,
   ORIGIN_KIND,
   SettledOperation,
-  USER_VIA,
   publish,
 } from "#core/event/index.js";
 import { type GeoBounds, boundsToRect } from "#core/geo/index.js";
@@ -70,7 +70,7 @@ const doExport = function (this: ExportManager) {
     this.events,
     EVENTS.BEFORE_EXPORT,
     { component: CONFIG.name },
-    { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
   );
   const r = Object.assign({}, this.cropState.rect);
   const geoBounds = this.cropState.geoBounds;
@@ -384,7 +384,7 @@ const endExport = function (this: ExportManager) {
   operation.emit(
     EVENTS.AFTER_EXPORT,
     { component: CONFIG.name },
-    { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
   );
   operation.throwIfFailed();
 };

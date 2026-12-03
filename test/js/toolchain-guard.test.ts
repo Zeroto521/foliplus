@@ -477,6 +477,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "live JS default constants stay equal to the generated Python schema fixture",
   "style-provenance-literal":
     "StyleProvenance is one STYLE_PROVENANCE vocabulary; only its two emit blocks are pinned, not the generic word none",
+  "provenance-vocabulary":
+    "provenance names and values use author/declared/intent; no retired user/declaration spelling in production modules",
   "config-entry-contract":
     "control entries bind only their own registered Config<Name>; no foreign/unknown config type or ComponentConfig leak in the control layer",
   "config-narrowing":
@@ -561,6 +563,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
   "assignment-schema":
     "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
+  "placement-provenance":
+    "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":
