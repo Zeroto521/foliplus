@@ -40,6 +40,11 @@ def _method_labels() -> tuple[str, str]:
 
 from ..helper import _expand_panel, _geo_zone, _tiny_png, _write_html
 from ..helper_browser import LayerControlBrowserBase
+from .helper_scheme_portal import (
+    open_scheme_portal,
+    open_scheme_portal_list,
+    portal_state,
+)
 
 
 class TestStyleBrowser(LayerControlBrowserBase):
@@ -305,21 +310,13 @@ class TestStyleBrowser(LayerControlBrowserBase):
             slug="style_scheme_portal_pick",
         ) as (page, errors):
             self._open_style_ramp(page)
-            ready = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
-            assert ready["ok"], f"the ramp mode did not settle: {ready}"
-            page.mouse.click(ready["triggerX"], ready["triggerY"])
-            page.wait_for_selector(
-                ".foliplus-scheme-picker-portal", state="attached", timeout=3000
-            )
-
-            rows = page.evaluate(_js("LayerControl/style_scheme_portal_rows"))
-            assert rows["ok"], f"scheme list did not open: {rows}"
+            ready, rows = open_scheme_portal(page)
             assert rows["dropdownParentTag"] == "BODY", (
                 "the picker must portal its list to <body>, got "
                 f"{rows['dropdownParentTag']}"
             )
 
-            before = page.evaluate(_js("LayerControl/style_scheme_portal_state"))
+            before = portal_state(page)
             assert before["drawerVisible"] and before["dropdownPresent"], before
             target = rows["targetName"]
             assert target and target != before["triggerTitle"], (
@@ -327,7 +324,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             )
 
             page.mouse.click(rows["targetX"], rows["targetY"])
-            state = page.evaluate(_js("LayerControl/style_scheme_portal_state"))
+            state = portal_state(page)
             assert state["drawerVisible"], (
                 f"the color press dismissed the drawer: {state}"
             )
@@ -358,7 +355,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             page.wait_for_selector(
                 ".foliplus-layer-style-panel", state="visible", timeout=5000
             )
-            settled = page.evaluate(_js("LayerControl/style_scheme_portal_state"))
+            settled = portal_state(page)
             assert settled["triggerTitle"] == target, (
                 f"the reopened drawer shows {settled['triggerTitle']}, expected "
                 f"{target} — the pick did not persist"
@@ -393,14 +390,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 f"the drawer has nothing to scroll: {tall['content']}"
             )
 
-            ready = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
-            assert ready["ok"], ready
-            page.mouse.click(ready["triggerX"], ready["triggerY"])
-            page.wait_for_selector(
-                ".foliplus-scheme-picker-portal", state="attached", timeout=3000
-            )
-            rows = page.evaluate(_js("LayerControl/style_scheme_portal_rows"))
-            assert rows["ok"], f"scheme list did not open: {rows}"
+            ready, rows = open_scheme_portal(page)
 
             # The live box the wheel must target, measured with the list open.
             before = page.evaluate(
@@ -442,7 +432,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             assert after["content"]["scrollTop"] > 0, (
                 f"the wheel over the card did not scroll it: {content}"
             )
-            state = page.evaluate(_js("LayerControl/style_scheme_portal_state"))
+            state = portal_state(page)
             assert state["drawerVisible"], f"scrolling dismissed the drawer: {state}"
             assert state["dropdownPresent"], (
                 f"scrolling must re-pin the portalled list, not close it: {state}"
@@ -475,7 +465,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             viewport = ready["viewport"]
             page.mouse.click(60, viewport["height"] - 80)
 
-            state = page.evaluate(_js("LayerControl/style_scheme_portal_state"))
+            state = portal_state(page)
             assert not state["drawerVisible"], (
                 f"a press on the map must dismiss the drawer: {state}"
             )
@@ -499,14 +489,9 @@ class TestStyleBrowser(LayerControlBrowserBase):
             slug="style_scheme_portal_fullscreen",
         ) as (page, errors):
             self._open_style_ramp(page)
-            ready = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
-            assert ready["ok"], ready
-            # A real press opens the list and supplies the user activation
-            # requestFullscreen needs.
-            page.mouse.click(ready["triggerX"], ready["triggerY"])
-            page.wait_for_selector(
-                ".foliplus-scheme-picker-portal", state="attached", timeout=3000
-            )
+            # The shared opener presses the trigger, which also supplies the
+            # user activation requestFullscreen needs.
+            ready = open_scheme_portal_list(page)
 
             full = page.evaluate(_js("LayerControl/style_scheme_portal_fullscreen"))
             if not full.get("ok"):
@@ -521,7 +506,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             rows = page.evaluate(_js("LayerControl/style_scheme_portal_rows"))
             assert rows["ok"], rows
             page.mouse.click(rows["targetX"], rows["targetY"])
-            state = page.evaluate(_js("LayerControl/style_scheme_portal_state"))
+            state = portal_state(page)
             assert state["drawerVisible"], (
                 f"a color press under fullscreen dismissed the drawer: {state}"
             )
