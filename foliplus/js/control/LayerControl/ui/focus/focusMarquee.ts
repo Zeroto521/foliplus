@@ -53,6 +53,7 @@ const drawMarquee = (geometry: SVGGraphicsElement | null): void => {
     { u: box.x + box.width + MARQUEE_PAD, v: box.y + box.height + MARQUEE_PAD },
     { u: box.x - MARQUEE_PAD, v: box.y + box.height + MARQUEE_PAD },
   ];
+  // dom-exempt: SVG namespace element; dom.el cannot create namespaced nodes
   const el = document.createElementNS(NS, "path");
   el.setAttribute("class", CONST.CLASSES.FOCUS_MARQUEE);
   el.setAttribute("d", outlineToPath(roundedRectOutline(corners)));
@@ -104,10 +105,12 @@ const bindGeometryFocusMarquee = (root: HTMLElement, map: L.Map): (() => void) =
   };
   root.addEventListener("focusin", onFocusIn);
   root.addEventListener("focusout", onFocusOut);
+  // listener-exempt: map moveend is paired by map.off in the teardown below.
   map.on("moveend", scheduleDraw);
   return () => {
     map.off("moveend", scheduleDraw);
     root.removeEventListener("focusin", onFocusIn);
+    // listener-exempt: focusout is paired with the root focusin listener above.
     root.removeEventListener("focusout", onFocusOut);
     cancelPending();
     target = null;

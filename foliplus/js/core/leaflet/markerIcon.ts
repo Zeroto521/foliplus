@@ -83,6 +83,7 @@ const readChassisSprite = (
     position = inline.backgroundPosition || "0 0";
   }
   if (!url && typeof document !== "undefined" && document.body) {
+    // dom-exempt: Leaflet-authorized sprite probe; pixel-identical class/style
     const probe = document.createElement("div");
     probe.className = `awesome-marker-icon-${presetName} awesome-marker`;
     probe.style.position = "absolute";
@@ -244,7 +245,8 @@ const buildUrlIcon = (opts: { url: string; author: unknown }): unknown => {
         }
       : typeof authorCreate === "function"
         ? () => (authorCreate as () => HTMLElement).call(opts.author)
-        : () => document.createElement("img");
+        : // dom-exempt: Leaflet createIcon default image factory
+          () => document.createElement("img");
   icon.createIcon = create;
   return icon;
 };
@@ -350,6 +352,7 @@ const applyDeclaredIconScale = (
   scale: number,
 ): void => {
   if (scale === 1) return;
+  // dom-exempt: sprite scale wrapper; pixel-identical inline paint
   const inner = document.createElement("div");
   // The inner carries the sprite paint: the class (which the author's
   // _setIconStyles painted), the inline background, and the glyph/chassis
@@ -567,6 +570,7 @@ const buildMarkerIcon = (opts: {
     // author’s inner glyph verbatim — only the chassis (pin background)
     // re-derives. The glyph is honest degradation, never a substituted symbol.
     if (glyphRenderable) {
+      // dom-exempt: static glyph SVG from glyphHtml, never caller text
       div.innerHTML = glyphHtml(glyph, authorClass, `color:${paint}`, prefix);
     }
     // The chassis span: carries ONLY the pin pixels with its own opacity, so
@@ -590,6 +594,7 @@ const buildMarkerIcon = (opts: {
       const sprite = readChassisSprite(chassisPreset ?? "blue", div);
       if (sprite) {
         div.style.backgroundImage = "none";
+        // dom-exempt: chassis span carries sprite pixels, pixel-identical
         const span = document.createElement("span");
         span.className = MARKER_CLASS.CHASSIS;
         if (chassisPreset) {

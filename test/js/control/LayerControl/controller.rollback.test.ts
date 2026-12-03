@@ -221,7 +221,7 @@ describe("LayerController", () => {
   });
 
   it("announces no LAYER_CHANGE for a registration that rolls back", () => {
-    // P2-6: the projection CHANGE (absorbed from applyUserState) and the
+    // P2-6: the projection CHANGE (absorbed from applyIntentState) and the
     // registration CHANGE used to go out after the failing notify, so a
     // consumer that re-reads the registry saw the layer appear and then vanish.
     // A CHANGE for an id that is still registered at delivery time is exactly

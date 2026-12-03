@@ -12,7 +12,7 @@ import { dropPersistedLayerState } from "#control/LayerControl/ui/state.js";
 // User-assigned display names (rename persistence)
 //
 // `intentStore.nameEntries()` is the source of truth; the registry's
-// `LayerInfo.name` is a projection refreshed by `applyUserState()`. A
+// `LayerInfo.name` is a projection refreshed by `applyIntentState()`. A
 // third-party layer that re-registers itself re-advertises its own metadata,
 // so a re-registration used to reset `name` back to the provider's original
 // and the rename reverted visibly. `attachUI()` applies the persisted names at
@@ -136,7 +136,7 @@ describe("LayerController user-assigned names", () => {
     // Re-registration rebuilds the registry entry from the caller's metadata,
     // then the incremental refresh pushes the rename back out.
     manager.registerLayer({ id: "ext", name: "Provider Layer" });
-    manager.ui!.applyUserState();
+    manager.ui!.applyIntentState();
 
     expect(manager.ui!.displayName("ext")).toBe("My Layer");
     expect(manager.layerRegistry.get("ext")?.name).toBe("My Layer");
@@ -181,7 +181,7 @@ describe("LayerController user-assigned names", () => {
 
     // The heatmap registers late, still advertising its own title.
     fresh.registerLayer({ id: "heatmap1", name: "Heatmap" });
-    fresh.ui.applyUserState();
+    fresh.ui.applyIntentState();
 
     expect(fresh.ui.displayName("heatmap1")).toBe("POI Density");
     expect(fresh.layerRegistry.get("heatmap1")?.name).toBe("POI Density");
@@ -208,7 +208,7 @@ describe("LayerController user-assigned names", () => {
     manager.ui!.loadPersistedState();
 
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    manager.ui!.applyUserState();
+    manager.ui!.applyIntentState();
     warn.mockRestore();
 
     expect(getIntent(manager.ui!, "no-such-id", "name")).toBe("Ghost");

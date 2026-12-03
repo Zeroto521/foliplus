@@ -141,7 +141,7 @@ const unmarkOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
  *   hidden and a missing rename must not write undefined.
  */
 
-const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
+const applyIntentState = (ui: LayerUI, id?: string): ProjectionBatch => {
   const registry = ui.c.layerRegistry;
   const container = ui.uiContainer;
 
@@ -243,7 +243,7 @@ const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
  * Clear Data). A layer that is merely not registered right now must keep its
  * stored state, because the component that owns the id may register it later
  * in this session or on the next load
- * — {@link applyUserState} projects it then, unchanged.
+ * — {@link applyIntentState} projects it then, unchanged.
  *
  * The value and its provenance leave together: a provenance marker with no
  * value would be a record claiming the user chose something the record no
@@ -327,7 +327,7 @@ export {
   saveState,
   markOverride,
   unmarkOverride,
-  applyUserState,
+  applyIntentState,
   dropPersistedLayerState,
   saveNamesState,
   setVisibleIntent,

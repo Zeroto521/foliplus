@@ -6,15 +6,17 @@ import * as CONST from "./const.js";
 import type { MeasureManager } from "./manager.js";
 import * as Util from "./util.js";
 import { bindMapEvents, unbindMapEvents } from "#core/leaflet/index.js";
+import { dom } from "#platform/dom.js";
 import { placeSurface } from "#ui/index.js";
 
 /** Build the readout chip inside the map container, hidden until a mode starts. */
 const buildCoordReadout = (mgr: MeasureManager): HTMLElement => {
-  const container = document.createElement("div");
-  container.className = CONST.READOUT.CLASS_PREFIX;
-  container.setAttribute("role", "status");
-  container.setAttribute("aria-live", "off");
-  container.hidden = true;
+  const container = dom.el("div", {
+    class: CONST.READOUT.CLASS_PREFIX,
+    role: "status",
+    "aria-live": "off",
+    hidden: true,
+  });
   mgr.map.getContainer().appendChild(container);
   return container;
 };

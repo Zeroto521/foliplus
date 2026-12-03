@@ -229,7 +229,7 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
 
 /** Attach-sweep replay for an author-declared chassis only.
  *
- *  The provenance loop in applyUserState reaches only layers the user
+ *  The provenance loop in applyIntentState reaches only layers the user
  *  touched; a layer whose marker_color is declared but never edited is
  *  absent from it, and only a declaration needs the extra pass. Layers with a
  *  stored intent are skipped so the sweep does not apply the same chassis
