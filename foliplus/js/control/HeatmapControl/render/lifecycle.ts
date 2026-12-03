@@ -2,7 +2,12 @@
 import * as CONST from "../const.js";
 import type { HeatmapManager } from "../manager/index.js";
 import { rebuildLayerDropdown, resetPanel } from "../ui/index.js";
-import { EVENTS, ORIGIN_KIND, SettledOperation, USER_VIA } from "#core/event/index.js";
+import {
+  EVENTS,
+  INTENT_VIA,
+  ORIGIN_KIND,
+  SettledOperation,
+} from "#core/event/index.js";
 import { NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
@@ -81,7 +86,7 @@ const bindMapEvents = (m: HeatmapManager) => {
         operation.emit(
           EVENTS.LAYER_FILTER_CHANGE,
           { id: m.layerId },
-          { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+          { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
         );
       }
       operation.throwIfFailed();

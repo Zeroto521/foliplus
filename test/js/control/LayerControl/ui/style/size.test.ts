@@ -669,7 +669,7 @@ describe("SIZE_DIMENSION", () => {
     expect(SIZE_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     commitSize(ui, "overlay1", 30);
     expect(SIZE_DIMENSION.value(ui, "overlay1")).toBe(30);
-    expect(SIZE_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(SIZE_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
     // The descriptor builds the same row the direct helper builds.
     expect(
       SIZE_DIMENSION.row(ui, "overlay1").querySelector(

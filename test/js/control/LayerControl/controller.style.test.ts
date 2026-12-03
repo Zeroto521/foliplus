@@ -49,7 +49,7 @@ describe("LayerAPI.getStyle", () => {
     expect(snap).not.toBeNull();
     expect(snap!.id).toBe("op1");
     expect(snap!.opacity).toBeCloseTo(0.42, 5);
-    expect(snap!.provenance.opacity).toBe("user");
+    expect(snap!.provenance.opacity).toBe("intent");
   });
 
   it("merges a delegated styleProvider's values into the snapshot", () => {

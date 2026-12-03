@@ -1261,8 +1261,8 @@ describe("icon dimension descriptor", () => {
     ICON_DIMENSION.write!(ui, "overlay1", { kind: "glyph", value: "map-pin" });
     const intent = getIntent(ui, "overlay1", DIM.ICON);
     expect(intent).toEqual({ kind: "glyph", value: "map-pin" });
-    expect(ICON_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
-    expect(getDimension(DIM.ICON)?.valueSource!(ui, "overlay1")).toBe("user");
+    expect(ICON_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
+    expect(getDimension(DIM.ICON)?.valueSource!(ui, "overlay1")).toBe("intent");
     const policy = ICON_DIMENSION.contentChange;
     if (policy?.kind === "frame") {
       expect(policy.when!(ui, "overlay1")).toBe(true);
