@@ -33,8 +33,6 @@ const ALLOWED: Record<string, string> = {
   "foliplus/js/BaseControl.ts": "rename when the owning tier moves; no earlier card",
   "foliplus/js/core/layer/LayerInfoRegistry.ts":
     "rename-with-stage-E (registry moves into model/ as layerInfoRegistry.ts)",
-  "foliplus/js/core/layer/runtime/LayerRuntimeStore.ts":
-    "delete when presence merges (design deletion list)",
   "foliplus/js/core/layer/runtime/PaneLedger.ts":
     "delete and merge into panes.ts (design deletion list)",
   "foliplus/js/core/layer/runtime/SurfaceIndex.ts":

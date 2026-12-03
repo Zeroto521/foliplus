@@ -69,7 +69,7 @@ const LEGACY: LegacySite[] = [
     why: "legacy registerLayer bump; moves into the single content-change funnel",
   },
   {
-    file: "core/layer/runtime/LayerRuntimeStore.ts",
+    file: "core/layer/runtime/presence.ts",
     key: "bumpDataRevision",
     count: 1,
     why: "legacy store method; disappears when the single revision store takes over",
