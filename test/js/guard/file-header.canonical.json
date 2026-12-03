@@ -203,6 +203,7 @@
   "ui/labelClassName",
   "ui/labelControl",
   "ui/listbox",
+  "ui/listboxCursor",
   "ui/optionRow",
   "ui/panelChrome",
   "ui/panelClassName",
