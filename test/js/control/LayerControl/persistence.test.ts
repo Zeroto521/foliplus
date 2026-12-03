@@ -250,7 +250,7 @@ describe("LayerPersistence", () => {
       // attachUI lands before HeatmapControl and MeasureControl register in
       // their own constructor, so filtering here dropped their entries and the
       // layer came back on the map after every reload. Stale-id cleanup stays
-      // with the applyUserState sweep, which runs after the late registrations.
+      // with the applyIntentState sweep, which runs after the late registrations.
       seedStorage({
         layers: { a: { visible: false, overrides: ["visible"] } },
         renamedNames: { ghost: "Ghost", a: "A2" },

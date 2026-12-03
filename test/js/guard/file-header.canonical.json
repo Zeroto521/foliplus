@@ -1,5 +1,7 @@
 [
   "control/ExportControl/const",
+  "control/ExportControl/renderer/markerIcon",
+  "control/ExportControl/renderer/markerSprite",
   "control/ExportControl/icon",
   "control/ExportControl/util",
   "control/HeatmapControl/manager/core",
@@ -48,7 +50,7 @@
   "control/MeasureControl/mode/distance",
   "control/MeasureControl/mode/marker",
   "control/MeasureControl/mode/polygon",
-  "core/event/EventBus",
+  "core/event/eventBus",
   "core/event/const",
   "core/event/subscription",
   "core/event/type",

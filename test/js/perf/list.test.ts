@@ -132,7 +132,7 @@ describe("perf/list syncRowOrder", () => {
     window.localStorage.clear();
     const { manager, ui } = initFixture({ data: benchData(198, 2) });
     const insertBefore = vi.spyOn(attachedPanel(ui), "insertBefore");
-    const applyUserState = vi.spyOn(ui, "applyUserState");
+    const applyIntentState = vi.spyOn(ui, "applyIntentState");
     const refreshAllCounts = vi.spyOn(ui, "refreshAllCounts");
     const target = "overlay_99";
 
@@ -143,7 +143,7 @@ describe("perf/list syncRowOrder", () => {
     expect(insertBefore).toHaveBeenCalledTimes(2);
     // No projection sweep, no count repaint: a position change touches
     // neither row state nor membership.
-    expect(applyUserState).not.toHaveBeenCalled();
+    expect(applyIntentState).not.toHaveBeenCalled();
     expect(refreshAllCounts).not.toHaveBeenCalled();
   }, 120_000);
 

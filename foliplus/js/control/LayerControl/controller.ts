@@ -40,6 +40,7 @@ import {
   type FilterDimension,
   type FilterEnumDimension,
   type FilterRangeDimension,
+  type FilterRecord,
   type FilterStore,
   type FolderView,
   GEOM_TYPE,
@@ -199,7 +200,7 @@ const uninstallBringToFrontPatch = () => {
 //      modules and by LayerUI directly; they are not part of LayerAPI.
 //   3. **UI delegation hub** — the handful of `ui.*` calls sprinkled
 //      through the registration and ordering passes (insertLayerItem,
-//      initLayerItem, invalidateFields, applyUserState, syncToggleAll,
+//      initLayerItem, invalidateFields, applyIntentState, syncToggleAll,
 //      initTypesAndVisibility, renderInitialList). These are coordinator
 //      calls, not public API: they exist so the controller can drive the
 //      rendering side without owning DOM.
@@ -600,7 +601,10 @@ class LayerController implements LayerAPI {
     this.log = env.log;
     this.configRef = env.config;
     this.events = ensureEvents(this.map);
-    this.filterStore = ensureFilterStore(this.map);
+    this.filterStore = ensureFilterStore(this.map, {
+      read: () => this.orderDoc?.filters,
+      write: (filters, layerId) => this.writeFilterDoc(filters, layerId),
+    });
     this.filterFrame = createFrameBatch(
       (id, filter) => this.setLayerFilter(id, filter),
       filterFrame,
@@ -1099,6 +1103,16 @@ class LayerController implements LayerAPI {
     saveOrderDoc(this.map, this.orderDoc);
   }
 
+  /** The single filter-write funnel. The filter store hands back a whole new
+   *  FilterRecord; the order doc is the only persisted intent home, so the
+   *  write goes through applyDoc (the same funnel as reorder/rename) and the
+   *  layer's content revision moves once. No filter module calls storage. */
+  private writeFilterDoc(filters: FilterRecord | undefined, layerId: string): void {
+    const next: OrderDoc = { ...this.orderDoc, filters };
+    this.applyDoc(next, { persist: true });
+    this.dataChanged(layerId);
+  }
+
   /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call
    *  single-source). The UI + the registry read from it; the layout mirror is
    *  only for the legacy folder-metadata reads. */
@@ -1350,9 +1364,9 @@ class LayerController implements LayerAPI {
    *  the attach sequence and a repeat layeradd may run this more than once.
    *  The projection batch is returned (not published) so the caller can
    *  settle its own rows/counts before announcing — same contract as
-   *  applyUserState. */
+   *  applyIntentState. */
   replayStoredState(id: string): ProjectionBatch {
-    const moved = this.ui?.applyUserState(id) ?? [];
+    const moved = this.ui?.applyIntentState(id) ?? [];
     this.replayFilter(id);
     return moved;
   }
@@ -1360,16 +1374,16 @@ class LayerController implements LayerAPI {
   /** Replay every registered layer's stored state — the A-path (attach) sweep.
    *  Construction-seeded layers never pass through registerLayer or layeradd,
    *  so the initial registry is routed through this once. Keeps the full-sweep
-   *  semantics of applyUserState() (projection-all, name over the intent store,
+   *  semantics of applyIntentState() (projection-all, name over the intent store,
    *  full order replay, declared fill/border replay) and adds the per-layer
    *  filter replay that would otherwise only reach seed layers via a separate
    *  pass. Returns the combined projection batch for the caller's notify. */
   replayStoredStateAll(): ProjectionBatch {
     // this.ui is always set before the attach sweep runs (lifecycle.ts calls
     // replayStoredStateAll after ui exists); the ?? [] is a defensive read.
-    // unreachable: the null side of this.ui?.applyUserState() cannot run.
+    // unreachable: the null side of this.ui?.applyIntentState() cannot run.
     /* v8 ignore next */
-    const moved = this.ui?.applyUserState() ?? [];
+    const moved = this.ui?.applyIntentState() ?? [];
     for (const layerInfo of this.layerRegistry.items) {
       this.replayFilter(layerInfo.id);
     }
@@ -1820,7 +1834,7 @@ class LayerController implements LayerAPI {
    *  The row insert/update event is the registration's first fan-out; once a
    *  consumer has thrown there, the transaction is heading for the factory's
    *  rollback, and no later event may announce it. Without this gate the
-   *  projection CHANGE (absorbed from `applyUserState`) and the registration
+   *  projection CHANGE (absorbed from `applyIntentState`) and the registration
    *  CHANGE still went out after the failing notify, so every consumer that
    *  re-reads the registry saw the layer appear and then vanish — the ghost
    *  announcement the rollback exists to prevent. Raising here lets the
@@ -1949,7 +1963,7 @@ class LayerController implements LayerAPI {
     // If the layer was previously hidden by the user, keep it off the map on
     // re-entry so it isn't silently re-added by runtime re-registration. A
     // canvas-only hidden layer (no Leaflet layer, HIDDEN class carrier) is
-    // handled by `applyUserState` further below, which re-projects the hidden
+    // handled by `applyIntentState` further below, which re-projects the hidden
     // intent and writes the carrier through the executor's single write path.
     if (!hidden && opts.layer && !this.map.hasLayer(opts.layer)) {
       this.map.addLayer(opts.layer);
@@ -1966,7 +1980,7 @@ class LayerController implements LayerAPI {
     if (this.ui) {
       if (mutation.kind === "insert") {
         // New row: the row is inserted by the LAYER_ITEM_ADDED listener; the
-        // stored-state projection is left to the single applyUserState below,
+        // stored-state projection is left to the single applyIntentState below,
         // so the registration entry holds the delta and can announce it after
         // the row, the count and the order are all settled.
         operation.emit(
@@ -1994,12 +2008,12 @@ class LayerController implements LayerAPI {
       // layer/canvas object (no-op when the user never changed it).
       // The single replay entry (replay convergence): stored projection + name + order
       // + style dims + filter, in fixed order. Replaces the old two-site
-      // applyUserState(id)+replayFilter(id) pair so a new dimension cannot
+      // applyIntentState(id)+replayFilter(id) pair so a new dimension cannot
       // be added to only one path.
       const moved = this.replayStoredState(opts.id);
       // Incremental: refresh only the new/updated row's cells instead of
       // re-scanning every row (initTypesAndVisibility is a full pass used on
-      // attach/fold). Fires after applyUserState so the row reflects the fresh
+      // attach/fold). Fires after applyIntentState so the row reflects the fresh
       // map state.
       operation.emit(
         EVENTS.LAYER_ITEM_REFRESHED,
@@ -2044,7 +2058,7 @@ class LayerController implements LayerAPI {
     // is where attach timing put it, not a user order. Only an explicit
     // user reorder (drag, moveLayerUp/Down, bringLayerToFront) snapshots the
     // live order. A layer the user *did* arrange still replays here through
-    // insertOverlayAt / applyUserState above.
+    // insertOverlayAt / applyIntentState above.
     this.emitLayerChange(opts.id, layerInfo.kind, operation);
     // The registration CHANGE can retire this registration the same way the
     // projection notify above can: a destroy takes the container and the
@@ -3495,8 +3509,6 @@ class LayerController implements LayerAPI {
   setLayerFilter(id: string, filter: LayerFilter | undefined): void {
     this.filterFrame.flushNow();
     this.commitFilter(id, filter);
-    const li = this.layerRegistry.get(id);
-    if (li) li.filter = filter;
   }
 
   /** The committed half of setLayerFilter, called once per frame by the
@@ -3508,12 +3520,18 @@ class LayerController implements LayerAPI {
     // the store's host.apply is the single carrier; the mirror write belongs to
     // the setLayerFilter funnel, which calls this helper synchronously.
     this.ensureGenericHost(id);
-    this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
-    // Keep the per-layer mirror slot (the registry slot) in
-    // sync with the write-through so the panel never re-derives the committed
-    // state. The store's `apply` (the host's carrier) already wrote the hidden
-    // class and the publish callback announced the change; the read-side alias
-    // is updated by the setLayerFilter funnel.
+    if (filter === undefined) {
+      // Panel Reset deletes the user intent (it is NOT a tombstone): the
+      // declaration/author default seeds again and the host repaints it.
+      this.filterStore.reset(id, FILTER_SOURCE.GENERIC);
+    } else {
+      this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
+    }
+    // Keep the per-layer mirror slot in sync with the settled read side,
+    // whether the write was a value or a reset. Batched writes land here
+    // directly, so the mirror must be updated in the committed half too.
+    const li = this.layerRegistry.get(id);
+    if (li) li.filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
   }
 
   /** Compute the filter's hidden set and toggle the hidden class on every
@@ -3752,6 +3770,7 @@ class LayerController implements LayerAPI {
         [
           "clear-container",
           () => {
+            // dom-exempt: teardown clear of owned panel subtree
             if (this.uiContainer) this.uiContainer.innerHTML = "";
           },
         ],

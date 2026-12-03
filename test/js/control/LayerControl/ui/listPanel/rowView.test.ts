@@ -638,7 +638,7 @@ const PATTERNS: GuardPattern[] = [
 // A new reach in a whitelisted file beyond the recorded count still fails.
 //
 // The first entry is the momentary flip in focus/index.ts — a toggle that
-// dispatches `change`, which triggers applyUserState → applyRowView and
+// dispatches `change`, which triggers applyIntentState → applyRowView and
 // redraws the row from the corrected intent. It is a transient input flip,
 // not a terminal visual write, so the guard permits it.
 //
@@ -652,7 +652,7 @@ const OUT_OF_CHARTER: ReadonlyArray<{
     file: "control/LayerControl/ui/focus/index.ts",
     slot: "checkbox.checked",
     n: 1,
-    reason: `momentary flip: checkbox.checked = !checkbox.checked → dispatchEvent('change') → applyUserState → applyRowView redraws the row from corrected intent`,
+    reason: `momentary flip: checkbox.checked = !checkbox.checked → dispatchEvent('change') → applyIntentState → applyRowView redraws the row from corrected intent`,
   },
   {
     file: "ui/checkbox.ts",

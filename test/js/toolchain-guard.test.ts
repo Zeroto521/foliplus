@@ -455,6 +455,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "filter intents live in OrderDoc.filters with one shape; no second mirror, raw namespace or revision write",
   "bare-timer":
     "delayed work goes through the timer owner, not a bare setTimeout/setInterval/rAF",
+  "bare-dom-write-budget":
+    "bare DOM writes stay at or below the reviewed per-file budget and carry a dom-exempt reason",
   "body-mount-guard":
     "statically recognizable direct/optional/parent-prop document.body mounts carry a body-mount-exempt reason; variable aliases remain review-only",
   "browser-snippet":
@@ -485,6 +487,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
   "rail-vocabulary":
     "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
+  "rail-css-channel":
+    "rail painting reads only vocabulary data attributes and the one sanctioned JS class; a bare :hover or panel selector cannot become a second state path",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "derived-field-write-points":
@@ -531,6 +535,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "marker-icon-set-icon-guard":
     "marker icon writes flow only through the whitelisted setLeafIcon call site",
   "mock-specifier": "every vi.mock/vi.doMock specifier resolves to a real file",
+  "mode-blocking-declaration":
+    "every registered component declares a mode role and the blocking matrix is derived, never hand-written",
   "nested-depth-clamp":
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":

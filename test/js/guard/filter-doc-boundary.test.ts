@@ -47,8 +47,23 @@ const violations = (files: Record<string, string>): string[] => {
     if (/\bfiltersTouched\s*[:=]/.test(code)) {
       found.push(`${file}: filtersTouched field`);
     }
-    if (file.startsWith("control/") && /filter_store/.test(code)) {
-      found.push(`${file}: raw filter_store key outside the model`);
+    if (/filter_store/.test(src)) {
+      found.push(`${file}: retired filter_store key in production`);
+    }
+    if (file === "core/layer/filterStore.ts" && /#platform\/storage/.test(src)) {
+      found.push(`${file}: filter store must not touch storage`);
+    }
+    if (file === "core/layer/filterStore.ts" && !/filterNamespaceOf\(/.test(code)) {
+      found.push(`${file}: namespace must come from filterNamespaceOf`);
+    }
+    if (
+      (file === "control/LayerControl/controller.ts" ||
+        file === "control/MeasureControl/manager.ts" ||
+        file === "control/HeatmapControl/scan/filter.ts") &&
+      /filter\s*===\s*undefined/.test(code) &&
+      !/filterStore\.reset\(/.test(code)
+    ) {
+      found.push(`${file}: clear must delete the intent via reset`);
     }
     if (
       file.startsWith("control/") &&
@@ -105,5 +120,35 @@ describe("filter document boundary (T4)", () => {
     const src = sources();
     src[MODEL] = `${src[MODEL] ?? ""}\nrevisionStore.bump(`;
     expect(violations(src)).toContain(`${MODEL}: revisionStore`);
+  });
+
+  it("rejects a retired filter_store key (death control)", () => {
+    const src = sources();
+    src["control/LayerControl/probe.ts"] = 'const key = "filter_store";';
+    expect(violations(src)).toContain(
+      "control/LayerControl/probe.ts: retired filter_store key in production",
+    );
+  });
+
+  it("rejects storage access inside the filter store (death control)", () => {
+    const src = sources();
+    src["core/layer/filterStore.ts"] +=
+      '\nimport { saveRecord } from "#platform/storage.js";';
+    expect(violations(src)).toContain(
+      "core/layer/filterStore.ts: filter store must not touch storage",
+    );
+  });
+
+  it("rejects a clear path that writes a tombstone instead of resetting (death control)", () => {
+    const src = sources();
+    const controller = (src["control/LayerControl/controller.ts"] ?? "").replace(
+      /filterStore\.reset\(/g,
+      "filterStore.__probeReset(",
+    );
+    src["control/LayerControl/controller.ts"] = `${controller}
+const probe = (filter: LayerFilter | undefined) => { if (filter === undefined) this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter); };`;
+    expect(violations(src)).toContain(
+      "control/LayerControl/controller.ts: clear must delete the intent via reset",
+    );
   });
 });

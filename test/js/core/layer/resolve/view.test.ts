@@ -1,6 +1,7 @@
 // test/js/core/layer/resolve/view.test.ts — the order view adapter (defaults/merge/persist/view).
 import { describe, expect, it } from "vitest";
 import {
+  FILTER_SOURCE,
   type LayerDeclaration,
   type LayerInfo,
   ORDER_KIND,
@@ -101,6 +102,40 @@ describe("mergeOrderDocs", () => {
     };
     const m = mergeOrderDocs(saved, defaults);
     expect(m.nodes["layer:b"]).toBeDefined();
+  });
+
+  it("saved filter intents survive the merge", () => {
+    const defaults = defaultDoc([decl("a", "overlay")]);
+    const filters = {
+      a: {
+        [FILTER_SOURCE.GENERIC]: {
+          touched: true,
+          value: { kind: "enum", field: "NAME_3", values: ["A"] },
+        },
+      },
+    } as OrderDoc["filters"];
+    const saved: OrderDoc = {
+      nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
+      filters,
+    };
+    const m = mergeOrderDocs(saved, defaults);
+    expect(m.filters).toEqual(filters);
+  });
+
+  it("declaration filters seed when the saved doc has none", () => {
+    const filters = {
+      a: {
+        [FILTER_SOURCE.GENERIC]: {
+          touched: true,
+          value: { kind: "enum", field: "NAME_3", values: ["A"] },
+        },
+      },
+    } as OrderDoc["filters"];
+    const defaults = { ...defaultDoc([decl("a", "overlay")]), filters };
+    const saved: OrderDoc = {
+      nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
+    };
+    expect(mergeOrderDocs(saved, defaults).filters).toEqual(filters);
   });
 });
 

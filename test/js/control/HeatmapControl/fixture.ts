@@ -2,6 +2,7 @@
 // makeManager mirrors the heatmap runtime globals (h3/chroma/ss/LayerAPI);
 // makeCtrl builds the HeatmapControlUI state object carrying its own CONFIG so
 // the UI functions can be exercised with per-instance configuration.
+import { configureTestFilterStore } from "../../filter-store.fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
 import type { LayerFilter } from "#core/layer/index.js";
@@ -139,6 +140,7 @@ function makeManager(confOverrides: Partial<ComponentConfig> = {}) {
     on: vi.fn(),
     off: vi.fn(),
   };
+  configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
@@ -164,6 +166,8 @@ function makeManagerOn(
   confOverrides: Partial<ComponentConfig> = {},
 ): HeatmapManager {
   installHeatmapGlobals(confOverrides);
+  configureTestFilterStore(map);
+  configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },

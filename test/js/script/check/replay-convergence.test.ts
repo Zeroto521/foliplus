@@ -20,7 +20,7 @@ import {
 // — never the per-dimension replay functions directly. A new dimension added to
 // one path but not the other recreates the #1181 class of bug (a seed layer
 // dropping its stored filter). The dimension functions are sanctioned only
-// inside the entries and the applyUserState style-dims helper.
+// inside the entries and the applyIntentState style-dims helper.
 
 const REPO_ROOT = process.cwd();
 // Prefer the OS temp dir (TEMP on Windows / TMPDIR on CI Linux); the
@@ -52,7 +52,7 @@ const makeTree = (files: Record<string, string>) => {
 describe("convergence vocabularies", () => {
   it("lists every per-dimension replay function the guard watches", () => {
     expect(DIMENSION_REPLAY_CALLS).toContain("replayFilter");
-    expect(DIMENSION_REPLAY_CALLS).toContain("applyUserState");
+    expect(DIMENSION_REPLAY_CALLS).toContain("applyIntentState");
     expect(DIMENSION_REPLAY_CALLS).toContain("replaySavedOrder");
   });
 
@@ -60,7 +60,7 @@ describe("convergence vocabularies", () => {
     expect(SANCTIONED_BODIES).toEqual([
       "replayStoredState",
       "replayStoredStateAll",
-      "applyUserState",
+      "applyIntentState",
     ]);
   });
 
@@ -110,8 +110,8 @@ describe("startsSanctionedBody", () => {
   });
 
   it("recognizes a function declaration and a bare const name", () => {
-    expect(startsSanctionedBody("function applyUserState(id) {")).toBe(true);
-    expect(startsSanctionedBody("const applyUserState = id => {")).toBe(false);
+    expect(startsSanctionedBody("function applyIntentState(id) {")).toBe(true);
+    expect(startsSanctionedBody("const applyIntentState = id => {")).toBe(false);
   });
 
   it("does not treat a receiver call as a definition", () => {
@@ -123,9 +123,9 @@ describe("startsSanctionedBody", () => {
 
   it("covers the fnRe path: a const/function declaration line that headRe misses", () => {
     // fnRe path (line 94): headRe needs the name followed by "(" AND a brace on
-    // the same line; "function applyUserState(id)" has no brace, so headRe's
+    // the same line; "function applyIntentState(id)" has no brace, so headRe's
     // method branch (m && /\{/) fails and fnRe is the only matcher that fires.
-    expect(startsSanctionedBody("function applyUserState(id)")).toBe(true);
+    expect(startsSanctionedBody("function applyIntentState(id)")).toBe(true);
   });
 
   it("rejects a receiver call with a same-line brace (headRe excludes the dot)", () => {
@@ -151,7 +151,7 @@ describe("stripSanctionedBodies", () => {
   it("removes the sanctioned entry bodies and keeps outside code", () => {
     const src = [
       "class C {",
-      "  replayStoredState(id) { this.ui.applyUserState(id); this.replayFilter(id); }",
+      "  replayStoredState(id) { this.ui.applyIntentState(id); this.replayFilter(id); }",
       "  outside() { this.replayFilter(id); }",
       "}",
     ].join("\n");
@@ -186,7 +186,7 @@ describe("LayerControl replay paths converge on one entry", () => {
     // controller.ts with a legit entry (no violations)
     writeFileSync(
       join(dir, "foliplus", "js", "control", "LayerControl", "controller.ts"),
-      "class C { replayStoredState(id) { this.ui.applyUserState(id); this.replayFilter(id); } }\n",
+      "class C { replayStoredState(id) { this.ui.applyIntentState(id); this.replayFilter(id); } }\n",
     );
     // lifecycle.ts with a VIOLATION: direct replayFilter in the attach path
     writeFileSync(
@@ -210,7 +210,7 @@ describe("LayerControl replay paths converge on one entry", () => {
     // index.ts clean (entry + helper)
     writeFileSync(
       join(dir, "foliplus", "js", "control", "LayerControl", "ui", "index.ts"),
-      "applyUserState(id) { applyBorderToLayer(this, id); }\n",
+      "applyIntentState(id) { applyBorderToLayer(this, id); }\n",
     );
     const hits = findConvergenceViolations(dir);
     expect(hits.length).toBeGreaterThan(0);

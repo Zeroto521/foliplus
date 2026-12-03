@@ -33,6 +33,7 @@ import {
 } from "#ui/index.js";
 
 const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
+  // dom-exempt: static translated panel template, not assembled attrs
   panelContent.innerHTML = panelContentHTML(ctrl.T);
 
   // Restore saved configuration before setting initial values.
