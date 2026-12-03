@@ -138,5 +138,11 @@ const readDeclaredKey = <R, I>(
   return result;
 };
 
-export { readDeclaredKey };
+/** Internal content-change hook: drop a layer's cached declared read after a
+ *  provisional (empty) inference may have made a declaration step aside. */
+const forgetDeclaredKey = (layer: object, declaredKey: string): void => {
+  caches.get(layer)?.delete(declaredKey);
+};
+
+export { forgetDeclaredKey, readDeclaredKey };
 export type { RejectFn };

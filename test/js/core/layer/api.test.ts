@@ -252,6 +252,17 @@ describe("ensureLayerAPI", () => {
     expect(api.touchLayer!("x")).toBe(false);
   });
 
+  it("forEachPoint on the lightweight stub visits no points", () => {
+    // The stub has no registry, so forEachPoint must be a true empty walk: it
+    // invokes the callback zero times and returns undefined, rather than
+    // inventing a layer or throwing for an unknown id.
+    const api = ensureLayerAPI(map);
+    const seen: unknown[] = [];
+    expect(api.forEachPoint).toBeTypeOf("function");
+    expect(api.forEachPoint!("unknown", point => seen.push(point))).toBeUndefined();
+    expect(seen).toEqual([]);
+  });
+
   it("does not expose moveLayerUp / moveLayerDown — only LayerController reorders", () => {
     // These are declared optional on LayerAPI precisely so the lightweight stub
     // stays registry-free. A real no-op here would be a false contract: the
