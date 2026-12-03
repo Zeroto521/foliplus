@@ -201,13 +201,13 @@ describe("LayerIntentStore — seed / replace helpers", () => {
     expect(store.dumpProvenance()).toEqual({});
   });
 
-  it("ids / userSetIds / nameEntries reflect the live axes", () => {
+  it("ids / intentSetIds / nameEntries reflect the live axes", () => {
     const store = new LayerIntentStore();
     store.setValue("a", "name", "A");
     store.set("b", "visible", true);
     store.setValue("c", "fillColor", "#0f0"); // value, not marked
     expect(store.ids().sort()).toEqual(["a", "b", "c"]);
-    expect(store.userSetIds()).toEqual(["b"]);
+    expect(store.intentSetIds()).toEqual(["b"]);
     expect(store.nameEntries()).toEqual([["a", "A"]]);
     expect(store.get("missing", "name")).toBeUndefined();
     expect(store.isUserSet("missing", "visible")).toBe(false);

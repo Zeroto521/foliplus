@@ -10,7 +10,7 @@
 import { readDeclaredOpacity } from "../declared/index.js";
 import type { LabelManager } from "../label/index.js";
 import type { LayerPersistence } from "../persistence.js";
-import type { LayerIntentStore } from "./LayerIntentStore.js";
+import type { LayerIntentStore } from "./layerIntentStore.js";
 import { hasLabelField } from "#core/label/index.js";
 import {
   HIDDEN,
@@ -394,12 +394,12 @@ class LayerOrchestration {
    *  entry point — when the user marked the layer hidden it stays off the map
    *  on runtime re-registration, so nothing is silently re-added. A
    *  canvas-only hidden layer (no Leaflet layer) is projected through
-   *  `applyUserState` on the controller side; that carries the hidden intent
+   *  `applyIntentState` on the controller side; that carries the hidden intent
    *  through the executor's single write path.
    *
    *  Returns the insertion outcome so the controller can dispatch the right UI
    *  event (new row vs. re-registration) and skip `map.addLayer` when the
-   *  intent says so. No UI side effects: events, applyUserState, persistence
+   *  intent says so. No UI side effects: events, applyIntentState, persistence
    *  are all controller-owned. */
   registerEntry(
     opts: RegisterLayerOpts,
