@@ -50,5 +50,9 @@
   {
     "file": "test/js/guard/listener-guard.test.ts",
     "reason": "Main pins controller.ts layeradd/layerremove listeners at 860/882; this PR's reveal facade import adds one controller line, so the same two listeners were recalculated to 861/883 and the guard is green at both positions. No main listener rule or exemption was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/fillValue.test.ts",
+    "reason": "The approved aspect split moves main's 66 added lines (three declared-fill revalidation cases) from the canonical file into test/js/control/LayerControl/ui/style/fillValue.mode.test.ts, where they are preserved verbatim inside the mode-contract describe. All other main hunks in this file are superseded by the split; no test was dropped."
   }
 ]
