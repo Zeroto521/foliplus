@@ -1,7 +1,7 @@
 import * as CONST from "./const.js";
 import { CLASSES } from "./const.js";
 import * as SVGs from "./icon.js";
-import { MeasureManager } from "./manager.js";
+import { MeasureManager } from "./manager/index.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,

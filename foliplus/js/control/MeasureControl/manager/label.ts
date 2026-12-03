@@ -1,8 +1,8 @@
-// control/MeasureControl/measureLabel — label and measurement-list methods installed on MeasureManager.prototype.
-import { mapProjector, placeLabels } from "./collision.js";
-import type { MeasureManager } from "./manager.js";
-import type { CollidableLabel } from "./type.js";
-import * as Util from "./util.js";
+// control/MeasureControl/manager/label — label and measurement-list methods installed on MeasureManager.prototype.
+import { mapProjector, placeLabels } from "../collision.js";
+import type { CollidableLabel } from "../type.js";
+import * as Util from "../util.js";
+import type { MeasureManager } from "./index.js";
 import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
 
 const LABEL_MAP_EVENTS: Array<"moveend" | "zoomend" | "resize"> = [

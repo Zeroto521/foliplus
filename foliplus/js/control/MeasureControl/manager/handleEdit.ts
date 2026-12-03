@@ -1,7 +1,7 @@
-// control/MeasureControl/measureEdit — edit-overlay methods installed on MeasureManager.prototype.
-import * as CONST from "./const.js";
-import * as CoordReadout from "./coordReadout.js";
-import type { MeasureManager } from "./manager.js";
+// control/MeasureControl/manager/handleEdit — edit-overlay methods installed on MeasureManager.prototype.
+import * as CONST from "../const.js";
+import * as CoordReadout from "../coordReadout.js";
+import type { MeasureManager } from "./index.js";
 import { EVENTS, type EventHandler } from "#core/event/index.js";
 import { isLayerInPanes } from "#core/layer/index.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";

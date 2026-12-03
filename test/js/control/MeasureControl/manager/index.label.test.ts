@@ -1,5 +1,5 @@
 // MeasureManager aspect tests: label. Split from the canonical suite; shared builders live in manager.fixture.ts.
-import { type CollidableLabel, createLabelFixture } from "./manager.fixture.js";
+import { type CollidableLabel, createLabelFixture } from "./index.fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 

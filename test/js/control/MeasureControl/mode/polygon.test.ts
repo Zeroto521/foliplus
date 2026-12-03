@@ -1,7 +1,7 @@
 import { initMocks, makeEnv, makeManagerMock } from "./setup.js";
 import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
-import type { MeasureManager } from "#control/MeasureControl/manager.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { PolygonMode } from "#control/MeasureControl/mode/index.js";
 import * as Util from "#control/MeasureControl/util.js";
 

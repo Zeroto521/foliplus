@@ -4,13 +4,13 @@
 import {
   configureTestFilterStore,
   readTestFilterRecord,
-} from "../../filter-store.fixture.js";
-import { makeControlEnv } from "../fixture.js";
-import { mockLayerAPI } from "./fixture.js";
+} from "../../../filter-store.fixture.js";
+import { makeControlEnv } from "../../fixture.js";
+import { mockLayerAPI } from "../fixture.js";
 import { beforeEach, vi } from "vitest";
 import { FILTER_SOURCE, orderKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
-import { MeasureManager } from "#control/MeasureControl/manager.js";
+import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 export { makeControlEnv };
 

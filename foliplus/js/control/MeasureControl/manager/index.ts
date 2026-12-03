@@ -1,15 +1,15 @@
-// MeasureControl core manager — persistence, mode switching, layer management.
-import * as CONST from "./const.js";
-import * as ExportClick from "./exportClick.js";
-import * as SVGs from "./icon.js";
-import { registerActiveEscape, registerInteractions } from "./interaction.js";
-import { type EditHandle, editMethods } from "./measureEdit.js";
-import { filterMethods } from "./measureFilter.js";
-import { labelMethods } from "./measureLabel.js";
-import { MODE_MAP, type MeasureMode } from "./mode/index.js";
-import { MeasureStore } from "./store.js";
-import type { CollidableLabel } from "./type.js";
-import * as Util from "./util.js";
+// control/MeasureControl/manager/index — MeasureControl manager facade for persistence, mode switching and layer management.
+import * as CONST from "../const.js";
+import * as ExportClick from "../exportClick.js";
+import * as SVGs from "../icon.js";
+import { registerActiveEscape, registerInteractions } from "../interaction.js";
+import { MODE_MAP, type MeasureMode } from "../mode/index.js";
+import { MeasureStore } from "../store.js";
+import type { CollidableLabel } from "../type.js";
+import * as Util from "../util.js";
+import { filterMethods } from "./filter.js";
+import { type EditHandle, editMethods } from "./handleEdit.js";
+import { labelMethods } from "./label.js";
 import {
   EVENTS,
   type EventBus,

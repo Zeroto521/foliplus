@@ -1,6 +1,6 @@
-// control/MeasureControl/measureFilter — measurement-type filter methods installed on MeasureManager.prototype.
-import * as CONST from "./const.js";
-import type { MeasureManager } from "./manager.js";
+// control/MeasureControl/manager/filter — measurement-type filter methods installed on MeasureManager.prototype.
+import * as CONST from "../const.js";
+import type { MeasureManager } from "./index.js";
 import {
   FILTER_SOURCE,
   type FilterEnumDimension,

@@ -241,7 +241,7 @@ const FILE_WHITELIST: readonly {
     reason: "measure edit owns map click/mousemove/mouseup until teardown",
   },
   {
-    file: "foliplus/js/control/MeasureControl/manager.ts",
+    file: "foliplus/js/control/MeasureControl/manager/index.ts",
     line: 370,
     lines: [370, 401],
     reason: "measure manager owns map events and events.on subscriptions",

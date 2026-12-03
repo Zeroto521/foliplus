@@ -1,5 +1,5 @@
 // MeasureControl interaction — keyboard + mouse event registration.
-import type { MeasureManager } from "./manager.js";
+import type { MeasureManager } from "./manager/index.js";
 import { ensureInteraction } from "#core/interaction/index.js";
 
 const registerInteractions = (mgr: MeasureManager): (() => void) => {
