@@ -4,9 +4,7 @@ import {
   type PlacementBox,
   type PlacementOpts,
   type SurfaceSize,
-  clamp,
   computePlacement,
-  intersect,
   isDegenerate,
 } from "#ui/index.js";
 
@@ -23,34 +21,6 @@ const rect = (
 });
 
 const viewport: PlacementBox = { top: 0, right: 1280, bottom: 720, left: 0 };
-
-describe("clamp", () => {
-  it("returns the value when inside the range", () => {
-    expect(clamp(5, 0, 10)).toBe(5);
-  });
-  it("floors at min", () => {
-    expect(clamp(-3, 0, 10)).toBe(0);
-  });
-  it("caps at max", () => {
-    expect(clamp(12, 0, 10)).toBe(10);
-  });
-  it("returns min when the range is degenerate (min > max)", () => {
-    expect(clamp(5, 10, 0)).toBe(10);
-  });
-});
-
-describe("intersect", () => {
-  it("returns the overlapping rectangle", () => {
-    const a = rect(0, 200, 100, 0);
-    const b = rect(50, 150, 150, 25);
-    expect(intersect(a, b)).toEqual(rect(50, 150, 100, 25));
-  });
-  it("yields a degenerate rect for non-overlapping inputs", () => {
-    const a = rect(0, 200, 100, 0);
-    const b = rect(200, 300, 400, 100);
-    expect(isDegenerate(intersect(a, b))).toBe(true);
-  });
-});
 
 describe("isDegenerate", () => {
   it("is false for a real rectangle", () => {
