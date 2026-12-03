@@ -18,6 +18,7 @@ import {
   ROLE_ORDER,
   folderOf,
 } from "#core/layer/index.js";
+import { dom } from "#platform/dom.js";
 import { applyExpandedA11y } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
@@ -30,7 +31,7 @@ interface RowFrameDomIndex {
 }
 
 interface RowFrameCallbacks {
-  readonly createNode?: (row: RowModel) => HTMLElement;
+  readonly createNode?: (row: RowModel) => HTMLElement | null;
   readonly needsMove: (node: HTMLElement, settled: HTMLElement | null) => boolean;
   readonly beforeRemove?: (node: HTMLElement) => void;
   readonly onDuplicate?: (
@@ -56,9 +57,6 @@ const buildRowFrame = (ui: LayerUI, lateLayer?: LayerInfo): RowModel[] => {
         ]),
       ) as typeof view.entries)
     : view.entries;
-  if (lateLayer && !layers.some(l => l.id === lateLayer.id)) {
-    // no-op: layers already includes the late layer
-  }
   if (
     lateLayer &&
     !entries[lateLayer.role]?.some(e =>
@@ -219,6 +217,13 @@ const applyRowPatch = (
   for (const row of plan.creates) {
     if (!cb.createNode) continue;
     const node = cb.createNode(row);
+    if (!node) {
+      const placeholder = dom.el("div", { [CONST.DATA.ORDER_KEY]: row.key });
+      container.appendChild(placeholder);
+      created.set(row.key, placeholder);
+      registerNode(index, row, placeholder);
+      continue;
+    }
     if (row.kind !== ROW_KIND.ROLE && !node.hasAttribute(CONST.DATA.ORDER_KEY)) {
       node.setAttribute(CONST.DATA.ORDER_KEY, row.key);
     }

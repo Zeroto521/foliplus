@@ -664,7 +664,11 @@ const renderInitialList = (ui: LayerUI) => {
  *  setIndex, not adopt: callers that already painted FOCUSED (keyboard /
  *  restoreCursor) must keep it; only the pointer path adopts (strips). */
 
-const createRowNode = (ui: LayerUI, row: RowModel, view: OrderView): HTMLElement => {
+const createRowNode = (
+  ui: LayerUI,
+  row: RowModel,
+  view: OrderView,
+): HTMLElement | null => {
   if (row.kind === ROW_KIND.ROLE) {
     return renderToggleAllRow(
       ui,
@@ -691,7 +695,7 @@ const createRowNode = (ui: LayerUI, row: RowModel, view: OrderView): HTMLElement
     if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
     return node;
   }
-  return document.createElement("div");
+  return null;
 };
 
 const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
