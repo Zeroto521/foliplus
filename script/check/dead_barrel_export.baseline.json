@@ -1570,14 +1570,6 @@
     },
     {
       "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "presentOf",
-      "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
       "symbol": "projectBlocks",
       "line": 349,
       "kind": "define",
@@ -1612,14 +1604,6 @@
       "path": "foliplus/js/core/layer/resolve/view.ts",
       "symbol": "projectZ",
       "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/LayerRuntimeStore.ts",
-      "symbol": "AppliedProjection",
-      "line": 219,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
@@ -1660,6 +1644,22 @@
       "path": "foliplus/js/core/layer/runtime/carrier.ts",
       "symbol": "CarrierDecl",
       "line": 192,
+      "kind": "define",
+      "card": 36,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/layer/runtime/presence.ts",
+      "symbol": "AppliedProjection",
+      "line": 395,
+      "kind": "define",
+      "card": 36,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/layer/runtime/presence.ts",
+      "symbol": "presentOf",
+      "line": 394,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"

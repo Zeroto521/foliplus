@@ -67,7 +67,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
     setVisibleIntent(bare, "overlay1", false);
 
-    expect(bare.intentStore.isUserSet("overlay1", "visible")).toBe(true);
+    expect(bare.intentStore.isIntentSet("overlay1", "visible")).toBe(true);
     const fields = schedule.mock.calls[0][0] as {
       layers: () => Record<string, { visible?: boolean; overrides: string[] }>;
     };

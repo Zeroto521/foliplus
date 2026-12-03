@@ -53,7 +53,7 @@ import { createLogger } from "#platform/log.js";
 // before the `window.map` mock exists, and the barrel pulls in orchestration.ts
 // whose const.ts reads `map.getContainer()` at module load. LayerIntentStore
 // itself only imports the core/layer barrel, so it is safe to load early.
-import { LayerIntentStore } from "#control/LayerControl/domain/LayerIntentStore.js";
+import { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 

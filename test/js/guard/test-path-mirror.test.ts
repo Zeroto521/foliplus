@@ -103,14 +103,10 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/merge":
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
-  "core/layer/model/persist":
-    "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/kind":
     "order-kind/key-prefix constants pinned by the order-vocabulary guard + the order engine tests",
   "core/layer/model/layer":
     "type-only declarations; behaviour is pinned by the resolve/view and LayerFactory suites",
-  "core/layer/runtime/presence":
-    "type-only landing spot; registration behaviour stays in LayerInfoRegistry and LayerFactory tests",
   "core/layer/model/util":
     "covered by the aggregate test/js/core/layer/order/order.test.ts",
 

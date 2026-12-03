@@ -475,7 +475,7 @@ describe("buildBorderRow", () => {
     readOnly.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
     expect(getIntent(ui, "vec1", "borderColor")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("vec1", "borderColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("vec1", "borderColor")).toBe(false);
     expect(leaf.setStyle).not.toHaveBeenCalled();
   });
 

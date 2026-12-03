@@ -46,6 +46,8 @@ import {
   type FolderView,
   GEOM_TYPE,
   HIDDEN,
+  HIDDEN_BIT,
+  type HiddenBit,
   type IconIntent,
   type LabelAwareLayer,
   type LayerAPI,
@@ -79,10 +81,10 @@ import {
   type ValueConfig,
   type VisibilityQuery,
   applyLeafClass,
-  applyLeafClassDiff,
   buildFilterFeatures,
   countFeatureGeometry,
   createLeafElementCache,
+  createLeafHiddenIndex,
   defaultDoc,
   dispatchCommand,
   ensureFilterStore,
@@ -531,7 +533,12 @@ class LayerController implements LayerAPI {
    *  registered. Every retirement funnel (unregisterLayer, deleteLayer, the
    *  component-owned clear, and retireEntry itself) deletes this entry, so
    *  the set never outlives its layer's registry entry. */
-  declare hiddenSets: Map<string, Set<L.Layer>>;
+  private readonly hiddenIndex = createLeafHiddenIndex();
+  /** Read-only compatibility view for callers/tests that still read the old
+   *  Set shape; the mask is the single source. Removed once all readers move. */
+  hiddenFilterSets(): Map<string, Set<L.Layer>> {
+    return this.hiddenIndex.asSets();
+  }
   /** Leaf → element cache for class diffs. `visibleDomOf` runs on the first
    *  write for a leaf, on the matching layer add/remove event, and on an icon
    *  rebuild that swaps the element; cached arrays hold elements already
@@ -572,12 +579,12 @@ class LayerController implements LayerAPI {
   private readonly onIconReplay: (leaf: L.Layer) => void = (leaf: L.Layer): void => {
     const id = this.layerIdOfLeaf(leaf);
     if (id === null) return;
-    const hidden = this.hiddenSets.get(id);
-    if (hidden === undefined) return;
+    if (!this.hiddenIndex.hasBit(id, leaf, HIDDEN_BIT.Filter)) return;
+    this.hiddenIndex.noteElementReplay(id, leaf);
     // The icon rebuild swapped the leaf's element: read the fresh DOM once
     // and write the class directly. No temporary Sets on this hot path.
     this.leafClassCache.forget(leaf);
-    applyLeafClass(visibleDomOf(leaf), hidden.has(leaf), CONST.CLASSES.FILTER_HIDDEN);
+    applyLeafClass(visibleDomOf(leaf), true, CONST.CLASSES.FILTER_HIDDEN);
   };
 
   declare onLayerAdd: (event: L.LeafletEvent) => void;
@@ -682,7 +689,8 @@ class LayerController implements LayerAPI {
     this.surfaceIndex = new SurfaceIndex();
     this.intentStore = new LayerIntentStore();
 
-    this.hiddenSets = new Map();
+    // Hidden-state index is instance-owned; the compatibility Set view is
+    // derived, never a second mutable truth.
 
     // Seed each layer's author-declared filter as its initial committed filter.
     // The per-layer `foliplus={"filter": ...}` declaration is normalised in
@@ -886,8 +894,8 @@ class LayerController implements LayerAPI {
       layerFind: this.findLayer,
       config: this.configRef,
     });
-    this.label.setHiddenCheck(
-      (id, leaf) => this.hiddenSets.get(id)?.has(leaf) ?? false,
+    this.label.setHiddenCheck((id, leaf) =>
+      this.hiddenIndex.hasBit(id, leaf, HIDDEN_BIT.Filter),
     );
     this.domain = new LayerOrchestration({
       map: this.map,
@@ -2445,7 +2453,7 @@ class LayerController implements LayerAPI {
     // not answer for a re-registered layer with different data.
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
-    this.hiddenSets.delete(id);
+    this.hiddenIndex.delete(id);
     this.leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
     // a long session of add/remove must not grow the two count maps forever.
@@ -2545,7 +2553,7 @@ class LayerController implements LayerAPI {
         [
           "forget-hidden-set",
           () => {
-            this.hiddenSets.delete(id);
+            this.hiddenIndex.delete(id);
             this.leafClassCache.invalidate();
           },
         ],
@@ -2709,7 +2717,7 @@ class LayerController implements LayerAPI {
       );
       const { intentDropped } = this.domain.deleteEntry(id);
       // A clear drops the previous draw's leaves; keep no strong hidden set.
-      this.hiddenSets.delete(id);
+      this.hiddenIndex.delete(id);
       this.leafClassCache.invalidate();
       // The cleared id stays registerable; drop its doc slot (the doc is the
       // order source) so a re-add lands by baseInsert rather than a stale rank.
@@ -2799,7 +2807,7 @@ class LayerController implements LayerAPI {
     // 50k layers churned through add/drop would grow these maps).
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
-    this.hiddenSets.delete(id);
+    this.hiddenIndex.delete(id);
     this.leafClassCache.invalidate();
     // A deleted layer's count cache is gone with it; a re-add of the same id
     // must recompute, and a long session of add/delete must not grow the
@@ -3590,6 +3598,35 @@ class LayerController implements LayerAPI {
     return null;
   }
 
+  /** Record one hidden fact for one leaf. The class projection never happens
+   *  here: visibility/fold facts have no leaf DOM carrier and only Filter is
+   *  projected, through the same applier on the filter path. */
+  setHiddenFact(id: string, bit: HiddenBit, on: boolean): void {
+    this.hiddenIndex.stateOf(id);
+    if (bit === HIDDEN_BIT.Visibility) {
+      // Visibility is per-layer: mark every leaf owned by this layer from the
+      // registry. The fact is for read-side consumers (label/export); the
+      // map membership + canvas container remain the visible projection.
+      for (const leaf of this.leavesOf(id)) this.hiddenIndex.setBit(id, leaf, bit, on);
+    }
+  }
+  /** Record a scope-wide fact (fold): the bit lives on every leaf of the
+   *  affected role/folder so a later reader can answer one question per leaf.
+   *  No DOM write, no panelVersion bump. */
+  setScopeHiddenFact(bit: HiddenBit, _scope: string, on: boolean): void {
+    if (bit !== HIDDEN_BIT.Fold) return;
+    for (const id of this.layerRegistry.layers.map(l => l.id)) {
+      for (const leaf of this.leavesOf(id)) this.hiddenIndex.setBit(id, leaf, bit, on);
+    }
+  }
+  private leavesOf(id: string): L.Layer[] {
+    const li = this.layerRegistry.get(id);
+    if (!li) return [];
+    const out: L.Layer[] = [];
+    walkLeaf(li.layer, leaf => out.push(leaf));
+    return out;
+  }
+
   private applyFilterClass(
     id: string,
     filter: LayerFilter | undefined,
@@ -3610,16 +3647,13 @@ class LayerController implements LayerAPI {
       return;
     }
     const hidden = filterLeafSet(features.features, filter);
-    const empty = new Set<L.Layer>();
-    const previous = forceAll ? empty : (this.hiddenSets.get(id) ?? empty);
-    this.hiddenSets.set(id, hidden);
-    // Full predicate scan above, one diff pass below; only leaves that changed
-    // side get a class write (forced replay rewrites every element). The
-    // snapshot's {leaf} records are passed straight through, no per-frame map.
-    applyLeafClassDiff(
+    // One fact mask: replace only the Filter bit, preserving Fold/Visibility/
+    // Marker facts on the same leaves. The predicate scan stays the only
+    // per-frame walk; the projection below is still O(diff).
+    this.hiddenIndex.replaceFilter(id, features.features, hidden);
+    this.hiddenIndex.project(
+      id,
       features.features,
-      previous,
-      hidden,
       CONST.CLASSES.FILTER_HIDDEN,
       this.leafClassCache,
       forceAll,
@@ -3628,16 +3662,8 @@ class LayerController implements LayerAPI {
   /** Clear a hidden set that has no live snapshot: diff against the previous
    *  set so its leaves lose the class too, instead of stranding stale DOM. */
   private clearHiddenClass(id: string): void {
-    const previous = this.hiddenSets.get(id) ?? new Set<L.Layer>();
-    const empty = new Set<L.Layer>();
-    this.hiddenSets.set(id, empty);
-    applyLeafClassDiff(
-      previous,
-      previous,
-      empty,
-      CONST.CLASSES.FILTER_HIDDEN,
-      this.leafClassCache,
-    );
+    this.hiddenIndex.clearFilter(id);
+    this.hiddenIndex.project(id, [], CONST.CLASSES.FILTER_HIDDEN, this.leafClassCache);
   }
   /** Re-apply a committed filter's hidden class after a layer's DOM elements
    *  were recreated (layeradd late-binding, LAYER_ITEM_REFRESHED). A layer that
