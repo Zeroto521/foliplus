@@ -22,14 +22,12 @@ import {
   filterKey,
   filterStep,
   filtersEqual,
-  matches,
   matchesValues,
   normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
   pickFilterField,
   revalidateStoredFilter,
-  select,
   selectIndices,
 } from "#core/layer/index.js";
 
@@ -40,6 +38,14 @@ const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({
   fields,
 });
 
+const selectedPoints = (
+  snap: LayerSnapshot,
+  filter: LayerFilter,
+): ReadonlyArray<SnapshotPoint> => {
+  const include = selectIndices(snap, filter, snap.points.length);
+  return snap.points.filter((_, i) => include.has(i));
+};
+
 describe("atom ops", () => {
   it("between is inclusive of both bounds", () => {
     const expr: LayerFilter = {
@@ -48,10 +54,10 @@ describe("atom ops", () => {
       op: "between",
       range: [1, 10],
     };
-    expect(matches(makePt({ count: 1 }), expr)).toBe(true);
-    expect(matches(makePt({ count: 10 }), expr)).toBe(true);
-    expect(matches(makePt({ count: 0 }), expr)).toBe(false);
-    expect(matches(makePt({ count: 11 }), expr)).toBe(false);
+    expect(matchesValues({ count: 1 }, expr)).toBe(true);
+    expect(matchesValues({ count: 10 }, expr)).toBe(true);
+    expect(matchesValues({ count: 0 }, expr)).toBe(false);
+    expect(matchesValues({ count: 11 }, expr)).toBe(false);
   });
 
   it("inverted between range matches nothing", () => {
@@ -61,7 +67,7 @@ describe("atom ops", () => {
       op: "between",
       range: [10, 1],
     };
-    expect(matches(makePt({ count: 5 }), expr)).toBe(false);
+    expect(matchesValues({ count: 5 }, expr)).toBe(false);
   });
 
   it("eq / ne are strict on both sides", () => {
@@ -77,10 +83,10 @@ describe("atom ops", () => {
       op: "ne",
       value: 5,
     };
-    expect(matches(makePt({ count: 5 }), eq)).toBe(true);
-    expect(matches(makePt({ count: 5 }), ne)).toBe(false);
-    expect(matches(makePt({ count: 6 }), eq)).toBe(false);
-    expect(matches(makePt({ count: 6 }), ne)).toBe(true);
+    expect(matchesValues({ count: 5 }, eq)).toBe(true);
+    expect(matchesValues({ count: 5 }, ne)).toBe(false);
+    expect(matchesValues({ count: 6 }, eq)).toBe(false);
+    expect(matchesValues({ count: 6 }, ne)).toBe(true);
   });
 
   it("in matches against the set", () => {
@@ -90,9 +96,9 @@ describe("atom ops", () => {
       op: "in",
       values: [1, 2, 3],
     };
-    expect(matches(makePt({ type: 1 }), expr)).toBe(true);
-    expect(matches(makePt({ type: 3 }), expr)).toBe(true);
-    expect(matches(makePt({ type: 4 }), expr)).toBe(false);
+    expect(matchesValues({ type: 1 }, expr)).toBe(true);
+    expect(matchesValues({ type: 3 }, expr)).toBe(true);
+    expect(matchesValues({ type: 4 }, expr)).toBe(false);
   });
 
   it("a malformed atom missing its input reads false", () => {
@@ -105,16 +111,16 @@ describe("atom ops", () => {
       field: "count",
       op: "between",
     };
-    expect(matches(makePt({ count: 0 }), noRange)).toBe(true);
-    expect(matches(makePt({ count: 1 }), noRange)).toBe(false);
-    expect(matches(makePt({ count: -5 }), noRange)).toBe(false);
+    expect(matchesValues({ count: 0 }, noRange)).toBe(true);
+    expect(matchesValues({ count: 1 }, noRange)).toBe(false);
+    expect(matchesValues({ count: -5 }, noRange)).toBe(false);
     const noValues: LayerFilter = {
       kind: "atom",
       field: "count",
       op: "in",
     };
-    expect(matches(makePt({ count: 1 }), noValues)).toBe(false);
-    expect(matches(makePt({ count: 0 }), noValues)).toBe(false);
+    expect(matchesValues({ count: 1 }, noValues)).toBe(false);
+    expect(matchesValues({ count: 0 }, noValues)).toBe(false);
   });
 
   it("a missing field is false for every op", () => {
@@ -123,16 +129,19 @@ describe("atom ops", () => {
       { kind: "atom", field: "absent", op: "eq", value: 0 },
       { kind: "atom", field: "absent", op: "in", values: [0] },
     ];
-    for (const expr of missing) expect(matches(makePt({ count: 1 }), expr)).toBe(false);
+    for (const expr of missing) expect(matchesValues({ count: 1 }, expr)).toBe(false);
     // `ne` is the one op where a missing field still reads false — treating
     // absent as zero would silently match a `ne` predicate.
     expect(
-      matches(makePt({ count: 1 }), {
-        kind: "atom",
-        field: "absent",
-        op: "ne",
-        value: 0,
-      }),
+      matchesValues(
+        { count: 1 },
+        {
+          kind: "atom",
+          field: "absent",
+          op: "ne",
+          value: 0,
+        },
+      ),
     ).toBe(false);
   });
 });
@@ -140,12 +149,12 @@ describe("atom ops", () => {
 describe("and / or", () => {
   it("an empty `and` matches everything", () => {
     const expr: LayerFilter = { kind: "and", children: [] };
-    expect(matches(makePt({}), expr)).toBe(true);
+    expect(matchesValues({}, expr)).toBe(true);
   });
 
   it("an empty `or` matches nothing", () => {
     const expr: LayerFilter = { kind: "or", children: [] };
-    expect(matches(makePt({ count: 1 }), expr)).toBe(false);
+    expect(matchesValues({ count: 1 }, expr)).toBe(false);
   });
 
   it("and short-circuits on the first false", () => {
@@ -157,9 +166,9 @@ describe("and / or", () => {
         { kind: "atom", field: "count", op: "eq", value: 1 },
       ],
     };
-    expect(matches(makePt({ count: 1 }), expr)).toBe(false);
-    expect(matches(makePt({ count: 2 }), expr)).toBe(false);
-    expect(matches(makePt({ count: 1, other: 1 }), expr)).toBe(false);
+    expect(matchesValues({ count: 1 }, expr)).toBe(false);
+    expect(matchesValues({ count: 2 }, expr)).toBe(false);
+    expect(matchesValues({ count: 1, other: 1 }, expr)).toBe(false);
   });
 
   it("or short-circuits on the first true", () => {
@@ -170,9 +179,9 @@ describe("and / or", () => {
         { kind: "atom", field: "count", op: "eq", value: 2 },
       ],
     };
-    expect(matches(makePt({ count: 1 }), expr)).toBe(true);
-    expect(matches(makePt({ count: 2 }), expr)).toBe(true);
-    expect(matches(makePt({ count: 3 }), expr)).toBe(false);
+    expect(matchesValues({ count: 1 }, expr)).toBe(true);
+    expect(matchesValues({ count: 2 }, expr)).toBe(true);
+    expect(matchesValues({ count: 3 }, expr)).toBe(false);
   });
 
   it("supports nested grouping", () => {
@@ -191,22 +200,22 @@ describe("and / or", () => {
         { kind: "atom", field: "size", op: "eq", value: 3 },
       ],
     };
-    expect(matches(makePt({ count: 1, size: 3 }), expr)).toBe(true);
-    expect(matches(makePt({ count: 2, size: 3 }), expr)).toBe(true);
-    expect(matches(makePt({ count: 3, size: 3 }), expr)).toBe(false);
-    expect(matches(makePt({ count: 1, size: 4 }), expr)).toBe(false);
+    expect(matchesValues({ count: 1, size: 3 }, expr)).toBe(true);
+    expect(matchesValues({ count: 2, size: 3 }, expr)).toBe(true);
+    expect(matchesValues({ count: 3, size: 3 }, expr)).toBe(false);
+    expect(matchesValues({ count: 1, size: 4 }, expr)).toBe(false);
   });
 });
 
 describe("undefined filter", () => {
   it("an absent filter matches every point", () => {
     const expr: LayerFilter = undefined;
-    expect(matches(makePt({ count: 1 }), expr)).toBe(true);
-    expect(matches(makePt({}), expr)).toBe(true);
+    expect(matchesValues({ count: 1 }, expr)).toBe(true);
+    expect(matchesValues({}, expr)).toBe(true);
   });
 });
 
-describe("select", () => {
+describe("selectIndices", () => {
   const snapshot = (fieldsList: Array<Record<string, number>>): LayerSnapshot => ({
     points: fieldsList.map(fields => makePt(fields)),
     numericFields: [],
@@ -215,13 +224,13 @@ describe("select", () => {
 
   it("an absent filter returns every point", () => {
     const snap = snapshot([{ count: 1 }, { count: 2 }, { count: 3 }]);
-    expect(select(snap, undefined)).toHaveLength(3);
+    expect(selectedPoints(snap, undefined)).toHaveLength(3);
   });
 
   it("filters out points whose field the predicate reads is missing", () => {
     // The point with no `count` field is excluded, not treated as zero.
     const snap = snapshot([{ count: 1 }, {}, { count: 3 }]);
-    const kept = select(snap, {
+    const kept = selectedPoints(snap, {
       kind: "atom",
       field: "count",
       op: "eq",
@@ -237,7 +246,7 @@ describe("select", () => {
       { count: 5, size: 3 },
       { count: 2, size: 3 },
     ]);
-    const kept = select(snap, {
+    const kept = selectedPoints(snap, {
       kind: "and",
       children: [
         { kind: "atom", field: "count", op: "between", range: [2, 3] },
@@ -262,9 +271,9 @@ describe("non-finite exclusion", () => {
       op: "between",
       range: [-Infinity, Infinity],
     };
-    expect(matches(withNaN, between)).toBe(false);
+    expect(matchesValues(withNaN.fields, between)).toBe(false);
     expect(
-      matches(withNaN, {
+      matchesValues(withNaN.fields, {
         kind: "atom",
         field: "count",
         op: "eq",
@@ -272,7 +281,7 @@ describe("non-finite exclusion", () => {
       }),
     ).toBe(false);
     expect(
-      matches(withNaN, {
+      matchesValues(withNaN.fields, {
         kind: "atom",
         field: "count",
         op: "ne",
@@ -280,7 +289,7 @@ describe("non-finite exclusion", () => {
       }),
     ).toBe(false);
     expect(
-      matches(withNaN, {
+      matchesValues(withNaN.fields, {
         kind: "atom",
         field: "count",
         op: "in",
@@ -294,7 +303,7 @@ describe("non-finite exclusion", () => {
     const withNegInf: SnapshotPoint = makePt({ count: -Infinity });
     for (const pt of [withInf, withNegInf]) {
       expect(
-        matches(pt, {
+        matchesValues(pt.fields, {
           kind: "atom",
           field: "count",
           op: "between",
@@ -302,7 +311,7 @@ describe("non-finite exclusion", () => {
         }),
       ).toBe(false);
       expect(
-        matches(pt, {
+        matchesValues(pt.fields, {
           kind: "atom",
           field: "count",
           op: "eq",
@@ -310,7 +319,7 @@ describe("non-finite exclusion", () => {
         }),
       ).toBe(false);
       expect(
-        matches(pt, {
+        matchesValues(pt.fields, {
           kind: "atom",
           field: "count",
           op: "in",
@@ -678,7 +687,7 @@ describe("enum atom", () => {
   });
 
   it("matches(point) delegates the enum path without reading numeric fields", () => {
-    expect(matches(makePt({ count: 5 }), enumFilter)).toBe(false);
+    expect(matchesValues({ count: 5 }, enumFilter)).toBe(false);
   });
 });
 

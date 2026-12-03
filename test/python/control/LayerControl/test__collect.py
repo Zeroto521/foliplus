@@ -13,6 +13,7 @@ not a substitute for pinning the collection contract itself.
 from __future__ import annotations
 
 import warnings
+from pathlib import Path
 
 import folium
 import pytest
@@ -357,3 +358,22 @@ def test_collect_layer_data_warns_on_a_malformed_declaration() -> None:
     layer = folium.GeoJson(feature_collection(), name="a", foliplus={"border": "nope"})
     with pytest.warns(UserWarning):
         collect_layer_data(_control_with(layer))
+
+
+def test_folder_and_role_notes_describe_tri_state_override() -> None:
+    """The FieldSpec notes must match the tri-state fold/expand implementation.
+
+    The old "manual fold always wins" wording contradicted the class docstring
+    (an explicit expand over an author-folded folder survives), so it must not
+    return: pin the two render-time notes to the tri-state contract.
+    """
+    source = (
+        Path(__file__).resolve().parents[4]
+        / "foliplus"
+        / "control"
+        / "LayerControl"
+        / "control.py"
+    ).read_text(encoding="utf-8")
+    assert "manual fold always wins" not in source
+    assert "fold or expand always wins" not in source
+    assert "user override is" in source and "tri-state" in source

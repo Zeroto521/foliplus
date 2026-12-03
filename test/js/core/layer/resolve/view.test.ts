@@ -220,6 +220,11 @@ describe("project", () => {
     expect(b?.kind).toBe("layer");
   });
 
+  it("projectBlocks takes no injected byId map — the registry is the one source", () => {
+    // The old default parameter let a caller hand a second, stale id-to-role map;
+    // no production or test caller does, so the parameter was removed.
+    expect(projectBlocks.length).toBe(3);
+  });
   it("resolveOrderView returns typed rows/branches/z from one resolve (single source)", () => {
     const view = resolveOrderView(doc, registry);
     expect(view.z).toEqual(["a", "x", "y", "b"]);

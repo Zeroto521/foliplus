@@ -93,6 +93,12 @@ describe("LayerRuntimeStore — fields axis (label-field cache)", () => {
     expect(store.getFields("l1")).toBeUndefined();
     expect(store.getApplied("l1")).toBeDefined();
   });
+
+  it("deleteFields on an absent id is a no-op (early-return branch)", () => {
+    const store = new LayerRuntimeStore();
+    expect(() => store.deleteFields("ghost")).not.toThrow();
+    expect(store.ids()).toEqual([]);
+  });
 });
 
 describe("LayerRuntimeStore — snapshot axis (point snapshot cache)", () => {

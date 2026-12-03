@@ -9,7 +9,7 @@
 // at the 2000-node ceiling that is roughly 32 KB of extra localStorage, a bounded
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
-import { type OrderDoc, isOrderDoc, sanitizeOrderDoc } from "./doc.js";
+import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
 import {
   loadRecord,
   removeRecord,
@@ -30,7 +30,9 @@ const orderKeyOf = (map: MapLike): string => scopedStorageKey(map, STORAGE_SUFFI
 const loadOrderDoc = (map: MapLike): OrderDoc | null => {
   const value = loadRecord<unknown>(orderKeyOf(map), "LayerControl");
   if (value === null) return null;
-  if (!isOrderDoc(value)) return null;
+  // Repairable fields (today: unknown placement provenance) must be
+  // normalized BEFORE the strict structural check; an early isOrderDoc here
+  // would make every repair path in sanitizeOrderDoc unreachable.
   return sanitizeOrderDoc(value);
 };
 

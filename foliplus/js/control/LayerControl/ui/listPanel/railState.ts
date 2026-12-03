@@ -27,6 +27,9 @@ interface RailRow {
   kind: RowKind;
   /** Null for a role-root row. Role headers are not synthetic parents. */
   parentKey: string | null;
+  /** Fold ancestors from role to branch. Geometry parentKey is deliberately
+   *  separate: a role header is not a synthetic parent of its members. */
+  foldAncestorKeys: readonly string[];
   /** 1-based render depth (root children = 1). */
   depth: number;
   /** Whether this row is the last sibling of its parent. */
@@ -165,7 +168,7 @@ const legalDrop = (
   foldedKeys: ReadonlySet<string>,
 ): RailDropRejection | null => {
   if (source.key === target.key) return RAIL_DROP_REJECTION.SELF;
-  if (target.hidden || foldedAncestorOf(target, byKey, foldedKeys) !== null) {
+  if (target.hidden || foldedAncestorOf(target, foldedKeys) !== null) {
     return RAIL_DROP_REJECTION.HIDDEN;
   }
   if (ancestorKeysOf(target, byKey).includes(source.key)) {
@@ -365,19 +368,14 @@ const ancestorStemsOf = (
 
 const foldedAncestorOf = (
   row: RailRow,
-  byKey: ReadonlyMap<string, RailRow>,
   foldedKeys: ReadonlySet<string>,
 ): string | null => {
-  const visited = new Set<string>([row.key]);
-  let parentKey = row.parentKey;
-  while (parentKey !== null && !visited.has(parentKey)) {
-    const parent = byKey.get(parentKey);
-    if (!parent) break;
-    if (foldedKeys.has(parentKey)) return parentKey;
-    visited.add(parentKey);
-    parentKey = parent.parentKey;
+  // The last hit is the nearest folded ancestor: role → branch order.
+  let folded: string | null = null;
+  for (const key of row.foldAncestorKeys) {
+    if (foldedKeys.has(key)) folded = key;
   }
-  return null;
+  return folded;
 };
 
 const occupantFor = (present: boolean, active: boolean): RailOccupant => {
@@ -416,7 +414,7 @@ const deriveRailRowStates = (
   const pushByKey = new Map<string, (typeof RAIL_PUSH)[keyof typeof RAIL_PUSH]>();
   const siblingRows = new Map<string | null, RailRow[]>();
   for (const row of rows) {
-    if (row.hidden || foldedAncestorOf(row, byKey, state.foldedKeys) !== null) {
+    if (row.hidden || foldedAncestorOf(row, state.foldedKeys) !== null) {
       continue;
     }
     const siblings = siblingRows.get(row.parentKey) ?? [];
@@ -444,7 +442,7 @@ const deriveRailRowStates = (
   }
   const result = new Map<string, RailRowState>();
   for (const row of rows) {
-    const hiddenByAncestor = foldedAncestorOf(row, byKey, state.foldedKeys);
+    const hiddenByAncestor = foldedAncestorOf(row, state.foldedKeys);
     const hidden = row.hidden || hiddenByAncestor !== null;
     const isDragSource = state.draggedRowKey === row.key;
     const isDropTarget = state.dropTarget?.rowKey === row.key;

@@ -63,7 +63,7 @@ describe("LayerAPI view contract", () => {
     expect(manager.dispatch({ kind: "visibility", id: "not-registered" })).toBe(false);
   });
 
-  it("publishes LAYER_VIEW_CHANGE once per real applyDoc and never on no-op", () => {
+  it("publishes LAYER_VIEW_CHANGE once per real command dispatch and never on no-op", () => {
     expect(EVENTS.LAYER_VIEW_CHANGE).toBe("foliplus:layer:view-change");
     expect(EVENT_POLICY[EVENTS.LAYER_VIEW_CHANGE]).toEqual({
       kind: EVENT_POLICY_KIND.NOTIFICATION,
@@ -73,13 +73,18 @@ describe("LayerAPI view contract", () => {
     manager.events.on(EVENTS.LAYER_VIEW_CHANGE, seen);
     const internal = manager as any;
     const version = manager.view().version;
-    internal.applyDoc(
-      { nodes: { ...internal.orderDoc.nodes } },
-      { persist: false, force: true },
-    );
+    internal.applyCommand({
+      type: "reapply",
+      doc: { nodes: { ...internal.orderDoc.nodes } },
+      opts: { persist: false, force: true },
+    });
     expect(seen).toHaveBeenCalledTimes(1);
     expect(manager.view().version).toBe(version + 1);
-    internal.applyDoc(internal.orderDoc, { persist: false });
+    internal.applyCommand({
+      type: "reapply",
+      doc: internal.orderDoc,
+      opts: { persist: false },
+    });
     expect(seen).toHaveBeenCalledTimes(1);
     expect(manager.view().version).toBe(version + 1);
   });

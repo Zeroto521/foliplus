@@ -6,6 +6,15 @@ import { stripComments } from "#script/check/source-scan.mjs";
 
 const ROOT = resolve(".");
 const RECT = "getBoundingClientRect()";
+// A layout read is not only a rect: width probes and computed styles are
+// equally capable of forcing layout. Count every read token a pinned function
+// may perform, so a new per-item read cannot hide behind a different API.
+const READ_TOKENS = [
+  RECT,
+  ".clientWidth",
+  ".scrollWidth",
+  "getComputedStyle(",
+] as const;
 
 type Rule = { file: string; fn: string; expected: number; why: string };
 
@@ -17,14 +26,20 @@ const RULES: Rule[] = [
   {
     file: "foliplus/js/ui/slider.ts",
     fn: "measureValuesFit",
-    expected: 2,
-    why: "one thumb box plus one width probe per label pair",
+    expected: 3,
+    why: "one clientWidth plus two label rects per render pass",
   },
   {
     file: "foliplus/js/ui/slider.ts",
     fn: "showBubble",
     expected: 1,
     why: "one anchor rect per bubble show",
+  },
+  {
+    file: "foliplus/js/ui/slider.ts",
+    fn: "measureCurrentFit",
+    expected: 5,
+    why: "one row rect, one computed gap, two end rects and one scrollWidth per render",
   },
   {
     file: "foliplus/js/ui/slider.ts",
@@ -118,10 +133,18 @@ const violations = (sources: Record<string, string>): string[] => {
       continue;
     }
     const body = code.slice(range.start, range.end);
-    const actual = body.split(RECT).length - 1;
+    const counts = READ_TOKENS.map(token => ({
+      token,
+      count: body.split(token).length - 1,
+    }));
+    const actual = counts.reduce((sum, c) => sum + c.count, 0);
     if (actual !== rule.expected) {
+      const detail = counts
+        .filter(c => c.count > 0)
+        .map(c => `${c.token}=${c.count}`)
+        .join(" ");
       hits.push(
-        `${rule.file} ${rule.fn}: ${actual} ${RECT} reads, expected ${rule.expected} — ${rule.why}`,
+        `${rule.file} ${rule.fn}: ${actual} layout reads (${detail}), expected ${rule.expected} — ${rule.why}`,
       );
     }
   }
@@ -133,6 +156,17 @@ describe("listed geometry-read sites", () => {
     expect(violations(load()), "a layout read escaped its pinned site").toEqual([]);
   });
 
+  it("goes RED when a width probe hides the extra layout read", () => {
+    const sources = load();
+    const code = sources["foliplus/js/ui/slider.ts"];
+    const range = functionRange(code, "measureValuesFit")!;
+    sources["foliplus/js/ui/slider.ts"] =
+      `${code.slice(0, range.end)} void (0).clientWidth;${code.slice(range.end)}`;
+    expect(
+      violations(sources).some(hit => hit.includes("measureValuesFit: ")),
+      "a clientWidth read must count like a rect read",
+    ).toBe(true);
+  });
   for (const rule of RULES) {
     it(`goes RED when ${rule.fn} gains a layout read`, () => {
       const sources = load();
