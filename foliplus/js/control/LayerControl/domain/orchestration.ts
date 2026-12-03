@@ -10,7 +10,7 @@
 import { readDeclaredOpacity } from "../declared/index.js";
 import type { LabelManager } from "../label/index.js";
 import type { LayerPersistence } from "../persistence.js";
-import type { LayerIntentStore } from "./LayerIntentStore.js";
+import type { LayerIntentStore } from "./layerIntentStore.js";
 import { hasLabelField } from "#core/label/index.js";
 import {
   HIDDEN,

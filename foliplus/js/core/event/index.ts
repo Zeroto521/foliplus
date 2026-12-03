@@ -1,5 +1,5 @@
 // core/event — cross-component event bus (per-map, singular dir).
-export { ensureEvents } from "./EventBus.js";
+export { ensureEvents } from "./eventBus.js";
 export { subscribe, subscribeLayers } from "./subscription.js";
 export {
   EVENTS,
@@ -11,5 +11,5 @@ export {
   USER_VIA,
 } from "./const.js";
 export type { EventPayloadMap, EventOrigin, EventMeta } from "./type.js";
-export { EventBus, SettledOperation, publish } from "./EventBus.js";
-export type { DispatchFailure, EventHandler, ListenerPhase } from "./EventBus.js";
+export { EventBus, SettledOperation, publish } from "./eventBus.js";
+export type { DispatchFailure, EventHandler, ListenerPhase } from "./eventBus.js";
