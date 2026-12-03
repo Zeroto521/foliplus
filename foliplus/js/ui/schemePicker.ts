@@ -12,6 +12,7 @@ import { createListbox } from "./listbox.js";
 import { applyTriggerA11y } from "./optionRow.js";
 import { PANEL_CLASS } from "./panelClassName.js";
 import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
+import { renderColorBar } from "./schemePickerColorBar.js";
 import { publishScrollbarLane } from "./scrollbarLane.js";
 import { writeSelectValue } from "./selectSync.js";
 import type { SchemePicker } from "./type.js";
@@ -114,36 +115,6 @@ const getInner = (trigger: HTMLElement): HTMLElement | null => {
   const el =
     trigger.querySelector("[data-scheme-bar-inner]") ?? trigger.firstElementChild;
   return el instanceof HTMLElement ? el : null;
-};
-
-// ── color-bar renderer ────────────────────────────────────────────────
-
-const renderColorBar = (
-  container: HTMLElement,
-  name: string,
-  numClasses: number,
-  blockClass: string,
-  colorScale: (name: string, n: number) => string[],
-) => {
-  let colors: string[];
-  try {
-    colors = colorScale(name, numClasses);
-  } catch {
-    // Same value as core/palette's SCHEME_FALLBACK_COLOR but injected by
-    // the consumer; the shared component must not import core/.
-    colors = Array(numClasses).fill("#999");
-  }
-  // Full rebuild is intentional: swatches carry no state beyond their
-  // background, so reusing nodes would only preserve stale data-scheme state.
-  // dom-exempt: clear before dom.el swatch rebuild
-  container.innerHTML = "";
-  for (const color of colors) {
-    dom.el("div", {
-      class: blockClass,
-      style: `background:${color};width:${(100 / colors.length).toFixed(4)}%`,
-      parent: container,
-    });
-  }
 };
 
 // ── Factory ────────────────────────────────────────────────────────────
