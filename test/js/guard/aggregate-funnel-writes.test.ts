@@ -1,22 +1,15 @@
 // test/js/guard/aggregate-funnel-writes — every visibility-input write channel stays in a funnel that bumps panelVersion; folds never bump.
-import { readFileSync, readdirSync } from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const JS_ROOT = join(process.cwd(), "foliplus", "js");
 const EXEMPT = new Set(["node_modules", "dist", "coverage", ".agents"]);
 
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (EXEMPT.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (entry.name.endsWith(".ts")) yield full;
-  }
-}
 const realSources = (): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const file of walk(JS_ROOT)) {
+  for (const file of walkFiles(JS_ROOT, { skip: EXEMPT, extensions: [".ts"] })) {
     // CI checks out LF; Windows working trees are CRLF. Normalise before both
     // the scan and any injected negative control (P1-1).
     out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(

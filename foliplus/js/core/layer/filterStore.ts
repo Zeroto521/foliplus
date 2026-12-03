@@ -24,7 +24,7 @@ import {
   type LayerFilterModel,
   filtersEqual,
 } from "./filter.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { ensureMapFoliplus, mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 import {
   type MapLike,
@@ -435,9 +435,9 @@ const createFilterStore = (map: MapLike): FilterStore => {
  *  shares this instance, so surface registrations and the per-layer
  *  declarations are single-sourced across Measure / Heatmap / LayerControl. */
 const ensureFilterStore = (map: L.Map): FilterStore => {
-  const api = ensureMapFoliplus(map);
-  api.filterStore ??= createFilterStore(map);
-  return api.filterStore;
+  const current = ensureMapFoliplus(map).filterStore;
+  if (current) return current;
+  return mountMapApi(map, "filterStore", createFilterStore(map));
 };
 
 export { createFilterStore, ensureFilterStore, filterStoreKey, FILTER_SOURCE };

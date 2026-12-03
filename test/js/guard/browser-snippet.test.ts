@@ -23,8 +23,9 @@
 // the cases below feed them an uncited snippet and a whitespace-only copy. A
 // relaxation into a prefix match or a shape-only comparison turns the
 // real-corpus assertions green while these stay red.
-import { readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(".");
@@ -43,21 +44,12 @@ const CONSUMER_EXTENSIONS = [".py", ".ts", ".mjs"] as const;
 // One quoted string literal per match: single- or double-quoted, single line.
 const QUOTED_RE = /"([^"\n]*)"|'([^'\n]*)'/g;
 
-/** Every regular file below `dir`, recursively (absolute paths). */
-const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = join(dir, entry.name);
-    return entry.isDirectory() ? walk(full) : [full];
-  });
-
 /** Snippet name: the path below test/js/browser, minus the .js extension. */
 const snippetName = (abs: string): string =>
   relative(SNIPPET_DIR, abs).split(sep).join("/").replace(/\.js$/, "");
 
 const snippetPaths = (): string[] =>
-  walk(SNIPPET_DIR)
-    .filter(abs => abs.endsWith(".js"))
-    .sort();
+  [...walkFiles(SNIPPET_DIR)].filter(abs => abs.endsWith(".js")).sort();
 
 /** Support file: a _-prefixed basename — the browser-probe.mjs rule. */
 const isSupportSnippet = (name: string): boolean =>
@@ -65,7 +57,9 @@ const isSupportSnippet = (name: string): boolean =>
 
 const consumerFiles = (): string[] =>
   CONSUMER_DIRS.flatMap(dir =>
-    walk(dir).filter(abs => CONSUMER_EXTENSIONS.some(ext => abs.endsWith(ext))),
+    [...walkFiles(dir)].filter(abs =>
+      CONSUMER_EXTENSIONS.some(ext => abs.endsWith(ext)),
+    ),
   );
 
 /** Every quoted literal in the consumer trees, one set for the whole corpus. */
