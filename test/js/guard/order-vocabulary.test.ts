@@ -265,7 +265,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 234,
+    nearLine: 233,
     lineAnchor:
       'declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
     contextAnchor:

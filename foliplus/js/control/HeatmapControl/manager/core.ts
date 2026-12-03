@@ -8,8 +8,7 @@ import {
   type StyleDefaults,
 } from "../type.js";
 import { type HeatmapControlUI } from "../ui/index.js";
-import { createHeatmapInit } from "./composition/init.js";
-import { createHeatmapLifecycle } from "./composition/lifecycle.js";
+import { createHeatmapInit, createHeatmapLifecycle } from "./composition.js";
 import { resolveClassifyMethod } from "./persistence.js";
 import { type HeatmapManagerEnv, NO_OP_ENV, type PointLayerInfo } from "./type.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
@@ -184,7 +183,7 @@ class HeatmapManager {
   /** Internal: read by the mixin modules in this directory. */
   declare persist: Persisted;
 
-  /** Batch B1: explicit parts assembled once in the constructor. */
+  /** Explicit collaborators, assembled once in the constructor. */
   readonly parts: {
     init: ReturnType<typeof createHeatmapInit>;
     lifecycle: ReturnType<typeof createHeatmapLifecycle>;

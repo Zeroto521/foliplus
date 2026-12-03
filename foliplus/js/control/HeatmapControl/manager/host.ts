@@ -1,7 +1,6 @@
 // control/HeatmapControl/manager/host — narrow collaborator host for explicit method composition.
-// Batch B replaces the prototype delegation table with explicit parts. A collaborator
-// factory receives this structural view of the manager — never the HeatmapManager class —
-// so factories cannot reach back into the class and create an import cycle.
+// Collaborators receive this narrow structural view of the manager, never the class,
+// so factories bind once without creating an import cycle.
 import {
   type AggregatedData,
   type HexFeature,
