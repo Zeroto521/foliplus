@@ -38,8 +38,10 @@ interface FoldFacts {
 interface RowsModelInput {
   readonly entries: OrderView["entries"];
   readonly layers: readonly LayerInfo[];
-  readonly folderView: FolderView;
+  readonly folderView: FolderView | null | undefined;
   readonly fold: FoldFacts;
+  /** Explicit role order for callers that own a fixed header sequence. */
+  readonly roleOrder?: readonly LayerRole[];
 }
 
 interface RowModel extends Pick<RailRow, "depth" | "parentKey" | "isLastSibling"> {
@@ -147,12 +149,18 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
       });
     });
   };
-  for (const info of input.layers) {
-    if (!seenRoles.has(info.role)) emitRole(info.role);
+  const orderedRoles: LayerRole[] = [];
+  if (input.roleOrder) {
+    orderedRoles.push(...input.roleOrder);
+  } else {
+    for (const info of input.layers) {
+      if (!orderedRoles.includes(info.role)) orderedRoles.push(info.role);
+    }
+    orderedRoles.push(ROLE.OVERLAY, ROLE.BASE);
   }
-  for (const role of [ROLE.OVERLAY, ROLE.BASE]) emitRole(role);
+  for (const role of orderedRoles) emitRole(role);
   return out;
 };
 
 export { buildRowsModel };
-export type { RowsModelInput };
+export type { RowModel, RowsModelInput };

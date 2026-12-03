@@ -234,14 +234,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/listPanel/rowModel.ts",
-      "symbol": "buildRowsModel",
-      "line": 157,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/listPanel/rowModel.ts",
       "symbol": "RowsModelInput",
       "line": 158,
       "kind": "define",
