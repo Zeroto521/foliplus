@@ -76,6 +76,7 @@ const violations = (files: Record<string, string>): string[] => {
   for (const banned of [
     "revisionStore",
     "hiddenFilterSets",
+    "asSets",
     "#platform/storage",
     "document.body",
     "L.",
