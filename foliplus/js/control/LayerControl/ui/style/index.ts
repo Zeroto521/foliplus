@@ -453,7 +453,6 @@ const openStylePanel = (ui: LayerUI, layerId: string): void => {
   const controller: PanelController = createPanel({
     owner: "layer",
     localId: "style",
-    rank: 500,
     exclusiveGroup: "map:panel",
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "mousedown" } satisfies Partial<Dismiss>,

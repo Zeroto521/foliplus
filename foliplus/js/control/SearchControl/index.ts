@@ -83,7 +83,6 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
       container: this.ctrl,
       id: "search.panel",
       exclusiveGroup: "map:panel",
-      pressPriority: 400,
       panels: () => (this.panelWrap ? [this.panelWrap] : []),
       canClose: () => this.config.collapse_on_outside !== false,
     });
