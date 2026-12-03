@@ -69,6 +69,7 @@ const bindLabelMapEvents = function (this: MeasureManager): void {
   if (this.onLabelMapMove) return;
   const handler = () => this.scheduleLabelPlan();
   this.onLabelMapMove = handler;
+  // listener-exempt: map-level label refresh events are paired by unbindLabelMapEvents on teardown
   LABEL_MAP_EVENTS.forEach(ev => this.map.on(ev, handler));
 };
 
