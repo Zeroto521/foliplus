@@ -7,7 +7,13 @@
 // barrel forwards their public names unchanged so a consumer may import
 // #core/lifecycle/index.js instead of deep paths. The individual
 // modules stay the source of truth; this file adds no names of its own.
-export { COMPONENTS, assertComponentName, generateId } from "./component.js";
+export {
+  COMPONENTS,
+  MAP_OWNING_COMPONENTS,
+  blockedComponentsFor,
+  assertComponentName,
+  generateId,
+} from "./component.js";
 export { assertCompatible } from "./compatibility.js";
 export type { ExpectedIdentity } from "./compatibility.js";
 export { createControlEnv } from "./controlEnv.js";

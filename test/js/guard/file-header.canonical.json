@@ -1,5 +1,7 @@
 [
   "control/ExportControl/const",
+  "control/ExportControl/renderer/markerIcon",
+  "control/ExportControl/renderer/markerSprite",
   "control/ExportControl/icon",
   "control/ExportControl/util",
   "control/HeatmapControl/manager/core",
