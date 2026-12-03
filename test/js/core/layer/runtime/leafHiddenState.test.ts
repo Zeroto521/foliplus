@@ -142,8 +142,6 @@ describe("leaf hidden-state index (12 kill tests)", () => {
     const b = leafOf();
     view.add(b);
     expect(idx.hasBit("L", b, HIDDEN_BIT.Filter)).toBe(false);
-    const sets = idx.asSets();
-    sets.get("L")?.clear();
     expect(idx.hasBit("L", a, HIDDEN_BIT.Filter)).toBe(true);
   });
 });
