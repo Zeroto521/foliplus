@@ -48,6 +48,14 @@ const LISTENER_RE =
   /\.(?:addEventListener|removeEventListener)\(|\bmap\.(?:on|once)\(|\.on[a-z]+\s*=\s*(?!(?:\s*(?:null|undefined)\b))[^=]/;
 const EXEMPT_RE = /\/\/\s*listener-exempt:\s*\S+/;
 
+// A `map.on(...)` literal inside a comment is documentation, not a listener.
+// Strip line/block comments before scanning so a pin never lands on prose.
+const codeOnly = (line: string): string =>
+  line
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/, "")
+    .replace(/^\s*\*.*$/, "");
+
 const FILE_WHITELIST: readonly {
   file: string;
   line: number;
@@ -71,7 +79,7 @@ const FILE_WHITELIST: readonly {
   {
     file: "foliplus/js/core/leaflet/mapEvent.ts",
     line: 15,
-    lines: [3, 15],
+    lines: [15],
     reason: "this helper is the sanctioned map.on/off adapter",
   },
   {
@@ -94,8 +102,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/lifecycle/mode.ts",
-    line: 185,
-    lines: [185, 201],
+    line: 201,
+    lines: [201],
     reason: "mode manager owns map unload cleanup for its shortcuts",
   },
   {
@@ -113,8 +121,8 @@ const FILE_WHITELIST: readonly {
   // UI shells: they own their DOM and tear listeners down in destroy().
   {
     file: "foliplus/js/ui/panelHost.ts",
-    line: 92,
-    lines: [92, 205, 206, 210, 211, 690, 691, 706, 707],
+    line: 205,
+    lines: [205, 206, 210, 211, 690, 691, 706, 707],
     reason: "panel shell owns outside-press listeners for its own DOM",
   },
   {
@@ -161,12 +169,6 @@ const FILE_WHITELIST: readonly {
     reason: "export preview click is owned by the export session",
   },
   {
-    file: "foliplus/js/control/FullscreenControl/logic.ts",
-    line: 221,
-    lines: [221],
-    reason: "fullscreen map event wiring is owned by this logic module",
-  },
-  {
     file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
     line: 49,
     lines: [49],
@@ -186,8 +188,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/index.ts",
-    line: 243,
-    lines: [243, 353, 354],
+    line: 353,
+    lines: [353, 354],
     reason: "focus controller owns map moveend/zoomend teardown",
   },
   {
@@ -280,7 +282,7 @@ function collectViolations(file: string): { line: number; text: string }[] {
   const lines = readFileSync(file, "utf-8").split(/\r?\n/);
   const violations: { line: number; text: string }[] = [];
   for (let i = 0; i < lines.length; i++) {
-    if (!LISTENER_RE.test(lines[i])) continue;
+    if (!LISTENER_RE.test(codeOnly(lines[i]))) continue;
     // Check the 2 lines above for a listener-exempt comment.
     const window = lines.slice(Math.max(0, i - 2), i);
     const exempt = window.some(l => EXEMPT_RE.test(l));
@@ -312,7 +314,8 @@ function staleWhitelistEntries(
     const source = readFileSync(full, "utf8").split(/\r?\n/);
     for (const n of [w.line, ...w.lines]) {
       const line = source[n - 1] ?? "";
-      if (!LISTENER_RE.test(line)) stale.push(`${w.file}:${n} — no raw listener`);
+      if (!LISTENER_RE.test(codeOnly(line)))
+        stale.push(`${w.file}:${n} — no raw listener`);
     }
   }
   return stale;
@@ -432,7 +435,7 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
     const violations = collectViolations(full)
       .filter(v => !isWhitelisted(file, v.line, shifted))
       .map(v => `${file}:${v.line}`);
-    expect(violations).toContain(`${file}:185`);
+    expect(violations).toContain(`${file}:201`);
   });
 
   it("stale whitelist entry is detected (self-test)", () => {
