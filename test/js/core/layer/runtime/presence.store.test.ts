@@ -1,4 +1,4 @@
-// LayerRuntimeStore — row-store unit surface.
+// test/js/core/layer/runtime/presence.store — row-store unit surface of the merged runtime presence module.
 //
 // The derived/transient twin of LayerIntentStore (projection last-write,
 // field cache, author-visible snapshot, reserved breaks). One row per layer

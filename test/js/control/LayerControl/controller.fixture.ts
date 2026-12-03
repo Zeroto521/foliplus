@@ -142,7 +142,7 @@ export const stableStamp = vi.fn(obj => obj.__id ?? (obj.__id = ++stableStampId)
 export let stableStampId = 1000;
 
 // ── generic data-layer filter (moved from filterApply.test.ts) ────────────
-// All subjects (registerLayer/setLayerFilter/genericFilterModel/hiddenSets/
+// All subjects (registerLayer/setLayerFilter/genericFilterModel/hidden filter index/
 // events bus) live on LayerController (controller.ts), so this suite rides
 // the controller test file.
 

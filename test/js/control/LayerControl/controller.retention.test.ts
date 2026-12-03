@@ -9,7 +9,7 @@ const filteredFixture = (id: string) => {
   });
   fixture.ui.runtimeStore.setFilterFeatures(id, makeFeatures());
   fixture.manager.setLayerFilter(id, between("value", [2, 5]));
-  expect(fixture.manager.hiddenSets.has(id)).toBe(true);
+  expect(fixture.manager.hiddenFilterSets().has(id)).toBe(true);
   return fixture;
 };
 
@@ -17,13 +17,13 @@ describe("filter hidden-set retirement", () => {
   it("unregisterLayer drops the strong hidden-set entry", () => {
     const { manager } = filteredFixture("flt1");
     manager.unregisterLayer("flt1");
-    expect(manager.hiddenSets.has("flt1")).toBe(false);
+    expect(manager.hiddenFilterSets().has("flt1")).toBe(false);
   });
 
   it("deleteLayer drops the strong hidden-set entry", () => {
     const { manager } = filteredFixture("flt1");
     manager.deleteLayer("flt1");
-    expect(manager.hiddenSets.has("flt1")).toBe(false);
+    expect(manager.hiddenFilterSets().has("flt1")).toBe(false);
   });
 
   it("ten add/delete rounds retain no hidden set or cached elements", () => {
@@ -43,11 +43,11 @@ describe("filter hidden-set retirement", () => {
       });
       ui.runtimeStore.setFilterFeatures(id, makeFeatures());
       manager.setLayerFilter(id, between("value", [2, 5]));
-      expect(manager.hiddenSets.has(id)).toBe(true);
+      expect(manager.hiddenFilterSets().has(id)).toBe(true);
       expect(manager.deleteLayer(id)).toBe(true);
-      expect(manager.hiddenSets.has(id)).toBe(false);
+      expect(manager.hiddenFilterSets().has(id)).toBe(false);
     }
-    expect(manager.hiddenSets.size).toBe(0);
+    expect(manager.hiddenFilterSets().size).toBe(0);
     expect(cache.size()).toBe(0);
   });
 });
