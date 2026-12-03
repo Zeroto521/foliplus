@@ -1,54 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { HIDE_OVERLAP, hides, planVisible, withinRect } from "#core/label/index.js";
+import { hides } from "#core/label/hide.js";
+import { HIDE_OVERLAP, planVisible, withinRect } from "#core/label/index.js";
 
 /** A label at (x, y) that is `w` wide and one line tall. */
 const at = (x: number, y: number, priority: number, w = 40) => ({
   box: { x, y, w, h: 16 },
   priority,
   tag: `(${x},${y})`,
-});
-
-describe("hides", () => {
-  it("is symmetric in its arguments", () => {
-    // The sweep hands pairs in arbitrary order, so the predicate must not care.
-    const a = at(0, 0, 50).box;
-    const b = at(10, 4, 50).box;
-
-    expect(hides(a, b)).toBe(hides(b, a));
-  });
-
-  it("does not hide labels that are separated vertically", () => {
-    // Same x band, different rows: they share a screen column but never touch.
-    const a = at(0, 0, 50).box;
-    const b = at(0, 40, 50).box;
-
-    expect(hides(a, b)).toBe(false);
-  });
-
-  it("does not hide a light horizontal graze", () => {
-    // Only the last few pixels of the narrower box overlap — well under the
-    // threshold, and hiding on this would flicker labels in normal use.
-    const a = at(0, 0, 50).box;
-    const b = at(40 - 40 * HIDE_OVERLAP * 0.5, 2, 50).box;
-
-    expect(hides(a, b)).toBe(false);
-  });
-
-  it("hides when the overlap covers the threshold of the narrower box", () => {
-    const a = at(0, 0, 50, 40).box;
-    const b = at(40 - 40 * HIDE_OVERLAP, 2, 50, 40).box;
-
-    expect(hides(a, b)).toBe(true);
-  });
-
-  it("judges against the narrower box, so a wide label can lose to a narrow one", () => {
-    // 15px of the narrow 20px label is covered — exactly the threshold, so it
-    // hides — even though those 15px are a sliver of the 100px label underneath.
-    const wide = at(0, 0, 50, 100).box;
-    const narrow = at(100 - 20 * HIDE_OVERLAP, 2, 50, 20).box;
-
-    expect(hides(wide, narrow)).toBe(true);
-  });
 });
 
 describe("planVisible", () => {
