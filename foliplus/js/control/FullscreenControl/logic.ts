@@ -38,6 +38,7 @@ const updateUI = (
   // Native fullscreen is document-global: a sibling map's session must not
   // paint this control's icon as "exit". map.isFullscreen covers pseudo mode.
   const isFull = ownsFullscreen(map.getContainer()) || map.isFullscreen;
+  // dom-exempt: static icon SVG literals, no assembled attributes
   fsBtn.innerHTML = isFull ? SVGs.ICON_MINIMIZE : SVGs.ICON_MAXIMIZE;
   fsBtn.title = isFull ? T("title_cancel") : T("title");
 

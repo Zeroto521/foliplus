@@ -8,7 +8,7 @@
 // by id, and picked per-dimension helpers — is what made the three
 // regressions structurally reachable:
 //
-//   - late-registration replay: the sweep only ran on `applyUserState`
+//   - late-registration replay: the sweep only ran on `applyIntentState`
 //     entry; a layer whose stored dimensions arrived after its own
 //     registration were only picked up by the id-specified drain, so a
 //     missed sweep silently meant a lost opacity / zoom range.
@@ -798,7 +798,7 @@ const collectDeltas = (
 };
 
 /** Diff every layer's projection. Called on attach, on late
- *  registration (`applyUserState`), and on zoom-end / focus dismiss.
+ *  registration (`applyIntentState`), and on zoom-end / focus dismiss.
  *  Idempotent — a changeless call is a no-op because every diff misses.
  *
  *  When the zoom sweep finishes, every layer's `effectiveShown` may have

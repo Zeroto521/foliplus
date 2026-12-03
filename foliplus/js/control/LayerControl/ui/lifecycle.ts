@@ -130,7 +130,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // layeradd (the B path). One call site per path (replay convergence); a new dimension
   // is added to replayStoredState once and reaches both.
   const moved = ui.c.replayStoredStateAll();
-  // Re-apply ARIA/roving after insertLayerItem / applyUserState may have
+  // Re-apply ARIA/roving after insertLayerItem / applyIntentState may have
   // rebuilt rows.
   syncListCursor(ui);
 

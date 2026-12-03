@@ -93,7 +93,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     ) as HTMLElement;
     const countCol = row.querySelector(CONST.SEL.COUNT_COL) as HTMLElement;
     countCol.textContent = "stale";
-    const applyUserState = vi.spyOn(ui, "applyUserState");
+    const applyIntentState = vi.spyOn(ui, "applyIntentState");
 
     expect(manager.moveLayerUp("overlay_2")).toBe(true);
 
@@ -105,7 +105,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     expect((row.querySelector(CONST.SEL.COUNT_COL) as HTMLElement).textContent).toBe(
       "stale",
     );
-    expect(applyUserState).not.toHaveBeenCalled();
+    expect(applyIntentState).not.toHaveBeenCalled();
   });
 
   it("writes nothing when the panel already matches the registry", () => {

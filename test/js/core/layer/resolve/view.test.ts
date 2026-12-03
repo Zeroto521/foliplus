@@ -121,6 +121,22 @@ describe("mergeOrderDocs", () => {
     const m = mergeOrderDocs(saved, defaults);
     expect(m.filters).toEqual(filters);
   });
+
+  it("declaration filters seed when the saved doc has none", () => {
+    const filters = {
+      a: {
+        [FILTER_SOURCE.GENERIC]: {
+          touched: true,
+          value: { kind: "enum", field: "NAME_3", values: ["A"] },
+        },
+      },
+    } as OrderDoc["filters"];
+    const defaults = { ...defaultDoc([decl("a", "overlay")]), filters };
+    const saved: OrderDoc = {
+      nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
+    };
+    expect(mergeOrderDocs(saved, defaults).filters).toEqual(filters);
+  });
 });
 
 const info = (id: string, role: "base" | "overlay"): LayerInfo =>

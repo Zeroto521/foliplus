@@ -78,7 +78,7 @@ class LayerIntentStore {
   }
 
   /** Ids with a non-empty provenance set. */
-  userSetIds(): string[] {
+  intentSetIds(): string[] {
     const out: string[] = [];
     for (const [id, row] of this.rows) {
       if (row.provenance.size > 0) out.push(id);
