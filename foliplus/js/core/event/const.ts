@@ -152,7 +152,7 @@ const EVENTS = {
  *    instead of being thrown — an observer must not be able to interrupt the
  *    producer's remaining local work. */
 /** One event's declared exception contract, resolved once and stored with the
- *  event's listeners (see EventEntry in EventBus.ts) — so a dispatcher cannot
+ *  event's listeners (see EventEntry in eventBus.ts) — so a dispatcher cannot
  *  choose a different contract at a call site. */
 /** One event's publish-policy kind — the discriminator behind
  *  {@link EventPolicy}. Owned here so the vocabulary and the type are one
