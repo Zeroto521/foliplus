@@ -9,6 +9,11 @@ const JS = resolve(ROOT, "foliplus/js");
 const DOC_FUNNELS = new Set(["init", "applyDoc", "applyCommand"]);
 const REGISTRY_FUNNELS = new Set(["registerEntry"]);
 
+// Known blind spots (accepted P3): this AST scan recognizes plain `=` writes
+// and the three named registry reorder calls. It does not yet model `delete`,
+// `Object.assign` or in-place `layers.splice`, so a future bypass using those
+// shapes needs a guard update alongside the production change.
+
 const isThis = (node: ts.Expression): boolean =>
   node.kind === ts.SyntaxKind.ThisKeyword;
 

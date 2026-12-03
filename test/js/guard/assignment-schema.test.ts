@@ -24,12 +24,15 @@ const violations = (src: string): string[] => {
   const block =
     src.match(/const PLACEMENT_SOURCE = \{([\s\S]*?)\} as const/)?.[1] ?? "";
   const found = [...block.matchAll(/"([a-z]+)"/g)].map(m => m[1]).sort();
-  if (JSON.stringify(found) !== JSON.stringify([...VALUES].sort()))
-    {out.push("PLACEMENT_SOURCE vocabulary drift");}
-  if (!/node\.assignment\s*\?\?\s*PLACEMENT_SOURCE\.INTENT/.test(src))
-    {out.push("assignmentOf no longer defaults to intent");}
-  if (!/delete repaired\.assignment/.test(src))
-    {out.push("invalid assignment is no longer sanitized");}
+  if (JSON.stringify(found) !== JSON.stringify([...VALUES].sort())) {
+    out.push("PLACEMENT_SOURCE vocabulary drift");
+  }
+  if (!/node\.assignment\s*\?\?\s*PLACEMENT_SOURCE\.INTENT/.test(src)) {
+    out.push("assignmentOf no longer defaults to intent");
+  }
+  if (!/delete repaired\.assignment/.test(src)) {
+    out.push("invalid assignment is no longer sanitized");
+  }
   return out;
 };
 
