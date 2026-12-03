@@ -8,7 +8,7 @@
 // control interfaces are stricter and use the schema's optional flag.
 import type { ControlPosition } from "leaflet";
 
-const SCHEMA_FINGERPRINT = "bfee2929ffc9";
+const SCHEMA_FINGERPRINT = "d6e7e3cb7a03";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -111,7 +111,7 @@ interface ConfigLayer extends ConfigCommon {
   label_collide: boolean;
   collapse_on_outside: boolean;
   icon_prefix: "fa-solid" | "fa-regular";
-  folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user manual fold always wins over the author default; same-name declarations merge (first spelling, folded last-wins).
+  folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. An explicit user fold or expand wins over the author default; same-name declarations merge (first spelling, folded last-wins).
   roles: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user manual fold or expand always wins over the author default.
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
@@ -190,7 +190,7 @@ interface ComponentConfig {
   folder?: string | null;
   label_collide?: boolean;
   icon_prefix?: "fa-solid" | "fa-regular";
-  folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user manual fold always wins over the author default; same-name declarations merge (first spelling, folded last-wins).
+  folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. An explicit user fold or expand wins over the author default; same-name declarations merge (first spelling, folded last-wins).
   roles?: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user manual fold or expand always wins over the author default.
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
