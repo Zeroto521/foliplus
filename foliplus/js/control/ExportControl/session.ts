@@ -354,10 +354,12 @@ const showPreview = function (this: ExportManager, blob: Blob) {
   // Passing the map container scopes the pseudo lookup to THIS map, so a
   // preview on one map does not land on a sibling map's pseudo container.
   const dismissPreview = () => {
+    // listener-exempt: the transient preview removes its own click handler.
     prevImg.removeEventListener("click", dismissPreview);
     prevImg.remove();
     URL.revokeObjectURL(prevImg.src);
   };
+  // listener-exempt: click dismissal is owned by the export session.
   prevImg.addEventListener("click", dismissPreview);
   this.timers.timeout("preview", dismissPreview, HINT_DURATION.SHORT);
 };
