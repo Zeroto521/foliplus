@@ -162,7 +162,7 @@ describe("LayerUI style panel — fill color", () => {
 
     expect(getIntent(ui, "late-layer", "fillColor")).toBe("#ff0000");
 
-    expect(ui.intentStore.isUserSet("late-layer", "fillColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("late-layer", "fillColor")).toBe(true);
   });
 
   it("resetLayerFill is a no-op for a registered layer with no Leaflet object", () => {
@@ -248,7 +248,7 @@ describe("LayerUI style panel — fill color", () => {
 
     expect(getIntent(ui, "overlay1", "fillColor")).toBe("#3366cc");
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(true);
   });
 
   it("the fill opacity input commits through the live binder", () => {
@@ -268,7 +268,7 @@ describe("LayerUI style panel — fill color", () => {
 
     expect(getIntent(ui, "overlay1", "fillOpacity")).toBe(0.5);
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(true);
   });
 
   it("the swatch keeps the value it was committed (no forced re-read)", () => {
@@ -304,7 +304,7 @@ describe("LayerUI style panel — fill color", () => {
 
     expect(getIntent(ui, "overlay1", "fillColor")).toBeUndefined();
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(false);
 
     expect(setLayer).toHaveBeenCalled();
   });
@@ -416,6 +416,6 @@ describe("LayerUI style panel — fill color", () => {
 
     expect(getIntent(ui, "overlay1", "fillColor")).toBeUndefined();
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(false);
   });
 });

@@ -293,12 +293,12 @@ describe("LayerUI style panel", () => {
     const slider = sliderOf(host)!;
 
     slider.setValue(30);
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(true);
 
     slider.setValue(100);
 
     expect(getIntent(ui, "overlay1", "opacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(false);
   });
 
   it("opacity 0 is kept in the map (only 1 is treated as default)", () => {

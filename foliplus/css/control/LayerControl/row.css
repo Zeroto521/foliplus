@@ -392,7 +392,9 @@
     background: var(--foliplus-accent-light);
   }
 
-  /* ── Layer item ── */
+  /* ── Layer rows ── */
+  /* One row frame for every .foliplus-layer-item: layer, folder and role
+     rows share the grid and the rail contract below. */
   .foliplus-layer-item {
     display: grid;
     grid-template-columns: var(--foliplus-grid-layer-cols);

@@ -61,13 +61,13 @@ async data => {
   const afterMove = valueOf(1);
   // The input pass wrote the preview value but must not mark a user override.
   const storedBeforeClose = ui.intentStore.get("zr_close", "zoomRange") ?? null;
-  const markedBefore = ui.intentStore.isUserSet("zr_close", "zoomRange");
+  const markedBefore = ui.intentStore.isIntentSet("zr_close", "zoomRange");
   const draggingBefore = host.querySelector(".is-dragging") !== null;
 
   // Close while the drag is still live: no pointerup is sent, so only the
   // panel close can produce the change event.
   ui.closeStylePanel(false);
-  const markedAfter = ui.intentStore.isUserSet("zr_close", "zoomRange");
+  const markedAfter = ui.intentStore.isIntentSet("zr_close", "zoomRange");
   const draggingAfter = host.querySelector(".is-dragging") !== null;
   const storedAfterClose = ui.intentStore.get("zr_close", "zoomRange") ?? null;
 

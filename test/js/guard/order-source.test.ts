@@ -7,8 +7,8 @@
 // (layer_state.removed / removedIds). No code may mutate the registry to
 // change order (LayerInfoRegistry.reorder is deleted), a projection must not
 // drop nested children with a kind==="layer" filter, and the move/drag path
-// must route through the single applyDoc entry, never a legacy apply. The
-// order doc itself has exactly two write sites (init seed + applyDoc); a
+// must route through the single applyCommand entry, never a legacy apply. The
+// order doc itself has exactly two write sites (init seed + applyCommand); a
 // derived cache writing the doc back is a second truth and stays red.
 //
 // Identifiers are matched as whole words on comment/string-stripped code, so
@@ -343,15 +343,16 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     ).toEqual([]);
   });
 
-  it("routes applyDoc through the single applyOrder port", () => {
+  it("routes order commands through the validated dispatch port", () => {
     const controller = readFileSync(
       join(JS_ROOT, "control", "LayerControl", "controller.ts"),
       "utf-8",
     );
-    const range = methodRanges(controller).find(r => r.name === "applyDoc");
-    expect(range, "applyDoc must exist").toBeDefined();
+    const range = methodRanges(controller).find(r => r.name === "applyCommand");
+    expect(range, "applyCommand must exist").toBeDefined();
     const body = controller.slice(range!.start, range!.end);
-    expect(countWord(body, "applyOrder")).toBe(1);
+    expect(countWord(body, "dispatchCommand")).toBe(1);
+    expect(countWord(body, "applyOrder"), "no direct apply in control").toBe(0);
     expect(body).toMatch(/assign\s*:/);
     expect(body).toMatch(/commit\s*:/);
     expect(body).toMatch(/normalizeGroups\s*:/);
@@ -359,11 +360,22 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     expect(calls, "no direct resolver call in control").toEqual([]);
     expect(body).toMatch(/persist\s*:\s*\(\)\s*=>\s*this\.persistOrderDoc/);
     expect(body).toMatch(/rebuild\s*:\s*\(\)\s*=>\s*this\.rebuildPublicView/);
+    const command = readFileSync(
+      join(JS_ROOT, "core", "layer", "command", "command.ts"),
+      "utf-8",
+    );
+    expect(
+      command.match(/\bapplyOrder\s*\(/g) ?? [],
+      "one apply pipeline",
+    ).toHaveLength(1);
+    expect(command).toMatch(/validateCommand\(cmd\)/);
+    expect(command).toMatch(/isOrderDoc\(cmd\.doc\)/);
+    expect(body).toMatch(/assign\s*:/);
   });
 
-  it("writes the order document only at the init seed and in applyDoc", () => {
+  it("writes the order document only at the init seed and in applyCommand", () => {
     // The doc is the single order source: the only legitimate writes are the
-    // init's one-shot seed from storage and applyDoc's post-command
+    // init's one-shot seed from storage and the dispatch funnel's post-command
     // assignment. A derived cache writing the doc back (saveOrder's old
     // registry → doc rerank) is a second truth and must stay red.
     const controller = readFileSync(
@@ -380,14 +392,14 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       const owner = ranges
         .filter(r => r.start <= at && at <= r.end)
         .sort((a, b) => a.end - a.start - (b.end - b.start))[0]?.name;
-      if (owner === "init" || owner === "applyDoc") continue;
+      if (owner === "init" || owner === "applyCommand") continue;
       const line = code.slice(0, at).split("\n").length;
       const text = code.slice(at, code.indexOf("\n", at)).trim();
       hits.push(`line ${line} in ${owner ?? "<top-level>"}(): ${text}`);
     }
     expect(
       hits,
-      `the order doc has exactly two write sites (init seed + applyDoc):\n  ${hits.join("\n  ")}`,
+      `the order doc has exactly two write sites (init seed + applyCommand):\n  ${hits.join("\n  ")}`,
     ).toEqual([]);
   });
 
@@ -423,7 +435,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     }
     expect(
       hits,
-      `move/drag must go through the single applyDoc entry:\n  ${hits.join("\n  ")}`,
+      `move/drag must go through the single applyCommand entry:\n  ${hits.join("\n  ")}`,
     ).toEqual([]);
   });
 });

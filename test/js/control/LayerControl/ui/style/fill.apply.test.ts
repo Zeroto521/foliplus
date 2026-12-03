@@ -376,9 +376,9 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     expect(getIntent(ui, "overlay1", "fillValue")).toEqual(VALUE);
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillStyleMode")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillStyleMode")).toBe(true);
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillValue")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillValue")).toBe(true);
 
     expect(schedule).toHaveBeenCalled();
 
@@ -496,9 +496,9 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     expect(getIntent(ui, "overlay1", "fillOpacity")).toBeUndefined();
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillStyleMode")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillStyleMode")).toBe(false);
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillValue")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillValue")).toBe(false);
   });
 });
 

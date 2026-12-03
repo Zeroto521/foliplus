@@ -75,7 +75,8 @@ const violations = (files: Record<string, string>): string[] => {
   const model = strip(files[MODEL] ?? "");
   for (const banned of [
     "revisionStore",
-    "hiddenSets",
+    "hiddenFilterSets",
+    "asSets",
     "#platform/storage",
     "document.body",
     "L.",

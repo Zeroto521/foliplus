@@ -439,6 +439,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
+  "hidden-filter-read-source":
+    "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
     "DOM rows item-by-item equal View.rows per role; DOM is an id read face, not an order or ownership oracle",
   "resolve-once":
@@ -494,6 +496,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "derived-field-write-points":
     "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
+  "control-note-vocabulary":
+    "control docstrings, row section titles and value assertions stay pinned",
+  "aria-contract-single-source":
+    "ARIA state contracts have one writer; consumers cannot set their own",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":
@@ -541,6 +547,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":
     "the label number-format vocabulary is one list across Python, the generated schema and JS",
+  "order-write-funnel":
+    "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
+  "assignment-schema":
+    "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":

@@ -27,6 +27,7 @@ const row = (key: string, overrides: Partial<RailRow> = {}): RailRow => ({
   key,
   kind: ROW_KIND.LAYER,
   parentKey: null,
+  foldAncestorKeys: overrides.parentKey ? [overrides.parentKey] : [],
   depth: 1,
   isLastSibling: true,
   hidden: false,
@@ -257,6 +258,7 @@ describe("rail state reducer", () => {
       }),
       row("layer:deep", {
         parentKey: "group:inner",
+        foldAncestorKeys: ["group:g1", "group:inner"],
         depth: 3,
         isLastSibling: true,
       }),
@@ -288,6 +290,41 @@ describe("rail state reducer", () => {
     });
   });
 
+  it("role fold hides root members through the independent fold ancestor chain", () => {
+    const rows = [
+      row("role:base", { kind: ROW_KIND.ROLE, foldable: true }),
+      row("layer:root", {
+        kind: ROW_KIND.LAYER,
+        foldAncestorKeys: ["role:base"],
+      }),
+      row("folder:f", {
+        kind: ROW_KIND.FOLDER,
+        foldable: true,
+        foldAncestorKeys: ["role:base"],
+      }),
+      row("member", {
+        parentKey: "folder:f",
+        depth: 2,
+        foldAncestorKeys: ["role:base", "folder:f"],
+      }),
+    ];
+    const folded = applyEvents(rows, [
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "role:base", folded: true },
+    ]);
+    const derived = deriveRailRowStates(rows, folded);
+    expect(derived.get("role:base")).toMatchObject({
+      fold: RAIL_FOLD.COLLAPSED,
+      hiddenByAncestor: null,
+    });
+    for (const key of ["layer:root", "folder:f", "member"]) {
+      expect(derived.get(key)).toMatchObject({
+        interaction: RAIL_INTERACTION.HIDDEN,
+        fold: RAIL_FOLD.HIDDEN,
+        hiddenByAncestor: "role:base",
+      });
+    }
+  });
+
   it("ignores fold events for non-foldable rows", () => {
     const rows = [row("leaf")];
     const initial = createRailInteractionState();
@@ -312,6 +349,7 @@ describe("rail state reducer", () => {
       }),
       row("layer:deep", {
         parentKey: "group:inner",
+        foldAncestorKeys: ["group:g1", "group:inner"],
         depth: 3,
         isLastSibling: true,
       }),
@@ -402,6 +440,7 @@ describe("rail state reducer", () => {
       }),
       row("layer:deep", {
         parentKey: "group:inner",
+        foldAncestorKeys: ["group:g1", "group:inner"],
         depth: 3,
         isLastSibling: true,
       }),
