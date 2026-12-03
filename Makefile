@@ -1,7 +1,7 @@
 .PHONY : help
 .PHONY: lint lint-py lint-js html info env
 .PHONY: dist build-js build-js-dev build-python
-.PHONY: test test-browser test-python test-python-fast test-js config-schema-verify
+.PHONY: test test-browser test-python test-python-fast test-js test-js-slow config-schema-verify
 .PHONY: bundle-size-check
 .PHONY: clean clean-build clean-pyc clean-cov clean-html clean-bundle-treemap
 
@@ -21,7 +21,8 @@ help:
 	@echo "'test-browser' - run browser tests"
 	@echo "'test-python'  - run all Python tests (unit + browser)"
 	@echo "'test-python-fast' - run Python tests without the browser (local quick pass)"
-	@echo "'test-js'      - run JS tests (skip Python)"
+	@echo "'test-js'      - run default JS tests (skip Python)"
+	@echo "'test-js-slow' - run slow/perf JS tests"
 	@echo "'config-schema-verify' - regenerate the CONFIG schema and assert the committed copy matches"
 	@echo "'bundle-size-check'   - report-only bundle sizes (brotli); stale or missing baseline warns, never fails"
 	@echo "'bundle-size:strict' - opt-in npm script: same table with --enforce (fails on stale/missing baseline or breach)"
@@ -148,6 +149,9 @@ config-schema-verify:
 
 test-js: build-js-dev
 	npm test
+
+test-js-slow: build-js-dev
+	npm run test:slow
 
 html:
 	make -C doc/source html

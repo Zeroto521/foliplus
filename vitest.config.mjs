@@ -1,6 +1,7 @@
 import { testPathAliases } from "./script/build/build-path.mjs";
+import { SLOW_TEST_INCLUDES } from "./script/check/slow-test-list.mjs";
 import { resolve } from "path";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
@@ -13,17 +14,15 @@ export default defineConfig({
     },
   },
   test: {
-    // A ceiling against load-induced timeouts — not a fix, and not a
-    // performance budget. The 5 000 ms default is a coin flip on a loaded
-    // machine: idle, browser-probe.test.ts runs 21 tests in 319 ms, yet in the
-    // full suite that default tripped disk-free tests (runCli, the vocabulary
-    // tree scan). The actual fix is building the renderer report in memory,
-    // not the number below. 10 000 ms is a ceiling, not a starting point: if a
-    // test still times out here it has a defect — find it, do not raise this.
+    name: "default",
+    // Ceiling for the default suite. Wall-clock benchmarks, subprocess-heavy
+    // guards and tree-scan tests run under vitest.slow.config.mjs instead; the
+    // 5 s experiment timed out 15 ordinary tests on this host, so 10 s stays.
     testTimeout: 10_000,
     environment: "jsdom",
     globals: true,
     include: ["test/js/**/*.test.ts"],
+    exclude: [...configDefaults.exclude, ...SLOW_TEST_INCLUDES],
     setupFiles: ["test/js/setup.ts"],
     // JUnit XML output for Codecov Test Analytics.
     reporters: [

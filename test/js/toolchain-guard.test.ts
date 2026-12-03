@@ -539,6 +539,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "select-write-single-source":
     "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",
+  "slow-suite-boundary":
+    "long-timeout and measurement tests live in the slow vitest project, never in the default suite",
   "single-source-primitives":
     "the three #1407 single-source primitives keep exactly one definition and one copy of every driftable shape in foliplus/js",
   "slider-inset": "the slider half-thumb offset is one token, not a repeated calc",
