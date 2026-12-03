@@ -9,6 +9,7 @@ import {
   readStoreRecord,
 } from "./manager.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FILTER_SOURCE } from "#core/layer/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 
 afterEach(resetMeasureControlState);
@@ -38,16 +39,13 @@ describe("MeasureManager — filter contract (enum mode)", () => {
   const seedRecord = (record: any): string => {
     const { manager } = makeManager();
     const key = storageKey(manager);
-    // Translate the legacy per-surface shape into the shared store record.
+    // Seed the one persisted shape: OrderDoc.filters[layerId][measure].
     const storeRecord = {
-      version: 1,
-      layers: {
+      filters: {
         [manager.layerId]: {
-          sources: {
-            measure: {
-              touched: record.filtersTouched ?? true,
-              value: record.filter ?? undefined,
-            },
+          [FILTER_SOURCE.MEASURE]: {
+            touched: record.filtersTouched ?? true,
+            value: record.filter ?? null,
           },
         },
       },
@@ -179,13 +177,17 @@ describe("MeasureManager — filter contract (enum mode)", () => {
 
       createLayersOpts(map).filterSetter(undefined);
 
-      expect((manager as any).filtersTouched).toBe(true);
-      expect((manager as any).measureFilter).toBeUndefined();
+      // Reset deletes the intent; the declaration seeds again immediately.
+      expect((manager as any).filtersTouched).toBe(false);
+      expect((manager as any).measureFilter).toEqual(
+        filter([CONST.MEASURE_MODE.DISTANCE]),
+      );
 
-      // The declaration must not come back on the next load either.
       const { manager: reloaded } = reload();
-      expect((reloaded as any).filtersTouched).toBe(true);
-      expect((reloaded as any).measureFilter).toBeUndefined();
+      expect((reloaded as any).filtersTouched).toBe(false);
+      expect((reloaded as any).measureFilter).toEqual(
+        filter([CONST.MEASURE_MODE.DISTANCE]),
+      );
     });
 
     it("the factory Reset drops ownership and re-seeds the declaration", () => {
@@ -387,7 +389,7 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
     expect(opts.filterProvider().filter).toBeUndefined();
     const saved = readStoreRecord(manager);
     const source = measureSourceOf(saved, manager.layerId);
-    expect(source.value).toBeUndefined();
+    expect(source.value).toBeNull(); // explicit tombstone, not an absent slot
     expect(source.touched).toBe(true);
   });
 
@@ -403,11 +405,13 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
     expect((manager as any).measureFilter).toEqual(
       filter([CONST.MEASURE_MODE.DISTANCE]),
     );
-    // ...a clear write takes the slot with no filter...
+    // ...a reset deletes the slot instead of storing a tombstone...
     opts.filterSetter(undefined);
-    expect((manager as any).filtersTouched).toBe(true);
-    expect((manager as any).measureFilter).toBeUndefined();
-    // ...and the declaration must not come back.
-    expect(opts.filterProvider().filter).toBeUndefined();
+    expect((manager as any).filtersTouched).toBe(false);
+    // ...so the declaration seeds again.
+    expect((manager as any).measureFilter).toEqual(
+      filter([CONST.MEASURE_MODE.DISTANCE]),
+    );
+    expect(opts.filterProvider().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
   });
 });

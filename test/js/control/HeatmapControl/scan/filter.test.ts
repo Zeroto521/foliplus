@@ -16,7 +16,7 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
-import { type LayerFilter, filterStoreKey } from "#core/layer/index.js";
+import { type LayerFilter, orderKeyOf } from "#core/layer/index.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 afterEach(() => {
@@ -152,7 +152,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // The old component key keeps only style fields — no filters, no flag.
     expect(manager.loadSavedConfig()?.filters).toBeUndefined();
     // The shared store key has no record either: nothing user-set.
-    expect(window.localStorage.getItem(filterStoreKey(manager.map))).toBeNull();
+    expect(window.localStorage.getItem(orderKeyOf(manager.map))).toBeNull();
     manager.clearSavedConfig();
   });
 
@@ -388,9 +388,9 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       const saved = manager.loadSavedConfig();
       expect(saved?.filters).toBeUndefined();
       const storeRecord = JSON.parse(
-        window.localStorage.getItem(filterStoreKey(manager.map))!,
+        window.localStorage.getItem(orderKeyOf(manager.map))!,
       );
-      expect(storeRecord.data.layers[manager.layerId].sources.pts).toEqual({
+      expect(storeRecord.filters[manager.layerId]["heatmap:pts"]).toEqual({
         touched: true,
         value: USER_RANGE,
       });
@@ -422,22 +422,21 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       expect(fsGet(manager, "pts")).toEqual(RANGE);
 
       manager.setFilter(undefined);
+      // Reset deletes the intent; the declaration seeds again immediately.
       expect(
         manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId),
-      ).toBe(true);
-      expect(fsHas(manager, "pts")).toBe(false);
+      ).toBe(false);
+      expect(fsGet(manager, "pts")).toEqual(RANGE);
 
-      // The declaration must not come back in this session...
       manager.seedDeclaredFilter();
-      expect(fsHas(manager, "pts")).toBe(false);
+      expect(fsGet(manager, "pts")).toEqual(RANGE);
 
-      // ...or on the next one: the record owns an explicitly empty slot.
       const reloaded = reload(RANGE);
       reloaded.seedDeclaredFilter();
       expect(
         reloaded.filterStore.isOwned(reloaded.layerId, reloaded.selectedLayerId),
-      ).toBe(true);
-      expect(fsHas(reloaded, "pts")).toBe(false);
+      ).toBe(false);
+      expect(fsGet(reloaded, "pts")).toEqual(RANGE);
     });
 
     it("the factory Reset drops ownership and re-seeds the declaration", () => {

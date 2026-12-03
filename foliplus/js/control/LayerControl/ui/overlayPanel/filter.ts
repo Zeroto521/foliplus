@@ -187,12 +187,12 @@ const syncReadout = (
     .replace("{pct}", String(pct))
     .replace("{kept}", fmtCount(model.kept))
     .replace("{total}", fmtCount(model.total));
-  // Clear is the only footer action and it is live: disabled exactly when
-  // there is nothing to clear (the owner reports no committed filter).
+  // Reset is the only footer action and it is live: disabled exactly when
+  // there is no committed filter to reset.
   syncPanelAction(view.clear, {
     disabled: !model.filter,
-    enabledTitle: ui.T("filter_clear_tooltip"),
-    disabledTitle: ui.T("filter_clear_disabled"),
+    enabledTitle: ui.T("filter_reset_tooltip"),
+    disabledTitle: ui.T("filter_reset_disabled"),
   });
 };
 
@@ -230,7 +230,7 @@ const buildFooter = (
   close: () => void,
 ): { footer: HTMLElement; clear: HTMLButtonElement } => {
   const clear = panelButton({
-    label: ui.T("filter_clear"),
+    label: ui.T("filter_reset"),
     className: CONST.CLASSES.FILTER_CLEAR,
   });
   clear.addEventListener("click", () => {
