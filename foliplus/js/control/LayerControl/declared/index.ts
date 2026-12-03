@@ -18,7 +18,7 @@ export type { DeclaredIconFace } from "./face.js";
 export { readDeclaredFill } from "./fill.js";
 export { readDeclaredFilter } from "./filter.js";
 export { DECLARED_KEY } from "./const.js";
-export { readDeclaredKey } from "./key.js";
+export { forgetDeclaredKey, readDeclaredKey } from "./key.js";
 export type { RejectFn } from "./key.js";
 export { readDeclaredIconSize, readDeclaredMarkerColor } from "./marker.js";
 export { readDeclaredBorder, readDeclaredOpacity } from "./parse.js";
