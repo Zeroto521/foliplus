@@ -543,6 +543,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":
     "the label number-format vocabulary is one list across Python, the generated schema and JS",
+  "query-api-facade":
+    "the query read facade stays read-only and the controller keeps one applyCommand write funnel",
   "order-write-funnel":
     "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
   "assignment-schema":
