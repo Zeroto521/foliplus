@@ -35,6 +35,34 @@ const vocabulary = () => {
 /** Strip comments before scanning: design notes may quote a retired selector. */
 const stripComments = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, "");
 
+/** Pair each selector with its own declaration block, including nested rules.
+ *  A line-based scan misses a multi-line selector whose paint sits on the next
+ *  line — exactly the second-path drift this guard exists to stop. */
+const ruleBlocks = (rawCss: string): { selector: string; body: string }[] => {
+  const css = stripComments(rawCss);
+  const blocks: { selector: string; body: string }[] = [];
+  let depth = 0;
+  let selectorStart = 0;
+  let openAt = -1;
+  for (let i = 0; i < css.length; i += 1) {
+    if (css[i] === "{") {
+      if (depth === 0) openAt = i;
+      depth += 1;
+    } else if (css[i] === "}") {
+      depth -= 1;
+      if (depth === 0 && openAt >= 0) {
+        const selector = css.slice(selectorStart, openAt).trim();
+        const body = css.slice(openAt + 1, i);
+        blocks.push({ selector, body });
+        blocks.push(...ruleBlocks(body));
+        selectorStart = i + 1;
+        openAt = -1;
+      }
+    }
+  }
+  return blocks;
+};
+
 const violations = (rawCss: string): string[] => {
   const css = stripComments(rawCss);
   const { attributes, allowedValues } = vocabulary();
@@ -49,17 +77,19 @@ const violations = (rawCss: string): string[] => {
   }
   // A rail recipe may name only the reducer attribute or the one sanctioned JS
   // class. A bare :hover or :has(.foliplus-row-panel) would be a second wake path.
-  for (const line of css.split("\n")) {
+  for (const { selector, body } of ruleBlocks(css)) {
+    const directBody = body.replace(/\{[^{}]*\}/g, "");
     const barePaint =
-      /:hover/.test(line) &&
-      /\.foliplus-row:hover|background|box-shadow|border-left-color|opacity|display|cursor|transform/.test(
-        line,
+      /:hover/.test(selector) &&
+      /\.foliplus-(?:row|layer-item)/.test(selector) &&
+      /background|box-shadow|border-left-color|opacity|display|cursor|transform/.test(
+        directBody,
       );
     const secondWake =
-      /data-foliplus-rail-interaction|foliplus-is-focused-row/.test(line) &&
-      /:has\(\s*\.foliplus-row-panel/.test(line);
+      /data-foliplus-rail-interaction|foliplus-is-focused-row/.test(selector) &&
+      /:has\(\s*\.foliplus-row-panel/.test(selector);
     if (barePaint || secondWake) {
-      found.push(`second rail paint path: ${line.trim()}`);
+      found.push(`second rail paint path: ${selector.replace(/\s+/g, " ").trim()}`);
     }
   }
   return found;
@@ -85,6 +115,13 @@ describe("rail CSS channel", () => {
 
   it("goes RED when a bare :hover wakes the rail recipe again", () => {
     const drifted = `${css}\n.foliplus-row:hover { background: red; }\n`;
+    expect(violations(drifted).some(v => v.startsWith("second rail paint path"))).toBe(
+      true,
+    );
+  });
+
+  it("goes RED when a multi-line hover selector wakes the rail recipe", () => {
+    const drifted = `${css}\n.foliplus-layer-item:hover,\n.foliplus-layer-item[data-foliplus-rail-interaction="rest"] {\n  background: red;\n}\n`;
     expect(violations(drifted).some(v => v.startsWith("second rail paint path"))).toBe(
       true,
     );

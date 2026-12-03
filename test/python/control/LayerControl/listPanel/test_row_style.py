@@ -615,8 +615,9 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
         Root/member × rest/hover/focus/panelHover and depth are sampled from the
         same row; grip/tree opacity and row paint must agree with the rail
         attributes, never with a second :hover or panel class path. The
-        role-folded dimension stays with task-67 (root rows' rail fold attribute
-        is the known reducer gap) and is deliberately not asserted here.
+        role-folded dimension stays with the separate reducer-fold task (root
+        rows' rail fold attribute is the known gap) and is deliberately not
+        asserted here.
         """
         with use_page(self._page, browser, tmp_path) as (page, errors):
             page.evaluate(_js("LayerControl/open_panel"))
