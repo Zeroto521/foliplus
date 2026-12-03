@@ -493,6 +493,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
   "rail-css-channel":
     "rail painting reads only vocabulary data attributes and the one sanctioned JS class; a bare :hover or panel selector cannot become a second state path",
+  "rail-listener-scope":
+    "rail pointer wakeups use the one delegated container listener; a row-bound listener becomes a second wake path",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "derived-field-write-points":
@@ -502,6 +504,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "control docstrings, row section titles and value assertions stay pinned",
   "aria-contract-single-source":
     "ARIA state contracts have one writer; consumers cannot set their own",
+  "effect-handler-table":
+    "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":
@@ -549,6 +553,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":
     "the label number-format vocabulary is one list across Python, the generated schema and JS",
+  "query-api-facade":
+    "the query read facade stays read-only and the controller keeps one applyCommand write funnel",
   "order-write-funnel":
     "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
   "assignment-schema":

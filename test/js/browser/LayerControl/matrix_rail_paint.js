@@ -11,12 +11,18 @@
   const pick = el => (el ? getComputedStyle(el).opacity : null);
   return {
     attrs: {
+      orderKey: row.getAttribute("data-order-key"),
       interaction: row.getAttribute("data-foliplus-rail-interaction"),
       fold: row.getAttribute("data-foliplus-rail-fold"),
       hiddenBy: row.getAttribute("data-foliplus-rail-hidden-by"),
       depth: row.getAttribute("data-foliplus-rail-depth"),
       panelFocus: row.getAttribute("data-foliplus-rail-panel-focus"),
       raised: row.getAttribute("data-foliplus-rail-raised"),
+      drop: row.getAttribute("data-foliplus-drop"),
+      push: row.getAttribute("data-foliplus-push"),
+      dragFolded: row.getAttribute("data-foliplus-drag-folded"),
+      grip: row.getAttribute("data-foliplus-rail-grip"),
+      tree: row.getAttribute("data-foliplus-rail-tree"),
     },
     styles: {
       display: rowStyle.display,
@@ -24,6 +30,10 @@
       boxShadow: rowStyle.boxShadow,
       zIndex: rowStyle.zIndex,
       cursor: rowStyle.cursor,
+      borderTopWidth: rowStyle.borderTopWidth,
+      borderBottomWidth: rowStyle.borderBottomWidth,
+      outlineStyle: rowStyle.outlineStyle,
+      transform: rowStyle.transform,
     },
     grip: pick(gripEl),
     tree: pick(treeEl),

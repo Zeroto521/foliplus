@@ -124,7 +124,7 @@ describe("ui/list row-order and tree-connector guards", () => {
 
   it("renderLayerItem treats a layer with an unknown folder as not-a-member", () => {
     // memberInfo: folderOf resolves a key (the layer's own folder) but the layer is
-    // not in the registry list groupByFolder walks, so no branch exists — the layer
+    // not in the View's member index, so no branch exists — the layer
     // renders as a non-member row, not a folder member.
     const { ui } = initFixture({
       seedLayout: layoutFromRoles({ overlay: ["roads"] }),
@@ -139,7 +139,7 @@ describe("ui/list row-order and tree-connector guards", () => {
       ],
     });
     // The orphan is NOT in ui.c.layers (only rd1 is registered), so folderOf resolves
-    // "ghost" but groupByFolder never builds a "ghost" branch.
+    // "ghost" but the View's member index has no "ghost" branch slot.
     const orphan: LayerInfo = {
       id: "orphan",
       name: "Orphan",
