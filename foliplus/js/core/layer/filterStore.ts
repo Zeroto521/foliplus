@@ -168,9 +168,12 @@ const sourceOfNamespace = (namespace: string): string =>
     : namespace;
 
 const createFilterStore = (
-  _map: { getContainer: () => { id: string } },
+  map: { getContainer: () => { id: string } },
   adapter: FilterStoreAdapter,
 ): FilterStore => {
+  // The map is part of the store's narrow host contract but the carrier is
+  // now the order document, so this factory no longer reads the public id.
+  void map;
   /** (layerId, name) -> host, per registration order. One registry serves
    *  every layer and every control; the persisted state lives in the doc. */
   const hosts = new Map<string, FilterSourceHost>();
