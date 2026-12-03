@@ -494,6 +494,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "derived-field-write-points":
     "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
+  "p3-ledger-batch2": "P3 batch 2 wording and GeoTIFF test assertions stay pinned",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":

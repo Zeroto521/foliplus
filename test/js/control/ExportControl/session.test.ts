@@ -327,7 +327,11 @@ describe("sessionMethods — download paths", () => {
     try {
       manager.onRenderSuccess(document.createElement("canvas"), []);
       await new Promise(r => setTimeout(r, 0));
-      expect(spy).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(
+        expect.any(HTMLCanvasElement),
+        expect.any(String),
+      );
     } finally {
       HTMLCanvasElement.prototype.toBlob = origToBlob;
       spy.mockRestore();
