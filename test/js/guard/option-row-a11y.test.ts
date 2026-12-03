@@ -9,8 +9,7 @@ import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const read = (rel: string): string =>
-  readFileSync(repoPath(rel), "utf8");
+const read = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
 const CONSUMERS = [
   "foliplus/js/core/interaction/listCursor.ts",
@@ -54,7 +53,10 @@ describe("option-row ARIA paint has one owner", () => {
         // The listbox root's role is not an option row.
         attr => !(rel.endsWith("listCursor.ts") && attr === "role"),
       );
-      expect(hits, `${rel}: bare ${hits.join(", ")} — use ui/optionRow helpers`).toEqual([]);
+      expect(
+        hits,
+        `${rel}: bare ${hits.join(", ")} — use ui/optionRow helpers`,
+      ).toEqual([]);
     }
   });
 
