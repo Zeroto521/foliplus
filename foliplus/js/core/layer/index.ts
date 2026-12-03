@@ -6,7 +6,6 @@ export {
   CANVAS_PANE_PREFIX,
   CAP_TIER,
   COLOR_PANE_PREFIX,
-  DECLARED_PANE_ROLES,
   DIM,
   FALLBACK_PANE_PREFIX,
   GEOM_TYPE,
@@ -121,7 +120,6 @@ export type { VisibilityFactors, VisibilityQuery } from "./visibility.js";
 export {
   FILL_OPT_IN,
   hasFillLeaf,
-  hasMarkerLeaf,
   hasRadiusLeaf,
   hasSetStyleLeaf,
   isArealStyleLeaf,
@@ -132,7 +130,6 @@ export {
 export { readLayerPaint, readLeafPaints } from "./paint.js";
 export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintObservation } from "./paintObservation.js";
-export type { LayerPaint } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
@@ -166,16 +163,9 @@ export {
 } from "./model/persist.js";
 export * from "./order/index.js";
 export { childrenOf, leafKeysOf, resolveView, subtreeLeaves } from "./resolve/tree.js";
-export type {
-  BranchRow,
-  OrderRow,
-  ParentView,
-  Present,
-  ResolvedView,
-} from "./resolve/tree.js";
+export type { Present } from "./resolve/tree.js";
 // The public surface is preserved: model/ owns these implementations now.
 export { ORDER_KIND, NODE_KEY_PREFIX, ORDER_KIND_DESCRIPTOR } from "./model/kind.js";
-export type { OrderKind } from "./model/kind.js";
 export { childLayerKey, parseChildLayerKey } from "./model/childKey.js";
 export type { ChildLayerKey } from "./model/childKey.js";
 export {
@@ -211,7 +201,6 @@ export type {
   FilterRecord,
   FilterValue,
 } from "./model/filterIntent.js";
-export { isNonEmptyString } from "./model/util.js";
 export {
   buildLayerSnapshot,
   extractMarkerFields,
@@ -286,11 +275,7 @@ export type {
   CreateColorOpts,
   CreateLayersAPI,
   CreateLayersOpts,
-  PaneHandle,
-  PaneRole,
   PaneSpec,
-  PinnableNode,
-  ZArgs,
 } from "./runtime/type.js";
 export type {
   LayerAPI,
