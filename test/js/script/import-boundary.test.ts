@@ -352,6 +352,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   spec: string;
   reason: string;
 }> = [
+  {
+    file: "core/layer/command/effects.test.ts",
+    spec: "#core/layer/command/effects.js",
+    reason:
+      "helper deliberately kept out of the public barrel; own test is sole consumer",
+  },
   // The three helpers below are deliberately kept out of their cluster
   // barrel after the dead-export burn-down: importing the barrel would defeat
   // the point of the split, so their own tests are the sole consumer.

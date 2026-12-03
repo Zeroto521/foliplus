@@ -63,7 +63,10 @@ const EFFECT_HANDLERS: Readonly<Record<EffectName, EffectHandler>> = {
 /** Run the one apply effect sequence and return the facade's resolved view.
  *  `assign` runs before resolve; the remaining handlers run on that same view. */
 const runEffects = (ctx: EffectContext): OrderView => {
-  EFFECT_HANDLERS.assign.run({ ...ctx, view: null as unknown as OrderView });
+  // assign is the only handler that runs before the resolve, so it never
+  // reads `view`. The single assertion supplies the shared handler shape
+  // (no double assertion, no runtime branch, no second resolve).
+  EFFECT_HANDLERS.assign.run(ctx as EffectContext & { view: OrderView });
   const view = ctx.resolve();
   const withView = { ...ctx, view };
   for (const name of EFFECT_ORDER) {
