@@ -1,6 +1,13 @@
 // test/js/guard/assignment-schema — placement provenance stays a closed, repairable persisted schema.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+//
+// Division of labour (word face vs value face): the companion placement-provenance
+// guard bans bare `user*` / `restored*` / `declaration` words in placement context;
+// this file checks the VALUE face — every `assignment:` literal in foliplus/js must
+// use PLACEMENT_SOURCE.* and only nine pinned write sites may emit one.
+// order-write-funnel owns the doc-write funnel, not this value vocabulary.
+// The three guards are complementary and are not merged.
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLACEMENT_SOURCE, assignmentOf, sanitizeOrderDoc } from "#core/layer/index.js";
 
@@ -71,5 +78,100 @@ describe("assignment schema", () => {
     );
     expect(probe).not.toBe(src);
     expect(violations(probe)).toContain("PLACEMENT_SOURCE vocabulary drift");
+  });
+});
+
+const JS = resolve(ROOT, "foliplus/js");
+const ASSIGN = /assignment:\s*([^,\n};]+)/g;
+const ASSIGN_SITES: Record<string, readonly number[]> = {
+  "foliplus/js/core/layer/command/present.ts": [102, 183, 192, 202, 223, 245],
+  "foliplus/js/core/layer/model/default.ts": [73, 79, 85],
+};
+
+const walkTs = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) return walkTs(p);
+    return entry.name.endsWith(".ts") ? [p] : [];
+  });
+
+/** Strip comments but keep line numbers, so a hit names the real source line. */
+const noComments = (src: string): string =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
+    .replace(/\/\/[^\r\n]*/g, "");
+
+const assignmentFindings = (overrides: Record<string, string> = {}): string[] => {
+  const out: string[] = [];
+  const files = Object.keys(overrides).length
+    ? Object.keys(overrides)
+    : walkTs(JS).map(p => relative(ROOT, p).replace(/\\/g, "/"));
+  const hits = new Set<string>();
+  for (const file of files) {
+    const src = overrides[file] ?? readFileSync(resolve(ROOT, file), "utf8");
+    noComments(src)
+      .split(/\r?\n/)
+      .forEach((line, i) => {
+        for (const m of line.matchAll(ASSIGN)) {
+          const n = i + 1;
+          const key = `${file}:${n}`;
+          hits.add(key);
+          if (!(ASSIGN_SITES[file] ?? []).includes(n)) {
+            out.push(`${key}: assignment literal outside the nine pinned write sites`);
+            continue;
+          }
+          if (!/^PLACEMENT_SOURCE\.(AUTHOR|DECLARED|INTENT)$/.test(m[1].trim())) {
+            out.push(`${key}: assignment must use PLACEMENT_SOURCE.*`);
+          }
+        }
+      });
+  }
+  for (const [file, nums] of Object.entries(ASSIGN_SITES)) {
+    const src = overrides[file] ?? readFileSync(resolve(ROOT, file), "utf8");
+    const present = new Set(
+      noComments(src)
+        .split(/\r?\n/)
+        .flatMap((line, i) => (/assignment:/.test(line) ? [i + 1] : [])),
+    );
+    for (const n of nums) {
+      if (!hits.has(`${file}:${n}`) || !present.has(n)) {
+        out.push(`${file}:${n}: stale pin — no assignment literal`);
+      }
+    }
+  }
+  return out;
+};
+
+describe("assignment literal write sites (value face)", () => {
+  it("pins exactly nine assignment literals, all from PLACEMENT_SOURCE", () => {
+    expect(Object.values(ASSIGN_SITES).flat()).toHaveLength(9);
+    expect(assignmentFindings()).toEqual([]);
+  });
+
+  it("a bare user value injected into the controller is RED", () => {
+    const file = "foliplus/js/control/LayerControl/controller.ts";
+    const src = readFileSync(resolve(ROOT, file), "utf8");
+    const rogue = `${src}\nconst rogue = { assignment: "user" };\n`;
+    expect(rogue).not.toBe(src);
+    expect(
+      assignmentFindings({ [file]: rogue }).some(f =>
+        f.includes("outside the nine pinned write sites"),
+      ),
+    ).toBe(true);
+  });
+
+  it("a bare restored value at a pinned present.ts site is RED", () => {
+    const file = "foliplus/js/core/layer/command/present.ts";
+    const src = readFileSync(resolve(ROOT, file), "utf8");
+    const changed = src.replace(
+      "assignment: PLACEMENT_SOURCE.DECLARED,",
+      'assignment: "restored",',
+    );
+    expect(changed).not.toBe(src);
+    expect(
+      assignmentFindings({ [file]: changed }).some(f =>
+        f.includes("must use PLACEMENT_SOURCE"),
+      ),
+    ).toBe(true);
   });
 });
