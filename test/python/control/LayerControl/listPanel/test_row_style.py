@@ -708,7 +708,7 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
             for folded in (folded_root, folded_member):
                 assert folded["attrs"]["interaction"] == "hidden", folded
                 assert folded["attrs"]["fold"] == "hidden", folded
-                assert folded["attrs"]["hiddenBy"] == "overlay", folded
+                assert folded["attrs"]["hiddenBy"] == "role:overlay", folded
                 assert folded["styles"]["display"] == "none", folded
 
             assert page.evaluate(_js("LayerControl/click_row_fold"), _ROLE) is True
