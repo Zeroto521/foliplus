@@ -25,12 +25,12 @@ import {
   OVERLAY_IDS,
   ensureOverlayRegistry,
 } from "#core/overlay/index.js";
-import { forgetInferredKind } from "#core/value/field.js";
 import {
   CATEGORY_SCHEMES,
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
   DEFAULT_SCHEMES,
+  forgetInferredKind,
   METHOD_ORDER,
   VALUE_KIND,
   categoricalPropertiesKeys,
@@ -58,9 +58,9 @@ import {
 import * as CONST from "#control/LayerControl/const.js";
 import {
   DECLARED_KEY,
+  forgetDeclaredKey,
   readDeclaredFill,
 } from "#control/LayerControl/declared/index.js";
-import { forgetDeclaredKey } from "#control/LayerControl/declared/key.js";
 
 /** The one resolver the fill face and the stroke face share.
  *  An explicit mode wins; an absent mode defers to whether a value config
