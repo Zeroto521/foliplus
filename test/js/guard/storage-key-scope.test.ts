@@ -13,19 +13,18 @@ import { collectSources } from "#script/check/source-scan.mjs";
 
 // Per-map storage-key scope guard: every persisted record key must derive from
 // map.getContainer().id, so multi-map pages keep state separate. The single source
-// is scopedStorageKey (platform/storage.ts); filterStoreKey and
+// is scopedStorageKey (platform/storage.ts); orderKeyOf and
 // the per-component STORAGE_KEY constants all route through it. A new key written
 // as a bare `foliplus_*` literal (no map scope) is a regression this guard rejects.
 
 const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 
-const SCOPED_CALL = /\b(?:scopedStorageKey|filterStoreKey|orderKeyOf)\s*\(/;
+const SCOPED_CALL = /\b(?:scopedStorageKey|orderKeyOf)\s*\(/;
 // A hand-rolled `foliplus_*_${map.getContainer().id}` template is NOT scoped: it
 // re-derives the key shape by hand instead of asking the single source, so a
 // suffix/separator typo silently creates a second record. Only the
-// scopedStorageKey call (and its two named wrappers: filterStoreKey,
-// orderKeyOf) counts.
+// scopedStorageKey call (and its named wrapper orderKeyOf) counts.
 const IS_SCOPED_RHS = (rhs: string): boolean => SCOPED_CALL.test(rhs);
 
 /** Same tree as the shared scanner: .ts only, runtime/type skipped. */

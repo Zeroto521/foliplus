@@ -91,10 +91,14 @@ const setFilter = (m: HeatmapManager, filter: LayerFilter | undefined) => {
   // steady path is free), compares, commits, and runs the render-coupled
   // publish tail (SettledOperation → renderHexagons → LAYER_FILTER_CHANGE →
   // throwIfFailed) through the host's apply. Returns false exactly when the
-  // old direct storeFilter early-returned, so the caller's shape is
-  // unchanged.
+  // a no-op write changes nothing, so the caller's shape is unchanged.
   m.ensureFilterHost(sourceId);
-  m.filterStore.setFilter(m.layerId, sourceId, filter);
+  if (filter === undefined) {
+    // Panel Reset deletes the source's intent; the declaration seeds again.
+    m.filterStore.reset(m.layerId, sourceId);
+  } else {
+    m.filterStore.setFilter(m.layerId, sourceId, filter);
+  }
 };
 
 /** One warning per declared-filter problem: the seed runs again on every
