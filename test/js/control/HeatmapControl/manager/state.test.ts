@@ -1,7 +1,7 @@
 // Unit tests for HeatmapControl/state — the state mixin methods.
 import { fsGet, makeManager } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { filterStoreKey } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/index.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
@@ -498,10 +498,8 @@ describe("HeatmapManager — versioned persisted config", () => {
       // The filter half lives under the shared store key, not the old key:
       // the old component key keeps only style fields now.
       expect(stored.filters).toBeUndefined();
-      const storeRecord = JSON.parse(
-        window.localStorage.getItem(filterStoreKey(m1.map))!,
-      );
-      expect(storeRecord.data.layers[m1.layerId].sources.r1).toEqual({
+      const storeRecord = JSON.parse(window.localStorage.getItem(orderKeyOf(m1.map))!);
+      expect(storeRecord.filters[m1.layerId]["heatmap:r1"]).toEqual({
         touched: true,
         value: { kind: "atom", field: "value", op: "between", range: [1, 2] },
       });
@@ -566,12 +564,10 @@ describe("HeatmapManager — persisted per-source filters", () => {
     const stored = JSON.parse(window.localStorage.getItem(KEY)!);
     // The filter half lives under the shared store key.
     expect(stored.filters).toBeUndefined();
-    const storeRecord = JSON.parse(
-      window.localStorage.getItem(filterStoreKey(m1.map))!,
-    );
-    expect(Object.keys(storeRecord.data.layers[m1.layerId].sources)).toEqual([
-      "layer_a",
-      "layer_b",
+    const storeRecord = JSON.parse(window.localStorage.getItem(orderKeyOf(m1.map))!);
+    expect(Object.keys(storeRecord.filters[m1.layerId]).sort()).toEqual([
+      "heatmap:layer_a",
+      "heatmap:layer_b",
     ]);
 
     const m2 = makeManager();

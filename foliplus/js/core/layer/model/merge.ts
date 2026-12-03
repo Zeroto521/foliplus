@@ -64,6 +64,11 @@ const mergeOrderDocs = (saved: OrderDoc, defaults: OrderDoc): OrderDoc => {
     }
   }
   const merged: OrderDoc = { nodes };
+  // Filter intents are user-owned saved state, not layout nodes. The saved doc
+  // wins when it carries an opinion; otherwise a declaration-provided record
+  // is kept. Dropping this segment silently loses every filter on reload.
+  if (saved.filters !== undefined) merged.filters = saved.filters;
+  else if (defaults.filters !== undefined) merged.filters = defaults.filters;
   // merged is structurally valid (the saved doc was validated on load), so
   // sanitizeOrderDoc cannot return null here.
   return sanitizeOrderDoc(merged) as OrderDoc;

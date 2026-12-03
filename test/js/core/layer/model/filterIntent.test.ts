@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   FILTER_SOURCE,
   filterNamespaceOf,
-  migrateFilterStoreV1,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
@@ -95,96 +94,6 @@ describe("record sanitize", () => {
     expect(
       sanitizeFilterRecord({ a: { bad: { touched: true, value: { kind: "nope" } } } }),
     ).toBeUndefined();
-  });
-});
-
-describe("v1 migration", () => {
-  const legacy = {
-    version: 1,
-    layers: {
-      a: {
-        sources: {
-          generic: { touched: true, value: ATOM },
-          points: { touched: true, value: OTHER },
-          untouched: { touched: false, value: ATOM },
-          cleared: { touched: true, value: null },
-        },
-      },
-    },
-  };
-  it("maps v1 sources into FILTER_SOURCE/heatmap namespaces", () => {
-    const { filters, migrated } = migrateFilterStoreV1(undefined, legacy);
-    expect(migrated).toBe(true);
-    expect(Object.keys(filters?.a ?? {}).sort()).toEqual([
-      "generic",
-      "heatmap:cleared",
-      "heatmap:points",
-    ]);
-    expect(filters?.a["heatmap:pts"]).toBeUndefined();
-    expect(filters?.a["heatmap:points"].value).toEqual(OTHER);
-  });
-  it("migrates an owned cleared slot to a tombstone", () => {
-    const { filters } = migrateFilterStoreV1(undefined, legacy);
-    expect(filters?.a["heatmap:cleared"]).toEqual({ touched: true, value: null });
-  });
-  it("accepts the pre-envelope flat v1 shape", () => {
-    const { migrated } = migrateFilterStoreV1(undefined, { layers: legacy.layers });
-    expect(migrated).toBe(true);
-  });
-  it("doc.filters wins and caller deletes the legacy key", () => {
-    const docFilters = setFilterIntent(undefined, "a", "generic", OTHER);
-    const result = migrateFilterStoreV1(docFilters, legacy);
-    expect(result.filters).toBe(docFilters);
-    expect(result.migrated).toBe(false);
-  });
-  it("is idempotent on an already migrated record", () => {
-    const first = migrateFilterStoreV1(undefined, legacy).filters;
-    const second = migrateFilterStoreV1(first, legacy);
-    expect(second.filters).toBe(first);
-    expect(second.migrated).toBe(false);
-  });
-
-  it("drops a non-record raw envelope", () => {
-    expect(migrateFilterStoreV1(undefined, 42)).toEqual({
-      filters: undefined,
-      migrated: false,
-    });
-  });
-  it("drops a version-2 envelope without layers", () => {
-    expect(
-      migrateFilterStoreV1(undefined, { version: 2, data: { layers: legacy.layers } }),
-    ).toEqual({ filters: undefined, migrated: false });
-  });
-  it("accepts a version-1 data envelope", () => {
-    const { filters, migrated } = migrateFilterStoreV1(undefined, {
-      version: 1,
-      data: { layers: legacy.layers },
-    });
-    expect(migrated).toBe(true);
-    expect(filters?.a.generic.value).toEqual(ATOM);
-  });
-  it("skips a corrupted v1 entry value", () => {
-    const broken = {
-      version: 1,
-      layers: {
-        a: {
-          sources: { generic: { touched: true, value: { kind: "nope" } } },
-        },
-      },
-    };
-    expect(migrateFilterStoreV1(undefined, broken)).toEqual({
-      filters: undefined,
-      migrated: false,
-    });
-  });
-  it("skips an empty layer id", () => {
-    const broken = {
-      layers: { "": { sources: { generic: { touched: true, value: ATOM } } } },
-    };
-    expect(migrateFilterStoreV1(undefined, broken)).toEqual({
-      filters: undefined,
-      migrated: false,
-    });
   });
 });
 

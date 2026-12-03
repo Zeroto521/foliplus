@@ -269,20 +269,6 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
   return undefined;
 };
 
-/** Read a persisted per-source filter map. Keys are layer ids; invalid
- *  entries are dropped so one bad record cannot poison a whole reload. */
-const parsePersistedFilters = (
-  raw: unknown,
-): Record<string, LayerFilter> | undefined => {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-  const filters: Record<string, LayerFilter> = {};
-  for (const [id, node] of Object.entries(raw)) {
-    if (!id) continue;
-    const filter = parsePersistedFilter(node);
-    if (filter) filters[id] = filter;
-  }
-  return Object.keys(filters).length > 0 ? filters : undefined;
-};
 /** Slider step derived from the data's own precision — the number of
  *  decimals actually present in the field's bounds, capped at 6. A
  *  degenerate (zero-span) range gets 1: the slider renders disabled anyway. */
@@ -419,39 +405,6 @@ const dropStaleFilter = (prev: LayerFilter, field: string): LayerFilter =>
     ? prev
     : undefined;
 
-/** The persisted filter map for a record: absent when no source is
- *  filtered, so a cleared record keeps no stale key around. */
-const serializedFilters = (
-  filters: Map<string, LayerFilter>,
-): Record<string, LayerFilter> | undefined =>
-  filters.size > 0 ? Object.fromEntries(filters) : undefined;
-
-/** Restore a record's filter map into the owner's store. The first render
- *  revalidates each entry against the rebuilt snapshot. */
-const restoreFilters = (
-  target: Map<string, LayerFilter>,
-  saved: Record<string, LayerFilter> | undefined,
-): void => {
-  target.clear();
-  if (!saved) return;
-  for (const [layerId, filter] of Object.entries(saved)) {
-    if (filter) target.set(layerId, filter);
-  }
-};
-
-/** Store `next` as one source's committed filter. Returns true when the
- *  map changed (undefined always means "no filter", not a tombstone). */
-const storeFilter = (
-  filters: Map<string, LayerFilter>,
-  sourceId: string,
-  next: LayerFilter,
-): boolean => {
-  if (filtersEqual(filters.get(sourceId), next)) return false;
-  if (next === undefined) filters.delete(sourceId);
-  else filters.set(sourceId, next);
-  return true;
-};
-
 /** Drop one source's filter when it is no longer bound to `field`.
  *  Returns true when the map changed. */
 const dropFilterForField = (
@@ -475,7 +428,11 @@ const revalidateStoredFilter = (
 ): boolean => {
   const prev = filters.get(sourceId);
   if (!prev) return false;
-  return storeFilter(filters, sourceId, normalizeFilter(prev, snapshot));
+  const next = normalizeFilter(prev, snapshot);
+  if (filtersEqual(prev, next)) return false;
+  if (next === undefined) filters.delete(sourceId);
+  else filters.set(sourceId, next);
+  return true;
 };
 
 export {
@@ -490,14 +447,10 @@ export {
   normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
-  parsePersistedFilters,
   pickFilterField,
-  restoreFilters,
   revalidateStoredFilter,
   select,
   selectIndices,
-  serializedFilters,
-  storeFilter,
 };
 export type {
   FilterDimension,

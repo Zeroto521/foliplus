@@ -41,8 +41,6 @@ const LIMIT = 1200;
 const OVERSIZED = {
   "ui/slider.test.ts": "split pending",
   "control/ExportControl/renderer/index.test.ts": "split pending",
-  "control/ExportControl/renderer/marker.test.ts":
-    "split pending — the marker export cases were folded into the canonical file",
   "control/LayerControl/persistence.test.ts": "split pending — blocked by #1284",
   "core/layer/runtime/LayerFactory.test.ts": "split pending",
   "core/layer/runtime/PaneManager.test.ts": "split pending",
