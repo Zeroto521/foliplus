@@ -1,9 +1,16 @@
 // MeasureManager aspect tests: persistence. Split from the canonical suite; shared builders live in manager.fixture.ts.
-import { makeManager, resetMeasureControlState } from "./fixture.js";
+import {
+  makeControlEnv,
+  makeManager,
+  mockLayerAPI,
+  resetMeasureControlState,
+} from "./fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
+import { loadOrderDoc } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
+import { MeasureManager } from "#control/MeasureControl/manager.js";
 
 afterEach(resetMeasureControlState);
 
@@ -182,5 +189,43 @@ describe("MeasureManager — persistence guarantees", () => {
 
     expect((manager as any).currentMode).toBeNull();
     expect(manager.store.count()).toBe(1);
+  });
+});
+
+describe("MeasureManager — standalone filter persistence", () => {
+  afterEach(resetMeasureControlState);
+
+  it("a manager without LayerControl writes its filter to its own order doc", () => {
+    window.CONFIG = {
+      ...window.CONFIG,
+      name: "MeasureControl",
+      locale_code: "en",
+      filter: null,
+    };
+    const env = makeControlEnv();
+    const layers = mockLayerAPI();
+    const container = document.createElement("div");
+    const map = {
+      getContainer: () => container,
+      on: vi.fn(),
+      off: vi.fn(),
+      eachLayer: vi.fn(),
+      getSize: () => ({ x: 1000, y: 800 }),
+      latLngToContainerPoint: () => ({ x: 0, y: 0 }),
+      foliplus: {
+        hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+        interaction: { shortcuts: [] as Array<Record<string, unknown>> },
+        events: { emit: vi.fn(), publish: vi.fn() },
+        LayerAPI: { createLayers: vi.fn(() => layers) },
+      },
+    };
+    // No configureTestFilterStore: the manager must supply its own adapter.
+    const manager = new MeasureManager(map as never, env);
+    manager.init();
+    const filter = { kind: "enum", field: "type", values: ["distance"] } as const;
+    manager.setFilter(filter);
+    const saved = loadOrderDoc(map as never)?.filters?.[manager.layerId]?.measure;
+    expect(saved?.value).toEqual(filter);
+    expect(saved?.touched).toBe(true);
   });
 });

@@ -9,6 +9,7 @@ import {
   type FilterSourceHost,
   type LayerFilter,
   createFilterStore,
+  ensureFilterStore,
 } from "#core/layer/index.js";
 
 const fakeMap = (id = "test-map"): { getContainer: () => { id: string } } => ({
@@ -560,5 +561,28 @@ describe("filterStore — invariants", () => {
     );
     expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
     expect(apply).toHaveBeenCalledWith(enumFilter("distance"));
+  });
+
+  it("a store without a controller adapter keeps intents in memory only", () => {
+    window.localStorage.clear();
+    const bareMap = {
+      getContainer: () => ({ id: "standalone-map" }),
+      foliplus: {} as Record<string, unknown>,
+    };
+    const store = ensureFilterStore(bareMap as never);
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
+      true,
+    );
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(enumFilter("marker"));
+    // The fallback is explicitly not persistence: nothing reaches storage.
+    expect(window.localStorage.length).toBe(0);
+    // Rebinding to a real adapter is the controller's job; a standalone
+    // manager keeps the same store instance when it later supplies one.
+    const rebound = ensureFilterStore(bareMap as never);
+    expect(rebound).toBe(store);
+    expect(rebound.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("marker"),
+    );
   });
 });
