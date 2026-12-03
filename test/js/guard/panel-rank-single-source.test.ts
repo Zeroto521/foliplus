@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { OVERLAY_IDS, RANK_KEY_OF_ID, rankForId } from "#core/overlay/index.js";
+import { OVERLAY_IDS, rankForId } from "#core/overlay/index.js";
 
 const ROOT = process.cwd();
 const CTRL_ROOT = resolve(ROOT, "foliplus", "js", "control");
