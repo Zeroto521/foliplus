@@ -310,6 +310,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     if (value && glyph && available && !authorInvalid) {
       // The name is syntactically valid AND the loaded stylesheet paints it:
       // the happy path — show the glyph and its name.
+      // dom-exempt: static glyph SVG from glyphHtml
       glyphBox.innerHTML = glyphHtml(glyph, "", "", panelPrefix);
       nameBox.textContent = glyph;
       trigger.title = value;
@@ -321,6 +322,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // Never silently show "Original" or a blank tofu — surface the actual
       // name in an explicit unavailable state (dashed-outline circle preview)
       // with a title/aria-label explaining the fallback.
+      // dom-exempt: static unavailable-glyph SVG literal
       glyphBox.innerHTML = `<span class="${CONST.CLASSES.STYLE_ICON_UNAVAILABLE_GLYPH}" aria-hidden="true"></span>`;
       nameBox.textContent = value;
       const hint = (
@@ -336,6 +338,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // A URL / divIcon source has no glyph preview (an <img> cannot show a
       // glyph), so the trigger names the source itself — the URL or the shape
       // key. Honest: the name IS what the marker renders.
+      // dom-exempt: clear stale glyph preview for URL/divIcon source
       glyphBox.innerHTML = "";
       nameBox.textContent = source.value;
       trigger.title = source.value;
@@ -344,6 +347,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // No user glyph and no author-declared name: the true author-original
       // label. (An author-invalid declaration never reaches here — author.name
       // is non-null, so value is non-null and the unavailable branch above owns it.)
+      // dom-exempt: clear stale glyph preview for author-original state
       glyphBox.innerHTML = "";
       nameBox.textContent = ui.T("style_icon_original");
       trigger.title = ui.T("style_icon_original");

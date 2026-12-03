@@ -3770,6 +3770,7 @@ class LayerController implements LayerAPI {
         [
           "clear-container",
           () => {
+            // dom-exempt: teardown clear of owned panel subtree
             if (this.uiContainer) this.uiContainer.innerHTML = "";
           },
         ],
