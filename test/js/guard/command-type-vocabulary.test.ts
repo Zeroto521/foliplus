@@ -24,6 +24,16 @@ const commandDirFiles = (): string[] => {
 
 const scanned = (): string[] => [...commandDirFiles(), CONTROLLER];
 
+const staleAllowlist = (entries: Record<string, string>): string[] =>
+  Object.keys(entries).filter(key => {
+    const cut = key.indexOf("|");
+    const file = key.slice(0, cut);
+    const line = key.slice(cut + 1);
+    return !readFileSync(file, "utf8")
+      .split("\n")
+      .some(actual => actual.trim() === line);
+  });
+
 const rawTypeViolations = (
   file: string,
   src: string,
@@ -60,7 +70,9 @@ describe("command type vocabulary", () => {
       "drop-slot",
       "filter-write",
     ]);
-    expect(src).toMatch(/type CommandType = \(typeof COMMAND_TYPES\)\[keyof typeof COMMAND_TYPES\]/);
+    expect(src).toMatch(
+      /type CommandType = \(typeof COMMAND_TYPES\)\[keyof typeof COMMAND_TYPES\]/,
+    );
   });
 
   it("uses no raw command type literal in controller or command modules", () => {
@@ -74,30 +86,23 @@ describe("command type vocabulary", () => {
 
   it("detects an injected raw type in either scanned surface", () => {
     const controller = readFileSync(CONTROLLER, "utf8");
-    const injected = controller.replace(
-      /type:\s*[A-Z][A-Z_]+/,
-      'type: "reapply"',
-    );
+    const injected = controller.replace(/type:\s*[A-Z][A-Z_]+/, 'type: "reapply"');
     expect(injected).not.toBe(controller);
     expect(rawTypeViolations(CONTROLLER, injected)).not.toEqual([]);
     const command = readFileSync(COMMAND, "utf8");
     expect(
-      rawTypeViolations(
-        COMMAND,
-        `${command}\nconst probe = { type: "declare" };\n`,
-      ),
+      rawTypeViolations(COMMAND, `${command}\nconst probe = { type: "declare" };\n`),
     ).not.toEqual([]);
   });
 
   it("keeps every exact allowlist entry anchored to a real line", () => {
-    const stale = Object.keys(ALLOWED_RAW_TYPES).filter(key => {
-      const cut = key.indexOf("|");
-      const file = key.slice(0, cut);
-      const line = key.slice(cut + 1);
-      return !readFileSync(file, "utf8")
-        .split("\n")
-        .some(actual => actual.trim() === line);
-    });
-    expect(stale).toEqual([]);
+    expect(staleAllowlist(ALLOWED_RAW_TYPES)).toEqual([]);
+    // Negative control: an entry naming a line that no longer exists must be
+    // reported, so the empty live table cannot turn this into a vacuous pass.
+    expect(
+      staleAllowlist({
+        [`${COMMAND}|this type is not present in command.ts`]: "retired exemption",
+      }),
+    ).toHaveLength(1);
   });
 });

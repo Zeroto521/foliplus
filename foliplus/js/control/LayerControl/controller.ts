@@ -29,6 +29,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import {
+  COMMAND_TYPES,
   type Command,
   type CreateCanvasAPI,
   type CreateCanvasOpts,
@@ -119,7 +120,6 @@ import {
   presentDeclared,
   resolvePaintOpacity,
   resolveVisibility,
-  COMMAND_TYPES,
   revisionStore,
   saveOrderDoc,
   visibleDomOf,
@@ -1119,7 +1119,11 @@ class LayerController implements LayerAPI {
    *  layer's content revision moves once. No filter module calls storage. */
   private writeFilterDoc(filters: FilterRecord | undefined, layerId: string): void {
     const next: OrderDoc = { ...this.orderDoc, filters };
-    this.applyCommand({ type: COMMAND_TYPES.FILTER_WRITE, doc: next, opts: { persist: true } });
+    this.applyCommand({
+      type: COMMAND_TYPES.FILTER_WRITE,
+      doc: next,
+      opts: { persist: true },
+    });
     this.dataChanged(layerId);
   }
 
@@ -1261,7 +1265,11 @@ class LayerController implements LayerAPI {
    *  and the z pricing pass runs last (mirrors commitReorder's local-commit
    *  rule). */
   private commitFolderMove(next: OrderDoc, persist = true): void {
-    this.applyCommand({ type: COMMAND_TYPES.FOLDER_MOVE, doc: next, opts: { persist } });
+    this.applyCommand({
+      type: COMMAND_TYPES.FOLDER_MOVE,
+      doc: next,
+      opts: { persist },
+    });
     this.enforceOrder();
     if (this.ui) this.ui.rebuildAfterLayoutChange();
   }
@@ -2180,7 +2188,11 @@ class LayerController implements LayerAPI {
     const next = orderMoveToIndex(this.orderDoc, layerKeyOf(id), null, 0);
     if (next === this.orderDoc) return;
     this.commitReorder(id, item, () =>
-      this.applyCommand({ type: COMMAND_TYPES.MOVE, doc: next, opts: { persist: true } }),
+      this.applyCommand({
+        type: COMMAND_TYPES.MOVE,
+        doc: next,
+        opts: { persist: true },
+      }),
     );
   }
 
@@ -2227,7 +2239,11 @@ class LayerController implements LayerAPI {
     const next = orderMoveToIndex(this.orderDoc, layerKeyOf(id), parentKey, index);
     if (next === this.orderDoc) return false;
     return this.commitReorder(id, item, () =>
-      this.applyCommand({ type: COMMAND_TYPES.MOVE, doc: next, opts: { persist: true } }),
+      this.applyCommand({
+        type: COMMAND_TYPES.MOVE,
+        doc: next,
+        opts: { persist: true },
+      }),
     );
   }
 
@@ -2745,7 +2761,11 @@ class LayerController implements LayerAPI {
     const nextDoc = orderSuppress(this.orderDoc, key);
     const orderDropped = nextDoc !== this.orderDoc;
     if (nextDoc !== this.orderDoc) {
-      this.applyCommand({ type: COMMAND_TYPES.SUPPRESS, doc: nextDoc, opts: { persist: true } });
+      this.applyCommand({
+        type: COMMAND_TYPES.SUPPRESS,
+        doc: nextDoc,
+        opts: { persist: true },
+      });
     }
 
     // User delete commits every persistent effect before the public fan-out:
@@ -3122,7 +3142,11 @@ class LayerController implements LayerAPI {
     const key = layerKeyOf(id);
     const next = orderDropNode(this.orderDoc, key);
     if (next === this.orderDoc) return false;
-    this.applyCommand({ type: COMMAND_TYPES.DROP_SLOT, doc: next, opts: { persist: true } });
+    this.applyCommand({
+      type: COMMAND_TYPES.DROP_SLOT,
+      doc: next,
+      opts: { persist: true },
+    });
     return true;
   }
 
@@ -3742,7 +3766,11 @@ class LayerController implements LayerAPI {
       const item = this.layerRegistry.get(id);
       if (!item) return false;
       return this.commitReorder(id, item, () =>
-        this.applyCommand({ type: COMMAND_TYPES.MOVE, doc: next, opts: { persist: true } }),
+        this.applyCommand({
+          type: COMMAND_TYPES.MOVE,
+          doc: next,
+          opts: { persist: true },
+        }),
       );
     }
     this.commitFolderMove(next);

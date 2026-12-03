@@ -30,7 +30,9 @@ type CommandType = (typeof COMMAND_TYPES)[keyof typeof COMMAND_TYPES];
 type Command = { type: CommandType; doc: OrderDoc; opts: CommandOpts };
 
 const validateCommand = (cmd: Command): string | null => {
-  if (!Object.values(COMMAND_TYPES).includes(cmd.type)) return `unknown command type ${cmd.type}`;
+  if (!Object.values(COMMAND_TYPES).includes(cmd.type)) {
+    return `unknown command type ${cmd.type}`;
+  }
   if (!isOrderDoc(cmd.doc)) return "command carries an invalid order doc";
   if (typeof cmd.opts?.persist !== "boolean") return "opts.persist must be boolean";
   return null;
