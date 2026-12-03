@@ -66,8 +66,8 @@ const FILE_WHITELIST: readonly {
   // guard enforces; exempting them is self-referential.
   {
     file: "foliplus/js/core/interaction/interactionManager.ts",
-    line: 172,
-    lines: [98, 172, 197, 209, 232, 239],
+    line: 171,
+    lines: [97, 171, 196, 208, 231, 238],
     reason: "registers per-element keyboard listeners with explicit unregister",
   },
   {
@@ -96,14 +96,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 355,
-    lines: [355],
+    line: 354,
+    lines: [354],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
     file: "foliplus/js/core/lifecycle/mode.ts",
-    line: 201,
-    lines: [201],
+    line: 179,
+    lines: [179],
     reason: "mode manager owns map unload cleanup for its shortcuts",
   },
   {
@@ -176,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 849,
-    lines: [849, 871],
+    line: 850,
+    lines: [850, 872],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -436,7 +436,7 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
     const violations = collectViolations(full)
       .filter(v => !isWhitelisted(file, v.line, shifted))
       .map(v => `${file}:${v.line}`);
-    expect(violations).toContain(`${file}:201`);
+    expect(violations).toContain(`${file}:179`);
   });
 
   it("stale whitelist entry is detected (self-test)", () => {
