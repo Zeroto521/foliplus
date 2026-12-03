@@ -42,7 +42,7 @@ import {
   resolveFilterIntent,
   setFilterIntent,
 } from "./index.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { ensureMapFoliplus, mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("filterStore");
@@ -372,16 +372,23 @@ const createFilterStore = (
 /** Per-map singleton: one filter store per map, cached on the per-map
  *  namespace (mirrors ensureModes / ensureEvents). Every control on a map
  *  shares this instance; the adapter is rebound to the owning controller's
- *  order document on each construction so multi-instance pages stay isolated. */
+ *  order document on each construction so multi-instance pages stay isolated,
+ *  and surface registrations/declarations stay single-sourced. */
 const ensureFilterStore = (map: L.Map, adapter?: FilterStoreAdapter): FilterStore => {
-  const api = ensureMapFoliplus(map);
-  if (!api.filterStore) {
-    // Standalone control fixtures construct a manager without LayerControl.
-    // Production always supplies the order-doc adapter before any surface
-    // asks for the store; this in-memory seam is not persistence and never
-    // writes storage.
-    let standalone: FilterRecord | undefined;
-    api.filterStore = createFilterStore(
+  const current = ensureMapFoliplus(map).filterStore;
+  if (current) {
+    // A second controller instance on the same map owns a different doc.
+    if (adapter) current.setAdapter(adapter);
+    return current;
+  }
+  // Standalone control fixtures construct a manager without LayerControl.
+  // Until the owning control supplies its order-doc adapter, this in-memory
+  // seam is not persistence and never writes storage.
+  let standalone: FilterRecord | undefined;
+  return mountMapApi(
+    map,
+    "filterStore",
+    createFilterStore(
       map,
       adapter ?? {
         read: () => standalone,
@@ -389,12 +396,9 @@ const ensureFilterStore = (map: L.Map, adapter?: FilterStoreAdapter): FilterStor
           standalone = next;
         },
       },
-    );
-  } else if (adapter) {
-    // A second controller instance on the same map owns a different doc.
-    api.filterStore.setAdapter(adapter);
-  }
-  return api.filterStore;
+    ),
+  );
+
 };
 
 export { createFilterStore, ensureFilterStore, FILTER_SOURCE };

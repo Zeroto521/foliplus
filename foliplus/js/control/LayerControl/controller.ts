@@ -123,6 +123,7 @@ import {
 } from "#core/layer/index.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
+import { mountMapApi } from "#core/mapApi.js";
 import type { ConfigLayer, NumberStyle } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
@@ -939,7 +940,7 @@ class LayerController implements LayerAPI {
     // LayerAPI even without LayerControl), then upgrade to the full version.
     // LayerController itself implements LayerAPI, so it becomes the map's API.
     ensureLayerAPI(this.map);
-    this.map.foliplus!.LayerAPI = this;
+    mountMapApi(this.map, "LayerAPI", this);
   }
 
   /** Mark every live surface whose tree owns `layer`.

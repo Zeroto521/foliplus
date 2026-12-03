@@ -1,19 +1,19 @@
 // core/geocode/geocoder — Geocoding (stateful singleton) for the foliplus runtime.
 // Bidirectional global cache: address -> coordinates (forward) and
-// coordinates -> address (reverse). Cache keys are scoped by provider id and
-// CRS; the throttle queue is per-provider (each API has its own rate limit).
+// coordinates -> address (reverse). Keys live in provider WGS84 space and
+// values keep the raw provider display_name; the reading map derives its CRS
+// coordinates and locale-formatted address. Throttle queues are per-provider.
 // Providers are pure WGS84 (registry.ts / nominatim.ts); this module wraps
-// them map-aware via withMapCRS (the single CRS boundary), owns caching and
-// rate limiting. Callers may pass an explicit provider spec (e.g. SearchControl
+// them map-aware via mapProvider helpers (the single CRS boundary), owns
+// caching and rate limiting. Callers may pass an explicit provider spec (e.g. SearchControl
 // forwards its configured provider so cache keys stay consistent); components
 // that omit it fall back to the map-default provider (map.foliplus.geocodeProvider,
 // set by provider-aware controls) and finally to Nominatim.
-import { withMapCRS } from "./mapProvider.js";
-import { formatAddress } from "./nominatim.js";
+import { fromProviderCoords, toProviderCoords, withMapCRS } from "./mapProvider.js";
+import { NOMINATIM, formatAddress } from "./nominatim.js";
 import { createThrottleQueue } from "./rateLimit.js";
 import { resolveProvider } from "./registry.js";
 import type { GeocodeProvider, GeocodeResult } from "./type.js";
-import { getMapCrsType } from "#core/geo/coord.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { Cache } from "#platform/cache.js";
 import { GEOCODE_TIMEOUT_MS, fetchWithTimeout } from "#platform/fetch.js";
@@ -27,6 +27,18 @@ const geoCache = new Cache<string, string>(GEO_CACHE_MAX, GEO_TTL_MS);
 // Cache record separator. U+0001 never appears in addresses or coordinate
 // strings, so it cannot collide with payload content.
 const SEP = String.fromCodePoint(1);
+
+// Cache keys describe a request shape, not a physical place. Reverse answers
+// vary with locale and zoom; forward answers vary with locale and result limit.
+const forwardKey = (providerId: string, address: string, code: string): string =>
+  `forward:${providerId}:${address.trim()}:${code}:1`;
+
+const reverseKey = (
+  providerId: string,
+  lng: number,
+  lat: number,
+  code: string,
+): string => `reverse:${providerId}:${lng},${lat}:${code}:${NOMINATIM.ZOOM}`;
 
 // Per-provider strictly-serialized throttle queues (Nominatim 1 req/s).
 const queues = new Map<string, ReturnType<typeof createThrottleQueue>>();
@@ -59,20 +71,25 @@ const requestJson = (provider: GeocodeProvider, url: string): Promise<unknown> =
  * Resolve a provider spec for a map, defensively. Priority: explicit spec >
  * map default (`map.foliplus.geocodeProvider`, registered by provider-aware
  * controls) > Nominatim. Unknown ids fall back to Nominatim so a misconfigured
- * spec degrades gracefully instead of throwing mid-search. The result is
- * wrapped map-aware (CRS conversion), so callers pass map-CRS coordinates and
- * receive map-CRS results regardless of the underlying API.
+ * spec degrades gracefully instead of throwing mid-search. The result pairs
+ * the raw provider (cache owner, WGS84) with its map-aware wrapper (request
+ * coordinates, map CRS), so callers pass map-CRS coordinates and receive
+ * map-CRS results regardless of the underlying API.
  */
+type ResolvedProvider = { raw: GeocodeProvider; mapAware: GeocodeProvider };
+
 const safeResolve = (
   map: L.Map,
   provider?: string | ProviderConfig,
   providerConfig?: Record<string, unknown> | null,
-): GeocodeProvider => {
+): ResolvedProvider => {
   try {
     const spec = provider ?? map.foliplus?.geocodeProvider;
-    return withMapCRS(resolveProvider(spec, providerConfig), map);
+    const raw = resolveProvider(spec, providerConfig);
+    return { raw, mapAware: withMapCRS(raw, map) };
   } catch {
-    return withMapCRS(resolveProvider(), map);
+    const raw = resolveProvider();
+    return { raw, mapAware: withMapCRS(raw, map) };
   }
 };
 
@@ -86,22 +103,30 @@ const reverseGeocode = (
   providerConfig?: Record<string, unknown> | null,
 ): Promise<string> => {
   const resolved = safeResolve(map, provider, providerConfig);
-  const key = `reverse:${resolved.id}:${lng},${lat}`;
+  const [wlng, wlat] = toProviderCoords(
+    map,
+    parseFloat(String(lng)),
+    parseFloat(String(lat)),
+  );
+  const key = reverseKey(resolved.raw.id, wlng, wlat, code);
   const cached = geoCache.get(key);
-  if (cached) return Promise.resolve(cached);
-
-  // Coordinates are in the map CRS; withMapCRS converts to WGS84 for the API.
-  const url = resolved.reverse(parseFloat(String(lng)), parseFloat(String(lat)), code);
   const notFound = localeFallback(code, "foliplus.addr_not_found", "Address not found");
   const fail = localeFallback(code, "foliplus.geo_fail", "Lookup failed");
+  if (cached) return Promise.resolve(formatAddress(cached, map, code) || notFound);
 
-  return throttled(resolved, () =>
-    requestJson(resolved, url)
+  // Request coordinates stay in map CRS; the wrapper converts at the provider boundary.
+  const url = resolved.mapAware.reverse(
+    parseFloat(String(lng)),
+    parseFloat(String(lat)),
+    code,
+  );
+
+  return throttled(resolved.mapAware, () =>
+    requestJson(resolved.mapAware, url)
       .then(data => {
-        const addr =
-          formatAddress(resolved.normalizeReverse(data), map, code) || notFound;
-        geoCache.set(key, addr);
-        return addr;
+        const raw = resolved.raw.normalizeReverse(data);
+        geoCache.set(key, raw);
+        return formatAddress(raw, map, code) || notFound;
       })
       .catch(() => fail),
   );
@@ -116,51 +141,53 @@ const geocode = (
   providerConfig?: Record<string, unknown> | null,
 ): Promise<GeocodeResult | null> => {
   const resolved = safeResolve(map, provider, providerConfig);
-  // CRS-aware key so the same address on different maps (e.g. GCJ02 vs
-  // WGS84) — or on different providers — do not share a stale cached result.
-  const crs = getMapCrsType(map);
-  const key = `forward:${resolved.id}:${address}:${crs}`;
+  // Request-shape key: two maps with different CRS share one cached answer.
+  const key = forwardKey(resolved.raw.id, address, code);
   const cached = geoCache.get(key);
   if (cached) {
     const [lng, lat, ...name] = cached.split(SEP);
     if (name.length) {
+      const [mlng, mlat] = fromProviderCoords(map, Number(lng), Number(lat));
       return Promise.resolve({
-        lng: Number(lng),
-        lat: Number(lat),
-        display_name: name.join(SEP),
+        lng: mlng,
+        lat: mlat,
+        display_name: formatAddress(name.join(SEP), map, code),
       });
     }
   }
 
-  const url = resolved.search(address, code);
+  const url = resolved.mapAware.search(address, code);
 
-  return throttled(resolved, () =>
-    requestJson(resolved, url)
+  return throttled(resolved.mapAware, () =>
+    requestJson(resolved.mapAware, url)
       .then(data => {
-        // normalizeSearch returns map-CRS coordinates (withMapCRS converts).
-        const item = resolved.normalizeSearch(data);
+        // Raw normalizer keeps WGS84 coordinates and the original display_name.
+        const item = resolved.raw.normalizeSearch(data);
         if (!item) return null;
+        const raw = item.display_name;
+        geoCache.set(key, `${item.lng}${SEP}${item.lat}${SEP}${raw}`);
+        const [mlng, mlat] = fromProviderCoords(
+          map,
+          parseFloat(item.lng),
+          parseFloat(item.lat),
+        );
         const result: GeocodeResult = {
-          lng: parseFloat(item.lng),
-          lat: parseFloat(item.lat),
-          display_name: item.display_name,
+          lng: mlng,
+          lat: mlat,
+          display_name: formatAddress(raw, map, code),
         };
-        geoCache.set(
-          key,
-          `${result.lng}${SEP}${result.lat}${SEP}${result.display_name}`,
-        );
-        // Safe: (lng, lat) is unique per provider - no collision risk
-        geoCache.set(
-          `reverse:${resolved.id}:${result.lng},${result.lat}`,
-          result.display_name,
-        );
         return result;
       })
       .catch(() => null),
   );
 };
 
-/** Cache a suggestion result so searchAddress can serve it from geoCache. */
+/**
+ * Cache a suggestion result so searchAddress can serve it from geoCache.
+ * Public coordinates stay in map CRS; displayName is the provider's raw
+ * display_name, formatted on read for the requesting map/locale. Only the
+ * forward request shape is written — never a reverse entry.
+ */
 const cacheSuggestion = (
   map: L.Map,
   address: string,
@@ -169,13 +196,12 @@ const cacheSuggestion = (
   displayName: string,
   provider?: string | ProviderConfig,
   providerConfig?: Record<string, unknown> | null,
+  code = "en",
 ) => {
   const resolved = safeResolve(map, provider, providerConfig);
-  const crs = getMapCrsType(map);
-  const key = `forward:${resolved.id}:${address}:${crs}`;
-  geoCache.set(key, `${lng}${SEP}${lat}${SEP}${displayName}`);
-  // Also populate the reverse entry for the same safety
-  geoCache.set(`reverse:${resolved.id}:${lng},${lat}`, displayName);
+  const [wlng, wlat] = toProviderCoords(map, lng, lat);
+  const key = forwardKey(resolved.raw.id, address, code);
+  geoCache.set(key, `${wlng}${SEP}${wlat}${SEP}${displayName}`);
 };
 
 export { geocode, reverseGeocode, cacheSuggestion };

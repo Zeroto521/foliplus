@@ -14,14 +14,8 @@
 // Allowed funnels (all inside control/LayerControl/controller.ts):
 //   filter — init (author declaration seed) and commitFilter (committed write-through)
 //   type   — getLayerType (lazy cache) and invalidateType (snapshot refresh)
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -35,14 +29,6 @@ const ALLOWED: Record<Mirror, { file: string; funnels: string[] }> = {
   filter: { file: OWNER, funnels: ["init", "commitFilter"] },
   type: { file: OWNER, funnels: ["getLayerType", "invalidateType"] },
 };
-
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (/\.ts$/.test(entry.name)) yield full;
-  }
-}
 
 const sourceFile = (src: string, file: string): ts.SourceFile =>
   ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
@@ -81,7 +67,7 @@ interface Site {
  */
 const collect = (root: string, dir = "foliplus/js"): Site[] => {
   const hits: Site[] = [];
-  for (const file of walk(join(root, dir))) {
+  for (const file of walkFiles(join(root, dir), { extensions: [".ts"] })) {
     const rel = relative(root, file).replace(/\\/g, "/");
     const sf = sourceFile(readFileSync(file, "utf8"), rel);
     // Track local aliases of a LayerInfo-shaped value (e.g. `const li =
