@@ -224,14 +224,12 @@ export {
   filterKey,
   filterStep,
   filtersEqual,
-  matches,
   matchesValues,
   normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
   pickFilterField,
   revalidateStoredFilter,
-  select,
   selectIndices,
 } from "./filter.js";
 export {
