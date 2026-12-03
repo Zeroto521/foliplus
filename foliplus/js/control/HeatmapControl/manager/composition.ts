@@ -1,9 +1,9 @@
 // control/HeatmapControl/manager/composition — binds the render init/lifecycle functions to a narrow host.
 // The manager assembles both once and its explicit methods delegate here; bodies stay in render/init.ts
 // and render/lifecycle.ts so there is one source for each behavior.
-import type { StyleDefaults } from "../type.js";
 import { initMethods } from "../render/init.js";
 import { lifecycleMethods } from "../render/lifecycle.js";
+import type { StyleDefaults } from "../type.js";
 import type { HeatmapHost } from "./host.js";
 
 const createHeatmapInit = (host: HeatmapHost) => ({
