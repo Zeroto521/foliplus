@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from conftest import _js, heatmap_ready, snippet, use_page
 
-from .helper import _make_page
+from .helper import _make_page, wait_layer_dropdown_trigger
 
 
 class TestHeatmapControlSelectionBrowser:
@@ -376,9 +376,11 @@ class TestHeatmapControlSelectionBrowser:
                 timeout=5000,
             )
             heatmap_ready(page)
+            wait_layer_dropdown_trigger(page)
             picked = page.evaluate(_js("HeatmapControl/pick_layer"), "Points 0")
             assert picked["ok"], picked
             # Re-open the popup so the picked layer is the aria-selected row.
+            wait_layer_dropdown_trigger(page)
             opened = page.evaluate(_js("HeatmapControl/open_layer_dropdown"))
             assert opened["ok"], opened
             page.wait_for_selector(

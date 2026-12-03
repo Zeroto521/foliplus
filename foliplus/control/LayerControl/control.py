@@ -264,9 +264,9 @@ class LayerControl(BaseControl):
                     "Central folder-defaults config: author-declared default "
                     "folded state per folder, keyed by role. Entries are "
                     "{name, folded}; a name may be declared even with no "
-                    "members yet. A user manual fold always wins over the "
-                    "author default; same-name declarations merge (first "
-                    "spelling, folded last-wins).",
+                    "members yet. A user override is tri-state: an explicit expand wins "
+                    "over an author-folded default; same-name declarations merge "
+                    "(first spelling, folded last-wins).",
                 ),
             ),
         ] = None,
@@ -283,8 +283,9 @@ class LayerControl(BaseControl):
                 note=(
                     "Central role-defaults config: author-declared default "
                     "folded state per role. Entries are {folded}; an absent "
-                    "role keeps the built-in expanded default. A user manual "
-                    "fold or expand always wins over the author default.",
+                    "role keeps the built-in expanded default. A user override is "
+                    "tri-state: an explicit fold or expand wins over the "
+                    "author default.",
                 ),
             ),
         ] = None,

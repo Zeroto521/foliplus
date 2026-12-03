@@ -2,13 +2,12 @@
 //
 // A property write fires no change event, so every consumer used to repeat the
 // same three steps (write value, toggle its placeholder class, re-read the
-// dropdown). This owns those steps once; callers only declare the policy they
-// need — a silent write (default) or one bubbling change for a user-like write.
+// dropdown). This owns those steps once; every write is silent and refreshes
+// the bridge. User-like change dispatch lives in the control that owns the
+// event (dropdown.commit / checkbox handlers), not in this write helper.
 import { dropdownOf } from "./dropdown.js";
 
 interface SelectWriteOpts {
-  /** Dispatch one bubbling change after the write (default: silent). */
-  emit?: boolean;
   /** Class toggled off when the value is empty (Heatmap's placeholder). */
   placeholderClass?: string;
 }
@@ -18,16 +17,11 @@ const writeSelectValue = (
   value: string,
   opts: SelectWriteOpts = {},
 ): void => {
-  // A repeated user-like write must not dispatch twice. A silent write still
-  // refreshes: the option list may have been rebuilt even when the value held.
-  if (opts.emit && el.value === value) return;
+  // Always refresh: the option list may have been rebuilt even when the value
+  // held, and a property write fires no change event on its own.
   el.value = value;
   if (opts.placeholderClass !== undefined) {
     el.classList.toggle(opts.placeholderClass, value === "");
-  }
-  if (opts.emit) {
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-    return;
   }
   dropdownOf(el)?.refresh();
 };

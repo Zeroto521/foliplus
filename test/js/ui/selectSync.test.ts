@@ -3,7 +3,7 @@
 // Every value write in ui/ and the controls used to hand-roll the same three
 // steps (write value, toggle a placeholder class, re-read the bridged dropdown).
 // This suite kills the old copies: all nine write-point policies go through the
-// same helper, one event per write, none on a repeated same-value write.
+// same helper, each write silent (no change event) and the bridge refreshed once.
 import { repoPath } from "#test/path.js";
 import { makeCell } from "./fixture.js";
 import type * as L from "leaflet";
@@ -80,27 +80,16 @@ describe("ui/selectSync single write path", () => {
     }
   });
 
-  it("emits exactly one bubbling change and lets the bridge re-read once", () => {
+  it("never dispatches a change — user-like events belong to the owning control", () => {
     const select = bridgedSelect("a");
     const changes = vi.fn();
     document.addEventListener("change", changes);
     cleanup.push(() => document.removeEventListener("change", changes));
-    writeSelectValue(select, "b", { emit: true });
+    writeSelectValue(select, "b");
     expect(select.value).toBe("b");
-    expect(changes).toHaveBeenCalledTimes(1);
-    expect(changes.mock.calls[0]?.[0].bubbles).toBe(true);
+    expect(changes).not.toHaveBeenCalled();
     expect(labelOf(select)).toBe("Beta");
   });
-
-  it("does not re-dispatch when the same value is written twice", () => {
-    const select = bridgedSelect("a");
-    const changes = vi.fn();
-    select.addEventListener("change", changes);
-    writeSelectValue(select, "a", { emit: true });
-    writeSelectValue(select, "a", { emit: true });
-    expect(changes).not.toHaveBeenCalled();
-  });
-
   it("toggles the caller-supplied placeholder class with the value", () => {
     const { select } = makeCell("a", OPTIONS);
     writeSelectValue(select, "", { placeholderClass: "is-placeholder" });
