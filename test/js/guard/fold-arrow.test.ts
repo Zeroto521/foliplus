@@ -149,18 +149,17 @@ const foldArrowFindings = (root: string): Finding[] => {
     });
   }
 
-  // half 3: list.ts feeds aria-expanded from the same state.
+  // half 3: list.ts feeds aria-expanded from the same state, now through
+  // the one helper. The helper call must negate isFolded so the CSS
+  // [aria-expanded=true] turn and the FOLDED class stay one projection.
   const rowBody = read(LIST_REL).split("const renderToggleAllRow").slice(1, 2)[0] ?? "";
-  const ariaFromState =
-    /aria-expanded["']?\s*:*\s*isFolded\s*\?\s*["']false["']\s*:*\s*["']true["']/.test(
-      rowBody,
-    );
+  const ariaFromState = /applyExpandedA11y\(\s*\w+\s*,\s*!isFolded\s*\)/.test(rowBody);
   if (!ariaFromState) {
     out.push({
       path: LIST_REL,
       message:
-        "renderToggleAllRow does not set aria-expanded from isFolded, so the" +
-        " fold arrow has no single source of state to be driven by.",
+        "renderToggleAllRow does not paint aria-expanded from isFolded via" +
+        " applyExpandedA11y, so the fold arrow has no single state source.",
     });
   }
   // The FOLDED class is one projection of the same isFolded state, so the row
