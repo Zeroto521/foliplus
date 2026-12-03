@@ -461,6 +461,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "every browser probe is cited by a consumer and no two probes share a body",
   "config-contract-keys":
     "the CONFIG payload keeps one snake_case key spelling across Python and JS",
+  "map-api-mount-registry":
+    "every map.foliplus field mount is declared in the single owner registry and goes through its helpers",
   "config-default-fallback":
     "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
   "config-default-parity":
@@ -490,6 +492,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "export-decoupling": "ExportControl must not reference LayerControl internals",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
+  "crs-conversion-boundary":
+    "toWgs84/fromWgs84 calls stay in registered CRS boundary modules; new boundaries need a reason",
   "crs-type-literal":
     "BD09 / GCJ02 / WGS84 is one CRS_TYPE vocabulary in core/geo/coord.ts, never a bare quoted literal elsewhere",
   "file-name-case":

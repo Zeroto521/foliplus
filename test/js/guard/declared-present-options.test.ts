@@ -1,23 +1,15 @@
 // test/js/guard/declared-present-options — presentDeclared takes named options; no forwarding wrapper may return.
-import { readFileSync, readdirSync } from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
 
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (entry.name.endsWith(".ts")) yield full;
-  }
-}
-
 const scan = (dir: string): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const file of walk(dir)) {
+  for (const file of walkFiles(dir, { skip: SKIP, extensions: [".ts"] })) {
     out[relative(ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
   }
   return out;
