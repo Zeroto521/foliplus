@@ -170,8 +170,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
-    line: 49,
-    lines: [49],
+    line: 54,
+    lines: [54],
     reason: "heatmap render lifecycle owns its map event subscription",
   },
   {

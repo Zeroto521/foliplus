@@ -3,7 +3,7 @@ import * as CONST from "../const.js";
 import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
 import { collapseHeatmapPanel, heatmapClearFocus, resetPanel } from "./focus.js";
 import { type HeatmapControlUI, persist } from "./type.js";
-import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
+import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { finishPanelReset, writeSelectValue } from "#ui/index.js";
@@ -38,7 +38,7 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );
   };
 
@@ -66,7 +66,7 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );
     publish(
       ctrl.mgr.events,
@@ -74,7 +74,7 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );
   };
 

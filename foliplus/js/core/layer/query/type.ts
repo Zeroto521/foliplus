@@ -251,8 +251,8 @@ interface LayerAPI {
 }
 
 /** One dimension's provenance in a style snapshot — who owns the effective
- *  value right now. `"user"` — a stored override; `"author"` — declared
- *  default still in force; `"declaration"` — Python CONFIG seeded a
+ *  value right now. `"intent"` — a stored user override; `"author"` —
+ *  declared default still in force; `"declared"` — Python CONFIG seeded a
  *  declared value (the author wrote an entry, so it is not just the
  *  built-in default); `"none"` — the gate rejects the layer for this
  *  dimension (the surface cannot carry it), so the read is absent. */

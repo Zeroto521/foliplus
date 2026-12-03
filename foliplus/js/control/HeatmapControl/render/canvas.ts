@@ -14,10 +14,10 @@ import {
 } from "./render.js";
 import {
   EVENTS,
+  INTENT_VIA,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SettledOperation,
-  USER_VIA,
   publish,
 } from "#core/event/index.js";
 import {
@@ -105,7 +105,7 @@ const renderHexagons = (
       op.emit(
         EVENTS.LAYER_FILTER_CHANGE,
         { id: m.layerId },
-        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
     }
     if (!operation) op.throwIfFailed();
@@ -117,7 +117,7 @@ const renderHexagons = (
     op.emit(
       EVENTS.LAYER_FILTER_CHANGE,
       { id: m.layerId },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );
   }
   if (!operation) op.throwIfFailed();

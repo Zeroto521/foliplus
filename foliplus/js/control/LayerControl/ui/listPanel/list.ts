@@ -15,6 +15,7 @@ import {
 } from "./cursor.js";
 import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
+import { buildRowFrame, commitRowFrame, rowFrameTargets } from "./rowFrame.js";
 import {
   applyRowView,
   buildRowCell,
@@ -36,7 +37,6 @@ import {
   ORDER_KIND,
   type ProjectedEntry,
   ROLE,
-  ROLE_ORDER,
   folderEntries,
   folderOf,
 } from "#core/layer/index.js";
@@ -363,7 +363,6 @@ const syncRowOrder = (ui: LayerUI): void => {
   // no View cannot order rows — leave the DOM untouched rather than falling
   // back to registry order, which would be a second truth.
   if (typeof ui.c.orderView !== "function") return;
-  const orderView = ui.c.orderView();
   const rows = new Map<string, HTMLElement>();
   const anchors = new Map<string, HTMLElement>();
   const folderRows = new Map<string, HTMLElement>();
@@ -406,40 +405,11 @@ const syncRowOrder = (ui: LayerUI): void => {
     }
   }
 
-  const targets: HTMLElement[] = [];
-  // The target sequence is the BRANCH order, not the registry order: a folder
-  // row is an entry header, and a root layer can sit between two folder entries.
-  // Walking the registry alone left every folder row out of `targets`, so the
-  // moves below pushed them to the end of the panel.
-  const anchorSeen = new Set<string>();
-  const pushRole = (role: string): void => {
-    if (anchorSeen.has(role) || !hasHeader(ui, role)) return;
-    anchorSeen.add(role);
-    const anchor = anchors.get(role);
-    if (anchor) targets.push(anchor);
-    else ui.log?.warn("syncRowOrder: role rows present, anchor missing");
-    // Row order has ONE source: the resolved View (orderView().entries).
-    // A stub without a View supplies no entries — never fall back to registry
-    // order, which would be a second truth that can silently drift from the doc.
-    for (const entry of displayEntries(ui, role, orderView)) {
-      if (entry.kind === ORDER_KIND.FOLDER) {
-        const row = folderRows.get(entry.key);
-        if (row) targets.push(row);
-        // The entry's members follow its header — a folder entry without them
-        // would leave every member entry behind at the panel's tail.
-        for (const member of entry.members) {
-          const memberRow = rows.get(member.id);
-          if (memberRow) targets.push(memberRow);
-        }
-      } else if (entry.kind === ORDER_KIND.LAYER) {
-        const row = rows.get(entry.layer.id);
-        if (row) targets.push(row);
-      }
-    }
-  };
-  // Headers follow the fixed panel/z role order, not registry encounter order.
-  // A registry reorder must never flip the header order.
-  for (const role of ROLE_ORDER) pushRole(role);
+  // The target sequence is the pure row projection from the same resolved
+  // View. DOM is only an id read face; no sibling/registry order is inferred.
+  const frame = buildRowFrame(ui);
+  const index = { rows, anchors, folders: folderRows };
+  const targets = rowFrameTargets(ui, frame, index);
   // The length check is the cheap side of the panel-matches-registry
   // invariant; only when it breaks is the diff computed and named, so the
   // hot path never pays for the diagnostics. One warn names both sides of
@@ -461,17 +431,11 @@ const syncRowOrder = (ui: LayerUI): void => {
   // position, and positions are exactly what is about to change.
   const ref = cursorRef(ui);
   const active = document.activeElement as HTMLElement | null;
-  let settled: HTMLElement | null = null;
-  for (const node of targets) {
-    if (settled) {
-      if (node.previousElementSibling !== settled) {
-        container.insertBefore(node, settled.nextSibling);
-      }
-    } else if (container.firstElementChild !== node) {
-      container.insertBefore(node, container.firstElementChild);
-    }
-    settled = node;
-  }
+  commitRowFrame(ui, targets, (node, settled) =>
+    settled
+      ? node.previousElementSibling !== settled
+      : container.firstElementChild !== node,
+  );
 
   // Rows moved: the cursor metadata follows by identity — the roving tab
   // stop repaints, activeIdx re-homes, and DOM focus is left where the

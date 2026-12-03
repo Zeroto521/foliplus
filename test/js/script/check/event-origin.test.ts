@@ -27,7 +27,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   it("accepts a publish with an origin literal", () => {
     const v = check(
       "const bus = new EventBus();\n" +
-        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL });\n',
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL });\n',
     );
     expect(v).toHaveLength(0);
   });
@@ -79,7 +79,7 @@ describe("event-origin: bus calls must carry an origin", () => {
     // the identifier/property-access arm returns true.
     const v = check(
       "const bus = new EventBus();\n" +
-        "const ORIGIN = { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL };\n" +
+        "const ORIGIN = { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL };\n" +
         'bus.emit(EVENTS.LAYER_CHANGE, { id: "a" }, ORIGIN);\n',
     );
     expect(v).toHaveLength(0);
@@ -89,7 +89,7 @@ describe("event-origin: bus calls must carry an origin", () => {
     // union but can drift from it silently. The checker must demand a constant.
     const v = check(
       "const bus = new EventBus();\n" +
-        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "user", via: "panel" });\n',
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "intent", via: "panel" });\n',
     );
     expect(v).toHaveLength(1);
     expect(v[0].message).toContain("bare string");
@@ -98,7 +98,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   it("accepts an origin whose kind/via come from constants", () => {
     const v = check(
       "const bus = new EventBus();\n" +
-        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL });\n',
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL });\n',
     );
     expect(v).toHaveLength(0);
   });
@@ -107,14 +107,14 @@ describe("event-origin: bus calls must carry an origin", () => {
     // Negative control: strip the bare-field check from a copy of a publish
     // snippet and confirm the literal would slip through if the guard regressed.
     const literal =
-      'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "user", via: "panel" });';
+      'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "intent", via: "panel" });';
     const v = check(`const bus = new EventBus();\n${literal}`);
     expect(v.some(x => x.message.includes("bare string"))).toBe(true);
     expect(
       check(
         `const bus = new EventBus();\n${literal
-          .replace(/"user"/g, "ORIGIN_KIND.USER")
-          .replace(/"panel"/g, "USER_VIA.PANEL")}`,
+          .replace(/"intent"/g, "ORIGIN_KIND.INTENT")
+          .replace(/"panel"/g, "INTENT_VIA.PANEL")}`,
       ),
     ).toHaveLength(0);
   });
@@ -149,7 +149,7 @@ describe("event-origin: scan and CLI", () => {
     'import { EVENTS } from "#core/event/index.js";' +
     "\n" +
     "const bus = new EventBus();\n" +
-    "bus.emit(EVENTS.LAYER_CHANGE, { id: 'a' }, { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL });\n";
+    "bus.emit(EVENTS.LAYER_CHANGE, { id: 'a' }, { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL });\n";
 
   const BAD =
     'import { EVENTS } from "#core/event/index.js";' +

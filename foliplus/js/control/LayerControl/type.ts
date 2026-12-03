@@ -67,10 +67,7 @@ type LayerPersistedRecord = {
  *  DECLARATION: a dimension source never reports CONFIG-seeded declaration,
  *  while the host-facing StyleProvenance snapshot does. Deriving here keeps
  *  the two related vocabularies from drifting apart. */
-type DimensionValueSource = Exclude<
-  StyleProvenance,
-  typeof STYLE_PROVENANCE.DECLARATION
->;
+type DimensionValueSource = Exclude<StyleProvenance, typeof STYLE_PROVENANCE.DECLARED>;
 
 /** One per-layer dimension. `key` is the persistence-identifier and the
  *  registry key — one of `DIM`'s names (`"opacity"`, `"fill"`, `"border"`,
@@ -115,7 +112,7 @@ type LayerDimension<D = unknown> = {
   /** The intent keys this dimension owns — the provenance markers a user
    *  write stamps. When present (and `valueSource` is not), the registry
    *  installs the default three-state valueSource from `gate` + these keys:
-   *  gate rejects → "none"; any key user-set → "user"; else "author". A
+   *  gate rejects → "none"; any key user-set → "intent"; else "author". A
    *  content dimension (label) has no keys and omits this field by design
    *  (see registry.ts header). */
   intentKeys?: readonly IntentKey[];
@@ -167,7 +164,7 @@ type LayerDimension<D = unknown> = {
    *  slot (see registry.ts header). */
   reset?: (ui: LayerUI, layerId: string) => ProjectionDelta | void;
   /** Three-state source of the effective value. Gate rejects → `"none"`;
-   *  store provenance → `"user"`; otherwise `"author"`. Style-value dimensions
+   *  store provenance → `"intent"`; otherwise `"author"`. Style-value dimensions
    *  only — a content dimension (label) has no provenance tiers, so it omits
    *  this slot. */
   valueSource?: (ui: LayerUI, layerId: string) => DimensionValueSource;
