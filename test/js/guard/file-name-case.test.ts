@@ -31,16 +31,10 @@ const PROD_EXEMPT = new Set(["index.ts", "config-schema.ts", "_shared-registry.t
  *  add a new file here — fix the filename instead. */
 const ALLOWED: Record<string, string> = {
   "foliplus/js/BaseControl.ts": "rename when the owning tier moves; no earlier card",
-  "foliplus/js/core/event/EventBus.ts":
-    "rename when the owning tier moves; no earlier card",
-  "foliplus/js/control/LayerControl/domain/LayerIntentStore.ts":
-    "rename when the owning tier moves; no earlier card",
   "foliplus/js/core/layer/LayerInfoRegistry.ts":
     "rename-with-stage-E (registry moves into model/ as layerInfoRegistry.ts)",
   "foliplus/js/core/layer/runtime/LayerFactory.ts":
     "rename-with-stage-E (kept in runtime/ as layerFactory.ts)",
-  "foliplus/js/core/layer/runtime/LayerRuntimeStore.ts":
-    "delete when presence merges (design deletion list)",
   "foliplus/js/core/layer/runtime/LayerSurface.ts":
     "rename-with-stage-E (kept in runtime/ as layerSurface.ts)",
   "foliplus/js/core/layer/runtime/PaneLedger.ts":
