@@ -487,6 +487,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
   "rail-vocabulary":
     "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
+  "rail-css-channel":
+    "rail painting reads only vocabulary data attributes and the one sanctioned JS class; a bare :hover or panel selector cannot become a second state path",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "derived-field-write-points":
