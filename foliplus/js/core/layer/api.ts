@@ -1,7 +1,8 @@
 // core/layer/api — LayerAPI facade management.
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
-import type { LayerAPI, LayerView } from "./query/type.js";
+import { layerQueryOf } from "./query/api.js";
+import type { LayerAPI } from "./query/type.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
 import { PaneManager } from "./runtime/paneManager.js";
 import { mountMapApi } from "#core/mapApi.js";
@@ -53,7 +54,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     /* eslint-enable @typescript-eslint/no-empty-function */
   });
 
-  const emptyView: LayerView = Object.freeze({ rows: Object.freeze([]), version: 0 });
+  const query = layerQueryOf({});
   mountMapApi(map, "LayerAPI", {
     isLayerControl: false,
     layers: Object.freeze([]),
@@ -65,19 +66,18 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to reorder
     bringLayerToFront: () => {},
     setVisible: () => false,
-    view: () => emptyView,
-    getLayer: () => null,
+    view: () => query.view(),
+    getLayer: id => query.getLayer(id),
     dispatch: () => false,
     touchLayer: () => false,
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
-    extractPoints: () => [],
-    // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to walk
-    forEachPoint: () => {},
+    extractPoints: id => query.extractPoints(id),
+    forEachPoint: (id, fn) => query.forEachPoint(id, fn),
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
     dataChanged: () => {},
-    getLayerPanes: () => [],
-    getLayersByType: () => [],
+    getLayerPanes: layer => query.getLayerPanes(layer),
+    getLayersByType: type => query.getLayersByType(type),
   } satisfies LayerAPI);
   return map.foliplus!.LayerAPI;
 };
