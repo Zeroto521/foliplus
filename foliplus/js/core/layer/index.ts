@@ -308,3 +308,5 @@ export type {
 
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
+export { dispatchCommand } from "./command/command.js";
+export type { Command } from "./command/command.js";
