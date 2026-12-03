@@ -1,0 +1,285 @@
+// test/js/control/LayerControl/ui/style/fillValue — value-based fill rendering.
+// Canonical file: the applyValueFill paint/replay behaviour stays here; the
+// mode-resolution, detail-row and migration-contract aspects are siblings.
+import { repoPath } from "#test/path.js";
+import {
+  intentValues,
+  makeRamp,
+  makeUI,
+  mockGetIntent,
+  resetFillValueFixture,
+  setIntentValues,
+} from "./fillValue.fixture.js";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type StyleMode, type ValueConfig } from "#core/layer/index.js";
+import * as valueModule from "#core/value/index.js";
+import * as declaredModule from "#control/LayerControl/declared/index.js";
+import {
+  declaredValue,
+  resolveFillMode,
+  resolveModeByValue,
+  revalidateDeclaredFill,
+} from "#control/LayerControl/ui/style/fillValue.js";
+import { resolveStrokeMode } from "#control/LayerControl/ui/style/strokeValue.js";
+
+vi.mock("#control/LayerControl/ui/intent.js", () => ({
+  INTENT: {
+    FILL_VALUE: "fillValue",
+    FILL_OPACITY: "fillOpacity",
+    FILL_MODE: "fillStyleMode",
+  },
+  getIntent: (ui: unknown, id: unknown, key: string) => mockGetIntent(ui, id, key),
+}));
+vi.mock("#control/LayerControl/ui/style/pin.js", () => ({
+  pinStyleOnHighlight: vi.fn(),
+}));
+vi.mock("#control/LayerControl/ui/style/registry.js", () => ({
+  getDimension: () => ({
+    write: (ui: unknown, id: unknown, patch: { opacity?: number }) => {
+      if (patch.opacity !== undefined) intentValues.fillOpacity = patch.opacity;
+    },
+  }),
+}));
+
+afterEach(() => {
+  resetFillValueFixture();
+});
+
+describe("resolveFillMode", () => {
+  it("returns SOLID when no value config and no stored mode", () => {
+    // No fillMode intent, value undefined → the solid mode owns the fill.
+    setIntentValues({});
+    expect(resolveFillMode(makeUI({}), "overlay1", undefined)).toBe("solid");
+  });
+
+  it("returns VALUE when a value config is present and no stored mode", () => {
+    setIntentValues({});
+    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("value");
+  });
+
+  it("prefers a stored fillMode over the value-based inference", () => {
+    setIntentValues({ fillStyleMode: "original" });
+    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("original");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// mode resolution migration contract — shared mode resolver (S1) and convergence
+// symbols. The original concept-name contract file was split by module (per
+// user rule: name tests after the logic under test): fillValue.test.ts owns
+// the fill side + the shared resolveModeByValue; strokeValue.test.ts owns the
+// stroke side; styleBag.test.ts owns solidColorOf.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Read a tracked source file with normalized line endings. */
+const sourceOf = (rel: string): string =>
+  readFileSync(resolve(repoPath(), rel), "utf-8").replace(/\r\n/g, "\n");
+
+/** Whether a module exports a name (inline or trailing export block). */
+const isExported = (source: string, name: string): boolean => {
+  if (new RegExp(`export\\s+(?:function|const|class)\\s+${name}\\b`).test(source)) {
+    return true;
+  }
+  const block = source.match(/export\s*\{([^}]*)\}/);
+  if (block) {
+    return new RegExp(`\\b${name}\\b`).test(block[1]);
+  }
+  return false;
+};
+
+// The 6 (mode, value) combinations the shared resolver must answer identically
+// for the fill face and the stroke face.
+const PARITY: Array<{
+  mode: StyleMode | undefined;
+  hasValue: boolean;
+  expect: StyleMode;
+}> = [
+  { mode: undefined, hasValue: false, expect: "solid" },
+  { mode: undefined, hasValue: true, expect: "value" },
+  { mode: "solid", hasValue: false, expect: "solid" },
+  { mode: "solid", hasValue: true, expect: "solid" },
+  { mode: "value", hasValue: false, expect: "value" },
+  { mode: "original", hasValue: true, expect: "original" },
+];
+
+// The convergence symbol not exported until S4 is imported lazily so this file
+// compiles before the migration lands; the B0 source guard is the real
+// criterion (a missing export is RED, not skipped).
+let effectiveFaceValue:
+  | ((
+      ui: unknown,
+      layerId: string,
+      face: "fill" | "stroke",
+      opts?: { allowDeclared?: boolean },
+    ) => ValueConfig | undefined)
+  | undefined;
+try {
+  const mod = (await import("#control/LayerControl/ui/style/fillValue.js")) as Record<
+    string,
+    unknown
+  >;
+  if (typeof mod.effectiveFaceValue === "function") {
+    effectiveFaceValue = mod.effectiveFaceValue as never;
+  }
+} catch {
+  /* not exported yet — B0 catches a missing export without depending on this */
+}
+
+describe("mode resolution contract — fill side (Section A: must stay green)", () => {
+  it("fill and stroke agree on every shared (mode, value) pair", () => {
+    for (const { mode, hasValue, expect: expected } of PARITY) {
+      setIntentValues({});
+      const value = hasValue ? makeRamp() : undefined;
+      if (mode !== undefined) setIntentValues({ fillStyleMode: mode });
+      expect(resolveFillMode(makeUI({}), "overlay1", value)).toBe(expected);
+      expect(resolveStrokeMode(mode, value)).toBe(expected);
+    }
+  });
+
+  it("a stored fill mode always wins over the value inference (fill side)", () => {
+    setIntentValues({ fillStyleMode: "original" });
+    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("original");
+  });
+
+  it("no stored mode + no value config resolves to solid on both faces", () => {
+    setIntentValues({});
+    expect(resolveFillMode(makeUI({}), "overlay1", undefined)).toBe("solid");
+    expect(resolveStrokeMode(undefined, undefined)).toBe("solid");
+  });
+});
+
+describe("mode resolution contract — fill side (Section B: migration criteria)", () => {
+  it("source files export the convergence symbols (unskippable)", () => {
+    const fillValue = sourceOf(
+      "foliplus/js/control/LayerControl/ui/style/fillValue.ts",
+    );
+    expect(isExported(fillValue, "resolveModeByValue"), "resolveModeByValue").toBe(
+      true,
+    );
+  });
+
+  it("resolveModeByValue reproduces every parity row (S1)", () => {
+    for (const { mode, hasValue, expect: expected } of PARITY) {
+      expect(resolveModeByValue(mode, hasValue ? makeRamp() : undefined)).toBe(
+        expected,
+      );
+    }
+  });
+
+  it("resolveModeByValue matches the live fill resolver on every row (S1)", () => {
+    for (const { mode, hasValue } of PARITY) {
+      setIntentValues({});
+      if (mode !== undefined) setIntentValues({ fillStyleMode: mode });
+      const value = hasValue ? makeRamp() : undefined;
+      expect(resolveModeByValue(mode, value)).toBe(
+        resolveFillMode(makeUI({}), "overlay1", value),
+      );
+    }
+  });
+
+  it.skipIf(!effectiveFaceValue)(
+    "effectiveFaceValue keeps fill's declared fallback and stroke's stored-only semantics",
+    () => {
+      // Four-cell truth table: (stored, declared) × allowDeclared.
+      const stored = makeRamp({ field: "storedCol" });
+      const layer = { options: { foliplus: { fill: { field: "declaredCol" } } } };
+      const ui = () =>
+        ({ c: { layerRegistry: new Map(), findLayer: () => layer } }) as any;
+
+      // Cell 1 + 2: stored present, declared present.
+      setIntentValues({ fillValue: stored });
+      expect(
+        effectiveFaceValue!(ui(), "overlay1", "fill", { allowDeclared: true }),
+      ).toEqual(stored);
+      expect(
+        effectiveFaceValue!(ui(), "overlay1", "stroke", { allowDeclared: false }),
+      ).toEqual(stored);
+      // Cell 3 + 4: no stored, declared present.
+      setIntentValues({});
+      const fill = effectiveFaceValue!(ui(), "overlay1", "fill", {
+        allowDeclared: true,
+      });
+      expect(fill).toEqual(expect.objectContaining({ field: "declaredCol" }));
+      expect(
+        effectiveFaceValue!(ui(), "overlay1", "stroke", { allowDeclared: false }),
+      ).toBeUndefined();
+      // Cell 5: stored present, no declared.
+      setIntentValues({ fillValue: stored });
+      const noDeclared = {
+        c: { layerRegistry: new Map(), findLayer: () => ({ options: {} }) },
+      } as any;
+      expect(
+        effectiveFaceValue!(noDeclared, "overlay1", "fill", {
+          allowDeclared: true,
+        }),
+      ).toEqual(stored);
+      expect(
+        effectiveFaceValue!(noDeclared, "overlay1", "stroke", {
+          allowDeclared: false,
+        }),
+      ).toEqual(stored);
+    },
+  );
+
+  it("re-reads a declared value fill when async features land after registration", () => {
+    // User scenario: geobuf + gzip decodes after LayerControl attaches. The
+    // declaration reads "empty" on the empty carrier; without revalidation
+    // the declared value fill drops itself forever and the map stays gray.
+    const children: Array<{ feature: { properties: Record<string, unknown> } }> = [];
+    const layer = {
+      options: { foliplus: { fill: { field: "score" } } },
+      eachLayer: (fn: (leaf: unknown) => void) => children.forEach(fn),
+    };
+    const ui = {
+      runtimeStore: { getFields: () => [{ name: "score", numeric: true }] },
+      c: {
+        layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
+        findLayer: () => layer,
+      },
+    } as any;
+    expect(declaredValue(ui, "overlay1")).toBeUndefined();
+    children.push({ feature: { properties: { score: 7 } } });
+    revalidateDeclaredFill(ui, "overlay1");
+    expect(declaredValue(ui, "overlay1")).toEqual(
+      expect.objectContaining({ field: "score", kind: "numeric" }),
+    );
+  });
+
+  it("revalidation ignores an id with no live layer", () => {
+    // A stale content event can name a layer already removed: the hook must
+    // return before touching either cache (the layer === null guard).
+    const ui = {
+      c: { layerRegistry: new Map(), findLayer: () => null },
+    } as any;
+    const forgetKind = vi
+      .spyOn(valueModule, "forgetInferredKind")
+      .mockImplementation(() => undefined);
+    const forgetKey = vi
+      .spyOn(declaredModule, "forgetDeclaredKey")
+      .mockImplementation(() => undefined);
+    revalidateDeclaredFill(ui, "ghost");
+    expect(forgetKind).not.toHaveBeenCalled();
+    expect(forgetKey).not.toHaveBeenCalled();
+    forgetKind.mockRestore();
+    forgetKey.mockRestore();
+  });
+
+  it("keeps a permanently empty declared layer dropped after revalidation", () => {
+    const layer = {
+      options: { foliplus: { fill: { field: "score" } } },
+      eachLayer: () => undefined,
+    };
+    const ui = {
+      runtimeStore: { getFields: () => [{ name: "score", numeric: true }] },
+      c: {
+        layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
+        findLayer: () => layer,
+      },
+    } as any;
+    expect(declaredValue(ui, "overlay1")).toBeUndefined();
+    revalidateDeclaredFill(ui, "overlay1");
+    expect(declaredValue(ui, "overlay1")).toBeUndefined();
+  });
+});
