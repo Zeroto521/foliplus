@@ -134,6 +134,7 @@ export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintObservation } from "./paintObservation.js";
 export type { LayerPaint } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
+export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
 export { LayerRuntimeStore } from "./runtime/presence.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
@@ -224,14 +225,12 @@ export {
   filterKey,
   filterStep,
   filtersEqual,
-  matches,
   matchesValues,
   normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
   pickFilterField,
   revalidateStoredFilter,
-  select,
   selectIndices,
 } from "./filter.js";
 export {
