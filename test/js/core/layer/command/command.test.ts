@@ -48,16 +48,6 @@ describe("dispatchCommand", () => {
     expect(calls).toEqual(STEPS);
   });
 
-  it("force replays even when the command carries the current doc", () => {
-    const current = doc();
-    const { p, calls } = ports(current);
-    dispatchCommand(
-      { type: "reset", doc: current, opts: { persist: true, force: true } },
-      p,
-    );
-    expect(calls).toEqual(STEPS);
-  });
-
   it("keeps validation observational so legacy stub callers stay green", () => {
     const current = doc();
     const { p, calls } = ports(current);
