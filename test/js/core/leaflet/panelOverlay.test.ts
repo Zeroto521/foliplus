@@ -50,7 +50,7 @@ describe("panelOverlay", () => {
 
     // A dynamic id outside the table keeps no -Infinity sentinel: it becomes the
     // documented 0 fallback so ordering still has a number to compare.
-    const dynamic = { ...base, id: "test.dynamic-panel" };
+    const dynamic = { ...base, id: "test.dynamic-panel", pressPriority: undefined };
     port.open(dynamic);
     expect(dynamic.pressPriority).toBe(0);
   });
