@@ -337,7 +337,6 @@ class MeasureManager {
     this.restoreMeasurements();
   }
 
-
   nextMeasurementId(type: string): string {
     return this.store.nextId(type);
   }

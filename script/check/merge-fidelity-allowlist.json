@@ -50,5 +50,9 @@
   {
     "file": "test/js/guard/listener-guard.test.ts",
     "reason": "Main pins controller.ts layeradd/layerremove listeners at 860/882; this PR's reveal facade import adds one controller line, so the same two listeners were recalculated to 861/883 and the guard is green at both positions. No main listener rule or exemption was reverted."
+  },
+  {
+    "file": "foliplus/js/control/MeasureControl/manager.ts",
+    "reason": "Main keeps the unsplit 671-line manager; this PR deliberately distributes that code into measureEdit.ts, measureFilter.ts, measureLabel.ts and measureEdit.ts. The 23-line fidelity delta is relocated verbatim to those modules (TYPE_LABELS/MEASURE_TYPES in measureFilter.ts, skipMeasureLayers/EditHandle in measureEdit.ts, LABEL_MAP_EVENTS in measureLabel.ts), leaving manager.ts as the thin owner. No main behavior was reverted; listener pins were recomputed to the real 370/401 sites."
   }
 ]
