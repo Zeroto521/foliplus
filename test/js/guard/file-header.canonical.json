@@ -144,6 +144,7 @@
   "core/layer/model/filterIntent",
   "core/layer/model/folderName",
   "core/layer/model/layer",
+  "core/layer/query/api",
   "core/layer/query/hidden",
   "core/layer/query/type",
   "core/layer/runtime/capability",
