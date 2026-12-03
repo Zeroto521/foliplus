@@ -493,6 +493,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
   "rail-css-channel":
     "rail painting reads only vocabulary data attributes and the one sanctioned JS class; a bare :hover or panel selector cannot become a second state path",
+  "rail-listener-scope":
+    "rail pointer wakeups use the one delegated container listener; a row-bound listener becomes a second wake path",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "derived-field-write-points":

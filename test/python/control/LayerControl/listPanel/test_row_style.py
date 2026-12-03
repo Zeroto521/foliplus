@@ -715,3 +715,50 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
             expanded = self._matrix(page, root_sel)
             assert expanded["attrs"] == rest["attrs"], (expanded, rest)
             assert not errors, f"console errors: {errors}"
+
+    def test_branch_folded_member_rows_match_rail_attributes(self, browser, tmp_path):
+        """Folding a branch hides its member through the same rail projection.
+
+        This is the branch-fold cell of the computed-style matrix: the folder
+        header stays visible with a collapsed rail fold, its member reports the
+        folder as hiddenBy with display:none, and a sibling root row keeps its
+        rest snapshot. Unfolding returns the member to its original attributes.
+        """
+        with use_page(self._page, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            member_sel = ".foliplus-layer-item:has(.foliplus-fold-tree)"
+            root_sel = (
+                ".foliplus-layer-item:not(:has(.foliplus-fold-tree))"
+                ":not(.foliplus-layer-item-folder)"
+            )
+            page.mouse.move(0, 0)
+            page.evaluate(_js("LayerControl/clear_row_cursor"))
+
+            folder = self._matrix(page, _FOLDER)
+            member = self._matrix(page, member_sel)
+            root = self._matrix(page, root_sel)
+            assert folder["attrs"]["fold"] == "expanded", folder
+            assert member["attrs"]["interaction"] == "rest", member
+            assert root["attrs"]["interaction"] == "rest", root
+            folder_key = folder["attrs"]["orderKey"]
+            assert folder_key and folder_key.startswith("folder:"), folder
+
+            assert page.evaluate(_js("LayerControl/click_row_fold"), _FOLDER) is True
+            folded_folder = self._matrix(page, _FOLDER)
+            folded_member = self._matrix(page, member_sel)
+            assert folded_folder["attrs"]["fold"] == "collapsed", folded_folder
+            assert folded_member["attrs"]["interaction"] == "hidden", folded_member
+            assert folded_member["attrs"]["fold"] == "hidden", folded_member
+            assert folded_member["attrs"]["hiddenBy"] == folder_key, folded_member
+            assert folded_member["styles"]["display"] == "none", folded_member
+            assert self._matrix(page, root_sel)["attrs"] == root["attrs"]
+
+            assert page.evaluate(_js("LayerControl/click_row_fold"), _FOLDER) is True
+            restored = self._matrix(page, member_sel)
+            assert restored["attrs"] == member["attrs"], (restored, member)
+            assert not errors, f"console errors: {errors}"
