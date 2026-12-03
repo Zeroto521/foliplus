@@ -25,6 +25,7 @@ import {
   OVERLAY_IDS,
   ensureOverlayRegistry,
 } from "#core/overlay/index.js";
+import { forgetInferredKind } from "#core/value/field.js";
 import {
   CATEGORY_SCHEMES,
   CLASS_COUNT,
@@ -55,7 +56,11 @@ import {
   writeSelectValue,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { readDeclaredFill } from "#control/LayerControl/declared/index.js";
+import {
+  DECLARED_KEY,
+  readDeclaredFill,
+} from "#control/LayerControl/declared/index.js";
+import { forgetDeclaredKey } from "#control/LayerControl/declared/key.js";
 
 /** The one resolver the fill face and the stroke face share.
  *  An explicit mode wins; an absent mode defers to whether a value config
@@ -126,6 +131,7 @@ export {
   declaredFillMode,
   declaredFillOpacity,
   declaredValue,
+  revalidateDeclaredFill,
   effectiveFillValue,
   hasDeclaredFill,
   hasValueField,
@@ -281,6 +287,17 @@ const declaredFillRecord = (ui: LayerUI, layerId: string) => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   return readDeclaredFill(layerInfo?.layer ?? ui.c.findLayer(layerId), layerId)
     .declared;
+};
+
+/** Content-change revalidation for a declared value fill: drop both caches
+ *  that may have been poisoned by an empty inference before features arrived.
+ *  A usable first inference stays declaration-lifetime, but the declared
+ *  record is re-read once per content change so a late field can be typed. */
+const revalidateDeclaredFill = (ui: LayerUI, layerId: string): void => {
+  const layer = ui.c.layerRegistry.get(layerId)?.layer ?? ui.c.findLayer(layerId);
+  if (layer === null || typeof layer !== "object") return;
+  forgetInferredKind(layer);
+  forgetDeclaredKey(layer, DECLARED_KEY.FILL);
 };
 
 /** The declaration in force on this layer (no intent gate).

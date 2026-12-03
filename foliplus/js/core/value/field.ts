@@ -167,11 +167,12 @@ const valueKindOf = (value: unknown): ValueKind | undefined => {
   return undefined;
 };
 
-/** Per-(layer, field) inference cache. The result is declaration-lifetime: a
- *  streamed addData that introduces a new type does NOT re-infer, so a field
- *  keeps the kind the declaration first saw — the same lifetime rule the
- *  declaration read itself follows (contentChange never invalidates this).
- *  Keyed by (layer, field) because one layer's columns can be different kinds. */
+/** Per-(layer, field) inference cache. A usable first read is declaration-
+ *  lifetime: a streamed addData that introduces a new type does NOT re-infer,
+ *  so a field keeps the kind the declaration first saw. "empty" is the one
+ *  exception — an async provider can register the layer before its features
+ *  arrive, and caching that provisional result would drop a declared value
+ *  fill forever. Keyed by (layer, field) because columns differ per layer. */
 const inferredKindCache = new WeakMap<object, Map<string, InferredFieldKind>>();
 
 /** Infer the fill kind a layer's field drives, from the first usable values.
@@ -208,18 +209,28 @@ const inferFieldKind = (layer: unknown, field: string): InferredFieldKind => {
     }
   });
   const result = kind ?? "empty";
-  let store = byField;
-  if (!store) {
-    store = new Map();
-    inferredKindCache.set(layer as object, store);
+  if (result !== "empty") {
+    let store = byField;
+    if (!store) {
+      store = new Map();
+      inferredKindCache.set(layer as object, store);
+    }
+    store.set(field, result);
   }
-  store.set(field, result);
   return result;
+};
+
+/** Internal content-change hook: drop a layer's provisional/useful inferences.
+ *  Not re-exported from #core/value/index.js — this is a wiring primitive for
+ *  the value-fill content replay, not a new public LayerAPI method. */
+const forgetInferredKind = (layer: object): void => {
+  inferredKindCache.delete(layer);
 };
 
 export {
   categoricalPropertiesKeys,
   categoryDomain,
+  forgetInferredKind,
   inferFieldKind,
   isCategoryValue,
   isInternalProperty,

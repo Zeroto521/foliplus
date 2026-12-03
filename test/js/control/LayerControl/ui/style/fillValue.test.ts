@@ -13,8 +13,10 @@ import {
   applyValueFill,
   bindValueDetail,
   buildValueDetail,
+  declaredValue,
   resolveFillMode,
   resolveModeByValue,
+  revalidateDeclaredFill,
   valueSchemeForUi,
 } from "#control/LayerControl/ui/style/fillValue.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
@@ -1253,4 +1255,45 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       ).toEqual(stored);
     },
   );
+
+  it("re-reads a declared value fill when async features land after registration", () => {
+    // User scenario: geobuf + gzip decodes after LayerControl attaches. The
+    // declaration reads "empty" on the empty carrier; without revalidation
+    // the declared value fill drops itself forever and the map stays gray.
+    const children: Array<{ feature: { properties: Record<string, unknown> } }> = [];
+    const layer = {
+      options: { foliplus: { fill: { field: "score" } } },
+      eachLayer: (fn: (leaf: unknown) => void) => children.forEach(fn),
+    };
+    const ui = {
+      runtimeStore: { getFields: () => [{ name: "score", numeric: true }] },
+      c: {
+        layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
+        findLayer: () => layer,
+      },
+    } as any;
+    expect(declaredValue(ui, "overlay1")).toBeUndefined();
+    children.push({ feature: { properties: { score: 7 } } });
+    revalidateDeclaredFill(ui, "overlay1");
+    expect(declaredValue(ui, "overlay1")).toEqual(
+      expect.objectContaining({ field: "score", kind: "numeric" }),
+    );
+  });
+
+  it("keeps a permanently empty declared layer dropped after revalidation", () => {
+    const layer = {
+      options: { foliplus: { fill: { field: "score" } } },
+      eachLayer: () => undefined,
+    };
+    const ui = {
+      runtimeStore: { getFields: () => [{ name: "score", numeric: true }] },
+      c: {
+        layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
+        findLayer: () => layer,
+      },
+    } as any;
+    expect(declaredValue(ui, "overlay1")).toBeUndefined();
+    revalidateDeclaredFill(ui, "overlay1");
+    expect(declaredValue(ui, "overlay1")).toBeUndefined();
+  });
 });

@@ -42,6 +42,7 @@ import {
   hasDeclaredFill,
   hasValueField,
   resolvedValue,
+  revalidateDeclaredFill,
   valueFields,
   valueForUi,
   writeFillMode,
@@ -835,7 +836,10 @@ const FILL_DIMENSION = registerDimension<{
     when: (ui, layerId) =>
       FILL_INTENT_KEYS.some(key => getIntent(ui, layerId, key) !== undefined) ||
       hasDeclaredFill(ui, layerId),
-    run: (ui, layerId) => applyFillToLayer(ui, layerId),
+    run: (ui, layerId) => {
+      revalidateDeclaredFill(ui, layerId);
+      applyFillToLayer(ui, layerId);
+    },
   },
 });
 
