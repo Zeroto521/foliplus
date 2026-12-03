@@ -455,6 +455,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "filter intents live in OrderDoc.filters with one shape; no second mirror, raw namespace or revision write",
   "bare-timer":
     "delayed work goes through the timer owner, not a bare setTimeout/setInterval/rAF",
+  "bare-dom-write-budget":
+    "bare DOM writes stay at or below the reviewed per-file budget and carry a dom-exempt reason",
   "body-mount-guard":
     "statically recognizable direct/optional/parent-prop document.body mounts carry a body-mount-exempt reason; variable aliases remain review-only",
   "browser-snippet":

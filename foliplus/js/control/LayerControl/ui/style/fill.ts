@@ -131,6 +131,7 @@ const layerCanFill = (ui: LayerUI, layerId: string): boolean =>
  *  hex. */
 const toHexColor = (value: string): string => {
   if (isHexColor(value)) return normalizeHexColor(value);
+  // dom-exempt: color input used as value-normalization probe
   const probe = document.createElement("input");
   probe.type = "color";
   probe.value = value;

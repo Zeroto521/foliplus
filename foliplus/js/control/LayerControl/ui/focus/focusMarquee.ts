@@ -53,6 +53,7 @@ const drawMarquee = (geometry: SVGGraphicsElement | null): void => {
     { u: box.x + box.width + MARQUEE_PAD, v: box.y + box.height + MARQUEE_PAD },
     { u: box.x - MARQUEE_PAD, v: box.y + box.height + MARQUEE_PAD },
   ];
+  // dom-exempt: SVG namespace element; dom.el cannot create namespaced nodes
   const el = document.createElementNS(NS, "path");
   el.setAttribute("class", CONST.CLASSES.FOCUS_MARQUEE);
   el.setAttribute("d", outlineToPath(roundedRectOutline(corners)));

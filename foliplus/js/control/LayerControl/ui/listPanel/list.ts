@@ -663,6 +663,7 @@ const renderInitialList = (ui: LayerUI) => {
   // list is not a reason to clear the map highlight.
   closeStylePanel(ui, false);
   closeAttrsPanel(ui, false);
+  // dom-exempt: clear before rebuilt row fragment is appended
   container.innerHTML = "";
   container.appendChild(frag);
 
@@ -1130,6 +1131,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) =>
   const name = displayName(ui, layerInfo.id);
 
   const typeIconEl = dom.el("div", { class: CONST.CLASSES.TYPE_ICON_COL });
+  // dom-exempt: static module-owned icon SVG, never caller text
   if (layerInfo.iconSvg) typeIconEl.innerHTML = layerInfo.iconSvg;
 
   const moreBtn = dom.el(
@@ -1174,6 +1176,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) =>
     { class: CONST.CLASSES.RAIL_CELL, title: ui.T("drag_tooltip") },
     ...railChildren,
   );
+  // dom-exempt: static drag-handle SVG literal
   railCell.insertAdjacentHTML("beforeend", SVGs.ICON_DRAG_HANDLE);
   const children: HTMLElement[] = [
     railCell,

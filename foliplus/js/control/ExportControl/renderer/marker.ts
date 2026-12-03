@@ -34,6 +34,7 @@ import {
 } from "./util.js";
 import { walkLeaf } from "#core/layer/index.js";
 import { layerShadow } from "#core/leafletAdapter.js";
+import { dom } from "#platform/dom.js";
 
 /** Whether a root element may be drawn — the export's single admission filter,
  *  shared by the pane sweep and the per-leaf shadow channel so both admit and
@@ -210,9 +211,7 @@ const drawMaskedColor = (
 ): void => {
   const sw = Math.max(1, Math.round(slice.sw));
   const sh = Math.max(1, Math.round(slice.sh));
-  const scratch = document.createElement("canvas");
-  scratch.width = sw;
-  scratch.height = sh;
+  const scratch = dom.el("canvas", { width: sw, height: sh }) as HTMLCanvasElement;
   const octx = scratch.getContext("2d");
   if (!octx) {
     // No 2D context (a host without raster support): keep the pin shape even

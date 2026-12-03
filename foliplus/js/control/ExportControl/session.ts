@@ -342,6 +342,7 @@ const claimDownload = function (this: ExportManager, blob: Blob, filename: strin
  *  `setTimeout`: the preview outlives the export, so a control torn down in
  *  between used to leave the callback to run against a dead manager. */
 const showPreview = function (this: ExportManager, blob: Blob) {
+  // dom-exempt: transient preview image carrying an object URL
   const prevImg = document.createElement("img");
   prevImg.src = URL.createObjectURL(blob);
   prevImg.className = CONST.CLASSES.PREVIEW;
