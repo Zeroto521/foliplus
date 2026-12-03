@@ -85,10 +85,11 @@ BASELINE_FILE = SCRIPT_DIR / "dead_barrel_export.baseline.json"
 BASELINE_ROOT = SCRIPT_DIR.parents[1]
 ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # Burn-down ceilings: the ledger may only shrink from its reviewed size.
-# Post-merge ceiling: main's 312 entry baseline (after #1604's five platform
-# removals and #1606's ten dead-export removals) loses 28 filter entries on
-# this branch (18 scaffold, 10 retired), leaving the reviewed cap at 284.
-BASELINE_MAX_EXPORTS = 284
+# Post-merge ceiling: current main's 284-entry baseline loses two stale
+# ApplyPorts entries on this command-funnel branch (the live export is now
+# owned by command.ts, not apply.ts / the layer barrel), leaving the reviewed
+# cap at 282. The baseline file must stay at or below this cap.
+BASELINE_MAX_EXPORTS = 282
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

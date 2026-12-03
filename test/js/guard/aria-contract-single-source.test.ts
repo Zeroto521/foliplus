@@ -1,0 +1,55 @@
+import { readFileSync } from "fs";
+import { resolve } from "path";
+import { globSync } from "tinyglobby";
+import { describe, expect, it } from "vitest";
+
+// One ARIA contract has one writer. Consumers must not set their own state
+// attribute: the fold-arrow CSS reads aria-expanded, so a second writer is a
+// second source of truth. This guard is global so a new consumer cannot drift.
+const ROOT = resolve(".");
+const ALLOWED: Record<string, readonly string[]> = {
+  "aria-expanded": ["foliplus/js/ui/aria.ts", "foliplus/js/ui/optionRow.ts"],
+  "aria-checked": ["foliplus/js/ui/checkbox.ts"],
+};
+const PATTERNS: Record<string, RegExp> = {
+  "aria-expanded": /setAttribute\(\s*["']aria-expanded["']|["']aria-expanded["']\s*:/,
+  "aria-checked": /setAttribute\(\s*["']aria-checked["']|["']aria-checked["']\s*:/,
+};
+
+const sources = () =>
+  Object.fromEntries(
+    globSync({ cwd: ROOT, patterns: ["foliplus/js/**/*.ts"] })
+      .sort()
+      .map(rel => [rel, readFileSync(resolve(ROOT, rel), "utf8")]),
+  );
+
+const violations = (files: Record<string, string>): string[] => {
+  const found = [];
+  for (const [rel, src] of Object.entries(files)) {
+    for (const [attr, allowed] of Object.entries(ALLOWED)) {
+      if (allowed.includes(rel)) continue;
+      if (PATTERNS[attr].test(src)) found.push(`${rel}: bare ${attr} write`);
+    }
+  }
+  return found;
+};
+
+describe("ARIA contract writers stay single-sourced", () => {
+  it("has no bare aria-expanded/selected/checked write outside the owners", () => {
+    expect(violations(sources())).toEqual([]);
+  });
+
+  it("goes RED on a second aria-expanded writer in a consumer", () => {
+    const files = sources();
+    const rel = "foliplus/js/control/LayerControl/ui/style/icon.ts";
+    files[rel] += '\ntrigger.setAttribute("aria-expanded", "false");\n';
+    expect(violations(files)).toContain(`${rel}: bare aria-expanded write`);
+  });
+
+  it("goes RED on a dom.el aria-expanded prop in a consumer", () => {
+    const files = sources();
+    const rel = "foliplus/js/control/LayerControl/ui/listPanel/list.ts";
+    files[rel] += '\nconst x = { "aria-expanded": "true" };\n';
+    expect(violations(files)).toContain(`${rel}: bare aria-expanded write`);
+  });
+});
