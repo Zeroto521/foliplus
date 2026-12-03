@@ -21,7 +21,12 @@
 //
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
-import { applyOptionRowA11y, applyTriggerA11y, nextOptionId } from "./optionRow.js";
+import {
+  applyOptionRowA11y,
+  applyTriggerA11y,
+  nextOptionId,
+  paintOptionRowSelected,
+} from "./optionRow.js";
 import { placeSurface } from "./placementAdapter.js";
 import { ensureActiveVisible } from "./scrollIntoView.js";
 import type { DropdownSurface } from "./type.js";
@@ -352,7 +357,7 @@ const renderRows = (state: InternalState): void => {
       // Multiple mode keeps the list open and refreshes the toggled row.
       if (state.spec.multiple) {
         const selectedNow = state.spec.selected().includes(item.value);
-        row.setAttribute("aria-selected", selectedNow ? "true" : "false");
+        paintOptionRowSelected(row, selectedNow);
         row.classList.toggle(state.spec.shape.selectedClass, selectedNow);
       } else {
         close(state, { restoreFocus: true });

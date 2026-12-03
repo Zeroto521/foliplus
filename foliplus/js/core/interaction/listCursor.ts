@@ -15,7 +15,11 @@
  * generated for `aria-activedescendant`.
  */
 import { keyOwner, nativeConsumesKey } from "./inputOwnership.js";
-import { ensureActiveVisible } from "#ui/index.js";
+import {
+  ensureActiveVisible,
+  paintOptionRowContract,
+  paintOptionRowSelected,
+} from "#ui/index.js";
 
 type ListCursorMode = "roving" | "active-descendant";
 type ListCursorRoles = {
@@ -305,22 +309,21 @@ class ListCursor {
   private applyRovingTabindex(): void {
     const list = this.items();
     list.forEach((el, i) => {
-      if (this.paintOptionContract) {
-        if (!el.id) el.id = nextId("foliplus-opt");
-        el.setAttribute("role", this.itemRole);
-      }
-      if (this.mode === "roving") {
-        el.tabIndex =
-          this.cursorIndex === -1
-            ? i === 0
-              ? 0
-              : -1
-            : i === this.cursorIndex
-              ? 0
-              : -1;
-      } else {
-        el.tabIndex = -1;
-      }
+      paintOptionRowContract({
+        el,
+        role: this.paintOptionContract ? this.itemRole : null,
+        id: this.paintOptionContract ? el.id || nextId("foliplus-opt") : null,
+        tabindex:
+          this.mode === "roving"
+            ? this.cursorIndex === -1
+              ? i === 0
+                ? 0
+                : -1
+              : i === this.cursorIndex
+                ? 0
+                : -1
+            : -1,
+      });
     });
   }
 
@@ -339,7 +342,7 @@ class ListCursor {
       // which do flip it). Grid cells (itemRole="gridcell") are excluded:
       // they carry aria-current, not aria-selected.
       if (this.itemRole === "option") {
-        el.setAttribute("aria-selected", on ? "true" : "false");
+        paintOptionRowSelected(el, on);
       }
     });
     const active = this.current;
