@@ -245,9 +245,9 @@ const RULES: Rule[] = [
   {
     key: "raw:this.orderDoc =",
     file: "control/LayerControl/controller.ts",
-    funnels: ["init", "applyDoc"],
+    funnels: ["init", "applyCommand"],
     versioned: true,
-    why: "order doc writes happen only in init/applyDoc",
+    why: "order doc writes happen only in init/applyCommand",
   },
   {
     key: "raw:listPanel.foldedRoles[",

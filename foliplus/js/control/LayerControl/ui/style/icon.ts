@@ -42,7 +42,13 @@ import {
 } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
-import { FORM_CLASS, POPUP_OVERLAY_RANK, formRow, nextOptionId } from "#ui/index.js";
+import {
+  FORM_CLASS,
+  POPUP_OVERLAY_RANK,
+  applyExpandedA11y,
+  formRow,
+  nextOptionId,
+} from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
   type DeclaredIconFace,
@@ -389,7 +395,7 @@ const bindGlyphGrid = (
     releaseClaim = null;
     grid?.remove();
     grid = null;
-    trigger.setAttribute("aria-expanded", "false");
+    applyExpandedA11y(trigger, false);
     trigger.removeAttribute("aria-activedescendant");
   };
 
@@ -401,7 +407,7 @@ const bindGlyphGrid = (
     // layer row behind the popup. The claim makes the central dispatcher and
     // every other handler stand aside; released in close().
     releaseClaim = claimKeys(grid);
-    trigger.setAttribute("aria-expanded", "true");
+    applyExpandedA11y(trigger, true);
     row.appendChild(grid);
     // Put focus INTO the grid now that it is in the document — the real
     // ownership is DOM focus, the claim is only the dispatcher guard.

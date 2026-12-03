@@ -111,7 +111,7 @@ import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
  *  Pure capability check: `capabilities.fill === "native"`.
  *
  *  The fill capability is probe-derived at the surface (see
- *  `detectCapabilities` in core/layer/LayerSurface.ts) — a layer whose
+ *  `detectCapabilities` in core/layer/runtime/layerSurface.ts) — a layer whose
  *  tree has no areal `setStyle` leaf (Polygon, Circle, CircleMarker)
  *  declares `"none"`, so the gate rejects it naturally. Line-only layers
  *  (Polyline), markers, canvas layers, MarkerCluster, GridLayer /

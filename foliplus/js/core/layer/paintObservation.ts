@@ -41,6 +41,12 @@ interface PaintObservation {
   source: Record<PaintChannel, StyleProvenance>;
 }
 
+// INVARIANT: `paint` is orthogonal to `factors` / `style` — it comes only from
+// the layer tree via `readLayerPaint`, never from visibility or provenance.
+// Omitting factors/style (or passing null) keeps the same paint. If a future
+// change makes the painted colour follow visibility, that is a semantic change
+// to this read surface, not a defaulting detail.
+
 const NO_SOURCE: Record<PaintChannel, StyleProvenance> = {
   fill: STYLE_PROVENANCE.NONE,
   border: STYLE_PROVENANCE.NONE,
@@ -71,14 +77,15 @@ const resolvePaintOpacity = (input: {
 /** Compose one observation. Pure: it reads the layer tree (through
  *  `readLayerPaint`) and nothing else - no map, no DOM, no store. */
 const observePaint = (input: {
-  factors: VisibilityFactors | null;
+  factors?: VisibilityFactors | null;
   layer: unknown;
-  style: LayerStyleSnapshot | null;
+  style?: LayerStyleSnapshot | null;
 }): PaintObservation => {
-  const { style } = input;
+  const factors = input.factors ?? null;
+  const style = input.style ?? null;
   return {
-    factors: input.factors,
-    paints: input.factors ? paintProjection(input.factors) : false,
+    factors,
+    paints: factors ? paintProjection(factors) : false,
     paint: readLayerPaint(input.layer),
     style,
     source: style
