@@ -1,7 +1,8 @@
 // test/js/guard/placement-provenance — placement provenance is one vocabulary.
 //
-// §8 #12 of the core/layer design names three placement sources — author,
-// declared, intent — owned by PLACEMENT_SOURCE in core/layer/model/doc.ts.
+// The stage F deletion checklist for core/layer names three placement
+// sources — author, declared, intent — owned by PLACEMENT_SOURCE in
+// core/layer/model/doc.ts.
 // Every old spelling (userSetIds / userVia / restored* as a placement source)
 // was burned down in #1626/#1631. This guard reads the constant as the single
 // source of truth and rejects bare legacy words in executable code: a copied
