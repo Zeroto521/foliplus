@@ -4,10 +4,10 @@
 // because the map is keyed by that dictionary's values.
 import {
   type EVENTS,
+  type INTENT_VIA,
   type ORIGIN_KIND,
   type PROGRAMMATIC_VIA,
   type SYSTEM_VIA,
-  type USER_VIA,
 } from "./const.js";
 import type { LayerKind } from "#core/layer/index.js";
 
@@ -72,14 +72,14 @@ interface EventPayloadMap {
  *  kind, so an illegal combination (a user gesture with a system via) cannot
  *  be constructed at the type level. `via` is optional — a kind with no
  *  narrower route (a raw system teardown) omits it. */
-type UserVia = (typeof USER_VIA)[keyof typeof USER_VIA];
+type IntentVia = (typeof INTENT_VIA)[keyof typeof INTENT_VIA];
 type ProgrammaticVia = (typeof PROGRAMMATIC_VIA)[keyof typeof PROGRAMMATIC_VIA];
 type SystemVia = (typeof SYSTEM_VIA)[keyof typeof SYSTEM_VIA];
 
 type EventOrigin =
   | {
-      readonly kind: (typeof ORIGIN_KIND)["USER"];
-      readonly via?: UserVia;
+      readonly kind: (typeof ORIGIN_KIND)["INTENT"];
+      readonly via?: IntentVia;
     }
   | {
       readonly kind: (typeof ORIGIN_KIND)["PROGRAMMATIC"];

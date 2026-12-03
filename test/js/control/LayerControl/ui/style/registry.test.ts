@@ -570,7 +570,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     expect(OPACITY_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.3);
-    expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 });
 
@@ -623,7 +623,7 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
   it("installs the three-state valueSource from gate + intentKeys", () => {
     // The built-in opacity dim declares intentKeys and no valueSource, so the
     // registry installed the default: gate rejects → "none"; owned key
-    // user-set → "user"; else "author". This locks the contract that
+    // user-set → "intent"; else "author". This locks the contract that
     // a style-value dim gets its provenance answer from the descriptor's own
     // gate + intentKeys, never a second hand-copied implementation.
     vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
@@ -635,7 +635,7 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
     expect(OPACITY_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.3);
-    expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 
   it("a descriptor with its own valueSource overrides the default", () => {
@@ -731,7 +731,7 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
       geometryType: () => "polygon",
     } as never);
     ui.intentStore.set("overlay1", "fillColor", "#ff0000");
-    expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 
   it("write persists the patch through IntentStore and marks provenance", () => {
@@ -848,7 +848,7 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
       geometryType: () => "polygon",
     } as never);
     ui.intentStore.set("overlay1", "borderWeight", 2);
-    expect(BORDER_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(BORDER_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 
   it("write persists the patch through IntentStore and marks provenance", () => {
@@ -996,7 +996,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
     expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 3, max: 6 });
-    expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 });
 

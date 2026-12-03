@@ -904,7 +904,7 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
     // commit channel is what marks provenance (setIntent alone does not).
     commitBorderWeight(ui, "vs_author", 4);
     flushStyleDimApply(FACE.STROKE, "vs_author");
-    expect((BORDER_DIMENSION as any).valueSource(ui, "vs_author")).toBe("user");
+    expect((BORDER_DIMENSION as any).valueSource(ui, "vs_author")).toBe("intent");
   });
 
   it("value() returns undefined for a layer that is not registered", () => {

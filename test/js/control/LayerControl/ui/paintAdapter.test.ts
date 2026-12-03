@@ -103,7 +103,7 @@ describe("observeLayerPaint", () => {
     ui.intentStore.seedProvenance("t1", ["opacity"] as never);
     const observation = observeLayerPaint(ui, manager.layerRegistry.get("t1")!);
     expect(observation.style?.opacity).toBeCloseTo(0.4, 5);
-    expect(observation.source.opacity).toBe("user");
+    expect(observation.source.opacity).toBe("intent");
   });
 });
 

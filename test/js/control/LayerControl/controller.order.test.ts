@@ -183,22 +183,6 @@ describe("LayerController", () => {
     spy.mockRestore();
   });
 
-  it("resetAssignments() is the explicit exit from frozen provenance", () => {
-    // A saved doc wins the merge, so a user-placed node freezes its declared
-    // placement. The reset command drops the saved doc and re-accepts the
-    // declarations through the same applyCommand funnel (persisted immediately).
-    const m = new LayerController(map, [
-      { id: "a", name: "A", role: "overlay", folder: null },
-    ]);
-    const spy = vi.spyOn(Storage, "saveRecord");
-    m.resetAssignments();
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0][0]).toBe(orderKeyOf(map));
-    const doc = spy.mock.calls[0][1] as any;
-    expect(doc.nodes["layer:a"].assignment).toBe("declared");
-    spy.mockRestore();
-  });
-
   describe("loadSavedOrder", () => {
     it("restores a persisted overlay/base order", () => {
       seedOrderDoc(map, ["overlay1", "base1"]);
@@ -881,53 +865,5 @@ describe("LayerController", () => {
     );
     expect(manager.layerRegistry.firstBaseIdx).toBe(firstBase);
     expect(manager.layers[0].id).toBe("B");
-  });
-});
-
-describe("resetAssignments funnel", () => {
-  it("clears intent, re-applies declared folders, and never touches hidden/fold", () => {
-    const saved: OrderDoc = {
-      nodes: {
-        "layer:a": {
-          kind: "layer",
-          parent: "folder:overlay:old",
-          rank: "b1",
-          assignment: "intent",
-        },
-        "layer:h": {
-          kind: "layer",
-          parent: null,
-          rank: "b2",
-          assignment: "intent",
-          hidden: true,
-        },
-        "folder:overlay:old": {
-          kind: "folder",
-          parent: null,
-          rank: "b0",
-          name: "old",
-          role: "overlay",
-        },
-      },
-    } as OrderDoc;
-    window.localStorage.clear();
-    const fixture = createLayerControllerFixture();
-    const map = fixture.map;
-    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(saved));
-    const m = new LayerController(map, [
-      { id: "a", name: "A", role: "overlay", folder: "new" },
-      { id: "h", name: "H", role: "overlay", folder: null },
-    ]);
-    const spy = vi.spyOn(Storage, "saveRecord");
-    m.resetAssignments(["a"]);
-    expect(spy).toHaveBeenCalledTimes(1);
-    const doc = spy.mock.calls[0][1] as OrderDoc;
-    expect(doc.nodes["layer:a"].assignment).toBe("declared");
-    expect(doc.nodes["layer:a"].parent).toBe("folder:overlay:new");
-    expect(doc.nodes["layer:h"].assignment).toBe("intent");
-    expect(doc.nodes["layer:h"].hidden).toBe(true);
-    expect(doc.nodes["layer:h"].parent).toBeNull();
-    spy.mockRestore();
-    teardownLayerControllerFixture(fixture.manager);
   });
 });

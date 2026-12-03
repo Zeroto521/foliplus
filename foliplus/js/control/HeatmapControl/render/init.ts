@@ -5,9 +5,9 @@ import { saveSavedConfig as saveSavedConfigFn } from "../manager/persistence.js"
 import { type StyleDefaults } from "../type.js";
 import {
   EVENTS,
+  INTENT_VIA,
   ORIGIN_KIND,
   SettledOperation,
-  USER_VIA,
   ensureEvents,
   publish,
 } from "#core/event/index.js";
@@ -65,7 +65,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
     },
     // Size/color only rewrite label paint — drop the cached style and
@@ -80,7 +80,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
     },
     labelSize: v => {
@@ -94,7 +94,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
     },
     // Format only rewrites the label text — redraw from cache, skip the
@@ -108,7 +108,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
     },
     // Border weight only redraws the hexagon strokes — the H3 aggregation
@@ -123,7 +123,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
     },
     borderColor: v => {
@@ -135,7 +135,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
         m.events,
         EVENTS.LAYER_STYLE_CHANGE,
         { id: m.layerId },
-        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
     },
   };
@@ -255,7 +255,7 @@ const initFilterHost = (m: HeatmapManager) => {
       operation.emit(
         EVENTS.LAYER_FILTER_CHANGE,
         { id: m.layerId },
-        { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
       operation.throwIfFailed();
     },

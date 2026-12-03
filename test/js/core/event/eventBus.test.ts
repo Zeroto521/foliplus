@@ -590,7 +590,7 @@ describe("EventBus", () => {
     const seen: unknown[] = [];
     const readMeta = (_payload: unknown, meta?: { origin?: unknown }) =>
       seen.push(meta?.origin);
-    const origin = { kind: "user", via: "panel" } as const;
+    const origin = { kind: "intent", via: "panel" } as const;
     bus.on(EVENTS.LAYER_LIST_REBUILD, readMeta);
     bus.on(EVENTS.LAYER_LIST_REBUILD, readMeta, "external");
     bus.on(EVENTS.LAYER_LIST_REBUILD, readMeta, "external");
@@ -632,7 +632,7 @@ describe("EventBus", () => {
     const readMeta = (_payload: unknown, meta?: { origin?: unknown }) =>
       seen.push(meta?.origin);
     for (let i = 0; i < 5; i++) bus.on(EVENTS.LAYER_CHANGE, readMeta, "external");
-    const origin = { kind: "user", via: "panel" } as const;
+    const origin = { kind: "intent", via: "panel" } as const;
     bus.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" as const }, origin);
     bus.emitSuperseding(
       EVENTS.LAYER_CHANGE,

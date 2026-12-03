@@ -1,6 +1,12 @@
 // Tests for the shared option-row ARIA contract (ui/optionRow.ts).
 import { describe, expect, it } from "vitest";
-import { applyOptionRowA11y, applyTriggerA11y, nextOptionId } from "#ui/optionRow.js";
+import {
+  applyOptionRowA11y,
+  applyTriggerA11y,
+  nextOptionId,
+  paintOptionRowContract,
+  paintOptionRowSelected,
+} from "#ui/optionRow.js";
 
 describe("applyOptionRowA11y — the shared option-row ARIA contract", () => {
   it("paints role, tabindex and aria-selected on the row", () => {
@@ -40,6 +46,29 @@ describe("applyOptionRowA11y — the shared option-row ARIA contract", () => {
     expect(el.hasAttribute("disabled")).toBe(false);
     expect(el.hasAttribute("aria-disabled")).toBe(false);
     expect(el.className).toBe("");
+  });
+});
+
+describe("option-row paint helpers — one write path per attribute", () => {
+  it("paints only role/tabindex/id from the shared contract", () => {
+    const el = document.createElement("div");
+    paintOptionRowContract({ el, role: "option", tabindex: 0, id: "opt-2" });
+    expect(el.getAttribute("role")).toBe("option");
+    expect(el.tabIndex).toBe(0);
+    expect(el.getAttribute("id")).toBe("opt-2");
+    expect(el.hasAttribute("aria-selected")).toBe(false);
+  });
+
+  it("flips only aria-selected without touching role/tabindex/id", () => {
+    const el = document.createElement("div");
+    paintOptionRowContract({ el, tabindex: -1, id: "opt-3" });
+    paintOptionRowSelected(el, true);
+    expect(el.getAttribute("aria-selected")).toBe("true");
+    expect(el.getAttribute("role")).toBe("option");
+    expect(el.getAttribute("tabindex")).toBe("-1");
+    expect(el.getAttribute("id")).toBe("opt-3");
+    paintOptionRowSelected(el, false);
+    expect(el.getAttribute("aria-selected")).toBe("false");
   });
 });
 

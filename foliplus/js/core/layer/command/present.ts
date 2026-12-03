@@ -227,31 +227,4 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
   return changed ? { nodes } : next;
 };
 
-/** Selective Reset: release the named layers from user placement ownership.
- *  Only the provenance changes — parent/rank, hidden markers, folders and every
- *  other node are untouched. The caller follows this with presentDeclared for
- *  each released declaration, then commits both through the one applyDoc funnel.
- *  Reuses DECLARED: there is no fourth provenance value for "restored".
- *  Pure doc → doc: same-reference no-op when nothing was released. */
-const resetAssignment = (doc: OrderDoc, ids: readonly string[]): OrderDoc => {
-  const nodes: OrderDoc["nodes"] = { ...doc.nodes };
-  let changed = false;
-  for (const id of ids) {
-    const key = layerKeyOf(id);
-    const node = nodes[key];
-    if (node === undefined || node.assignment === PLACEMENT_SOURCE.DECLARED) {
-      continue;
-    }
-    nodes[key] = { ...node, assignment: PLACEMENT_SOURCE.DECLARED };
-    changed = true;
-  }
-  return changed ? { nodes } : doc;
-};
-
-export {
-  declaredRoleOf,
-  markIntentPlacement,
-  presentDeclared,
-  reconcileOf,
-  resetAssignment,
-};
+export { declaredRoleOf, markIntentPlacement, presentDeclared, reconcileOf };

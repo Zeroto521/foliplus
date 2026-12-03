@@ -72,8 +72,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/interaction/listCursor.ts",
-    line: 289,
-    lines: [289, 291, 295],
+    line: 293,
+    lines: [293, 295, 299],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {
@@ -145,8 +145,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/listbox.ts",
-    line: 330,
-    lines: [330, 349, 738, 739, 740, 769, 770, 771],
+    line: 335,
+    lines: [335, 354, 743, 744, 745, 774, 775, 776],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
@@ -170,8 +170,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
-    line: 49,
-    lines: [49],
+    line: 54,
+    lines: [54],
     reason: "heatmap render lifecycle owns its map event subscription",
   },
   {

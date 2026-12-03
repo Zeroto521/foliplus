@@ -10,14 +10,14 @@ const Z_INDEX = { BASE: 600, TILE_BASE: 200, STEP: 10 };
 const RECURSION = { PANE_DEPTH: 5, LAYER_DEPTH: 10 };
 
 /** One dimension's provenance in a style snapshot — who owns the effective
- *  value right now. USER: a stored override; AUTHOR: declared default still
- *  in force; DECLARATION: Python CONFIG seeded a declared value; NONE: the
+ *  value right now. INTENT: a stored user override; AUTHOR: declared default
+ *  still in force; DECLARED: Python CONFIG seeded a declared value; NONE: the
  *  gate rejects the layer for this dimension. One vocabulary; the
  *  StyleProvenance type and every consumer derive from it. */
 const STYLE_PROVENANCE = {
-  USER: "user",
+  INTENT: "intent",
   AUTHOR: "author",
-  DECLARATION: "declaration",
+  DECLARED: "declared",
   NONE: "none",
 } as const;
 

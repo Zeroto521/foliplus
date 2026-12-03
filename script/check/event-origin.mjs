@@ -41,7 +41,7 @@ const BUS_CALLS = new Set([
 ]);
 
 /** Walk the call arguments for an EventOrigin literal: an object literal with
- *  a `kind` property (our discriminated union) — `{ kind: "user", via: ... }`.
+ *  a `kind` property (our discriminated union) — `{ kind: "intent", via: ... }`.
  *  The origin is the LAST argument that is such an object (or a reference to
  *  an origin-shaped constant), after the payload. */
 const isOriginArg = node => {

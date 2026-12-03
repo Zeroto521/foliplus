@@ -8,7 +8,7 @@ export {
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SYSTEM_VIA,
-  USER_VIA,
+  INTENT_VIA,
 } from "./const.js";
 export type { EventPayloadMap, EventOrigin, EventMeta } from "./type.js";
 export { EventBus, SettledOperation, publish } from "./eventBus.js";

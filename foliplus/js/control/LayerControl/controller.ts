@@ -117,7 +117,6 @@ import {
   suppress as orderSuppress,
   paintsAtZoom,
   presentDeclared,
-  resetAssignment,
   resolvePaintOpacity,
   resolveVisibility,
   revisionStore,
@@ -1340,38 +1339,6 @@ class LayerController implements LayerAPI {
     });
   }
 
-  /** Explicit Reset exit: release the selected layers from user placement and
-   *  re-accept their current declarations through the ONE applyCommand funnel.
-   *  Released nodes become DECLARED (no fourth provenance value); every other
-   *  node -- and every hidden/fold marker -- is untouched. With no ids, all
-   *  declared layers are reset, the historical "reset the whole order" case.
-   *  Forced apply: markIntentPlacement must not re-stamp the freshly released
-   *  nodes just because their declaration moved them. */
-  resetAssignments(ids?: readonly string[]): void {
-    const targets =
-      ids === undefined
-        ? this.declarations.map(d => d.id)
-        : ids.filter(id => this.declarations.some(d => d.id === id));
-    if (targets.length === 0) return;
-    let next = resetAssignment(this.orderDoc, targets);
-    for (const declaration of this.declarations) {
-      if (!targets.includes(declaration.id)) continue;
-      next = presentDeclared(
-        next,
-        declaration.id,
-        declaration.role,
-        declaration.folder ?? null,
-        { registryRole: declaration.role, force: true },
-      );
-    }
-    if (next === this.orderDoc) return;
-    this.applyCommand({
-      type: "reset",
-      doc: next,
-      opts: { persist: true, force: true },
-    });
-  }
-
   replaySavedOrder() {
     // The tree is the single order source: re-derive the registry from the
     // doc (force so an unchanged doc still re-applies the ranks a prior
@@ -1716,9 +1683,9 @@ class LayerController implements LayerAPI {
       if (!dim) return STYLE_PROVENANCE.NONE;
       if (!dim.gate(ui, id)) return STYLE_PROVENANCE.NONE;
       const src = dim.valueSource?.(ui, id);
-      if (src === STYLE_PROVENANCE.USER) return STYLE_PROVENANCE.USER;
+      if (src === STYLE_PROVENANCE.INTENT) return STYLE_PROVENANCE.INTENT;
       if (src === STYLE_PROVENANCE.AUTHOR) return STYLE_PROVENANCE.AUTHOR;
-      return STYLE_PROVENANCE.DECLARATION;
+      return STYLE_PROVENANCE.DECLARED;
     };
     const snapshot: LayerStyleSnapshot = {
       id,

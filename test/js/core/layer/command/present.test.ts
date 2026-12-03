@@ -20,7 +20,6 @@ import {
   orderKeyOf,
   presentDeclared,
   reconcileOf,
-  resetAssignment,
 } from "#core/layer/index.js";
 
 const mapWithOrder = (doc: OrderDoc) => {
@@ -502,102 +501,5 @@ describe("order node placement provenance", () => {
         base: "bottom",
       }),
     );
-  });
-});
-describe("assignment reset", () => {
-  it("resetAssignment only releases targeted nodes and keeps hidden markers", () => {
-    const doc: OrderDoc = {
-      nodes: {
-        "layer:a": {
-          kind: ORDER_KIND.LAYER,
-          parent: null,
-          rank: "a0",
-          assignment: "intent",
-        },
-        "layer:b": {
-          kind: ORDER_KIND.LAYER,
-          parent: null,
-          rank: "a1",
-          assignment: "intent",
-          hidden: true,
-        },
-        "layer:c": {
-          kind: ORDER_KIND.LAYER,
-          parent: null,
-          rank: "a2",
-          assignment: "declared",
-        },
-      },
-    };
-    const next = resetAssignment(doc, ["a", "c", "ghost"]);
-    expect(next.nodes["layer:a"].assignment).toBe("declared");
-    expect(next.nodes["layer:b"].assignment).toBe("intent");
-    expect(next.nodes["layer:b"].hidden).toBe(true);
-    expect(next.nodes["layer:c"]).toBe(doc.nodes["layer:c"]);
-    expect(resetAssignment(doc, ["c"])).toBe(doc);
-  });
-
-  it("a released intent node follows a changed declaration; hidden stays a no-op", () => {
-    const doc: OrderDoc = {
-      nodes: {
-        "layer:a": {
-          kind: ORDER_KIND.LAYER,
-          parent: "folder:overlay:old",
-          rank: "a1",
-          assignment: "intent",
-        },
-        "folder:overlay:old": folder("a0"),
-        "layer:h": {
-          kind: ORDER_KIND.LAYER,
-          parent: null,
-          rank: "a2",
-          assignment: "intent",
-          hidden: true,
-        },
-      },
-    };
-    expect(presentDeclared(doc, "a", "overlay", "Old")).toBe(doc); // frozen before reset
-    const released = resetAssignment(doc, ["a"]);
-    const next = presentDeclared(released, "a", "overlay", "New", { force: true });
-    expect(next.nodes["layer:a"].parent).toBe("folder:overlay:new");
-    expect(next.nodes["layer:a"].assignment).toBe("declared");
-    // hidden tombstone and fold state survive Reset untouched
-    expect(presentDeclared(released, "h", "overlay", "Any", { force: true })).toBe(
-      released,
-    );
-    expect(next.nodes["layer:h"].hidden).toBe(true);
-  });
-
-  it("merge yields rank/parent for declared saved nodes but freezes intent", () => {
-    const decls = [
-      { id: "d", role: "overlay" as const, folder: "new" },
-      { id: "i", role: "overlay" as const, folder: "new" },
-      { id: "l", role: "overlay" as const, folder: "new" },
-    ];
-    const defaults = defaultDoc(decls);
-    const saved: OrderDoc = {
-      nodes: {
-        "layer:d": {
-          kind: ORDER_KIND.LAYER,
-          parent: "folder:overlay:old",
-          rank: "z1",
-          name: undefined,
-          assignment: "declared",
-        },
-        "layer:i": {
-          kind: ORDER_KIND.LAYER,
-          parent: "folder:overlay:old",
-          rank: "z2",
-          assignment: "intent",
-        },
-        "layer:l": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:old", rank: "z3" },
-        "folder:overlay:old": folder("z0"),
-      },
-    };
-    const merged = mergeOrderDocs(saved, defaults);
-    expect(merged.nodes["layer:d"].rank).toBe(defaults.nodes["layer:d"].rank);
-    expect(merged.nodes["layer:d"].parent).toBe(defaults.nodes["layer:d"].parent);
-    expect(merged.nodes["layer:i"].rank).toBe("z2");
-    expect(merged.nodes["layer:l"].rank).toBe("z3");
   });
 });
