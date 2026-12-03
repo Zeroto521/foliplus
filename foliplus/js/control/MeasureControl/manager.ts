@@ -22,13 +22,16 @@ import {
 import {
   FILTER_SOURCE,
   type FilterEnumDimension,
+  type FilterRecord,
   type FilterStore,
   type LayerFilter,
   type LayerFilterModel,
   ensureFilterStore,
   isLayerInPanes,
+  loadOrderDoc,
   matchesValues,
   parsePersistedFilter,
+  saveOrderDoc,
 } from "#core/layer/index.js";
 import { adjustPanelZIndex, hideDelIcons } from "#core/leaflet/index.js";
 import {
@@ -40,6 +43,7 @@ import {
   guardBlocked,
   requireFoliplus,
 } from "#core/lifecycle/index.js";
+import { ensureMapFoliplus } from "#core/mapApi.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import { finalize, finalizeEach } from "#platform/finalize.js";
@@ -222,7 +226,19 @@ class MeasureManager {
     // here (a Clear re-seeds from it without re-normalising, so an unusable
     // declaration warns exactly once); the store serves it as the starting
     // condition until the user takes the slot.
-    this.filterStore = ensureFilterStore(this.map);
+    // Filter intents have one persisted home for every control: the map's
+    // order document. When LayerControl owns the map it already bound the
+    // store to its live doc; a standalone MeasureControl supplies the same
+    // order-document adapter itself so its filter survives a reload too.
+    this.filterStore = ensureMapFoliplus(this.map).filterStore
+      ? ensureFilterStore(this.map)
+      : ensureFilterStore(this.map, {
+          read: () => loadOrderDoc(this.map)?.filters,
+          write: (filters: FilterRecord | undefined) => {
+            const doc = loadOrderDoc(this.map) ?? { nodes: {} };
+            saveOrderDoc(this.map, { ...doc, filters });
+          },
+        });
     this.filterStore.registerHost(this.layerId, FILTER_SOURCE.MEASURE, {
       normalize: filter => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),

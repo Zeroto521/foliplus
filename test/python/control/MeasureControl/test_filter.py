@@ -186,9 +186,7 @@ class TestMeasureTypeFilterBrowser:
             assert _counts(cleared) == _counts(baseline), (cleared, baseline)
             assert not errors, f"JS errors: {errors}"
 
-    def test_filter_does_not_survive_reload_and_drops_stale_records(
-        self, browser, tmp_path
-    ):
+    def test_filter_survives_reload_and_restores_seeded_intent(self, browser, tmp_path):
         with use_page(_make_page, browser, tmp_path) as (page, errors):
             baseline = _draw_all(page)
             distance_only = _select(page, ["distance"])
@@ -202,25 +200,38 @@ class TestMeasureTypeFilterBrowser:
             _open_filter(page)
             restored = page.evaluate(READ_STATE)
 
-            # A standalone MeasureControl has no order-document owner, so its
-            # live filter is session-only: reload returns to the declaration.
-            assert restored["filter"] is None, restored
-            assert _count(restored) == 4, restored
-            assert "100%" in restored["result"], restored
-            assert _counts(restored) == _counts(baseline), (restored, baseline)
+            # One persistence rule for every control: a user filter is an
+            # OrderDoc.filters intent and reload restores it, not session-only
+            # state owned by the panel.
+            assert restored["filter"] == {
+                "kind": "enum",
+                "field": "type",
+                "values": ["distance"],
+            }, restored
+            assert restored["visible"] == ["distance"], restored
+            assert _count(restored) == 1, restored
+            assert "25%" in restored["result"], restored
+            assert _counts(restored) == distance_counts, (restored, distance_counts)
 
-            # A stale order-document condition must read as no filter.
-            page.evaluate(_js("MeasureControl/seed_stale_filter"))
+            # A persisted intent written before load is restored and applied,
+            # exactly like a panel write. No stale-record concept survives the
+            # removal of the old filter_store mechanism.
+            page.evaluate(_js("MeasureControl/seed_persisted_intent"))
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(
                 ".foliplus-measure-ctrl", state="attached", timeout=10000
             )
             page.wait_for_timeout(600)
             _open_filter(page)
-            stale = page.evaluate(READ_STATE)
-            assert stale["filter"] is None, stale
-            assert _count(stale) == 4, stale
-            assert _counts(stale) == _counts(baseline), (stale, baseline)
+            seeded = page.evaluate(READ_STATE)
+            assert seeded["filter"] == {
+                "kind": "enum",
+                "field": "type",
+                "values": ["circle"],
+            }, seeded
+            assert seeded["visible"] == ["circle"], seeded
+            assert _count(seeded) == 1, seeded
+            assert "25%" in seeded["result"], seeded
             assert not errors, f"JS errors: {errors}"
 
     def test_measurement_drawn_under_filter_starts_hidden(self, browser, tmp_path):

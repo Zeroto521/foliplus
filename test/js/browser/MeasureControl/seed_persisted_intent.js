@@ -12,7 +12,7 @@
     foliplus_measure: {
       measure: {
         touched: true,
-        value: { kind: "enum", field: "type", values: ["bogus"] },
+        value: { kind: "enum", field: "type", values: ["circle"] },
       },
     },
   };
