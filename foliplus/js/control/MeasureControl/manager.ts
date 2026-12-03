@@ -1,10 +1,11 @@
 // MeasureControl core manager — persistence, mode switching, layer management.
-import { mapProjector, placeLabels } from "./collision.js";
 import * as CONST from "./const.js";
-import * as CoordReadout from "./coordReadout.js";
 import * as ExportClick from "./exportClick.js";
 import * as SVGs from "./icon.js";
 import { registerActiveEscape, registerInteractions } from "./interaction.js";
+import { type EditHandle, editMethods } from "./measureEdit.js";
+import { filterMethods } from "./measureFilter.js";
+import { labelMethods } from "./measureLabel.js";
 import { MODE_MAP, type MeasureMode } from "./mode/index.js";
 import { MeasureStore } from "./store.js";
 import type { CollidableLabel } from "./type.js";
@@ -12,10 +13,8 @@ import * as Util from "./util.js";
 import {
   EVENTS,
   type EventBus,
-  type EventHandler,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
-  USER_VIA,
   ensureEvents,
   publish,
 } from "#core/event/index.js";
@@ -26,15 +25,11 @@ import {
   type LayerFilter,
   type LayerFilterModel,
   ensureFilterStore,
-  isLayerInPanes,
-  matchesValues,
-  parsePersistedFilter,
 } from "#core/layer/index.js";
-import { adjustPanelZIndex, hideDelIcons } from "#core/leaflet/index.js";
+import { hideDelIcons } from "#core/leaflet/index.js";
 import {
   COMPONENTS,
   type ControlEnv,
-  type ModeManager,
   ensureModes,
   generateId,
   guardBlocked,
@@ -42,61 +37,12 @@ import {
 } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
-import { finalize, finalizeEach } from "#platform/finalize.js";
+import { finalize } from "#platform/finalize.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
 import { PANEL_CLASS } from "#ui/index.js";
 
-/** Measurement types in toolbar order with the locale key of their tool name.
- *  This is the filter's whole domain and its option order: the panel offers
- *  only the types present on the map, while a committed filter may name any of
- *  them. */
-const TYPE_LABELS: ReadonlyArray<readonly [string, string]> = [
-  [CONST.MEASURE_MODE.MARKER, "tool_marker"],
-  [CONST.MEASURE_MODE.DISTANCE, "tool_distance"],
-  [CONST.MEASURE_MODE.POLYGON, "tool_polygon"],
-  [CONST.MEASURE_MODE.CIRCLE, "tool_circle"],
-];
-
-/** Membership view of the same domain, shared by every filter-validation path
- *  (session writes, persisted records, declared config) so they can never drift
- *  apart. Built once: the table is a module constant. */
-const MEASURE_TYPES: ReadonlySet<string> = new Set(TYPE_LABELS.map(([value]) => value));
-
-/** In edit mode, suspend every layer except the measurement panes so nodes stay
- *  draggable and shapes clickable to reveal their ✕ handles. */
-const skipMeasureLayers = isLayerInPanes([
-  CONST.PANES.GRAPH,
-  CONST.PANES.NODE,
-  CONST.PANES.LABEL,
-]);
-
-/** Group key for edit registrations that carry no measurement id (tests,
- *  one-off call sites) — each such handle stays isolated. A string literal is
- *  valid as a Map key, unlike a Symbol. */
-const ANON_HANDLE = " anon-edit-handle";
-
-/** Per-measurement edit-mode resource bundle: the three things a finalized
- *  measurement registers with the manager — its dispose (unbinds drag binds,
- *  edit overlay and the drag toggle), the ✕ overlay close callback, and the
- *  node-drag toggle. Keyed by measurement id so delete drops one handle and
- *  applyEditMode/clearAll/destroy each walk one collection. */
-interface EditHandle {
-  dispose: () => void;
-  closeOverlay: () => void;
-  toggleDrag: (enabled: boolean) => void;
-}
-
-/** Map events that change pixel geometry and therefore invalidate placements. */
-const LABEL_MAP_EVENTS: Array<"moveend" | "zoomend" | "resize"> = [
-  "moveend",
-  "zoomend",
-  "resize",
-];
-
-// ==================== Core Manager ====================
-/** Central manager for all measurements. */
 class MeasureManager {
   map: L.Map;
   /** Per-map mode manager / event bus — bound once in the constructor
@@ -123,9 +69,9 @@ class MeasureManager {
    *  that need the full env (export serialization) read it here rather than
    *  duck-typing the manager as a ControlEnv. */
   readonly env: ControlEnv;
-  private interactionCleanup?: () => void;
-  private measureEscapeCleanup?: () => void;
-  private exportClickCleanup?: () => void;
+  interactionCleanup?: () => void;
+  measureEscapeCleanup?: () => void;
+  exportClickCleanup?: () => void;
   layers: CreateLayersAPI;
   currentMode: string | null;
   modeInstance: MeasureMode | null;
@@ -133,17 +79,17 @@ class MeasureManager {
   /** Per-measurement edit handles, keyed by measurement id (see EditHandle).
    *  registerFinalized / registerEditOverlayCloser / registerEditDragToggle all
    *  merge into the one handle for their id. */
-  private editHandles: Map<string, EditHandle> = new Map();
+  editHandles: Map<string, EditHandle> = new Map();
   /** Central store for measurement data + persistence + count emission. */
   readonly store: MeasureStore;
   /** The per-map shared filter store — one orchestration path
    *  (normalize → store → apply → publish) for every setFilter / reset call.
    *  The store is the single source of the committed filter and the
    *  ownership flag; the fields below are test-visible views over it. */
-  private filterStore: FilterStore;
+  filterStore: FilterStore;
   /** The committed type filter (undefined = no filter). Kept apart from the
    *  measurements record so that record's shape stays unchanged. */
-  private get measureFilter(): LayerFilter {
+  get measureFilter(): LayerFilter {
     return this.normalizeMeasureFilter(
       this.filterStore.getFilter(this.layerId, FILTER_SOURCE.MEASURE),
     );
@@ -159,18 +105,18 @@ class MeasureManager {
 
   /** Rendered leaves of each measurement, keyed by measurement id. A filter
    *  hides/shows a whole measurement through these, never through a redraw. */
-  private readonly itemLeaves = new Map<string, L.Layer[]>();
+  readonly itemLeaves = new Map<string, L.Layer[]>();
   /** Whether each measurement's leaves are currently rendered. The layer API
    *  keeps leaves inside per-pane child groups, so the group's own hasLayer()
    *  cannot answer this for a single leaf — the manager tracks it instead. */
-  private readonly itemVisible = new Map<string, boolean>();
+  readonly itemVisible = new Map<string, boolean>();
   /** Every rendered label chip, so collision detection plans all measurements
    *   together instead of one measurement at a time. */
-  private collidableLabels: CollidableLabel[] = [];
+  collidableLabels: CollidableLabel[] = [];
   /** Deferred re-plan; coalesces bursts of label updates into one pass. */
-  private readonly scheduleLabelPlan = throttleRaf(() => this.planLabels());
+  readonly scheduleLabelPlan = throttleRaf(() => this.planLabels());
   /** Bound map-move/zoom/resize listener that invalidates label placements. */
-  private onLabelMapMove: (() => void) | null = null;
+  onLabelMapMove: (() => void) | null = null;
   /** Cursor-following coordinate readout, live for the manager's lifetime.
    *  null when `show_live_coords` is off. */
   coordReadoutEl: HTMLElement | null = null;
@@ -183,14 +129,70 @@ class MeasureManager {
   /** The layer id used to register this manager's measure layer. */
   layerId: string;
   /** Event bus unsubscribe for EVENTS.LAYER_REMOVED. */
-  private offLayerRemoved!: () => void;
+  offLayerRemoved!: () => void;
   /** Event bus unsubscribe for EVENTS.LAYER_DELETED. */
-  private offLayerDeleted!: () => void;
+  offLayerDeleted!: () => void;
   /** Event bus unsubscribe for the EVENTS.MODE_CHANGE export-pause interrupt. */
-  private offModeChange!: () => void;
-  private onMapClick!: (event: L.LeafletMouseEvent) => void;
+  offModeChange!: () => void;
+  onMapClick!: (event: L.LeafletMouseEvent) => void;
   onKeyDown!: (event: KeyboardEvent) => void;
-  private onUnload!: () => void;
+  onUnload!: () => void;
+
+  labelCollide = true;
+  labelShow = true;
+
+  declare filterDimension: () => FilterEnumDimension;
+  declare normalizeMeasureFilter: (filter: LayerFilter) => LayerFilter;
+  declare itemMatchesFilter: (measurement: MeasureData) => boolean;
+  declare filterCounts: () => { kept: number; total: number };
+  declare filterModel: () => LayerFilterModel;
+  declare visibleMeasurements: () => MeasureData[];
+  declare setFilter: (filter: LayerFilter) => void;
+  declare registerItemLayers: (
+    id: string,
+    leaves: ReadonlyArray<L.Layer | null | undefined>,
+  ) => void;
+  declare addItemLeaves: (
+    id: string,
+    leaves: ReadonlyArray<L.Layer | null | undefined>,
+  ) => void;
+  declare removeItemLeaves: (
+    id: string,
+    leaves: ReadonlyArray<L.Layer | null | undefined>,
+  ) => void;
+  declare refreshItemVisibility: (id: string) => void;
+  declare forgetItemLayers: (id: string) => void;
+  declare setItemVisible: (id: string, visible: boolean) => void;
+  declare applyFilterVisibility: () => void;
+  declare pruneItemLeaves: () => void;
+  declare declaredMeasureFilter: () => LayerFilter;
+  declare warnDeclaredFilter: (reason: string) => void;
+  declare clearFilter: () => void;
+  declare requestLabelPlan: () => void;
+  declare setLabelsVisible: (visible: boolean) => void;
+  declare setLabelCollide: (on: boolean) => void;
+  declare registerLabel: (marker: L.Marker, priority: number) => () => void;
+  declare bindLabelMapEvents: () => void;
+  declare unbindLabelMapEvents: () => void;
+  declare planLabels: () => void;
+  declare handleFor: (id: string) => EditHandle;
+  declare disposeAllHandles: () => void;
+  declare registerEditOverlayCloser: (close: () => void, id?: string) => () => void;
+  declare buildCoordReadout: () => HTMLElement;
+  declare showCoordReadout: () => void;
+  declare hideCoordReadout: () => void;
+  declare closeOtherEditOverlays: (exceptId: string) => void;
+  declare registerEditDragToggle: (
+    toggle: (enabled: boolean) => void,
+    id?: string,
+  ) => () => void;
+  declare registerFinalized: (cleanup: () => void, id?: string) => () => void;
+  declare applyEditMode: (on: boolean) => void;
+  declare clearActiveMode: () => void;
+  declare clearTransientState: () => void;
+  declare cleanMapEvents: () => void;
+  declare bindLayerRemoved: () => void;
+  declare bindLayerDeleted: () => void;
 
   onExportClick(event: Event): void {
     ExportClick.onExportClick(this, event);
@@ -200,12 +202,6 @@ class MeasureManager {
     this.exportClickCleanup = ExportClick.bindExportClick(this, element);
   }
 
-  /**
-   * @param mapInstance - Leaflet map instance.
-   * @param opts - Optional configuration.
-   * @param opts.id - Optional namespace for the layer ID. When provided,
-   *   the layer is registered as "{ID}_{id}" to support multi-instance maps.
-   */
   constructor(mapInstance: L.Map, env: ControlEnv, opts?: { id?: string }) {
     this.map = mapInstance;
     this.env = env;
@@ -325,251 +321,10 @@ class MeasureManager {
     this.restoreMeasurements();
   }
 
-  // ── Filter capability (measurement type) ───────────────────────────
-
-  /** The one filterable dimension: the measurement type, in toolbar order,
-   *  labelled with the component's own translations. Only the types that
-   *  currently have a measurement are offered, so the option list tracks the
-   *  map; the filter itself may still carry a type whose last measurement was
-   *  deleted (see `normalizeMeasureFilter`). */
-  private filterDimension(): FilterEnumDimension {
-    const present = new Set(this.store.all().map(measurement => measurement.type));
-    const options = TYPE_LABELS.filter(([value]) => present.has(value)).map(
-      ([value, key]) => ({ value, label: this.T(key) }),
-    );
-    return {
-      kind: "enum",
-      field: CONST.FILTER.FIELD,
-      multi: true,
-      options,
-    };
-  }
-
-  /** Drop values outside the declared option domain and an empty selection
-   *  (which always means "no filter", never "hide everything"). */
-  private normalizeMeasureFilter(filter: LayerFilter): LayerFilter {
-    if (filter?.kind !== "enum" || filter.field !== CONST.FILTER.FIELD) {
-      return undefined;
-    }
-    // The persisted domain is the component's full type set, not the types
-    // that happen to exist right now: deleting the last measurement of a
-    // selected type must not silently drop it from the filter (it comes back
-    // when such a measurement appears again).
-    const values = filter.values.filter(value => MEASURE_TYPES.has(value));
-    return values.length > 0
-      ? { kind: "enum", field: CONST.FILTER.FIELD, values }
-      : undefined;
-  }
-
-  /** Does one measurement pass the committed filter? The filtered unit is the
-   *  measurement item, never its rendered leaves. */
-  private itemMatchesFilter(measurement: MeasureData): boolean {
-    return matchesValues({ type: measurement.type }, this.measureFilter);
-  }
-
-  /** kept/total in the owner's unit — measurement items, never rendered
-   *  leaves. The unit is the owner's to report; the controller never infers. */
-  private filterCounts(): { kept: number; total: number } {
-    this.pruneItemLeaves();
-    let kept = 0;
-    for (const measurement of this.store.all()) {
-      if (this.itemMatchesFilter(measurement)) kept += 1;
-    }
-    return { kept, total: this.store.count() };
-  }
-
-  /** The model the shared filter panel renders for this layer. */
-  filterModel(): LayerFilterModel {
-    const model = this.filterStore.filterModel(this.layerId, FILTER_SOURCE.MEASURE);
-    return { ...model, filter: this.normalizeMeasureFilter(model.filter) };
-  }
-
-  /** Measurements whose leaves are rendered — the export view. Reads the
-   *  rendered state so it always agrees with the map, falling back to the
-   *  committed filter for items that have not registered leaves yet. */
-  visibleMeasurements(): MeasureData[] {
-    return this.store.all().filter(measurement => {
-      const rendered = this.itemVisible.get(measurement.id!);
-      return rendered ?? this.itemMatchesFilter(measurement);
-    });
-  }
-
-  /** Panel write path: keep the filter, persist it, repaint only visibility
-   *  (no redraw), then re-plan labels and notify the row. The orchestration
-   *  (normalize → store → apply → publish) is the owner's; the control adds
-   *  only the label re-plan that follows a visibility change. */
-  setFilter(filter: LayerFilter): void {
-    if (!this.filterStore.setFilter(this.layerId, FILTER_SOURCE.MEASURE, filter)) {
-      return;
-    }
-    this.requestLabelPlan();
-  }
-
-  /** Register the rendered leaves of one measurement so a filter can hide and
-   *  restore the whole measurement without touching the drawing/edit layers. */
-  registerItemLayers(
-    id: string,
-    leaves: ReadonlyArray<L.Layer | null | undefined>,
-  ): void {
-    this.itemLeaves.set(
-      id,
-      leaves.filter((leaf): leaf is L.Layer => Boolean(leaf)),
-    );
-    // The mode attaches the leaves before registering them, so they start out
-    // rendered; a committed filter may then hide the whole measurement.
-    this.itemVisible.set(id, true);
-    this.refreshItemVisibility(id);
-  }
-
-  /** Append leaves rendered after the initial registration (a rebuilt label
-   *  or a centroid overlay). They join the measurement's set immediately, so a
-   *  committed filter hides them too instead of leaving them on the map. */
-  addItemLeaves(id: string, leaves: ReadonlyArray<L.Layer | null | undefined>): void {
-    const extra = leaves.filter((leaf): leaf is L.Layer => Boolean(leaf));
-    if (extra.length === 0) return;
-    const existing = this.itemLeaves.get(id);
-    if (existing) {
-      for (const leaf of extra) {
-        if (!existing.includes(leaf)) existing.push(leaf);
-      }
-    } else {
-      this.itemLeaves.set(id, extra);
-    }
-    this.refreshItemVisibility(id);
-  }
-
-  /** Drop leaves a repaint path replaced or removed (a rebuilt label, a
-   *  deleted node), so a later visibility replay cannot resurrect detached
-   *  nodes. */
-  removeItemLeaves(
-    id: string,
-    leaves: ReadonlyArray<L.Layer | null | undefined>,
-  ): void {
-    const current = this.itemLeaves.get(id);
-    if (!current || leaves.length === 0) return;
-    const gone = new Set(leaves.filter((leaf): leaf is L.Layer => Boolean(leaf)));
-    if (gone.size === 0) return;
-    this.itemLeaves.set(
-      id,
-      current.filter(leaf => !gone.has(leaf)),
-    );
-  }
-
-  /** Re-apply the committed filter to one measurement's current leaf set.
-   *  Attach paths that rebuild or re-add leaves (z-order churn, relabelling)
-   *  call this so a hidden measurement cannot reappear behind the filter. */
-  refreshItemVisibility(id: string): void {
-    const measurement = this.store.all().find(entry => entry.id === id);
-    if (!measurement) return;
-    this.setItemVisible(id, this.itemMatchesFilter(measurement));
-  }
-
-  /** Forget one measurement's leaves (its delete path). */
-  forgetItemLayers(id: string): void {
-    this.itemLeaves.delete(id);
-    this.itemVisible.delete(id);
-  }
-
-  /** Hide or show one measurement's leaves. The layer API routes by each
-   *  leaf's own pane option, so a restored leaf keeps its pane. */
-  private setItemVisible(id: string, visible: boolean): void {
-    this.itemVisible.set(id, visible);
-    const leaves = this.itemLeaves.get(id);
-    if (!leaves || leaves.length === 0) return;
-    // Always replay every leaf instead of early-returning on an unchanged
-    // flag: an attach path may re-add leaves after the last hide (z-order
-    // sorting, a rebuilt label), and only a full replay pulls them back out.
-    // Both layer calls are idempotent, so replaying an already-correct set is
-    // free at this size.
-    for (const leaf of leaves) {
-      if (visible) this.layers.addLayer(leaf);
-      else this.layers.removeLayer(leaf);
-    }
-  }
-
-  /** Apply the committed filter to every measurement on the map. */
-  private applyFilterVisibility(): void {
-    this.pruneItemLeaves();
-    for (const measurement of this.store.all()) {
-      this.setItemVisible(measurement.id!, this.itemMatchesFilter(measurement));
-    }
-  }
-
-  /** Drop leaf sets of measurements that no longer exist (delete paths do not
-   *  all route through the manager). */
-  private pruneItemLeaves(): void {
-    if (this.itemLeaves.size === 0) return;
-    const live = new Set(this.store.all().map(measurement => measurement.id));
-    for (const id of this.itemLeaves.keys()) {
-      if (!live.has(id)) {
-        this.itemLeaves.delete(id);
-        this.itemVisible.delete(id);
-      }
-    }
-  }
-
-  /** The declared filter is read from the shared filter store; ownership
-   *  lives there too (isOwned), so the Python declaration seeds only while
-   *  the user has not taken the slot. Values outside the current option
-   *  domain are dropped so a stale condition cannot hide every measurement. */
-  /** The Python declaration as the starting filter.
-   *
-   *  The declaration is validated against the component's whole type domain,
-   *  not the types currently on the map: a type with no measurement yet is
-   *  still a legal declared value. Any unknown name makes the declaration
-   *  invalid as a whole — dropping just that name would apply a half-open
-   *  condition the author never wrote. An invalid declaration is reported
-   *  once and ignored; "declared" must never mean "filtered to empty" or
-   *  "filtered to a subset nobody asked for". */
-  private declaredMeasureFilter(): LayerFilter {
-    const raw: unknown = this.config.filter;
-    if (raw == null) return undefined;
-    const declared = parsePersistedFilter(raw);
-    if (!declared) {
-      this.warnDeclaredFilter("unreadable declaration");
-      return undefined;
-    }
-    if (declared.kind !== "enum" || declared.field !== CONST.FILTER.FIELD) {
-      this.warnDeclaredFilter("the panel filters measurement types only");
-      return undefined;
-    }
-    const unknown = declared.values.filter(value => !MEASURE_TYPES.has(value));
-    if (unknown.length > 0) {
-      this.warnDeclaredFilter(
-        `unknown measurement type${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}`,
-      );
-      return undefined;
-    }
-    return { kind: "enum", field: CONST.FILTER.FIELD, values: [...declared.values] };
-  }
-
-  /** Report one declared-filter problem. No once-guard: the declaration is
-   *  read once at construction (declaredMeasureFilter), so each call site is
-   *  already a single report — a flag here would be a second copy of that
-   *  fact and an unreachable branch. */
-  private warnDeclaredFilter(reason: string): void {
-    this.log.warn("declared filter ignored:", reason);
-  }
-
-  /** The CLEAR mode's factory Reset: the filter record is deleted, ownership
-   *  returns to the declaration, and the current filter is set to the
-   *  declaration — both in this session and on reload. */
-  private clearFilter(): void {
-    this.filterStore.reset(this.layerId, FILTER_SOURCE.MEASURE);
-  }
-
-  /** Explicit label re-plan entry point for filter-driven visibility changes. */
-  requestLabelPlan(): void {
-    this.scheduleLabelPlan();
-  }
-
-  /** Generate a unique measurement id, e.g. "foliplus_measure_marker_1699..._1".
-   * The id is persisted with the measurement and exported (CSV / GeoJSON). */
   nextMeasurementId(type: string): string {
     return this.store.nextId(type);
   }
 
-  /** Restore all persisted measurements from localStorage and rebuild their UI. */
   restoreMeasurements() {
     this.store.hydrate(this.store.load());
     this.store.all().forEach(m => {
@@ -585,7 +340,6 @@ class MeasureManager {
     this.requestLabelPlan();
   }
 
-  /** Bind global map click, keydown, and unload events. */
   bindGlobalEvents() {
     this.onMapClick = (event: L.LeafletMouseEvent) => {
       const t = Util.getEventTarget(event);
@@ -720,306 +474,6 @@ class MeasureManager {
     this.modeInstance?.start();
   }
 
-  /** Get-or-create the EditHandle for a measurement id. Three registrations for
-   *  the same id (dispose + overlay close + drag toggle) merge into one handle,
-   *  so delete drops one entry and clearAll/destroy walk one collection. */
-  private handleFor(id: string): EditHandle {
-    let handle = this.editHandles.get(id);
-    if (!handle) {
-      // Mutable slot defaults: each method is overwritten by the registration
-      // that owns it, so an unregistered slot is a no-op rather than a throw.
-      /* eslint-disable @typescript-eslint/no-empty-function -- slot defaults, overwritten by their registration */
-      handle = {
-        dispose: () => {},
-        closeOverlay: () => {},
-        toggleDrag: () => {},
-      };
-      /* eslint-enable @typescript-eslint/no-empty-function */
-      this.editHandles.set(id, handle);
-    }
-    return handle;
-  }
-
-  /** Run every handle's dispose, then clear the map. Iterating a snapshot keeps
-   *  handles that dispose() detaches from mid-walk from leaking — and each
-   *  dispose is isolated, so one failing handle cannot leave the rest bound to
-   *  the map after the control is gone. A failed dispose leaves a map-click
-   *  listener attached to a removed control, so it must be logged rather than
-   *  dropped on the floor. */
-  private disposeAllHandles() {
-    const handles = [...this.editHandles.entries()];
-    finalizeEach(
-      handles,
-      ([, handle]) => handle.dispose(),
-      ([key]) => `handle:${key}`,
-      failure =>
-        this.log.warn(`disposeAllHandles step "${failure.name}" threw`, failure.error),
-    );
-    this.editHandles.clear();
-  }
-
-  /** Register an overlay close callback so applyEditMode(false) can hide ✕.
-   *  `id` groups the closer with the measurement's other edit registrations.
-   *  Returns an unregister function so deleted measurements drop their entry. */
-  registerEditOverlayCloser = (close: () => void, id?: string): (() => void) => {
-    const key = id ?? ANON_HANDLE;
-    this.handleFor(key).closeOverlay = close;
-    return () => this.editHandles.delete(key);
-  };
-  private buildCoordReadout(): HTMLElement {
-    return CoordReadout.buildCoordReadout(this);
-  }
-  private showCoordReadout(): void {
-    return CoordReadout.showCoordReadout(this);
-  }
-  private hideCoordReadout(): void {
-    return CoordReadout.hideCoordReadout(this);
-  }
-
-  /** Close every open edit overlay except the one keyed by `exceptId`, so
-   *  selecting a new measurement hides the previously selected one's ✕. */
-  closeOtherEditOverlays = (exceptId: string) => {
-    this.editHandles.forEach((h, id) => {
-      if (id !== exceptId) h.closeOverlay();
-    });
-  };
-
-  /** Register a node-drag toggle so applyEditMode toggles dragging directly.
-   *  `id` groups the toggle with the measurement's other edit registrations.
-   *  Returns an unregister function so deleted measurements drop their entry. */
-  registerEditDragToggle = (
-    toggle: (enabled: boolean) => void,
-    id?: string,
-  ): (() => void) => {
-    const key = id ?? ANON_HANDLE;
-    this.handleFor(key).toggleDrag = toggle;
-    return () => this.editHandles.delete(key);
-  };
-
-  /** Register a finalized measurement's dispose so clearAll/destroy run it.
-   *  `id` groups the dispose with the measurement's other edit registrations.
-   *  Returns an unregister function so deleting one measurement drops its entry. */
-  registerFinalized = (cleanup: () => void, id?: string): (() => void) => {
-    const key = id ?? ANON_HANDLE;
-    this.handleFor(key).dispose = cleanup;
-    return () => this.editHandles.delete(key);
-  };
-
-  // ── Label collision detection ─────────────────────────────────
-
-  /** True unless collision detection was switched off (Python default, overridable
-   *  from the layer style drawer at runtime). */
-  labelCollide = true;
-  /** True unless the labels were switched off (Python default, overridable
-   *  from the layer style drawer at runtime). */
-  labelShow = true;
-
-  /** Runtime toggle for label visibility (the drawer's label switch). Hides
-   *  every chip via the same `visibility` mechanism collision uses, so the two
-   *  never fight over the element. */
-  setLabelsVisible = (visible: boolean): void => {
-    this.labelShow = visible;
-    for (const { marker } of this.collidableLabels) {
-      const chip = Util.labelChipOf(marker);
-      if (chip) chip.style.visibility = visible ? "" : "hidden";
-    }
-    if (visible) this.scheduleLabelPlan();
-    publish(
-      this.events,
-      EVENTS.LAYER_STYLE_CHANGE,
-      { id: this.layerId },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
-    );
-  };
-
-  /** Runtime toggle for collision (the drawer's avoid-overlap switch). */
-  setLabelCollide = (on: boolean): void => {
-    this.labelCollide = on;
-    this.scheduleLabelPlan();
-    publish(
-      this.events,
-      EVENTS.LAYER_STYLE_CHANGE,
-      { id: this.layerId },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
-    );
-  };
-
-  /**
-   * Register a label chip for collision detection. `priority` says how much
-   * this label matters: the lowest values drop out first when two chips
-   * overlap heavily. The chip is re-read on every plan, so a `setIcon` during
-   * a drag cannot leave a stale element reference.
-   *
-   * Returns an unregister function; measurements call it when a label is
-   * removed from the map.
-   */
-  registerLabel = (marker: L.Marker, priority: number): (() => void) => {
-    const label: CollidableLabel = { marker, priority };
-    this.collidableLabels.push(label);
-    // Respect a label_show=False initial state: hide the chip immediately so
-    // a newly registered label does not flash visible before the next plan.
-    if (!this.labelShow) {
-      const chip = Util.labelChipOf(marker);
-      if (chip) chip.style.visibility = "hidden";
-    }
-    this.bindLabelMapEvents();
-    this.scheduleLabelPlan();
-
-    return () => {
-      this.collidableLabels = this.collidableLabels.filter(l => l !== label);
-      if (this.collidableLabels.length) {
-        // A surviving label lost a competitor, so re-plan to possibly restore
-        // a chip that was hidden because of this one.
-        this.scheduleLabelPlan();
-      } else {
-        this.unbindLabelMapEvents();
-      }
-    };
-  };
-
-  /** Placement depends on pixel geometry, so a pan, zoom or resize makes the
-   *  last plan stale. Bound lazily on the first label, released when the
-   *  last one is removed. */
-  private bindLabelMapEvents(): void {
-    if (this.onLabelMapMove) return;
-    const handler = () => this.scheduleLabelPlan();
-    this.onLabelMapMove = handler;
-    LABEL_MAP_EVENTS.forEach(ev => this.map.on(ev, handler));
-  }
-
-  private unbindLabelMapEvents(): void {
-    if (!this.onLabelMapMove) return;
-    const handler = this.onLabelMapMove;
-    LABEL_MAP_EVENTS.forEach(ev => this.map.off(ev, handler));
-    this.onLabelMapMove = null;
-  }
-
-  /** Re-plan every label placement. With collision off every chip simply
-   *  returns to its anchor; labels themselves are hidden by the container
-   *  class, which also keeps them out of PNG exports. */
-  private planLabels(): void {
-    if (this.collidableLabels.length === 0) return;
-    placeLabels(
-      this.collidableLabels,
-      mapProjector(this.map),
-      this.labelCollide,
-      Util.labelChipOf,
-    );
-  }
-
-  /** Enable/disable the edit overlay: ✕ handles and node drag. */
-  applyEditMode(on: boolean) {
-    if (this.isEditMode === on) return;
-    this.isEditMode = on;
-    // Edit mode owns the map like a drawing mode, but it edits the measurement
-    // layers themselves — register it with a skip predicate so data layers are
-    // suspended while the measure panes stay interactive.
-    this.modes.setMode(
-      this.config.name,
-      on ? CONST.MEASURE_MODE.EDIT : null,
-      on ? skipMeasureLayers : undefined,
-    );
-    this.map.getContainer().classList.toggle(CONST.CLASSES.EDITING, on);
-    this.toolBtns.forEach(btn => {
-      if (btn.dataset.mode === CONST.MEASURE_MODE.EDIT) {
-        btn.classList.toggle(PANEL_CLASS.ACTIVE, on);
-      }
-    });
-    // Node drag is tied to edit mode (not the overlay): entering edit makes
-    // nodes directly draggable, leaving disables them.
-    this.editHandles.forEach(h => h.toggleDrag(on));
-    if (on) {
-      this.map.foliplus!.hint.set(this.config.name, "", this.T("hint_edit"), {
-        duration: HINT_DURATION.PERSIST,
-      });
-      // The readout is live in edit mode too: the operator drags nodes to
-      // reshape a measurement and wants to see the coordinate under the cursor
-      // while doing it.
-      this.showCoordReadout();
-    } else {
-      this.map.foliplus!.hint.clear(this.config.name);
-      this.hideCoordReadout();
-      // Close any open overlays so ✕ handles don't linger after leaving edit
-      // mode. Keep the handles registered so a later edit session can close
-      // them again; each overlay unregisters itself on delete.
-      this.editHandles.forEach(h => h.closeOverlay());
-    }
-  }
-
-  /** Deactivate current mode, clean up events, and hide hints. */
-  clearActiveMode() {
-    if (this.isEditMode) this.applyEditMode(false);
-    this.currentMode = null;
-    // Clearing the mode restores map-layer interaction (core/mode lock).
-    this.modes.setMode(this.config.name, null);
-    this.toolBtns.forEach(btn => btn.classList.remove(PANEL_CLASS.ACTIVE));
-    this.map.foliplus!.hint.clear(this.config.name);
-    this.map.getContainer().classList.remove(CONST.CLASSES.MEASURING);
-    this.cleanMapEvents();
-    // Unregister the high-priority Escape so container-bound shortcuts
-    // (LayerControl/ExportControl) can respond again.
-    this.measureEscapeCleanup?.();
-    this.measureEscapeCleanup = undefined;
-    // A finalized measurement reports nothing: the chip only ever describes
-    // the coordinate under the cursor, which is the transient quantity.
-    this.hideCoordReadout();
-    // NOTE: the low-priority Escape (interactionCleanup) stays registered for
-    // the manager's lifetime (unregistered only in destroy()); it also drives
-    // edit-mode Escape, so unregistering here would break Escape after the
-    // first measurement.
-    // Hand the layer surface back to the factory. The factory's shouldUnregister()
-    // is content-driven: it only drops the registration when the surface holds
-    // nothing, so a measurement drawn before the Escape keeps its row in the
-    // LayerControl panel, while an in-flight drawing (a half-run distance, a mode
-    // cancelled before any measurement) loses the empty row. The finalized leaves
-    // belong to their measurement's registerItemLayers entry, not to the drawing
-    // phase, so the mode's modeCleanup does not strip them and the content survives
-    // this unregister. clearLayers (the CLEAR mode, destroy, unload) is the path
-    // that removes the content outright.
-    this.layers.unregister();
-  }
-
-  /** Transient-only cleanup: drop every live layer, cancel the active mode,
-   *  run each measurement's dispose, and collapse the panel — but leave the
-   *  store's persisted list untouched. Called by destroy(), which runs on
-   *  control removal and must not wipe localStorage (only an explicit
-   *  user action may drop saved data). */
-  private clearTransientState() {
-    finalize(
-      [
-        ["clear-layers", () => this.layers.clearLayers()],
-        ["clear-active-mode", () => this.clearActiveMode()],
-        // Run each handle's dispose to unbind its map-click listener; clearLayers
-        // above removed the targets, so dangling listeners would otherwise persist.
-        ["dispose-handles", () => this.disposeAllHandles()],
-        // Unbinding the map events guarantees no plan fires after the call.
-        ["unbind-label-events", () => this.unbindLabelMapEvents()],
-        // Collapse the panel after clearing all measurements
-        [
-          "collapse-panel",
-          () => {
-            if (!this.ctrl) return;
-            this.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
-            this.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
-            adjustPanelZIndex({ container: this.ctrl, expanded: false });
-          },
-        ],
-      ],
-      failure =>
-        this.log.warn(
-          `clearTransientState step "${failure.name}" threw`,
-          failure.error,
-        ),
-    );
-    // Safety net: each measurement's dispose (run above) drains its labels
-    // through the unregister, but clearing the array here is O(1) insurance
-    // against a measurement that skips its dispose. It cannot throw, so it is a
-    // reset, not a step.
-    this.collidableLabels = [];
-    this.itemLeaves.clear();
-    this.itemVisible.clear();
-  }
-
   /** Clear all measurements, layers, and persisted data. Called only by the
    *  explicit CLEAR mode (setMode(CLEAR)) — the one place where dropping the
    *  saved list is the user's request. */
@@ -1079,50 +533,8 @@ class MeasureManager {
     // leave the manager holding a detached node.
     this.coordReadoutEl = null;
   }
-
-  /**
-   * Subscribe to EVENTS.LAYER_REMOVED so we can detect when the LayerControl panel
-   * (or any external caller) deletes our measure layer. When that happens,
-   * our active mode must be cleared — otherwise currentMode, hint, and the
-   * "measuring" CSS class would remain stuck in an inconsistent state.
-   */
-  bindLayerRemoved() {
-    this.offLayerRemoved = this.events.on(EVENTS.LAYER_REMOVED, ((payload: {
-      id?: string;
-    }) => {
-      if (payload?.id === this.layerId) {
-        this.clearActiveMode();
-      }
-    }) as EventHandler);
-  }
-
-  /**
-   * Subscribe to EVENTS.LAYER_DELETED: LayerControl's deleteLayer emits this
-   * for component-owned layers (styleSetters discriminator), skipping the
-   * removedIds retirement — so this id stays registerable and the panel keeps
-   * its row. Clearing the store is the user's request; the layer itself stays
-   * registered at 0 features so the next draw lands cleanly without needing a
-   * re-register. Re-registering here would double-count an already-present
-   * entry and clobber the persisted order.
-   */
-  bindLayerDeleted() {
-    this.offLayerDeleted = this.events.on(
-      EVENTS.LAYER_DELETED,
-      ({ id }) => {
-        if (id === this.layerId) this.clearAll();
-      },
-      "internal",
-    );
-  }
-
-  /** Clean up current mode instance and hide hints. */
-  cleanMapEvents() {
-    if (this.modeInstance) {
-      this.modeInstance.cleanup();
-      this.modeInstance = null;
-    }
-    this.map.foliplus!.hint.clear(this.config.name);
-  }
 }
+
+Object.assign(MeasureManager.prototype, filterMethods, labelMethods, editMethods);
 
 export { MeasureManager };
