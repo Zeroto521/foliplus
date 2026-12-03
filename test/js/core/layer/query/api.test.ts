@@ -1,7 +1,6 @@
 // test/js/core/layer/query/api — facade delegation and no-bypass pins.
 import { describe, expect, it, vi } from "vitest";
-import { type Command } from "#core/layer/command/command.js";
-import { forwardDispatch, layerQueryOf } from "#core/layer/query/api.js";
+import { type Command, forwardDispatch, layerQueryOf } from "#core/layer/index.js";
 
 const source = {
   view: () => ({ rows: [], version: 7 }),
