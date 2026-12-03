@@ -9,8 +9,16 @@ import type { LayerUI } from "../surface.js";
 import { ROW_KEY_PREFIX, ROW_KIND } from "./railVocabulary.js";
 import { type RowModel, buildRowsModel } from "./rowModel.js";
 import { type PatchPlan, computeRowPatch } from "./rowPatch.js";
-import { NODE_KEY_PREFIX, ROLE_ORDER } from "#core/layer/index.js";
-import { applyExpandedA11y } from "#ui/aria.js";
+import {
+  type LayerInfo,
+  type LayerRole,
+  NODE_KEY_PREFIX,
+  ORDER_KIND,
+  type ProjectedEntry,
+  ROLE_ORDER,
+  folderOf,
+} from "#core/layer/index.js";
+import { applyExpandedA11y } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 interface RowFrameDomIndex {
@@ -34,10 +42,49 @@ interface RowFrameCallbacks {
   readonly warnDuplicate?: (key: string) => void;
 }
 
-const buildRowFrame = (ui: LayerUI): RowModel[] =>
-  buildRowsModel({
-    entries: ui.c.orderView().entries,
-    layers: ui.c.layers,
+const buildRowFrame = (ui: LayerUI, lateLayer?: LayerInfo): RowModel[] => {
+  const view = ui.c.orderView();
+  const layers =
+    lateLayer && !ui.c.layers.some(l => l.id === lateLayer.id)
+      ? [...ui.c.layers, lateLayer]
+      : ui.c.layers;
+  const entries = lateLayer
+    ? (Object.fromEntries(
+        (Object.keys(view.entries) as LayerRole[]).map(role => [
+          role,
+          [...view.entries[role]],
+        ]),
+      ) as typeof view.entries)
+    : view.entries;
+  if (lateLayer && !layers.some(l => l.id === lateLayer.id)) {
+    // no-op: layers already includes the late layer
+  }
+  if (
+    lateLayer &&
+    !entries[lateLayer.role]?.some(e =>
+      e.kind === ORDER_KIND.LAYER
+        ? e.layer.id === lateLayer.id
+        : e.members.some(m => m.id === lateLayer.id),
+    )
+  ) {
+    const folderKey = folderOf(ui.c.folderView, lateLayer);
+    const folder = folderKey
+      ? entries[lateLayer.role]?.find(
+          e => e.kind !== ORDER_KIND.LAYER && e.key === folderKey,
+        )
+      : undefined;
+    if (folder && folder.kind !== ORDER_KIND.LAYER) {
+      folder.members.push(lateLayer);
+    } else {
+      entries[lateLayer.role] = [
+        ...(entries[lateLayer.role] ?? []),
+        { kind: ORDER_KIND.LAYER, layer: lateLayer } as ProjectedEntry,
+      ];
+    }
+  }
+  return buildRowsModel({
+    entries,
+    layers,
     folderView: ui.c.folderView,
     fold: {
       intentRoles: ui.listPanel.foldedRoles ?? {},
@@ -47,6 +94,7 @@ const buildRowFrame = (ui: LayerUI): RowModel[] =>
     },
     roleOrder: ROLE_ORDER,
   });
+};
 
 const keyOfNode = (el: HTMLElement): string | null => {
   const role = el.getAttribute(CONST.DATA.ROLE);
@@ -171,6 +219,9 @@ const applyRowPatch = (
   for (const row of plan.creates) {
     if (!cb.createNode) continue;
     const node = cb.createNode(row);
+    if (row.kind !== ROW_KIND.ROLE && !node.hasAttribute(CONST.DATA.ORDER_KEY)) {
+      node.setAttribute(CONST.DATA.ORDER_KEY, row.key);
+    }
     container.appendChild(node);
     created.set(row.key, node);
     registerNode(index, row, node);

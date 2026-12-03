@@ -691,9 +691,7 @@ const createRowNode = (ui: LayerUI, row: RowModel, view: OrderView): HTMLElement
     if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
     return node;
   }
-  const node = document.createElement("div");
-  node.setAttribute(CONST.DATA.ORDER_KEY, row.key);
-  return node;
+  return document.createElement("div");
 };
 
 const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
@@ -718,7 +716,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // One keyed commit from the pure View projection: the late row, and any
   // header or folder row it needs, are created and placed in a single pass.
   // No sibling/registry neighbour is an order oracle here — the frame is.
-  const desired = buildRowFrame(ui);
+  const desired = buildRowFrame(ui, layerInfo);
   commitRowFrame(ui, desired, {
     createNode: row => createRowNode(ui, row, view),
     needsMove: needsMoveFor(container),
