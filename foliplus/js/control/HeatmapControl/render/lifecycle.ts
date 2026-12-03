@@ -1,6 +1,6 @@
 // control/HeatmapControl/render/lifecycle — arrow functions that take the manager as their first argument.
 import * as CONST from "../const.js";
-import type { HeatmapManager } from "../manager/index.js";
+import type { HeatmapHost } from "../manager/host.js";
 import { rebuildLayerDropdown, resetPanel } from "../ui/index.js";
 import {
   EVENTS,
@@ -14,7 +14,7 @@ import { debounce } from "#platform/debounce.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
-const bindMapEvents = (m: HeatmapManager) => {
+const bindMapEvents = (m: HeatmapHost) => {
   // Hide canvas during zoom to avoid flicker, RAF-throttled redraw during pan.
   // zoomend triggers full re-render (renderHexagons) via separate handler
   // because it needs debounced H3 hexbin recalculation, not just cache redraw.
@@ -189,13 +189,13 @@ const bindMapEvents = (m: HeatmapManager) => {
 };
 
 /** Drop out of export clip mode: redraw with the full feature set. */
-const onBeforeExport = (m: HeatmapManager) => {
+const onBeforeExport = (m: HeatmapHost) => {
   m.renderAll = true;
   m.redrawHeatmap();
 };
 
 /** Restore normal clip mode after export capture. */
-const onAfterExport = (m: HeatmapManager) => {
+const onAfterExport = (m: HeatmapHost) => {
   m.renderAll = false;
   m.redrawHeatmap();
 };

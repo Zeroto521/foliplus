@@ -8,6 +8,8 @@ import {
   type StyleDefaults,
 } from "../type.js";
 import { type HeatmapControlUI } from "../ui/index.js";
+import { createHeatmapInit } from "./composition/init.js";
+import { createHeatmapLifecycle } from "./composition/lifecycle.js";
 import { resolveClassifyMethod } from "./persistence.js";
 import { type HeatmapManagerEnv, NO_OP_ENV, type PointLayerInfo } from "./type.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
@@ -182,15 +184,38 @@ class HeatmapManager {
   /** Internal: read by the mixin modules in this directory. */
   declare persist: Persisted;
 
-  declare initPersistence: () => void;
-  declare initStyleDelegation: () => StyleDefaults;
-  declare initOverlay: (defaults: StyleDefaults) => void;
-  declare initEventSubscriptions: () => void;
-  declare initCaches: () => void;
-  declare initFilterHost: () => void;
-  declare bindMapEvents: () => void;
-  declare onBeforeExport: () => void;
-  declare onAfterExport: () => void;
+  /** Batch B1: explicit parts assembled once in the constructor. */
+  readonly parts: {
+    init: ReturnType<typeof createHeatmapInit>;
+    lifecycle: ReturnType<typeof createHeatmapLifecycle>;
+  };
+  initPersistence(): void {
+    return this.parts.init.initPersistence();
+  }
+  initStyleDelegation(): StyleDefaults {
+    return this.parts.init.initStyleDelegation();
+  }
+  initOverlay(defaults: StyleDefaults): void {
+    return this.parts.init.initOverlay(defaults);
+  }
+  initEventSubscriptions(): void {
+    return this.parts.init.initEventSubscriptions();
+  }
+  initCaches(): void {
+    return this.parts.init.initCaches();
+  }
+  initFilterHost(): void {
+    return this.parts.init.initFilterHost();
+  }
+  bindMapEvents(): void {
+    return this.parts.lifecycle.bindMapEvents();
+  }
+  onBeforeExport(): void {
+    return this.parts.lifecycle.onBeforeExport();
+  }
+  onAfterExport(): void {
+    return this.parts.lifecycle.onAfterExport();
+  }
   declare redrawHeatmap: () => void;
   declare drawHexagon: (ctx: CanvasRenderingContext2D, feat: HexFeature) => void;
   declare resolveLabelStyle: () => CanvasLabelStyle;
@@ -307,6 +332,10 @@ class HeatmapManager {
     this.labelFormat = this.config.label_format;
     this.valueFallbackWarned = false;
     this.sourceMeta = {};
+    this.parts = {
+      init: createHeatmapInit(this),
+      lifecycle: createHeatmapLifecycle(this),
+    };
   }
 
   init() {
