@@ -1,7 +1,7 @@
 [
   {
     "file": "foliplus/js/control/HeatmapControl/ui.ts",
-    "reason": "Main commit 97c90a15d replaced bare event origins with ORIGIN_KIND/USER_VIA constants in this file; Batch A moved the module into ui/*.ts and the same publish call sites now live in ui/control.ts, ui/field.ts, ui/selection.ts and manager/state.ts. The whole-file delete is a relocation, not a revert."
+    "reason": "Main commit 97c90a15d replaced bare event origins with ORIGIN_KIND/INTENT_VIA constants in this file; Batch A moved the module into ui/*.ts and the same publish call sites now live in ui/control.ts, ui/field.ts, ui/selection.ts and manager/state.ts. The whole-file delete is a relocation, not a revert."
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
