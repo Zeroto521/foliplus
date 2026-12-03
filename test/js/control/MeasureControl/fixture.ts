@@ -5,6 +5,7 @@
 // a browser; mockLayerAPI is the CreateLayersAPI stub both factories share.
 // The module mocks stay in each test file: they must be hoisted above the
 // manager import, and a fixture cannot register them on the caller's behalf.
+import { configureTestFilterStore } from "../../filter-store.fixture.js";
 import { makeControlEnv } from "../fixture.js";
 import { vi } from "vitest";
 import { MeasureManager } from "#control/MeasureControl/manager.js";
@@ -119,6 +120,7 @@ function makeManager(opts?: { id?: string }) {
     },
   };
 
+  configureTestFilterStore(map);
   const manager = new MeasureManager(map, env, opts);
   manager.init();
   return { manager, map, container, layers };

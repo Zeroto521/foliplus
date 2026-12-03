@@ -193,8 +193,9 @@ export {
 } from "./model/doc.js";
 export type { OrderDoc, OrderNode } from "./model/doc.js";
 export {
+  FILTER_SOURCE,
+  HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
-  migrateFilterStoreV1,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
@@ -225,14 +226,10 @@ export {
   normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
-  parsePersistedFilters,
   pickFilterField,
-  restoreFilters,
   revalidateStoredFilter,
   select,
   selectIndices,
-  serializedFilters,
-  storeFilter,
 } from "./filter.js";
 export {
   STYLE_MODE,
@@ -244,12 +241,10 @@ export {
   STYLE_KEYS,
 } from "./intent.js";
 export type { IconKind } from "./intent.js";
-export {
-  createFilterStore,
-  ensureFilterStore,
-  filterStoreKey,
-  FILTER_SOURCE,
-} from "./filterStore.js";
+// The store imports its model helpers through this barrel so their re-exports
+// stay live; the backward edge is the deliberate live-root seam.
+// eslint-disable-next-line import-x/no-cycle
+export { createFilterStore, ensureFilterStore } from "./filterStore.js";
 export type { FilterSourceHost, FilterStore } from "./filterStore.js";
 export type { AppliedProjection } from "./runtime/LayerRuntimeStore.js";
 export type {

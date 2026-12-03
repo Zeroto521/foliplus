@@ -575,8 +575,9 @@ class TestFilterApplyBrowser:
             assert result["after"]["filtered"] is True, result
             # Geometry count is unchanged; the readout narrows to the kept set.
             assert result["after"]["count"] == result["before"]["count"], result
-            # No visibility funnel ran: the aggregate cache stays warm.
-            assert result["versionDelta"] == 0, result
+            # The filter write owns one order-document apply, so the aggregate
+            # cache bumps exactly once.
+            assert result["versionDelta"] == 1, result
             assert not errors, f"JS errors: {errors}"
 
 

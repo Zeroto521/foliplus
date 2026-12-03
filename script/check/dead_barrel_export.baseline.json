@@ -1098,22 +1098,6 @@
     },
     {
       "path": "foliplus/js/core/layer/filter.ts",
-      "symbol": "parsePersistedFilters",
-      "line": 481,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/filter.ts",
-      "symbol": "restoreFilters",
-      "line": 481,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/filter.ts",
       "symbol": "revalidateStoredFilter",
       "line": 481,
       "kind": "define",
@@ -1129,32 +1113,8 @@
       "reason": "delete export"
     },
     {
-      "path": "foliplus/js/core/layer/filter.ts",
-      "symbol": "serializedFilters",
-      "line": 481,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/filter.ts",
-      "symbol": "storeFilter",
-      "line": 481,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/filterStore.ts",
       "symbol": "createFilterStore",
-      "line": 443,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/filterStore.ts",
-      "symbol": "filterStoreKey",
       "line": 443,
       "kind": "define",
       "card": 36,
@@ -1458,22 +1418,6 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "parsePersistedFilters",
-      "line": 198,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "restoreFilters",
-      "line": 198,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "revalidateStoredFilter",
       "line": 198,
       "kind": "re-export",
@@ -1490,31 +1434,7 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "serializedFilters",
-      "line": 198,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "storeFilter",
-      "line": 198,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "createFilterStore",
-      "line": 229,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "filterStoreKey",
       "line": 229,
       "kind": "re-export",
       "card": 36,
@@ -2335,150 +2255,6 @@
       "kind": "define",
       "card": 64,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "migrateFilterStoreV1",
-      "line": 201,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "setFilterIntent",
-      "line": 201,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "resolveFilterIntent",
-      "line": 201,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "filterNamespaceOf",
-      "line": 201,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "resetFilterIntent",
-      "line": 201,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "readFilterIntent",
-      "line": 201,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "FilterNamespace",
-      "line": 210,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "FilterIntent",
-      "line": 210,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "FilterValue",
-      "line": 210,
-      "kind": "re-export",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "readFilterIntent",
-      "line": 136,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "resetFilterIntent",
-      "line": 136,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "filterNamespaceOf",
-      "line": 136,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "migrateFilterStoreV1",
-      "line": 136,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "setFilterIntent",
-      "line": 136,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "resolveFilterIntent",
-      "line": 136,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "FilterIntent",
-      "line": 145,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "FilterValue",
-      "line": 145,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/filterIntent.ts",
-      "symbol": "FilterNamespace",
-      "line": 145,
-      "kind": "define",
-      "card": 30,
-      "reason": "wire a live-root call in the follow-up wiring PR"
     }
   ],
   "private": []
