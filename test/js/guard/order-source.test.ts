@@ -7,8 +7,8 @@
 // (layer_state.removed / removedIds). No code may mutate the registry to
 // change order (LayerInfoRegistry.reorder is deleted), a projection must not
 // drop nested children with a kind==="layer" filter, and the move/drag path
-// must route through the single applyDoc entry, never a legacy apply. The
-// order doc itself has exactly two write sites (init seed + applyDoc); a
+// must route through the single applyCommand entry, never a legacy apply. The
+// order doc itself has exactly two write sites (init seed + applyCommand); a
 // derived cache writing the doc back is a second truth and stays red.
 //
 // Identifiers are matched as whole words on comment/string-stripped code, so
@@ -364,7 +364,10 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       join(JS_ROOT, "core", "layer", "command", "command.ts"),
       "utf-8",
     );
-    expect(command.match(/\bapplyOrder\s*\(/g) ?? [], "one apply pipeline").toHaveLength(1);
+    expect(
+      command.match(/\bapplyOrder\s*\(/g) ?? [],
+      "one apply pipeline",
+    ).toHaveLength(1);
     expect(command).toMatch(/validateCommand\(cmd\)/);
     expect(command).toMatch(/isOrderDoc\(cmd\.doc\)/);
     expect(body).toMatch(/assign\s*:/);

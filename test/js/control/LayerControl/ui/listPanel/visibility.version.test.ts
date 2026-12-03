@@ -92,7 +92,7 @@ describe("role aggregate version cache", () => {
     const { ui, manager } = fixture();
     const seed = vi.spyOn(ui, "setAuthorVisible");
     const replay = vi.spyOn(ui.c, "replayStoredStateAll");
-    const applyDoc = vi.spyOn(
+    const applyCommand = vi.spyOn(
       manager as unknown as { applyCommand(): void },
       "applyCommand",
     );
@@ -110,7 +110,7 @@ describe("role aggregate version cache", () => {
     MENU_ACTIONS[CONST.ACTION.COLLAPSE_ALL](ui, {} as never);
     expect(seed).not.toHaveBeenCalled();
     expect(replay).not.toHaveBeenCalled();
-    expect(applyDoc).not.toHaveBeenCalled();
+    expect(applyCommand).not.toHaveBeenCalled();
     expect(roleAggregates(ui, ROLE.OVERLAY)).toBeTruthy();
     expect(state.builds).toBe(0);
   });
@@ -142,7 +142,7 @@ describe("role aggregate version cache", () => {
 
   it("rebuilds exactly once after an order-doc apply", () => {
     const { manager } = fixture();
-    // loadSavedOrder is one forced applyDoc call (a reorder calls applyDoc
+    // loadSavedOrder is one forced applyCommand call (a reorder calls applyCommand
     // twice — once for the local commit, once to persist the re-ranked doc).
     manager.loadSavedOrder();
     roleAggregates(manager.ui!, ROLE.OVERLAY);

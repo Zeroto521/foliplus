@@ -5,7 +5,7 @@
 // intent stamp live here so no caller can skip either, and the order doc has
 // exactly one assignment site outside the controller's boot seed.
 import { type OrderDoc, isOrderDoc } from "../model/doc.js";
-import { applyOrder, type ApplyPorts } from "./apply.js";
+import { type ApplyPorts, applyOrder } from "./apply.js";
 import { markIntentPlacement } from "./present.js";
 
 type CommandOpts = { persist: boolean; force?: boolean };

@@ -73,12 +73,18 @@ describe("LayerAPI view contract", () => {
     manager.events.on(EVENTS.LAYER_VIEW_CHANGE, seen);
     const internal = manager as any;
     const version = manager.view().version;
-    internal.applyCommand(
-      { type: "reapply", doc: { nodes: { ...internal.orderDoc.nodes } }, opts: { persist: false, force: true } },
-    );
+    internal.applyCommand({
+      type: "reapply",
+      doc: { nodes: { ...internal.orderDoc.nodes } },
+      opts: { persist: false, force: true },
+    });
     expect(seen).toHaveBeenCalledTimes(1);
     expect(manager.view().version).toBe(version + 1);
-    internal.applyCommand({ type: "reapply", doc: internal.orderDoc, opts: { persist: false } });
+    internal.applyCommand({
+      type: "reapply",
+      doc: internal.orderDoc,
+      opts: { persist: false },
+    });
     expect(seen).toHaveBeenCalledTimes(1);
     expect(manager.view().version).toBe(version + 1);
   });

@@ -186,7 +186,7 @@ describe("LayerController", () => {
   it("resetAssignments() is the explicit exit from frozen provenance", () => {
     // A saved doc wins the merge, so a user-placed node freezes its declared
     // placement. The reset command drops the saved doc and re-accepts the
-    // declarations through the same applyDoc funnel (persisted immediately).
+    // declarations through the same applyCommand funnel (persisted immediately).
     const m = new LayerController(map, [
       { id: "a", name: "A", role: "overlay", folder: null },
     ]);
@@ -538,9 +538,17 @@ describe("LayerController", () => {
       const beforeView = (manager as unknown as { lastView: unknown }).lastView;
       (
         manager as unknown as {
-          applyCommand(cmd: { type: string; doc: unknown; opts: { persist: boolean } }): void;
+          applyCommand(cmd: {
+            type: string;
+            doc: unknown;
+            opts: { persist: boolean };
+          }): void;
         }
-      ).applyCommand({ type: "reapply", doc: manager.orderDoc, opts: { persist: true } });
+      ).applyCommand({
+        type: "reapply",
+        doc: manager.orderDoc,
+        opts: { persist: true },
+      });
       expect(persistSpy).not.toHaveBeenCalled();
       expect((manager as unknown as { lastView: unknown }).lastView).toBe(beforeView);
     });
