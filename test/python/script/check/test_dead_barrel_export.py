@@ -1491,28 +1491,15 @@ class TestBurnDownBaseline:
             for entry in exports.values()
         )
         assert private == {}
+        # The card-30 matches/select entries were burned down: cap 278 already
+        # counts their removal, so the ledger must carry no such entry.
         filter_delta = {
             (entry["path"], entry["symbol"])
             for entry in baseline["exports"]
             if entry["symbol"] in {"matches", "select"}
             and entry["path"].startswith("foliplus/js/core/layer/")
         }
-        assert filter_delta == {
-            ("foliplus/js/core/layer/filter.ts", "matches"),
-            ("foliplus/js/core/layer/filter.ts", "select"),
-            ("foliplus/js/core/layer/index.ts", "matches"),
-            ("foliplus/js/core/layer/index.ts", "select"),
-        }
-        assert all(
-            entry["card"] == 30
-            for entry in baseline["exports"]
-            if entry["path"]
-            in {
-                "foliplus/js/core/layer/filter.ts",
-                "foliplus/js/core/layer/index.ts",
-            }
-            and entry["symbol"] in {"matches", "select"}
-        )
+        assert filter_delta == set()
         comment_only = {
             (entry["path"], entry["symbol"])
             for entry in baseline["exports"]

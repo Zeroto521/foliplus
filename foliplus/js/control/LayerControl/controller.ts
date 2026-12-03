@@ -17,6 +17,7 @@ import {
   reconcileCursorByIdentity,
 } from "./ui/listPanel/cursor.js";
 import { clearDragState } from "./ui/listPanel/drag.js";
+import { revealLayer } from "./ui/reveal.js";
 import {
   EVENTS,
   type EventBus,
@@ -97,6 +98,7 @@ import {
   folderNameLength,
   folderNameTooLong,
   folderOf,
+  forwardDispatch,
   layerKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -1135,30 +1137,35 @@ class LayerController implements LayerAPI {
    *  single order-doc write live in command/command.ts; this method only wires
    *  the controller's ports, so control-side callers cannot bypass validation
    *  or add a second apply funnel. */
-  private applyCommand(cmd: Command): void {
-    dispatchCommand(cmd, {
-      current: this.orderDoc,
-      layers: this.layerRegistry.layers,
-      assign: doc => {
-        this.orderDoc = doc;
-      },
-      commit: view => {
-        this.lastView = view;
-        this.folderViewValue = view.folderView;
-        // The doc apply is the single order/layout write funnel: any successful
-        // apply changes the entries the role aggregates fold over, so bump once
-        // here instead of asking every caller to remember it.
-        this.ui?.bumpPanelVersion();
-      },
-      normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
-      persist: () => this.persistOrderDoc(),
-      rebuild: () => this.rebuildPublicView(),
-      publish: () =>
-        publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
-          kind: ORIGIN_KIND.PROGRAMMATIC,
-          via: PROGRAMMATIC_VIA.SELF,
-        }),
-    });
+  /** Public only as query/api.ts's forwardDispatch target: the one write
+   *  funnel stays here, no caller gains a second apply path. */
+  applyCommand(cmd: Command): void {
+    const apply = (next: Command): void => {
+      dispatchCommand(next, {
+        current: this.orderDoc,
+        layers: this.layerRegistry.layers,
+        assign: doc => {
+          this.orderDoc = doc;
+        },
+        commit: view => {
+          this.lastView = view;
+          this.folderViewValue = view.folderView;
+          // The doc apply is the single order/layout write funnel: any successful
+          // apply changes the entries the role aggregates fold over, so bump once
+          // here instead of asking every caller to remember it.
+          this.ui?.bumpPanelVersion();
+        },
+        normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
+        persist: () => this.persistOrderDoc(),
+        rebuild: () => this.rebuildPublicView(),
+        publish: () =>
+          publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
+            kind: ORIGIN_KIND.PROGRAMMATIC,
+            via: PROGRAMMATIC_VIA.SELF,
+          }),
+      });
+    };
+    forwardDispatch(cmd, { applyCommand: apply });
   }
 
   /** Build the one public projection from the facade result already stored in
@@ -1237,10 +1244,14 @@ class LayerController implements LayerAPI {
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
-   *  intent; `uiIntent` is accepted here but has no effect until the reveal
-   *  consumer lands in a later slice. It is never persisted or published. */
+   *  intent. A `uiIntent: "reveal"` only drives panel UI (expand / scroll /
+   *  brief highlight); it is never persisted or published, and core still
+   *  validates the id before any UI work happens. */
   dispatch(command: LayerVisibilityCommand): boolean {
     if (command.kind !== "visibility") return false;
+    if (command.uiIntent === "reveal" && this.layerRegistry.get(command.id)) {
+      if (this.ui) revealLayer(this.ui, command.id);
+    }
     const visible = command.visible ?? !this.intentVisible(command.id);
     return this.setVisibleCore(command.id, visible);
   }

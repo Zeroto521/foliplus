@@ -439,6 +439,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
+  "reveal-consumer":
+    "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives",
   "hidden-filter-read-source":
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
@@ -500,6 +502,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "control docstrings, row section titles and value assertions stay pinned",
   "aria-contract-single-source":
     "ARIA state contracts have one writer; consumers cannot set their own",
+  "effect-handler-table":
+    "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":
@@ -547,6 +551,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":
     "the label number-format vocabulary is one list across Python, the generated schema and JS",
+  "query-api-facade":
+    "the query read facade stays read-only and the controller keeps one applyCommand write funnel",
   "order-write-funnel":
     "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
   "reset-assignment-single-door":
