@@ -36,6 +36,9 @@ export {
   applyLeafClassDiff,
   createLeafElementCache,
 } from "./runtime/leafClassDiff.js";
+
+export { HIDDEN_BIT, createLeafHiddenIndex } from "./runtime/leafHiddenState.js";
+export type { HiddenBit } from "./runtime/leafHiddenState.js";
 export type { LayerRole } from "./role.js";
 export {
   LABEL_Z_OFFSET,
@@ -45,7 +48,7 @@ export {
   topSlotZ,
   zFor,
 } from "./z.js";
-export { LayerFactory } from "./runtime/LayerFactory.js";
+export { LayerFactory } from "./runtime/layerFactory.js";
 export { LayerInfoRegistry } from "./LayerInfoRegistry.js";
 export {
   folderEntries,
@@ -66,9 +69,9 @@ export type { FolderView } from "./resolve/folderView.js";
 // constructs, and its type already carries the surface contract (the interface
 // is the `implements` target those members are checked against). Exporting both
 // from this barrel would need one of them renamed for no gain.
-export { LayerSurface } from "./runtime/LayerSurface.js";
+export { LayerSurface } from "./runtime/layerSurface.js";
 export { PaneLedger } from "./runtime/PaneLedger.js";
-export { PaneManager } from "./runtime/PaneManager.js";
+export { PaneManager } from "./runtime/paneManager.js";
 export { SurfaceIndex } from "./runtime/SurfaceIndex.js";
 export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capability.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";
@@ -131,8 +134,9 @@ export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintObservation } from "./paintObservation.js";
 export type { LayerPaint } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
+export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
-export { LayerRuntimeStore } from "./runtime/LayerRuntimeStore.js";
+export { LayerRuntimeStore } from "./runtime/presence.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
 export {
   declaredRoleOf,
@@ -144,9 +148,9 @@ export {
 export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
+export { derivePresenceIndex, presentOf } from "./runtime/presence.js";
 export {
   childrenOfView,
-  presentOf,
   projectBlocks,
   projectRows,
   projectFolderViewOf,
@@ -221,14 +225,12 @@ export {
   filterKey,
   filterStep,
   filtersEqual,
-  matches,
   matchesValues,
   normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
   pickFilterField,
   revalidateStoredFilter,
-  select,
   selectIndices,
 } from "./filter.js";
 export {
@@ -246,7 +248,7 @@ export type { IconKind } from "./intent.js";
 // eslint-disable-next-line import-x/no-cycle
 export { createFilterStore, ensureFilterStore } from "./filterStore.js";
 export type { FilterSourceHost, FilterStore } from "./filterStore.js";
-export type { AppliedProjection } from "./runtime/LayerRuntimeStore.js";
+export type { AppliedProjection } from "./runtime/presence.js";
 export type {
   FilterDimension,
   FilterEnumDimension,
@@ -302,6 +304,9 @@ export type {
   SnapshotPoint,
   StyleProvenance,
 } from "./query/type.js";
+export { createHiddenFilterQuery } from "./query/hidden.js";
 
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
+export { dispatchCommand } from "./command/command.js";
+export type { Command } from "./command/command.js";

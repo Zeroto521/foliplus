@@ -1,4 +1,4 @@
-// LayerRuntimeStore — row-store unit surface.
+// test/js/core/layer/runtime/presence.store — row-store unit surface of the merged runtime presence module.
 //
 // The derived/transient twin of LayerIntentStore (projection last-write,
 // field cache, author-visible snapshot, reserved breaks). One row per layer
@@ -92,6 +92,12 @@ describe("LayerRuntimeStore — fields axis (label-field cache)", () => {
     store.deleteFields("l1");
     expect(store.getFields("l1")).toBeUndefined();
     expect(store.getApplied("l1")).toBeDefined();
+  });
+
+  it("deleteFields on an absent id is a no-op (early-return branch)", () => {
+    const store = new LayerRuntimeStore();
+    expect(() => store.deleteFields("ghost")).not.toThrow();
+    expect(store.ids()).toEqual([]);
   });
 });
 

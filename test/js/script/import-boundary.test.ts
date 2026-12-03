@@ -352,6 +352,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   spec: string;
   reason: string;
 }> = [
+  {
+    file: "core/layer/command/effect.test.ts",
+    spec: "#core/layer/command/effect.js",
+    reason:
+      "helper deliberately kept out of the public barrel; own test is sole consumer",
+  },
   // The three helpers below are deliberately kept out of their cluster
   // barrel after the dead-export burn-down: importing the barrel would defeat
   // the point of the split, so their own tests are the sole consumer.
@@ -374,13 +380,13 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "helper deliberately kept out of the public barrel; labelCollision is its production consumer",
   },
   {
-    file: "core/layer/runtime/LayerSurface.test.ts",
+    file: "core/layer/runtime/layerSurface.test.ts",
     spec: "#core/layer/runtime/capability.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
   {
-    file: "core/layer/runtime/LayerSurface.test.ts",
+    file: "core/layer/runtime/layerSurface.test.ts",
     spec: "#core/layer/runtime/carrier.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",

@@ -48,8 +48,8 @@ describe("panel row order survives registry corruption", () => {
     expect(before.length).toBeGreaterThan(2);
 
     // Bypass the read-only proxy: a direct splice of the backing array is
-    // exactly the corruption that made the old registry-neighbour heuristic
-    // invent a second row-order source.
+    // exactly the corruption that would invent a second row-order source if
+    // rows were sequenced from the registry instead of the View.
     ((ui.c.layerRegistry as any).items as any[]).reverse();
     syncRowOrder(ui);
 

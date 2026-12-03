@@ -12,6 +12,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+const ROOT0 = resolve(".");
 const ROOTS = [resolve("foliplus/js/ui"), resolve("foliplus/js/control")];
 
 /** Exact site + reason exceptions. None today; a new one must name both. */
@@ -113,5 +114,13 @@ describe("programmatic select writes have one home", () => {
     );
     expect(castHits.join("\n")).toContain("(x as HTMLSelectElement).value =");
     expect(castHits.some(hit => hit.includes("==="))).toBe(false);
+  });
+  it("the shared write helper has no test-only emit branch", () => {
+    const src = readFileSync(join(ROOT0, "foliplus/js/ui/selectSync.ts"), "utf8");
+    expect(
+      src,
+      "emit had no production consumer; user-like events belong to the owning control",
+    ).not.toMatch(/\bemit\s*\??\s*:/);
+    expect(src).not.toMatch(/dispatchEvent\(/);
   });
 });

@@ -24,7 +24,12 @@ const inputOf = (
   entries: { overlay: entries.overlay ?? [], base: entries.base ?? [] },
   layers,
   folderView: { order: { overlay: [], base: [] } } as unknown as FolderView,
-  fold: { userRoles: {}, authorRoles: {}, authorFolders: new Set(), userFolders: {} },
+  fold: {
+    intentRoles: {},
+    authorRoles: {},
+    authorFolders: new Set(),
+    intentFolders: {},
+  },
   ...extra,
 });
 
@@ -102,10 +107,10 @@ describe("buildRowsModel", () => {
       [member],
       {
         fold: {
-          userRoles: {},
+          intentRoles: {},
           authorRoles: { overlay: true },
           authorFolders: new Set(["overlay::roads"]),
-          userFolders: { "overlay::roads": false },
+          intentFolders: { "overlay::roads": false },
         },
       },
     );
@@ -141,10 +146,10 @@ describe("buildRowsModel", () => {
       [member],
       {
         fold: {
-          userRoles: { overlay: false },
+          intentRoles: { overlay: false },
           authorRoles: { overlay: true },
           authorFolders: new Set(),
-          userFolders: { "overlay::roads": true },
+          intentFolders: { "overlay::roads": true },
         },
       },
     );

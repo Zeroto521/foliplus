@@ -615,9 +615,8 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
         Root/member × rest/hover/focus/panelHover and depth are sampled from the
         same row; grip/tree opacity and row paint must agree with the rail
         attributes, never with a second :hover or panel class path. The
-        role-folded dimension stays with the separate reducer-fold task (root
-        rows' rail fold attribute is the known gap) and is deliberately not
-        asserted here.
+        role-folded dimension is covered by the sibling matrix case below, so
+        this case stays about the plain root/member interaction states.
         """
         with use_page(self._page, browser, tmp_path) as (page, errors):
             page.evaluate(_js("LayerControl/open_panel"))
@@ -674,4 +673,92 @@ class TestRailStateMachineBrowser(LayerControlBrowserBase):
                 hover_m["styles"],
             )
 
+            assert not errors, f"console errors: {errors}"
+
+    def test_role_folded_root_rows_match_rail_attributes(self, browser, tmp_path):
+        """A role fold suppresses root rows through the rail projection too.
+
+        The class-based CSS already hid the rows; this case pins the reducer
+        contract that the same rows now report hidden rail attributes and the
+        computed display agrees, and that expanding restores the rest snapshot.
+        """
+        with use_page(self._page, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            root_sel = (
+                ".foliplus-layer-item:not(:has(.foliplus-fold-tree))"
+                ":not(.foliplus-layer-item-folder)"
+            )
+            member_sel = ".foliplus-layer-item:has(.foliplus-fold-tree)"
+            page.mouse.move(0, 0)
+            page.evaluate(_js("LayerControl/clear_row_cursor"))
+            rest = self._matrix(page, root_sel)
+            assert rest["attrs"]["interaction"] == "rest", rest
+
+            assert page.evaluate(_js("LayerControl/click_row_fold"), _ROLE) is True
+            header = self._matrix(page, _ROLE)
+            folded_root = self._matrix(page, root_sel)
+            folded_member = self._matrix(page, member_sel)
+            assert header["attrs"]["fold"] == "collapsed", header
+            assert header["attrs"]["hiddenBy"] is None, header
+            for folded in (folded_root, folded_member):
+                assert folded["attrs"]["interaction"] == "hidden", folded
+                assert folded["attrs"]["fold"] == "hidden", folded
+                assert folded["attrs"]["hiddenBy"] == "role:overlay", folded
+                assert folded["styles"]["display"] == "none", folded
+
+            assert page.evaluate(_js("LayerControl/click_row_fold"), _ROLE) is True
+            expanded = self._matrix(page, root_sel)
+            assert expanded["attrs"] == rest["attrs"], (expanded, rest)
+            assert not errors, f"console errors: {errors}"
+
+    def test_branch_folded_member_rows_match_rail_attributes(self, browser, tmp_path):
+        """Folding a branch hides its member through the same rail projection.
+
+        This is the branch-fold cell of the computed-style matrix: the folder
+        header stays visible with a collapsed rail fold, its member reports the
+        folder as hiddenBy with display:none, and a sibling root row keeps its
+        rest snapshot. Unfolding returns the member to its original attributes.
+        """
+        with use_page(self._page, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            member_sel = ".foliplus-layer-item:has(.foliplus-fold-tree)"
+            root_sel = (
+                ".foliplus-layer-item:not(:has(.foliplus-fold-tree))"
+                ":not(.foliplus-layer-item-folder)"
+            )
+            page.mouse.move(0, 0)
+            page.evaluate(_js("LayerControl/clear_row_cursor"))
+
+            folder = self._matrix(page, _FOLDER)
+            member = self._matrix(page, member_sel)
+            root = self._matrix(page, root_sel)
+            assert folder["attrs"]["fold"] == "expanded", folder
+            assert member["attrs"]["interaction"] == "rest", member
+            assert root["attrs"]["interaction"] == "rest", root
+            folder_key = folder["attrs"]["orderKey"]
+            assert folder_key and folder_key.startswith("folder:"), folder
+
+            assert page.evaluate(_js("LayerControl/click_row_fold"), _FOLDER) is True
+            folded_folder = self._matrix(page, _FOLDER)
+            folded_member = self._matrix(page, member_sel)
+            assert folded_folder["attrs"]["fold"] == "collapsed", folded_folder
+            assert folded_member["attrs"]["interaction"] == "hidden", folded_member
+            assert folded_member["attrs"]["fold"] == "hidden", folded_member
+            assert folded_member["attrs"]["hiddenBy"] == folder_key, folded_member
+            assert folded_member["styles"]["display"] == "none", folded_member
+            assert self._matrix(page, root_sel)["attrs"] == root["attrs"]
+
+            assert page.evaluate(_js("LayerControl/click_row_fold"), _FOLDER) is True
+            restored = self._matrix(page, member_sel)
+            assert restored["attrs"] == member["attrs"], (restored, member)
             assert not errors, f"console errors: {errors}"

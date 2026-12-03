@@ -524,7 +524,7 @@ const projectEntry = (
   // linked) and that the user never touched is not this executor's to
   // decide — writing `effectiveShown` for it would turn a guess into an add.
   const hasUserIntent =
-    ui.intentStore.isUserSet(id, INTENT.VISIBLE) ||
+    ui.intentStore.isIntentSet(id, INTENT.VISIBLE) ||
     typeof getIntent(ui, id, INTENT.VISIBLE) === "boolean";
   const authorised = hasUserIntent || ui.runtimeStore.hasAuthorVisible(id);
   // Current visibility, read from the carrier the write would land on.

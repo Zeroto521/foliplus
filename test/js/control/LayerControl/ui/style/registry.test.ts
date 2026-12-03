@@ -221,7 +221,7 @@ describe("LayerControl style-panel dimension registry — writeIntentKeys", () =
       ]),
     ).toBe(true);
     expect(ui.intentStore.get("overlay1", "opacity")).toBe(0.4);
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(true);
     expect(schedule).toHaveBeenCalled();
   });
 
@@ -263,7 +263,7 @@ describe("LayerControl style-panel dimension registry — resetIntentKeys", () =
     expect(resetIntentKeys(ui, "overlay1", ["fillColor", "fillOpacity"])).toBe(true);
     expect(ui.intentStore.get("overlay1", "fillColor")).toBeUndefined();
     expect(ui.intentStore.get("overlay1", "fillOpacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(false);
     expect(schedule).toHaveBeenCalled();
   });
 
@@ -514,7 +514,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     } as never);
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.45);
     expect(ui.intentStore.get("overlay1", "opacity")).toBe(0.45);
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(true);
   });
 
   it("write with opacity === 1 clears the override (does not mark)", () => {
@@ -529,7 +529,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.45);
     OPACITY_DIMENSION.write!(ui, "overlay1", 1);
     expect(ui.intentStore.get("overlay1", "opacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(false);
   });
 
   it("write ignores a non-number patch", () => {
@@ -542,7 +542,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     OPACITY_DIMENSION.write!(ui, "overlay1", null as never);
     OPACITY_DIMENSION.write!(ui, "overlay1", undefined as never);
     expect(ui.intentStore.get("overlay1", "opacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(false);
     expect(schedule).not.toHaveBeenCalled();
   });
 
@@ -743,8 +743,8 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
     });
     expect(ui.intentStore.get("overlay1", "fillColor")).toBe("#00ff00");
     expect(ui.intentStore.get("overlay1", "fillOpacity")).toBe(0.4);
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(true);
-    expect(ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(true);
     expect(schedule).toHaveBeenCalled();
   });
 
@@ -773,8 +773,8 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
     FILL_DIMENSION.reset!(ui, "overlay1");
     expect(ui.intentStore.get("overlay1", "fillColor")).toBeUndefined();
     expect(ui.intentStore.get("overlay1", "fillOpacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(false);
-    expect(ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(false);
   });
 });
 
@@ -860,8 +860,8 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
     });
     expect(ui.intentStore.get("overlay1", "borderColor")).toBe("#00ff00");
     expect(ui.intentStore.get("overlay1", "borderWeight")).toBe(4);
-    expect(ui.intentStore.isUserSet("overlay1", "borderColor")).toBe(true);
-    expect(ui.intentStore.isUserSet("overlay1", "borderWeight")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "borderColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "borderWeight")).toBe(true);
     expect(schedule).toHaveBeenCalled();
   });
 
@@ -883,7 +883,7 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
     BORDER_DIMENSION.reset!(ui, "overlay1");
     expect(ui.intentStore.get("overlay1", "borderColor")).toBeUndefined();
     expect(ui.intentStore.get("overlay1", "borderWeight")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "borderColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "borderColor")).toBe(false);
   });
 });
 
@@ -946,7 +946,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
     } as never);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 2, max: 8 });
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([2, 8]);
-    expect(ui.intentStore.isUserSet("overlay1", "zoomRange")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(true);
   });
 
   it("write with empty patch commits an already-written live preview", () => {
@@ -961,7 +961,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
     ui.intentStore.setValue("overlay1", "zoomRange", [4, 9]);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([4, 9]);
-    expect(ui.intentStore.isUserSet("overlay1", "zoomRange")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(true);
   });
 
   it("write with empty patch and no stored value is a no-op", () => {
@@ -969,7 +969,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
     ui.c.persistence = { schedule } as never;
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(schedule).not.toHaveBeenCalled();
-    expect(ui.intentStore.isUserSet("overlay1", "zoomRange")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(false);
   });
 
   it("reset clears the zoomRange override", () => {

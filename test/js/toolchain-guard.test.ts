@@ -439,6 +439,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
+  "reveal-consumer":
+    "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives",
+  "hidden-filter-read-source":
+    "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
     "DOM rows item-by-item equal View.rows per role; DOM is an id read face, not an order or ownership oracle",
   "resolve-once":
@@ -489,11 +493,19 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
   "rail-css-channel":
     "rail painting reads only vocabulary data attributes and the one sanctioned JS class; a bare :hover or panel selector cannot become a second state path",
+  "rail-listener-scope":
+    "rail pointer wakeups use the one delegated container listener; a row-bound listener becomes a second wake path",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
   "derived-field-write-points":
     "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
+  "control-note-vocabulary":
+    "control docstrings, row section titles and value assertions stay pinned",
+  "aria-contract-single-source":
+    "ARIA state contracts have one writer; consumers cannot set their own",
+  "effect-handler-table":
+    "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":
@@ -541,6 +553,12 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "number-format-sync":
     "the label number-format vocabulary is one list across Python, the generated schema and JS",
+  "query-api-facade":
+    "the query read facade stays read-only and the controller keeps one applyCommand write funnel",
+  "order-write-funnel":
+    "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
+  "assignment-schema":
+    "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":

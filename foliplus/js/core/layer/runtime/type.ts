@@ -88,7 +88,7 @@ interface PaneHandle {
  *
  *  Replaces the stamp-keyed fallback-pane map and the per-layer `options.paneSet`
  *  dirty flag the layer manager used to keep — both are now surface-side
- *  bookkeeping (`materialized`, `contentDirty`). See core/layer/LayerSurface.ts
+ *  bookkeeping (`materialized`, `contentDirty`). See core/layer/runtime/layerSurface.ts
  *  for the two invariants (materialize-before-add, fixed pane set). */
 interface LayerSurface {
   readonly id: string;

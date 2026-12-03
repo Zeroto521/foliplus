@@ -55,6 +55,18 @@ const snapshotOf = (provenance: Record<string, string>): LayerStyleSnapshot =>
   ({ id: "layer", provenance }) as unknown as LayerStyleSnapshot;
 
 describe("observePaint", () => {
+  it("paint is orthogonal to factors/style: omitting them keeps the same paint", () => {
+    const layer = groupOf(arealOf({ fillColor: "#FF0000" }));
+    const full = observePaint({ factors: factorsOf(), layer, style: null });
+    // Omitted inputs compile (optional) and produce the identical paint read.
+    const minimal = observePaint({ layer });
+    expect(minimal.paint).toEqual(full.paint);
+    expect(minimal.factors).toBeNull();
+    expect(minimal.style).toBeNull();
+    expect(minimal.paints).toBe(false);
+    expect(minimal.source).toEqual(full.source);
+  });
+
   it("composes the verdict through paintProjection", () => {
     const layer = groupOf(arealOf({}));
     expect(observePaint({ factors: factorsOf(), layer, style: null }).paints).toBe(
