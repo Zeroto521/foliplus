@@ -341,6 +341,7 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
     if (view.filtered) {
       // Funnel first, then the compact kept count. innerHTML is the funnel's
       // own module SVG (never a caller string), same as the type column.
+      // dom-exempt: module-owned count SVG plus text, no assembled attributes
       countCol.innerHTML = `<span class="${CONST.CLASSES.COUNT_FUNNEL}" aria-hidden="true">${view.countIconSvg}</span><span class="${CONST.CLASSES.COUNT_VALUE}">${view.countText}</span>`;
     } else {
       countCol.textContent = view.countText;
@@ -356,6 +357,7 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   if (view.typeSvg) {
     const typeCol = item.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`);
     if (typeCol) {
+      // dom-exempt: static module-owned icon SVG
       typeCol.innerHTML = view.typeSvg;
       // A group row's icon names the row the way a folder's and a role's
       // do (count · what it is). A leaf row needs no icon title: its row title
