@@ -286,10 +286,10 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // name in the trigger (the <img> cannot preview a glyph, so the name IS
     // the honest preview).
     const source = currentIcon(ui, layerId);
-    const userGlyph = source?.kind === ICON_KIND.GLYPH ? source.value : null;
-    const author = userGlyph ? null : authorGlyphName(ui, layerId);
-    const authorPrefix = userGlyph ? null : authorGlyphPrefix(ui, layerId);
-    const value = userGlyph ?? author?.name ?? null;
+    const intentGlyph = source?.kind === ICON_KIND.GLYPH ? source.value : null;
+    const author = intentGlyph ? null : authorGlyphName(ui, layerId);
+    const authorPrefix = intentGlyph ? null : authorGlyphPrefix(ui, layerId);
+    const value = intentGlyph ?? author?.name ?? null;
     const glyph = value ? resolveGlyph(value) : null;
     // The family a glyph renders under: a layer author's own declared prefix
     // wins and is used VERBATIM (awesome-markers paints `prefix + " " + icon`,
@@ -306,7 +306,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // An author-declared name that fails glyph syntax is NEVER renderable, no
     // matter what the stylesheet paints — it gets its own unavailable state
     // rather than silently reading as the author-original label.
-    const authorInvalid = !userGlyph && author !== null && !author.valid;
+    const authorInvalid = !intentGlyph && author !== null && !author.valid;
     if (value && glyph && available && !authorInvalid) {
       // The name is syntactically valid AND the loaded stylesheet paints it:
       // the happy path — show the glyph and its name.
