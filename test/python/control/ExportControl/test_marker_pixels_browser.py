@@ -18,13 +18,10 @@ from .helper import (
     _install_canvas_hook,
     _make_page,
     _run_export,
+    _sample_pixels_in_export,
     _wait_export_canvas_ready,
 )
-from .helper_pixels import (
-    assert_red_marker,
-    assert_window_dominant,
-    install_hook_and_wait_marker,
-)
+from .helper_pixels import assert_red_marker, assert_window_dominant
 
 
 class TestExportMarkerPixelsBrowser:
@@ -205,8 +202,16 @@ class TestExportMarkerPixelsBrowser:
             assert state is not None and "error" not in state, state
             assert state["marker"] is True, state
 
-            install_hook_and_wait_marker(page, "ExportControl/wait_bare_marker_drawn")
+            _install_canvas_hook(page)
             _run_export(page)
+            # Canvas-ready only proves the background fill: the marker's icon
+            # image loads asynchronously (renderRemaining awaits loadImage
+            # before drawImage). Wait for the blue-dominant marker signature --
+            # the observable end state this test asserts on.
+            _wait_export_canvas_ready(page)
+            page.wait_for_function(
+                _js("ExportControl/wait_bare_marker_drawn"), timeout=15000
+            )
 
             result = page.evaluate(
                 _js("ExportControl/sample_bare_default_window"),

@@ -11,18 +11,6 @@ from __future__ import annotations
 from conftest import _js
 
 
-def install_hook_and_wait_marker(page, signature: str) -> None:
-    """Capture the renderer canvas, then wait for the marker's colour signature.
-
-    The collapsed-control wait only proves the export flow finished; the icon
-    image loads asynchronously (renderRemaining awaits loadImage before
-    drawImage), so a canvas-ready gate alone can fire on the background fill.
-    Waiting on the observable signature removes that race.
-    """
-    page.evaluate(_js("ExportControl/install_canvas_hook"))
-    page.wait_for_function(_js(signature), timeout=15000)
-
-
 def assert_red_marker(result: dict, result_label: str = "marker") -> None:
     """A red data-URI marker was drawn: non-background and red-dominant."""
     assert result["found"] is True, result
