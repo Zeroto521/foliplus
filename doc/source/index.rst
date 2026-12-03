@@ -76,6 +76,12 @@ Features
 
       Coordinate and address search via pluggable geocode providers.
 
+Design
+------
+
+`core/layer delivery index <design/core-layer-delivery-index.html>`_ records the
+recent core/layer slices and points at the stage 6 query plan.
+
 .. toctree::
    :hidden:
    :maxdepth: 2
@@ -83,5 +89,6 @@ Features
 
    quickstart
    guide/index
+   design/core-layer-delivery-index
    api
    changelog
