@@ -2,6 +2,7 @@
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nativeConsumesKey } from "#core/interaction/index.js";
+import { orderKeyOf } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
@@ -168,6 +169,46 @@ describe("LayerUI menu", () => {
       // to handleKeyDown, which keeps the menu-item branch for arrows.
       expect(nativeConsumesKey(btn, "ArrowLeft")).toBe(false);
       expect(nativeConsumesKey(btn, "ArrowRight")).toBe(false);
+    });
+
+    it("Reset returns a user-placed layer to declared/author placement", () => {
+      // Real controller state: move a declared layer into a new folder (an
+      // intent placement), then press the row menu Reset. The saved order doc
+      // is the single observable: the layer must lose its intent placement
+      // while its declaration folder wins again.
+      const created = ui.c.createFolder("overlay", "parking");
+      expect(created.ok).toBe(true);
+      if (!created.ok) return;
+      expect(ui.c.moveLayerToFolder("overlay1", created.key)).toBe(true);
+      const before = JSON.parse(
+        window.localStorage.getItem(
+          orderKeyOf(map as { getContainer: () => HTMLElement }),
+        ) ?? "{}",
+      );
+      expect(before.nodes["layer:overlay1"].assignment).toBe("intent");
+
+      const item = findItem(ui, "overlay1");
+      activate(item, CONST.ACTION.RESET_ASSIGNMENT, "click");
+      const after = JSON.parse(
+        window.localStorage.getItem(
+          orderKeyOf(map as { getContainer: () => HTMLElement }),
+        ) ?? "{}",
+      );
+      expect(after.nodes["layer:overlay1"].assignment).toBe("declared");
+      expect(after.nodes["layer:overlay1"].parent).toBeNull();
+    });
+
+    it("runs reset-assignment through the single resetAssignments funnel", () => {
+      const reset = vi.spyOn(ui.c, "resetAssignments").mockImplementation(() => {});
+      const focus = vi.spyOn(ui, "focusLayer").mockImplementation(() => {});
+      const item = findItem(ui, "overlay1");
+      activate(item, CONST.ACTION.RESET_ASSIGNMENT, "click");
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(reset).toHaveBeenCalledWith(["overlay1"]);
+      expect(focus).not.toHaveBeenCalled();
+      expect(menuGone(item)).toBe(true);
+      reset.mockRestore();
+      focus.mockRestore();
     });
 
     it("runs style-layer on click and never falls through to focus-layer", () => {
