@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const APPLY = resolve(ROOT, "foliplus/js/core/layer/command/apply.ts");
-const EFFECTS = resolve(ROOT, "foliplus/js/core/layer/command/effects.ts");
+const EFFECTS = resolve(ROOT, "foliplus/js/core/layer/command/effect.ts");
 const EXPECTED = [
   "assign",
   "commit",
@@ -35,7 +35,7 @@ const violations = (apply: string, effects: string): string[] => {
     out.push("apply.ts must resolve once");
   }
   if ((effects.match(/\bresolveOrderViewOf\s*\(/g) ?? []).length !== 0) {
-    out.push("effects.ts must not resolve");
+    out.push("effect.ts must not resolve");
   }
   for (const effect of EXPECTED) {
     if (new RegExp(`ports\\.${effect}\\s*\\(`).test(apply)) {
@@ -49,7 +49,7 @@ const violations = (apply: string, effects: string): string[] => {
 };
 
 describe("effect handler table", () => {
-  it("keeps the six handlers ordered and owned by effects.ts", () => {
+  it("keeps the six handlers ordered and owned by effect.ts", () => {
     expect(violations(read(APPLY), read(EFFECTS))).toEqual([]);
   });
 

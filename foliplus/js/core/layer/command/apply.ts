@@ -9,7 +9,7 @@ import {
   type OrderView,
   resolveOrderView as resolveOrderViewOf,
 } from "../resolve/view.js";
-import { runEffects } from "./effects.js";
+import { runEffects } from "./effect.js";
 
 interface ApplyOpts {
   persist: boolean;

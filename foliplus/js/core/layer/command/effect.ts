@@ -1,4 +1,4 @@
-// core/layer/command/effects — the ordered side-effect handlers for one order apply.
+// core/layer/command/effect — the ordered side-effect handlers for one order apply.
 //
 // apply.ts owns the no-op gate and the single facade resolve; this table owns
 // the port calls around that resolve. It is static, synchronous and order-only:

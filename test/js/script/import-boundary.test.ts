@@ -353,8 +353,8 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   reason: string;
 }> = [
   {
-    file: "core/layer/command/effects.test.ts",
-    spec: "#core/layer/command/effects.js",
+    file: "core/layer/command/effect.test.ts",
+    spec: "#core/layer/command/effect.js",
     reason:
       "helper deliberately kept out of the public barrel; own test is sole consumer",
   },

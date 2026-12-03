@@ -1,6 +1,6 @@
-// test/js/core/layer/command/effects.test.ts — the ordered effect handler table.
+// test/js/core/layer/command/effect.test.ts — the ordered effect handler table.
 import { describe, expect, it, vi } from "vitest";
-import { runEffects } from "#core/layer/command/effects.js";
+import { runEffects } from "#core/layer/command/effect.js";
 import type { ApplyPorts, LayerInfo, OrderDoc, OrderView } from "#core/layer/index.js";
 
 const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerInfo[];
