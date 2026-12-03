@@ -1,0 +1,80 @@
+// control/LayerControl/ui/reveal — turn a reveal UI intent into expanded ancestors, a scrolled row and a brief row highlight.
+import {
+  effectiveFolderFolded,
+  effectiveRoleFolded,
+  folderFoldKey,
+} from "../fold/index.js";
+import { rebuildList } from "./listPanel/list.js";
+import { saveFoldState } from "./state.js";
+import type { LayerUI } from "./surface.js";
+import { HINT_DURATION } from "#core/overlay/index.js";
+import { ensureActiveVisible } from "#ui/scrollIntoView.js";
+import * as CONST from "#control/LayerControl/const.js";
+
+/** One shared timer key: a later reveal replaces the earlier highlight timer
+ *  instead of letting two callbacks remove the same class out of order. */
+const REVEAL_HIGHLIGHT_TIMER = "reveal-highlight";
+
+/** Reveal one registered layer in the panel. The intent is UI-only: expand
+ *  the role and every ancestor folder from the public view path, scroll the
+ *  row into view through the one shared primitive, then borrow the focus row
+ *  highlight class for HINT_DURATION.SHORT. No new CSS token or scroll math. */
+const revealLayer = (ui: LayerUI, id: string): boolean => {
+  const layer = ui.c.getLayer(id);
+  if (!layer) return false;
+
+  const { foldedRoles, authorDefaultFoldedRoles, foldedFolders } = ui.listPanel;
+  let changed = false;
+  if (effectiveRoleFolded(foldedRoles, authorDefaultFoldedRoles, layer.role)) {
+    foldedRoles[layer.role] = false;
+    changed = true;
+  }
+  // The public view path drops folded rows, so walk the persisted order doc
+  // instead: a reveal must work on exactly the layers the user cannot see.
+  const doc = ui.c.orderDoc;
+  let cursor = doc.nodes[`layer:${id}`]?.parent ?? null;
+  const seen = new Set<string>();
+  while (cursor !== null && !seen.has(cursor)) {
+    seen.add(cursor);
+    const node = doc.nodes[cursor];
+    if (node?.kind === "folder") {
+      const role = node.role ?? layer.role;
+      const name = node.name ?? cursor;
+      if (effectiveRoleFolded(foldedRoles, authorDefaultFoldedRoles, role)) {
+        foldedRoles[role] = false;
+        changed = true;
+      }
+      if (
+        effectiveFolderFolded(
+          ui.listPanel.authorFoldedFolders,
+          foldedFolders,
+          role,
+          name,
+        )
+      ) {
+        foldedFolders[folderFoldKey(role, name)] = false;
+        changed = true;
+      }
+    }
+    cursor = node?.parent ?? null;
+  }
+  if (changed) {
+    rebuildList(ui, { replay: false });
+    saveFoldState(ui);
+  }
+
+  const row = ui.uiContainer?.querySelector<HTMLElement>(
+    `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
+  );
+  if (!row) return false;
+  ensureActiveVisible(row);
+  row.classList.add(CONST.CLASSES.FOCUSING);
+  ui.timers.timeout(
+    REVEAL_HIGHLIGHT_TIMER,
+    () => row.classList.remove(CONST.CLASSES.FOCUSING),
+    HINT_DURATION.SHORT,
+  );
+  return true;
+};
+
+export { revealLayer };
