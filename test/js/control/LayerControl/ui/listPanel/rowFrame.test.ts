@@ -48,7 +48,7 @@ const domKeys = (ui: FixtureUI): string[] =>
 const commit = (
   ui: FixtureUI,
   entries: readonly { key: string }[],
-  index: RowFrameDomIndex,
+  index: Index,
 ): void => {
   const targets = rowFrameTargets(ui, entries as never, index);
   const container = attachedPanel(ui);
