@@ -130,10 +130,7 @@
   "core/mapApi",
   "core/layer/command/apply",
   "core/layer/command/command",
-<<<<<<< HEAD
-=======
   "core/layer/command/effects",
->>>>>>> 5202e4e83 (refactor(core/layer): table the apply side effects)
   "core/layer/command/present",
   "core/layer/command/operation",
   "core/layer/model/default",
