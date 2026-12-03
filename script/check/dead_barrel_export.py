@@ -85,9 +85,10 @@ BASELINE_FILE = SCRIPT_DIR / "dead_barrel_export.baseline.json"
 BASELINE_ROOT = SCRIPT_DIR.parents[1]
 ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # Burn-down ceilings: the ledger may only shrink from its reviewed size.
-# Post-merge ceiling: main's 327 entry baseline lost five platform exports
-# (#1604) and this change removes 28 filter entries (18 scaffold, 10 retired).
-BASELINE_MAX_EXPORTS = 294
+# Post-merge ceiling: main's 312 entry baseline (after #1604's five platform
+# removals and #1606's ten dead-export removals) loses 28 filter entries on
+# this branch (18 scaffold, 10 retired), leaving the reviewed cap at 284.
+BASELINE_MAX_EXPORTS = 284
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

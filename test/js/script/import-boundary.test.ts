@@ -295,6 +295,11 @@ const ALLOWED: ReadonlyArray<{
     reason: "type-only ProviderConfig contract, erased at compile time",
   },
   {
+    file: "core/geocode/providerConfig.ts",
+    spec: "#foliplus/config-schema.js",
+    reason: "type-only ProviderConfig contract, erased at compile time",
+  },
+  {
     file: "core/layer/intent.ts",
     spec: "#foliplus/config-schema.js",
     reason: "type-only NumberStyle contract, erased at compile time",
@@ -347,6 +352,27 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   spec: string;
   reason: string;
 }> = [
+  // The three helpers below are deliberately kept out of their cluster
+  // barrel after the dead-export burn-down: importing the barrel would defeat
+  // the point of the split, so their own tests are the sole consumer.
+  {
+    file: "core/geocode/providerConfig.test.ts",
+    spec: "#core/geocode/providerConfig.js",
+    reason:
+      "helper deliberately kept out of the public barrel; own test is sole consumer",
+  },
+  {
+    file: "core/label/hide.test.ts",
+    spec: "#core/label/hide.js",
+    reason:
+      "helper deliberately kept out of the public barrel; own test is sole consumer",
+  },
+  {
+    file: "core/label/labelCollision.test.ts",
+    spec: "#core/label/hide.js",
+    reason:
+      "helper deliberately kept out of the public barrel; labelCollision is its production consumer",
+  },
   {
     file: "core/layer/runtime/LayerSurface.test.ts",
     spec: "#core/layer/runtime/capability.js",

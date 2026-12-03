@@ -930,14 +930,6 @@
     },
     {
       "path": "foliplus/js/core/geocode/index.ts",
-      "symbol": "providerFromConfig",
-      "line": 6,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "dead: comment-only reference in nested Python"
-    },
-    {
-      "path": "foliplus/js/core/geocode/index.ts",
       "symbol": "nominatimUrl",
       "line": 7,
       "kind": "re-export",
@@ -961,14 +953,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/geocode/registry.ts",
-      "symbol": "providerFromConfig",
-      "line": 151,
-      "kind": "define",
-      "card": 62,
-      "reason": "dead: comment-only reference in nested Python"
-    },
-    {
       "path": "foliplus/js/core/interaction/index.ts",
       "symbol": "OWNER_KEYS",
       "line": 3,
@@ -1015,22 +999,6 @@
       "kind": "define",
       "card": 62,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/label/index.ts",
-      "symbol": "HIDE_OVERLAP",
-      "line": 3,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/label/index.ts",
-      "symbol": "hides",
-      "line": 3,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "dead: comment-only reference in nested Python"
     },
     {
       "path": "foliplus/js/core/label/index.ts",
@@ -1039,22 +1007,6 @@
       "kind": "re-export",
       "card": 62,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/label/labelCollision.ts",
-      "symbol": "HIDE_OVERLAP",
-      "line": 215,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/label/labelCollision.ts",
-      "symbol": "hides",
-      "line": 215,
-      "kind": "define",
-      "card": 62,
-      "reason": "dead: comment-only reference in nested Python"
     },
     {
       "path": "foliplus/js/core/label/labelField.ts",
@@ -2210,22 +2162,6 @@
     },
     {
       "path": "foliplus/js/ui/index.ts",
-      "symbol": "clamp",
-      "line": 71,
-      "kind": "re-export",
-      "card": 64,
-      "reason": "dead: comment-only reference in nested Python"
-    },
-    {
-      "path": "foliplus/js/ui/index.ts",
-      "symbol": "intersect",
-      "line": 71,
-      "kind": "re-export",
-      "card": 64,
-      "reason": "dead: comment-only reference in nested Python"
-    },
-    {
-      "path": "foliplus/js/ui/index.ts",
       "symbol": "isDegenerate",
       "line": 71,
       "kind": "re-export",
@@ -2311,22 +2247,6 @@
       "kind": "define",
       "card": 64,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/placement.ts",
-      "symbol": "clamp",
-      "line": 202,
-      "kind": "define",
-      "card": 64,
-      "reason": "dead: comment-only reference in nested Python"
-    },
-    {
-      "path": "foliplus/js/ui/placement.ts",
-      "symbol": "intersect",
-      "line": 202,
-      "kind": "define",
-      "card": 64,
-      "reason": "dead: comment-only reference in nested Python"
     },
     {
       "path": "foliplus/js/ui/placement.ts",
