@@ -120,6 +120,18 @@ describe("reveal UI intent consumer", () => {
     );
   });
 
+  it("also unfolds an ancestor folder whose role differs from the layer's", () => {
+    const { ui, manager } = fixture(true);
+    const key = "folder:overlay:roads";
+    const node = manager.orderDoc.nodes[key];
+    expect(node).toBeDefined();
+    manager.orderDoc.nodes[key] = { ...(node as object), role: "base" } as typeof node;
+    ui.listPanel.foldedRoles.base = true;
+    vi.useFakeTimers();
+    expect(revealLayer(ui, "rd1")).toBe(true);
+    expect(ui.listPanel.foldedRoles.base).toBe(false);
+  });
+
   it("an unknown id is rejected before any UI work", () => {
     const { ui } = fixture(false);
     const timeout = vi.spyOn(ui.timers, "timeout");
