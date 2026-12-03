@@ -78,7 +78,8 @@ import {
   type VisibilityQuery,
   applyLeafClass,
   applyLeafClassDiff,
-  applyOrder,
+  type Command,
+  dispatchCommand,
   buildFilterFeatures,
   countFeatureGeometry,
   createLeafElementCache,
@@ -94,7 +95,6 @@ import {
   folderOf,
   layerKeyOf,
   loadOrderDoc,
-  markIntentPlacement,
   mergeOrderDocs,
   normalizeFolderName,
   childrenOf as orderChildrenOf,
@@ -905,7 +905,7 @@ class LayerController implements LayerAPI {
     // The tree is the source: derive the layout mirror + the registry (z axis)
     // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
     // order, so the first z pass reads the tree-derived state, not the seed.
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({ type: "reapply", doc: this.orderDoc, opts: { persist: false, force: true } });
     this.enforceOrder();
     // Before any export, flush pending debounced enforceOrder so the exported
     // image matches the panel's layer order. A layer the pass could not price
@@ -1109,18 +1109,12 @@ class LayerController implements LayerAPI {
     return this.lastView;
   }
 
-  /** Apply a doc to the derived state: rows, z, branches and the folder mirror
-   *  all come from one facade resolution. The mirror is derived, so it is
-   *  written with setDerived (never persisted). A no-op command (same doc
-   *  reference) skips the whole apply. */
-  private applyDoc(next: OrderDoc, opts: { persist: boolean; force?: boolean }): void {
-    // The single intent-stamp funnel: any command that moves a node (parent or
-    // rank changes) marks it intent here, so a later declaration cannot undo a
-    // user placement. Registration/reset produce fresh docs and are stamped
-    // declared at their source, not here.
-    const stamped =
-      opts.force === true ? next : markIntentPlacement(next, this.orderDoc);
-    applyOrder(stamped, opts, {
+  /** Dispatch one validated command. applyOrder, the intent stamp and the
+   *  single order-doc write live in command/command.ts; this method only wires
+   *  the controller's ports, so control-side callers cannot bypass validation
+   *  or add a second apply funnel. */
+  private applyCommand(cmd: Command): void {
+    dispatchCommand(cmd, {
       current: this.orderDoc,
       layers: this.layerRegistry.layers,
       assign: doc => {
@@ -1234,7 +1228,7 @@ class LayerController implements LayerAPI {
    *  and the z pricing pass runs last (mirrors commitReorder's local-commit
    *  rule). */
   private commitFolderMove(next: OrderDoc, persist = true): void {
-    this.applyDoc(next, { persist });
+    this.applyCommand({ type: "folder-move", doc: next, opts: { persist } });
     this.enforceOrder();
     if (this.ui) this.ui.rebuildAfterLayoutChange();
   }
@@ -1293,7 +1287,7 @@ class LayerController implements LayerAPI {
     // The doc is the single order source (read at boot in readOrderDoc); the
     // old savedOrder string[] protocol is gone. Re-apply the doc so the
     // registry follows the persisted ranks (a no-op on an already-synced doc).
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({ type: "reapply", doc: this.orderDoc, opts: { persist: false, force: true } });
   }
 
   saveOrder() {
@@ -1302,7 +1296,7 @@ class LayerController implements LayerAPI {
     // change goes through applyDoc with its own command. This hook remains as
     // a commit step for callers that expect a save boundary (it re-applies the
     // current doc without changing ranks and without a fresh write).
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({ type: "reapply", doc: this.orderDoc, opts: { persist: false, force: true } });
   }
 
   /** Explicit Reset exit: release the selected layers from user placement and
@@ -1330,14 +1324,14 @@ class LayerController implements LayerAPI {
       );
     }
     if (next === this.orderDoc) return;
-    this.applyDoc(next, { persist: true, force: true });
+    this.applyCommand({ type: "reset", doc: next, opts: { persist: true, force: true } });
   }
 
   replaySavedOrder() {
     // The tree is the single order source: re-derive the registry from the
     // doc (force so an unchanged doc still re-applies the ranks a prior
     // user reorder may have drifted from).
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({ type: "reapply", doc: this.orderDoc, opts: { persist: false, force: true } });
   }
 
   /** The single replay entry for every stored dimension of one layer.
@@ -1941,7 +1935,7 @@ class LayerController implements LayerAPI {
     // may already hold its slot (a re-registration), and the view z changes
     // with presence. persist only on a real doc mutation; force re-applies
     // the (unchanged) doc so the registry follows the new presence.
-    this.applyDoc(nextDoc, { persist: nextDoc !== this.orderDoc, force: true });
+    this.applyCommand({ type: "declare", doc: nextDoc, opts: { persist: nextDoc !== this.orderDoc, force: true } });
     // The commit token reaches the factory inside `registerEntry`, at the
     // registry write point — the only place that knows the entry exists before
     // `materialize()`/pane work can throw. Nothing to forward from here.
@@ -2164,7 +2158,7 @@ class LayerController implements LayerAPI {
     // section (overlay rows precede base rows in the root ladder).
     const next = orderMoveToIndex(this.orderDoc, layerKeyOf(id), null, 0);
     if (next === this.orderDoc) return;
-    this.commitReorder(id, item, () => this.applyDoc(next, { persist: true }));
+    this.commitReorder(id, item, () => this.applyCommand({ type: "move", doc: next, opts: { persist: true } }));
   }
 
   /**
@@ -2209,7 +2203,7 @@ class LayerController implements LayerAPI {
     const index = posIndex;
     const next = orderMoveToIndex(this.orderDoc, layerKeyOf(id), parentKey, index);
     if (next === this.orderDoc) return false;
-    return this.commitReorder(id, item, () => this.applyDoc(next, { persist: true }));
+    return this.commitReorder(id, item, () => this.applyCommand({ type: "move", doc: next, opts: { persist: true } }));
   }
 
   /** Stamp `updatedAt` to now — call after a runtime mutation that does not
@@ -2419,7 +2413,7 @@ class LayerController implements LayerAPI {
     // Presence changed (registry dropped the id) but the doc node stays as a
     // tombstone: re-derive the projection so the folder mirror/rows drop the
     // retired member. The doc is unchanged, so persist:false + force:true.
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({ type: "reapply", doc: this.orderDoc, opts: { persist: false, force: true } });
     // Flush before any fan-out: the registry is already updated, and a
     // throwing consumer must not leave the persisted order listing the id.
     this.persistence.flushAll();
@@ -2722,7 +2716,7 @@ class LayerController implements LayerAPI {
     const nextDoc = orderSuppress(this.orderDoc, key);
     const orderDropped = nextDoc !== this.orderDoc;
     if (nextDoc !== this.orderDoc) {
-      this.applyDoc(nextDoc, { persist: true });
+      this.applyCommand({ type: "suppress", doc: nextDoc, opts: { persist: true } });
     }
 
     // User delete commits every persistent effect before the public fan-out:
@@ -2837,7 +2831,7 @@ class LayerController implements LayerAPI {
       name,
       role,
     );
-    this.applyDoc(next, { persist: opts?.persist !== false });
+    this.applyCommand({ type: "create-folder", doc: next, opts: { persist: opts?.persist !== false } });
     if (this.ui) this.ui.rebuildAfterLayoutChange();
     // The key travels back: the caller opens the inline rename on the row it
     // just created, and re-deriving the key from the name would be a second
@@ -3014,7 +3008,7 @@ class LayerController implements LayerAPI {
     // A rename updates only the display name: the folder key is stable under
     // rename (the row's identity and every member's parent reference hold).
     const next = orderRenameBranch(this.orderDoc, oldDocKey, newName.trim());
-    this.applyDoc(next, { persist: opts?.persist !== false });
+    this.applyCommand({ type: "rename-folder", doc: next, opts: { persist: opts?.persist !== false } });
     if (this.ui) this.ui.rebuildAfterLayoutChange();
     return { ok: true };
   }
@@ -3091,7 +3085,7 @@ class LayerController implements LayerAPI {
     const key = layerKeyOf(id);
     const next = orderDropNode(this.orderDoc, key);
     if (next === this.orderDoc) return false;
-    this.applyDoc(next, { persist: true });
+    this.applyCommand({ type: "drop-slot", doc: next, opts: { persist: true } });
     return true;
   }
 
@@ -3688,7 +3682,7 @@ class LayerController implements LayerAPI {
       const id = rowKey.slice(NODE_KEY_PREFIX.LAYER.length);
       const item = this.layerRegistry.get(id);
       if (!item) return false;
-      return this.commitReorder(id, item, () => this.applyDoc(next, { persist: true }));
+      return this.commitReorder(id, item, () => this.applyCommand({ type: "move", doc: next, opts: { persist: true } }));
     }
     this.commitFolderMove(next);
     return true;

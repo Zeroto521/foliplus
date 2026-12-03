@@ -527,7 +527,7 @@ describe("LayerController", () => {
       expect(filterSpy).toHaveBeenNthCalledWith(2, "overlay1");
     });
 
-    it("applyDoc is a no-op on the same doc reference (early return skips persist)", () => {
+    it("command dispatch is a no-op on the same doc reference (early return skips persist)", () => {
       // The doc is the single source; re-applying the SAME reference is a
       // command that changed nothing. The early return must skip the whole
       // apply — no re-derive, no persist — so a no-op command cannot write
@@ -538,9 +538,9 @@ describe("LayerController", () => {
       const beforeView = (manager as unknown as { lastView: unknown }).lastView;
       (
         manager as unknown as {
-          applyDoc(next: unknown, opts: { persist: boolean }): void;
+          applyCommand(cmd: { type: string; doc: unknown; opts: { persist: boolean } }): void;
         }
-      ).applyDoc(manager.orderDoc, { persist: true });
+      ).applyCommand({ type: "reapply", doc: manager.orderDoc, opts: { persist: true } });
       expect(persistSpy).not.toHaveBeenCalled();
       expect((manager as unknown as { lastView: unknown }).lastView).toBe(beforeView);
     });

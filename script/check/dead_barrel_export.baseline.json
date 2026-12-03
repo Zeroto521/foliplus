@@ -1025,14 +1025,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/command/apply.ts",
-      "symbol": "ApplyPorts",
-      "line": 54,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/command/operation.ts",
       "symbol": "deleteEmptyBranch",
       "line": 322,
@@ -1533,14 +1525,6 @@
       "symbol": "AppliedProjection",
       "line": 236,
       "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "ApplyPorts",
-      "line": 298,
-      "kind": "star-re-export",
       "card": 36,
       "reason": "move to live root"
     },

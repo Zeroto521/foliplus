@@ -86,13 +86,16 @@ describe("role aggregate version cache", () => {
 
   it("builds zero tables through all three real fold handlers", async () => {
     // A fold repaint skips both version funnels: seedAuthorVisible (which calls
-    // setAuthorVisible) and replayStoredStateAll (which calls applyDoc). Spy on
+    // setAuthorVisible) and replayStoredStateAll (which dispatches an order command). Spy on
     // the funnels themselves so a replay sneaking back in is RED, not a guessed
     // count from a rebuilt table.
     const { ui, manager } = fixture();
     const seed = vi.spyOn(ui, "setAuthorVisible");
     const replay = vi.spyOn(ui.c, "replayStoredStateAll");
-    const applyDoc = vi.spyOn(manager, "applyDoc");
+    const applyDoc = vi.spyOn(
+      manager as unknown as { applyCommand(): void },
+      "applyCommand",
+    );
     const { toggleFold, toggleFolderFold } =
       await import("#control/LayerControl/ui/listPanel/drag.js");
     toggleFold(ui, ROLE.OVERLAY);
