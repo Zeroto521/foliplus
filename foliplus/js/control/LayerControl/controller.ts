@@ -83,6 +83,7 @@ import {
   applyLeafClass,
   buildFilterFeatures,
   countFeatureGeometry,
+  createHiddenFilterQuery,
   createLeafElementCache,
   createLeafHiddenIndex,
   defaultDoc,
@@ -123,7 +124,6 @@ import {
   walkLeaf,
   zFor,
 } from "#core/layer/index.js";
-import { createHiddenFilterQuery } from "#core/layer/query/hidden.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import { mountMapApi } from "#core/mapApi.js";

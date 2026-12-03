@@ -1,10 +1,10 @@
 // test/js/core/layer/query/hidden — read-only hidden Filter projection.
 import { describe, expect, it } from "vitest";
-import { createHiddenFilterQuery } from "#core/layer/query/hidden.js";
 import {
   HIDDEN_BIT,
+  createHiddenFilterQuery,
   createLeafHiddenIndex,
-} from "#core/layer/runtime/leafHiddenState.js";
+} from "#core/layer/index.js";
 
 const leafOf = (): L.Layer => ({ id: Math.random() }) as unknown as L.Layer;
 
