@@ -30,8 +30,8 @@ import {
   labelPaneNameOf,
 } from "#core/layer/index.js";
 import { layerUrl } from "#core/leafletAdapter.js";
-import { dom } from "#platform/dom.js";
 import type { ConfigExport } from "#foliplus/config-schema.js";
+import { dom } from "#platform/dom.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 
