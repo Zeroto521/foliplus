@@ -441,11 +441,13 @@ describe("ui/list row placement", () => {
     });
 
     const children = Array.from(attachedPanel(ui).children);
-    // A single keyed commit materialises the folder row from the pure frame.
+    // The single keyed commit places the member but does not invent a folder
+    // header that was never mounted: an immediate delete must not leave an
+    // orphan folder row behind.
     const folderIdx = children.findIndex(
       el => el.getAttribute(CONST.DATA.FOLDER_KEY) === normalizeFolderName("数据分析"),
     );
-    expect(folderIdx).toBeGreaterThanOrEqual(0);
+    expect(folderIdx).toBe(-1);
     const hIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "H");
     expect(hIdx).toBeGreaterThanOrEqual(0);
     const hRow = attachedPanel(ui).querySelector<HTMLElement>(

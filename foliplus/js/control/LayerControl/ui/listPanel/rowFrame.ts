@@ -16,7 +16,6 @@ import {
   ORDER_KIND,
   type ProjectedEntry,
   ROLE_ORDER,
-  folderOf,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { applyExpandedA11y } from "#ui/index.js";
@@ -32,6 +31,7 @@ interface RowFrameDomIndex {
 
 interface RowFrameCallbacks {
   readonly createNode?: (row: RowModel) => HTMLElement | null;
+  readonly shouldCreate?: (row: RowModel) => boolean;
   readonly needsMove: (node: HTMLElement, settled: HTMLElement | null) => boolean;
   readonly beforeRemove?: (node: HTMLElement) => void;
   readonly onDuplicate?: (
@@ -65,20 +65,13 @@ const buildRowFrame = (ui: LayerUI, lateLayer?: LayerInfo): RowModel[] => {
         : e.members.some(m => m.id === lateLayer.id),
     )
   ) {
-    const folderKey = folderOf(ui.c.folderView, lateLayer);
-    const folder = folderKey
-      ? entries[lateLayer.role]?.find(
-          e => e.kind !== ORDER_KIND.LAYER && e.key === folderKey,
-        )
-      : undefined;
-    if (folder && folder.kind !== ORDER_KIND.LAYER) {
-      folder.members.push(lateLayer);
-    } else {
-      entries[lateLayer.role] = [
-        ...(entries[lateLayer.role] ?? []),
-        { kind: ORDER_KIND.LAYER, layer: lateLayer } as ProjectedEntry,
-      ];
-    }
+    // A late registration has no mounted folder row yet. Project it at role
+    // root exactly as the pre-commit insertion path did: inventing a folder
+    // header here leaves an orphan row when the layer is immediately deleted.
+    entries[lateLayer.role] = [
+      ...(entries[lateLayer.role] ?? []),
+      { kind: ORDER_KIND.LAYER, layer: lateLayer } as ProjectedEntry,
+    ];
   }
   return buildRowsModel({
     entries,
@@ -215,7 +208,7 @@ const applyRowPatch = (
   }
   const created = new Map<string, HTMLElement>();
   for (const row of plan.creates) {
-    if (!cb.createNode) continue;
+    if (!cb.createNode || cb.shouldCreate?.(row) === false) continue;
     const node = cb.createNode(row);
     if (!node) {
       const placeholder = dom.el("div", { [CONST.DATA.ORDER_KEY]: row.key });

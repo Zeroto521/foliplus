@@ -430,6 +430,9 @@ const syncRowOrder = (ui: LayerUI): void => {
   // position, and positions are exactly what is about to change.
   const ref = cursorRef(ui);
   const active = document.activeElement as HTMLElement | null;
+  // Reorder-only: an existing DOM row is moved, never synthesised here. A
+  // missing row means a render/insert path owes it; creating one in the
+  // order sync would resurrect a folder header whose last member was deleted.
   commitRowFrame(ui, frame, {
     needsMove: needsMoveFor(container),
     warnDuplicate: key =>
@@ -723,6 +726,16 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   const desired = buildRowFrame(ui, layerInfo);
   commitRowFrame(ui, desired, {
     createNode: row => createRowNode(ui, row, view),
+    // A folder branch is only a placement anchor when its header is already
+    // mounted. Synthesising it for a late member leaves an orphan header after
+    // the member is deleted — the exact folder-cleanup regression.
+    shouldCreate: row =>
+      row.kind !== ROW_KIND.FOLDER ||
+      container.querySelector(
+        `[${CONST.DATA.FOLDER_KEY}="${CSS.escape(
+          row.entry && "key" in row.entry ? row.entry.key : "",
+        )}"]`,
+      ) !== null,
     needsMove: needsMoveFor(container),
   });
 
