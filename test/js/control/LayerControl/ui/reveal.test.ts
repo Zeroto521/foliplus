@@ -132,6 +132,30 @@ describe("reveal UI intent consumer", () => {
     expect(ui.listPanel.foldedRoles.base).toBe(false);
   });
 
+  it("falls back to the layer role and folder key when the doc node omits them", () => {
+    const { ui, manager } = fixture(true);
+    const key = "folder:overlay:roads";
+    manager.orderDoc.nodes[key] = {
+      kind: "folder",
+      parent: null,
+      rank: "a0",
+    } as (typeof manager.orderDoc.nodes)[string];
+    ui.listPanel.foldedRoles.overlay = true;
+    const foldKey = `overlay::${key}`;
+    ui.listPanel.foldedFolders[foldKey] = true;
+    expect(revealLayer(ui, "rd1")).toBe(true);
+    expect(ui.listPanel.foldedRoles.overlay).toBe(false);
+    expect(ui.listPanel.foldedFolders[foldKey]).toBe(false);
+  });
+
+  it("returns false when the unfolded row is still absent", () => {
+    const { ui } = fixture(false);
+    ui.uiContainer!.innerHTML = "";
+    const timeout = vi.spyOn(ui.timers, "timeout");
+    expect(revealLayer(ui, "rd1")).toBe(false);
+    expect(timeout).not.toHaveBeenCalled();
+  });
+
   it("an unknown id is rejected before any UI work", () => {
     const { ui } = fixture(false);
     const timeout = vi.spyOn(ui.timers, "timeout");
