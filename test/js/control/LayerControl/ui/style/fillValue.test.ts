@@ -1,31 +1,22 @@
-// Unit tests for fillValue — value-based fill rendering.
-//
-// The mutual exclusion logic (Solid ↔ value) is covered in fill.test.ts
-// through the FILL_DIMENSION descriptor; applyValueFill is tested here
-// directly with mock layers.
-import { repoPath } from "#test/path.js";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { type StyleMode, type ValueConfig } from "#core/layer/index.js";
-import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
+// test/js/control/LayerControl/ui/style/fillValue — value-based fill rendering.
+// Canonical file: the applyValueFill paint/replay behaviour stays here; the
+// mode-resolution, detail-row and migration-contract aspects are siblings.
 import {
-  applyValueFill,
-  bindValueDetail,
-  buildValueDetail,
-  resolveFillMode,
-  resolveModeByValue,
-  valueSchemeForUi,
-} from "#control/LayerControl/ui/style/fillValue.js";
+  installChroma,
+  intentValues,
+  makeFeatureLayer,
+  makeRamp,
+  makeUI,
+  mockGetIntent,
+  pinGetterOf,
+  resetFillValueFixture,
+  setIntentValues,
+} from "./fillValue.fixture.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ValueConfig } from "#core/layer/index.js";
+import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
+import { applyValueFill } from "#control/LayerControl/ui/style/fillValue.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
-import { resolveStrokeMode } from "#control/LayerControl/ui/style/strokeValue.js";
-
-// A live intent table keyed by the intent-key string, so a test can set the
-// value config and the opacity independently — the pin reads both live.
-let intentValues: Record<string, unknown> = {};
-const mockGetIntent = vi.fn(
-  (_ui: unknown, _id: unknown, key: string) => intentValues[key],
-);
 
 vi.mock("#control/LayerControl/ui/intent.js", () => ({
   INTENT: {
@@ -46,75 +37,8 @@ vi.mock("#control/LayerControl/ui/style/registry.js", () => ({
   }),
 }));
 
-/** Install a chroma stub that hands back a fixed color list, whatever
- *  count was requested — used to force the out-of-bounds fallback. The
- *  stub answers both palette shapes: the numeric path calls
- *  `scale().mode().colors(count)`, the categorical path calls
- *  `scale().colors(count)` directly. */
-const installChroma = (colors: string[]): void => {
-  globalThis.chroma = {
-    scale: () => ({
-      mode: () => ({ colors: (count: number) => colors.slice(0, count) }),
-      colors: (count: number) => colors.slice(0, count),
-    }),
-  } as never;
-};
-
-/** The pin getter registered for the n-th leaf (0-based). */
-const pinGetterOf = (n = 0): (() => Record<string, unknown> | null) =>
-  (pinStyleOnHighlight as ReturnType<typeof vi.fn>).mock.calls[n][2];
-
 afterEach(() => {
-  delete globalThis.chroma;
-  intentValues = {};
-  vi.clearAllMocks();
-});
-
-/** Create a mock Leaflet layer with features for value-based fill testing. */
-const makeFeatureLayer = (features: Array<{ properties: Record<string, unknown> }>) => {
-  const leaves = features.map(f => ({
-    feature: { properties: f.properties, geometry: { type: "Polygon" } },
-    options: { fillColor: "#3388ff", fillOpacity: 0.2, fill: true },
-    getLatLngs: () => [
-      [
-        { lat: 0, lng: 0 },
-        { lat: 1, lng: 0 },
-        { lat: 0, lng: 1 },
-      ],
-    ],
-    setStyle: vi.fn(),
-    on: vi.fn(),
-  }));
-  return {
-    eachLayer: (fn: (layer: unknown) => void) => leaves.forEach(l => fn(l)),
-    leaves,
-  };
-};
-
-/** Create a minimal mock LayerUI for applyValueFill. */
-const makeUI = (layer: unknown) =>
-  ({
-    T: (key: string) => key,
-    _: (key: string) => key,
-    config: { name: "LayerControl" },
-    runtimeStore: { getFields: () => [{ name: "value", numeric: true }] } as any,
-    c: {
-      layerRegistry: new Map([["overlay1", { id: "overlay1", layer }] as any]),
-      findLayer: () => layer,
-      map: {
-        getContainer: () => document.createElement("div"),
-        on: () => undefined,
-        foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
-      } as any,
-    },
-  }) as any;
-
-const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
-  field: "value",
-  method: METHOD.EQUAL,
-  classes: 3,
-  scheme: DEFAULT_SCHEMES[0],
-  ...overrides,
+  resetFillValueFixture();
 });
 
 describe("applyValueFill", () => {
@@ -155,7 +79,7 @@ describe("applyValueFill", () => {
 
   it("carries the solid-mode fillOpacity onto every value leaf", () => {
     installChroma(["#ff0000", "#00ff00", "#0000ff"]);
-    intentValues = { fillOpacity: 0.25 };
+    setIntentValues({ fillOpacity: 0.25 });
     const layer = makeFeatureLayer([
       { properties: { value: 1 } },
       { properties: { value: 9 } },
@@ -239,7 +163,7 @@ describe("applyValueFill", () => {
     // outside the value fill's reach gets it too: the author's color and
     // visibility come back and the whole layer shares one transparency.
     installChroma(["#ff0000"]);
-    intentValues = { fillOpacity: 0.4 };
+    setIntentValues({ fillOpacity: 0.4 });
     const layer = makeFeatureLayer([{ properties: { value: NaN } }]);
 
     applyValueFill(makeUI(layer), "overlay1", makeRamp());
@@ -480,7 +404,7 @@ describe("applyValueFill", () => {
     // the leaf fell back to the author's face until the next apply.
     installChroma(["#111111"]);
     const layer = makeFeatureLayer([{ properties: { count: 5 } }]);
-    intentValues = { fillValue: makeRamp({ field: "gone" }) };
+    setIntentValues({ fillValue: makeRamp({ field: "gone" }) });
     const resolveStored = (stored: ValueConfig): ValueConfig => ({
       ...stored,
       field: "count",
@@ -509,7 +433,7 @@ describe("applyValueFill", () => {
     // instead of a silent stale-color bug.
     installChroma(["#111111"]);
     const ramp = makeRamp();
-    intentValues = { fillValue: ramp };
+    setIntentValues({ fillValue: ramp });
     const layer = makeFeatureLayer([{ properties: { value: 5 } }]);
 
     applyValueFill(makeUI(layer), "overlay1", ramp);
@@ -519,7 +443,7 @@ describe("applyValueFill", () => {
     // The user picks another class count: the live config no longer matches the
     // breaks this apply cached, so the pin yields to folium's restore until the
     // next scheduler tick repaints.
-    intentValues = { fillValue: makeRamp({ classes: 5 }) };
+    setIntentValues({ fillValue: makeRamp({ classes: 5 }) });
     expect(pinGetterOf(0)()).toBeNull();
   });
 
@@ -683,10 +607,10 @@ describe("applyValueFill", () => {
     const layer = makeFeatureLayer([{ properties: { value: 5 } }]);
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
-    intentValues = { fillValue: ramp, fillStyleMode: "solid" };
+    setIntentValues({ fillValue: ramp, fillStyleMode: "solid" });
     expect(pinGetterOf()()).toBeNull();
 
-    intentValues = { fillValue: ramp };
+    setIntentValues({ fillValue: ramp });
     expect(pinGetterOf()()!.fillColor).toBe("#ff0000");
   });
 
@@ -712,7 +636,7 @@ describe("applyValueFill", () => {
       ["classes", 5],
       ["scheme", DEFAULT_SCHEMES[1]],
     ]) {
-      intentValues = { fillValue: { ...ramp, [key]: value } };
+      setIntentValues({ fillValue: { ...ramp, [key]: value } });
       expect(pinGetterOf()()).toBeNull();
     }
   });
@@ -723,7 +647,7 @@ describe("applyValueFill", () => {
     const layer = makeFeatureLayer([{ properties: { value: 5 } }]);
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
-    intentValues = { fillValue: ramp };
+    setIntentValues({ fillValue: ramp });
     const result = pinGetterOf()();
     expect(result).not.toBeNull();
     expect(result!.fillColor).toBeDefined();
@@ -748,7 +672,7 @@ describe("applyValueFill", () => {
     expect(colorOf(0)).toBe("#ff0000");
     expect(colorOf(1)).toBe("#00ff00");
     expect(colorOf(2)).toBe("#0000ff");
-    intentValues = { fillValue: makeRamp() };
+    setIntentValues({ fillValue: makeRamp() });
     expect(pinGetterOf()()).not.toBeNull();
   });
 
@@ -762,9 +686,9 @@ describe("applyValueFill", () => {
     const layer = makeFeatureLayer([{ properties: { value: 5 } }]);
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
-    intentValues = {
+    setIntentValues({
       fillValue: { ...ramp, kind: "categorical" } as unknown as ValueConfig,
-    };
+    });
     expect(pinGetterOf()()).toBeNull();
   });
 
@@ -776,7 +700,7 @@ describe("applyValueFill", () => {
     // Build with no opacity, then choose one afterwards.
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
-    intentValues = { fillValue: ramp, fillOpacity: 0.4 };
+    setIntentValues({ fillValue: ramp, fillOpacity: 0.4 });
     expect(pinGetterOf()()!.fillOpacity).toBe(0.4);
   });
 
@@ -790,7 +714,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
     features[0].properties.value = NaN;
-    intentValues = { fillValue: ramp };
+    setIntentValues({ fillValue: ramp });
     expect(pinGetterOf()()).toBeNull();
   });
 
@@ -806,7 +730,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
     features[0].properties.value = NaN;
-    intentValues = { fillValue: ramp, fillOpacity: 0.3 };
+    setIntentValues({ fillValue: ramp, fillOpacity: 0.3 });
     const out = pinGetterOf()();
     expect(out).not.toBeNull();
     expect(out!.fillColor).toBe("#3388ff");
@@ -883,7 +807,7 @@ describe("applyValueFill", () => {
     );
 
     layer.leaves[0].feature.properties.kind = "mystery";
-    intentValues = { fillValue: makeRamp({ kind: "category", field: "kind" }) };
+    setIntentValues({ fillValue: makeRamp({ kind: "category", field: "kind" }) });
     const out = pinGetterOf()();
     expect(out).not.toBeNull();
     expect(out!.fillColor).toBe("#999");
@@ -919,7 +843,7 @@ describe("applyValueFill", () => {
     const ramp = makeRamp({ kind: "category", field: "kind" });
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
-    intentValues = { fillValue: ramp };
+    setIntentValues({ fillValue: ramp });
     const out = pinGetterOf()();
     expect(out).not.toBeNull();
     // One distinct label takes palette[0] (first-seen order).
@@ -990,267 +914,9 @@ describe("applyValueFill", () => {
     const ramp = makeRamp({ kind: "category", field: "kind" });
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
-    intentValues = { fillValue: ramp };
+    setIntentValues({ fillValue: ramp });
     // Leaf 0 is an in-domain label; leaf 1 is a number — categoryLabel reads
     // "no label", so its pin getter yields null rather than a fallback color.
     expect(pinGetterOf(1)()).toBeNull();
   });
-});
-
-describe("resolveFillMode", () => {
-  it("returns SOLID when no value config and no stored mode", () => {
-    // No fillMode intent, value undefined → the solid mode owns the fill.
-    intentValues = {};
-    expect(resolveFillMode(makeUI({}), "overlay1", undefined)).toBe("solid");
-  });
-
-  it("returns VALUE when a value config is present and no stored mode", () => {
-    intentValues = {};
-    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("value");
-  });
-
-  it("prefers a stored fillMode over the value-based inference", () => {
-    intentValues = { fillStyleMode: "original" };
-    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("original");
-  });
-});
-
-describe("buildValueDetail opacity row", () => {
-  it("appends an opacity row after the scheme row", () => {
-    const ramp = makeRamp();
-    const ui = makeUI(makeFeatureLayer([{ properties: { value: 5 } }]));
-    const rows = buildValueDetail(ui, "overlay1", ["value"], ramp);
-    // The opacity row is the last row, after the scheme row: field, scheme,
-    // opacity for a category; field, classes, scheme, opacity for a numeric.
-    const last = rows.at(-1)!;
-    const label = last.querySelector(".foliplus-form-label") as HTMLElement;
-    expect(label.textContent).toBe("style_fill_opacity");
-    const input = last.querySelector(
-      ".foliplus-style-fill-opacity-number",
-    ) as HTMLInputElement;
-    expect(input).not.toBeNull();
-  });
-
-  it("commits through the live binder", () => {
-    const ramp = makeRamp();
-    const ui = makeUI(makeFeatureLayer([{ properties: { value: 5 } }]));
-    const detail = buildValueDetail(ui, "overlay1", ["value"], ramp);
-    const holder = document.createElement("div");
-    for (const row of detail) holder.append(row);
-    bindValueDetail(ui, "overlay1", holder);
-    const input = holder.querySelector(
-      ".foliplus-style-fill-opacity-number",
-    ) as HTMLInputElement;
-    expect(input).not.toBeNull();
-    // The binder writes an opacity patch (never the mode): #953.
-    input.value = "50";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(intentValues.fillOpacity).toBe(0.5);
-    expect(intentValues.fillStyleMode).toBeUndefined();
-  });
-});
-
-describe("valueSchemeForUi", () => {
-  it("keeps a stored scheme the vocabulary offers (P2-1)", () => {
-    expect(
-      valueSchemeForUi({
-        kind: "numeric",
-        field: "x",
-        method: "equal",
-        classes: 3,
-        scheme: "Viridis",
-      }),
-    ).toBe("Viridis");
-    expect(
-      valueSchemeForUi({
-        kind: "category",
-        field: "x",
-        method: "equal",
-        classes: 3,
-        scheme: "Set3",
-      }),
-    ).toBe("Set3");
-  });
-
-  it("falls a sequential name back to the sequential default on a numeric record (P2-1)", () => {
-    expect(
-      valueSchemeForUi({
-        kind: "numeric",
-        field: "x",
-        method: "equal",
-        classes: 3,
-        scheme: "Set3",
-      }),
-    ).toBe("Viridis");
-  });
-
-  it("falls a qualitative name back to the qualitative default on a category record (P2-1)", () => {
-    expect(
-      valueSchemeForUi({
-        kind: "category",
-        field: "x",
-        method: "equal",
-        classes: 3,
-        scheme: "Viridis",
-      }),
-    ).toBe("Set3");
-  });
-});
-// ─────────────────────────────────────────────────────────────────────────────
-// mode resolution migration contract — shared mode resolver (S1) and convergence
-// symbols. The original concept-name contract file was split by module (per
-// user rule: name tests after the logic under test): fillValue.test.ts owns
-// the fill side + the shared resolveModeByValue; strokeValue.test.ts owns the
-// stroke side; styleBag.test.ts owns solidColorOf.
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Read a tracked source file with normalized line endings. */
-const sourceOf = (rel: string): string =>
-  readFileSync(resolve(repoPath(), rel), "utf-8").replace(/\r\n/g, "\n");
-
-/** Whether a module exports a name (inline or trailing export block). */
-const isExported = (source: string, name: string): boolean => {
-  if (new RegExp(`export\\s+(?:function|const|class)\\s+${name}\\b`).test(source)) {
-    return true;
-  }
-  const block = source.match(/export\s*\{([^}]*)\}/);
-  if (block) {
-    return new RegExp(`\\b${name}\\b`).test(block[1]);
-  }
-  return false;
-};
-
-// The 6 (mode, value) combinations the shared resolver must answer identically
-// for the fill face and the stroke face.
-const PARITY: Array<{
-  mode: StyleMode | undefined;
-  hasValue: boolean;
-  expect: StyleMode;
-}> = [
-  { mode: undefined, hasValue: false, expect: "solid" },
-  { mode: undefined, hasValue: true, expect: "value" },
-  { mode: "solid", hasValue: false, expect: "solid" },
-  { mode: "solid", hasValue: true, expect: "solid" },
-  { mode: "value", hasValue: false, expect: "value" },
-  { mode: "original", hasValue: true, expect: "original" },
-];
-
-// The convergence symbol not exported until S4 is imported lazily so this file
-// compiles before the migration lands; the B0 source guard is the real
-// criterion (a missing export is RED, not skipped).
-let effectiveFaceValue:
-  | ((
-      ui: unknown,
-      layerId: string,
-      face: "fill" | "stroke",
-      opts?: { allowDeclared?: boolean },
-    ) => ValueConfig | undefined)
-  | undefined;
-try {
-  const mod = (await import("#control/LayerControl/ui/style/fillValue.js")) as Record<
-    string,
-    unknown
-  >;
-  if (typeof mod.effectiveFaceValue === "function") {
-    effectiveFaceValue = mod.effectiveFaceValue as never;
-  }
-} catch {
-  /* not exported yet — B0 catches a missing export without depending on this */
-}
-
-describe("mode resolution contract — fill side (Section A: must stay green)", () => {
-  it("fill and stroke agree on every shared (mode, value) pair", () => {
-    for (const { mode, hasValue, expect: expected } of PARITY) {
-      intentValues = {};
-      const value = hasValue ? makeRamp() : undefined;
-      if (mode !== undefined) intentValues = { fillStyleMode: mode };
-      expect(resolveFillMode(makeUI({}), "overlay1", value)).toBe(expected);
-      expect(resolveStrokeMode(mode, value)).toBe(expected);
-    }
-  });
-
-  it("a stored fill mode always wins over the value inference (fill side)", () => {
-    intentValues = { fillStyleMode: "original" };
-    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("original");
-  });
-
-  it("no stored mode + no value config resolves to solid on both faces", () => {
-    intentValues = {};
-    expect(resolveFillMode(makeUI({}), "overlay1", undefined)).toBe("solid");
-    expect(resolveStrokeMode(undefined, undefined)).toBe("solid");
-  });
-});
-
-describe("mode resolution contract — fill side (Section B: migration criteria)", () => {
-  it("source files export the convergence symbols (unskippable)", () => {
-    const fillValue = sourceOf(
-      "foliplus/js/control/LayerControl/ui/style/fillValue.ts",
-    );
-    expect(isExported(fillValue, "resolveModeByValue"), "resolveModeByValue").toBe(
-      true,
-    );
-  });
-
-  it("resolveModeByValue reproduces every parity row (S1)", () => {
-    for (const { mode, hasValue, expect: expected } of PARITY) {
-      expect(resolveModeByValue(mode, hasValue ? makeRamp() : undefined)).toBe(
-        expected,
-      );
-    }
-  });
-
-  it("resolveModeByValue matches the live fill resolver on every row (S1)", () => {
-    for (const { mode, hasValue } of PARITY) {
-      intentValues = {};
-      if (mode !== undefined) intentValues = { fillStyleMode: mode };
-      const value = hasValue ? makeRamp() : undefined;
-      expect(resolveModeByValue(mode, value)).toBe(
-        resolveFillMode(makeUI({}), "overlay1", value),
-      );
-    }
-  });
-
-  it.skipIf(!effectiveFaceValue)(
-    "effectiveFaceValue keeps fill's declared fallback and stroke's stored-only semantics",
-    () => {
-      // Four-cell truth table: (stored, declared) × allowDeclared.
-      const stored = makeRamp({ field: "storedCol" });
-      const layer = { options: { foliplus: { fill: { field: "declaredCol" } } } };
-      const ui = () =>
-        ({ c: { layerRegistry: new Map(), findLayer: () => layer } }) as any;
-
-      // Cell 1 + 2: stored present, declared present.
-      intentValues = { fillValue: stored };
-      expect(
-        effectiveFaceValue!(ui(), "overlay1", "fill", { allowDeclared: true }),
-      ).toEqual(stored);
-      expect(
-        effectiveFaceValue!(ui(), "overlay1", "stroke", { allowDeclared: false }),
-      ).toEqual(stored);
-      // Cell 3 + 4: no stored, declared present.
-      intentValues = {};
-      const fill = effectiveFaceValue!(ui(), "overlay1", "fill", {
-        allowDeclared: true,
-      });
-      expect(fill).toEqual(expect.objectContaining({ field: "declaredCol" }));
-      expect(
-        effectiveFaceValue!(ui(), "overlay1", "stroke", { allowDeclared: false }),
-      ).toBeUndefined();
-      // Cell 5: stored present, no declared.
-      intentValues = { fillValue: stored };
-      const noDeclared = {
-        c: { layerRegistry: new Map(), findLayer: () => ({ options: {} }) },
-      } as any;
-      expect(
-        effectiveFaceValue!(noDeclared, "overlay1", "fill", {
-          allowDeclared: true,
-        }),
-      ).toEqual(stored);
-      expect(
-        effectiveFaceValue!(noDeclared, "overlay1", "stroke", {
-          allowDeclared: false,
-        }),
-      ).toEqual(stored);
-    },
-  );
 });
