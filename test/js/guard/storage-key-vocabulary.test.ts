@@ -89,14 +89,17 @@ describe("storage-key suffixes are one central table", () => {
           src.includes(`"${pending}"`),
           `${rel}: the #1607 pending-removal exception is stale — remove it and the central FILTER_STORE member`,
         ).toBe(true);
-        continue;
       }
       for (const arg of nonCentralSuffixCalls(src)) {
+        // The pending-removal file may use its local STORAGE_SUFFIX constant
+        // (pinned to the literal above) as its single call argument; any other
+        // bare suffix in that file is still a violation.
+        if (pending && arg === "STORAGE_SUFFIX") continue;
         violations.push(
           `${rel}: scopedStorageKey suffix ${arg} — use STORAGE_SUFFIXES.<NAME>`,
         );
       }
-      if (/const STORAGE_SUFFIX\s*=/.test(src)) {
+      if (/const STORAGE_SUFFIX\s*=/.test(src) && !pending) {
         violations.push(`${rel}: module-local STORAGE_SUFFIX — use STORAGE_SUFFIXES`);
       }
       for (const m of src.matchAll(/STORAGE_SUFFIXES\.([A-Z_]+)/g)) {
