@@ -35,6 +35,12 @@ describe("renderColorBar", () => {
     }
   });
 
+  it("paints no swatches when the consumer scale returns an empty array", () => {
+    const el = container();
+    renderColorBar(el, "Reds", 3, BLOCK, () => []);
+    expect(el.children).toHaveLength(0);
+  });
+
   it("full-rebuilds so a stale swatch cannot survive a shorter scale", () => {
     const el = container();
     renderColorBar(el, "Reds", 3, BLOCK, () => ["#f00", "#0f0", "#00f"]);
