@@ -17,6 +17,7 @@ import {
   reconcileCursorByIdentity,
 } from "./ui/listPanel/cursor.js";
 import { clearDragState } from "./ui/listPanel/drag.js";
+import { revealLayer } from "./ui/reveal.js";
 import {
   EVENTS,
   type EventBus,
@@ -1237,10 +1238,14 @@ class LayerController implements LayerAPI {
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
-   *  intent; `uiIntent` is accepted here but has no effect until the reveal
-   *  consumer lands in a later slice. It is never persisted or published. */
+   *  intent. A `uiIntent: "reveal"` only drives panel UI (expand / scroll /
+   *  brief highlight); it is never persisted or published, and core still
+   *  validates the id before any UI work happens. */
   dispatch(command: LayerVisibilityCommand): boolean {
     if (command.kind !== "visibility") return false;
+    if (command.uiIntent === "reveal" && this.layerRegistry.get(command.id)) {
+      if (this.ui) revealLayer(this.ui, command.id);
+    }
     const visible = command.visible ?? !this.intentVisible(command.id);
     return this.setVisibleCore(command.id, visible);
   }
