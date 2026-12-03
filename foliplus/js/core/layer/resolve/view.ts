@@ -95,8 +95,8 @@ const projectBlocks = (
   v: ResolvedView,
   registry: readonly LayerInfo[],
   role: LayerRole,
-  byId: ReadonlyMap<string, LayerInfo> = new Map(registry.map(info => [info.id, info])),
 ): ProjectedEntry[] => {
+  const byId = new Map(registry.map(info => [info.id, info]));
   const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
   const out: ProjectedEntry[] = [];
   for (const r of v.rows) {
