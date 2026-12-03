@@ -20,7 +20,7 @@ import {
   setIntent,
 } from "#control/LayerControl/ui/intent.js";
 import {
-  applyUserState,
+  applyIntentState,
   buildLayerStates,
   dropPersistedLayerState,
   loadPersistedState,
@@ -339,7 +339,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     } as unknown as LayerUI;
 
     expect(buildLayerStates(bare)).toEqual({});
-    expect(() => applyUserState(bare)).not.toThrow();
+    expect(() => applyIntentState(bare)).not.toThrow();
     expect(() => saveNamesState(bare)).not.toThrow();
     expect(schedule).toHaveBeenCalled();
   });
@@ -551,19 +551,19 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     });
   });
 
-  it("applyUserState(id) ignores an id with no registry entry", () => {
-    expect(() => ui.applyUserState("ghost")).not.toThrow();
+  it("applyIntentState(id) ignores an id with no registry entry", () => {
+    expect(() => ui.applyIntentState("ghost")).not.toThrow();
   });
 
-  it("applyUserState(id) projects a hidden flag onto a single late layer", () => {
+  it("applyIntentState(id) projects a hidden flag onto a single late layer", () => {
     seedIntentMap(ui, "visible", { overlay1: false });
 
-    ui.applyUserState("overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(manager.intentVisible("overlay1")).toBe(false);
   });
 
-  it("applyUserState(id) re-applies a stored zoom range on late registration", () => {
+  it("applyIntentState(id) re-applies a stored zoom range on late registration", () => {
     // A stored range has to come back with its layer: without this pass a layer
     // that was out of range on the previous load would join the map at its
     // author default instead of staying inside the range the user chose.
@@ -575,7 +575,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     seedIntentMap(ui, "zoomRange", { grid1: [4, 9] });
     ui.intentStore.seedProvenance("grid1", ["zoomRange"]);
 
-    ui.applyUserState("grid1");
+    ui.applyIntentState("grid1");
 
     // The layer's options are untouched — zoomRange does not write them.
     const opts = (li.layer as { options: Record<string, unknown> }).options;
@@ -583,7 +583,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     expect("maxZoom" in opts).toBe(false);
   });
 
-  it("applyUserState(id) leaves a native range alone when there is no layer", () => {
+  it("applyIntentState(id) leaves a native range alone when there is no layer", () => {
     // A canvas-only entry carries no Leaflet layer. A surface that reports the
     // range as native has nothing to dereference, so the pass has to bail
     // instead of writing into a layer that is not there.
@@ -594,7 +594,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     const mapWrites =
       map.addLayer.mock.calls.length + map.removeLayer.mock.calls.length;
 
-    ui.applyUserState("ghostLayer");
+    ui.applyIntentState("ghostLayer");
 
     expect(li.layer).toBeNull();
     expect(map.addLayer.mock.calls.length + map.removeLayer.mock.calls.length).toBe(
@@ -602,13 +602,13 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     );
   });
 
-  it("applyUserState renames the color basemap row without a registry entry", () => {
+  it("applyIntentState renames the color basemap row without a registry entry", () => {
     // The color basemap has no LayerInfo in the registry — its rename goes
     // straight to the row label. Without the id guard at the top of the
     // sweep the color item would be skipped and the label would stay stale.
     seedIntentMap(ui, "name", { [CONST.SOLID_BASEMAP_ID]: "Renamed Color" });
 
-    ui.applyUserState();
+    ui.applyIntentState();
 
     const colorItem = attachedPanel(ui).querySelector(
       `[${CONST.DATA.LAYER_ID}="${CONST.SOLID_BASEMAP_ID}"]`,
@@ -619,12 +619,12 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     expect(label!.textContent).toBe("Renamed Color");
   });
 
-  it("applyUserState renames a layer that is in the registry", () => {
+  it("applyIntentState renames a layer that is in the registry", () => {
     // Covers the regular layer path in the sweep (lines 196-203): a layer ID
     // that IS in the registry gets its name projected through the layerInfo.
     seedIntentMap(ui, "name", { overlay1: "Renamed Overlay" });
 
-    ui.applyUserState();
+    ui.applyIntentState();
 
     const item = attachedPanel(ui).querySelector(
       `[${CONST.DATA.LAYER_ID}="overlay1"]`,
@@ -635,12 +635,12 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     expect(label!.textContent).toBe("Renamed Overlay");
   });
 
-  it("applyUserState(id) renames a layer through the id path", () => {
+  it("applyIntentState(id) renames a layer through the id path", () => {
     // Covers line 165: applyNameProjection in the `if (id)` branch.
     // The item is null in this path, so only layerInfo.name is updated.
     seedIntentMap(ui, "name", { overlay1: "Renamed via id" });
 
-    ui.applyUserState("overlay1");
+    ui.applyIntentState("overlay1");
 
     const li = manager.layerRegistry.get("overlay1");
     expect(li?.name).toBe("Renamed via id");
@@ -649,7 +649,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("persists renamed names through the persistence scheduler", () => {
     // saveNamesState is the write half of the rename flow. Without a test
     // that reaches it, the function stays uncovered even though the read
-    // path (applyUserState) is exercised.
+    // path (applyIntentState) is exercised.
     const schedule = vi.fn();
     const bare = {
       bumpPanelVersion: vi.fn(),
@@ -742,7 +742,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     expect(ui.intentStore.dumpProvenance()).toEqual({});
 
     // Re-registration replays the now-empty state: author default wins.
-    ui.applyUserState("overlay1");
+    ui.applyIntentState("overlay1");
     expect(ui.intentVisible("overlay1")).toBe(true);
   });
 

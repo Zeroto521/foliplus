@@ -663,6 +663,7 @@ const renderInitialList = (ui: LayerUI) => {
   // list is not a reason to clear the map highlight.
   closeStylePanel(ui, false);
   closeAttrsPanel(ui, false);
+  // dom-exempt: clear before rebuilt row fragment is appended
   container.innerHTML = "";
   container.appendChild(frag);
 
@@ -845,7 +846,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // (registerLayer) owns that pass and its notify, so a subscriber sees the
   // finished row, count and order before any CHANGE — and this insertion is
   // also one half of the attach-time pending drain, whose other half (the
-  // full `applyUserState` sweep) covers the same ids.
+  // full `applyIntentState` sweep) covers the same ids.
   // The new row joins the roving tabindex / ARIA set, and the cursor ledger
   // re-homes by identity: syncListCursor alone would repaint from the stale
   // numeric index, which now names a different row.
@@ -1130,6 +1131,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) =>
   const name = displayName(ui, layerInfo.id);
 
   const typeIconEl = dom.el("div", { class: CONST.CLASSES.TYPE_ICON_COL });
+  // dom-exempt: static module-owned icon SVG, never caller text
   if (layerInfo.iconSvg) typeIconEl.innerHTML = layerInfo.iconSvg;
 
   const moreBtn = dom.el(
@@ -1174,6 +1176,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) =>
     { class: CONST.CLASSES.RAIL_CELL, title: ui.T("drag_tooltip") },
     ...railChildren,
   );
+  // dom-exempt: static drag-handle SVG literal
   railCell.insertAdjacentHTML("beforeend", SVGs.ICON_DRAG_HANDLE);
   const children: HTMLElement[] = [
     railCell,

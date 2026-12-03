@@ -78,13 +78,13 @@ const renameLayer = (ui: LayerUI, layerId: string): void => {
       const changed = trimmed !== currentName;
       if (changed) {
         // `ui.intentStore` name is the source of truth; the registry entry and
-        // the row labels are projections that applyUserState() pushes out, so
+        // the row labels are projections that applyIntentState() pushes out, so
         // a re-registration that rebuilds the registry from a third-party
         // layer's own metadata cannot resurrect the author's original name.
         setIntent(ui, layerId, INTENT.NAME, trimmed);
         saveNamesState(ui);
       }
-      const moved = changed ? ui.applyUserState() : [];
+      const moved = changed ? ui.applyIntentState() : [];
       // Settle the visible rename first — the input comes down and the label
       // goes back up from the registry — and only then does the round go out.
       finishRename(ui, true);

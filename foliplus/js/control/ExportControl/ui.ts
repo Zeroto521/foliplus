@@ -35,6 +35,7 @@ const renderToolbarActions = (
 ) => {
   const actions = mgr.cropState?.actions ?? mgr.exportToolBar;
   if (!actions) return;
+  // dom-exempt: clear before createIconButton rebuild
   actions.innerHTML = "";
   createIconButton({
     class: `${PANEL_CLASS.TOOL_BTN} ${CONST.CLASSES.CONFIRM}`,
@@ -326,6 +327,7 @@ const removeCropBox = (mgr: ExportManager) => {
   if (mgr.cropState.box) mgr.cropMousedownCleanup?.();
   if (mgr.cropState.overlay?.parentNode) mgr.cropState.overlay.remove();
   if (mgr.cropState.box?.parentNode) mgr.cropState.box.remove();
+  // dom-exempt: crop teardown clear of owned action buttons
   if (mgr.cropState.actions) mgr.cropState.actions.innerHTML = "";
   if (mgr.exportCtrl) {
     mgr.exportCtrl.classList.remove(PANEL_CLASS.EXPANDED);

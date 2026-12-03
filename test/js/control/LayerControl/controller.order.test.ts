@@ -486,9 +486,9 @@ describe("LayerController", () => {
   // ── replayStoredState (single replay entry) ──
 
   describe("replayStoredState", () => {
-    it("replays projection/name/order/style via applyUserState then filter, in that order", () => {
+    it("replays projection/name/order/style via applyIntentState then filter, in that order", () => {
       manager.ui = makeDerivedUI({
-        applyUserState: vi.fn(() => []),
+        applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
         .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
@@ -497,12 +497,12 @@ describe("LayerController", () => {
       const moved = manager.replayStoredState("overlay1");
 
       // The single-entry contract: projection → name → order → style dims run
-      // inside applyUserState(id), then filter replays after — filter's hidden
+      // inside applyIntentState(id), then filter replays after — filter's hidden
       // class depends on the DOM the style pass paints.
-      expect(manager.ui!.applyUserState).toHaveBeenCalledWith("overlay1");
+      expect(manager.ui!.applyIntentState).toHaveBeenCalledWith("overlay1");
       expect(filterSpy).toHaveBeenCalledWith("overlay1");
       expect(filterSpy.mock.invocationCallOrder[0]).toBeGreaterThan(
-        (manager.ui!.applyUserState as ReturnType<typeof vi.fn>).mock
+        (manager.ui!.applyIntentState as ReturnType<typeof vi.fn>).mock
           .invocationCallOrder[0],
       );
       expect(moved).toEqual([]);
@@ -510,7 +510,7 @@ describe("LayerController", () => {
 
     it("is idempotent — a second call replays the same dimensions the same way", () => {
       manager.ui = makeDerivedUI({
-        applyUserState: vi.fn(() => []),
+        applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
         .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
@@ -519,9 +519,9 @@ describe("LayerController", () => {
       manager.replayStoredState("overlay1");
       manager.replayStoredState("overlay1");
 
-      expect(manager.ui!.applyUserState).toHaveBeenCalledTimes(2);
-      expect(manager.ui!.applyUserState).toHaveBeenNthCalledWith(1, "overlay1");
-      expect(manager.ui!.applyUserState).toHaveBeenNthCalledWith(2, "overlay1");
+      expect(manager.ui!.applyIntentState).toHaveBeenCalledTimes(2);
+      expect(manager.ui!.applyIntentState).toHaveBeenNthCalledWith(1, "overlay1");
+      expect(manager.ui!.applyIntentState).toHaveBeenNthCalledWith(2, "overlay1");
       expect(filterSpy).toHaveBeenCalledTimes(2);
       expect(filterSpy).toHaveBeenNthCalledWith(1, "overlay1");
       expect(filterSpy).toHaveBeenNthCalledWith(2, "overlay1");
@@ -567,9 +567,9 @@ describe("LayerController", () => {
   });
 
   describe("replayStoredStateAll", () => {
-    it("sweeps applyUserState() once then replays the filter for every registered layer", () => {
+    it("sweeps applyIntentState() once then replays the filter for every registered layer", () => {
       manager.ui = makeDerivedUI({
-        applyUserState: vi.fn(() => []),
+        applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
         .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
@@ -579,9 +579,9 @@ describe("LayerController", () => {
       const moved = manager.replayStoredStateAll();
 
       // The A-path sweep: projection-all + name + order + declared style dims
-      // in one applyUserState(), then per-layer filter replay.
-      expect(manager.ui!.applyUserState).toHaveBeenCalledTimes(1);
-      expect(manager.ui!.applyUserState).toHaveBeenCalledWith();
+      // in one applyIntentState(), then per-layer filter replay.
+      expect(manager.ui!.applyIntentState).toHaveBeenCalledTimes(1);
+      expect(manager.ui!.applyIntentState).toHaveBeenCalledWith();
       expect(filterSpy).toHaveBeenCalledTimes(ids.length);
       for (const id of ids) expect(filterSpy).toHaveBeenCalledWith(id);
       expect(moved).toEqual([]);

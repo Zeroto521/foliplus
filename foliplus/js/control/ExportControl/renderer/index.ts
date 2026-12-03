@@ -31,6 +31,7 @@ import {
 } from "#core/layer/index.js";
 import { layerUrl } from "#core/leafletAdapter.js";
 import type { ConfigExport } from "#foliplus/config-schema.js";
+import { dom } from "#platform/dom.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 
@@ -194,9 +195,7 @@ class ExportRenderer {
       onProgress?.(percent);
     };
 
-    const canvas = document.createElement("canvas");
-    canvas.width = sw;
-    canvas.height = sh;
+    const canvas = dom.el("canvas", { width: sw, height: sh }) as HTMLCanvasElement;
     const ctx = canvas.getContext("2d")!;
 
     if (bg) {

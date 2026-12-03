@@ -9,6 +9,7 @@
 import { type PlannedLabel } from "./layout.js";
 import { setLayerAlpha, withCanvasLayerAlpha } from "#core/layer/index.js";
 import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
+import { dom } from "#platform/dom.js";
 import {
   type CanvasLabelStyle,
   LABEL_CLASS,
@@ -33,7 +34,7 @@ class LabelCanvas {
     this.map = map;
     this.container = map.getContainer();
 
-    this.canvas = document.createElement("canvas");
+    this.canvas = dom.el("canvas") as HTMLCanvasElement;
     // `.foliplus-canvas-layer` declares this a decoration canvas — the pointer
     // events are handed down by the base `.foliplus-layer-pane` rule, no inline
     // style needed. Without it the pane's hit-test rule would turn this canvas

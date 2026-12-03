@@ -627,6 +627,20 @@ describe("store / revalidate / serialize / restore", () => {
     });
     expect(revalidateStoredFilter(filters, "missing", snap)).toBe(false);
   });
+
+  it("revalidateStoredFilter is a no-op when normalization changes nothing", () => {
+    // Covers the filtersEqual(prev, next) early return: an already-clamped
+    // stored filter must keep its identity and report no change.
+    const stable: LayerFilter = {
+      kind: "atom",
+      field: "c",
+      op: "between",
+      range: [1, 1.5],
+    };
+    const filters = new Map<string, LayerFilter>([["s", stable]]);
+    expect(revalidateStoredFilter(filters, "s", snap)).toBe(false);
+    expect(filters.get("s")).toBe(stable);
+  });
 });
 
 describe("enum atom", () => {
