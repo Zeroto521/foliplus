@@ -433,6 +433,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "option-row-a11y":
+    "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
   "aggregate-funnel-writes":
     "visibility-input writes stay in the funnels that bump panelVersion; folds never invalidate aggregates",
   "panel-row-sequence":

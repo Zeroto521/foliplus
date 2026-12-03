@@ -12,24 +12,40 @@
 // target for aria-activedescendant (a listbox-picker trigger or a
 // SearchControl input).
 
-type OptionRowA11y = {
+type OptionRowContract = {
   /** The row element to annotate. */
   el: HTMLElement;
-  /** Whether this row is the selected one (aria-selected true/false). */
-  selected: boolean;
-  /** ARIA role. Default "option". */
-  role?: string;
-  /** Stable id for aria-activedescendant references. Omit when the surface
-   *  does not track the focused row by id (a plain dropdown). */
-  id?: string;
+  /** ARIA role. Default "option"; pass null when the surface owns the role. */
+  role?: string | null;
+  /** Roving tabindex value. Default -1. */
+  tabindex?: number;
+  /** Stable id for aria-activedescendant references. Omit (or null) when the
+   *  surface owns the id or does not track the focused row by id. */
+  id?: string | null;
 };
 
-/** Paint the option contract: role, tabindex=-1, aria-selected. */
+type OptionRowA11y = OptionRowContract & {
+  /** Whether this row is the selected one (aria-selected true/false). */
+  selected: boolean;
+};
+
+/** Paint the static option contract (role/tabindex/id). State flips go
+ *  through paintOptionRowSelected so the two write paths cannot drift. */
+const paintOptionRowContract = (opts: OptionRowContract): void => {
+  if (opts.role !== null) opts.el.setAttribute("role", opts.role ?? "option");
+  opts.el.tabIndex = opts.tabindex ?? -1;
+  if (opts.id !== undefined && opts.id !== null) opts.el.setAttribute("id", opts.id);
+};
+
+/** Paint only the selected state of an existing option row. */
+const paintOptionRowSelected = (el: HTMLElement, selected: boolean): void => {
+  el.setAttribute("aria-selected", selected ? "true" : "false");
+};
+
+/** Paint the full option contract at build time: role, tabindex, aria-selected. */
 const applyOptionRowA11y = (opts: OptionRowA11y): void => {
-  opts.el.setAttribute("role", opts.role ?? "option");
-  opts.el.setAttribute("tabindex", "-1");
-  opts.el.setAttribute("aria-selected", opts.selected ? "true" : "false");
-  if (opts.id !== undefined) opts.el.setAttribute("id", opts.id);
+  paintOptionRowContract(opts);
+  paintOptionRowSelected(opts.el, opts.selected);
 };
 
 /** The ARIA contract shared by every listbox trigger: a button or a
@@ -71,4 +87,10 @@ const nextOptionId = (prefix: string): string =>
 
 let optionIdCounter = 0;
 
-export { applyOptionRowA11y, applyTriggerA11y, nextOptionId };
+export {
+  applyOptionRowA11y,
+  applyTriggerA11y,
+  nextOptionId,
+  paintOptionRowContract,
+  paintOptionRowSelected,
+};

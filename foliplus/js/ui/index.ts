@@ -29,7 +29,12 @@ export {
   resolveCanvasLabelStyle,
   withLabelPaint,
 } from "./canvasLabel.js";
-export { applyTriggerA11y, nextOptionId } from "./optionRow.js";
+export {
+  applyTriggerA11y,
+  nextOptionId,
+  paintOptionRowContract,
+  paintOptionRowSelected,
+} from "./optionRow.js";
 export { PANEL_CLASS } from "./panelClassName.js";
 export { BUTTON_CLASS } from "./buttonClassName.js";
 export {
