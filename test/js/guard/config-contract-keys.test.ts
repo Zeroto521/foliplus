@@ -73,13 +73,17 @@ const CONTRACT_VOCABULARY: ContractVocabulary[] = [
   {
     key: "base_url",
     internal: "baseUrl",
-    seams: ["core/geocode/registry.ts"],
+    // providerFromConfig moved: its base_url read moved with it into a dedicated
+    // module, so this is a relocated seam, not a relaxed guard.
+    seams: ["core/geocode/registry.ts", "core/geocode/providerConfig.ts"],
     internalOwners: [],
   },
   {
     key: "throttle_ms",
     internal: "throttleMs",
-    seams: ["core/geocode/registry.ts"],
+    // providerFromConfig moved: its throttle_ms read moved with it, so this is
+    // a relocated seam, not a relaxed guard.
+    seams: ["core/geocode/registry.ts", "core/geocode/providerConfig.ts"],
     internalOwners: ["core/geocode/type.ts"],
   },
 ];
