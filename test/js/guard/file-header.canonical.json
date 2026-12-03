@@ -131,6 +131,7 @@
   "core/mapApi",
   "core/layer/command/apply",
   "core/layer/command/command",
+  "core/layer/command/effect",
   "core/layer/command/present",
   "core/layer/command/operation",
   "core/layer/model/default",

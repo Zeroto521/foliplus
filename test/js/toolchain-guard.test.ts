@@ -502,6 +502,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "control docstrings, row section titles and value assertions stay pinned",
   "aria-contract-single-source":
     "ARIA state contracts have one writer; consumers cannot set their own",
+  "effect-handler-table":
+    "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":
