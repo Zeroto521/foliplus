@@ -105,10 +105,12 @@ const bindGeometryFocusMarquee = (root: HTMLElement, map: L.Map): (() => void) =
   };
   root.addEventListener("focusin", onFocusIn);
   root.addEventListener("focusout", onFocusOut);
+  // listener-exempt: map moveend is paired by map.off in the teardown below.
   map.on("moveend", scheduleDraw);
   return () => {
     map.off("moveend", scheduleDraw);
     root.removeEventListener("focusin", onFocusIn);
+    // listener-exempt: focusout is paired with the root focusin listener above.
     root.removeEventListener("focusout", onFocusOut);
     cancelPending();
     target = null;
