@@ -590,7 +590,7 @@ describe("buildFillRow", () => {
 
     expect(getIntent(fixture.ui, "overlay1", "fillOpacity")).toBeUndefined();
 
-    expect(fixture.ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(false);
+    expect(fixture.ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(false);
 
     expect(leaf.setStyle).toHaveBeenCalledWith({ fillColor: "#ff0000", fill: true });
   });
@@ -666,7 +666,7 @@ describe("buildFillRow", () => {
 
     expect(getIntent(ui, "overlay1", "fillOpacity")).toBe(0.5);
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(true);
 
     expect(setLayer).toHaveBeenCalled();
   });
@@ -722,7 +722,7 @@ describe("buildFillRow", () => {
 
     expect(getIntent(fixture.ui, "overlay1", "fillOpacity")).toBeUndefined();
 
-    expect(fixture.ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(false);
+    expect(fixture.ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(false);
 
     expect(leaf.setStyle).toHaveBeenLastCalledWith({
       fillColor: "#aabbcc",

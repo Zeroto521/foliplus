@@ -9,6 +9,7 @@ import { type OrderDoc, type OrderKind, folderBareOf } from "../model/doc.js";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
+import { derivePresenceIndex } from "../runtime/presence.js";
 import type { FolderView } from "./folderView.js";
 import {
   type BranchRow,
@@ -53,15 +54,6 @@ type ProjectedEntry =
 
 /** The roles in the fixed panel/z order: overlay first, then base. */
 const ROLE_ORDER: readonly LayerRole[] = [ROLE.OVERLAY, ROLE.BASE];
-
-/** Build the present predicate: a layer id is present when its LayerInfo exists. */
-const presentOf = (registry: readonly LayerInfo[]): Present => {
-  const ids = new Set(registry.map(info => info.id));
-  return (key: string) => {
-    const id = layerIdOf(key);
-    return id !== null && ids.has(id);
-  };
-};
 
 /** The typed rows for one role (panel order), in DFS order. The role header
  *  is a UI concern rendered separately; a branch row appears in a role when any
@@ -158,10 +150,9 @@ interface OrderView {
 }
 
 const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderView => {
-  // ONE registry walk for the id map and ONE for presence. Every downstream
-  // projection shares these two structures instead of rebuilding its own.
-  const byId = new Map(registry.map(info => [info.id, info]));
-  const present = presentOf(registry);
+  // ONE registry snapshot feeds both derived structures. Every downstream
+  // projection shares them instead of rebuilding its own presence/id map.
+  const { byId, present } = derivePresenceIndex(registry);
   const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
   const resolved = resolveView(doc, present);
   const v = resolved;
@@ -348,7 +339,6 @@ export type {
 
 export {
   ROLE_ORDER,
-  presentOf,
   projectRows,
   projectZ,
   projectBlocks,

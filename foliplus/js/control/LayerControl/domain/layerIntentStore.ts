@@ -60,7 +60,7 @@ class LayerIntentStore {
   }
 
   /** Whether the user set this override dimension. */
-  isUserSet(id: string, override: LayerOverride): boolean {
+  isIntentSet(id: string, override: LayerOverride): boolean {
     return this.rows.get(id)?.provenance.has(override) ?? false;
   }
 

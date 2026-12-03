@@ -36,6 +36,9 @@ export {
   applyLeafClassDiff,
   createLeafElementCache,
 } from "./runtime/leafClassDiff.js";
+
+export { HIDDEN_BIT, createLeafHiddenIndex } from "./runtime/leafHiddenState.js";
+export type { HiddenBit } from "./runtime/leafHiddenState.js";
 export type { LayerRole } from "./role.js";
 export {
   LABEL_Z_OFFSET,
@@ -132,7 +135,7 @@ export type { PaintObservation } from "./paintObservation.js";
 export type { LayerPaint } from "./paint.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
-export { LayerRuntimeStore } from "./runtime/LayerRuntimeStore.js";
+export { LayerRuntimeStore } from "./runtime/presence.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
 export {
   declaredRoleOf,
@@ -144,9 +147,9 @@ export {
 export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
+export { derivePresenceIndex, presentOf } from "./runtime/presence.js";
 export {
   childrenOfView,
-  presentOf,
   projectBlocks,
   projectRows,
   projectFolderViewOf,
@@ -246,7 +249,7 @@ export type { IconKind } from "./intent.js";
 // eslint-disable-next-line import-x/no-cycle
 export { createFilterStore, ensureFilterStore } from "./filterStore.js";
 export type { FilterSourceHost, FilterStore } from "./filterStore.js";
-export type { AppliedProjection } from "./runtime/LayerRuntimeStore.js";
+export type { AppliedProjection } from "./runtime/presence.js";
 export type {
   FilterDimension,
   FilterEnumDimension,

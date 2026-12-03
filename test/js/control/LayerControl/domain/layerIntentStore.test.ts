@@ -25,7 +25,7 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
     const store = new LayerIntentStore();
     store.set("a", "fillColor", "#ff0000");
     expect(store.get("a", "fillColor")).toBe("#ff0000");
-    expect(store.isUserSet("a", "fillColor")).toBe(true);
+    expect(store.isIntentSet("a", "fillColor")).toBe(true);
   });
 
   it("set on name/label does not mark provenance", () => {
@@ -42,7 +42,7 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
     store.set("a", "fillColor", "#ff0000");
     store.clear("a", "fillColor");
     expect(store.get("a", "fillColor")).toBeUndefined();
-    expect(store.isUserSet("a", "fillColor")).toBe(false);
+    expect(store.isIntentSet("a", "fillColor")).toBe(false);
     expect(store.dumpProvenance()).toEqual({});
   });
 
@@ -50,27 +50,27 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
     const store = new LayerIntentStore();
     store.setValue("a", "visible", true);
     expect(store.get("a", "visible")).toBe(true);
-    expect(store.isUserSet("a", "visible")).toBe(false);
+    expect(store.isIntentSet("a", "visible")).toBe(false);
   });
 
   it("mark refuses a dimension with no live value", () => {
     const store = new LayerIntentStore();
     expect(store.mark("a", "opacity")).toBe(false);
-    expect(store.isUserSet("a", "opacity")).toBe(false);
+    expect(store.isIntentSet("a", "opacity")).toBe(false);
   });
 
   it("setRaw writes value + mark for override keys; undefined is a no-op", () => {
     const store = new LayerIntentStore();
     store.setRaw("a", "opacity", 0.4);
     expect(store.get("a", "opacity")).toBe(0.4);
-    expect(store.isUserSet("a", "opacity")).toBe(true);
+    expect(store.isIntentSet("a", "opacity")).toBe(true);
 
     store.setRaw("a", "opacity", undefined);
     expect(store.get("a", "opacity")).toBe(0.4);
 
     store.setRaw("b", "name", "N");
     expect(store.get("b", "name")).toBe("N");
-    expect(store.isUserSet("b", "name" as any)).toBe(false);
+    expect(store.isIntentSet("b", "name" as any)).toBe(false);
   });
 
   it("mark is idempotent and keeps insertion order", () => {
@@ -89,7 +89,7 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
     store.unmark("a", "opacity");
     // value remains; provenance gone — Reset of one dim, value half via clear
     expect(store.get("a", "opacity")).toBe(0.3);
-    expect(store.isUserSet("a", "opacity")).toBe(false);
+    expect(store.isIntentSet("a", "opacity")).toBe(false);
 
     store.clear("a", "opacity");
     expect(store.ids()).toEqual([]);
@@ -126,7 +126,7 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
     expect(store.get("a", "name")).toBeUndefined();
     // style dim untouched
     expect(store.get("a", "fillColor")).toBe("#f00");
-    expect(store.isUserSet("a", "fillColor")).toBe(true);
+    expect(store.isIntentSet("a", "fillColor")).toBe(true);
     expect(store.ids()).toEqual(["a"]);
 
     store.clear("a", "label");
@@ -164,8 +164,8 @@ describe("LayerIntentStore — seed / replace helpers", () => {
     store.set("a", "visible", true);
     store.set("b", "opacity", 0.5);
     store.replaceProvenance({ b: ["opacity"] });
-    expect(store.isUserSet("a", "visible")).toBe(false);
-    expect(store.isUserSet("b", "opacity")).toBe(true);
+    expect(store.isIntentSet("a", "visible")).toBe(false);
+    expect(store.isIntentSet("b", "opacity")).toBe(true);
     // a's value remains (replaceProvenance only touches provenance)
     expect(store.get("a", "visible")).toBe(true);
     // empty provenance on a prunes the row when intent is also empty — here
@@ -210,7 +210,7 @@ describe("LayerIntentStore — seed / replace helpers", () => {
     expect(store.intentSetIds()).toEqual(["b"]);
     expect(store.nameEntries()).toEqual([["a", "A"]]);
     expect(store.get("missing", "name")).toBeUndefined();
-    expect(store.isUserSet("missing", "visible")).toBe(false);
+    expect(store.isIntentSet("missing", "visible")).toBe(false);
   });
 });
 
@@ -572,7 +572,7 @@ describe("LayerIntentStore — persistence round-trip matrix (#1029)", () => {
       const store2 = new LayerIntentStore();
       store2.loadFromPersisted(record);
 
-      expect(store2.isUserSet("x", ov)).toBe(true);
+      expect(store2.isIntentSet("x", ov)).toBe(true);
       expect(store2.get("x", ov)).toEqual(VALUE[ov]);
     },
   );
@@ -595,7 +595,7 @@ describe("LayerIntentStore — persistence round-trip matrix (#1029)", () => {
       const store2 = new LayerIntentStore();
       store2.loadFromPersisted(persist.load());
       expect(store2.get("x", present)).toBe(present === "opacity" ? 0.5 : false);
-      expect(store2.isUserSet("x", ov)).toBe(false);
+      expect(store2.isIntentSet("x", ov)).toBe(false);
       expect(store2.get("x", ov)).toBeUndefined();
     },
   );
