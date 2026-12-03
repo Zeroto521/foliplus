@@ -1518,7 +1518,7 @@ class TestBurnDownBaseline:
             for entry in baseline["exports"]
             if entry["reason"] == "dead: comment-only reference in nested Python"
         }
-        assert len(comment_only) == 8
+        assert len(comment_only) == 0
 
     def test_partition_flags_new_and_stale_entries(self, tmp_path):
         fake = {
