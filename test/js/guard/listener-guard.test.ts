@@ -314,8 +314,9 @@ function staleWhitelistEntries(
     const source = readFileSync(full, "utf8").split(/\r?\n/);
     for (const n of [w.line, ...w.lines]) {
       const line = source[n - 1] ?? "";
-      if (!LISTENER_RE.test(codeOnly(line)))
+      if (!LISTENER_RE.test(codeOnly(line))) {
         stale.push(`${w.file}:${n} — no raw listener`);
+      }
     }
   }
   return stale;
