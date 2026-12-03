@@ -20,7 +20,14 @@ const REPO_ROOT = resolve(".");
 const read = (rel: string) => readFileSync(resolve(REPO_ROOT, rel), "utf8");
 
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
-const MEASURE_MGR = "foliplus/js/control/MeasureControl/manager.ts";
+const MEASURE_MGR = "foliplus/js/control/MeasureControl/manager/index.ts";
+// The manager split distributes the filter surface across the facade and its
+// method modules; check all of them, not just the facade that imports them.
+const MEASURE_METHODS = [
+  "foliplus/js/control/MeasureControl/manager/filter.ts",
+  "foliplus/js/control/MeasureControl/manager/label.ts",
+  "foliplus/js/control/MeasureControl/manager/handleEdit.ts",
+];
 const HEATMAP_MGR = "foliplus/js/control/HeatmapControl/manager/core.ts";
 const HEATMAP_INIT = "foliplus/js/control/HeatmapControl/render/init.ts";
 
@@ -47,7 +54,13 @@ describe("generic filter single-source guard (G1)", () => {
 });
 
 describe("filter persistence only through the shared store (G3b)", () => {
-  const filterFiles = [CONTROLLER, MEASURE_MGR, HEATMAP_MGR, HEATMAP_INIT];
+  const filterFiles = [
+    CONTROLLER,
+    MEASURE_MGR,
+    ...MEASURE_METHODS,
+    HEATMAP_MGR,
+    HEATMAP_INIT,
+  ];
 
   it.each(filterFiles)("no direct storage write of a filter key in %s", file => {
     const src = read(file);
