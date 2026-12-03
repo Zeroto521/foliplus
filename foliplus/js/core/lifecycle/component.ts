@@ -18,6 +18,40 @@ const COMPONENTS = {
   ScaleControl: "ScaleControl",
 } as const;
 
+/** A component in one of these modes takes exclusive ownership of the map. */
+const MAP_OWNING_COMPONENTS = new Set<string>([
+  COMPONENTS.MeasureControl,
+  COMPONENTS.ExportControl,
+  COMPONENTS.LayerControl,
+]);
+
+/** Components whose primary map-facing action is blocked by a map owner. */
+const MODE_CONSUMER_COMPONENTS = new Set<string>([
+  COMPONENTS.SearchControl,
+  COMPONENTS.LocateControl,
+]);
+
+/** Components with no map-facing primary action to guard (display or internal). */
+const MODE_EXEMPT_COMPONENTS = new Set<string>([
+  COMPONENTS.LayerController,
+  COMPONENTS.HeatmapControl,
+  COMPONENTS.ScaleControl,
+  COMPONENTS.FullscreenControl,
+]);
+
+const MODE_PARTICIPANTS = new Set<string>([
+  ...MAP_OWNING_COMPONENTS,
+  ...MODE_CONSUMER_COMPONENTS,
+]);
+
+/** Every other participant is blocked while an owner holds the map. */
+const blockedComponentsFor = (owner: string): string[] =>
+  MAP_OWNING_COMPONENTS.has(owner)
+    ? [...MODE_PARTICIPANTS].filter(
+        name => name !== owner && !MODE_EXEMPT_COMPONENTS.has(name),
+      )
+    : [];
+
 /** Generate a namespaced ID for multi-instance support.
  *  e.g. generateId("foliplus_measure", "a") → "foliplus_measure_a". */
 const generateId = (prefix: string, namespace?: string): string =>
@@ -33,4 +67,10 @@ const assertComponentName = (name: string): void => {
   }
 };
 
-export { COMPONENTS, assertComponentName, generateId };
+export {
+  COMPONENTS,
+  MAP_OWNING_COMPONENTS,
+  blockedComponentsFor,
+  assertComponentName,
+  generateId,
+};

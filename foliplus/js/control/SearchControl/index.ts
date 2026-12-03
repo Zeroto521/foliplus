@@ -12,7 +12,7 @@ import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import type { SuggestItem } from "#core/geocode/index.js";
 import { isolatePanelElement, panelOverlayFor } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import type { ConfigSearch } from "#foliplus/config-schema.js";
 import { Cache } from "#platform/cache.js";
@@ -144,8 +144,7 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     // geocoding (foliplus.geocode / reverseGeocode without an explicit spec)
     // follows the same provider — cache keys and rate limits stay consistent.
     // Route through the shared seed so the namespace's typing stays sound.
-    const api = ensureMapFoliplus(this._map);
-    api.geocodeProvider = this.config.provider;
+    mountMapApi(this._map, "geocodeProvider", this.config.provider);
     this.mode =
       this.config.mode === MODE.COORD || this.config.mode === MODE.ADDR
         ? this.config.mode
