@@ -8,14 +8,21 @@ import { describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 const PANEL_HOST = "foliplus/js/ui/panelHost.ts";
 const PANEL_ADAPTER = "foliplus/js/core/leaflet/panelOverlay.ts";
+const HEATMAP_PANEL = "foliplus/js/control/HeatmapControl/ui/panel.ts";
+const BORDER_STYLE = "foliplus/js/control/LayerControl/ui/style/border.ts";
+const FILL_VALUE = "foliplus/js/control/LayerControl/ui/style/fillValue.ts";
+const CALL_STYLE_FILES = [HEATMAP_PANEL, BORDER_STYLE, FILL_VALUE] as const;
 const FILES = [
   "foliplus/js/ui/dropdown.ts",
   "foliplus/js/ui/listbox.ts",
   "foliplus/js/ui/schemePicker.ts",
   PANEL_HOST,
+  ...CALL_STYLE_FILES,
 ] as const;
 
 const NOOP_RE = /^\(\s*\)\s*=>|noop/i;
+const REGISTRY_CALL_RE =
+  /ensureOverlayRegistry\([^)\n]*\)\.register\s*\(\s*([^)\n]*?)\s*\)/g;
 
 const registrarFindings = (sources: Record<string, string>): string[] => {
   const out: string[] = [];
@@ -42,6 +49,23 @@ const registrarFindings = (sources: Record<string, string>): string[] => {
         const arg = call[1].trim();
         if (!arg || NOOP_RE.test(arg)) {
           out.push(`${rel}: overlay.register(${arg}) is a no-op registrar`);
+        }
+      }
+    }
+    // Control-side picker ports forward straight to ensureOverlayRegistry().
+    // The property scan alone would accept a no-op whose name contains
+    // "register", so require the real registry call and a real argument.
+    if ((CALL_STYLE_FILES as readonly string[]).includes(rel)) {
+      const calls = [...src.matchAll(REGISTRY_CALL_RE)];
+      if (calls.length === 0) {
+        out.push(`${rel}: registry.register call is missing (no-op registrar)`);
+      }
+      for (const call of calls) {
+        const arg = call[1].trim();
+        if (!arg || NOOP_RE.test(arg)) {
+          out.push(
+            `${rel}: ensureOverlayRegistry(...).register(${arg}) is a no-op registrar`,
+          );
         }
       }
     }
@@ -94,5 +118,41 @@ describe("overlay registration", () => {
     };
     const findings = registrarFindings(sources);
     expect(findings.some(f => f.includes(PANEL_ADAPTER))).toBe(true);
+  });
+
+  it("teeth: a no-op heatmap picker registrar is reported", () => {
+    const src = readFileSync(resolve(ROOT, HEATMAP_PANEL), "utf8");
+    const sources: Record<string, string> = {
+      [HEATMAP_PANEL]: src.replace(
+        "register: entry => ensureOverlayRegistry(ctrl.mgr.map).register(entry),",
+        "register: () => {},",
+      ),
+    };
+    const findings = registrarFindings(sources);
+    expect(findings.some(f => f.includes(HEATMAP_PANEL))).toBe(true);
+  });
+
+  it("teeth: a no-op border picker registrar is reported", () => {
+    const src = readFileSync(resolve(ROOT, BORDER_STYLE), "utf8");
+    const sources: Record<string, string> = {
+      [BORDER_STYLE]: src.replace(
+        "register: entry => ensureOverlayRegistry(ui.c.map).register(entry),",
+        "register: () => {},",
+      ),
+    };
+    const findings = registrarFindings(sources);
+    expect(findings.some(f => f.includes(BORDER_STYLE))).toBe(true);
+  });
+
+  it("teeth: a no-op fill picker registrar is reported", () => {
+    const src = readFileSync(resolve(ROOT, FILL_VALUE), "utf8");
+    const sources: Record<string, string> = {
+      [FILL_VALUE]: src.replace(
+        "register: entry => ensureOverlayRegistry(ui.c.map).register(entry),",
+        "register: () => {},",
+      ),
+    };
+    const findings = registrarFindings(sources);
+    expect(findings.some(f => f.includes(FILL_VALUE))).toBe(true);
   });
 });
