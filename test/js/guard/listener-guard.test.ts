@@ -176,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 850,
-    lines: [850, 872],
+    line: 854,
+    lines: [854, 876],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -242,8 +242,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager.ts",
-    line: 600,
-    lines: [600, 631, 887],
+    line: 621,
+    lines: [621, 652, 908],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {
