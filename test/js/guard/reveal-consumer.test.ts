@@ -1,10 +1,10 @@
 // test/js/guard/reveal-consumer — the reveal UI intent borrows existing scroll/highlight/duration primitives.
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const root = resolve(import.meta.dirname, "../../..");
+const root = process.cwd();
 const revealFile = join(root, "foliplus/js/control/LayerControl/ui/reveal.ts");
 const controllerFile = join(root, "foliplus/js/control/LayerControl/controller.ts");
 const source = (file: string): string => readFileSync(file, "utf8");
