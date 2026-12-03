@@ -134,6 +134,20 @@ describe("leaf hidden-state index (12 kill tests)", () => {
     expect(idx.hasBit("L", a, HIDDEN_BIT.Filter)).toBe(false);
     expect(idx.filterSetOf("L")?.has(a)).toBe(false);
   });
+  it("15. bare-leaf subjects are accepted by both replaceFilter and project", () => {
+    const idx = createLeafHiddenIndex();
+    const a = leafOf();
+    // `subjectLeaf` accepts either a wrapped {leaf} record or a bare leaf.
+    idx.replaceFilter("L", [a], new Set([a]));
+    expect(idx.filterSetOf("L")?.has(a)).toBe(true);
+    expect(idx.project("L", [a], "hidden", cacheOf())).toBe(1);
+  });
+  it("16. clearFilter and filterSetOf tolerate an id never recorded", () => {
+    const idx = createLeafHiddenIndex();
+    expect(() => idx.clearFilter("ghost")).not.toThrow();
+    expect(idx.filterSetOf("ghost")).toBeUndefined();
+    expect(idx.has("ghost")).toBe(false);
+  });
   it("14. read-only views cannot mutate the hidden mask", () => {
     const idx = createLeafHiddenIndex();
     const a = leafOf();
