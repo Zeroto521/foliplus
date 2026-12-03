@@ -8,11 +8,11 @@ import {
   zFor,
 } from "#core/layer/index.js";
 
-// Coverage exemption for LayerFactory.ts — knowingly uncovered, not overlooked.
+// Coverage exemption for layerFactory.ts — knowingly uncovered, not overlooked.
 // Lines and branches are at 100%. Function coverage stops at 98.27% (57/58) on
 // one record:
 //
-//   LayerFactory.ts:201  `let shouldUnregister: () => boolean = () => true;`
+//   layerFactory.ts:201  `let shouldUnregister: () => boolean = () => true;`
 //
 // Deliberate. The default initializer never executes: every content dialect
 // overwrites `shouldUnregister` before the handle is returned (the layers
