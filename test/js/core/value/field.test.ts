@@ -284,6 +284,31 @@ describe("inferFieldKind", () => {
     expect(inferFieldKind(layer, "v")).toBe("numeric");
   });
 
+  it("does not cache an empty inference: late features can still be typed", () => {
+    // Regression: an async provider (geobuf + gzip) registers a layer before
+    // its features arrive. An "empty" inference must stay provisional, or a
+    // declared value fill reads empty forever and silently drops itself.
+    const children: L.Layer[] = [];
+    const layer = makeGroup(children);
+    expect(inferFieldKind(layer, "score")).toBe("empty");
+    children.push(makeLeaf({ score: 7 }));
+    expect(inferFieldKind(layer, "score")).toBe("numeric");
+  });
+
+  it("keeps re-walking a permanently empty layer without caching", () => {
+    const layer = makeGroup([]);
+    expect(inferFieldKind(layer, "score")).toBe("empty");
+    expect(inferFieldKind(layer, "score")).toBe("empty");
+  });
+
+  it("caches per field, so a second field on the same layer gets its own entry", () => {
+    const leaf = makeLeaf({ v: 1, label: "x" });
+    const layer = makeGroup([leaf]);
+    expect(inferFieldKind(layer, "v")).toBe("numeric");
+    expect(inferFieldKind(layer, "label")).toBe("category");
+    expect(inferFieldKind(layer, "v")).toBe("numeric");
+  });
+
   it("caches the result per (layer, field) — a changed value is not re-inferred", () => {
     const leaf = makeLeaf({ v: 1 });
     const layer = makeGroup([leaf]);

@@ -112,7 +112,7 @@ const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
             // type is IntentKey[] because PaintDimension.intentKeys is that
             // wide, but name/label (non-overrides) never reach here.
             return d.intentKeys!.some(key =>
-              ui.intentStore.isUserSet(layerId, key as LayerOverride),
+              ui.intentStore.isIntentSet(layerId, key as LayerOverride),
             )
               ? STYLE_PROVENANCE.USER
               : STYLE_PROVENANCE.AUTHOR;

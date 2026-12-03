@@ -21,6 +21,31 @@ from foliplus._cdn_loader import load_cdn
 
 _H3_STUB = snippet("HeatmapControl/h3_stub").strip()
 
+LAYER_SELECT = ".foliplus-heatmap-ctrl select[data-heatmap-layer]"
+LAYER_TRIGGER = (
+    ".foliplus-heatmap-ctrl .foliplus-dropdown"
+    ":has(select[data-heatmap-layer]) .foliplus-dropdown-trigger"
+)
+
+
+def wait_layer_dropdown_trigger(page):
+    """Return the layer trigger only once it is visible and its rect is stable.
+
+    A real-mouse click computed from a rect taken during panel layout can land
+    outside the trigger on a loaded CI worker. Two bounding boxes 100 ms apart
+    with a 0.5 px tolerance prove the settle without a fixed startup sleep.
+    """
+    trigger = page.locator(LAYER_TRIGGER)
+    trigger.wait_for(state="visible", timeout=5000)
+    first = trigger.bounding_box()
+    assert first and first["width"] > 0 and first["height"] > 0, first
+    page.wait_for_timeout(100)
+    second = trigger.bounding_box()
+    assert second is not None, (first, second)
+    for key in ("x", "y", "width", "height"):
+        assert abs(first[key] - second[key]) <= 0.5, (first, second)
+    return trigger
+
 
 def _stub_html(html: str, *, marker: str = 'CONFIG = {"name": "HeatmapControl"') -> str:
     """Strip blocking CDN <script> tags and inject h3/ss/chroma stubs.

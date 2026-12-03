@@ -103,8 +103,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/merge":
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
-  "core/layer/model/persist":
-    "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/kind":
     "order-kind/key-prefix constants pinned by the order-vocabulary guard + the order engine tests",
   "core/layer/model/layer":

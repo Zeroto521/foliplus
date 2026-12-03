@@ -212,9 +212,35 @@ const rankAfterLast = (doc: OrderDoc, parent: string): string => {
  *  over-deep container itself; return null when the shape is structurally invalid
  *  (kind/parent/cycle) and the caller must fall back to the default document. */
 const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
-  if (!isOrderDoc(value)) return null;
-  const doc: OrderDoc = { nodes: { ...value.nodes } };
-  const filters = sanitizeFilterRecord(value.filters);
+  // An unknown assignment provenance is repaired, not fatal: drop the field so
+  // assignmentOf reads the legacy default (intent) and the rest of the saved
+  // arrangement survives. isOrderDoc itself stays strict for direct callers.
+  const raw = value as { nodes?: Record<string, unknown> } | null;
+  let normalized = value;
+  if (
+    raw !== null &&
+    typeof raw === "object" &&
+    raw.nodes &&
+    typeof raw.nodes === "object"
+  ) {
+    const nodes: Record<string, unknown> = { ...raw.nodes };
+    for (const [key, node] of Object.entries(nodes)) {
+      if (node === null || typeof node !== "object") continue;
+      const n = node as Record<string, unknown>;
+      if (
+        n.assignment !== undefined &&
+        !Object.values(PLACEMENT_SOURCE).includes(n.assignment as PlacementSource)
+      ) {
+        const repaired = { ...n };
+        delete repaired.assignment;
+        nodes[key] = repaired;
+      }
+    }
+    normalized = { ...raw, nodes };
+  }
+  if (!isOrderDoc(normalized)) return null;
+  const doc: OrderDoc = { nodes: { ...normalized.nodes } };
+  const filters = sanitizeFilterRecord(normalized.filters);
   if (filters !== undefined) doc.filters = filters;
   const overDeep = Object.keys(doc.nodes)
     .filter(k => orderDepth(doc, k) > ORDER_MAX_DEPTH)

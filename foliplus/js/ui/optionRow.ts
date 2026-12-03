@@ -11,6 +11,7 @@
 // generates an id; the caller passes one when the surface needs a stable
 // target for aria-activedescendant (a listbox-picker trigger or a
 // SearchControl input).
+import { ariaBool } from "./aria.js";
 
 type OptionRowA11y = {
   /** The row element to annotate. */
@@ -50,7 +51,7 @@ type TriggerA11y = {
 
 const applyTriggerA11y = (opts: TriggerA11y): void => {
   opts.el.setAttribute("aria-haspopup", "listbox");
-  opts.el.setAttribute("aria-expanded", opts.expanded ? "true" : "false");
+  opts.el.setAttribute("aria-expanded", ariaBool(opts.expanded));
   if (opts.listId === undefined) return;
   opts.el.setAttribute("aria-controls", opts.listId);
   opts.el.setAttribute("aria-owns", opts.listId);

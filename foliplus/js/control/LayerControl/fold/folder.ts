@@ -74,19 +74,19 @@ const authorFoldedKeys = (folders: FolderDefaults | null | undefined): Set<strin
  *  opened by hand.
  *
  *  @param {ReadonlySet<string>} authorKeys - The author default folded keys.
- *  @param {Readonly<Record<string, boolean>>} userOpinion - The user override.
+ *  @param {Readonly<Record<string, boolean>>} intentOpinion - The user override.
  *  @param {string} role - A LayerRole ("base" | "overlay").
  *  @param {string} name - The folder display name.
  *  @returns {boolean} True when the folder renders folded.
  */
 const effectiveFolderFolded = (
   authorKeys: ReadonlySet<string>,
-  userOpinion: Readonly<Record<string, boolean>>,
+  intentOpinion: Readonly<Record<string, boolean>>,
   role: string,
   name: string,
 ): boolean => {
   const key = folderFoldKey(role, name);
-  return userOpinion[key] ?? authorKeys.has(key);
+  return intentOpinion[key] ?? authorKeys.has(key);
 };
 
 export { folderFoldKey, authorFoldedKeys, effectiveFolderFolded };

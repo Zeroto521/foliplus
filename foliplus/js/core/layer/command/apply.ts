@@ -9,6 +9,7 @@ import {
   type OrderView,
   resolveOrderView as resolveOrderViewOf,
 } from "../resolve/view.js";
+import { runEffects } from "./effect.js";
 
 interface ApplyOpts {
   persist: boolean;
@@ -39,15 +40,14 @@ const applyOrder = (
   ports: ApplyPorts,
 ): ApplyResult | null => {
   if (next === ports.current && !opts.force) return null;
-  ports.assign(next);
   // Presence is produced by the resolve, not injected by the command layer:
   // one facade resolve per apply, no second presence set that could drift from the view.
-  const view = resolveOrderViewOf(next, ports.layers);
-  ports.commit(view);
-  ports.normalizeGroups(view.z);
-  if (opts.persist) ports.persist();
-  ports.rebuild();
-  ports.publish();
+  const view = runEffects({
+    next,
+    opts,
+    ports,
+    resolve: () => resolveOrderViewOf(next, ports.layers),
+  });
   return { doc: next, view };
 };
 

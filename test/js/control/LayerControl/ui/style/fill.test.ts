@@ -24,6 +24,7 @@ import {
   replayFillState,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
+import * as fillValueModule from "#control/LayerControl/ui/style/fillValue.js";
 
 describe("buildFillRow", () => {
   let ui: LayerUI;
@@ -590,7 +591,7 @@ describe("buildFillRow", () => {
 
     expect(getIntent(fixture.ui, "overlay1", "fillOpacity")).toBeUndefined();
 
-    expect(fixture.ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(false);
+    expect(fixture.ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(false);
 
     expect(leaf.setStyle).toHaveBeenCalledWith({ fillColor: "#ff0000", fill: true });
   });
@@ -666,7 +667,7 @@ describe("buildFillRow", () => {
 
     expect(getIntent(ui, "overlay1", "fillOpacity")).toBe(0.5);
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(true);
 
     expect(setLayer).toHaveBeenCalled();
   });
@@ -722,7 +723,7 @@ describe("buildFillRow", () => {
 
     expect(getIntent(fixture.ui, "overlay1", "fillOpacity")).toBeUndefined();
 
-    expect(fixture.ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(false);
+    expect(fixture.ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(false);
 
     expect(leaf.setStyle).toHaveBeenLastCalledWith({
       fillColor: "#aabbcc",
@@ -825,6 +826,22 @@ describe("replayFillState", () => {
     setIntent(ui, "overlay1", "fillColor", "#123456");
 
     expect(when(ui, "overlay1")).toBe(true);
+  });
+
+  it("contentChange.run revalidates the declared fill before reapplying it", () => {
+    // The frame replay is the single production caller of the revalidation
+    // hook: a late feature must re-read the declaration in the same frame that
+    // repaints it. Exercise the real policy.run through the registered
+    // dimension so lines 840-841 (the hook call + the apply) are covered.
+    const run = (
+      FILL_DIMENSION.contentChange as { run: (u: LayerUI, id: string) => void }
+    ).run;
+    const spy = vi.spyOn(fillValueModule, "revalidateDeclaredFill");
+    run(ui, "overlay1");
+    // Removing the revalidate call from fill.ts:840 must make this RED.
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(ui, "overlay1");
+    spy.mockRestore();
   });
 
   it("attachUI replays a stored fill onto a registered layer", () => {

@@ -290,7 +290,7 @@ describe("commitSize", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer());
     commitSize(ui, "overlay1", 30);
     expect(getIntent(ui, "overlay1", "size")).toBe(30);
-    expect(ui.intentStore.isUserSet("overlay1", "size")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(true);
     flushSize("overlay1");
     expect(layer.setRadius).toHaveBeenCalledWith(30);
   });
@@ -427,7 +427,7 @@ describe("resetLayerSize", () => {
     ui.c.persistence.flushAll();
     expect(layer.getRadius()).toBe(12);
     expect(getIntent(ui, "overlay1", "size")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "size")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(false);
     const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data
       .layers?.overlay1;
     expect(entry?.size).toBeUndefined();
@@ -685,7 +685,7 @@ describe("SIZE_DIMENSION", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(10));
     SIZE_DIMENSION.write!(ui, "overlay1", 30);
     expect(getIntent(ui, "overlay1", "size")).toBe(30);
-    expect(ui.intentStore.isUserSet("overlay1", "size")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(true);
     flushSize("overlay1");
     expect(layer.getRadius()).toBe(30);
     // A patch the descriptor cannot interpret is dropped rather than coerced
@@ -703,7 +703,7 @@ describe("SIZE_DIMENSION", () => {
     expect(layer.getRadius()).toBe(30);
     SIZE_DIMENSION.reset!(ui, "overlay1");
     expect(getIntent(ui, "overlay1", "size")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "size")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(false);
     expect(layer.getRadius()).toBe(10);
   });
 
