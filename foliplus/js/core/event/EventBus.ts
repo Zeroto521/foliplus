@@ -21,7 +21,7 @@ import {
   isVoidEvent,
 } from "./const.js";
 import type { EventMeta, EventOrigin, EventPayloadMap } from "./type.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("EventBus");
@@ -575,8 +575,7 @@ const ensureEvents = (map: L.Map): EventBus => {
   if (existing) return existing;
   const bus = new EventBus(map);
   instances.set(map, bus);
-  const api = ensureMapFoliplus(map);
-  api.events = bus;
+  mountMapApi(map, "events", bus);
   // A removed map cannot keep feeding deliveries: drop listeners and tokens on
   // unload, and release the closures the destroyed controls held. This is the
   // production path that makes the generation/clear teardown real instead of

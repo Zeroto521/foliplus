@@ -10,9 +10,13 @@ import {
   ensureEvents,
   publish,
 } from "../event/index.js";
-import { COMPONENTS, assertComponentName } from "./component.js";
+import {
+  MAP_OWNING_COMPONENTS,
+  assertComponentName,
+  blockedComponentsFor,
+} from "./component.js";
 import { suspendMapInteractions } from "#core/interaction/index.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 
 interface ModeChangePayload {
@@ -20,41 +24,16 @@ interface ModeChangePayload {
   mode: string | null;
 }
 
-// Conflict matrix: when a component is in a non-null mode, which components
-// are blocked from performing their primary actions?
-//
-// The policy is symmetric and exhaustive across the four interactive
-// components — any component that owns the map blocks the other three from
-// their primary action (search / locate / export / focus):
-//   * MeasureControl + ExportControl — mutual lock. Exporting with measurement
-//     geometry active would render a dirty map; drawing while the export pass
-//     runs would read in-flight layers.
-//   * Both block LayerControl focus. Focus draws a highlight mask/rectangle
-//     on top of the map; rendering or drawing through that visual state is
-//     nonsensical, and a focus overlay captured inside an export would
-//     pollute the output.
-//   * All three block each other's map-facing actions for the same reason:
-//     only one component should "own" the visual map at a time.
-const BLOCKED_BY: Record<string, string[]> = {
-  [COMPONENTS.MeasureControl]: [
-    COMPONENTS.SearchControl,
-    COMPONENTS.LocateControl,
-    COMPONENTS.ExportControl,
-    COMPONENTS.LayerControl,
-  ],
-  [COMPONENTS.ExportControl]: [
-    COMPONENTS.SearchControl,
-    COMPONENTS.LocateControl,
-    COMPONENTS.MeasureControl,
-    COMPONENTS.LayerControl,
-  ],
-  [COMPONENTS.LayerControl]: [
-    COMPONENTS.SearchControl,
-    COMPONENTS.LocateControl,
-    COMPONENTS.MeasureControl,
-    COMPONENTS.ExportControl,
-  ],
-};
+// Derived once from the component capability declarations. Only map owners
+// block other participants; consumers and display-only components never do.
+// Adding a component to COMPONENTS without declaring its mode role is a guard
+// failure, so this table cannot silently fall behind the registry.
+const MODE_BLOCKS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  [...MAP_OWNING_COMPONENTS].map(owner => [
+    owner,
+    new Set(blockedComponentsFor(owner)),
+  ]),
+);
 
 class ModeManager {
   private modes = new Map<string, string | null>();
@@ -153,8 +132,8 @@ class ModeManager {
   getBlocking(component: string): string | null {
     for (const [otherComp, otherMode] of this.modes) {
       if (otherMode === null) continue;
-      const blocked = BLOCKED_BY[otherComp];
-      if (blocked?.includes(component)) return otherComp;
+      const blocked = MODE_BLOCKS.get(otherComp);
+      if (blocked?.has(component)) return otherComp;
     }
     return null;
   }
@@ -193,8 +172,7 @@ const ensureModes = (map: L.Map): ModeManager => {
   if (existing) return existing;
   const manager = new ModeManager(ensureEvents(map), map);
   instances.set(map, manager);
-  const api = ensureMapFoliplus(map);
-  api.modes = manager;
+  mountMapApi(map, "modes", manager);
   // On map unload, clear modes and release the interaction lock so manager
   // state and the disabled-layers closure do not outlive the map (mirrors the
   // per-map cleanup pattern used by core/interaction).

@@ -3,7 +3,7 @@
 // registered shortcuts by priority, avoiding duplicate listeners across
 // components and resolving key conflicts.
 import { keyOwner, nativeConsumesKey } from "./inputOwnership.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { mountMapApi } from "#core/mapApi.js";
 
 /**
  * A shortcut definition as accepted by `register()` (the caller-facing part).
@@ -73,8 +73,7 @@ const ensureInteraction = (map: L.Map): InteractionManager => {
   if (existing) return existing;
   const km = new InteractionManager(map);
   instances.set(map, km);
-  const api = ensureMapFoliplus(map);
-  api.interaction = km;
+  mountMapApi(map, "interaction", km);
   return km;
 };
 
