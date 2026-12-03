@@ -119,6 +119,7 @@ import {
   presentDeclared,
   resolvePaintOpacity,
   resolveVisibility,
+  COMMAND_TYPES,
   revisionStore,
   saveOrderDoc,
   visibleDomOf,
@@ -915,7 +916,7 @@ class LayerController implements LayerAPI {
     // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
     // order, so the first z pass reads the tree-derived state, not the seed.
     this.applyCommand({
-      type: "reapply",
+      type: COMMAND_TYPES.REAPPLY,
       doc: this.orderDoc,
       opts: { persist: false, force: true },
     });
@@ -1118,7 +1119,7 @@ class LayerController implements LayerAPI {
    *  layer's content revision moves once. No filter module calls storage. */
   private writeFilterDoc(filters: FilterRecord | undefined, layerId: string): void {
     const next: OrderDoc = { ...this.orderDoc, filters };
-    this.applyCommand({ type: "filter-write", doc: next, opts: { persist: true } });
+    this.applyCommand({ type: COMMAND_TYPES.FILTER_WRITE, doc: next, opts: { persist: true } });
     this.dataChanged(layerId);
   }
 
@@ -1260,7 +1261,7 @@ class LayerController implements LayerAPI {
    *  and the z pricing pass runs last (mirrors commitReorder's local-commit
    *  rule). */
   private commitFolderMove(next: OrderDoc, persist = true): void {
-    this.applyCommand({ type: "folder-move", doc: next, opts: { persist } });
+    this.applyCommand({ type: COMMAND_TYPES.FOLDER_MOVE, doc: next, opts: { persist } });
     this.enforceOrder();
     if (this.ui) this.ui.rebuildAfterLayoutChange();
   }
@@ -1320,7 +1321,7 @@ class LayerController implements LayerAPI {
     // old savedOrder string[] protocol is gone. Re-apply the doc so the
     // registry follows the persisted ranks (a no-op on an already-synced doc).
     this.applyCommand({
-      type: "reapply",
+      type: COMMAND_TYPES.REAPPLY,
       doc: this.orderDoc,
       opts: { persist: false, force: true },
     });
@@ -1333,7 +1334,7 @@ class LayerController implements LayerAPI {
     // a commit step for callers that expect a save boundary (it re-applies the
     // current doc without changing ranks and without a fresh write).
     this.applyCommand({
-      type: "reapply",
+      type: COMMAND_TYPES.REAPPLY,
       doc: this.orderDoc,
       opts: { persist: false, force: true },
     });
@@ -1344,7 +1345,7 @@ class LayerController implements LayerAPI {
     // doc (force so an unchanged doc still re-applies the ranks a prior
     // user reorder may have drifted from).
     this.applyCommand({
-      type: "reapply",
+      type: COMMAND_TYPES.REAPPLY,
       doc: this.orderDoc,
       opts: { persist: false, force: true },
     });
@@ -1952,7 +1953,7 @@ class LayerController implements LayerAPI {
     // with presence. persist only on a real doc mutation; force re-applies
     // the (unchanged) doc so the registry follows the new presence.
     this.applyCommand({
-      type: "declare",
+      type: COMMAND_TYPES.DECLARE,
       doc: nextDoc,
       opts: { persist: nextDoc !== this.orderDoc, force: true },
     });
@@ -2179,7 +2180,7 @@ class LayerController implements LayerAPI {
     const next = orderMoveToIndex(this.orderDoc, layerKeyOf(id), null, 0);
     if (next === this.orderDoc) return;
     this.commitReorder(id, item, () =>
-      this.applyCommand({ type: "move", doc: next, opts: { persist: true } }),
+      this.applyCommand({ type: COMMAND_TYPES.MOVE, doc: next, opts: { persist: true } }),
     );
   }
 
@@ -2226,7 +2227,7 @@ class LayerController implements LayerAPI {
     const next = orderMoveToIndex(this.orderDoc, layerKeyOf(id), parentKey, index);
     if (next === this.orderDoc) return false;
     return this.commitReorder(id, item, () =>
-      this.applyCommand({ type: "move", doc: next, opts: { persist: true } }),
+      this.applyCommand({ type: COMMAND_TYPES.MOVE, doc: next, opts: { persist: true } }),
     );
   }
 
@@ -2438,7 +2439,7 @@ class LayerController implements LayerAPI {
     // tombstone: re-derive the projection so the folder mirror/rows drop the
     // retired member. The doc is unchanged, so persist:false + force:true.
     this.applyCommand({
-      type: "reapply",
+      type: COMMAND_TYPES.REAPPLY,
       doc: this.orderDoc,
       opts: { persist: false, force: true },
     });
@@ -2744,7 +2745,7 @@ class LayerController implements LayerAPI {
     const nextDoc = orderSuppress(this.orderDoc, key);
     const orderDropped = nextDoc !== this.orderDoc;
     if (nextDoc !== this.orderDoc) {
-      this.applyCommand({ type: "suppress", doc: nextDoc, opts: { persist: true } });
+      this.applyCommand({ type: COMMAND_TYPES.SUPPRESS, doc: nextDoc, opts: { persist: true } });
     }
 
     // User delete commits every persistent effect before the public fan-out:
@@ -2860,7 +2861,7 @@ class LayerController implements LayerAPI {
       role,
     );
     this.applyCommand({
-      type: "create-folder",
+      type: COMMAND_TYPES.CREATE_FOLDER,
       doc: next,
       opts: { persist: opts?.persist !== false },
     });
@@ -3041,7 +3042,7 @@ class LayerController implements LayerAPI {
     // rename (the row's identity and every member's parent reference hold).
     const next = orderRenameBranch(this.orderDoc, oldDocKey, newName.trim());
     this.applyCommand({
-      type: "rename-folder",
+      type: COMMAND_TYPES.RENAME_FOLDER,
       doc: next,
       opts: { persist: opts?.persist !== false },
     });
@@ -3121,7 +3122,7 @@ class LayerController implements LayerAPI {
     const key = layerKeyOf(id);
     const next = orderDropNode(this.orderDoc, key);
     if (next === this.orderDoc) return false;
-    this.applyCommand({ type: "drop-slot", doc: next, opts: { persist: true } });
+    this.applyCommand({ type: COMMAND_TYPES.DROP_SLOT, doc: next, opts: { persist: true } });
     return true;
   }
 
@@ -3741,7 +3742,7 @@ class LayerController implements LayerAPI {
       const item = this.layerRegistry.get(id);
       if (!item) return false;
       return this.commitReorder(id, item, () =>
-        this.applyCommand({ type: "move", doc: next, opts: { persist: true } }),
+        this.applyCommand({ type: COMMAND_TYPES.MOVE, doc: next, opts: { persist: true } }),
       );
     }
     this.commitFolderMove(next);

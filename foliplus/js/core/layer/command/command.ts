@@ -10,19 +10,19 @@ import { markIntentPlacement } from "./present.js";
 
 type CommandOpts = { persist: boolean; force?: boolean };
 
-const COMMAND_TYPES = [
-  "reapply",
-  "folder-move",
-  "declare",
-  "move",
-  "suppress",
-  "create-folder",
-  "rename-folder",
-  "drop-slot",
-  "filter-write",
-] as const;
+const COMMAND_TYPES = {
+  REAPPLY: "reapply",
+  FOLDER_MOVE: "folder-move",
+  DECLARE: "declare",
+  MOVE: "move",
+  SUPPRESS: "suppress",
+  CREATE_FOLDER: "create-folder",
+  RENAME_FOLDER: "rename-folder",
+  DROP_SLOT: "drop-slot",
+  FILTER_WRITE: "filter-write",
+} as const;
 
-type CommandType = (typeof COMMAND_TYPES)[number];
+type CommandType = (typeof COMMAND_TYPES)[keyof typeof COMMAND_TYPES];
 
 /** One command: its provenance plus the already-derived next doc. Pure doc
  *  builders in operation.ts/present.ts remain pure; this is the bridge from a
@@ -30,7 +30,7 @@ type CommandType = (typeof COMMAND_TYPES)[number];
 type Command = { type: CommandType; doc: OrderDoc; opts: CommandOpts };
 
 const validateCommand = (cmd: Command): string | null => {
-  if (!COMMAND_TYPES.includes(cmd.type)) return `unknown command type ${cmd.type}`;
+  if (!Object.values(COMMAND_TYPES).includes(cmd.type)) return `unknown command type ${cmd.type}`;
   if (!isOrderDoc(cmd.doc)) return "command carries an invalid order doc";
   if (typeof cmd.opts?.persist !== "boolean") return "opts.persist must be boolean";
   return null;
@@ -52,4 +52,4 @@ const dispatchCommand = (cmd: Command, ports: ApplyPorts): void => {
 };
 
 export type { Command };
-export { dispatchCommand };
+export { COMMAND_TYPES, dispatchCommand };
