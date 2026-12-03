@@ -113,7 +113,7 @@ describe("build-path.mjs", () => {
     // Shared prefixes
     expect(re.test("#platform/dom.js")).toBe(true);
     expect(re.test("#core/overlay/hint.js")).toBe(true);
-    expect(re.test("#core/layer/LayerFactory.js")).toBe(true);
+    expect(re.test("#core/layer/layerFactory.js")).toBe(true);
     // Exact shared spec
     expect(re.test("#foliplus/BaseControl.js")).toBe(true);
     // #foliplus/* self-imports — bundled, not externalized
