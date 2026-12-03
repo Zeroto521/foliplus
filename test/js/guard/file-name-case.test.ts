@@ -35,8 +35,6 @@ const ALLOWED: Record<string, string> = {
     "rename-with-stage-E (registry moves into model/ as layerInfoRegistry.ts)",
   "foliplus/js/core/layer/runtime/LayerFactory.ts":
     "rename-with-stage-E (kept in runtime/ as layerFactory.ts)",
-  "foliplus/js/core/layer/runtime/LayerRuntimeStore.ts":
-    "delete when presence merges (design deletion list)",
   "foliplus/js/core/layer/runtime/LayerSurface.ts":
     "rename-with-stage-E (kept in runtime/ as layerSurface.ts)",
   "foliplus/js/core/layer/runtime/PaneLedger.ts":
