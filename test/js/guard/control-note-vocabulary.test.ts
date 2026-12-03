@@ -2,9 +2,9 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 
-// These three P3 fixes are documentation/test-hygiene only: a regression is
-// silent (the wording or weak assertion simply returns). Pin the new exact
-// contract and prove a reintroduced stale form is RED.
+// Three narrative contracts are easy to regress silently: the LayerControl
+// tri-state fold/expand note, the shared row-section title, and the GeoTIFF
+// download assertion. Pin their exact wording/shape and prove stale forms RED.
 const ROOT = resolve(".");
 const PY = "foliplus/control/LayerControl/control.py";
 const CSS = "foliplus/css/control/LayerControl/row.css";
