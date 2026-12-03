@@ -1,11 +1,11 @@
 // test/js/guard/assignment-schema — placement provenance stays a closed, repairable persisted schema.
 //
-// Division of labour (word face vs value face): the companion placement-provenance
-// guard bans bare `user*` / `restored*` / `declaration` words in placement context;
+// Division of labour (word face vs value face): PR #1661 adds the placement word-face
+// guard (bans bare `user*` / `restored*` / `declaration` in placement context);
 // this file checks the VALUE face — every `assignment:` literal in foliplus/js must
 // use PLACEMENT_SOURCE.* and only nine pinned write sites may emit one.
 // order-write-funnel owns the doc-write funnel, not this value vocabulary.
-// The three guards are complementary and are not merged.
+// These guards are complementary and are not merged.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
