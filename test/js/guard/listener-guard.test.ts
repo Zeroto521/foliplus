@@ -164,8 +164,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
-    line: 356,
-    lines: [356, 360],
+    line: 358,
+    lines: [358, 363],
     reason: "export preview click is owned by the export session",
   },
   {
@@ -182,8 +182,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/focusMarquee.ts",
-    line: 105,
-    lines: [105, 106, 107, 110, 111],
+    line: 106,
+    lines: [106, 107, 109, 112, 114],
     reason: "focusin/focusout and map moveend belong to the marquee",
   },
   {
