@@ -48,11 +48,14 @@ describe("option-row ARIA paint has one owner", () => {
 
   it("has no bare option-contract write in any consumer", () => {
     for (const rel of CONSUMERS) {
-      const code = stripComments(read(rel));
-      const hits = rawWrites(code).filter(
-        // The listbox root's role is not an option row.
-        attr => !(rel.endsWith("listCursor.ts") && attr === "role"),
+      // Only the listbox ROOT role write is exempt; it is not an option-row
+      // contract. Narrow the exemption to that exact statement so a second
+      // role write in the option loop still fails this guard.
+      const code = stripComments(read(rel)).replace(
+        /this\.root\.setAttribute\("role", this\.listRole\);/g,
+        "",
       );
+      const hits = rawWrites(code);
       expect(
         hits,
         `${rel}: bare ${hits.join(", ")} — use ui/optionRow helpers`,
