@@ -251,9 +251,9 @@ class TestMoreMenuScrollBrowser:
     def test_small_menu_no_scrollbar(self, browser, tmp_path):
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         LayerControl().add_to(m)
-        # A tile basemap is a data row with Style / Focus / Rename / Attributes /
-        # Delete — no Filter row (tile layers have no filterable fields), so the
-        # menu is exactly the 5-item small case from the user report.
+        # A tile basemap is a data row with Style / Focus / Rename / Reset /
+        # Attributes / Delete — no Filter row (tile layers have no filterable
+        # fields), so the menu is exactly the 6-item small case today.
         folium.TileLayer("OpenStreetMap").add_to(m)
         html = m.get_root().render()
         page, errors = make_browser_page(browser, tmp_path, html, "small_menu")
@@ -261,8 +261,8 @@ class TestMoreMenuScrollBrowser:
             panel_ready(page)
             result = page.evaluate(_js("LayerControl/measure_more_menu_scroll"))
             assert result["ok"], f"probe failed: {result.get('reason')}"
-            assert result["itemCount"] == 5, (
-                f"expected a 5-item menu, got {result['itemCount']}"
+            assert result["itemCount"] == 6, (
+                f"expected a 6-item menu, got {result['itemCount']}"
             )
             # The no-scroll invariant: content fits the scrollport on both axes.
             assert result["noHScroll"], (

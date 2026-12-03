@@ -76,12 +76,13 @@ describe("LayerUI filter panel", () => {
       expect(li.hasAttribute("disabled")).toBe(false);
       expect(li.getAttribute("title")).toBe("LayerControl.filter_layer_tooltip");
       // Filter leads the supported menu; the rest keeps the reviewed order
-      // (Style, Focus, Rename, Attributes, then the destructive tail).
-      expect(menuActionNames(item).slice(0, 5)).toEqual([
+      // (Style, Focus, Rename, Reset, Attributes, then the destructive tail).
+      expect(menuActionNames(item).slice(0, 6)).toEqual([
         CONST.ACTION.FILTER_LAYER,
         CONST.ACTION.STYLE_LAYER,
         "focus-layer",
         CONST.ACTION.RENAME_LAYER,
+        CONST.ACTION.RESET_ASSIGNMENT,
         CONST.ACTION.ATTRS_LAYER,
       ]);
     });
