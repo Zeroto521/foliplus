@@ -1,4 +1,4 @@
-// test/js/core/layer/resolve/dimension/icon.test.ts — glyph-colour seam parity.
+// test/js/core/layer/resolve/dimensions/icon.test.ts — glyph-colour seam parity.
 import { describe, expect, it } from "vitest";
 import { glyphColorOf } from "#core/layer/index.js";
 import { authorGlyphColorOf } from "#core/leaflet/index.js";

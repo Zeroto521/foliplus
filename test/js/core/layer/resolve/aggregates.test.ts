@@ -1,4 +1,4 @@
-// test/js/core/layer/resolve/aggregate.test.ts — role counts from resolved entries.
+// test/js/core/layer/resolve/aggregates.test.ts — role counts from resolved entries.
 import { describe, expect, it } from "vitest";
 import {
   type LayerInfo,

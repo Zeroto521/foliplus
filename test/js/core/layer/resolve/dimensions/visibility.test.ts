@@ -1,4 +1,4 @@
-// test/js/core/layer/resolve/dimension/visibility.test.ts — visibility seam parity.
+// test/js/core/layer/resolve/dimensions/visibility.test.ts — visibility seam parity.
 import { describe, expect, it } from "vitest";
 import {
   type VisibilityFactors,

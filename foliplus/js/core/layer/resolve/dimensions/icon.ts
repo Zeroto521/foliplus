@@ -1,4 +1,4 @@
-// core/layer/resolve/dimension/icon — read-only glyph-colour seam.
+// core/layer/resolve/dimensions/icon — read-only glyph-colour seam.
 //
 // The author-paint read order stays in the marker icon owner. This adapter
 // forwards the icon without a second fallback.

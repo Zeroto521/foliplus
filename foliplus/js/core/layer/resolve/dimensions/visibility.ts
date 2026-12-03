@@ -1,4 +1,4 @@
-// core/layer/resolve/dimension/visibility — read-only visibility seam.
+// core/layer/resolve/dimensions/visibility — read-only visibility seam.
 //
 // The owner owns the factor verdict. This adapter only forwards the six facts,
 // so adding a resolve call or a second priority chain here is a regression.

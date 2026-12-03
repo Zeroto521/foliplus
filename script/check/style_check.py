@@ -59,6 +59,7 @@ INLINE_TYPE_IN_EXPORT_RE = re.compile(r"\btype\s+[A-Za-z_$][\w$]*")
 # Rule 2: plural detection whitelist (proper nouns / abbreviations / verbs).
 # Sorted; add new entries alphabetically.
 PLURAL_WHITELIST = {
+    "aggregates",  # core/layer/resolve/aggregates.ts (design §6 name)
     "args",
     "base",
     "canvas",

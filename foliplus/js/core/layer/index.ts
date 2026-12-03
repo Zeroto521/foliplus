@@ -101,11 +101,11 @@ export {
 export { childrenOf as childrenOfTree } from "./runtime/walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
-export { buildRoleAggregates } from "./resolve/aggregate.js";
-export type { RoleAggregates } from "./resolve/aggregate.js";
-export { glyphColorOf } from "./resolve/dimension/icon.js";
-export { opacityOf } from "./resolve/dimension/opacity.js";
-export { visibilityOf } from "./resolve/dimension/visibility.js";
+export { buildRoleAggregates } from "./resolve/aggregates.js";
+export type { RoleAggregates } from "./resolve/aggregates.js";
+export { glyphColorOf } from "./resolve/dimensions/icon.js";
+export { opacityOf } from "./resolve/dimensions/opacity.js";
+export { visibilityOf } from "./resolve/dimensions/visibility.js";
 // The build registry folds every #core/layer deep import into this barrel, so
 // ROLE_ORDER must be published here even though view.ts defines it as source.
 export { ROLE_ORDER } from "./resolve/view.js";

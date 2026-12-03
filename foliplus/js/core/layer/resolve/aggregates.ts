@@ -1,4 +1,4 @@
-// core/layer/resolve/aggregate — role tables derived from the resolved view.
+// core/layer/resolve/aggregates — role tables derived from the resolved view.
 //
 // The panel used to walk the registry again to count members per role and per
 // folder. Here the counts come from the one resolved entry list, so a row and

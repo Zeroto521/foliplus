@@ -1,4 +1,4 @@
-// test/js/core/layer/resolve/dimension/opacity.test.ts — opacity seam parity.
+// test/js/core/layer/resolve/dimensions/opacity.test.ts — opacity seam parity.
 import { describe, expect, it } from "vitest";
 import { opacityOf, resolvePaintOpacity } from "#core/layer/index.js";
 
