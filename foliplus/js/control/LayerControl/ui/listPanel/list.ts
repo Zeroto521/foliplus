@@ -435,12 +435,7 @@ const syncRowOrder = (ui: LayerUI): void => {
   // order sync would resurrect a folder header whose last member was deleted.
   commitRowFrame(ui, frame, {
     needsMove: needsMoveFor(container),
-    warnDuplicate: key =>
-      ui.log?.warn(
-        key.startsWith("row:")
-          ? `syncRowOrder: duplicate row for layer "${key.slice(4)}"`
-          : `syncRowOrder: duplicate toggle-all anchor for "${key.slice(6)}"`,
-      ),
+    warnDuplicate: key => ui.log?.warn(`syncRowOrder: duplicate row key "${key}"`),
     onDuplicate: (previous, survivor, fallback) =>
       removeDuplicateNode(ui, previous, survivor, fallback),
     duplicateFallback: survivor => () =>
@@ -686,11 +681,10 @@ const createRowNode = (
     return node;
   }
   if (row.kind === ROW_KIND.FOLDER && row.entry && "key" in row.entry) {
-    const role = row.role ?? ROLE.OVERLAY;
-    const aggregates = roleAggregates(ui, role);
+    const aggregates = roleAggregates(ui, row.role);
     const node = renderFolderRow(
       ui,
-      role,
+      row.role,
       row.entry.key,
       row.entry.name,
       aggregates.folders.get(row.entry.key) ?? { total: 0, on: 0 },
@@ -732,9 +726,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     shouldCreate: row =>
       row.kind !== ROW_KIND.FOLDER ||
       container.querySelector(
-        `[${CONST.DATA.FOLDER_KEY}="${CSS.escape(
-          row.entry && "key" in row.entry ? row.entry.key : "",
-        )}"]`,
+        `[${CONST.DATA.FOLDER_KEY}="${CSS.escape(row.entry && "key" in row.entry ? row.entry.key : row.key)}"]`,
       ) !== null,
     needsMove: needsMoveFor(container),
   });

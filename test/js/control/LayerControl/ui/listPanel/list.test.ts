@@ -16,6 +16,7 @@ import {
   insertLayerItem,
   rebuildList,
   renderInitialList,
+  syncRowOrder,
   updateLayerItemLabel,
 } from "#control/LayerControl/ui/listPanel/index.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
@@ -503,6 +504,49 @@ describe("ui/list row placement", () => {
     expect(hIdx).toBe(bIdx + 1);
   });
 
+  it("duplicate layer and toggle-all rows both reach the drift warning", () => {
+    const { ui } = initFixture({
+      data: [{ id: "A", name: "A", role: ROLE.OVERLAY, layer: polygonLayer() }],
+    });
+    const panel = attachedPanel(ui);
+    const warn = vi.spyOn(ui.log, "warn").mockImplementation(() => {});
+    const layer = panel.querySelector(`[${CONST.DATA.LAYER_ID}="A"]`);
+    const header = panel.querySelector(
+      `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="overlay"]`,
+    );
+    if (!layer || !header) throw new Error("fixture missing duplicated rows");
+    panel.appendChild(layer.cloneNode(true));
+    panel.appendChild(header.cloneNode(true));
+    syncRowOrder(ui);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('duplicate row for layer "A"'),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('duplicate toggle-all anchor for "overlay"'),
+    );
+    warn.mockRestore();
+  });
+
+  it("a late base layer paints its role label and folded ancestor state", () => {
+    const { manager, ui } = initFixture({ data: [] });
+    ui.listPanel.foldedRoles = { base: true };
+    manager.registerLayer({
+      id: "B1",
+      name: "Base",
+      role: ROLE.BASE,
+      layer: polygonLayer(),
+    });
+    const row = attachedPanel(ui).querySelector<HTMLElement>(
+      `[${CONST.DATA.LAYER_ID}="B1"]`,
+    );
+    expect(row).not.toBeNull();
+    expect(row?.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+    expect(
+      attachedPanel(ui).querySelector(
+        `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="base"]`,
+      ),
+    ).not.toBeNull();
+  });
   it("a late member into a brand-new folder with no other role row appends at the role end (else-if !firstOfGroup path)", () => {
     // P3 coverage: when a late member declares a brand-new folder AND the role
     // has no other row on the panel, firstOfGroup is null — the insert takes the

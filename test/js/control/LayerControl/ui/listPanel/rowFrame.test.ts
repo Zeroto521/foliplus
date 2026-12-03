@@ -39,7 +39,6 @@ describe("computeRowPatch", () => {
     const patch = computeRowPatch([], frame);
     expect(patch.creates.map(r => r.key)).toEqual(frame.map(r => r.key));
     expect(patch.paints).toEqual([]);
-    expect(patch.removes).toEqual([]);
   });
 
   it("paints mounted keys and never removes stray or group rows", () => {
@@ -52,7 +51,6 @@ describe("computeRowPatch", () => {
     );
     expect(patch.creates).toEqual([]);
     expect(patch.paints.map(r => r.key)).toEqual(frame.map(r => r.key));
-    expect(patch.removes).toEqual([]);
   });
 });
 
@@ -138,6 +136,218 @@ describe("commitRowFrame", () => {
     expect(domKeys(ui)).not.toEqual(expected);
     syncRowOrder(ui);
     expect(domKeys(ui)).toEqual(expected);
+  });
+  it("paints, orders and removes keyed nodes through every applier branch", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const row = (
+      key: string,
+      kind: (typeof ROW_KIND)[keyof typeof ROW_KIND],
+      role = "overlay",
+    ) =>
+      ({
+        key,
+        kind,
+        depth: 0,
+        parentKey: null,
+        isLastSibling: true,
+        role,
+        folded: true,
+        hiddenByAncestor: true,
+        ariaExpanded: null,
+      }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
+    const group = { ...row("group:g", ROW_KIND.GROUP), ariaExpanded: true };
+    const onDuplicate = vi.fn();
+    const warnDuplicate = vi.fn();
+    commitRowFrame(ui, [], {
+      needsMove: () => false,
+      onDuplicate,
+      warnDuplicate,
+    });
+    expect(warnDuplicate).not.toHaveBeenCalled();
+    const groupNode = document.createElement("div");
+    groupNode.setAttribute(CONST.DATA.ORDER_KEY, "group:g");
+    const duplicate = document.createElement("div");
+    duplicate.setAttribute(CONST.DATA.ORDER_KEY, "group:g");
+    panel.appendChild(groupNode);
+    panel.appendChild(duplicate);
+    commitRowFrame(ui, [], {
+      needsMove: () => false,
+      onDuplicate,
+      warnDuplicate,
+    });
+    expect(warnDuplicate).toHaveBeenCalledWith("group:g");
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
+    expect(panel.querySelectorAll(`[${CONST.DATA.ORDER_KEY}="group:g"]`)).toHaveLength(
+      1,
+    );
+    const created = commitRowFrame(ui, [group, row("layer:painted", ROW_KIND.LAYER)], {
+      createNode: r => {
+        const el = document.createElement("div");
+        if ((r as { key: string }).key === "group:g") return el;
+        return document.createElement("div");
+      },
+      needsMove: () => true,
+    });
+    expect(created.map(el => el.getAttribute(CONST.DATA.ORDER_KEY))).toEqual([
+      "layer:painted",
+    ]);
+    expect(panel.querySelector(`[${CONST.DATA.ORDER_KEY}="group:g"]`)).not.toBeNull();
+  });
+
+  it("buildRowFrame includes a late layer already absent from the view", () => {
+    const { ui } = folderFixture(["a"]);
+    const late = { id: "late", name: "Late", role: "overlay" } as never;
+    const frame = buildRowFrame(ui, late);
+    expect(frame.some(r => r.key === "layer:late")).toBe(true);
+    const present = { ...(late as object), id: "a1" } as never;
+    const same = buildRowFrame(ui, present);
+    expect(same.filter(r => r.key === "layer:a1")).toHaveLength(1);
+  });
+  it("resolves every keyed identity variant without inferring order", () => {
+    const { ui } = folderFixture([]);
+    const panel = attachedPanel(ui);
+    panel.innerHTML = "";
+    const node = (attrs: Record<string, string>, className = "") => {
+      const el = document.createElement("div");
+      el.className = className;
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      panel.appendChild(el);
+      return el;
+    };
+    node({}, CONST.CLASSES.TOGGLE_ALL);
+    node({ [CONST.DATA.FOLDER_KEY]: "no-role" });
+    node({ [CONST.DATA.ORDER_KEY]: "group:g" });
+    node({});
+    node({ [CONST.DATA.LAYER_ID]: "stray" });
+    node({ [CONST.DATA.ROLE]: "overlay", [CONST.DATA.FOLDER_KEY]: "a" });
+    const makeRow = (
+      key: string,
+      kind: (typeof ROW_KIND)[keyof typeof ROW_KIND],
+      role = "overlay",
+    ) =>
+      ({
+        key,
+        kind,
+        depth: 0,
+        parentKey: null,
+        isLastSibling: true,
+        role,
+        folded: false,
+        hiddenByAncestor: false,
+        ariaExpanded: null,
+      }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
+    node({ [CONST.DATA.LAYER_ID]: "dup" });
+    node({ [CONST.DATA.LAYER_ID]: "dup" });
+    commitRowFrame(
+      ui,
+      [
+        makeRow("role:overlay", ROW_KIND.ROLE),
+        makeRow("layer:stray", ROW_KIND.LAYER),
+        makeRow("group:g", ROW_KIND.GROUP),
+      ],
+      {
+        needsMove: () => false,
+        warnDuplicate: vi.fn(),
+        duplicateFallback: () => () => panel.firstElementChild as HTMLElement,
+        onDuplicate: vi.fn(),
+      },
+    );
+    expect(panel.querySelectorAll(`[${CONST.DATA.LAYER_ID}="dup"]`)).toHaveLength(1);
+    expect(panel.querySelector(`[${CONST.DATA.FOLDER_KEY}="a"]`)).not.toBeNull();
+  });
+  it("skips creation when no renderer is supplied and keeps unmatched nodes untouched", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const stray = document.createElement("div");
+    stray.setAttribute("data-stray", "1");
+    panel.appendChild(stray);
+    const before = Array.from(panel.children);
+    commitRowFrame(ui, [], { needsMove: () => false });
+    expect(Array.from(panel.children)).toEqual(before);
+    const frame = buildRowFrame(ui);
+    commitRowFrame(ui, frame, { needsMove: () => false });
+    expect(panel.contains(stray)).toBe(true);
+  });
+
+  it("creates a keyed placeholder when the renderer declines a row", () => {
+    const { ui } = folderFixture([]);
+    const panel = attachedPanel(ui);
+    const row = {
+      key: "layer:ghost",
+      kind: ROW_KIND.LAYER,
+      depth: 0,
+      parentKey: null,
+      isLastSibling: true,
+      role: "overlay",
+      folded: false,
+      hiddenByAncestor: false,
+      ariaExpanded: null,
+      layer: { id: "ghost" },
+    } as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
+    const created = commitRowFrame(ui, [row], {
+      createNode: () => null,
+      needsMove: () => false,
+    });
+    expect(created.map(el => el.getAttribute(CONST.DATA.ORDER_KEY))).toEqual([
+      "layer:ghost",
+    ]);
+    expect(
+      panel.querySelector(`[${CONST.DATA.ORDER_KEY}="layer:ghost"]`),
+    ).not.toBeNull();
+  });
+  it("paints existing keyed nodes when the patch has no creations", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const role = panel.querySelector<HTMLElement>(`${CONST.SEL.TOGGLE_ALL}`);
+    if (!role) throw new Error("fixture has no role header");
+    const edited = buildRowFrame(ui).map(row =>
+      row.kind === ROW_KIND.ROLE ? { ...row, folded: true, ariaExpanded: false } : row,
+    );
+    commitRowFrame(ui, edited, { needsMove: () => false });
+    expect(role.classList.contains(CONST.CLASSES.FOLDED)).toBe(true);
+    expect(role.querySelector("[aria-expanded]")?.getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+  });
+  it("paints only resolvable nodes and registers every created kind", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const makeRow = (
+      key: string,
+      kind: (typeof ROW_KIND)[keyof typeof ROW_KIND],
+      role = "overlay",
+    ) =>
+      ({
+        key,
+        kind,
+        depth: 0,
+        parentKey: null,
+        isLastSibling: true,
+        role,
+        folded: false,
+        hiddenByAncestor: false,
+        ariaExpanded: null,
+      }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
+    const frame = [
+      makeRow("group:missing", ROW_KIND.GROUP),
+      makeRow("folder:overlay:missing", ROW_KIND.FOLDER),
+      makeRow("layer:painted", ROW_KIND.LAYER),
+    ];
+    const created = commitRowFrame(ui, frame, {
+      createNode: r => {
+        const el = document.createElement("div");
+        if ((r as { kind: string }).kind === ROW_KIND.GROUP) return null;
+        return el;
+      },
+      needsMove: () => false,
+    });
+    expect(
+      created.some(el => el.getAttribute(CONST.DATA.ORDER_KEY) === "layer:painted"),
+    ).toBe(true);
+    expect(
+      panel.querySelector(`[${CONST.DATA.ORDER_KEY}="folder:overlay:missing"]`),
+    ).not.toBeNull();
   });
   it("commitRowFrame is a no-op with no container", () => {
     const { ui } = folderFixture(["a"]);

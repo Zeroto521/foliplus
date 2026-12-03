@@ -159,12 +159,9 @@ const nodeByKey = (key: string, index: RowFrameDomIndex): HTMLElement | null => 
 
 const nodeOf = (row: RowModel, index: RowFrameDomIndex): HTMLElement | null => {
   if (row.kind === ROW_KIND.ROLE) return index.anchors.get(row.role) ?? null;
-  if (row.kind === ROW_KIND.LAYER) {
-    return index.rows.get(row.layer?.id ?? "") ?? null;
-  }
+  if (row.kind === ROW_KIND.LAYER) return index.rows.get(row.layer?.id ?? "") ?? null;
   if (row.kind === ROW_KIND.GROUP) return index.groups.get(row.key) ?? null;
-  const folder = row.entry && "key" in row.entry ? row.entry.key : undefined;
-  return folder ? (index.folders.get(folder) ?? null) : null;
+  return index.folders.get(row.key) ?? null;
 };
 
 const registerNode = (
@@ -173,13 +170,26 @@ const registerNode = (
   node: HTMLElement,
 ): void => {
   index.keys.push(row.key);
-  if (row.kind === ROW_KIND.ROLE) index.anchors.set(row.role, node);
-  else if (row.kind === ROW_KIND.LAYER) index.rows.set(row.layer?.id ?? "", node);
-  else if (row.kind === ROW_KIND.GROUP) index.groups.set(row.key, node);
-  else if (row.entry && "key" in row.entry) index.folders.set(row.entry.key, node);
+  const bucket =
+    row.kind === ROW_KIND.ROLE
+      ? index.anchors
+      : row.kind === ROW_KIND.LAYER
+        ? index.rows
+        : row.kind === ROW_KIND.GROUP
+          ? index.groups
+          : index.folders;
+  bucket.set(
+    row.kind === ROW_KIND.ROLE
+      ? row.role
+      : row.kind === ROW_KIND.LAYER
+        ? (row.layer?.id ?? "")
+        : row.key,
+    node,
+  );
 };
 
-const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement): void => {
+const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void => {
+  if (!node) return;
   node.classList.toggle(CONST.CLASSES.FOLDED, row.folded);
   node.classList.toggle(CONST.CLASSES.GROUP_FOLDED, row.hiddenByAncestor);
   if (row.ariaExpanded !== null) {
@@ -197,15 +207,6 @@ const applyRowPatch = (
 ): HTMLElement[] => {
   const container = ui.uiContainer;
   if (!container) return [];
-  for (const key of plan.removes) {
-    const node =
-      index.rows.get(key) ??
-      Array.from(container.children).find(el => keyOfNode(el as HTMLElement) === key);
-    if (!node) continue;
-    cb.beforeRemove?.(node as HTMLElement);
-    (node as HTMLElement).remove();
-    index.keys = index.keys.filter(k => k !== key);
-  }
   const created = new Map<string, HTMLElement>();
   for (const row of plan.creates) {
     if (!cb.createNode || cb.shouldCreate?.(row) === false) continue;
@@ -225,8 +226,7 @@ const applyRowPatch = (
     registerNode(index, row, node);
   }
   for (const row of plan.paints) {
-    const node = created.get(row.key) ?? nodeOf(row, index);
-    if (node) paintRow(ui, row, node);
+    paintRow(ui, row, created.get(row.key) ?? nodeOf(row, index));
   }
   const targets: HTMLElement[] = [];
   for (const key of plan.order) {

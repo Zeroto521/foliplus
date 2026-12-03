@@ -13,8 +13,6 @@ interface PatchPlan {
   readonly creates: readonly RowModel[];
   /** Desired rows already mounted, carrying the facts to repaint. */
   readonly paints: readonly RowModel[];
-  /** Mounted keys absent from the desired frame. */
-  readonly removes: readonly string[];
   /** Desired key sequence; the applier resolves keys to nodes by identity. */
   readonly order: readonly string[];
 }
@@ -32,7 +30,6 @@ const computeRowPatch = (
   return {
     creates: rows.filter(row => !mounted.has(row.key)),
     paints: rows.filter(row => mounted.has(row.key)),
-    removes: [],
     order: rows.map(row => row.key),
   };
 };

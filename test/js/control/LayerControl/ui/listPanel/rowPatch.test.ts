@@ -32,12 +32,11 @@ describe("computeRowPatch", () => {
     const patch = computeRowPatch(["layer:a", "stray"], [a, group]);
     expect(patch.creates).toEqual([]);
     expect(patch.paints.map(r => r.key)).toEqual(["layer:a"]);
-    expect(patch.removes).toEqual([]);
     expect(patch.order).toEqual(["layer:a"]);
   });
 
-  it("never plans a structural removal", () => {
+  it("never emits a stale mounted key", () => {
     const patch = computeRowPatch(["layer:a", "layer:b"], [row("layer:a")]);
-    expect(patch.removes).toEqual([]);
+    expect(patch.order).toEqual(["layer:a"]);
   });
 });
