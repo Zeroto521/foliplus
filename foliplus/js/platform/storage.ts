@@ -18,6 +18,20 @@ type MapLike = { getContainer: () => { id: string } };
  *  LayerControl's state key, the folder layout and the filter store all ask it.
  *  Do NOT write a `foliplus_*` key literal without this helper — the
  *  storage-key-scope guard rejects unscoped keys. */
+/** The closed vocabulary of persisted-record suffixes. One table for every
+ *  per-map record: a consumer names its suffix here instead of declaring a
+ *  second module-local literal, so a typo cannot open a new localStorage key.
+ *  Values are the historical literals — renaming one moves stored records. */
+const STORAGE_SUFFIXES = {
+  EXPORT_RECT: "export_rect",
+  HEATMAP: "heatmap",
+  LAYER_STATE: "layer_state",
+  LAYER_ORDER: "layer_order",
+  MEASURE: "measure",
+  SEARCH: "search",
+  FILTER_STORE: "filter_store",
+} as const;
+
 const scopedStorageKey = (map: MapLike, suffix: string): string =>
   `foliplus_${suffix}_${map.getContainer().id}`;
 
@@ -292,5 +306,6 @@ export {
   saveVersioned,
   saveVersionedObject,
   scopedStorageKey,
+  STORAGE_SUFFIXES,
 };
 export type { MapLike, Persisted, PersistedOpts };

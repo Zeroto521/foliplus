@@ -11,6 +11,7 @@
 // storage failures to its caller).
 import { type OrderDoc, isOrderDoc, sanitizeOrderDoc } from "./doc.js";
 import {
+  STORAGE_SUFFIXES,
   loadRecord,
   removeRecord,
   saveRecord,
@@ -20,10 +21,10 @@ import {
 type MapLike = { getContainer: () => { id: string } };
 
 /** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "layer_order" as const;
 
 /** The localStorage key for one map's order document. */
-const orderKeyOf = (map: MapLike): string => scopedStorageKey(map, STORAGE_SUFFIX);
+const orderKeyOf = (map: MapLike): string =>
+  scopedStorageKey(map, STORAGE_SUFFIXES.LAYER_ORDER);
 
 /** Load the saved order document. Returns null when absent/unreadable/invalid
  *  (the caller then uses defaultDoc()). Over-depth subtrees are dropped, not fatal. */

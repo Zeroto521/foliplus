@@ -1,7 +1,7 @@
 // control/LayerControl/const — CSS class names, pane ids, debounce intervals and the one persisted-state storage key the layer control reads.
 import { FOCUS_Z, LABEL_PANE_PREFIX } from "#core/layer/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
-import { scopedStorageKey } from "#platform/storage.js";
+import { STORAGE_SUFFIXES, scopedStorageKey } from "#platform/storage.js";
 import {
   CHECKBOX_CLASS,
   DEFAULT_LABEL_COLOR,
@@ -24,12 +24,11 @@ const SAVE_DEBOUNCE_MS = 100;
 const DRAG = { HINT_COOLDOWN_MS: 800 };
 
 /** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "layer_state" as const;
 
 /** Persistent storage key. One record per map container, so multi-map pages
  *  keep their state separate and a new dimension is added by extending the
  *  record rather than by introducing a new key. */
-const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
+const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIXES.LAYER_STATE) };
 
 /** Color map layer. */
 const SOLID_BASEMAP_ID = "foliplus_color_map";

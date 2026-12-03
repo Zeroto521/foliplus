@@ -1,5 +1,5 @@
 // SearchControl constants — CSS classes, search parameters, zoom levels.
-import { scopedStorageKey } from "#platform/storage.js";
+import { STORAGE_SUFFIXES, scopedStorageKey } from "#platform/storage.js";
 
 const MODE = { COORD: "coord", ADDR: "addr" } as const;
 const SOURCE = { SUGGESTION: "suggestion", HISTORY: "history" } as const;
@@ -35,7 +35,6 @@ const CLASSES = {
 };
 
 /** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "search" as const;
 
 /** Search history configuration. */
 const HISTORY = {
@@ -44,7 +43,7 @@ const HISTORY = {
   /** Maximum entries to display per section (matches autocomplete limit). */
   MAX_DISPLAY: AUTOCOMPLETE.MAX_ITEMS,
   /** localStorage key for search history, scoped per map container. */
-  STORAGE_KEY: scopedStorageKey(map, STORAGE_SUFFIX),
+  STORAGE_KEY: scopedStorageKey(map, STORAGE_SUFFIXES.SEARCH),
 };
 
 /** Version stamp for the persisted history record (positive integer,

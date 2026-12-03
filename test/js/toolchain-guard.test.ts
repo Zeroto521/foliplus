@@ -551,7 +551,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "ui-state-not-in-doc":
     "hover, cursor and open-surface state stays in the UI-local interaction state, never in the persisted layer record",
   "storage-key-vocabulary":
-    "every storage-key suffix is a module-local STORAGE_SUFFIX constant, never an inline literal",
+    "every storage-key suffix comes from the central STORAGE_SUFFIXES table in platform/storage.ts, never a local or inline literal",
   "style-dimension-cycle":
     "the border and fill style dimensions do not form a module cycle",
   "task-number-drift":
