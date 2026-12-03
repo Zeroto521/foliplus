@@ -448,7 +448,7 @@ const writeBorderValue = (
  *  `stroke: false` (quickstart Facility Points). Reset restores the author's
  *  stroke flag from the captured base.
  *
- *  Called from the two commit paths and from the applyUserState sweep, so
+ *  Called from the two commit paths and from the applyIntentState sweep, so
  *  the walk is the single writer of a border style — the commits only record
  *  intent. */
 const derivedFillColor = (node: StyleSetter): string | undefined => {
@@ -1368,7 +1368,7 @@ const declaredReplayGate = createReplayGate();
 
 /** Replay a layer's declared follow_fill border onto the map. A declaration
  *  is a read-time default, not a stored override, so the provenance sweep in
- *  applyUserState never reaches it; without this pass the border would open
+ *  applyIntentState never reaches it; without this pass the border would open
  *  on the author's stroke until the first panel touch — the mirror of
  *  replayDeclaredFill. Called once per layer on attach. */
 const replayDeclaredBorder = (ui: LayerUI, layerId: string): void => {

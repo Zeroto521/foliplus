@@ -22,7 +22,7 @@ import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerPersistence } from "#control/LayerControl/persistence.js";
-import { applyUserState } from "#control/LayerControl/ui/state.js";
+import { applyIntentState } from "#control/LayerControl/ui/state.js";
 
 describe("retireEntry finalization", () => {
   it("unloads the label even when the row step throws", () => {
@@ -250,8 +250,8 @@ describe("LayerController", () => {
       syncToggleAll: vi.fn(),
       insertLayerItem: vi.fn(),
       invalidateFields: vi.fn(),
-      applyUserState: (id: string) =>
-        applyUserState(
+      applyIntentState: (id: string) =>
+        applyIntentState(
           {
             c: manager,
             uiContainer: manager.uiContainer,
