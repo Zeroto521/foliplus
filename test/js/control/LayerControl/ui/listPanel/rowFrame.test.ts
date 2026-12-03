@@ -99,6 +99,46 @@ describe("commitRowFrame", () => {
     }
   });
 
+  it("creates a mounted folder branch but skips an unmounted one", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const frame = buildRowFrame(ui);
+    const folder = frame.find(row => row.kind === ROW_KIND.FOLDER);
+    if (!folder) throw new Error("fixture has no folder row");
+    const folderSel = `${CONST.SEL.FOLDER_ROW}[${CONST.DATA.FOLDER_KEY}="a"]`;
+    expect(panel.querySelector(folderSel)).not.toBeNull();
+    commitRowFrame(ui, frame, {
+      ...emptyCallbacks(ui),
+      shouldCreate: row =>
+        row.kind !== ROW_KIND.FOLDER || panel.querySelector(folderSel) !== null,
+    });
+    expect(panel.querySelectorAll(folderSel)).toHaveLength(1);
+    panel.querySelector(folderSel)?.remove();
+    expect(panel.querySelector(folderSel)).toBeNull();
+    commitRowFrame(ui, frame, {
+      ...emptyCallbacks(ui),
+      shouldCreate: row =>
+        row.kind !== ROW_KIND.FOLDER || panel.querySelector(folderSel) !== null,
+    });
+    expect(panel.querySelector(folderSel)).toBeNull();
+    expect(domKeys(ui)).toContain("layer:a1");
+  });
+
+  it("syncRowOrder only moves mounted rows, never synthesises missing ones", () => {
+    const { ui } = folderFixture(["a", "b"]);
+    const panel = attachedPanel(ui);
+    const expected = domKeys(ui);
+    const row = panel.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="a1"]`);
+    if (!row) throw new Error("fixture has no a1 row");
+    row.remove();
+    syncRowOrder(ui);
+    expect(panel.querySelector(`[${CONST.DATA.LAYER_ID}="a1"]`)).toBeNull();
+    expect(domKeys(ui).some(key => key === "layer:a1")).toBe(false);
+    panel.appendChild(row);
+    expect(domKeys(ui)).not.toEqual(expected);
+    syncRowOrder(ui);
+    expect(domKeys(ui)).toEqual(expected);
+  });
   it("commitRowFrame is a no-op with no container", () => {
     const { ui } = folderFixture(["a"]);
     const noContainer = { uiContainer: null } as unknown as FixtureUI;
