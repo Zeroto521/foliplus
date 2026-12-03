@@ -24,6 +24,7 @@ import {
   replayFillState,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
+import * as fillValueModule from "#control/LayerControl/ui/style/fillValue.js";
 
 describe("buildFillRow", () => {
   let ui: LayerUI;
@@ -835,7 +836,12 @@ describe("replayFillState", () => {
     const run = (
       FILL_DIMENSION.contentChange as { run: (u: LayerUI, id: string) => void }
     ).run;
-    expect(() => run(ui, "overlay1")).not.toThrow();
+    const spy = vi.spyOn(fillValueModule, "revalidateDeclaredFill");
+    run(ui, "overlay1");
+    // Removing the revalidate call from fill.ts:840 must make this RED.
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(ui, "overlay1");
+    spy.mockRestore();
   });
 
   it("attachUI replays a stored fill onto a registered layer", () => {

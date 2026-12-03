@@ -9,6 +9,8 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type StyleMode, type ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
+import * as valueModule from "#core/value/index.js";
+import * as declaredModule from "#control/LayerControl/declared/index.js";
 import {
   applyValueFill,
   bindValueDetail,
@@ -1286,7 +1288,19 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
     const ui = {
       c: { layerRegistry: new Map(), findLayer: () => null },
     } as any;
-    expect(() => revalidateDeclaredFill(ui, "ghost")).not.toThrow();
+    // The null guard must return before touching either cache. Removing it
+    // makes forgetInferredKind(null) / forgetDeclaredKey(null, ...) run.
+    const forgetKind = vi
+      .spyOn(valueModule, "forgetInferredKind")
+      .mockImplementation(() => undefined);
+    const forgetKey = vi
+      .spyOn(declaredModule, "forgetDeclaredKey")
+      .mockImplementation(() => undefined);
+    revalidateDeclaredFill(ui, "ghost");
+    expect(forgetKind).not.toHaveBeenCalled();
+    expect(forgetKey).not.toHaveBeenCalled();
+    forgetKind.mockRestore();
+    forgetKey.mockRestore();
   });
 
   it("keeps a permanently empty declared layer dropped after revalidation", () => {
