@@ -60,7 +60,6 @@ INLINE_TYPE_IN_EXPORT_RE = re.compile(r"\btype\s+[A-Za-z_$][\w$]*")
 # Sorted; add new entries alphabetically.
 PLURAL_WHITELIST = {
     "args",
-    "effects",  # ordered handler table for apply side effects (domain collection noun)
     "base",
     "canvas",
     "compress",  # verb (script/build/compress.mjs), not a plural noun
