@@ -11,9 +11,11 @@ import {
 import {
   type LayerRole,
   ORDER_KIND,
+  HIDDEN_BIT,
   isGroupRow,
   rootLayerEntry,
 } from "#core/layer/index.js";
+
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
@@ -33,6 +35,9 @@ const toggleFold = (ui: LayerUI, role: string): void => {
     role,
   );
   ui.listPanel.foldedRoles[role] = !current;
+  // Fold is a fact on the leaf mask, not a leaf class: only the panel row
+  // projects it. The fact write never bumps panelVersion or repaints leaves.
+  ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !current);
   // Fold repaint only: skip the author-seed / order-replay funnels so a fold
   // cannot invalidate the role-aggregate cache it is about to read.
   rebuildList(ui, { replay: false });
@@ -47,6 +52,7 @@ const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
   // Record the flip as an explicit opinion in BOTH directions: an expand over
   // an author default fold has to be distinguishable from "never touched".
   ui.listPanel.foldedFolders[key] = !isFolderFolded(ui, role, name);
+  ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !isFolderFolded(ui, role, name));
   rebuildList(ui, { replay: false });
   saveFoldState(ui);
 };

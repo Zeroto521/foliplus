@@ -36,6 +36,9 @@ export {
   applyLeafClassDiff,
   createLeafElementCache,
 } from "./runtime/leafClassDiff.js";
+
+export { HIDDEN_BIT, createLeafHiddenIndex } from "./runtime/leafHiddenState.js";
+export type { HiddenBit } from "./runtime/leafHiddenState.js";
 export type { LayerRole } from "./role.js";
 export {
   LABEL_Z_OFFSET,

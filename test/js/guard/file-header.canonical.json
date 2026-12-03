@@ -87,6 +87,7 @@
   "core/layer/runtime/capability",
   "core/layer/runtime/carrier",
   "core/layer/runtime/leafClassDiff",
+  "core/layer/runtime/leafHiddenState",
   "core/layer/const",
   "core/layer/filter",
   "core/layer/filterFeature",
