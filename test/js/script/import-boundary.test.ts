@@ -374,13 +374,13 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "helper deliberately kept out of the public barrel; labelCollision is its production consumer",
   },
   {
-    file: "core/layer/runtime/LayerSurface.test.ts",
+    file: "core/layer/runtime/layerSurface.test.ts",
     spec: "#core/layer/runtime/capability.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
   {
-    file: "core/layer/runtime/LayerSurface.test.ts",
+    file: "core/layer/runtime/layerSurface.test.ts",
     spec: "#core/layer/runtime/carrier.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
