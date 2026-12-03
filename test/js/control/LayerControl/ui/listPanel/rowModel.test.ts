@@ -24,7 +24,12 @@ const inputOf = (
   entries: { overlay: entries.overlay ?? [], base: entries.base ?? [] },
   layers,
   folderView: { order: { overlay: [], base: [] } } as unknown as FolderView,
-  fold: { intentRoles: {}, authorRoles: {}, authorFolders: new Set(), intentFolders: {} },
+  fold: {
+    intentRoles: {},
+    authorRoles: {},
+    authorFolders: new Set(),
+    intentFolders: {},
+  },
   ...extra,
 });
 
