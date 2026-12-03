@@ -392,4 +392,4 @@ class LayerRuntimeStore {
 }
 
 export { LayerRuntimeStore, derivePresenceIndex, presentOf };
-export type { AppliedProjection, LayerMutation, PresenceIndex, RegisterLayerOpts };
+export type { AppliedProjection, LayerMutation, RegisterLayerOpts };

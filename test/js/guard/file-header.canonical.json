@@ -78,7 +78,6 @@
   "core/label/labelField",
   "core/layer/runtime/LayerFactory",
   "core/layer/LayerInfoRegistry",
-  "core/layer/runtime/LayerRuntimeStore",
   "core/layer/runtime/LayerSurface",
   "core/layer/runtime/PaneLedger",
   "core/layer/runtime/PaneManager",
