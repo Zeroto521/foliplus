@@ -25,19 +25,25 @@ const orderOf = (src: string): string[] => {
 const violations = (apply: string, effects: string): string[] => {
   const out: string[] = [];
   const order = orderOf(effects);
-  if (JSON.stringify(order) !== JSON.stringify(EXPECTED))
+  if (JSON.stringify(order) !== JSON.stringify(EXPECTED)) {
     out.push("effect order drift");
-  if ((apply.match(/\brunEffects\s*\(/g) ?? []).length !== 1)
+  }
+  if ((apply.match(/\brunEffects\s*\(/g) ?? []).length !== 1) {
     out.push("apply.ts must call runEffects once");
-  if ((apply.match(/\bresolveOrderViewOf\s*\(/g) ?? []).length !== 1)
+  }
+  if ((apply.match(/\bresolveOrderViewOf\s*\(/g) ?? []).length !== 1) {
     out.push("apply.ts must resolve once");
-  if ((effects.match(/\bresolveOrderViewOf\s*\(/g) ?? []).length !== 0)
+  }
+  if ((effects.match(/\bresolveOrderViewOf\s*\(/g) ?? []).length !== 0) {
     out.push("effects.ts must not resolve");
+  }
   for (const effect of EXPECTED) {
-    if (new RegExp(`ports\\.${effect}\\s*\\(`).test(apply))
+    if (new RegExp(`ports\\.${effect}\\s*\\(`).test(apply)) {
       out.push(`apply.ts calls ${effect} directly`);
-    if (!new RegExp(`${effect}\\s*:\\s*\\{`).test(effects))
+    }
+    if (!new RegExp(`${effect}\\s*:\\s*\\{`).test(effects)) {
       out.push(`missing handler ${effect}`);
+    }
   }
   return out;
 };
