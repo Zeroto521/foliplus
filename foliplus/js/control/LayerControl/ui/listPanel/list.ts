@@ -14,8 +14,10 @@ import {
   syncListCursor,
 } from "./cursor.js";
 import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.js";
+import { ROW_KIND } from "./railVocabulary.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
-import { buildRowFrame, commitRowFrame, rowFrameTargets } from "./rowFrame.js";
+import { buildRowFrame, commitRowFrame } from "./rowFrame.js";
+import type { RowModel } from "./rowModel.js";
 import {
   applyRowView,
   buildRowCell,
@@ -408,34 +410,39 @@ const syncRowOrder = (ui: LayerUI): void => {
   // The target sequence is the pure row projection from the same resolved
   // View. DOM is only an id read face; no sibling/registry order is inferred.
   const frame = buildRowFrame(ui);
-  const index = { rows, anchors, folders: folderRows };
-  const targets = rowFrameTargets(ui, frame, index);
   // The length check is the cheap side of the panel-matches-registry
   // invariant; only when it breaks is the diff computed and named, so the
   // hot path never pays for the diagnostics. One warn names both sides of
   // the drift — an empty list reads as "[ ]", which is itself the answer.
-  if (
-    rows.size !==
-    targets.filter(t => t.getAttribute(CONST.DATA.LAYER_ID) !== null).length
-  ) {
-    const missing = ui.c.layers.filter(l => !rows.has(l.id)).map(l => l.id);
-    const known = new Set(ui.c.layers.map(l => l.id));
+  const expectedRows = frame.filter(row => row.layer).length;
+  if (rows.size !== expectedRows) {
+    const missing = ui.c.layers
+      .filter(layer => !rows.has(layer.id))
+      .map(layer => layer.id);
+    const known = new Set(ui.c.layers.map(layer => layer.id));
     const unknown = [...rows.keys()].filter(id => !known.has(id));
     ui.log?.warn(
       `syncRowOrder: panel/registry drift — rows without entries [${unknown.join(", ")}], entries without rows [${missing.join(", ")}]`,
     );
   }
-  if (targets.length === 0) return;
 
   // The cursor is captured by identity before any move: activeIdx is a
   // position, and positions are exactly what is about to change.
   const ref = cursorRef(ui);
   const active = document.activeElement as HTMLElement | null;
-  commitRowFrame(ui, targets, (node, settled) =>
-    settled
-      ? node.previousElementSibling !== settled
-      : container.firstElementChild !== node,
-  );
+  commitRowFrame(ui, frame, {
+    needsMove: needsMoveFor(container),
+    warnDuplicate: key =>
+      ui.log?.warn(
+        key.startsWith("row:")
+          ? `syncRowOrder: duplicate row for layer "${key.slice(4)}"`
+          : `syncRowOrder: duplicate toggle-all anchor for "${key.slice(6)}"`,
+      ),
+    onDuplicate: (previous, survivor, fallback) =>
+      removeDuplicateNode(ui, previous, survivor, fallback),
+    duplicateFallback: survivor => () =>
+      survivor.querySelector<HTMLElement>("input, button, [tabindex]"),
+  });
 
   // Rows moved: the cursor metadata follows by identity — the roving tab
   // stop repaints, activeIdx re-homes, and DOM focus is left where the
@@ -519,6 +526,13 @@ const hasAnyFolder = (ui: LayerUI): boolean => {
  *  into the shape the renderer walks. The ORDER lives in the derived folder
  *  same function the stacking order uses — so a row can never paint in one
  *  place and stack in another. */
+const needsMoveFor =
+  (container: HTMLElement) =>
+  (node: HTMLElement, settled: HTMLElement | null): boolean =>
+    settled
+      ? node.previousElementSibling !== settled
+      : container.firstElementChild !== node;
+
 const displayEntries = (
   ui: LayerUI,
   role: string,
@@ -650,6 +664,38 @@ const renderInitialList = (ui: LayerUI) => {
  *  setIndex, not adopt: callers that already painted FOCUSED (keyboard /
  *  restoreCursor) must keep it; only the pointer path adopts (strips). */
 
+const createRowNode = (ui: LayerUI, row: RowModel, view: OrderView): HTMLElement => {
+  if (row.kind === ROW_KIND.ROLE) {
+    return renderToggleAllRow(
+      ui,
+      row.role,
+      row.role === ROLE.BASE ? "base_map_label" : "data_layer_label",
+      roleAggregates(ui, row.role),
+    );
+  }
+  if (row.kind === ROW_KIND.LAYER && row.layer) {
+    const node = renderLayerItem(ui, row.layer, view);
+    if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
+    return node;
+  }
+  if (row.kind === ROW_KIND.FOLDER && row.entry && "key" in row.entry) {
+    const role = row.role ?? ROLE.OVERLAY;
+    const aggregates = roleAggregates(ui, role);
+    const node = renderFolderRow(
+      ui,
+      role,
+      row.entry.key,
+      row.entry.name,
+      aggregates.folders.get(row.entry.key) ?? { total: 0, on: 0 },
+    );
+    if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
+    return node;
+  }
+  const node = document.createElement("div");
+  node.setAttribute(CONST.DATA.ORDER_KEY, row.key);
+  return node;
+};
+
 const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // Identity, not position: the registry owns id → entry, and a late row must
   // never be inserted for a layer that is no longer registered.
@@ -667,138 +713,16 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // ledger would hand the cursor, marker and tab stop to the newcomer while
   // DOM focus stayed on the row the user is actually in.
   const ref = cursorRef(ui);
-  const role = layerInfo.role;
   const view = ui.c.orderView();
 
-  // `firstOfGroup` anchors the INSERT position: the first ROW of this role,
-  // not the role header. The header is checked separately so a late row
-  // lands at its registry depth (beside its role's other rows) instead of
-  // being wedged above the header — the TOGGLE_ALL match must not become an
-  // insertion anchor, so the header stays adjacent to its rows.
-  const firstRowSel =
-    role === ROLE.BASE
-      ? `${CONST.SEL.LEAF_ITEM}[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`
-      : `${CONST.SEL.LEAF_ITEM}:not([${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"])`;
-  const firstOfGroup = container.querySelector(firstRowSel);
-  const header = container.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`,
-  );
-
-  const frag = document.createDocumentFragment();
-  if (!header) {
-    frag.appendChild(
-      renderToggleAllRow(
-        ui,
-        role,
-        role === ROLE.BASE ? "base_map_label" : "data_layer_label",
-      ),
-    );
-  }
-  const item = renderLayerItem(ui, layerInfo, view);
-  if (
-    effectiveRoleFolded(
-      ui.listPanel.foldedRoles,
-      ui.listPanel.authorDefaultFoldedRoles,
-      role,
-    )
-  ) {
-    item.classList.add(CONST.CLASSES.GROUP_FOLDED);
-  }
-  frag.appendChild(item);
-
-  // A folder entry joins its folder entry (renderInitialList's placement
-  // rule), not the role's root-layer stream: the row is a flat sibling right
-  // after the folder entry, at its rank among the entry's members. The
-  // registry-depth anchor below would land it beside the root layers instead,
-  // so a late-registered member declared into a folder shows fallen to root on
-  // refresh. The folder row is already on the panel whenever the folder owns
-  // an order key or a live member (the entry sequence), so the member-position
-  // insert is the normal path; a folder row that is not on the panel yet falls
-  // through to the registry-depth anchor.
-  //
-  // The registry-depth anchor is NOT a fallback for a folder member: anchoring
-  // a late member on its registry neighbour (the row above in ui.c.layers)
-  // lands it before the folder header once the neighbour is a root layer — the
-  // bug #1361 fixed for the initial render, re-introduced here if the anchor
-  // were used. The member-position path above is the only correct placement
-  // for a declared folder member; the registry-depth branch runs only for a
-  // layer that is not a folder member (root layer or a brand-new folder with
-  // no row yet).
-  const memberFolderKey = folderOf(ui.c.folderView, layerInfo);
-  const folderRow = memberFolderKey
-    ? container.querySelector<HTMLElement>(
-        `[${CONST.DATA.FOLDER_KEY}="${CSS.escape(memberFolderKey)}"]`,
-      )
-    : null;
-  if (folderRow) {
-    const entry = displayEntries(ui, role, view).find(
-      (b): b is Extract<ProjectedEntry, { members: LayerInfo[] }> =>
-        b.kind !== ORDER_KIND.LAYER && b.key === memberFolderKey,
-    );
-    // Invariant: the folder row came from the role sequence, and displayEntries is
-    // the role sequence projected — a folder entry on the panel means the entry IS in
-    // the sequence with kind ORDER_KIND.FOLDER. The entry therefore always exists and
-    // is always a folder entry; the non-null assertion pins that invariant
-    // (the old ?: [] fallback was a dead branch codecov could never see run).
-    const members = entry!.members;
-    const memberIdx = members.findIndex(m => m.id === layerInfo.id);
-    let anchor: HTMLElement = folderRow;
-    // Rows are added/removed only by insertLayerItem / retireRow, and retireRow
-    // also drops the member from the entry — so every prior member's row is on
-    // the panel when this loop runs. The row lookup is a defensive check, not a
-    // reachable branch; the anchor stays the folder row only if it ever misses.
-    for (let i = 0; i < memberIdx; i++) {
-      const memberRow = container.querySelector<HTMLElement>(
-        `[${CONST.DATA.LAYER_ID}="${CSS.escape(members[i].id)}"]`,
-      );
-      if (memberRow) anchor = memberRow;
-    }
-    anchor.after(frag);
-  } else if (!firstOfGroup) {
-    // BASE inserts before the first base row (end of the base role).
-    // OVERLAY inserts before the first base row; when none exists, append at
-    // the end.
-    const nextAnchor = container.querySelector(
-      `${CONST.SEL.LAYER_ITEM}[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`,
-    );
-    if (nextAnchor) container.insertBefore(frag, nextAnchor);
-    else container.appendChild(frag);
-  } else {
-    // Root layer: resolve its predecessor from the SAME View that owns the row
-    // sequence, then look the row up by its stable key. The removed
-    // ui.c.layers[idx - 1] snapshot made the registry a second order source (a
-    // late slot replay could point at a neighbour). DOM is an id read face here,
-    // never an order oracle.
-    const roleRows = view.rows[role as LayerRole];
-    const ownIdx = roleRows.findIndex(
-      r => r.key === `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
-    );
-    const prevKey = ownIdx > 0 ? roleRows[ownIdx - 1].key : null;
-    let anchor: HTMLElement | null = null;
-    if (prevKey) {
-      const prevRow = container.querySelector<HTMLElement>(
-        `[${CONST.DATA.ORDER_KEY}="${CSS.escape(prevKey)}"]`,
-      );
-      if (prevRow) {
-        const branchKey =
-          prevRow.getAttribute(CONST.DATA.MEMBER_OF) ??
-          prevRow.getAttribute(CONST.DATA.FOLDER_KEY);
-        const entry = branchKey
-          ? view.entries[role as LayerRole]
-              .filter(isBranchEntry)
-              .find(e => e.key === branchKey)
-          : undefined;
-        const lastId = entry?.members[entry.members.length - 1]?.id;
-        anchor = lastId
-          ? container.querySelector<HTMLElement>(
-              `[${CONST.DATA.LAYER_ID}="${CSS.escape(lastId)}"]`,
-            )
-          : prevRow;
-      }
-    }
-    if (anchor) anchor.after(frag);
-    else container.insertBefore(frag, firstOfGroup);
-  }
+  // One keyed commit from the pure View projection: the late row, and any
+  // header or folder row it needs, are created and placed in a single pass.
+  // No sibling/registry neighbour is an order oracle here — the frame is.
+  const desired = buildRowFrame(ui);
+  commitRowFrame(ui, desired, {
+    createNode: row => createRowNode(ui, row, view),
+    needsMove: needsMoveFor(container),
+  });
 
   // Late registration — seed the author's default here, once per id.
   // Initial layers were already seeded in `LayerUI`'s constructor; a

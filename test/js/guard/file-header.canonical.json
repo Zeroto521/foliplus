@@ -41,6 +41,7 @@
   "control/LayerControl/icon",
   "control/LayerControl/persistence",
   "ui/panelHost",
+  "control/LayerControl/ui/listPanel/rowPatch",
   "control/LayerControl/ui/panelController",
   "control/LayerControl/ui/reveal",
   "control/LayerControl/util",

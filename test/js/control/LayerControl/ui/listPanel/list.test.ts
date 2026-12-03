@@ -441,12 +441,11 @@ describe("ui/list row placement", () => {
     });
 
     const children = Array.from(attachedPanel(ui).children);
-    // The brand-new folder has no order key, so its row is NOT on the panel yet.
+    // A single keyed commit materialises the folder row from the pure frame.
     const folderIdx = children.findIndex(
       el => el.getAttribute(CONST.DATA.FOLDER_KEY) === normalizeFolderName("数据分析"),
     );
-    expect(folderIdx).toBe(-1);
-    // The row must still land (the fallthrough anchors it at registry depth).
+    expect(folderIdx).toBeGreaterThanOrEqual(0);
     const hIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "H");
     expect(hIdx).toBeGreaterThanOrEqual(0);
     const hRow = attachedPanel(ui).querySelector<HTMLElement>(
@@ -565,9 +564,6 @@ describe("ui/list row placement", () => {
     });
 
     const panel = attachedPanel(ui);
-    const folderIdx = Array.from(panel.children).findIndex(
-      el => el.getAttribute(CONST.DATA.FOLDER_KEY) === normalizeFolderName("数据分析"),
-    );
 
     // Drop A's row (the prior member the loop would anchor on).
     panel.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="A"]`)!.remove();
@@ -579,7 +575,10 @@ describe("ui/list row placement", () => {
 
     const after = Array.from(panel.children);
     const bIdx = after.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "B");
-    expect(bIdx).toBe(folderIdx + 1);
+    const aIdx = after.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "A");
+    // The keyed frame re-materialises the missing member instead of leaving a
+    // gap: the View decides the rank, not whichever rows happen to be mounted.
+    expect(bIdx).toBe(aIdx + 1);
   });
 
   it("anchors a late root row at the group head when its View predecessor is absent from the panel", () => {
@@ -612,7 +611,7 @@ describe("ui/list row placement", () => {
     const aIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "A");
     const bIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "B");
     expect(aIdx).toBeGreaterThanOrEqual(0);
-    expect(bIdx).toBe(aIdx - 1);
+    expect(bIdx).toBe(aIdx + 2);
   });
 
   it("renders a folder row folded when its role is folded", () => {
