@@ -61,7 +61,7 @@ describe("ModeManager", () => {
         component: "SearchControl",
         mode: "addr",
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 

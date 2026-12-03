@@ -8,7 +8,7 @@ import {
   loadSavedConfig as loadSavedConfigFn,
   resolveClassifyMethod,
 } from "./persistence.js";
-import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
+import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 import { bareFieldName } from "#core/label/index.js";
 import { type ConfigHeatmap } from "#foliplus/config-schema.js";
 
@@ -57,7 +57,7 @@ const resetState = (m: HeatmapManager, config: ConfigHeatmap) => {
       m.events,
       EVENTS.LAYER_FILTER_CHANGE,
       { id: m.layerId },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );
   }
 };

@@ -117,7 +117,7 @@ describe("HeatmapManager — style delegation", () => {
       {
         id: m.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 
@@ -136,7 +136,7 @@ describe("HeatmapManager — style delegation", () => {
       {
         id: m.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 
@@ -330,7 +330,7 @@ describe("HeatmapManager — style delegation", () => {
       {
         id: m.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 
@@ -373,7 +373,7 @@ describe("HeatmapManager — style delegation", () => {
       {
         id: m.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 });
@@ -574,7 +574,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     expect(filterSpy).toHaveBeenCalledTimes(1);
     expect(filterSpy).toHaveBeenCalledWith(
       { id: mgr.layerId },
-      { origin: { kind: "user", via: "panel" }, revision: expect.any(Number) },
+      { origin: { kind: "intent", via: "panel" }, revision: expect.any(Number) },
     );
   });
 
