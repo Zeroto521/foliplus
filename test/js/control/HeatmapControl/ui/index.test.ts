@@ -362,7 +362,7 @@ describe("bindControls — change handlers", () => {
       {
         id: m.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 });

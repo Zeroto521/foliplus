@@ -3,7 +3,7 @@
 // Division of labour (word face vs value face): PR #1661 adds the placement word-face
 // guard (bans bare `user*` / `restored*` / `declaration` in placement context);
 // this file checks the VALUE face — every `assignment:` literal in foliplus/js must
-// use PLACEMENT_SOURCE.* and only nine pinned write sites may emit one.
+// use PLACEMENT_SOURCE.* and only eight pinned write sites may emit one.
 // order-write-funnel owns the doc-write funnel, not this value vocabulary.
 // These guards are complementary and are not merged.
 import { readFileSync, readdirSync } from "node:fs";
@@ -84,7 +84,7 @@ describe("assignment schema", () => {
 const JS = resolve(ROOT, "foliplus/js");
 const ASSIGN = /assignment:\s*([^,\n};]+)/g;
 const ASSIGN_SITES: Record<string, readonly number[]> = {
-  "foliplus/js/core/layer/command/present.ts": [102, 183, 192, 202, 223, 245],
+  "foliplus/js/core/layer/command/present.ts": [102, 183, 192, 202, 223],
   "foliplus/js/core/layer/model/default.ts": [73, 79, 85],
 };
 
@@ -117,7 +117,7 @@ const assignmentFindings = (overrides: Record<string, string> = {}): string[] =>
           const key = `${file}:${n}`;
           hits.add(key);
           if (!(ASSIGN_SITES[file] ?? []).includes(n)) {
-            out.push(`${key}: assignment literal outside the nine pinned write sites`);
+            out.push(`${key}: assignment literal outside the eight pinned write sites`);
             continue;
           }
           if (!/^PLACEMENT_SOURCE\.(AUTHOR|DECLARED|INTENT)$/.test(m[1].trim())) {
@@ -143,8 +143,8 @@ const assignmentFindings = (overrides: Record<string, string> = {}): string[] =>
 };
 
 describe("assignment literal write sites (value face)", () => {
-  it("pins exactly nine assignment literals, all from PLACEMENT_SOURCE", () => {
-    expect(Object.values(ASSIGN_SITES).flat()).toHaveLength(9);
+  it("pins exactly eight assignment literals, all from PLACEMENT_SOURCE", () => {
+    expect(Object.values(ASSIGN_SITES).flat()).toHaveLength(8);
     expect(assignmentFindings()).toEqual([]);
   });
 
@@ -155,7 +155,7 @@ describe("assignment literal write sites (value face)", () => {
     expect(rogue).not.toBe(src);
     expect(
       assignmentFindings({ [file]: rogue }).some(f =>
-        f.includes("outside the nine pinned write sites"),
+        f.includes("outside the eight pinned write sites"),
       ),
     ).toBe(true);
   });

@@ -227,7 +227,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
       {
         id: manager.layerId,
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 

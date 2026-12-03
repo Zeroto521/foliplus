@@ -3,7 +3,7 @@ import { mapProjector, placeLabels } from "../collision.js";
 import type { CollidableLabel } from "../type.js";
 import * as Util from "../util.js";
 import type { MeasureManager } from "./index.js";
-import { EVENTS, ORIGIN_KIND, USER_VIA, publish } from "#core/event/index.js";
+import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 
 const LABEL_MAP_EVENTS: Array<"moveend" | "zoomend" | "resize"> = [
   "moveend",
@@ -22,7 +22,7 @@ const setLabelsVisible = function (this: MeasureManager, visible: boolean): void
     this.events,
     EVENTS.LAYER_STYLE_CHANGE,
     { id: this.layerId },
-    { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
   );
 };
 
@@ -33,7 +33,7 @@ const setLabelCollide = function (this: MeasureManager, on: boolean): void {
     this.events,
     EVENTS.LAYER_STYLE_CHANGE,
     { id: this.layerId },
-    { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
   );
 };
 

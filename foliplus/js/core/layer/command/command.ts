@@ -12,7 +12,6 @@ type CommandOpts = { persist: boolean; force?: boolean };
 
 const COMMAND_TYPES = [
   "reapply",
-  "reset",
   "folder-move",
   "declare",
   "move",
