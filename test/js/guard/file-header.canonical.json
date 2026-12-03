@@ -216,6 +216,7 @@
   "ui/selectSync",
   "ui/schemePicker",
   "ui/schemePickerClassName",
+  "ui/schemePickerColorBar",
   "ui/scrollbarLane",
   "ui/scrollIntoView",
   "ui/slider",
