@@ -13,7 +13,8 @@
 // call site of the three projections to the barrier (or to an explicit
 // whitelist with the reason each site is legitimate).
 import { initFixture, polygonLayer } from "../control/LayerControl/ui/fixture.js";
-import { readFileSync, readdirSync } from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -157,15 +158,6 @@ const BARRIER_METHOD = "invalidateDerived";
 
 const EXEMPT_DIRS = new Set(["node_modules", ".git", "dist", "coverage", ".agents"]);
 
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (EXEMPT_DIRS.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (/\.ts$/.test(entry.name)) yield full;
-  }
-}
-
 /** The 1-based line range of the barrier method body, or null when the method
  *  is not found. The method signature is `invalidateDerived(...): void {` and
  *  its body runs until the matching closing brace. */
@@ -202,7 +194,7 @@ function collectCallSites(): { file: string; line: number; name: string }[] {
   const srcRoot = join(REPO_ROOT, "foliplus", "js");
   const callRe =
     /\b(?:ui\.)?(syncToggleAll|refreshAllCounts|refreshTreeConnectors)\s*\(([^)]*)\)/;
-  for (const file of walk(srcRoot)) {
+  for (const file of walkFiles(srcRoot, { skip: EXEMPT_DIRS, extensions: [".ts"] })) {
     const rel = file.slice(REPO_ROOT.length + 1).replace(/\\/g, "/");
     const lines = readFileSync(file, "utf-8").split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {

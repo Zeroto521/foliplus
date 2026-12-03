@@ -131,4 +131,4 @@ const createNominatim = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider =>
   },
 });
 
-export { createNominatim, formatAddress, nominatimUrl };
+export { createNominatim, formatAddress, NOMINATIM, nominatimUrl };

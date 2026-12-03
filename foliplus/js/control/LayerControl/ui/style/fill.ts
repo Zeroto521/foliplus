@@ -131,10 +131,7 @@ const layerCanFill = (ui: LayerUI, layerId: string): boolean =>
  *  hex. */
 const toHexColor = (value: string): string => {
   if (isHexColor(value)) return normalizeHexColor(value);
-  // dom-exempt: color input used as value-normalization probe
-  const probe = document.createElement("input");
-  probe.type = "color";
-  probe.value = value;
+  const probe = dom.el("input", { type: "color", value });
   // The platform sanitizes every rejected value to `#000000` (and resolves a
   // name it knows), so the readback is always a valid simple color — no second
   // guard can ever fire here.

@@ -716,9 +716,7 @@ const displayColor = (value: string): string => {
   // isHexColor also admits the 3-digit form; normalizeHexColor brings both
   // shapes to the #rrggbb the color input's value is defined for.
   if (isHexColor(value)) return normalizeHexColor(value).toLowerCase();
-  // dom-exempt: CSS color normalization probe, never mounted as UI
-  const probe = document.createElement("span");
-  probe.style.color = value;
+  const probe = dom.el("span", { style: { color: value } });
   if (!probe.style.color) return value;
   // Why the probe is CONNECTED: jsdom 31's CSS engine does not resolve
   // computed styles on elements not attached to the document, so a detached

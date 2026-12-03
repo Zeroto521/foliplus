@@ -31,12 +31,9 @@ import {
 } from "#core/layer/index.js";
 import { layerUrl } from "#core/leafletAdapter.js";
 import { dom } from "#platform/dom.js";
+import type { ConfigExport } from "#foliplus/config-schema.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
-
-// CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
-const T = createScopedTranslator(CONFIG);
-const log = createLogger(CONFIG.name);
 
 /** Panes a layer's content walk must visit: what the layer API reports, minus
  *  every pane the export's shadow channel owns.
@@ -51,23 +48,10 @@ const log = createLogger(CONFIG.name);
  *  The subtraction itself lives in `core/layer/carrierTarget`, next to the
  *  writer's carrier token: both sides read one declaration of "the panes this
  *  layer's paint lives in", so a write and an export cannot wander apart. */
-const resolveExportPanes = (
-  layer: L.Layer,
-  shadowPanes: ReadonlySet<string>,
-): string[] =>
-  contentPanesOf(map.foliplus?.LayerAPI?.getLayerPanes(layer) ?? [], shadowPanes);
-
 /** Report a shadow image the canvas could not read back.  A cross-origin
  *  `shadowUrl` without CORS headers is the usual cause; the shadow is left out
  *  of the picture, so say so instead of producing a silently shadowless
  *  export. */
-const warnShadowLoadFailure = (src: string, error: unknown): void => {
-  log.warn(
-    `marker shadow left out of the export: "${src}" could not be loaded (cross-origin images need CORS headers)`,
-    error,
-  );
-};
-
 /** Wait one animation frame so the browser commits layout the caller just
  *  forced.  `session.doRender` hides the export chrome and reads
  *  `offsetHeight` in the same task that calls `render()`; a rect read before
@@ -100,6 +84,11 @@ type RenderEntry = {
 class ExportRenderer {
   map: L.Map;
   container: HTMLElement;
+  /** Translator/logger bound inside the constructor: the IIFE free variables
+   *  CONFIG/map are read only there, never at module scope, so a non-entry
+   *  module cannot capture a stale config at import time. */
+  private readonly T: (key: string) => string;
+  private readonly log: ReturnType<typeof createLogger>;
   /** Per-layer tile load stats, reset at the start of each render() and
    *  appended to by the tile passes.  The manager reads this after render()
    *  resolves to warn about CORS-blocked tile sources. */
@@ -115,9 +104,11 @@ class ExportRenderer {
     failedAssets: 0,
   };
 
-  constructor(map: L.Map) {
+  constructor(map: L.Map, config: ConfigExport = CONFIG as ConfigExport) {
     this.map = map;
     this.container = map.getContainer();
+    this.T = createScopedTranslator(config);
+    this.log = createLogger(config.name);
   }
 
   /** Resolve a layer from a LayerInfo: use the pre-captured reference when
@@ -185,7 +176,9 @@ class ExportRenderer {
   ): Promise<HTMLCanvasElement> {
     const sw = Math.round(rect.width * scale);
     const sh = Math.round(rect.height * scale);
-    if (sw < 1 || sh < 1) throw new Error(log.msg(T("err_crop_too_small")));
+    if (sw < 1 || sh < 1) {
+      throw new Error(this.log.msg(this.T("err_crop_too_small")));
+    }
     // Stats are per-render: a repeated render (e.g. the enlarged path calling
     // doRender again) must not carry the previous attempt's failures forward.
     this.tileFailures = [];
@@ -240,7 +233,7 @@ class ExportRenderer {
     // when they pressed Export. A layer registered or unregistered after this
     // point does not join (or leave) the image — that is the contract, not an
     // oversight.
-    const api = map.foliplus!.LayerAPI;
+    const api = this.map.foliplus!.LayerAPI;
     const entries: RenderEntry[] = api?.layers
       ? Array.from(api.layers, info => ({
           info,
@@ -396,7 +389,12 @@ class ExportRenderer {
             // both passes keeps the shadow channel complete — the sprite pass
             // previously never ran here, so those shadows were silently absent.
             await this.renderMarkers(rc, shadowRoots);
-            await this.renderRemaining(rc, shadowRoots, warnShadowLoadFailure);
+            await this.renderRemaining(rc, shadowRoots, (src, error) =>
+              this.log.warn(
+                `marker shadow left out of the export: "${src}" could not be loaded (cross-origin images need CORS headers)`,
+                error,
+              ),
+            );
           }
 
           // SVG paths, Canvas elements, and Markers in this layer's panes.
@@ -470,7 +468,7 @@ class ExportRenderer {
       // aggregated line, because per-layer warnings on a dense map would bury
       // the signal they are meant to carry.
       if (labelCanvasesMissing.length > 0) {
-        log.warn(
+        this.log.warn(
           `labels left out of the export: label canvas missing for ${labelCanvasesMissing.join(",")}`,
         );
       }
@@ -482,7 +480,7 @@ class ExportRenderer {
     // test (or a caller) can tell a complete image from a holed one.
     const failedAssets = rc.failedAssets ?? [];
     for (const { src, reason } of failedAssets) {
-      log.warn(
+      this.log.warn(
         `image left out of the export: "${src}" could not be loaded (${reason})`,
       );
     }
@@ -540,7 +538,10 @@ class ExportRenderer {
   /** Panes this layer's content walk must visit, with every shadow pane in
    *  `shadowPanes` removed. */
   resolveExportPanes(layer: L.Layer, shadowPanes: ReadonlySet<string>): string[] {
-    return resolveExportPanes(layer, shadowPanes);
+    return contentPanesOf(
+      this.map.foliplus?.LayerAPI?.getLayerPanes(layer) ?? [],
+      shadowPanes,
+    );
   }
 
   /** Collect this layer's marker-shadow roots and record the pane names they

@@ -3,7 +3,7 @@
 export type * from "./type.js";
 export * from "./util.js";
 export { withMapCRS } from "./mapProvider.js";
-export { BUILTIN_PROVIDERS, providerFromConfig, resolveProvider } from "./registry.js";
+export { BUILTIN_PROVIDERS, resolveProvider } from "./registry.js";
 export { createNominatim, formatAddress, nominatimUrl } from "./nominatim.js";
 export { createPhoton } from "./photon.js";
 export { createPelias } from "./pelias.js";

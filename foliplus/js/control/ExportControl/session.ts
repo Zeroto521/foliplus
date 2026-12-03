@@ -342,17 +342,17 @@ const claimDownload = function (this: ExportManager, blob: Blob, filename: strin
  *  `setTimeout`: the preview outlives the export, so a control torn down in
  *  between used to leave the callback to run against a dead manager. */
 const showPreview = function (this: ExportManager, blob: Blob) {
-  // dom-exempt: transient preview image carrying an object URL
-  const prevImg = document.createElement("img");
-  prevImg.src = URL.createObjectURL(blob);
-  prevImg.className = CONST.CLASSES.PREVIEW;
+  const prevImg = dom.el("img", {
+    class: CONST.CLASSES.PREVIEW,
+    src: URL.createObjectURL(blob),
+    parent: fullscreenSurface(this.mapContainer),
+  }) as HTMLImageElement;
   // Mount on the covering surface for this map (native fullscreen element
   // when active, this map's pseudo-fullscreen container when set), not
   // <body>: only the surface's subtree is rendered during a fullscreen
   // session (either kind), so a body-mounted overlay would be invisible.
   // Passing the map container scopes the pseudo lookup to THIS map, so a
   // preview on one map does not land on a sibling map's pseudo container.
-  fullscreenSurface(this.mapContainer).appendChild(prevImg);
   const dismissPreview = () => {
     prevImg.removeEventListener("click", dismissPreview);
     prevImg.remove();

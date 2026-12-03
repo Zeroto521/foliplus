@@ -49,11 +49,6 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
     reason: "static icon SVG literals, no assembled attributes",
   },
   {
-    file: "foliplus/js/control/ExportControl/session.ts",
-    count: 1,
-    reason: "transient object-URL preview image",
-  },
-  {
     file: "foliplus/js/control/ExportControl/ui.ts",
     count: 2,
     reason: "clear owned toolbar before rebuild and on crop teardown",
@@ -82,16 +77,6 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
     file: "foliplus/js/control/LayerControl/ui/listPanel/rowView.ts",
     count: 2,
     reason: "module-owned count and type SVG literals",
-  },
-  {
-    file: "foliplus/js/control/LayerControl/ui/style/border.ts",
-    count: 1,
-    reason: "CSS color normalization probe",
-  },
-  {
-    file: "foliplus/js/control/LayerControl/ui/style/fill.ts",
-    count: 1,
-    reason: "color input value-normalization probe",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/icon.ts",
@@ -140,7 +125,7 @@ describe("bare DOM write budget", () => {
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
 
   it("never grows beyond the reviewed budget", () => {
-    expect(total).toBeLessThanOrEqual(31);
+    expect(total).toBeLessThanOrEqual(28);
   });
 
   it("allowlist matches the real per-file counts and has no stale entries", () => {

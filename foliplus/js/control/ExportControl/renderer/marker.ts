@@ -1,35 +1,21 @@
-// Marker rendering: collect a layer's exportable roots (pane children and the
-// leaves' own marker shadows), then draw sprites, FontAwesome glyphs, text
-// labels, and the remaining icon types (img, inline SVG, bg fill).
-// Moved from renderer.ts — collectPaneRoots, collectLayerShadows, renderMarkers,
-// renderFontAwesome, renderTextLabels, renderRemaining.
-//
-// Scope of the marker-shadow channel, so nobody expects more from it than a
-// canvas can deliver:
-//   - it draws the leaf's own `_shadow` element, which Leaflet creates as an
-//     <img> from the icon's `shadowUrl`.  Images that are same-origin or
-//     served with CORS headers rasterise; a cross-origin shadow without CORS
-//     cannot be read back into a canvas, so it is left out and reported (see
-//     `renderRemaining`'s `onLoadError`).
-//   - CSS effects on that element (`box-shadow`, `filter`, `mask`) are not
-//     reproduced: the export rasterises the DOM's images, it does not emulate
-//     a browser paint.  A DivIcon whose look is a CSS `box-shadow` with no
-//     `shadowUrl` has no shadow at all — Leaflet creates no `_shadow` node, so
-//     there is nothing to collect.
+// control/ExportControl/renderer/marker — paint the remaining marker icon types and re-export the split passes.
 import * as CONST from "../const.js";
 import type { RenderCtx } from "../type.js";
+import { isVisible, loadImage } from "../util.js";
 import {
-  ensureFont,
-  isExportExcluded,
-  isVisible,
-  loadImage,
-  loadImageBitmap,
-} from "../util.js";
+  renderFontAwesome,
+  renderIconBackgrounds,
+  renderTextLabels,
+} from "./markerIcon.js";
+import {
+  collectLayerShadows,
+  collectPaneRoots,
+  renderMarkers,
+} from "./markerSprite.js";
 import {
   effectiveOpacity,
   inlineSVGComputedStyles,
   noteAssetFailure,
-  pooledEach,
   withAlpha,
 } from "./util.js";
 import { walkLeaf } from "#core/layer/index.js";
@@ -762,9 +748,9 @@ const renderRemaining = async (
 export {
   collectLayerShadows,
   collectPaneRoots,
+  renderFontAwesome,
   renderIconBackgrounds,
   renderMarkers,
-  renderFontAwesome,
-  renderTextLabels,
   renderRemaining,
+  renderTextLabels,
 };
