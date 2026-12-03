@@ -5,8 +5,8 @@
 import {
   EVENTS,
   type EventBus,
+  INTENT_VIA,
   ORIGIN_KIND,
-  USER_VIA,
   ensureEvents,
   publish,
 } from "../event/index.js";
@@ -74,7 +74,7 @@ class ModeManager {
         component,
         mode,
       } satisfies ModeChangePayload,
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );
   }
 

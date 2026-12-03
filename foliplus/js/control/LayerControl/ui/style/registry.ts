@@ -95,7 +95,7 @@ const registry: Map<string, LayerDimension<any>> = new Map();
  *  A style-value dimension that owns intent keys and does not declare its
  *  own `valueSource` gets the default one here — the single three-state
  *  implementation every dimension used to hand-copy (gate rejects →
- *  "none"; any owned key user-set → "user"; else "author"). A dimension
+ *  "none"; any owned key user-set → "intent"; else "author"). A dimension
  *  whose provenance semantics differ (none today) overrides the slot. */
 const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
   if (registry.has(d.key)) {
@@ -114,7 +114,7 @@ const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
             return d.intentKeys!.some(key =>
               ui.intentStore.isIntentSet(layerId, key as LayerOverride),
             )
-              ? STYLE_PROVENANCE.USER
+              ? STYLE_PROVENANCE.INTENT
               : STYLE_PROVENANCE.AUTHOR;
           },
         }

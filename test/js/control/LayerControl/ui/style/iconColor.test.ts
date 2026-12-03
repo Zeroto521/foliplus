@@ -636,7 +636,7 @@ describe("iconColor dimension descriptor", () => {
   it("valueSource reports user after a write, author before", () => {
     expect(ICON_COLOR_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     writeIntentKeys(ui, "overlay1", [[INTENT.ICON_COLOR, "#ff0000"]]);
-    expect(ICON_COLOR_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(ICON_COLOR_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
   it("contentChange when is true only once a color intent exists", () => {
     const policy = ICON_COLOR_DIMENSION.contentChange;

@@ -13,9 +13,9 @@ import {
   EVENTS,
   type EventBus,
   type EventHandler,
+  INTENT_VIA,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
-  USER_VIA,
   ensureEvents,
   publish,
 } from "#core/event/index.js";
@@ -849,7 +849,7 @@ class MeasureManager {
       this.events,
       EVENTS.LAYER_STYLE_CHANGE,
       { id: this.layerId },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );
   };
 
@@ -861,7 +861,7 @@ class MeasureManager {
       this.events,
       EVENTS.LAYER_STYLE_CHANGE,
       { id: this.layerId },
-      { kind: ORIGIN_KIND.USER, via: USER_VIA.PANEL },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );
   };
 

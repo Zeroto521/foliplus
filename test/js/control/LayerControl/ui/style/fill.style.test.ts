@@ -95,7 +95,7 @@ describe("FILL_DIMENSION.valueSource — provenance", () => {
 
     ui.intentStore.set("overlay1", "fillColor", "#ff0000");
 
-    expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 });
 

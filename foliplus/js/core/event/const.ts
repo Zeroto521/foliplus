@@ -226,11 +226,11 @@ const isVoidEvent = (event: string): boolean => VOID_EVENTS.has(event);
 /** Who initiated a semantic event. The union in ./type.ts is derived from
  *  these values, so a publish site cannot introduce a new kind/via spelling. */
 const ORIGIN_KIND = {
-  USER: "user",
+  INTENT: "intent",
   PROGRAMMATIC: "programmatic",
   SYSTEM: "system",
 } as const;
-const USER_VIA = { PANEL: "panel" } as const;
+const INTENT_VIA = { PANEL: "panel" } as const;
 const PROGRAMMATIC_VIA = {
   REFRESH: "refresh",
   SELF: "self",
@@ -245,7 +245,7 @@ export {
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SYSTEM_VIA,
-  USER_VIA,
+  INTENT_VIA,
   isVoidEvent,
 };
 export type { EventPolicy };

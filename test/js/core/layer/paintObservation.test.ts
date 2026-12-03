@@ -97,10 +97,10 @@ describe("observePaint", () => {
 
   it("reports each channel source from the style snapshot", () => {
     const style = snapshotOf({
-      fill: "user",
+      fill: "intent",
       border: "author",
       icon: "none",
-      opacity: "declaration",
+      opacity: "declared",
     });
     const obs = observePaint({
       factors: factorsOf(),
@@ -109,10 +109,10 @@ describe("observePaint", () => {
     });
     expect(obs.style).toBe(style);
     expect(obs.source).toEqual({
-      fill: "user",
+      fill: "intent",
       border: "author",
       icon: "none",
-      opacity: "declaration",
+      opacity: "declared",
     });
   });
 
@@ -197,8 +197,8 @@ describe("partial provenance", () => {
         layer: groupOf(arealOf({})),
         style: snapshotOf(provenance),
       }).source;
-    expect(read({ fill: "user" })).toEqual({
-      fill: "user",
+    expect(read({ fill: "intent" })).toEqual({
+      fill: "intent",
       border: "none",
       icon: "none",
       opacity: "none",

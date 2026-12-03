@@ -71,7 +71,7 @@ describe("sessionMethods — export events", () => {
       {
         component: "ExportControl",
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 
@@ -250,7 +250,7 @@ describe("sessionMethods — export events", () => {
       {
         component: "ExportControl",
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 
@@ -264,7 +264,7 @@ describe("sessionMethods — export events", () => {
       {
         component: "ExportControl",
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 });

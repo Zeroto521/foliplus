@@ -1687,9 +1687,9 @@ class LayerController implements LayerAPI {
       if (!dim) return STYLE_PROVENANCE.NONE;
       if (!dim.gate(ui, id)) return STYLE_PROVENANCE.NONE;
       const src = dim.valueSource?.(ui, id);
-      if (src === STYLE_PROVENANCE.USER) return STYLE_PROVENANCE.USER;
+      if (src === STYLE_PROVENANCE.INTENT) return STYLE_PROVENANCE.INTENT;
       if (src === STYLE_PROVENANCE.AUTHOR) return STYLE_PROVENANCE.AUTHOR;
-      return STYLE_PROVENANCE.DECLARATION;
+      return STYLE_PROVENANCE.DECLARED;
     };
     const snapshot: LayerStyleSnapshot = {
       id,
