@@ -439,6 +439,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
+  "reveal-consumer":
+    "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives",
   "hidden-filter-read-source":
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
