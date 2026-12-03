@@ -1,6 +1,6 @@
 // core/event/subscription — semantic-event subscriptions, merged per frame.
-import { type ListenerPhase, ensureEvents } from "./EventBus.js";
 import { EVENTS } from "./const.js";
+import { type ListenerPhase, ensureEvents } from "./eventBus.js";
 import type { EventMeta, EventPayloadMap } from "./type.js";
 import { throttleRaf } from "#platform/throttle.js";
 
