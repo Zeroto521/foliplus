@@ -3,14 +3,14 @@
 // All state stays on the owning manager (coordReadoutEl / coordReadoutEvents);
 // these functions only read and update it through the explicit host argument.
 import * as CONST from "./const.js";
-import type { MeasureManager } from "./manager/index.js";
+import type { MeasureHost } from "./manager/host.js";
 import * as Util from "./util.js";
 import { bindMapEvents, unbindMapEvents } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
 import { placeSurface } from "#ui/index.js";
 
 /** Build the readout chip inside the map container, hidden until a mode starts. */
-const buildCoordReadout = (mgr: MeasureManager): HTMLElement => {
+const buildCoordReadout = (mgr: MeasureHost): HTMLElement => {
   const container = dom.el("div", {
     class: CONST.READOUT.CLASS_PREFIX,
     role: "status",
@@ -22,7 +22,7 @@ const buildCoordReadout = (mgr: MeasureManager): HTMLElement => {
 };
 
 /** Track the pointer while a drawing mode is active. */
-const showCoordReadout = (mgr: MeasureManager): void => {
+const showCoordReadout = (mgr: MeasureHost): void => {
   if (!mgr.coordReadoutEl || mgr.coordReadoutEvents.length) return;
   const container = mgr.coordReadoutEl;
   const move = (event: L.LeafletMouseEvent): void => {
@@ -59,7 +59,7 @@ const showCoordReadout = (mgr: MeasureManager): void => {
 };
 
 /** Stop tracking the pointer and hide the chip. */
-const hideCoordReadout = (mgr: MeasureManager): void => {
+const hideCoordReadout = (mgr: MeasureHost): void => {
   if (!mgr.coordReadoutEl) return;
   if (mgr.coordReadoutEvents.length) {
     unbindMapEvents(mgr.map, mgr.coordReadoutEvents);

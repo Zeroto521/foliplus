@@ -145,58 +145,141 @@ class MeasureManager {
   labelCollide = true;
   labelShow = true;
 
-  declare filterDimension: () => FilterEnumDimension;
-  declare normalizeMeasureFilter: (filter: LayerFilter) => LayerFilter;
-  declare itemMatchesFilter: (measurement: MeasureData) => boolean;
-  declare filterCounts: () => { kept: number; total: number };
-  declare filterModel: () => LayerFilterModel;
-  declare visibleMeasurements: () => MeasureData[];
-  declare setFilter: (filter: LayerFilter) => void;
-  declare registerItemLayers: (
+  /** Explicit collaborators, assembled once in the constructor. The method
+   *  tables take this manager as their first argument, so there is no
+   *  prototype `Object.assign` and no `declare` restatement of signatures. */
+  readonly parts: {
+    filter: typeof filterMethods;
+    label: typeof labelMethods;
+    edit: typeof editMethods;
+  };
+
+  filterDimension(): FilterEnumDimension {
+    return this.parts.filter.filterDimension(this);
+  }
+  normalizeMeasureFilter(filter: LayerFilter): LayerFilter {
+    return this.parts.filter.normalizeMeasureFilter(this, filter);
+  }
+  itemMatchesFilter(measurement: MeasureData): boolean {
+    return this.parts.filter.itemMatchesFilter(this, measurement);
+  }
+  filterCounts(): { kept: number; total: number } {
+    return this.parts.filter.filterCounts(this);
+  }
+  filterModel(): LayerFilterModel {
+    return this.parts.filter.filterModel(this);
+  }
+  visibleMeasurements(): MeasureData[] {
+    return this.parts.filter.visibleMeasurements(this);
+  }
+  setFilter(filter: LayerFilter): void {
+    return this.parts.filter.setFilter(this, filter);
+  }
+  registerItemLayers(
     id: string,
     leaves: ReadonlyArray<L.Layer | null | undefined>,
-  ) => void;
-  declare addItemLeaves: (
+  ): void {
+    return this.parts.filter.registerItemLayers(this, id, leaves);
+  }
+  addItemLeaves(id: string, leaves: ReadonlyArray<L.Layer | null | undefined>): void {
+    return this.parts.filter.addItemLeaves(this, id, leaves);
+  }
+  removeItemLeaves(
     id: string,
     leaves: ReadonlyArray<L.Layer | null | undefined>,
-  ) => void;
-  declare removeItemLeaves: (
-    id: string,
-    leaves: ReadonlyArray<L.Layer | null | undefined>,
-  ) => void;
-  declare refreshItemVisibility: (id: string) => void;
-  declare forgetItemLayers: (id: string) => void;
-  declare setItemVisible: (id: string, visible: boolean) => void;
-  declare applyFilterVisibility: () => void;
-  declare pruneItemLeaves: () => void;
-  declare declaredMeasureFilter: () => LayerFilter;
-  declare warnDeclaredFilter: (reason: string) => void;
-  declare clearFilter: () => void;
-  declare requestLabelPlan: () => void;
-  declare setLabelsVisible: (visible: boolean) => void;
-  declare setLabelCollide: (on: boolean) => void;
-  declare registerLabel: (marker: L.Marker, priority: number) => () => void;
-  declare bindLabelMapEvents: () => void;
-  declare unbindLabelMapEvents: () => void;
-  declare planLabels: () => void;
-  declare handleFor: (id: string) => EditHandle;
-  declare disposeAllHandles: () => void;
-  declare registerEditOverlayCloser: (close: () => void, id?: string) => () => void;
-  declare buildCoordReadout: () => HTMLElement;
-  declare showCoordReadout: () => void;
-  declare hideCoordReadout: () => void;
-  declare closeOtherEditOverlays: (exceptId: string) => void;
-  declare registerEditDragToggle: (
-    toggle: (enabled: boolean) => void,
-    id?: string,
-  ) => () => void;
-  declare registerFinalized: (cleanup: () => void, id?: string) => () => void;
-  declare applyEditMode: (on: boolean) => void;
-  declare clearActiveMode: () => void;
-  declare clearTransientState: () => void;
-  declare cleanMapEvents: () => void;
-  declare bindLayerRemoved: () => void;
-  declare bindLayerDeleted: () => void;
+  ): void {
+    return this.parts.filter.removeItemLeaves(this, id, leaves);
+  }
+  refreshItemVisibility(id: string): void {
+    return this.parts.filter.refreshItemVisibility(this, id);
+  }
+  forgetItemLayers(id: string): void {
+    return this.parts.filter.forgetItemLayers(this, id);
+  }
+  setItemVisible(id: string, visible: boolean): void {
+    return this.parts.filter.setItemVisible(this, id, visible);
+  }
+  applyFilterVisibility(): void {
+    return this.parts.filter.applyFilterVisibility(this);
+  }
+  pruneItemLeaves(): void {
+    return this.parts.filter.pruneItemLeaves(this);
+  }
+  declaredMeasureFilter(): LayerFilter {
+    return this.parts.filter.declaredMeasureFilter(this);
+  }
+  warnDeclaredFilter(reason: string): void {
+    return this.parts.filter.warnDeclaredFilter(this, reason);
+  }
+  clearFilter(): void {
+    return this.parts.filter.clearFilter(this);
+  }
+  requestLabelPlan(): void {
+    return this.parts.filter.requestLabelPlan(this);
+  }
+  setLabelsVisible(visible: boolean): void {
+    return this.parts.label.setLabelsVisible(this, visible);
+  }
+  setLabelCollide(on: boolean): void {
+    return this.parts.label.setLabelCollide(this, on);
+  }
+  registerLabel(marker: L.Marker, priority: number): () => void {
+    return this.parts.label.registerLabel(this, marker, priority);
+  }
+  bindLabelMapEvents(): void {
+    return this.parts.label.bindLabelMapEvents(this);
+  }
+  unbindLabelMapEvents(): void {
+    return this.parts.label.unbindLabelMapEvents(this);
+  }
+  planLabels(): void {
+    return this.parts.label.planLabels(this);
+  }
+  handleFor(id: string): EditHandle {
+    return this.parts.edit.handleFor(this, id);
+  }
+  disposeAllHandles(): void {
+    return this.parts.edit.disposeAllHandles(this);
+  }
+  registerEditOverlayCloser(close: () => void, id?: string): () => void {
+    return this.parts.edit.registerEditOverlayCloser(this, close, id);
+  }
+  buildCoordReadout(): HTMLElement {
+    return this.parts.edit.buildCoordReadout(this);
+  }
+  showCoordReadout(): void {
+    return this.parts.edit.showCoordReadout(this);
+  }
+  hideCoordReadout(): void {
+    return this.parts.edit.hideCoordReadout(this);
+  }
+  closeOtherEditOverlays(exceptId: string): void {
+    return this.parts.edit.closeOtherEditOverlays(this, exceptId);
+  }
+  registerEditDragToggle(toggle: (enabled: boolean) => void, id?: string): () => void {
+    return this.parts.edit.registerEditDragToggle(this, toggle, id);
+  }
+  registerFinalized(cleanup: () => void, id?: string): () => void {
+    return this.parts.edit.registerFinalized(this, cleanup, id);
+  }
+  applyEditMode(on: boolean): void {
+    return this.parts.edit.applyEditMode(this, on);
+  }
+  clearActiveMode(): void {
+    return this.parts.edit.clearActiveMode(this);
+  }
+  clearTransientState(): void {
+    return this.parts.edit.clearTransientState(this);
+  }
+  cleanMapEvents(): void {
+    return this.parts.edit.cleanMapEvents(this);
+  }
+  bindLayerRemoved(): void {
+    return this.parts.edit.bindLayerRemoved(this);
+  }
+  bindLayerDeleted(): void {
+    return this.parts.edit.bindLayerDeleted(this);
+  }
 
   onExportClick(event: Event): void {
     ExportClick.onExportClick(this, event);
@@ -217,6 +300,13 @@ class MeasureManager {
     this.labelCollide = env.config.label_collide !== false;
     this.labelShow = env.config.label_show !== false;
     this.store = new MeasureStore(this.map, env, this.layerId);
+    // Assemble the three method tables once; the explicit methods above
+    // delegate here so each behavior keeps one source module.
+    this.parts = {
+      filter: filterMethods,
+      label: labelMethods,
+      edit: editMethods,
+    };
     // The shared per-map store owns the committed filter, the ownership
     // flag, and the persistence. The Python declaration is normalised once
     // here (a Clear re-seeds from it without re-normalising, so an unusable
@@ -550,7 +640,5 @@ class MeasureManager {
     this.coordReadoutEl = null;
   }
 }
-
-Object.assign(MeasureManager.prototype, filterMethods, labelMethods, editMethods);
 
 export { MeasureManager };

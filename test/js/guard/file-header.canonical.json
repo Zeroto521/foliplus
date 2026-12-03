@@ -47,6 +47,7 @@
   "control/MeasureControl/const",
   "control/MeasureControl/manager/index",
   "control/MeasureControl/manager/handleEdit",
+  "control/MeasureControl/manager/host",
   "control/MeasureControl/manager/filter",
   "control/MeasureControl/manager/label",
   "control/MeasureControl/icon",

@@ -1,0 +1,64 @@
+// control/MeasureControl/manager/host — narrow structural view the filter/label/edit method tables receive.
+// The tables take this host as their first argument instead of a bound `this`, so the manager
+// can assemble them explicitly and no collaborator imports the manager class (no import cycle).
+import type { MeasureMode } from "../mode/index.js";
+import type { MeasureStore } from "../store.js";
+import type { CollidableLabel } from "../type.js";
+import type { EditHandle } from "./handleEdit.js";
+import type { EventBus } from "#core/event/index.js";
+import type { FilterStore, LayerFilter } from "#core/layer/index.js";
+import type { ConfigMeasure } from "#foliplus/config-schema.js";
+import type { Logger } from "#platform/type.js";
+
+/** Structural slice of MeasureManager shared by the three method tables. */
+interface MeasureHost {
+  map: L.Map;
+  T: (key: string) => string;
+  log: Logger;
+  config: ConfigMeasure;
+  layerId: string;
+  store: MeasureStore;
+  filterStore: FilterStore;
+  measureFilter: LayerFilter;
+  itemLeaves: Map<string, L.Layer[]>;
+  itemVisible: Map<string, boolean>;
+  collidableLabels: CollidableLabel[];
+  coordReadoutEl: HTMLElement | null;
+  coordReadoutEvents: [string, L.LeafletEventHandlerFn][];
+  scheduleLabelPlan: () => void;
+  onLabelMapMove: (() => void) | null;
+  labelShow: boolean;
+  labelCollide: boolean;
+  events: EventBus;
+  editHandles: Map<string, EditHandle>;
+  ctrl: HTMLElement | null;
+  modeInstance: MeasureMode | null;
+  isEditMode: boolean;
+  toolBtns: HTMLElement[];
+  modes: ModeManager;
+  measureEscapeCleanup?: () => void;
+  offLayerRemoved: () => void;
+  offLayerDeleted: () => void;
+  currentMode: string | null;
+  layers: CreateLayersAPI;
+  // cross-part methods — called through the host so prototype spies still intercept
+  itemMatchesFilter(measurement: MeasureData): boolean;
+  warnDeclaredFilter(reason: string): void;
+  setItemVisible(id: string, visible: boolean): void;
+  refreshItemVisibility(id: string): void;
+  pruneItemLeaves(): void;
+  requestLabelPlan(): void;
+  normalizeMeasureFilter(filter: LayerFilter): LayerFilter;
+  bindLabelMapEvents(): void;
+  unbindLabelMapEvents(): void;
+  handleFor(id: string): EditHandle;
+  showCoordReadout(): void;
+  hideCoordReadout(): void;
+  applyEditMode(on: boolean): void;
+  clearActiveMode(): void;
+  disposeAllHandles(): void;
+  clearAll(): void;
+  cleanMapEvents(): void;
+}
+
+export type { MeasureHost };
