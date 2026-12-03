@@ -174,10 +174,12 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
   setMode(newMode: SearchType) {
     this.mode = newMode;
     if (this.mode === MODE.COORD) {
+      // dom-exempt: static icon SVG literal, no assembled attributes
       this.modeBtn.innerHTML = Icons.ICON_GLOBE;
       this.modeBtn.title = this.T("mode_coord");
       this.inp.placeholder = this.T("coord_placeholder");
     } else {
+      // dom-exempt: static icon SVG literal, no assembled attributes
       this.modeBtn.innerHTML = Icons.ICON_LOCATION_PIN;
       this.modeBtn.title = this.T("mode_addr");
       this.inp.placeholder = this.T("addr_placeholder");

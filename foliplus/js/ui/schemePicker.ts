@@ -135,6 +135,7 @@ const renderColorBar = (
   }
   // Full rebuild is intentional: swatches carry no state beyond their
   // background, so reusing nodes would only preserve stale data-scheme state.
+  // dom-exempt: clear before dom.el swatch rebuild
   container.innerHTML = "";
   for (const color of colors) {
     dom.el("div", {
@@ -195,6 +196,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   // Populate hidden select — make it non-interactive (tabindex=-1, aria-hidden)
   // so it does not appear as an invisible Tab stop. It is a state mirror only.
   if (hiddenSelect) {
+    // dom-exempt: clear before dom.el option rebuild
     hiddenSelect.innerHTML = "";
     schemes.forEach(name => {
       dom.el("option", { value: name, parent: hiddenSelect }, name);

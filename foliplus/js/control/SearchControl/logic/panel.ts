@@ -137,6 +137,7 @@ const renderResults = (ctrl: SearchControlCtx, results: ResultItem[]) => {
     });
   }
 
+  // dom-exempt: clear before dom.el result rebuild
   ctrl.panelWrap.innerHTML = "";
   ctrl.selectedIdx = -1;
 
