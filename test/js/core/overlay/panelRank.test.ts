@@ -3,8 +3,7 @@
 // from this table; a drift here silently reorders every Escape/containment
 // decision. Pin the numeric order and the unknown-id fallback as behavior.
 import { describe, expect, it } from "vitest";
-import { OVERLAY_IDS, orderOf } from "#core/overlay/index.js";
-import { rankForId, rankForPanel } from "#core/overlay/panelRank.js";
+import { OVERLAY_IDS, orderOf, rankForId, rankForPanel } from "#core/overlay/index.js";
 
 describe("panelRank", () => {
   it("derives the ten fixed ESC_PRIORITY values exactly", () => {
