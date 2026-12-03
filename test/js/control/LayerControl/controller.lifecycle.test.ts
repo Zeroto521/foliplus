@@ -501,7 +501,7 @@ describe("LayerController", () => {
       manager.uiContainer = document.createElement("div");
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        applyUserState: vi.fn(() => []),
+        applyIntentState: vi.fn(() => []),
       }) as any;
       const changes: string[] = [];
       manager.events.on(EVENTS.LAYER_ITEM_ADDED, () => {
@@ -659,7 +659,7 @@ describe("LayerController", () => {
       manager.uiContainer = document.createElement("div");
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        applyUserState: vi.fn(() => []),
+        applyIntentState: vi.fn(() => []),
       }) as any;
       const changes: string[] = [];
       const removed: string[] = [];
@@ -690,7 +690,7 @@ describe("LayerController", () => {
       manager.uiContainer = document.createElement("div");
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        applyUserState: vi.fn(() => []),
+        applyIntentState: vi.fn(() => []),
       }) as any;
       const removed: string[] = [];
       let swapped = false;
@@ -723,7 +723,7 @@ describe("LayerController", () => {
       manager.uiContainer = document.createElement("div");
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        applyUserState: vi.fn(() => []),
+        applyIntentState: vi.fn(() => []),
       }) as any;
       const changes: string[] = [];
       const removed: string[] = [];
@@ -755,7 +755,7 @@ describe("LayerController", () => {
       manager.uiContainer = document.createElement("div");
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        applyUserState: vi.fn(() => []),
+        applyIntentState: vi.fn(() => []),
       }) as any;
       const removed: string[] = [];
       let otherDone = false;

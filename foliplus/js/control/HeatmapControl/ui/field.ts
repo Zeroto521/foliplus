@@ -7,6 +7,7 @@ import { PANEL_CLASS, dropdownOf, writeSelectValue } from "#ui/index.js";
 
 const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => {
   ctrl.mgr.scanMapLayers();
+  // dom-exempt: clear before dom.el option rebuild
   sel.innerHTML = "";
   dom.el(
     "option",
@@ -216,6 +217,7 @@ const rebuildFieldOptions = (
   fields: readonly string[],
   value: string,
 ) => {
+  // dom-exempt: clear before dom.el option rebuild
   ctrl.fieldSelect.innerHTML = "";
   fields.forEach(f => {
     dom.el("option", { value: f, parent: ctrl.fieldSelect }, f);

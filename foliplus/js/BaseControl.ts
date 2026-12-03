@@ -45,6 +45,7 @@
 //   - `this.signal` throws when the control is detached; a detached read
 //     is a programming error, and a silent fallback would hide it.
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
+import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
 
@@ -95,8 +96,7 @@ class BaseControl extends L.Control {
     // controller is exactly the failure mode to prevent.
     this.ac = new AbortController();
     this.removed = false;
-    const container =
-      this.buildDOM?.() ?? this.build?.() ?? document.createElement("div");
+    const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
     L.DomEvent.disableClickPropagation(container);
     L.DomEvent.disableScrollPropagation(container);
     // Ready signal: other controls (LayerControl's init pass) can run on

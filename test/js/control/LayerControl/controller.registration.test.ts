@@ -111,7 +111,7 @@ describe("LayerController", () => {
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
       // The replay entry point always returns a round; the stub has to honour it.
-      applyUserState: vi.fn(() => []),
+      applyIntentState: vi.fn(() => []),
     }) as any;
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.registerLayer({
@@ -463,7 +463,7 @@ describe("LayerController", () => {
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
       // The replay entry point always returns a round; the stub has to honour it.
-      applyUserState: vi.fn(() => []),
+      applyIntentState: vi.fn(() => []),
     }) as any;
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.registerLayer({ id: "overlay1", name: "Renamed" });
@@ -494,7 +494,7 @@ describe("LayerController", () => {
       { kind: "system", via: "teardown" },
     );
     // Opacity is stored per-id; re-registration may swap the live layer/canvas.
-    expect(manager.ui!.applyUserState).toHaveBeenCalledWith("overlay1");
+    expect(manager.ui!.applyIntentState).toHaveBeenCalledWith("overlay1");
   });
 
   it("re-registering with a different group is refused before any mutation", () => {

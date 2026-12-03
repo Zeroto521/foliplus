@@ -54,7 +54,7 @@ import { finishRename, renameLayer } from "./overlayPanel/rename.js";
 import { intentVisibleOf } from "./projection.js";
 import type { ScopeSubscription } from "./scope.js";
 import {
-  applyUserState,
+  applyIntentState,
   dropPersistedLayerState,
   loadPersistedState,
   saveFoldState,
@@ -328,8 +328,8 @@ class LayerUI implements LayerUISurface {
    *  This method does NOT publish: it collects what moved so the caller can
    *  settle its own rows, counts and chrome first, then `notifyDeltas` itself.
    *  Calling it and ignoring the result silently drops the notifications. */
-  applyUserState(id?: string): ProjectionBatch {
-    const moved = applyUserState(this, id);
+  applyIntentState(id?: string): ProjectionBatch {
+    const moved = applyIntentState(this, id);
     // The executor carries visible / opacity / zoomRange only. Border, fill
     // and size are direct Leaflet writes (setStyle / setRadius), so without
     // their own replay a reload would restore the drawer's swatch while the
@@ -348,7 +348,7 @@ class LayerUI implements LayerUISurface {
     // The round goes back to the caller rather than out of here: the entry that
     // owns the replay also owns the rows, counts and chrome it has to settle
     // before announcing, and only it knows when that is done.
-    const layerIds = id !== undefined ? [id] : this.intentStore.userSetIds();
+    const layerIds = id !== undefined ? [id] : this.intentStore.intentSetIds();
     for (const layerId of layerIds) {
       applyBorderToLayer(this, layerId);
       replayFillState(this, layerId);
@@ -435,7 +435,7 @@ class LayerUI implements LayerUISurface {
     return applyProjection(this, layerId);
   }
   /** Sweep every layer's projection and return the round. Same contract as
-   *  `applyUserState`: the sweep's side effects land here, the notifications
+   *  `applyIntentState`: the sweep's side effects land here, the notifications
    *  are the caller's — ignore the result and the round is dropped. */
   applyProjectionAll() {
     return applyProjectionAll(this);

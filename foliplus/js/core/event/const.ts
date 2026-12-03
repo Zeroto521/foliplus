@@ -76,7 +76,7 @@ const EVENTS = {
   /** A row's cells should re-render from the current state — the checkbox,
    *  type icon, count and label columns all re-read the layer's live values.
    *  Fired after every registration path (new row, re-registration) so the
-   *  row reflects the state written by the preceding applyUserState pass. */
+   *  row reflects the state written by the preceding applyIntentState pass. */
   LAYER_ITEM_REFRESHED: "foliplus:layer:item-refreshed",
   /** A surface's capability projection changed during an ordering pass — a
    *  foreign leaf left a registered tree and an opacity write became honest

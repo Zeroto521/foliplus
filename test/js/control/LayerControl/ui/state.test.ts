@@ -99,7 +99,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
 
   // ─────────────────── load / apply on attach ───────────────────
 
-  describe("loadPersistedState / applyUserState", () => {
+  describe("loadPersistedState / applyIntentState", () => {
     it("restores a hidden overlay on attach and removes it from the map", () => {
       const { map, removeLayer } = makeTestMap();
       const m = new LayerController(map, [
@@ -114,7 +114,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       seedIntentMap(u, "visible", { overlay1: false });
       u.intentStore.replaceProvenance({ overlay1: ["visible"] });
 
-      u.applyUserState();
+      u.applyIntentState();
 
       expect(removeLayer).toHaveBeenCalledWith(testPolyLayer);
       expect(getIntent(u, "overlay1", "visible")).toBe(false);
@@ -146,7 +146,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       // Simulate the layer being off the map (folium show=False).
       map.hasLayer = vi.fn(() => false);
 
-      u.applyUserState();
+      u.applyIntentState();
 
       expect(map.addLayer).toHaveBeenCalledWith(testPolyLayer);
       expect(removeLayer).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       u.intentStore.replaceProvenance({});
       map.hasLayer = vi.fn(() => false);
 
-      u.applyUserState();
+      u.applyIntentState();
 
       expect(map.addLayer).not.toHaveBeenCalled();
       // The author's `show=False` default is not a user choice, so the
@@ -204,7 +204,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       // `addLayer` -- it has no Leaflet layer to add.
       u.intentStore.replaceProvenance({ canvas1: ["visible"] });
 
-      u.applyUserState();
+      u.applyIntentState();
 
       expect(canvas.classList.contains("hidden")).toBe(false);
     });
@@ -238,7 +238,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         layer: testPolyLayer,
       } as any);
 
-      u.applyUserState();
+      u.applyIntentState();
 
       expect(u.intentStore.dumpIntents()).toEqual({
         overlay1: { visible: false },
@@ -278,7 +278,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       u.loadPersistedState();
       const schedule = vi.spyOn(u.c.persistence, "schedule");
 
-      u.applyUserState();
+      u.applyIntentState();
 
       expect(schedule).not.toHaveBeenCalled();
       expect(u.intentStore.dumpIntents()).toEqual({
@@ -308,7 +308,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const u = new LayerUI(m, TEST_ENV);
       setIntent(u, "canvas1", "visible", false);
 
-      u.applyUserState();
+      u.applyIntentState();
 
       expect(canvas.classList.contains("hidden")).toBe(true);
     });
@@ -673,7 +673,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
 
-      // Both bases were removed from the map by applyUserState().
+      // Both bases were removed from the map by applyIntentState().
       expect(map.removeLayer).toHaveBeenCalledWith(base1);
       expect(map.removeLayer).toHaveBeenCalledWith(base2);
       // Color-layer fallback must NOT activate when the user intentionally hid every base.
@@ -745,9 +745,9 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
     });
   });
 
-  // ─────────────────── applyUserState with multiple layers ───────────────────
+  // ─────────────────── applyIntentState with multiple layers ───────────────────
 
-  describe("applyUserState with multiple hidden layers", () => {
+  describe("applyIntentState with multiple hidden layers", () => {
     it("handles overlay, base, and canvas layers in one pass", () => {
       const poly = {
         options: {},
@@ -791,7 +791,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         canvas1: ["visible"],
       });
 
-      u.applyUserState();
+      u.applyIntentState();
 
       expect(removeLayer).toHaveBeenCalledWith(poly);
       expect(removeLayer).toHaveBeenCalledWith(baseLayer);

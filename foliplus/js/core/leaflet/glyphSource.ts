@@ -171,6 +171,7 @@ const glyphAvailable = (
   // unavailable and the icon dimension silently degraded to the author icon.
   // Attach (hidden, so no layout flash) then remove immediately; the probe is
   // read-only and cached, so this runs once per name ever.
+  // dom-exempt: glyph availability probe, hidden and removed after read
   const probe = document.createElement("i");
   probe.className = glyphClassName(name, prefix);
   probe.style.display = "none";
