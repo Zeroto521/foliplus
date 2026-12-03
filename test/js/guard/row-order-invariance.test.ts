@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import { buildRowFrame } from "#control/LayerControl/ui/listPanel/rowFrame.js";
 
 const ROOT = process.cwd();
 const PANEL_DIR = "foliplus/js/control/LayerControl/ui/listPanel";
@@ -69,28 +70,10 @@ const domIds = (ui: LayerUI, role: string): string[] =>
 /** The same sequence from the resolved View: an entry row, then the member rows
  *  the entry projects. Both halves come from one orderView() read, never from
  *  registry order or from a DOM sibling walk. */
-const viewIds = (ui: LayerUI, role: string): string[] => {
-  const view = ui.c.orderView();
-  const roleRows = view.rows[role as "overlay" | "base"] ?? [];
-  const roleEntries = view.entries[role as "overlay" | "base"] ?? [];
-  const out: string[] = [];
-  for (const row of roleRows) {
-    out.push(row.key);
-    if (row.kind === ORDER_KIND.LAYER) continue;
-    const domEntry = attachedPanel(ui).querySelector<HTMLElement>(
-      `[${CONST.DATA.ORDER_KEY}="${CSS.escape(row.key)}"]`,
-    );
-    const branchKey =
-      domEntry?.getAttribute(CONST.DATA.FOLDER_KEY) ??
-      domEntry?.getAttribute(CONST.DATA.MEMBER_OF);
-    if (!branchKey) continue;
-    const entry = roleEntries.find(e => "members" in e && e.key === branchKey);
-    for (const member of entry && "members" in entry ? entry.members : []) {
-      out.push(`layer:${member.id}`);
-    }
-  }
-  return out;
-};
+const viewIds = (ui: LayerUI, role: string): string[] =>
+  buildRowFrame(ui)
+    .filter(row => row.role === role && !row.key.startsWith("role:"))
+    .map(row => row.key);
 
 const assertRowOrder = (ui: LayerUI): void => {
   for (const role of ROLES) {
@@ -239,6 +222,9 @@ describe("row order invariance", () => {
     // or registry order oracle would stay green; the item-by-item comparison
     // must catch the divergence. No DOM write — only the View moves.
     const view = ui.c.orderView();
+    const sample = ui.c.layers.find(layer => layer.role === "overlay");
+    if (!sample) throw new Error("fixture has no overlay layer");
+    const lateLayer = { ...sample, id: "late" };
     const lateProjection = {
       ...view,
       rows: {
@@ -246,6 +232,13 @@ describe("row order invariance", () => {
         overlay: [
           { key: "layer:late", kind: ORDER_KIND.LAYER },
           ...(view.rows.overlay ?? []),
+        ],
+      },
+      entries: {
+        ...view.entries,
+        overlay: [
+          { kind: ORDER_KIND.LAYER, layer: lateLayer },
+          ...view.entries.overlay,
         ],
       },
     };
