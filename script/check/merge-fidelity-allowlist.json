@@ -26,5 +26,17 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "This PR adds reviewed exceptions for its intentional baseline and ceiling burn-down on top of main's existing exception list. Main's entries are preserved verbatim; only PR-owned entries were appended, so the allowlist file itself is not a reverted main change."
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/controller.ts",
+    "reason": "After merging main #1598, this PR changed the setFilter mirror hunk from a direct `li.filter = filter` write to `this.filterStore.getFilter(...)`, making the read side derived from the single order-document intent store. All #1598 frameBatch additions (createFrameBatch/filterFrame/queueLayerFilter/flushNow) remain verbatim; running merge-fidelity with --main=dc585364b passes, so no main hunk was lost."
+  },
+  {
+    "file": "foliplus/js/core/layer/filterStore.ts",
+    "reason": "Main #1613 replaced the direct map API write with mountMapApi; the merge keeps that import and mount call verbatim. This PR's adapter seam adds an optional FilterStoreAdapter and a standalone MeasureControl order-document fallback in the same ensureFilterStore hunk, so the four-line fidelity diff is PR-owned, not a reverted main change."
+  },
+  {
+    "file": "test/js/guard/storage-key-vocabulary.test.ts",
+    "reason": "This PR rewrites the storage-suffix guard from module-local constants to the central STORAGE_SUFFIXES table; main #1607 removed filter_store from HISTORICAL_SUFFIXES and reworded two comments. The merge keeps main's removal (filter_store retired with the order-document wiring) in the central-table guard, so the 3/4 line fidelity diff is PR-owned, not a reverted main change."
   }
 ]

@@ -1,6 +1,6 @@
 // Real reload-filter e2e: post-reload step (read-only).
-// After page.reload(), the filter condition must be kept (filterStore restored
-// from localStorage) AND the map must still show only the filtered subset.
+// After page.reload(), the filter condition must be kept (filter intents restored
+// from OrderDoc.filters) AND the map must still show only the filtered subset.
 // Reads the marker displays and the committed filter without any write.
 () => {
   const ctrl = window.__layerCtrl;

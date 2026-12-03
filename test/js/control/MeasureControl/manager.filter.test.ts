@@ -334,12 +334,9 @@ describe("MeasureManager — type filter", () => {
     window.localStorage.setItem(
       key,
       JSON.stringify({
-        version: 1,
-        layers: {
+        filters: {
           [manager.layerId]: {
-            sources: {
-              measure: { touched: true, value: filter(["bogus"]) },
-            },
+            measure: { touched: true, value: filter(["bogus"]) },
           },
         },
       }),
@@ -430,10 +427,9 @@ describe("MeasureManager — type filter", () => {
     window.localStorage.setItem(
       key,
       JSON.stringify({
-        version: 1,
-        layers: {
+        filters: {
           [manager.layerId]: {
-            sources: { measure: { touched: true, value: undefined } },
+            measure: { touched: true, value: null },
           },
         },
       }),
@@ -458,12 +454,9 @@ describe("MeasureManager — type filter", () => {
     window.localStorage.setItem(
       key,
       JSON.stringify({
-        version: 1,
-        layers: {
+        filters: {
           [manager.layerId]: {
-            sources: {
-              measure: { touched: true, value: filter([CONST.MEASURE_MODE.MARKER]) },
-            },
+            measure: { touched: true, value: filter([CONST.MEASURE_MODE.MARKER]) },
           },
         },
       }),
@@ -487,12 +480,9 @@ describe("MeasureManager — type filter", () => {
     window.localStorage.setItem(
       key,
       JSON.stringify({
-        version: 1,
-        layers: {
+        filters: {
           [manager.layerId]: {
-            sources: {
-              measure: { touched: true, value: filter([CONST.MEASURE_MODE.MARKER]) },
-            },
+            measure: { touched: true, value: filter([CONST.MEASURE_MODE.MARKER]) },
           },
         },
       }),

@@ -27,14 +27,10 @@ import {
   normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
-  parsePersistedFilters,
   pickFilterField,
-  restoreFilters,
   revalidateStoredFilter,
   select,
   selectIndices,
-  serializedFilters,
-  storeFilter,
 } from "#core/layer/index.js";
 
 const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({
@@ -527,7 +523,7 @@ describe("pickFilterField / buildFilterModel", () => {
   });
 });
 
-describe("parsePersistedFilter / parsePersistedFilters", () => {
+describe("parsePersistedFilter", () => {
   it("accepts every atom op and rejects malformed payloads", () => {
     expect(
       parsePersistedFilter({ kind: "atom", field: "c", op: "between", range: [1, 2] }),
@@ -594,15 +590,6 @@ describe("parsePersistedFilter / parsePersistedFilters", () => {
     expect(parsePersistedFilter({ kind: "and", children: [42] })).toBeUndefined();
     expect(parsePersistedFilter({ kind: "or" })).toBeUndefined();
   });
-
-  it("drops invalid entries from a persisted map", () => {
-    const ok = { kind: "atom", field: "c", op: "eq", value: 1 };
-    expect(parsePersistedFilters({ a: ok, b: { kind: "bad" } })).toEqual({ a: ok });
-    expect(parsePersistedFilters({ a: { kind: "bad" } })).toBeUndefined();
-    expect(parsePersistedFilters({ "": ok, b: ok })).toEqual({ b: ok });
-    expect(parsePersistedFilters(null)).toBeUndefined();
-    expect(parsePersistedFilters([])).toBeUndefined();
-  });
 });
 
 describe("store / revalidate / serialize / restore", () => {
@@ -617,14 +604,6 @@ describe("store / revalidate / serialize / restore", () => {
     numericFields: ["c"],
     ranges: { c: [1, 2] },
   };
-
-  it("storeFilter writes, compares, and deletes undefined", () => {
-    const filters = new Map<string, LayerFilter>();
-    expect(storeFilter(filters, "s", atom)).toBe(true);
-    expect(storeFilter(filters, "s", atom)).toBe(false);
-    expect(storeFilter(filters, "s", undefined)).toBe(true);
-    expect(filters.size).toBe(0);
-  });
 
   it("dropFilterForField drops only a filter bound to another field", () => {
     const filters = new Map<string, LayerFilter>([["s", atom]]);
@@ -647,17 +626,6 @@ describe("store / revalidate / serialize / restore", () => {
       range: [1, 1.5],
     });
     expect(revalidateStoredFilter(filters, "missing", snap)).toBe(false);
-  });
-
-  it("serializes only a non-empty map and restores it", () => {
-    expect(serializedFilters(new Map())).toBeUndefined();
-    expect(serializedFilters(new Map([["s", atom]]))).toEqual({ s: atom });
-    const target = new Map<string, LayerFilter>([["old", atom]]);
-    restoreFilters(target, undefined);
-    expect(target.size).toBe(0);
-    restoreFilters(target, { s: atom, bad: undefined });
-    expect(target.size).toBe(1);
-    expect(target.get("s")).toEqual(atom);
   });
 });
 

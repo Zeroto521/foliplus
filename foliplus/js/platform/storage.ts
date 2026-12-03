@@ -29,7 +29,6 @@ const STORAGE_SUFFIXES = {
   LAYER_ORDER: "layer_order",
   MEASURE: "measure",
   SEARCH: "search",
-  FILTER_STORE: "filter_store",
 } as const;
 
 const scopedStorageKey = (map: MapLike, suffix: string): string =>
