@@ -563,6 +563,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "placement-provenance":
     "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
+  "heatmap-prototype-assembly":
+    "HeatmapManager.prototype has no new Object.assign assembly or declare placeholder outside the two frozen Batch A sites",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":

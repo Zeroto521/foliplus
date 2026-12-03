@@ -929,6 +929,35 @@ describe("HeatmapManager prototype surface", () => {
     );
   });
 
+  it("B0 freeze: the prototype contract still equals the 47-name snapshot", () => {
+    // B0 freezes the pre-composition contract before any production change:
+    // all 47 names stay on the prototype and the 46-name delegation table stays
+    // equal to the interface set. B1-B4 keep this test green while replacing
+    // the Object.assign mechanism with explicit class methods.
+    expect(surfaceNames(HeatmapManager.prototype)).toEqual(MANAGER_SURFACE);
+    expect(Object.keys(surfaceMethods).sort((a, b) => a.localeCompare(b))).toEqual(
+      MANAGER_SURFACE.filter(name => name !== "init"),
+    );
+    for (const name of MANAGER_SURFACE) {
+      expect(
+        typeof (HeatmapManager.prototype as unknown as Record<string, unknown>)[name],
+        name,
+      ).toBe("function");
+    }
+  });
+
+  it("B0 freeze: a prototype spy still intercepts a delegated call-through", () => {
+    const spy = vi
+      .spyOn(HeatmapManager.prototype, "getSelectedPoints")
+      .mockReturnValue([]);
+    try {
+      const m = makeManager();
+      expect(m.getSelectedPoints()).toEqual([]);
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
   it("bites when a method is missing or an extra one appears", () => {
     const fake: Record<string, () => void> = {};
     for (const name of MANAGER_SURFACE) fake[name] = () => {};
