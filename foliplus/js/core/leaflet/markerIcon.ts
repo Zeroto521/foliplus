@@ -548,10 +548,10 @@ const buildMarkerIcon = (opts: {
     // (default 100 = opaque); an author-derived color keeps the author's own
     // alpha parsed from the source, so an opacity-only write never silently
     // resets the alpha the author drew.
-    const userColor = typeof opts.color === "string";
+    const intentColor = typeof opts.color === "string";
     const parsed = parseColorAlpha(iconColor);
     const paintHex = parsed?.hex ?? iconColor;
-    const paintAlpha = userColor ? (opts.opacity ?? 100) : (parsed?.alpha ?? 100);
+    const paintAlpha = intentColor ? (opts.opacity ?? 100) : (parsed?.alpha ?? 100);
     const paint = composeColorAlpha(paintHex, paintAlpha);
     // Drop the author’s own icon-font classes (fa / fas / fa-star /
     // glyphicon-*) so only the paint classes survive and our FA glyph is the

@@ -58,7 +58,7 @@ const sameStyleValue = (a: unknown, b: unknown): boolean => {
 
 /** Whether the user set any style-panel dimension on this layer. */
 const hasStyleIntent = (ui: LayerUI, layerId: string): boolean =>
-  STYLE_RESET_OVERRIDES.some(override => ui.intentStore.isUserSet(layerId, override));
+  STYLE_RESET_OVERRIDES.some(override => ui.intentStore.isIntentSet(layerId, override));
 
 /** Whether a delegated layer's component style has moved off the snapshot its
  *  Reset would restore. A missing provider or snapshot cannot answer, so it is

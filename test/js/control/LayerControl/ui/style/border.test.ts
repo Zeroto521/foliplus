@@ -290,7 +290,7 @@ describe("commit pipeline", () => {
     commitBorderNow(ui, "vec1", "color", "#f00");
 
     expect(getIntent(ui, "vec1", "borderColor")).toBe("#ff0000");
-    expect(ui.intentStore.isUserSet("vec1", "borderColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("vec1", "borderColor")).toBe(true);
     expect(leaf.setStyle).toHaveBeenCalledTimes(1);
     expect(leaf.setStyle).toHaveBeenCalledWith({
       color: "#ff0000",
@@ -341,7 +341,7 @@ describe("commit pipeline", () => {
     commitBorderNow(ui, "vec1", "weight", 3.5);
 
     expect(getIntent(ui, "vec1", "borderWeight")).toBe(3.5);
-    expect(ui.intentStore.isUserSet("vec1", "borderWeight")).toBe(true);
+    expect(ui.intentStore.isIntentSet("vec1", "borderWeight")).toBe(true);
     expect(leaf.setStyle).toHaveBeenCalledWith({ weight: 3.5, stroke: true });
   });
 
@@ -480,7 +480,7 @@ describe("bindBorderRow", () => {
     width.dispatchEvent(new Event("change", { bubbles: true }));
 
     expect(getIntent(ui, "vec1", "borderWeight")).toBe(5);
-    expect(ui.intentStore.isUserSet("vec1", "borderWeight")).toBe(true);
+    expect(ui.intentStore.isIntentSet("vec1", "borderWeight")).toBe(true);
     expect(leaf.setStyle).toHaveBeenCalledWith({ weight: 5, stroke: true });
   });
 
@@ -501,7 +501,7 @@ describe("bindBorderRow", () => {
     flushStyleDimApply(FACE.STROKE, "vec1");
 
     expect(getIntent(ui, "vec1", "borderColor")).toBe("#abcdef");
-    expect(ui.intentStore.isUserSet("vec1", "borderColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("vec1", "borderColor")).toBe(true);
     expect(leaf.setStyle).toHaveBeenCalledWith({ color: "#abcdef", stroke: true });
   });
 
@@ -555,8 +555,8 @@ describe("resetLayerBorder", () => {
     expect(getIntent(ui, "grp1", "borderColor")).toBeUndefined();
     expect(getIntent(ui, "grp1", "borderWeight")).toBeUndefined();
     // unmarkOverride drops the entry once both dimensions are cleared.
-    expect(ui.intentStore.isUserSet("grp1", "borderColor")).toBe(false);
-    expect(ui.intentStore.isUserSet("grp1", "borderWeight")).toBe(false);
+    expect(ui.intentStore.isIntentSet("grp1", "borderColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("grp1", "borderWeight")).toBe(false);
     expect(first.setStyle).toHaveBeenCalledWith({
       color: "#ff0000",
       weight: 2,
@@ -624,8 +624,8 @@ describe("resetLayerBorder", () => {
     expect(() => resetLayerBorder(ui, "ghost")).not.toThrow();
     expect(getIntent(ui, "ghost", "borderColor")).toBeUndefined();
     expect(getIntent(ui, "ghost", "borderWeight")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("ghost", "borderColor")).toBe(false);
-    expect(ui.intentStore.isUserSet("ghost", "borderWeight")).toBe(false);
+    expect(ui.intentStore.isIntentSet("ghost", "borderColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("ghost", "borderWeight")).toBe(false);
   });
 
   it("skips a leaf that was never written, rather than inventing its stroke", () => {

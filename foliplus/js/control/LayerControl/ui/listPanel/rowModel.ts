@@ -29,10 +29,10 @@ import {
 } from "#control/LayerControl/fold/index.js";
 
 interface FoldFacts {
-  readonly userRoles: Readonly<Record<string, boolean>>;
+  readonly intentRoles: Readonly<Record<string, boolean>>;
   readonly authorRoles: Readonly<Record<string, boolean>>;
   readonly authorFolders: ReadonlySet<string>;
-  readonly userFolders: Readonly<Record<string, boolean>>;
+  readonly intentFolders: Readonly<Record<string, boolean>>;
 }
 
 interface RowsModelInput {
@@ -72,7 +72,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
     if (seenRoles.has(role) || !rolesWithHeader(gateInput, role)) return;
     seenRoles.add(role);
     const roleFolded = effectiveRoleFolded(
-      input.fold.userRoles,
+      input.fold.intentRoles,
       input.fold.authorRoles,
       role,
     );
@@ -115,7 +115,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         entry.kind === ORDER_KIND.GROUP ? ROW_KIND.GROUP : ROW_KIND.FOLDER;
       const branchFolded = effectiveFolderFolded(
         input.fold.authorFolders,
-        input.fold.userFolders,
+        input.fold.intentFolders,
         role,
         entry.key,
       );
