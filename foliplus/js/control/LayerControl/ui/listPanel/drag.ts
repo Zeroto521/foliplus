@@ -9,13 +9,12 @@ import {
   syncRailDragClasses,
 } from "./railAdapter.js";
 import {
+  HIDDEN_BIT,
   type LayerRole,
   ORDER_KIND,
-  HIDDEN_BIT,
   isGroupRow,
   rootLayerEntry,
 } from "#core/layer/index.js";
-
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {

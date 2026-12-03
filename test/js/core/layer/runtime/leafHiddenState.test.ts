@@ -115,10 +115,35 @@ describe("leaf hidden-state index (12 kill tests)", () => {
     expect(idx.hasBit("L", a, HIDDEN_BIT.Filter)).toBe(false);
     expect(idx.hasBit("L", a, HIDDEN_BIT.Fold)).toBe(true);
   });
-  it("12. CLASS_MASK contains only Filter", () => {
+  it("12. hidden bit constants are distinct powers of two", () => {
     expect(HIDDEN_BIT.Filter & 1).toBe(1);
     expect(HIDDEN_BIT.Fold).toBe(2);
     expect(HIDDEN_BIT.Visibility).toBe(4);
     expect(HIDDEN_BIT.Marker).toBe(8);
+  });
+  it("13. shrinking snapshot clears stale Filter bit and class", () => {
+    const idx = createLeafHiddenIndex();
+    const a = leafOf();
+    const b = leafOf();
+    idx.replaceFilter("L", [subject(a), subject(b)], new Set([a]));
+    const writes1 = idx.project("L", [subject(a), subject(b)], "hidden", cacheOf());
+    expect(writes1).toBe(1);
+    idx.replaceFilter("L", [subject(b)], new Set([]));
+    const writes2 = idx.project("L", [subject(b)], "hidden", cacheOf());
+    expect(writes2).toBe(1);
+    expect(idx.hasBit("L", a, HIDDEN_BIT.Filter)).toBe(false);
+    expect(idx.filterSetOf("L")?.has(a)).toBe(false);
+  });
+  it("14. read-only views cannot mutate the hidden mask", () => {
+    const idx = createLeafHiddenIndex();
+    const a = leafOf();
+    idx.setBit("L", a, HIDDEN_BIT.Filter, true);
+    const view = idx.filterSetOf("L") as Set<L.Layer>;
+    const b = leafOf();
+    view.add(b);
+    expect(idx.hasBit("L", b, HIDDEN_BIT.Filter)).toBe(false);
+    const sets = idx.asSets();
+    sets.get("L")?.clear();
+    expect(idx.hasBit("L", a, HIDDEN_BIT.Filter)).toBe(true);
   });
 });

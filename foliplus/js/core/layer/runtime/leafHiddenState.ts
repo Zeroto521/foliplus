@@ -119,10 +119,24 @@ const createLeafHiddenIndex = (): LeafHiddenIndex => {
     size: () => states.size,
     setBit,
     replaceFilter: (id, subjects, hidden) => {
+      // A rebuilt snapshot may SHRINK: leaves that disappeared from the
+      // subject set must lose their Filter bit (the old hiddenSets.set()
+      // replaced the whole set). Clearing first, then applying the new
+      // hidden set, keeps non-Filter bits intact and the projection O(diff).
+      const present = new Set<L.Layer>();
+      const list: L.Layer[] = [];
       for (const subject of subjects) {
         const leaf = subjectLeaf(subject);
-        setBit(id, leaf, HIDDEN_BIT.Filter, hidden.has(leaf));
+        present.add(leaf);
+        list.push(leaf);
       }
+      const state = states.get(id);
+      if (state) {
+        for (const leaf of [...state.desired]) {
+          if (!present.has(leaf)) setBit(id, leaf, HIDDEN_BIT.Filter, false);
+        }
+      }
+      for (const leaf of list) setBit(id, leaf, HIDDEN_BIT.Filter, hidden.has(leaf));
     },
     clearFilter: id => {
       const state = states.get(id);
@@ -135,8 +149,11 @@ const createLeafHiddenIndex = (): LeafHiddenIndex => {
       setBit(id, leaf, HIDDEN_BIT.Marker, true);
     },
     hasBit: (id, leaf, bit) => ((states.get(id)?.leaves.get(leaf) ?? 0) & bit) !== 0,
-    filterSetOf: id => states.get(id)?.desired,
-    asSets: () => new Map([...states].map(([id, s]) => [id, s.desired])),
+    filterSetOf: id => {
+      const desired = states.get(id)?.desired;
+      return desired ? new Set(desired) : undefined;
+    },
+    asSets: () => new Map([...states].map(([id, s]) => [id, new Set(s.desired)])),
     project: (id, subjects, className, cache, forceAll = false) => {
       const state = stateOf(id);
       const writes = applyLeafClassDiff(

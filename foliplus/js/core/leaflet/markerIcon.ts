@@ -695,8 +695,9 @@ const paintMountedChassis = (
   return true;
 };
 /** A per-leaf callback invoked after `setLeafIcon` rebuilds a marker's icon
- *  element. The filter hidden-class projection (controller hiddenSets) is
- *  keyed by leaf identity, but the DOM class lives on the element identity —
+ *  element. The filter hidden-class projection (controller hidden-state
+ *  index) is keyed by leaf identity, but the DOM class lives on the element
+ *  identity —
  *  a rebuild swaps the element, so the controller re-applies the class here.
  *  Registered per controller (idempotent, unregistered on destroy) so
  *  multi-map pages each dispatch to their own hidden set. */

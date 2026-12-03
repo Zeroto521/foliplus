@@ -303,7 +303,8 @@ const setVisibleIntent = (
   // Visibility is a hidden FACT on the same leaf mask, never a leaf class:
   // the map member / canvas container already projects it, and writing
   // FILTER_HIDDEN here would double-hide and corrupt the export channel.
-  ui.c.setHiddenFact?.(id, HIDDEN_BIT.Visibility, visible);
+  // HIDDEN_BIT is a hidden fact: set when the layer is hidden.
+  ui.c.setHiddenFact?.(id, HIDDEN_BIT.Visibility, !visible);
   // The only user-visibility write funnel: the version is part of the write,
   // not a caller-side afterthought.
   ui.bumpPanelVersion();
