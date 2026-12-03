@@ -1,4 +1,5 @@
 // platform/download — File download anchor owner with a centralised revoke policy.
+import { dom } from "./dom.js";
 
 // File download — the single place that owns a download anchor. Producers
 // hand over a blob and a filename; centralising the anchor lifecycle here
@@ -21,11 +22,12 @@ const download = (
   revokeDelayMs = DEFAULT_REVOKE_DELAY,
 ) => {
   const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.style.display = "none";
+  const anchor = dom.el("a", {
+    href: url,
+    download: filename,
+    rel: "noopener",
+    style: { display: "none" },
+  }) as HTMLAnchorElement;
   // Cleanup lives in a finally so a throw from appendChild, click, or remove
   // cannot leak the object URL or strand the anchor in the DOM — the very
   // leak centralising the anchor here is meant to prevent.

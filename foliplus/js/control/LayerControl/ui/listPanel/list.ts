@@ -43,6 +43,7 @@ import {
 import { dom, updateItemLabel } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
 import {
+  applyExpandedA11y,
   createCheckbox,
   finishSlidersIn,
   sectionDivider,
@@ -64,9 +65,9 @@ type ViewIndex = {
 };
 
 // One index per resolved View object (the controller reuses lastView until the
-// next applyDoc), not per row and not per draw. This replaces both the old
-// per-row groupByFolder(ui.c.layers, ...) projection and the linear scan of
-// View.entries that memberInfo used to do.
+// next applyDoc), not per row and not per draw. Shared by both reads, it
+// avoids a second registry projection or a linear scan of
+// View.entries on every pass.
 const viewIndexByView = new WeakMap<OrderView, ViewIndex>();
 const indexOfView = (view: OrderView): ViewIndex => {
   let index = viewIndexByView.get(view);
@@ -503,11 +504,10 @@ const syncRowOrder = (ui: LayerUI): void => {
 const refreshTreeConnectors = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
-  // One View read per pass. The old per-role groupByFolder(ui.c.layers, ...)
-  // rebuilt the registry projection a second time and cached it per role;
-  // branch membership now comes from the SAME View that rendered the rows, and
-  // the row's own data-member-of carries its branch identity (an id read, never
-  // a sibling walk).
+  // One View read per pass. No per-role registry projection is rebuilt;
+  // branch membership comes from the SAME View that rendered the rows, and
+  // the row's own data-member-of carries its branch identity (an id read,
+  // never a sibling walk).
   // One branchKey -> entry table per View, shared with memberInfo's member
   // index. The old per-row filter(...).find(...) was O(rows × entries) on every
   // drag; both lookups are now O(1) against the same resolved View.
@@ -663,6 +663,7 @@ const renderInitialList = (ui: LayerUI) => {
   // list is not a reason to clear the map highlight.
   closeStylePanel(ui, false);
   closeAttrsPanel(ui, false);
+  // dom-exempt: clear before rebuilt row fragment is appended
   container.innerHTML = "";
   container.appendChild(frag);
 
@@ -845,7 +846,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // (registerLayer) owns that pass and its notify, so a subscriber sees the
   // finished row, count and order before any CHANGE — and this insertion is
   // also one half of the attach-time pending drain, whose other half (the
-  // full `applyUserState` sweep) covers the same ids.
+  // full `applyIntentState` sweep) covers the same ids.
   // The new row joins the roving tabindex / ARIA set, and the cursor ledger
   // re-homes by identity: syncListCursor alone would repaint from the stale
   // numeric index, which now names a different row.
@@ -903,25 +904,26 @@ const renderToggleAllRow = (
   // registration) has none and computes one.
   const vis = aggregates ?? roleAggregates(ui, role);
   const countText = roleCountText(vis.total, vis.on);
+  // The arrow's direction is driven by aria-expanded alone: row.css turns
+  // the svg on [aria-expanded="true"], reading the angle out of token.css, so
+  // a folder row or a container row (#1276) that reuses this button gets the
+  // same turn. Same isFolded that picks the FOLDED class and the title
+  // above - one state, three projections. The helper is the single writer.
+  const toggleAllButton = dom.el(
+    "button",
+    {
+      class: CONST.CLASSES.FOLD_BTN,
+      // Same contract as the folder row's chevron: the state is
+      // aria-expanded and the accessible name is the row's own label, so a
+      // screen reader announces "数据图层, collapsed, button" instead of an
+      // unnamed button.
+      "aria-label": ui.T(labelKey),
+    },
+    { html: SVGs.ICON_FOLD },
+  );
+  applyExpandedA11y(toggleAllButton, !isFolded);
   const children: HTMLElement[] = [
-    dom.el(
-      "button",
-      {
-        class: CONST.CLASSES.FOLD_BTN,
-        // The arrow's direction is driven by this attribute alone: row.css turns
-        // the svg on [aria-expanded="true"], reading the angle out of token.css, so
-        // a folder row or a container row (#1276) that reuses this button gets the
-        // same turn. Same isFolded that picks the FOLDED class and the title
-        // above - one state, three projections.
-        "aria-expanded": isFolded ? "false" : "true",
-        // Same contract as the folder row's chevron: the state is
-        // aria-expanded and the accessible name is the row's own label, so a
-        // screen reader announces "数据图层, collapsed, button" instead of an
-        // unnamed button.
-        "aria-label": ui.T(labelKey),
-      },
-      { html: SVGs.ICON_FOLD },
-    ),
+    toggleAllButton,
     // Shared tri-state primitive: the aggregate { total, on } maps to a state
     // and the primitive paints checked/indeterminate/aria-checked together.
     createCheckbox({
@@ -1029,7 +1031,18 @@ const renderFolderRow = (
     folderKey,
   );
   const countText = roleCountText(vis.total, vis.on);
-  return dom.el(
+  const foldButton = dom.el(
+    "button",
+    {
+      class: CONST.CLASSES.FOLD_BTN,
+      // The folder name is the accessible name; the state is aria-expanded.
+      "aria-label": folderName,
+      title: ui.T(folded ? "unfold_tooltip" : "fold_tooltip"),
+    },
+    { html: SVGs.ICON_FOLD },
+  );
+  applyExpandedA11y(foldButton, !folded);
+  const folderRow = dom.el(
     "div",
     {
       // FOLDED is the row's own state (chevron direction, accent rail);
@@ -1042,20 +1055,9 @@ const renderFolderRow = (
       [CONST.DATA.FOLDER_KEY]: folderKey,
       [CONST.DATA.FOLDER_NAME]: folderName,
       [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.FOLDER}${role}:${folderKey}`,
-      "aria-expanded": folded ? "false" : "true",
       draggable: "true",
     },
-    dom.el(
-      "button",
-      {
-        class: CONST.CLASSES.FOLD_BTN,
-        "aria-expanded": folded ? "false" : "true",
-        // The folder name is the accessible name; the state is aria-expanded.
-        "aria-label": folderName,
-        title: ui.T(folded ? "unfold_tooltip" : "fold_tooltip"),
-      },
-      { html: SVGs.ICON_FOLD },
-    ),
+    foldButton,
     // Shared tri-state primitive (same paint as the role header above).
     createCheckbox({
       triState: triStateOf(vis.total, vis.on),
@@ -1099,12 +1101,14 @@ const renderFolderRow = (
       { html: SVGs.ICON_MORE },
     ),
   );
+  applyExpandedA11y(folderRow, !folded);
+  return folderRow;
 };
 
 /** Whether a layer is a folder member, which branch owns it, and whether
  *  it is the last member (drives the └ vs ├ tree connector). The membership is
- *  read from the SAME View the rows were rendered from — no second
- *  groupByFolder(ui.c.layers, ...) projection of registry order. */
+ *  read from the SAME View the rows were rendered from — the shared index
+ *  is not re-projected from the registry. */
 const memberInfo = (
   ui: LayerUI,
   layerInfo: LayerInfo,
@@ -1130,6 +1134,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) =>
   const name = displayName(ui, layerInfo.id);
 
   const typeIconEl = dom.el("div", { class: CONST.CLASSES.TYPE_ICON_COL });
+  // dom-exempt: static module-owned icon SVG, never caller text
   if (layerInfo.iconSvg) typeIconEl.innerHTML = layerInfo.iconSvg;
 
   const moreBtn = dom.el(
@@ -1174,6 +1179,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) =>
     { class: CONST.CLASSES.RAIL_CELL, title: ui.T("drag_tooltip") },
     ...railChildren,
   );
+  // dom-exempt: static drag-handle SVG literal
   railCell.insertAdjacentHTML("beforeend", SVGs.ICON_DRAG_HANDLE);
   const children: HTMLElement[] = [
     railCell,

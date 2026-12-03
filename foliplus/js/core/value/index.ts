@@ -19,9 +19,13 @@ export {
   withDependencyFallback,
 } from "./classify.js";
 export type { ClassifyMethod } from "./classify.js";
+// `forgetInferredKind` is a control-wiring hook, re-exported here only
+// because scan-registry publishes every #core name a component imports from
+// the domain barrel; it is not a host-facing LayerAPI method.
 export {
   categoricalPropertiesKeys,
   categoryDomain,
+  forgetInferredKind,
   inferFieldKind,
   isCategoryValue,
   isInternalProperty,

@@ -1,4 +1,4 @@
-// core/layer/runtime/LayerSurface — the rendering face of one registered layer.
+// core/layer/runtime/layerSurface — the rendering face of one registered layer.
 //
 // Before this module the answer to "where does this layer draw, and at which z"
 // was assembled in three places inside LayerController's ordering pass: a
@@ -34,7 +34,6 @@ import {
 import { getGeometryType } from "../geometry.js";
 import type { LayerKind } from "../model/layer.js";
 import { zFor } from "../z.js";
-import type { PaneManager } from "./PaneManager.js";
 import {
   CLUSTER_CAPABILITIES,
   type LayerCapabilities,
@@ -44,6 +43,7 @@ import {
   probeLayerCarrier,
 } from "./capability.js";
 import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
+import type { PaneManager } from "./paneManager.js";
 import type {
   LayerSurface as LayerSurfaceContract,
   PaneHandle,

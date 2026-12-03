@@ -90,7 +90,7 @@ interface LayerUI {
   saveState(): void;
   bumpPanelVersion(): void;
   setAuthorVisible(id: string, visible: boolean): void;
-  applyUserState(id?: string): ProjectionBatch;
+  applyIntentState(id?: string): ProjectionBatch;
   initTypesAndVisibility(): ProjectionBatch;
   handleOutsideMousedown(event: MouseEvent): void;
   handleKeyDown(event: KeyboardEvent): void;

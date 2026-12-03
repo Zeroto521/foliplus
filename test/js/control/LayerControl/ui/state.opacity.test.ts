@@ -85,13 +85,13 @@ describe("LayerUI opacity restore / retention", () => {
     window.localStorage.clear();
   });
 
-  it("applyUserState restores a stored opacity onto Path layers", () => {
+  it("applyIntentState restores a stored opacity onto Path layers", () => {
     const { map, layer, panes } = makeMap();
     const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
     seedIntentMap(u, "opacity", { overlay1: 0.45 });
 
-    u.applyUserState();
+    u.applyIntentState();
 
     expect(m.layerRegistry.get("overlay1")?.opacity).toBe(0.45);
     // The pane carrier received the write (multiplicative over each feature).
@@ -99,7 +99,7 @@ describe("LayerUI opacity restore / retention", () => {
     expect(writtenPane).toBeDefined();
   });
 
-  it("applyUserState(id) applies opacity for a late-registered canvas layer", () => {
+  it("applyIntentState(id) applies opacity for a late-registered canvas layer", () => {
     const { map } = makeMap();
     const canvas = document.createElement("canvas");
     const m = new LayerController(map, [
@@ -108,7 +108,7 @@ describe("LayerUI opacity restore / retention", () => {
     const u = new LayerUI(m, TEST_ENV);
     seedIntentMap(u, "opacity", { heat: 0.25 });
 
-    u.applyUserState("heat");
+    u.applyIntentState("heat");
 
     // Default "redraw" branch: CSS live + layerAlpha stored for the next paint.
     expect(canvas.style.opacity).toBe("0.25");
@@ -125,7 +125,7 @@ describe("LayerUI opacity restore / retention", () => {
     const u = new LayerUI(m, TEST_ENV);
     seedIntentMap(u, "opacity", { overlay1: 0.4, ghost: 0.1 });
 
-    u.applyUserState();
+    u.applyIntentState();
 
     expect(u.intentStore.dumpIntents()).toEqual({
       overlay1: { opacity: 0.4 },
@@ -148,7 +148,7 @@ describe("LayerUI opacity restore / retention", () => {
     seedIntentMap(u, "zoomRange", { overlay1: [4, 10], ghost: [2, 8] });
     u.intentStore.replaceProvenance({ ghost: ["zoomRange"] });
 
-    u.applyUserState();
+    u.applyIntentState();
 
     expect(u.intentStore.dumpIntents()).toEqual({
       overlay1: { zoomRange: [4, 10] },
@@ -163,7 +163,7 @@ describe("LayerUI opacity restore / retention", () => {
     const u = new LayerUI(m, TEST_ENV);
     seedIntentMap(u, "opacity", {});
 
-    u.applyUserState();
+    u.applyIntentState();
 
     expect(setStyle).not.toHaveBeenCalled();
     expect(m.layerRegistry.get("overlay1")?.opacity).toBe(1);

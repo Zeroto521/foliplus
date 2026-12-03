@@ -5,14 +5,17 @@
 // hand-written JS constant that is still a live consumer of the same default must
 // match that fixture: otherwise Python and JS disagree about the offered schemes
 // or the label typography even though every CONFIG field is serialized correctly.
-// Three twins are pinned here: DEFAULT_SCHEMES, LABEL_SIZE.SIZE_DEFAULT and
-// DEFAULT_LABEL_COLOR. The colour compare normalizes hex because Python #fff
-// and the JS #ffffff are the same value after platform/color expansion.
+// Four twins are pinned here: DEFAULT_SCHEMES, LABEL_SIZE.SIZE_DEFAULT,
+// DEFAULT_LABEL_COLOR and the geocode provider fallback (resolveProvider()'s
+// built-in id). The colour compare normalizes hex because Python #fff and the
+// JS #ffffff are the same value after platform/color expansion. LocateControl
+// has no JS `config.zoom ?? N` fallback; a second numeric default stays red.
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { resolveProvider } from "#core/geocode/index.js";
 import { DEFAULT_SCHEMES } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { DEFAULT_LABEL_COLOR, LABEL_SIZE } from "#ui/index.js";
@@ -45,6 +48,25 @@ const fixtureScalar = (src: string, field: string): string => {
 const committedFixture = (): string =>
   readFileSync(FIXTURE, "utf8").replace(/\r\n?/g, "\n");
 
+/** Read a scalar default from one control block of the generated fixture. */
+const fixtureControlScalar = (src: string, control: string, field: string): string => {
+  const block = src.match(
+    new RegExp(`  ${control}: \\{\\n((?:^    .*\\n)*)^  \\},`, "m"),
+  );
+  expect(block, `fixture has no ${control} block`).not.toBeNull();
+  const m = block?.[1].match(new RegExp(`^    ${field}: (.+),$`, "m"));
+  expect(m, `fixture has no ${control}.${field}`).not.toBeNull();
+  return m?.[1] ?? "";
+};
+
+const assertGeocodeProvider = (src: string, expected: string): void => {
+  const actual = fixtureControlScalar(src, "SearchControl", "provider").replace(
+    /^"|"$/g,
+    "",
+  );
+  expect(actual, "SearchControl.provider vs resolveProvider() fallback").toBe(expected);
+};
+
 const assertSchemes = (src: string, schemes: readonly string[]): void => {
   expect(fixtureSchemes(src)).toEqual([...schemes]);
 };
@@ -75,6 +97,18 @@ describe("Python schema default parity for live JS constants", () => {
 
   it("keeps DEFAULT_LABEL_COLOR equal to the generated label_color after normalization", () => {
     assertLabelColor(committedFixture(), DEFAULT_LABEL_COLOR);
+  });
+
+  it("keeps resolveProvider()'s built-in id equal to the generated Search provider default", () => {
+    assertGeocodeProvider(committedFixture(), resolveProvider().id);
+  });
+
+  it("keeps LocateControl free of a second zoom default", () => {
+    const src = readFileSync(
+      resolve(process.cwd(), "foliplus/js/control/LocateControl/logic.ts"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/config\.zoom\s*\?\?/);
   });
 
   it("rejects a drifted fixture scheme (negative fixture)", () => {
@@ -114,5 +148,18 @@ describe("Python schema default parity for live JS constants", () => {
 
   it("rejects a drifted JS label_color constant (negative fixture)", () => {
     expect(() => assertLabelColor(committedFixture(), "#000000")).toThrow();
+  });
+
+  it("rejects a drifted Search provider default (negative fixture)", () => {
+    const drifted = committedFixture().replace(
+      /provider: "nominatim"/,
+      'provider: "drifted"',
+    );
+    expect(drifted).not.toBe(committedFixture());
+    expect(() => assertGeocodeProvider(drifted, resolveProvider().id)).toThrow();
+  });
+
+  it("rejects a drifted JS provider fallback (negative fixture)", () => {
+    expect(() => assertGeocodeProvider(committedFixture(), "drifted")).toThrow();
   });
 });

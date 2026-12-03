@@ -89,7 +89,7 @@ describe("applyBorderToLayer", () => {
     expect(() => applyBorderToLayer(ui, "ghost")).not.toThrow();
   });
 
-  it("the applyUserState sweep writes only user-set provenance keys, so a stored value with no record is not replayed", () => {
+  it("the applyIntentState sweep writes only user-set provenance keys, so a stored value with no record is not replayed", () => {
     const recorded = makeLeaf();
     const orphan = makeLeaf();
     manager.registerLayer({ id: "vec1", name: "V", layer: recorded });
@@ -101,7 +101,7 @@ describe("applyBorderToLayer", () => {
     // drift the single enumeration source exists to ignore. Enumerating the
     // maps instead of the provenance axis would replay it while fill stayed put.
 
-    ui.applyUserState();
+    ui.applyIntentState();
 
     expect(recorded.setStyle).toHaveBeenCalledWith({
       color: "#0000ff",
@@ -475,7 +475,7 @@ describe("buildBorderRow", () => {
     readOnly.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
     expect(getIntent(ui, "vec1", "borderColor")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("vec1", "borderColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("vec1", "borderColor")).toBe(false);
     expect(leaf.setStyle).not.toHaveBeenCalled();
   });
 

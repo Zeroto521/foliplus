@@ -42,6 +42,7 @@ import {
   hasDeclaredFill,
   hasValueField,
   resolvedValue,
+  revalidateDeclaredFill,
   valueFields,
   valueForUi,
   writeFillMode,
@@ -111,7 +112,7 @@ import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
  *  Pure capability check: `capabilities.fill === "native"`.
  *
  *  The fill capability is probe-derived at the surface (see
- *  `detectCapabilities` in core/layer/LayerSurface.ts) — a layer whose
+ *  `detectCapabilities` in core/layer/runtime/layerSurface.ts) — a layer whose
  *  tree has no areal `setStyle` leaf (Polygon, Circle, CircleMarker)
  *  declares `"none"`, so the gate rejects it naturally. Line-only layers
  *  (Polyline), markers, canvas layers, MarkerCluster, GridLayer /
@@ -131,9 +132,7 @@ const layerCanFill = (ui: LayerUI, layerId: string): boolean =>
  *  hex. */
 const toHexColor = (value: string): string => {
   if (isHexColor(value)) return normalizeHexColor(value);
-  const probe = document.createElement("input");
-  probe.type = "color";
-  probe.value = value;
+  const probe = dom.el("input", { type: "color", value }) as HTMLInputElement;
   // The platform sanitizes every rejected value to `#000000` (and resolves a
   // name it knows), so the readback is always a valid simple color — no second
   // guard can ever fire here.
@@ -670,7 +669,7 @@ const FILL_ADAPTER: PaintDimension = {
   modeRowHint: fillModeRowHint,
 };
 
-/** One attach-sweep paint per layer: `applyUserState()` also runs on folds
+/** One attach-sweep paint per layer: `applyIntentState()` also runs on folds
  *  and renames, and a declared value fill reclassifies every leaf — an idempotent
  *  but O(N) walk the sweep should not repeat. */
 const declaredReplayGate = createReplayGate();
@@ -692,7 +691,7 @@ const replayDeclaredFill = (ui: LayerUI, id: string): void => {
 };
 
 /** Replay a layer's stored fill state (color + opacity) onto the map.
- *  Called from `applyUserState` on attach and late registration so a
+ *  Called from `applyIntentState` on attach and late registration so a
  *  persisted value survives a reload. */
 const replayFillState = (ui: LayerUI, id: string): void => {
   for (const key of FILL_INTENT_KEYS) {
@@ -837,7 +836,10 @@ const FILL_DIMENSION = registerDimension<{
     when: (ui, layerId) =>
       FILL_INTENT_KEYS.some(key => getIntent(ui, layerId, key) !== undefined) ||
       hasDeclaredFill(ui, layerId),
-    run: (ui, layerId) => applyFillToLayer(ui, layerId),
+    run: (ui, layerId) => {
+      revalidateDeclaredFill(ui, layerId);
+      applyFillToLayer(ui, layerId);
+    },
   },
 });
 

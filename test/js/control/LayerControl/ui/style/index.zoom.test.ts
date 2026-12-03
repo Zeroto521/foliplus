@@ -712,7 +712,7 @@ describe("LayerUI style panel — zoom range", () => {
   });
 
   it("persistence replay: slider bounds are the author's declared range, not the persisted zoomRange", () => {
-    // On reload, applyUserState fires applyProjection before any panel opens.
+    // On reload, applyIntentState fires applyProjection before any panel opens.
     // The zoomRange resolves through the visible op — no write to
     // layer.options — so the author's declared bounds are never mutated.
     // The slider reads them on first panel open via the WeakMap snapshot.

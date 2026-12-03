@@ -11,6 +11,7 @@
 // generates an id; the caller passes one when the surface needs a stable
 // target for aria-activedescendant (a listbox-picker trigger or a
 // SearchControl input).
+import { ariaBool } from "./aria.js";
 
 type OptionRowContract = {
   /** The row element to annotate. */
@@ -34,7 +35,13 @@ type OptionRowA11y = OptionRowContract & {
 const paintOptionRowContract = (opts: OptionRowContract): void => {
   if (opts.role !== null) opts.el.setAttribute("role", opts.role ?? "option");
   opts.el.tabIndex = opts.tabindex ?? -1;
-  if (opts.id !== undefined && opts.id !== null) opts.el.setAttribute("id", opts.id);
+  // The id is a DOM property contract, not a fresh attribute write on every
+  // cursor repaint. Keep the historical property setter (it is what the panel
+  // write baseline measures) and skip unchanged values, so the shared helper
+  // does not add one setAttribute per row per repaint.
+  if (opts.id !== undefined && opts.id !== null && opts.el.id !== opts.id) {
+    opts.el.id = opts.id;
+  }
 };
 
 /** Paint only the selected state of an existing option row. */
@@ -66,7 +73,7 @@ type TriggerA11y = {
 
 const applyTriggerA11y = (opts: TriggerA11y): void => {
   opts.el.setAttribute("aria-haspopup", "listbox");
-  opts.el.setAttribute("aria-expanded", opts.expanded ? "true" : "false");
+  opts.el.setAttribute("aria-expanded", ariaBool(opts.expanded));
   if (opts.listId === undefined) return;
   opts.el.setAttribute("aria-controls", opts.listId);
   opts.el.setAttribute("aria-owns", opts.listId);

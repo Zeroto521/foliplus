@@ -33,12 +33,14 @@ import {
   METHOD_ORDER,
   VALUE_KIND,
   categoricalPropertiesKeys,
+  forgetInferredKind,
   getColorScale,
   inferFieldKind,
   isCategoryKind,
   numericPropertiesKeys,
   resolveField,
 } from "#core/value/index.js";
+import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import { createLogger } from "#platform/log.js";
 import {
@@ -54,7 +56,11 @@ import {
   writeSelectValue,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { readDeclaredFill } from "#control/LayerControl/declared/index.js";
+import {
+  DECLARED_KEY,
+  forgetDeclaredKey,
+  readDeclaredFill,
+} from "#control/LayerControl/declared/index.js";
 
 /** The one resolver the fill face and the stroke face share.
  *  An explicit mode wins; an absent mode defers to whether a value config
@@ -125,6 +131,7 @@ export {
   declaredFillMode,
   declaredFillOpacity,
   declaredValue,
+  revalidateDeclaredFill,
   effectiveFillValue,
   hasDeclaredFill,
   hasValueField,
@@ -280,6 +287,17 @@ const declaredFillRecord = (ui: LayerUI, layerId: string) => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   return readDeclaredFill(layerInfo?.layer ?? ui.c.findLayer(layerId), layerId)
     .declared;
+};
+
+/** Content-change revalidation for a declared value fill: drop both caches
+ *  that may have been poisoned by an empty inference before features arrived.
+ *  A usable first inference stays declaration-lifetime, but the declared
+ *  record is re-read once per content change so a late field can be typed. */
+const revalidateDeclaredFill = (ui: LayerUI, layerId: string): void => {
+  const layer = ui.c.layerRegistry.get(layerId)?.layer ?? ui.c.findLayer(layerId);
+  if (layer === null || typeof layer !== "object") return;
+  forgetInferredKind(layer);
+  forgetDeclaredKey(layer, DECLARED_KEY.FILL);
 };
 
 /** The declaration in force on this layer (no intent gate).
@@ -583,11 +601,15 @@ const buildValueDetail = (
   // count the author drew. The first user pick replaces it with a normal
   // 2..9 value.
   if (!CLASS_COUNT_VALUES.includes(value.classes)) {
-    const option = document.createElement("option");
-    option.value = String(value.classes);
-    option.textContent = String(value.classes);
-    option.title = ui.T("style_fill_classes_out_of_range");
-    classes.classesSelect.append(option);
+    dom.el(
+      "option",
+      {
+        value: String(value.classes),
+        title: ui.T("style_fill_classes_out_of_range"),
+        parent: classes.classesSelect,
+      },
+      String(value.classes),
+    );
     writeSelectValue(classes.classesSelect, String(value.classes));
     // #793: the bridged select is hidden and the trigger is the control the
     // user sees, so the explanation rides the dropdown's own hint channel;

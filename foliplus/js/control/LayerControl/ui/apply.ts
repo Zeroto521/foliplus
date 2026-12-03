@@ -8,7 +8,7 @@
 // by id, and picked per-dimension helpers — is what made the three
 // regressions structurally reachable:
 //
-//   - late-registration replay: the sweep only ran on `applyUserState`
+//   - late-registration replay: the sweep only ran on `applyIntentState`
 //     entry; a layer whose stored dimensions arrived after its own
 //     registration were only picked up by the id-specified drain, so a
 //     missed sweep silently meant a lost opacity / zoom range.
@@ -524,7 +524,7 @@ const projectEntry = (
   // linked) and that the user never touched is not this executor's to
   // decide — writing `effectiveShown` for it would turn a guess into an add.
   const hasUserIntent =
-    ui.intentStore.isUserSet(id, INTENT.VISIBLE) ||
+    ui.intentStore.isIntentSet(id, INTENT.VISIBLE) ||
     typeof getIntent(ui, id, INTENT.VISIBLE) === "boolean";
   const authorised = hasUserIntent || ui.runtimeStore.hasAuthorVisible(id);
   // Current visibility, read from the carrier the write would land on.
@@ -798,7 +798,7 @@ const collectDeltas = (
 };
 
 /** Diff every layer's projection. Called on attach, on late
- *  registration (`applyUserState`), and on zoom-end / focus dismiss.
+ *  registration (`applyIntentState`), and on zoom-end / focus dismiss.
  *  Idempotent — a changeless call is a no-op because every diff misses.
  *
  *  When the zoom sweep finishes, every layer's `effectiveShown` may have

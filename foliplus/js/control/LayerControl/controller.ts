@@ -17,6 +17,7 @@ import {
   reconcileCursorByIdentity,
 } from "./ui/listPanel/cursor.js";
 import { clearDragState } from "./ui/listPanel/drag.js";
+import { revealLayer } from "./ui/reveal.js";
 import {
   EVENTS,
   type EventBus,
@@ -28,6 +29,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import {
+  type Command,
   type CreateCanvasAPI,
   type CreateCanvasOpts,
   type CreateColorAPI,
@@ -45,6 +47,8 @@ import {
   type FolderView,
   GEOM_TYPE,
   HIDDEN,
+  HIDDEN_BIT,
+  type HiddenBit,
   type IconIntent,
   type LabelAwareLayer,
   type LayerAPI,
@@ -78,12 +82,13 @@ import {
   type ValueConfig,
   type VisibilityQuery,
   applyLeafClass,
-  applyLeafClassDiff,
-  applyOrder,
   buildFilterFeatures,
   countFeatureGeometry,
+  createHiddenFilterQuery,
   createLeafElementCache,
+  createLeafHiddenIndex,
   defaultDoc,
+  dispatchCommand,
   ensureFilterStore,
   ensureLayerAPI,
   filterLeafSet,
@@ -93,9 +98,9 @@ import {
   folderNameLength,
   folderNameTooLong,
   folderOf,
+  forwardDispatch,
   layerKeyOf,
   loadOrderDoc,
-  markIntentPlacement,
   mergeOrderDocs,
   normalizeFolderName,
   childrenOf as orderChildrenOf,
@@ -200,7 +205,7 @@ const uninstallBringToFrontPatch = () => {
 //      modules and by LayerUI directly; they are not part of LayerAPI.
 //   3. **UI delegation hub** — the handful of `ui.*` calls sprinkled
 //      through the registration and ordering passes (insertLayerItem,
-//      initLayerItem, invalidateFields, applyUserState, syncToggleAll,
+//      initLayerItem, invalidateFields, applyIntentState, syncToggleAll,
 //      initTypesAndVisibility, renderInitialList). These are coordinator
 //      calls, not public API: they exist so the controller can drive the
 //      rendering side without owning DOM.
@@ -451,7 +456,7 @@ class LayerController implements LayerAPI {
   /** Per-map event bus — bound once in the constructor (ensure-style getters
    *  return the cached instance, so hold it like the logger does). */
   events: EventBus;
-  /** Public view snapshot: rebuilt once per applyDoc from the same facade
+  /** Public view snapshot: rebuilt once per applyCommand from the same facade
    *  result as rows/z/folderView, never from a second resolver call. */
   private publicView: LayerView = Object.freeze({
     rows: Object.freeze([]),
@@ -494,7 +499,7 @@ class LayerController implements LayerAPI {
   persistence: LayerPersistence;
   /** The derived folder layout (folder identity, branch order and member
    *  assignment), projected from the order doc by projectFolderViewOf. The doc is
-   *  the single source; this mirror is re-derived on every applyDoc and is
+   *  the single source; this mirror is re-derived on every applyCommand and is
    *  never persisted. Reads go through `folderView` / `folderOf`. */
   private folderViewValue!: FolderView;
   /** The single order source: the order document. The layout mirror and
@@ -505,7 +510,7 @@ class LayerController implements LayerAPI {
   orderDoc!: OrderDoc;
   /** CONF.data declaration order (the default layout source). */
   private declarations: LayerDeclaration[] = [];
-  /** The last derived OrderView (rows/entries/z). Set by every applyDoc + the boot;
+  /** The last derived OrderView (rows/entries/z). Set by every applyCommand + the boot;
    *  the panel reads this — the UI and the registry share ONE projection. */
   private lastView!: OrderView;
   declare label: LabelManager;
@@ -531,7 +536,9 @@ class LayerController implements LayerAPI {
    *  registered. Every retirement funnel (unregisterLayer, deleteLayer, the
    *  component-owned clear, and retireEntry itself) deletes this entry, so
    *  the set never outlives its layer's registry entry. */
-  declare hiddenSets: Map<string, Set<L.Layer>>;
+  private readonly hiddenIndex = createLeafHiddenIndex();
+  /** The sole read face of the hidden mask; all Filter-bit reads go here. */
+  readonly hiddenFilterQuery = createHiddenFilterQuery(this.hiddenIndex);
   /** Leaf → element cache for class diffs. `visibleDomOf` runs on the first
    *  write for a leaf, on the matching layer add/remove event, and on an icon
    *  rebuild that swaps the element; cached arrays hold elements already
@@ -572,12 +579,12 @@ class LayerController implements LayerAPI {
   private readonly onIconReplay: (leaf: L.Layer) => void = (leaf: L.Layer): void => {
     const id = this.layerIdOfLeaf(leaf);
     if (id === null) return;
-    const hidden = this.hiddenSets.get(id);
-    if (hidden === undefined) return;
+    if (!this.hiddenFilterQuery.hasBit(id, leaf)) return;
+    this.hiddenIndex.noteElementReplay(id, leaf);
     // The icon rebuild swapped the leaf's element: read the fresh DOM once
     // and write the class directly. No temporary Sets on this hot path.
     this.leafClassCache.forget(leaf);
-    applyLeafClass(visibleDomOf(leaf), hidden.has(leaf), CONST.CLASSES.FILTER_HIDDEN);
+    applyLeafClass(visibleDomOf(leaf), true, CONST.CLASSES.FILTER_HIDDEN);
   };
 
   declare onLayerAdd: (event: L.LeafletEvent) => void;
@@ -650,7 +657,7 @@ class LayerController implements LayerAPI {
     );
 
     // The derived folder layout is projected from the order doc on boot and
-    // re-derived on every applyDoc (see applyDoc); no seed or per-map manager
+    // re-derived on every applyCommand (see applyCommand); no seed or per-map manager
     // is needed. The default doc already materialises every declared folder.
     this.pendingRegistrations = [];
     this.uiContainer = null;
@@ -682,7 +689,8 @@ class LayerController implements LayerAPI {
     this.surfaceIndex = new SurfaceIndex();
     this.intentStore = new LayerIntentStore();
 
-    this.hiddenSets = new Map();
+    // Hidden-state index is instance-owned; the compatibility Set view is
+    // derived, never a second mutable truth.
 
     // Seed each layer's author-declared filter as its initial committed filter.
     // The per-layer `foliplus={"filter": ...}` declaration is normalised in
@@ -886,9 +894,7 @@ class LayerController implements LayerAPI {
       layerFind: this.findLayer,
       config: this.configRef,
     });
-    this.label.setHiddenCheck(
-      (id, leaf) => this.hiddenSets.get(id)?.has(leaf) ?? false,
-    );
+    this.label.setHiddenCheck((id, leaf) => this.hiddenFilterQuery.hasBit(id, leaf));
     this.domain = new LayerOrchestration({
       map: this.map,
       layerRegistry: this.layerRegistry,
@@ -909,7 +915,11 @@ class LayerController implements LayerAPI {
     // The tree is the source: derive the layout mirror + the registry (z axis)
     // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
     // order, so the first z pass reads the tree-derived state, not the seed.
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({
+      type: "reapply",
+      doc: this.orderDoc,
+      opts: { persist: false, force: true },
+    });
     this.enforceOrder();
     // Before any export, flush pending debounced enforceOrder so the exported
     // image matches the panel's layer order. A layer the pass could not price
@@ -1105,11 +1115,11 @@ class LayerController implements LayerAPI {
 
   /** The single filter-write funnel. The filter store hands back a whole new
    *  FilterRecord; the order doc is the only persisted intent home, so the
-   *  write goes through applyDoc (the same funnel as reorder/rename) and the
+   *  write goes through applyCommand (the same funnel as reorder/rename) and the
    *  layer's content revision moves once. No filter module calls storage. */
   private writeFilterDoc(filters: FilterRecord | undefined, layerId: string): void {
     const next: OrderDoc = { ...this.orderDoc, filters };
-    this.applyDoc(next, { persist: true });
+    this.applyCommand({ type: "filter-write", doc: next, opts: { persist: true } });
     this.dataChanged(layerId);
   }
 
@@ -1117,46 +1127,45 @@ class LayerController implements LayerAPI {
    *  single-source). The UI + the registry read from it; the layout mirror is
    *  only for the legacy folder-metadata reads. */
   /** The panel's view of the order: the LAST derived projection (rows/entries/z).
-   *  Never recomputed here — applyDoc owns the projection, so a reader cannot
+   *  Never recomputed here — applyCommand owns the projection, so a reader cannot
    *  see a stale row next to a fresh z. */
   orderView(): OrderView {
     return this.lastView;
   }
 
-  /** Apply a doc to the derived state: rows, z, branches and the folder mirror
-   *  all come from one facade resolution. The mirror is derived, so it is
-   *  written with setDerived (never persisted). A no-op command (same doc
-   *  reference) skips the whole apply. */
-  private applyDoc(next: OrderDoc, opts: { persist: boolean; force?: boolean }): void {
-    // The single intent-stamp funnel: any command that moves a node (parent or
-    // rank changes) marks it intent here, so a later declaration cannot undo a
-    // user placement. Registration/reset produce fresh docs and are stamped
-    // declared at their source, not here.
-    const stamped =
-      opts.force === true ? next : markIntentPlacement(next, this.orderDoc);
-    applyOrder(stamped, opts, {
-      current: this.orderDoc,
-      layers: this.layerRegistry.layers,
-      assign: doc => {
-        this.orderDoc = doc;
-      },
-      commit: view => {
-        this.lastView = view;
-        this.folderViewValue = view.folderView;
-        // The doc apply is the single order/layout write funnel: any successful
-        // apply changes the entries the role aggregates fold over, so bump once
-        // here instead of asking every caller to remember it.
-        this.ui?.bumpPanelVersion();
-      },
-      normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
-      persist: () => this.persistOrderDoc(),
-      rebuild: () => this.rebuildPublicView(),
-      publish: () =>
-        publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
-          kind: ORIGIN_KIND.PROGRAMMATIC,
-          via: PROGRAMMATIC_VIA.SELF,
-        }),
-    });
+  /** Dispatch one validated command. applyOrder, the intent stamp and the
+   *  single order-doc write live in command/command.ts; this method only wires
+   *  the controller's ports, so control-side callers cannot bypass validation
+   *  or add a second apply funnel. */
+  /** Public only as query/api.ts's forwardDispatch target: the one write
+   *  funnel stays here, no caller gains a second apply path. */
+  applyCommand(cmd: Command): void {
+    const apply = (next: Command): void => {
+      dispatchCommand(next, {
+        current: this.orderDoc,
+        layers: this.layerRegistry.layers,
+        assign: doc => {
+          this.orderDoc = doc;
+        },
+        commit: view => {
+          this.lastView = view;
+          this.folderViewValue = view.folderView;
+          // The doc apply is the single order/layout write funnel: any successful
+          // apply changes the entries the role aggregates fold over, so bump once
+          // here instead of asking every caller to remember it.
+          this.ui?.bumpPanelVersion();
+        },
+        normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
+        persist: () => this.persistOrderDoc(),
+        rebuild: () => this.rebuildPublicView(),
+        publish: () =>
+          publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
+            kind: ORIGIN_KIND.PROGRAMMATIC,
+            via: PROGRAMMATIC_VIA.SELF,
+          }),
+      });
+    };
+    forwardDispatch(cmd, { applyCommand: apply });
   }
 
   /** Build the one public projection from the facade result already stored in
@@ -1213,7 +1222,7 @@ class LayerController implements LayerAPI {
     this.publicView = { rows: Object.freeze(rows), version: ++this.viewVersion };
   }
 
-  /** The public read-only view snapshot. Same object until the next applyDoc. */
+  /** The public read-only view snapshot. Same object until the next applyCommand. */
   view(): LayerView {
     return this.publicView;
   }
@@ -1235,10 +1244,14 @@ class LayerController implements LayerAPI {
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
-   *  intent; `uiIntent` is accepted here but has no effect until the reveal
-   *  consumer lands in a later slice. It is never persisted or published. */
+   *  intent. A `uiIntent: "reveal"` only drives panel UI (expand / scroll /
+   *  brief highlight); it is never persisted or published, and core still
+   *  validates the id before any UI work happens. */
   dispatch(command: LayerVisibilityCommand): boolean {
     if (command.kind !== "visibility") return false;
+    if (command.uiIntent === "reveal" && this.layerRegistry.get(command.id)) {
+      if (this.ui) revealLayer(this.ui, command.id);
+    }
     const visible = command.visible ?? !this.intentVisible(command.id);
     return this.setVisibleCore(command.id, visible);
   }
@@ -1248,7 +1261,7 @@ class LayerController implements LayerAPI {
    *  and the z pricing pass runs last (mirrors commitReorder's local-commit
    *  rule). */
   private commitFolderMove(next: OrderDoc, persist = true): void {
-    this.applyDoc(next, { persist });
+    this.applyCommand({ type: "folder-move", doc: next, opts: { persist } });
     this.enforceOrder();
     if (this.ui) this.ui.rebuildAfterLayoutChange();
   }
@@ -1307,20 +1320,28 @@ class LayerController implements LayerAPI {
     // The doc is the single order source (read at boot in readOrderDoc); the
     // old savedOrder string[] protocol is gone. Re-apply the doc so the
     // registry follows the persisted ranks (a no-op on an already-synced doc).
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({
+      type: "reapply",
+      doc: this.orderDoc,
+      opts: { persist: false, force: true },
+    });
   }
 
   saveOrder() {
     // The doc is the single order source. The registry is a derived cache, so
     // a raw registry reorder never writes back into the doc; every real order
-    // change goes through applyDoc with its own command. This hook remains as
+    // change goes through applyCommand with its own command. This hook remains as
     // a commit step for callers that expect a save boundary (it re-applies the
     // current doc without changing ranks and without a fresh write).
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({
+      type: "reapply",
+      doc: this.orderDoc,
+      opts: { persist: false, force: true },
+    });
   }
 
   /** Explicit Reset exit: release the selected layers from user placement and
-   *  re-accept their current declarations through the ONE applyDoc funnel.
+   *  re-accept their current declarations through the ONE applyCommand funnel.
    *  Released nodes become DECLARED (no fourth provenance value); every other
    *  node -- and every hidden/fold marker -- is untouched. With no ids, all
    *  declared layers are reset, the historical "reset the whole order" case.
@@ -1344,14 +1365,22 @@ class LayerController implements LayerAPI {
       );
     }
     if (next === this.orderDoc) return;
-    this.applyDoc(next, { persist: true, force: true });
+    this.applyCommand({
+      type: "reset",
+      doc: next,
+      opts: { persist: true, force: true },
+    });
   }
 
   replaySavedOrder() {
     // The tree is the single order source: re-derive the registry from the
     // doc (force so an unchanged doc still re-applies the ranks a prior
     // user reorder may have drifted from).
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({
+      type: "reapply",
+      doc: this.orderDoc,
+      opts: { persist: false, force: true },
+    });
   }
 
   /** The single replay entry for every stored dimension of one layer.
@@ -1364,9 +1393,9 @@ class LayerController implements LayerAPI {
    *  the attach sequence and a repeat layeradd may run this more than once.
    *  The projection batch is returned (not published) so the caller can
    *  settle its own rows/counts before announcing — same contract as
-   *  applyUserState. */
+   *  applyIntentState. */
   replayStoredState(id: string): ProjectionBatch {
-    const moved = this.ui?.applyUserState(id) ?? [];
+    const moved = this.ui?.applyIntentState(id) ?? [];
     this.replayFilter(id);
     return moved;
   }
@@ -1374,16 +1403,16 @@ class LayerController implements LayerAPI {
   /** Replay every registered layer's stored state — the A-path (attach) sweep.
    *  Construction-seeded layers never pass through registerLayer or layeradd,
    *  so the initial registry is routed through this once. Keeps the full-sweep
-   *  semantics of applyUserState() (projection-all, name over the intent store,
+   *  semantics of applyIntentState() (projection-all, name over the intent store,
    *  full order replay, declared fill/border replay) and adds the per-layer
    *  filter replay that would otherwise only reach seed layers via a separate
    *  pass. Returns the combined projection batch for the caller's notify. */
   replayStoredStateAll(): ProjectionBatch {
     // this.ui is always set before the attach sweep runs (lifecycle.ts calls
     // replayStoredStateAll after ui exists); the ?? [] is a defensive read.
-    // unreachable: the null side of this.ui?.applyUserState() cannot run.
+    // unreachable: the null side of this.ui?.applyIntentState() cannot run.
     /* v8 ignore next */
-    const moved = this.ui?.applyUserState() ?? [];
+    const moved = this.ui?.applyIntentState() ?? [];
     for (const layerInfo of this.layerRegistry.items) {
       this.replayFilter(layerInfo.id);
     }
@@ -1834,7 +1863,7 @@ class LayerController implements LayerAPI {
    *  The row insert/update event is the registration's first fan-out; once a
    *  consumer has thrown there, the transaction is heading for the factory's
    *  rollback, and no later event may announce it. Without this gate the
-   *  projection CHANGE (absorbed from `applyUserState`) and the registration
+   *  projection CHANGE (absorbed from `applyIntentState`) and the registration
    *  CHANGE still went out after the failing notify, so every consumer that
    *  re-reads the registry saw the layer appear and then vanish — the ghost
    *  announcement the rollback exists to prevent. Raising here lets the
@@ -1934,7 +1963,7 @@ class LayerController implements LayerAPI {
     // doc so the row joins that folder (or the role root): the insert is
     // idempotent — a re-registration already in the doc is a no-op, and a
     // late layer's declared folder is materialised on first insert. The
-    // derived mirror + registry follow via applyDoc.
+    // derived mirror + registry follow via applyCommand.
     let nextDoc = presentDeclared(
       this.orderDoc,
       layerInfo.id,
@@ -1955,7 +1984,11 @@ class LayerController implements LayerAPI {
     // may already hold its slot (a re-registration), and the view z changes
     // with presence. persist only on a real doc mutation; force re-applies
     // the (unchanged) doc so the registry follows the new presence.
-    this.applyDoc(nextDoc, { persist: nextDoc !== this.orderDoc, force: true });
+    this.applyCommand({
+      type: "declare",
+      doc: nextDoc,
+      opts: { persist: nextDoc !== this.orderDoc, force: true },
+    });
     // The commit token reaches the factory inside `registerEntry`, at the
     // registry write point — the only place that knows the entry exists before
     // `materialize()`/pane work can throw. Nothing to forward from here.
@@ -1963,7 +1996,7 @@ class LayerController implements LayerAPI {
     // If the layer was previously hidden by the user, keep it off the map on
     // re-entry so it isn't silently re-added by runtime re-registration. A
     // canvas-only hidden layer (no Leaflet layer, HIDDEN class carrier) is
-    // handled by `applyUserState` further below, which re-projects the hidden
+    // handled by `applyIntentState` further below, which re-projects the hidden
     // intent and writes the carrier through the executor's single write path.
     if (!hidden && opts.layer && !this.map.hasLayer(opts.layer)) {
       this.map.addLayer(opts.layer);
@@ -1980,7 +2013,7 @@ class LayerController implements LayerAPI {
     if (this.ui) {
       if (mutation.kind === "insert") {
         // New row: the row is inserted by the LAYER_ITEM_ADDED listener; the
-        // stored-state projection is left to the single applyUserState below,
+        // stored-state projection is left to the single applyIntentState below,
         // so the registration entry holds the delta and can announce it after
         // the row, the count and the order are all settled.
         operation.emit(
@@ -2008,12 +2041,12 @@ class LayerController implements LayerAPI {
       // layer/canvas object (no-op when the user never changed it).
       // The single replay entry (replay convergence): stored projection + name + order
       // + style dims + filter, in fixed order. Replaces the old two-site
-      // applyUserState(id)+replayFilter(id) pair so a new dimension cannot
+      // applyIntentState(id)+replayFilter(id) pair so a new dimension cannot
       // be added to only one path.
       const moved = this.replayStoredState(opts.id);
       // Incremental: refresh only the new/updated row's cells instead of
       // re-scanning every row (initTypesAndVisibility is a full pass used on
-      // attach/fold). Fires after applyUserState so the row reflects the fresh
+      // attach/fold). Fires after applyIntentState so the row reflects the fresh
       // map state.
       operation.emit(
         EVENTS.LAYER_ITEM_REFRESHED,
@@ -2058,7 +2091,7 @@ class LayerController implements LayerAPI {
     // is where attach timing put it, not a user order. Only an explicit
     // user reorder (drag, moveLayerUp/Down, bringLayerToFront) snapshots the
     // live order. A layer the user *did* arrange still replays here through
-    // insertOverlayAt / applyUserState above.
+    // insertOverlayAt / applyIntentState above.
     this.emitLayerChange(opts.id, layerInfo.kind, operation);
     // The registration CHANGE can retire this registration the same way the
     // projection notify above can: a destroy takes the container and the
@@ -2178,7 +2211,9 @@ class LayerController implements LayerAPI {
     // section (overlay rows precede base rows in the root ladder).
     const next = orderMoveToIndex(this.orderDoc, layerKeyOf(id), null, 0);
     if (next === this.orderDoc) return;
-    this.commitReorder(id, item, () => this.applyDoc(next, { persist: true }));
+    this.commitReorder(id, item, () =>
+      this.applyCommand({ type: "move", doc: next, opts: { persist: true } }),
+    );
   }
 
   /**
@@ -2223,7 +2258,9 @@ class LayerController implements LayerAPI {
     const index = posIndex;
     const next = orderMoveToIndex(this.orderDoc, layerKeyOf(id), parentKey, index);
     if (next === this.orderDoc) return false;
-    return this.commitReorder(id, item, () => this.applyDoc(next, { persist: true }));
+    return this.commitReorder(id, item, () =>
+      this.applyCommand({ type: "move", doc: next, opts: { persist: true } }),
+    );
   }
 
   /** Stamp `updatedAt` to now — call after a runtime mutation that does not
@@ -2423,7 +2460,7 @@ class LayerController implements LayerAPI {
     // not answer for a re-registered layer with different data.
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
-    this.hiddenSets.delete(id);
+    this.hiddenIndex.delete(id);
     this.leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
     // a long session of add/remove must not grow the two count maps forever.
@@ -2433,7 +2470,11 @@ class LayerController implements LayerAPI {
     // Presence changed (registry dropped the id) but the doc node stays as a
     // tombstone: re-derive the projection so the folder mirror/rows drop the
     // retired member. The doc is unchanged, so persist:false + force:true.
-    this.applyDoc(this.orderDoc, { persist: false, force: true });
+    this.applyCommand({
+      type: "reapply",
+      doc: this.orderDoc,
+      opts: { persist: false, force: true },
+    });
     // Flush before any fan-out: the registry is already updated, and a
     // throwing consumer must not leave the persisted order listing the id.
     this.persistence.flushAll();
@@ -2519,7 +2560,7 @@ class LayerController implements LayerAPI {
         [
           "forget-hidden-set",
           () => {
-            this.hiddenSets.delete(id);
+            this.hiddenIndex.delete(id);
             this.leafClassCache.invalidate();
           },
         ],
@@ -2683,7 +2724,7 @@ class LayerController implements LayerAPI {
       );
       const { intentDropped } = this.domain.deleteEntry(id);
       // A clear drops the previous draw's leaves; keep no strong hidden set.
-      this.hiddenSets.delete(id);
+      this.hiddenIndex.delete(id);
       this.leafClassCache.invalidate();
       // The cleared id stays registerable; drop its doc slot (the doc is the
       // order source) so a re-add lands by baseInsert rather than a stale rank.
@@ -2736,7 +2777,7 @@ class LayerController implements LayerAPI {
     const nextDoc = orderSuppress(this.orderDoc, key);
     const orderDropped = nextDoc !== this.orderDoc;
     if (nextDoc !== this.orderDoc) {
-      this.applyDoc(nextDoc, { persist: true });
+      this.applyCommand({ type: "suppress", doc: nextDoc, opts: { persist: true } });
     }
 
     // User delete commits every persistent effect before the public fan-out:
@@ -2773,7 +2814,7 @@ class LayerController implements LayerAPI {
     // 50k layers churned through add/drop would grow these maps).
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
-    this.hiddenSets.delete(id);
+    this.hiddenIndex.delete(id);
     this.leafClassCache.invalidate();
     // A deleted layer's count cache is gone with it; a re-add of the same id
     // must recompute, and a long session of add/delete must not grow the
@@ -2851,7 +2892,11 @@ class LayerController implements LayerAPI {
       name,
       role,
     );
-    this.applyDoc(next, { persist: opts?.persist !== false });
+    this.applyCommand({
+      type: "create-folder",
+      doc: next,
+      opts: { persist: opts?.persist !== false },
+    });
     if (this.ui) this.ui.rebuildAfterLayoutChange();
     // The key travels back: the caller opens the inline rename on the row it
     // just created, and re-deriving the key from the name would be a second
@@ -3028,7 +3073,11 @@ class LayerController implements LayerAPI {
     // A rename updates only the display name: the folder key is stable under
     // rename (the row's identity and every member's parent reference hold).
     const next = orderRenameBranch(this.orderDoc, oldDocKey, newName.trim());
-    this.applyDoc(next, { persist: opts?.persist !== false });
+    this.applyCommand({
+      type: "rename-folder",
+      doc: next,
+      opts: { persist: opts?.persist !== false },
+    });
     if (this.ui) this.ui.rebuildAfterLayoutChange();
     return { ok: true };
   }
@@ -3105,7 +3154,7 @@ class LayerController implements LayerAPI {
     const key = layerKeyOf(id);
     const next = orderDropNode(this.orderDoc, key);
     if (next === this.orderDoc) return false;
-    this.applyDoc(next, { persist: true });
+    this.applyCommand({ type: "drop-slot", doc: next, opts: { persist: true } });
     return true;
   }
 
@@ -3141,7 +3190,7 @@ class LayerController implements LayerAPI {
     const orderDropped = this.dropOrderSlot(id);
     const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
     if (this.ui && (orderDropped || intentDropped)) {
-      // The two funnels each bump exactly when they write: applyDoc for the
+      // The two funnels each bump exactly when they write: applyCommand for the
       // order slot, the UI row-drop funnel for the visibility intent. No
       // caller-side extra bump — a double bump would just force an extra
       // aggregate rebuild when both paths land in one operation.
@@ -3556,6 +3605,35 @@ class LayerController implements LayerAPI {
     return null;
   }
 
+  /** Record one hidden fact for one leaf. The class projection never happens
+   *  here: visibility/fold facts have no leaf DOM carrier and only Filter is
+   *  projected, through the same applier on the filter path. */
+  setHiddenFact(id: string, bit: HiddenBit, on: boolean): void {
+    this.hiddenIndex.stateOf(id);
+    if (bit === HIDDEN_BIT.Visibility) {
+      // Visibility is per-layer: mark every leaf owned by this layer from the
+      // registry. The fact is for read-side consumers (label/export); the
+      // map membership + canvas container remain the visible projection.
+      for (const leaf of this.leavesOf(id)) this.hiddenIndex.setBit(id, leaf, bit, on);
+    }
+  }
+  /** Record a scope-wide fact (fold): the bit lives on every leaf of the
+   *  affected role/folder so a later reader can answer one question per leaf.
+   *  No DOM write, no panelVersion bump. */
+  setScopeHiddenFact(bit: HiddenBit, _scope: string, on: boolean): void {
+    if (bit !== HIDDEN_BIT.Fold) return;
+    for (const id of this.layerRegistry.layers.map(l => l.id)) {
+      for (const leaf of this.leavesOf(id)) this.hiddenIndex.setBit(id, leaf, bit, on);
+    }
+  }
+  private leavesOf(id: string): L.Layer[] {
+    const li = this.layerRegistry.get(id);
+    if (!li) return [];
+    const out: L.Layer[] = [];
+    walkLeaf(li.layer, leaf => out.push(leaf));
+    return out;
+  }
+
   private applyFilterClass(
     id: string,
     filter: LayerFilter | undefined,
@@ -3576,16 +3654,13 @@ class LayerController implements LayerAPI {
       return;
     }
     const hidden = filterLeafSet(features.features, filter);
-    const empty = new Set<L.Layer>();
-    const previous = forceAll ? empty : (this.hiddenSets.get(id) ?? empty);
-    this.hiddenSets.set(id, hidden);
-    // Full predicate scan above, one diff pass below; only leaves that changed
-    // side get a class write (forced replay rewrites every element). The
-    // snapshot's {leaf} records are passed straight through, no per-frame map.
-    applyLeafClassDiff(
+    // One fact mask: replace only the Filter bit, preserving Fold/Visibility/
+    // Marker facts on the same leaves. The predicate scan stays the only
+    // per-frame walk; the projection below is still O(diff).
+    this.hiddenIndex.replaceFilter(id, features.features, hidden);
+    this.hiddenIndex.project(
+      id,
       features.features,
-      previous,
-      hidden,
       CONST.CLASSES.FILTER_HIDDEN,
       this.leafClassCache,
       forceAll,
@@ -3594,16 +3669,8 @@ class LayerController implements LayerAPI {
   /** Clear a hidden set that has no live snapshot: diff against the previous
    *  set so its leaves lose the class too, instead of stranding stale DOM. */
   private clearHiddenClass(id: string): void {
-    const previous = this.hiddenSets.get(id) ?? new Set<L.Layer>();
-    const empty = new Set<L.Layer>();
-    this.hiddenSets.set(id, empty);
-    applyLeafClassDiff(
-      previous,
-      previous,
-      empty,
-      CONST.CLASSES.FILTER_HIDDEN,
-      this.leafClassCache,
-    );
+    this.hiddenIndex.clearFilter(id);
+    this.hiddenIndex.project(id, [], CONST.CLASSES.FILTER_HIDDEN, this.leafClassCache);
   }
   /** Re-apply a committed filter's hidden class after a layer's DOM elements
    *  were recreated (layeradd late-binding, LAYER_ITEM_REFRESHED). A layer that
@@ -3683,7 +3750,7 @@ class LayerController implements LayerAPI {
 
   /** Step any panel row (layer, folder, or group branch) one position within its
    *  own parent's sibling order — the node-level move. The registry z order
-   *  follows through applyDoc. `up` moves the node before its previous
+   *  follows through applyCommand. `up` moves the node before its previous
    *  sibling; `down` after its next sibling. A root node never crosses the
    *  overlay/base role boundary; a container member never leaves its folder. */
   private stepRow(rowKey: string, up: boolean): boolean {
@@ -3706,7 +3773,9 @@ class LayerController implements LayerAPI {
       const id = rowKey.slice(NODE_KEY_PREFIX.LAYER.length);
       const item = this.layerRegistry.get(id);
       if (!item) return false;
-      return this.commitReorder(id, item, () => this.applyDoc(next, { persist: true }));
+      return this.commitReorder(id, item, () =>
+        this.applyCommand({ type: "move", doc: next, opts: { persist: true } }),
+      );
     }
     this.commitFolderMove(next);
     return true;
@@ -3770,6 +3839,7 @@ class LayerController implements LayerAPI {
         [
           "clear-container",
           () => {
+            // dom-exempt: teardown clear of owned panel subtree
             if (this.uiContainer) this.uiContainer.innerHTML = "";
           },
         ],

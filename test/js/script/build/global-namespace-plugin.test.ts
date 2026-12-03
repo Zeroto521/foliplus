@@ -171,7 +171,7 @@ describe("sharedGlobalNamespace", () => {
   it("maps core subdirectory to foliplus.core.sub", () => {
     expect(sharedGlobalNamespace("#core/layer/index.js")).toBe("foliplus.core.layer");
     // Any file inside the subdomain resolves to the same namespace as its barrel.
-    expect(sharedGlobalNamespace("#core/layer/LayerFactory.js")).toBe(
+    expect(sharedGlobalNamespace("#core/layer/layerFactory.js")).toBe(
       "foliplus.core.layer",
     );
     expect(sharedGlobalNamespace("#core/event/index.js")).toBe("foliplus.core.event");
@@ -652,7 +652,7 @@ describe("globalNamespacePlugin", () => {
     const filter = onResolveOpts!.filter;
     expect(filter.test("#core/layer.js")).toBe(true);
     expect(filter.test("#platform/dom.js")).toBe(true);
-    expect(filter.test("#core/layer/LayerFactory.js")).toBe(true);
+    expect(filter.test("#core/layer/layerFactory.js")).toBe(true);
     expect(filter.test("#foliplus/BaseControl.js")).toBe(true);
     expect(filter.test("#control/LayerControl/const.js")).toBe(false);
     expect(filter.test("#control/LayerControl/ui/index.js")).toBe(false);

@@ -76,7 +76,7 @@ const EVENTS = {
   /** A row's cells should re-render from the current state — the checkbox,
    *  type icon, count and label columns all re-read the layer's live values.
    *  Fired after every registration path (new row, re-registration) so the
-   *  row reflects the state written by the preceding applyUserState pass. */
+   *  row reflects the state written by the preceding applyIntentState pass. */
   LAYER_ITEM_REFRESHED: "foliplus:layer:item-refreshed",
   /** A surface's capability projection changed during an ordering pass — a
    *  foreign leaf left a registered tree and an opacity write became honest
@@ -152,7 +152,7 @@ const EVENTS = {
  *    instead of being thrown — an observer must not be able to interrupt the
  *    producer's remaining local work. */
 /** One event's declared exception contract, resolved once and stored with the
- *  event's listeners (see EventEntry in EventBus.ts) — so a dispatcher cannot
+ *  event's listeners (see EventEntry in eventBus.ts) — so a dispatcher cannot
  *  choose a different contract at a call site. */
 /** One event's publish-policy kind — the discriminator behind
  *  {@link EventPolicy}. Owned here so the vocabulary and the type are one

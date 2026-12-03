@@ -42,7 +42,13 @@ import {
 } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
-import { FORM_CLASS, POPUP_OVERLAY_RANK, formRow, nextOptionId } from "#ui/index.js";
+import {
+  FORM_CLASS,
+  POPUP_OVERLAY_RANK,
+  applyExpandedA11y,
+  formRow,
+  nextOptionId,
+} from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
   type DeclaredIconFace,
@@ -286,10 +292,10 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // name in the trigger (the <img> cannot preview a glyph, so the name IS
     // the honest preview).
     const source = currentIcon(ui, layerId);
-    const userGlyph = source?.kind === ICON_KIND.GLYPH ? source.value : null;
-    const author = userGlyph ? null : authorGlyphName(ui, layerId);
-    const authorPrefix = userGlyph ? null : authorGlyphPrefix(ui, layerId);
-    const value = userGlyph ?? author?.name ?? null;
+    const intentGlyph = source?.kind === ICON_KIND.GLYPH ? source.value : null;
+    const author = intentGlyph ? null : authorGlyphName(ui, layerId);
+    const authorPrefix = intentGlyph ? null : authorGlyphPrefix(ui, layerId);
+    const value = intentGlyph ?? author?.name ?? null;
     const glyph = value ? resolveGlyph(value) : null;
     // The family a glyph renders under: a layer author's own declared prefix
     // wins and is used VERBATIM (awesome-markers paints `prefix + " " + icon`,
@@ -306,10 +312,11 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // An author-declared name that fails glyph syntax is NEVER renderable, no
     // matter what the stylesheet paints — it gets its own unavailable state
     // rather than silently reading as the author-original label.
-    const authorInvalid = !userGlyph && author !== null && !author.valid;
+    const authorInvalid = !intentGlyph && author !== null && !author.valid;
     if (value && glyph && available && !authorInvalid) {
       // The name is syntactically valid AND the loaded stylesheet paints it:
       // the happy path — show the glyph and its name.
+      // dom-exempt: static glyph SVG from glyphHtml
       glyphBox.innerHTML = glyphHtml(glyph, "", "", panelPrefix);
       nameBox.textContent = glyph;
       trigger.title = value;
@@ -321,6 +328,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // Never silently show "Original" or a blank tofu — surface the actual
       // name in an explicit unavailable state (dashed-outline circle preview)
       // with a title/aria-label explaining the fallback.
+      // dom-exempt: static unavailable-glyph SVG literal
       glyphBox.innerHTML = `<span class="${CONST.CLASSES.STYLE_ICON_UNAVAILABLE_GLYPH}" aria-hidden="true"></span>`;
       nameBox.textContent = value;
       const hint = (
@@ -336,6 +344,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // A URL / divIcon source has no glyph preview (an <img> cannot show a
       // glyph), so the trigger names the source itself — the URL or the shape
       // key. Honest: the name IS what the marker renders.
+      // dom-exempt: clear stale glyph preview for URL/divIcon source
       glyphBox.innerHTML = "";
       nameBox.textContent = source.value;
       trigger.title = source.value;
@@ -344,6 +353,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // No user glyph and no author-declared name: the true author-original
       // label. (An author-invalid declaration never reaches here — author.name
       // is non-null, so value is non-null and the unavailable branch above owns it.)
+      // dom-exempt: clear stale glyph preview for author-original state
       glyphBox.innerHTML = "";
       nameBox.textContent = ui.T("style_icon_original");
       trigger.title = ui.T("style_icon_original");
@@ -385,7 +395,7 @@ const bindGlyphGrid = (
     releaseClaim = null;
     grid?.remove();
     grid = null;
-    trigger.setAttribute("aria-expanded", "false");
+    applyExpandedA11y(trigger, false);
     trigger.removeAttribute("aria-activedescendant");
   };
 
@@ -397,7 +407,7 @@ const bindGlyphGrid = (
     // layer row behind the popup. The claim makes the central dispatcher and
     // every other handler stand aside; released in close().
     releaseClaim = claimKeys(grid);
-    trigger.setAttribute("aria-expanded", "true");
+    applyExpandedA11y(trigger, true);
     row.appendChild(grid);
     // Put focus INTO the grid now that it is in the document — the real
     // ownership is DOM focus, the claim is only the dispatcher guard.

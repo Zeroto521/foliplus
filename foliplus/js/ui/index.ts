@@ -29,6 +29,7 @@ export {
   resolveCanvasLabelStyle,
   withLabelPaint,
 } from "./canvasLabel.js";
+export { applyExpandedA11y, ariaBool } from "./aria.js";
 export {
   applyTriggerA11y,
   nextOptionId,

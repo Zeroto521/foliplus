@@ -16,6 +16,7 @@ import { type ProjectionBatch, applyProjection, applyProjectionAll } from "./app
 import { applyNameProjection } from "./context.js";
 import { INTENT, LIVE, getIntent } from "./intent.js";
 import type { LayerUI } from "./surface.js";
+import { HIDDEN_BIT } from "#core/layer/index.js";
 
 /** Load every persisted dimension in one call. */
 const loadPersistedState = (ui: LayerUI) => {
@@ -140,7 +141,7 @@ const unmarkOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
  *   hidden and a missing rename must not write undefined.
  */
 
-const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
+const applyIntentState = (ui: LayerUI, id?: string): ProjectionBatch => {
   const registry = ui.c.layerRegistry;
   const container = ui.uiContainer;
 
@@ -242,7 +243,7 @@ const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
  * Clear Data). A layer that is merely not registered right now must keep its
  * stored state, because the component that owns the id may register it later
  * in this session or on the next load
- * — {@link applyUserState} projects it then, unchanged.
+ * — {@link applyIntentState} projects it then, unchanged.
  *
  * The value and its provenance leave together: a provenance marker with no
  * value would be a record claiming the user chose something the record no
@@ -299,6 +300,11 @@ const setVisibleIntent = (
   // back". The first change is what turns the author's default into the
   // user's own state.
   ui.intentStore.set(id, INTENT.VISIBLE, visible);
+  // Visibility is a hidden FACT on the same leaf mask, never a leaf class:
+  // the map member / canvas container already projects it, and writing
+  // FILTER_HIDDEN here would double-hide and corrupt the export channel.
+  // HIDDEN_BIT is a hidden fact: set when the layer is hidden.
+  ui.c.setHiddenFact?.(id, HIDDEN_BIT.Visibility, !visible);
   // The only user-visibility write funnel: the version is part of the write,
   // not a caller-side afterthought.
   ui.bumpPanelVersion();
@@ -321,7 +327,7 @@ export {
   saveState,
   markOverride,
   unmarkOverride,
-  applyUserState,
+  applyIntentState,
   dropPersistedLayerState,
   saveNamesState,
   setVisibleIntent,

@@ -165,7 +165,7 @@ interface BorderRowBindTarget {
  *  Pure capability check: `capabilities.stroke === "native"`.
  *
  *  The stroke capability is probe-derived at the surface (see
- *  `detectCapabilities` in core/layer/LayerSurface.ts) — a layer whose
+ *  `detectCapabilities` in core/layer/runtime/layerSurface.ts) — a layer whose
  *  tree has no `setStyle` leaf declares `"none"`, so the gate rejects
  *  it naturally. Canvas layers, MarkerCluster, GridLayer / ImageOverlay,
  *  and the color basemap all declare `"none"` for stroke. No extra
@@ -448,7 +448,7 @@ const writeBorderValue = (
  *  `stroke: false` (quickstart Facility Points). Reset restores the author's
  *  stroke flag from the captured base.
  *
- *  Called from the two commit paths and from the applyUserState sweep, so
+ *  Called from the two commit paths and from the applyIntentState sweep, so
  *  the walk is the single writer of a border style — the commits only record
  *  intent. */
 const derivedFillColor = (node: StyleSetter): string | undefined => {
@@ -716,8 +716,7 @@ const displayColor = (value: string): string => {
   // isHexColor also admits the 3-digit form; normalizeHexColor brings both
   // shapes to the #rrggbb the color input's value is defined for.
   if (isHexColor(value)) return normalizeHexColor(value).toLowerCase();
-  const probe = document.createElement("span");
-  probe.style.color = value;
+  const probe = dom.el("span", { style: { color: value } });
   if (!probe.style.color) return value;
   // Why the probe is CONNECTED: jsdom 31's CSS engine does not resolve
   // computed styles on elements not attached to the document, so a detached
@@ -1368,7 +1367,7 @@ const declaredReplayGate = createReplayGate();
 
 /** Replay a layer's declared follow_fill border onto the map. A declaration
  *  is a read-time default, not a stored override, so the provenance sweep in
- *  applyUserState never reaches it; without this pass the border would open
+ *  applyIntentState never reaches it; without this pass the border would open
  *  on the author's stroke until the first panel touch — the mirror of
  *  replayDeclaredFill. Called once per layer on attach. */
 const replayDeclaredBorder = (ui: LayerUI, layerId: string): void => {

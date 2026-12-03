@@ -255,7 +255,7 @@ def check_export_blocks(lines: list[str], filepath: str) -> list[tuple[int, str]
         # Re-export from another module.
         #   `export { X } from "./x.js"`   — value re-export, barrel-only.
         #   `export type { X } from "./x"` — type re-export, allowed in
-        #     non-barrels as the single type block (e.g. LayerFactory.ts).
+        #     non-barrels as the single type block (e.g. layerFactory.ts).
         if STAR_EXPORT_RE.match(stripped):
             violations.append(
                 (

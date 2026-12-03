@@ -121,6 +121,22 @@ describe("mergeOrderDocs", () => {
     const m = mergeOrderDocs(saved, defaults);
     expect(m.filters).toEqual(filters);
   });
+
+  it("declaration filters seed when the saved doc has none", () => {
+    const filters = {
+      a: {
+        [FILTER_SOURCE.GENERIC]: {
+          touched: true,
+          value: { kind: "enum", field: "NAME_3", values: ["A"] },
+        },
+      },
+    } as OrderDoc["filters"];
+    const defaults = { ...defaultDoc([decl("a", "overlay")]), filters };
+    const saved: OrderDoc = {
+      nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
+    };
+    expect(mergeOrderDocs(saved, defaults).filters).toEqual(filters);
+  });
 });
 
 const info = (id: string, role: "base" | "overlay"): LayerInfo =>
@@ -204,6 +220,11 @@ describe("project", () => {
     expect(b?.kind).toBe("layer");
   });
 
+  it("projectBlocks takes no injected byId map — the registry is the one source", () => {
+    // The old default parameter let a caller hand a second, stale id-to-role map;
+    // no production or test caller does, so the parameter was removed.
+    expect(projectBlocks.length).toBe(3);
+  });
   it("resolveOrderView returns typed rows/branches/z from one resolve (single source)", () => {
     const view = resolveOrderView(doc, registry);
     expect(view.z).toEqual(["a", "x", "y", "b"]);

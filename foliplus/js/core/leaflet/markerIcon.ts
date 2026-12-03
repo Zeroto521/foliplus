@@ -83,6 +83,7 @@ const readChassisSprite = (
     position = inline.backgroundPosition || "0 0";
   }
   if (!url && typeof document !== "undefined" && document.body) {
+    // dom-exempt: Leaflet-authorized sprite probe; pixel-identical class/style
     const probe = document.createElement("div");
     probe.className = `awesome-marker-icon-${presetName} awesome-marker`;
     probe.style.position = "absolute";
@@ -244,7 +245,8 @@ const buildUrlIcon = (opts: { url: string; author: unknown }): unknown => {
         }
       : typeof authorCreate === "function"
         ? () => (authorCreate as () => HTMLElement).call(opts.author)
-        : () => document.createElement("img");
+        : // dom-exempt: Leaflet createIcon default image factory
+          () => document.createElement("img");
   icon.createIcon = create;
   return icon;
 };
@@ -350,6 +352,7 @@ const applyDeclaredIconScale = (
   scale: number,
 ): void => {
   if (scale === 1) return;
+  // dom-exempt: sprite scale wrapper; pixel-identical inline paint
   const inner = document.createElement("div");
   // The inner carries the sprite paint: the class (which the author's
   // _setIconStyles painted), the inline background, and the glyph/chassis
@@ -545,10 +548,10 @@ const buildMarkerIcon = (opts: {
     // (default 100 = opaque); an author-derived color keeps the author's own
     // alpha parsed from the source, so an opacity-only write never silently
     // resets the alpha the author drew.
-    const userColor = typeof opts.color === "string";
+    const intentColor = typeof opts.color === "string";
     const parsed = parseColorAlpha(iconColor);
     const paintHex = parsed?.hex ?? iconColor;
-    const paintAlpha = userColor ? (opts.opacity ?? 100) : (parsed?.alpha ?? 100);
+    const paintAlpha = intentColor ? (opts.opacity ?? 100) : (parsed?.alpha ?? 100);
     const paint = composeColorAlpha(paintHex, paintAlpha);
     // Drop the author’s own icon-font classes (fa / fas / fa-star /
     // glyphicon-*) so only the paint classes survive and our FA glyph is the
@@ -567,6 +570,7 @@ const buildMarkerIcon = (opts: {
     // author’s inner glyph verbatim — only the chassis (pin background)
     // re-derives. The glyph is honest degradation, never a substituted symbol.
     if (glyphRenderable) {
+      // dom-exempt: static glyph SVG from glyphHtml, never caller text
       div.innerHTML = glyphHtml(glyph, authorClass, `color:${paint}`, prefix);
     }
     // The chassis span: carries ONLY the pin pixels with its own opacity, so
@@ -590,6 +594,7 @@ const buildMarkerIcon = (opts: {
       const sprite = readChassisSprite(chassisPreset ?? "blue", div);
       if (sprite) {
         div.style.backgroundImage = "none";
+        // dom-exempt: chassis span carries sprite pixels, pixel-identical
         const span = document.createElement("span");
         span.className = MARKER_CLASS.CHASSIS;
         if (chassisPreset) {
@@ -695,8 +700,9 @@ const paintMountedChassis = (
   return true;
 };
 /** A per-leaf callback invoked after `setLeafIcon` rebuilds a marker's icon
- *  element. The filter hidden-class projection (controller hiddenSets) is
- *  keyed by leaf identity, but the DOM class lives on the element identity —
+ *  element. The filter hidden-class projection (controller hidden-state
+ *  index) is keyed by leaf identity, but the DOM class lives on the element
+ *  identity —
  *  a rebuild swaps the element, so the controller re-applies the class here.
  *  Registered per controller (idempotent, unregistered on destroy) so
  *  multi-map pages each dispatch to their own hidden set. */
