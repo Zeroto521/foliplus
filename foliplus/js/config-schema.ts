@@ -8,7 +8,7 @@
 // control interfaces are stricter and use the schema's optional flag.
 import type { ControlPosition } from "leaflet";
 
-const SCHEMA_FINGERPRINT = "bfee2929ffc9";
+const SCHEMA_FINGERPRINT = "304e84559846";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -111,8 +111,8 @@ interface ConfigLayer extends ConfigCommon {
   label_collide: boolean;
   collapse_on_outside: boolean;
   icon_prefix: "fa-solid" | "fa-regular";
-  folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user manual fold always wins over the author default; same-name declarations merge (first spelling, folded last-wins).
-  roles: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user manual fold or expand always wins over the author default.
+  folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, folded last-wins).
+  roles: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
 }
@@ -190,8 +190,8 @@ interface ComponentConfig {
   folder?: string | null;
   label_collide?: boolean;
   icon_prefix?: "fa-solid" | "fa-regular";
-  folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user manual fold always wins over the author default; same-name declarations merge (first spelling, folded last-wins).
-  roles?: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user manual fold or expand always wins over the author default.
+  folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, folded last-wins).
+  roles?: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
   zoom?: number;

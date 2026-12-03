@@ -79,7 +79,7 @@ export function makeControlEnv(
 // A base Layer-like class every L.<Shape> constructor inherits. Production
 // code touches these methods on the returned instance (addTo, remove, on,
 // off, setStyle, getElement, bringToFront, ...) — see the call sites in
-// foliplus/js/LayerControl/controller.ts and core/layer/LayerFactory.ts.
+// foliplus/js/LayerControl/controller.ts and core/layer/runtime/layerFactory.ts.
 class LeafletBase {
   addTo = vi.fn(this as unknown as () => LeafletBase) as any;
   remove = vi.fn() as any;
@@ -181,7 +181,7 @@ export function installWindowLExtensions(): void {
     GridLayer: class extends LeafletBase {},
     TileLayer: class extends LeafletBase {},
     // `L.LayerGroup` (the class) is deliberately NOT added —
-    // LayerFactory.ts:222 checks `L.LayerGroup?.prototype` and falls back
+    // layerFactory.ts:222 checks `L.LayerGroup?.prototype` and falls back
     // to the instance's own `addLayer` when it's undefined. Adding the class
     // would silently redirect `origAddLayer` to the prototype's `vi.fn()`,
     // bypassing the test's local `L.layerGroup` factory.

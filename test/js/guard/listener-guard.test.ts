@@ -113,7 +113,7 @@ const FILE_WHITELIST: readonly {
     reason: "range visibility is driven by map zoom events with cleanup",
   },
   {
-    file: "foliplus/js/core/layer/runtime/LayerFactory.ts",
+    file: "foliplus/js/core/layer/runtime/layerFactory.ts",
     line: 607,
     lines: [607, 610, 748, 751],
     reason: "runtime layer binding is torn down with the map runtime",
