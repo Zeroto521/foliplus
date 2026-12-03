@@ -449,7 +449,7 @@ describe("LayerUI focus", () => {
         }),
       });
       // A never-touched late registration must not be force-hidden by the
-      // targeted applyUserState(id) drain — that is what keeps this focusable.
+      // targeted applyIntentState(id) drain — that is what keeps this focusable.
       ui.focusLayer("heat1");
 
       expect(map.fitBounds).toHaveBeenCalled();

@@ -523,7 +523,7 @@ describe("follow-fill border mode", () => {
     });
     // Register the layer AFTER the one-shot sweep has already run for the
     // initial registry (nothing else registered yet, so the sweep is a no-op).
-    ui.applyUserState();
+    ui.applyIntentState();
     const before0 = leaves[0].setStyle.mock.calls.length;
     registerDeclared(
       "dval_late",
@@ -532,7 +532,7 @@ describe("follow-fill border mode", () => {
     );
     // The late layer gets its declared value border through the registration
     // or content-change replay (not left on the author's flat stroke).
-    ui.applyUserState("dval_late");
+    ui.applyIntentState("dval_late");
     const painted0 = leaves[0].setStyle.mock.calls.at(-1)?.[0] as { color?: string };
     const painted1 = leaves[1].setStyle.mock.calls.at(-1)?.[0] as { color?: string };
     expect(leaves[0].setStyle.mock.calls.length).toBeGreaterThan(before0);
@@ -600,7 +600,7 @@ describe("follow-fill border mode", () => {
       leaves,
     );
     const before0 = leaves[0].setStyle.mock.calls.length;
-    ui.applyUserState("decl_only");
+    ui.applyIntentState("decl_only");
     expect(leaves[0].setStyle.mock.calls.length).toBeGreaterThan(before0);
   });
 
@@ -622,14 +622,14 @@ describe("follow-fill border mode", () => {
       scale: { kind: "continuous", column: "count" },
     };
     const before0 = leaves[0].setStyle.mock.calls.length;
-    ui.applyUserState("w0_nostroke");
+    ui.applyIntentState("w0_nostroke");
     expect(leaves[0].setStyle.mock.calls.length).toBe(before0);
   });
 
-  it("applyUserState attach sweep paints a declared value border on first frame", () => {
+  it("applyIntentState attach sweep paints a declared value border on first frame", () => {
     // The reported quickstart: a CircleMarker layer declares foliplus.border
     // value and the map must open on the ramp, not the author's flat stroke.
-    // Drive the REAL attach entry (applyUserState with no id = the full sweep)
+    // Drive the REAL attach entry (applyIntentState with no id = the full sweep)
     // rather than replayDeclaredBorder directly, so the test reproduces the
     // attach ordering and the geometry/materialisation state the sweep sees.
     const leaves = [makeLayerForGeometry("point"), makeLayerForGeometry("point")];
@@ -643,7 +643,7 @@ describe("follow-fill border mode", () => {
     );
     // Attach sweep (no id = the full-sweep half): the final stroke on every
     // leaf must be the classified ramp colour, not the author's flat stroke.
-    ui.applyUserState();
+    ui.applyIntentState();
     const painted0 = leaves[0].setStyle.mock.calls.at(-1)?.[0] as { color?: string };
     const painted1 = leaves[1].setStyle.mock.calls.at(-1)?.[0] as { color?: string };
     expect(painted0.color).toBe("#010101");
