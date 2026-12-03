@@ -46,14 +46,11 @@ describe("declared present options", () => {
       join(ROOT, "foliplus/js/control/LayerControl/controller.ts"),
       "utf8",
     );
-    // Two direct calls, no wrapper: late registration (named base) and the
-    // explicit reset funnel (named force). Both keep options named at the call
-    // site so a positional argument cannot silently flip the insert edge.
+    // One direct call, no wrapper: late registration keeps its options named
+    // (named base) so a positional argument cannot silently flip the insert
+    // edge. The removed reset funnel was the second call site.
     const calls = src.match(/\bpresentDeclared\s*\(/g) ?? [];
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(1);
     expect(src).toMatch(/let nextDoc = presentDeclared\([\s\S]{0,300}?\{\s*base:/);
-    expect(src).toMatch(
-      /next = presentDeclared\([\s\S]{0,300}?\{\s*registryRole:[\s\S]{0,120}?force:\s*true/,
-    );
   });
 });

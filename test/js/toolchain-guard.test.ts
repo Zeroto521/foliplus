@@ -433,6 +433,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "option-row-a11y":
+    "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
   "aggregate-funnel-writes":
     "visibility-input writes stay in the funnels that bump panelVersion; folds never invalidate aggregates",
   "panel-row-sequence":
@@ -565,6 +567,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "placement-provenance":
     "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
+  "heatmap-prototype-assembly":
+    "HeatmapManager.prototype has no new Object.assign assembly or declare placeholder outside the two frozen Batch A sites",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":
