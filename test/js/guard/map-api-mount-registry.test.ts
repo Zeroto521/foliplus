@@ -53,7 +53,7 @@ describe("mapApi mount registry", () => {
         owners: ["core/layer/api.ts", "control/LayerControl/controller.ts"],
       },
       { field: "hint", owners: ["core/overlay/hint.ts"] },
-      { field: "events", owners: ["core/event/EventBus.ts"] },
+      { field: "events", owners: ["core/event/eventBus.ts"] },
       { field: "modes", owners: ["core/lifecycle/mode.ts"] },
       { field: "interaction", owners: ["core/interaction/interactionManager.ts"] },
       { field: "filterStore", owners: ["core/layer/filterStore.ts"] },

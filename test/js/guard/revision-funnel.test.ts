@@ -69,7 +69,7 @@ const LEGACY: LegacySite[] = [
     why: "legacy registerLayer bump; moves into the single content-change funnel",
   },
   {
-    file: "core/layer/runtime/LayerRuntimeStore.ts",
+    file: "core/layer/runtime/presence.ts",
     key: "bumpDataRevision",
     count: 1,
     why: "legacy store method; disappears when the single revision store takes over",
@@ -91,7 +91,7 @@ const LEGACY: LegacySite[] = [
 // The visibility-input write channels inherit the aggregate funnel guard;
 // none of them may ever bump a revision directly.
 const INTENT_FILES = [
-  "control/LayerControl/domain/LayerIntentStore.ts",
+  "control/LayerControl/domain/layerIntentStore.ts",
   "control/LayerControl/ui/intent.ts",
   "control/LayerControl/ui/state.ts",
   "control/LayerControl/ui/style/registry.ts",
