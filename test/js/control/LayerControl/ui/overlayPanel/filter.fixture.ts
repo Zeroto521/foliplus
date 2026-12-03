@@ -1,5 +1,9 @@
 // test/js/control/LayerControl/ui/style/filter.fixture — shared stubs for the filter aspect suites.
-import { type LayerFilter, type LayerFilterModel, select } from "#core/layer/index.js";
+import {
+  type LayerFilter,
+  type LayerFilterModel,
+  selectIndices,
+} from "#core/layer/index.js";
 
 /** A Marker-stamped point layer whose leaves carry `feature.properties`.
  *  The values land on the row's `filterProvider` (see makeOwner below). */
@@ -49,7 +53,7 @@ export const makeOwner = (values: number[]) => {
         },
       ],
       filter,
-      kept: select(snapshot as any, filter).length,
+      kept: selectIndices(snapshot as any, filter, snapshot.points.length).size,
       total: values.length,
     }),
     filterSetter: (f: LayerFilter) => {

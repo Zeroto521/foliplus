@@ -65,9 +65,9 @@ type ViewIndex = {
 };
 
 // One index per resolved View object (the controller reuses lastView until the
-// next applyDoc), not per row and not per draw. This replaces both the old
-// per-row groupByFolder(ui.c.layers, ...) projection and the linear scan of
-// View.entries that memberInfo used to do.
+// next applyDoc), not per row and not per draw. Shared by both reads, it
+// avoids a second registry projection or a linear scan of
+// View.entries on every pass.
 const viewIndexByView = new WeakMap<OrderView, ViewIndex>();
 const indexOfView = (view: OrderView): ViewIndex => {
   let index = viewIndexByView.get(view);
@@ -504,11 +504,10 @@ const syncRowOrder = (ui: LayerUI): void => {
 const refreshTreeConnectors = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
-  // One View read per pass. The old per-role groupByFolder(ui.c.layers, ...)
-  // rebuilt the registry projection a second time and cached it per role;
-  // branch membership now comes from the SAME View that rendered the rows, and
-  // the row's own data-member-of carries its branch identity (an id read, never
-  // a sibling walk).
+  // One View read per pass. No per-role registry projection is rebuilt;
+  // branch membership comes from the SAME View that rendered the rows, and
+  // the row's own data-member-of carries its branch identity (an id read,
+  // never a sibling walk).
   // One branchKey -> entry table per View, shared with memberInfo's member
   // index. The old per-row filter(...).find(...) was O(rows × entries) on every
   // drag; both lookups are now O(1) against the same resolved View.
@@ -1108,8 +1107,8 @@ const renderFolderRow = (
 
 /** Whether a layer is a folder member, which branch owns it, and whether
  *  it is the last member (drives the └ vs ├ tree connector). The membership is
- *  read from the SAME View the rows were rendered from — no second
- *  groupByFolder(ui.c.layers, ...) projection of registry order. */
+ *  read from the SAME View the rows were rendered from — the shared index
+ *  is not re-projected from the registry. */
 const memberInfo = (
   ui: LayerUI,
   layerInfo: LayerInfo,
