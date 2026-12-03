@@ -2,7 +2,7 @@
 // Finds the real "District Landmarks" marker layer, sets an enum filter on
 // NAME_3 (keep only "A") through the real write path (setLayerFilter), and
 // reads every marker's computed display BEFORE and AFTER the filter.
-// The filter is persisted to localStorage by filterStore, so a REAL
+// The filter is persisted on the map's OrderDoc.filters record, so a REAL
 // page.reload() must restore it and re-apply the hidden class.
 () => {
   const ctrl = window.__layerCtrl;
@@ -51,14 +51,14 @@
   // The record is scoped to its map container: find the one key this map wrote
   // rather than assuming a global name.
   const persistedKey = Object.keys(localStorage).find(key =>
-    key.startsWith("foliplus_filter_store_"),
+    key.startsWith("foliplus_layer_order_"),
   );
   const persistedRaw = persistedKey ? localStorage.getItem(persistedKey) : null;
   let persisted = persistedRaw;
   if (persistedRaw) {
     try {
       const parsed = JSON.parse(persistedRaw);
-      persisted = JSON.stringify(parsed && parsed.data ? parsed.data : parsed);
+      persisted = JSON.stringify(parsed && parsed.filters ? parsed.filters : parsed);
     } catch {
       persisted = persistedRaw;
     }

@@ -1,10 +1,14 @@
 // Shared fixtures for MeasureManager aspect tests. Mocks (vi.mock / vi.hoisted)
 // stay in each test file: those are compile-time directives the fixture cannot
 // register on the caller's behalf. This module owns only pure builders/readers.
+import {
+  configureTestFilterStore,
+  readTestFilterRecord,
+} from "../../filter-store.fixture.js";
 import { makeControlEnv } from "../fixture.js";
 import { mockLayerAPI } from "./fixture.js";
 import { beforeEach, vi } from "vitest";
-import { FILTER_SOURCE, filterStoreKey } from "#core/layer/index.js";
+import { FILTER_SOURCE, orderKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import { MeasureManager } from "#control/MeasureControl/manager.js";
 
@@ -35,17 +39,15 @@ const finalizeDistance = (manager: any): void => {
 };
 
 /** Read the shared filter store record for a manager's map. */
-const readStoreRecord = (manager: any): any => {
-  const raw = window.localStorage.getItem(filterStoreKey(manager.map));
-  return raw ? (JSON.parse(raw).data ?? null) : null;
-};
+const readStoreRecord = (manager: any): any =>
+  readTestFilterRecord(manager.map) ?? null;
 
 /** Read one layer's measure source from the shared store record. */
 const measureSourceOf = (record: any, layerId: string): any =>
-  record?.layers?.[layerId]?.sources?.[FILTER_SOURCE.MEASURE];
+  record?.[layerId]?.[FILTER_SOURCE.MEASURE];
 
 /** The per-surface storage key is gone: the record is scoped to the map container. */
-const filterStorageKey = (manager: any): string => filterStoreKey(manager.map);
+const filterStorageKey = (manager: any): string => orderKeyOf(manager.map);
 
 /** Label-collision fixture shared by the label and lifecycle aspect tests.
  *  The collision mock (placeLabels) is declared at module top of each consumer
@@ -93,6 +95,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
         LayerAPI: { createLayers: vi.fn(() => layers) },
       },
     };
+    configureTestFilterStore(map);
     const manager = new MeasureManager(map as any, env);
     manager.init();
     return { manager, map, container, layers };

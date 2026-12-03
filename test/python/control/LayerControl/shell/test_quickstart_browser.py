@@ -326,7 +326,7 @@ class TestQuickstartReload:
             )
             assert pre["filterState"] is not None, "filter not persisted"
             assert pre["persisted"] and "NAME_3" in pre["persisted"], (
-                "filter not in localStorage before reload"
+                "filter not in the order document before reload"
             )
 
             page.reload(wait_until="load")
@@ -426,7 +426,7 @@ class TestExploreReload:
             )
             assert pre["filterState"] is not None, "filter not persisted"
             assert pre["persisted"] and "NAME_3" in pre["persisted"], (
-                "filter not in localStorage before reload"
+                "filter not in the order document before reload"
             )
 
             page.reload(wait_until="load")

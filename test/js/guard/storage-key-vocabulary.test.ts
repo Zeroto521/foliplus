@@ -20,7 +20,6 @@ const HISTORICAL_SUFFIXES = [
   "layer_state",
   "measure",
   "search",
-  "filter_store",
   "layer_order",
 ];
 
@@ -83,10 +82,10 @@ describe("storage-key suffixes stay local to their module", () => {
     expect(new Set(values).size).toBe(values.length);
     // Each value must be one of the historical literals.
     for (const v of values) expect(HISTORICAL_SUFFIXES).toContain(v);
-    // The union must be exactly the 7 historical values (closed set).
+    // The union must be exactly the historical values (closed set).
     expect([...new Set(values)].sort()).toEqual([...HISTORICAL_SUFFIXES].sort());
-    // Exactly 7 modules define one.
-    expect(local.length).toBe(7);
+    // Exactly as many modules as retained suffixes define one.
+    expect(local.length).toBe(HISTORICAL_SUFFIXES.length);
   });
 
   it("rejects a synthetic bare suffix call (RED proof)", () => {
