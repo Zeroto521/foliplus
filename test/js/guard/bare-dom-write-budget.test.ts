@@ -25,8 +25,13 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
   },
   {
     file: "foliplus/js/ui/schemePicker.ts",
-    count: 2,
-    reason: "clear owned containers before dom.el rebuild",
+    count: 1,
+    reason: "clear owned hidden select before dom.el rebuild",
+  },
+  {
+    file: "foliplus/js/ui/schemePickerColorBar.ts",
+    count: 1,
+    reason: "clear owned bar container before dom.el swatch rebuild",
   },
   {
     file: "foliplus/js/control/HeatmapControl/ui/panel.ts",

@@ -61,9 +61,6 @@ type LeafHiddenIndex = {
   hasBit: (id: string, leaf: L.Layer, bit: HiddenBit) => boolean;
   /** Read-only Filter projection, for readers that need a Set view. */
   filterSetOf: (id: string) => ReadonlySet<L.Layer> | undefined;
-  /** Read-only compatibility view: desired sets re-exposed as a Map so old
-   *  readers keep working while they migrate. Derived, never a second truth. */
-  asSets: () => Map<string, Set<L.Layer>>;
   /** The one projection: diff effective → desired through the applier. */
   project: (
     id: string,
@@ -153,7 +150,6 @@ const createLeafHiddenIndex = (): LeafHiddenIndex => {
       const desired = states.get(id)?.desired;
       return desired ? new Set(desired) : undefined;
     },
-    asSets: () => new Map([...states].map(([id, s]) => [id, new Set(s.desired)])),
     project: (id, subjects, className, cache, forceAll = false) => {
       const state = stateOf(id);
       const writes = applyLeafClassDiff(
