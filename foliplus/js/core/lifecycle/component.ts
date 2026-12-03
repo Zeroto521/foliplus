@@ -47,7 +47,9 @@ const MODE_PARTICIPANTS = new Set<string>([
 /** Every other participant is blocked while an owner holds the map. */
 const blockedComponentsFor = (owner: string): string[] =>
   MAP_OWNING_COMPONENTS.has(owner)
-    ? [...MODE_PARTICIPANTS].filter(name => name !== owner)
+    ? [...MODE_PARTICIPANTS].filter(
+        name => name !== owner && !MODE_EXEMPT_COMPONENTS.has(name),
+      )
     : [];
 
 /** Generate a namespaced ID for multi-instance support.

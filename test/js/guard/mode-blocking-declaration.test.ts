@@ -8,7 +8,7 @@ import {
   COMPONENTS,
   MAP_OWNING_COMPONENTS,
   blockedComponentsFor,
-} from "#core/lifecycle/component.js";
+} from "#core/lifecycle/index.js";
 
 const ROOT = process.cwd();
 const COMPONENT_FILE = "foliplus/js/core/lifecycle/component.ts";
