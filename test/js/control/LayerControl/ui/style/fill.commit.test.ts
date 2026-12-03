@@ -63,7 +63,7 @@ describe("LayerUI style panel — fill color", () => {
 
     expect(getIntent(ui, "overlay1", "fillColor")).toBe("#ff0000");
 
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(true);
 
     expect(setLayer).toHaveBeenCalled();
 

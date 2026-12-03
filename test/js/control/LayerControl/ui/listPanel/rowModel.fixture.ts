@@ -10,10 +10,10 @@ const modelInputOf = (ui: LayerUI): RowsModelInput => ({
   layers: ui.c.layers,
   folderView: ui.c.folderView as FolderView,
   fold: {
-    userRoles: ui.listPanel.foldedRoles,
+    intentRoles: ui.listPanel.foldedRoles,
     authorRoles: ui.listPanel.authorDefaultFoldedRoles,
     authorFolders: ui.listPanel.authorFoldedFolders,
-    userFolders: ui.listPanel.foldedFolders,
+    intentFolders: ui.listPanel.foldedFolders,
   },
 });
 
