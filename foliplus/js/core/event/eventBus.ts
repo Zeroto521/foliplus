@@ -91,6 +91,12 @@ class EventBus {
   /** Current delivery revision — the stamp the next delivery will carry.
    *  Subscribers normally read it from `meta.revision`; this getter exists for
    *  diagnostics/tests and for comparing an applied batch with what is pending. */
+  /** Whether an event currently has at least one listener. Producers use this
+   *  to skip building a payload for a channel nobody watches. */
+  hasListeners(event: string): boolean {
+    return (this.entries.get(event)?.listeners.length ?? 0) > 0;
+  }
+
   get revision(): number {
     return this.revisionCounter;
   }

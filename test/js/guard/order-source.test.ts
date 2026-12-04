@@ -359,7 +359,8 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const calls = body.match(/\b(?:resolveOrderViewOf|presentOf)\s*\(/g) ?? [];
     expect(calls, "no direct resolver call in control").toEqual([]);
     expect(body).toMatch(/persist\s*:\s*\(\)\s*=>\s*this\.persistOrderDoc/);
-    expect(body).toMatch(/rebuild\s*:\s*\(\)\s*=>\s*this\.rebuildPublicView/);
+    expect(body).toMatch(/nextViewVersion\s*:\s*\(\)\s*=>\s*\+\+this\.viewVersion/);
+    expect(body).toMatch(/rebuild\s*:\s*version\s*=>\s*this\.rebuildPublicView/);
     const command = readFileSync(
       join(JS_ROOT, "core", "layer", "command", "command.ts"),
       "utf-8",

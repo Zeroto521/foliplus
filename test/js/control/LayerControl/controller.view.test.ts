@@ -21,6 +21,14 @@ const stubMap = (): any => ({
   off: () => {},
 });
 
+const applyReal = (manager: any): void => {
+  manager.applyCommand({
+    type: "reapply",
+    doc: { nodes: { ...manager.orderDoc.nodes } },
+    opts: { persist: false, force: true },
+  });
+};
+
 describe("LayerAPI view contract", () => {
   beforeEach(() => window.localStorage.clear());
 
@@ -63,29 +71,64 @@ describe("LayerAPI view contract", () => {
     expect(manager.dispatch({ kind: "visibility", id: "not-registered" })).toBe(false);
   });
 
-  it("publishes LAYER_VIEW_CHANGE once per real command dispatch and never on no-op", () => {
+  it("registers LAYER_VIEW_CHANGED as a notification and leaves the legacy void event intact", () => {
+    expect(EVENTS.LAYER_VIEW_CHANGED).toBe("foliplus:layer:view-changed");
+    expect(EVENT_POLICY[EVENTS.LAYER_VIEW_CHANGED]).toEqual({
+      kind: EVENT_POLICY_KIND.NOTIFICATION,
+    });
     expect(EVENTS.LAYER_VIEW_CHANGE).toBe("foliplus:layer:view-change");
     expect(EVENT_POLICY[EVENTS.LAYER_VIEW_CHANGE]).toEqual({
       kind: EVENT_POLICY_KIND.NOTIFICATION,
     });
+  });
+
+  it("publishes both channels once per real apply with a bounded matching version", () => {
     const { manager } = initFixture({});
-    const seen = vi.fn();
-    manager.events.on(EVENTS.LAYER_VIEW_CHANGE, seen);
-    const internal = manager as any;
-    const version = manager.view().version;
-    internal.applyCommand({
+    const seenVersioned = vi.fn();
+    const seenLegacy = vi.fn();
+    manager.events.on(EVENTS.LAYER_VIEW_CHANGED, seenVersioned);
+    manager.events.on(EVENTS.LAYER_VIEW_CHANGE, seenLegacy);
+    const before = manager.view().version;
+    applyReal(manager);
+    expect(seenVersioned).toHaveBeenCalledTimes(1);
+    expect(seenLegacy).toHaveBeenCalledTimes(1);
+    const payload = seenVersioned.mock.calls[0][0] as {
+      version: number;
+      changes: readonly { kind: string; key: string }[];
+    };
+    expect(payload.version).toBe(before + 1);
+    expect(payload.version).toBe(manager.view().version);
+    expect(payload.changes.length).toBeGreaterThan(0);
+    expect(payload.changes.length).toBeLessThanOrEqual(16);
+    expect(seenLegacy.mock.calls[0][0]).toBeUndefined();
+    manager.applyCommand({
       type: "reapply",
-      doc: { nodes: { ...internal.orderDoc.nodes } },
-      opts: { persist: false, force: true },
-    });
-    expect(seen).toHaveBeenCalledTimes(1);
-    expect(manager.view().version).toBe(version + 1);
-    internal.applyCommand({
-      type: "reapply",
-      doc: internal.orderDoc,
+      doc: manager.orderDoc,
       opts: { persist: false },
     });
-    expect(seen).toHaveBeenCalledTimes(1);
-    expect(manager.view().version).toBe(version + 1);
+    expect(seenVersioned).toHaveBeenCalledTimes(1);
+    expect(seenLegacy).toHaveBeenCalledTimes(1);
+    expect(manager.view().version).toBe(before + 1);
+  });
+
+  it("does not call publish for LAYER_VIEW_CHANGED when nobody listens", () => {
+    const { manager } = initFixture({});
+    expect(manager.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED)).toBe(false);
+    const publishSpy = vi.spyOn(manager.events, "publish");
+    try {
+      const before = manager.view().version;
+      applyReal(manager);
+      expect(manager.view().version).toBe(before + 1);
+      const legacy = publishSpy.mock.calls.filter(
+        call => call[0] === EVENTS.LAYER_VIEW_CHANGE,
+      );
+      const versioned = publishSpy.mock.calls.filter(
+        call => call[0] === EVENTS.LAYER_VIEW_CHANGED,
+      );
+      expect(legacy.length).toBe(1);
+      expect(versioned).toHaveLength(0);
+    } finally {
+      publishSpy.mockRestore();
+    }
   });
 });

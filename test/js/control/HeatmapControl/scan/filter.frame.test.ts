@@ -72,6 +72,19 @@ describe("heatmap filter frame batch", () => {
     );
   });
 
+  it("queueFilter with no selected source drops the write", () => {
+    const { scheduler, queue } = manualFrame();
+    const manager = setupManager(scheduler);
+    const spy = vi.spyOn((manager as any).filterStore, "setFilter");
+    (manager as any).selectedLayerId = null;
+
+    manager.queueFilter(RANGE);
+
+    expect(queue).toHaveLength(0);
+    expect((manager as any).filterFrame.pending()).toBe(0);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it("dispose drops pending writes without touching the store", () => {
     const { scheduler } = manualFrame();
     const manager = setupManager(scheduler);
