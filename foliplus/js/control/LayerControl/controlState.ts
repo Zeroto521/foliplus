@@ -13,7 +13,6 @@ const CONTROL_RECORD_VERSION = 1;
 
 /** One suffix per persisted record; the map scope is owned by Storage. */
 const STORAGE_SUFFIX = "control_state" as const;
-const CONTROL_STORAGE = { KEY: Storage.scopedStorageKey(map, STORAGE_SUFFIX) };
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
@@ -94,10 +93,13 @@ const mergeFields = (
  *  deleted, rewritten, or dual-written — so a downgrade still sees its own
  *  state unchanged. */
 class ControlStatePersistence {
-  /** Class-owned view of the single-source key and shape version. Tests read
-   *  these members, so no top-level export (and no dead-export baseline entry)
-   *  is needed. */
-  static readonly storageKey = CONTROL_STORAGE.KEY;
+  /** Class-owned view of the single-source key and shape version. The key is
+   *  read lazily: a module-level IIFE `map` read would capture whichever map
+   *  happened to be current when this module was first imported. No top-level
+   *  export (or dead-export baseline entry) is needed. */
+  static get storageKey(): string {
+    return Storage.scopedStorageKey(map, STORAGE_SUFFIX);
+  }
   static readonly recordVersion = CONTROL_RECORD_VERSION;
 
   private readonly persistName: string;
@@ -111,9 +113,12 @@ class ControlStatePersistence {
   }
 
   load(): ControlStateRecord {
-    if (Storage.hasRecord(CONTROL_STORAGE.KEY)) {
+    if (Storage.hasRecord(Storage.scopedStorageKey(map, STORAGE_SUFFIX))) {
       return parseEnvelope(
-        Storage.loadRecord<unknown>(CONTROL_STORAGE.KEY, this.persistName),
+        Storage.loadRecord<unknown>(
+          Storage.scopedStorageKey(map, STORAGE_SUFFIX),
+          this.persistName,
+        ),
       );
     }
     return parseLegacyFold(
@@ -125,7 +130,7 @@ class ControlStatePersistence {
     Object.assign(this.fields, fields);
     this.timer ??= debounce(() => {
       const record = this.load();
-      Storage.saveVersionedObject(CONTROL_STORAGE.KEY, {
+      Storage.saveVersionedObject(Storage.scopedStorageKey(map, STORAGE_SUFFIX), {
         version: CONTROL_RECORD_VERSION,
         data: mergeFields(record, this.fields),
         name: this.persistName,
