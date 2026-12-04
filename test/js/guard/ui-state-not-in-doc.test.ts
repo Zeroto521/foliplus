@@ -16,8 +16,8 @@ const forbidden =
   /(hover|cursor|focus|drag|drop|openpanel|opensurface|surface|registry)/i;
 const layerWhitelist = ["version", "renamedNames", "layers"];
 // Persisted UI intent only: the fold opinions and the panel's open/closed
-// boolean (§13.4). Everything transient (hover, cursor, focus, drag, surface)
-// stays in memory and is rejected by the forbidden scan below.
+// boolean. Everything transient (hover, cursor, focus, drag, surface) stays in
+// memory and is rejected by the forbidden scan below.
 const controlWhitelist = ["version", "foldedRoles", "foldedFolders", "panelOpen"];
 
 /** Names of the properties declared on one interface/type alias (AST, not prose). */

@@ -217,12 +217,18 @@ const bindOutsideCollapse = (opts: {
       setPanelExpanded(opts.container, false);
     }
   };
+  // DOM-only shell, no BaseControl to unbind through: cleanup() below removes
+  // this capture/bubble pair and the MutationObserver fires that on detach.
+  // listener-exempt: capture half of the pair, released by cleanup().
   document.addEventListener("click", capture, true);
+  // listener-exempt: bubble half of the same pair, released by cleanup().
   document.addEventListener("click", handler);
 
   // Auto-cleanup: remove listener when container is removed from DOM
   const cleanup = (): void => {
+    // listener-exempt: the cleanup side of the pair above, owned by this shell.
     document.removeEventListener("click", capture, true);
+    // listener-exempt: same cleanup pair, second handler.
     document.removeEventListener("click", handler);
   };
   const obs = new MutationObserver(() => {
@@ -700,7 +706,10 @@ const unbindRowPanelEvents = (): void => {
   if (!rowPanelEventsBound) return;
   rowPanelEventsBound = false;
   scheduleRowPanels.cancel();
+  // listener-exempt: the page-level placement listeners are owned by this
+  // shell; unbindRowPanelEvents releases them when the last card is unpinned.
   window.removeEventListener("scroll", scheduleRowPanels, true);
+  // listener-exempt: same release pair, resize half.
   window.removeEventListener("resize", scheduleRowPanels);
 };
 
@@ -716,7 +725,10 @@ const pinRowPanel = (panel: HTMLElement, anchor: HTMLElement): void => {
   rowPanels.set(anchor, panel);
   if (!rowPanelEventsBound) {
     rowPanelEventsBound = true;
+    // listener-exempt: page-level placement listeners owned by this shell and
+    // released by unbindRowPanelEvents (see pinRowPanel/unpinRowPanel).
     window.addEventListener("scroll", scheduleRowPanels, true);
+    // listener-exempt: same binding pair, resize half.
     window.addEventListener("resize", scheduleRowPanels);
   }
   placeRowPanel(panel, anchor);
