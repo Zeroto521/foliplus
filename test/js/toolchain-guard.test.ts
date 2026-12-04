@@ -530,6 +530,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the combobox-trigger ARIA identity attributes are spelled only in applyTriggerA11y; adapters route through it",
   "glyph-prefix-guard":
     "the panel glyph prefix is single-sourced while the author prefix stays free-form",
+  "panel-rank-single-source":
+    "every panel priority derives from the one rank table; no hand-filled rank or rank-dropping port",
   "overlay-registration":
     "injected overlay registrars reach the shared registry instead of being no-ops",
   "placement-read-write":

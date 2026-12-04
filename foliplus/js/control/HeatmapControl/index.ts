@@ -93,7 +93,6 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
       container: ctrl,
       id: "heatmap.panel",
       exclusiveGroup: "map:panel",
-      pressPriority: 400,
       canClose: () => this.config.collapse_on_outside !== false,
     });
     // See LayerControl.buildDOM: keeps the factory's document-level listeners

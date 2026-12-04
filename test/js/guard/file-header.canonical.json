@@ -162,6 +162,7 @@
   "core/overlay/hint",
   "core/overlay/hintClassName",
   "core/overlay/overlayRegistry",
+  "core/overlay/panelRank",
   "core/overlay/pressInside",
   "core/sanitize",
   "core/value/classify",

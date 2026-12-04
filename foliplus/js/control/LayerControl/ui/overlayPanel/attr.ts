@@ -242,7 +242,6 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   const controller: PanelController = createPanel({
     owner: "layer",
     localId: "attrs",
-    rank: 600,
     exclusiveGroup: "map:panel",
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "mousedown" } satisfies Partial<Dismiss>,

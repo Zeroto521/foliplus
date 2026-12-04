@@ -6,6 +6,7 @@
 // #core/overlay/index.js for the whole surface or a deep module path; the
 // individual files stay the source of truth and this barrel adds no names.
 export { isInsideOverlay } from "./pressInside.js";
+export { rankForId, rankForPanel } from "./panelRank.js";
 export {
   ESC_PRIORITY,
   OVERLAY_ESCAPE_EXEMPTIONS,
