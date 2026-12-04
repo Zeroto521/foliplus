@@ -134,4 +134,69 @@ const zFor = ({
  *  native-pane offsets (`NATIVE_PANE_Z_OFFSET`) in `LayerController.enforceOrder`. */
 const topSlotZ = (count: number): number => zFor({ index: -1, count });
 
-export { LABEL_Z_OFFSET, FOCUS_Z, focusLayerZ, NATIVE_PANE_Z_OFFSET, topSlotZ, zFor };
+/**
+ * Slot facts of one registry entry, transient or ordinary.
+ *
+ * The registry keeps two ledgers: `layers` (the ordered panel ladder) and
+ * `transientItems` (entries that paint but never reach the panel/doc). Both
+ * share this one pricing input, so a transient is the SAME ladder extended at
+ * its top — `index = -1 - ordinal` over a count that includes the transient
+ * tail — rather than a second arithmetic. `ordinal` 0 is the newest transient
+ * (topmost); the pair shifts together when the ledger changes, which is why
+ * the price is recomputed on every ordering pass.
+ */
+interface EntrySlotInput {
+  /** Live index in the ordinary ladder. */
+  index: number;
+  /** How many entries the ordinary ladder holds. */
+  count: number;
+  role: LayerRole;
+  /** True for a transient entry (never true for a `role: "base"` one). */
+  transient?: boolean;
+  /** Insertion ordinal inside `transientItems`: 0 = topmost. */
+  transientIndex?: number;
+  /** How many transient entries the registry holds. */
+  transientCount?: number;
+}
+
+/**
+ * The z of one registry entry, ordinary or transient.
+ *
+ * An ordinary entry is the existing ladder, untouched. The transient tail is
+ * the SAME ladder continued one step above the ordinary top: ordinal 0 (the
+ * newest transient) is highest and sits exactly one step below the native-pane
+ * base (`entryTopZ`), each older transient one step lower, and the oldest one
+ * sits one step above the ordinary top. Spelling the extension here (rather
+ * than feeding a virtual `index` into `zFor`) keeps the count multiplier
+ * honest: a virtual index would have to be counted twice and would either
+ * collide with the ordinary top or rise above the native panes.
+ */
+const zForEntry = (entry: EntrySlotInput): number => {
+  if (!entry.transient) {
+    return zFor({ index: entry.index, count: entry.count, role: entry.role });
+  }
+  // Neater as one expression, but the two named pieces are the contract:
+  // the ordinary top (one step under the tail) and the tail's own width.
+  const tailBase = topSlotZ(entry.count);
+  const stepsUp = Math.max(
+    0,
+    (entry.transientCount ?? 1) - 1 - (entry.transientIndex ?? 0),
+  );
+  return tailBase + stepsUp * Z_INDEX.STEP;
+};
+
+/** The base for the native panes: one step above the whole stack, including
+ *  the transient tail — popup/tooltip/markers must sit over a transient too. */
+const entryTopZ = (count: number, transientCount = 0): number =>
+  topSlotZ(count + transientCount);
+
+export {
+  LABEL_Z_OFFSET,
+  FOCUS_Z,
+  focusLayerZ,
+  NATIVE_PANE_Z_OFFSET,
+  entryTopZ,
+  zFor,
+  zForEntry,
+};
+export type { EntrySlotInput };

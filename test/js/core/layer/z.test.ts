@@ -3,8 +3,8 @@ import {
   FOCUS_Z,
   LABEL_Z_OFFSET,
   Z_INDEX,
+  entryTopZ,
   focusLayerZ,
-  topSlotZ,
   zFor,
 } from "#core/layer/index.js";
 
@@ -70,12 +70,12 @@ describe("zFor slots", () => {
     expect(zFor({ index: 3 })).toBe(Z_INDEX.BASE);
   });
 
-  it("prices topSlotZ one step above the topmost layer's slot", () => {
+  it("prices the native-pane base one step above the topmost layer's slot", () => {
     const count = 3;
     const topSlot = zFor({ index: 0, count });
-    expect(topSlotZ(count)).toBe(topSlot + Z_INDEX.STEP);
+    expect(entryTopZ(count)).toBe(topSlot + Z_INDEX.STEP);
     // Equivalent to the old hand-derived formula.
-    expect(topSlotZ(count)).toBe(zFor({ index: 0, count }) + Z_INDEX.STEP);
+    expect(entryTopZ(count)).toBe(zFor({ index: 0, count }) + Z_INDEX.STEP);
   });
 
   it("prices an absolute base instead of a slot", () => {

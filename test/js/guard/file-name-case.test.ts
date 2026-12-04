@@ -54,6 +54,15 @@ const caseOk = (stem: string): boolean =>
     .filter(Boolean)
     .every(part => MODULE.test(part));
 
+/** A test/fixture of an allowlisted legacy module inherits its entry. An ASPECT
+ *  test of one inherits it through the module segment: the dotted-aspect rule
+ *  and the PascalCase burn-down compose, so "<LegacyModule>.<aspect>.test.ts"
+ *  is legal while the module itself is still allowlisted. */
+const mirrorAllowed = (mirrored: string): boolean =>
+  mirrored in ALLOWED ||
+  // Drop the single aspect segment ("<Module>.<aspect>.ts" -> "<Module>.ts").
+  mirrored.replace(/\.[^./]+\.ts$/, ".ts") in ALLOWED;
+
 describe("file-name case", () => {
   it("production modules use lower-camelCase filenames", () => {
     const bad = walk(JS_DIR)
@@ -82,12 +91,22 @@ describe("file-name case", () => {
         const mirrored = rel
           .slice(TEST_REL.length + 1)
           .replace(/(\.test|\.fixture)\.ts$/, ".ts");
-        return !(`foliplus/js/${mirrored}` in ALLOWED);
+        return !mirrorAllowed(`foliplus/js/${mirrored}`);
       });
     expect(
       bad,
       "PascalCase test/fixture stem without an allowlisted production mirror",
     ).toEqual([]);
+  });
+
+  it("lets an aspect test of an allowlisted legacy module inherit its entry", () => {
+    expect(mirrorAllowed("foliplus/js/core/layer/LayerInfoRegistry.transient.ts")).toBe(
+      true,
+    );
+    // Negative control: an unlisted PascalCase module still has no entry.
+    expect(mirrorAllowed("foliplus/js/core/layer/NewThing.transient.ts")).toBe(false);
+    // And a listed module's own file still passes.
+    expect(mirrorAllowed("foliplus/js/BaseControl.ts")).toBe(true);
   });
 
   it("keeps the burn-down allowlist exact: present, violating and annotated", () => {

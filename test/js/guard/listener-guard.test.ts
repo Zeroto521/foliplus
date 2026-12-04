@@ -114,8 +114,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/layer/runtime/layerFactory.ts",
-    line: 737,
-    lines: [737, 740, 878, 881],
+    line: 745,
+    lines: [745, 748, 886, 889],
     reason: "runtime layer binding is torn down with the map runtime",
   },
   // UI shells: they own their DOM and tear listeners down in destroy().

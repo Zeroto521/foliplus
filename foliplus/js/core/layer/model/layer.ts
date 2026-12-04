@@ -129,6 +129,11 @@ interface LayerInfo {
   /** See {@link RegisterLayerOpts.opacityBake}. */
   opacityBake?: "commit" | "redraw";
   role: LayerRole;
+  /** True for an entry that paints but never joins the panel ladder: no row,
+   *  no doc node, no persistence, no aggregates, no query reads (see the
+   *  transient rules in the core-layer design note). The flag is fixed for the
+   *  id's lifetime, like `role`: an id belongs to exactly one registry ledger. */
+  transient: boolean;
   /** Author's declared initial visibility — carried from CONFIG `data[].show`
    *  (Python's `item.show` on the folium Layer). Absent means the author did
    *  not declare one; the UI reads it through `?? true` (folium's own

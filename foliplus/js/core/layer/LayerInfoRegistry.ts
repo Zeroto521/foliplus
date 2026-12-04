@@ -114,8 +114,15 @@ const carrierFor = (
 /**
  * Ordered layer info list with O(1) id index.
  *
+ * **Two ledgers, one id map.** `items` is the ordered ladder every panel /
+ * view / resolve reader walks; `transientItems` is the paint-only tail
+ * (newest first) that shares `byId` so `get`/`has` answer for both. The
+ * transient ledger is written through `insertTransient` / `remove` only —
+ * never through the ladder mutators (`insertAt` / `prepend` / `replace`).
+ *
  * **Public API (read-only, safe for external callers):**
  *   `size` / `at(i)` / `get(id)` / `has(id)` / `indexOfId(id)` / `firstBaseIdx`
+ *   `transientSize` / `indexOfTransient(info)`
  *
  * **Internal (Manager only, not for external use):**
  *   `createLayerInfo` / `upsert` / `prepend` / `insertAt` / `remove`
@@ -133,17 +140,27 @@ class LayerInfoRegistry {
    *  `byId` and the id → position map. Go through the methods below; a
    *  caller that injects corruption must run a structural method (or
    *  `upsert`) before trusting `indexOfId` again. */
+  /** The ordered ladder (panel rows, resolve, order doc). Transient entries
+   *  are NOT here: no row, no doc node, no aggregate counts them. */
   items: LayerInfo[];
+  /** The transient ledger, newest insertion first (ordinal 0 = topmost z).
+   *  One `byId` map serves both ledgers so an id is addressable regardless of
+   *  which one owns it; `get`/`has` answer for both. */
+  transientItems: LayerInfo[];
   byId: Map<string, LayerInfo>;
   /** id → live array position. Maintained by every structural mutator so the
-   *  drag hot path resolves a row without an O(N) scan per event. */
+   *  drag hot path resolves a row without an O(N) scan per event. Transient
+   *  ids live in `transientItems`, so their position is an ordinal, never a
+   *  ladder index. */
   private indexById: Map<string, number>;
   _firstBaseIdx: number;
   view: LayerInfo[];
 
   constructor(data: LayerInfo[] = [], map?: L.Map) {
-    this.items = data.map(l => this.createLayerInfo(l, undefined, map));
-    this.byId = new Map(this.items.map(l => [l.id, l]));
+    const entries = data.map(l => this.createLayerInfo(l, undefined, map));
+    this.items = entries.filter(info => !info.transient);
+    this.transientItems = entries.filter(info => info.transient);
+    this.byId = new Map(entries.map(l => [l.id, l]));
     this.indexById = new Map();
     this.reindex();
     this._firstBaseIdx = -1;
@@ -196,6 +213,27 @@ class LayerInfoRegistry {
     // folder on re-registration, and an illegal value (non-string or blank)
     // warns once and is treated as undeclared.
     const declaredFolder = declaredFolderOf(opts, existingLi);
+    // The ledger is a lifetime property of the id, like its role: a
+    // re-registration may not move an entry between the ladder and the
+    // transient tail (the two arrays have different invariants, and the panel
+    // would either grow a row for a transient or lose one).
+    const transient = opts.transient ?? existingLi?.transient ?? false;
+    // `?? false` on both sides: an entry built before the flag existed (a
+    // test fixture, a persisted-shaped object) is an ordered entry.
+    if (existingLi && transient !== (existingLi.transient ?? false)) {
+      throw new Error(
+        log.msg(
+          `createLayerInfo: "${opts.id}" is registered as ${existingLi.transient ? "transient" : "an ordered entry"}; re-registering it as the other is a ledger change. Unregister the layer first.`,
+        ),
+      );
+    }
+    if (transient && (opts.role ?? existingLi?.role ?? ROLE.OVERLAY) === ROLE.BASE) {
+      throw new Error(
+        log.msg(
+          `createLayerInfo: "${opts.id}" is transient and base — a basemap is a user-visible choice, not a transient paint.`,
+        ),
+      );
+    }
 
     return {
       // A re-registration's caller name is the provider's own metadata, which
@@ -215,6 +253,7 @@ class LayerInfoRegistry {
       // The one write point for a layer's role: a re-registration keeps the
       // role it already had, and a fresh layer defaults to overlay.
       role: opts.role ?? existingLi?.role ?? ROLE.OVERLAY,
+      transient,
       // Carried, never normalised: a caller that declared nothing leaves it
       // absent, and the seed sites apply folium's `true` default. Normalising
       // here would make every reader's `?? true` dead code — and would invent
@@ -313,7 +352,8 @@ class LayerInfoRegistry {
     });
   }
 
-  /** The ordered layers array (read-only view; mutate via methods). */
+  /** The ordered ladder (read-only view; mutate via methods). Transient
+   *  entries are not in it — see `transientItems`. */
   get layers() {
     return this.view;
   }
@@ -411,6 +451,7 @@ class LayerInfoRegistry {
   upsert(layerInfo: LayerInfo): LayerInfo {
     const existing = this.byId.get(layerInfo.id);
     if (!existing) {
+      if (layerInfo.transient) return this.insertTransient(layerInfo);
       // A new entry enters at its role's edge: push() would let an overlay
       // land after the base role when bases already exist. `insertAt` owns
       // the placement gate and the derived-map rebuild.
@@ -427,22 +468,61 @@ class LayerInfoRegistry {
         ),
       );
     }
-    const idx = this.items.indexOf(existing);
+    if (existing.transient !== layerInfo.transient) {
+      throw new Error(
+        log.msg(
+          `upsert: cannot change "${layerInfo.id}" between the ordered ladder and the transient tail in place — the ledger is fixed for its id's lifetime`,
+        ),
+      );
+    }
+    // The ledger the existing entry lives in is the only one this swap may
+    // touch: a transient's "position" is its ordinal, an ordinary entry's is
+    // its ladder index.
+    const ledger = existing.transient ? this.transientItems : this.items;
+    const idx = ledger.indexOf(existing);
     if (idx === -1) {
       // The id and the list disagree (a lost delete, a bad replace). Repair
       // the whole registry from the list — appending only this entry would
       // leave a stale `byId` / positions for every other mismatch behind.
-      this.items.push(layerInfo);
-      this.byId = new Map(this.items.map(l => [l.id, l]));
+      ledger.push(layerInfo);
+      this.byId = new Map([...this.items, ...this.transientItems].map(l => [l.id, l]));
       this.reindex();
       this.refreshFirstBaseIdx();
       return layerInfo;
     }
     // An in-place swap keeps the slot and cannot change the role (the gate
     // above), so neither the position nor `firstBaseIdx` can move.
-    this.items[idx] = layerInfo;
+    ledger[idx] = layerInfo;
     this.byId.set(layerInfo.id, layerInfo);
     return layerInfo;
+  }
+
+  /** Insert a transient entry at the head of the transient ledger — ordinal 0
+   *  is the newest paint and therefore the topmost slot (`zForEntry` prices
+   *  it). Refuses a base: a transient basemap is a contradiction, not a
+   *  capability. */
+  insertTransient(layerInfo: LayerInfo): LayerInfo {
+    this.assertNewId("insertTransient", layerInfo.id);
+    if (layerInfo.role === ROLE.BASE) {
+      throw new Error(
+        log.msg(
+          `insertTransient: "${layerInfo.id}" is a base layer — a transient entry is paint-only and cannot be a basemap`,
+        ),
+      );
+    }
+    this.transientItems.unshift(layerInfo);
+    this.byId.set(layerInfo.id, layerInfo);
+    return layerInfo;
+  }
+
+  /** Live position inside `transientItems` (ordinal; 0 = topmost), or -1. */
+  indexOfTransient(layerInfo: LayerInfo): number {
+    return this.transientItems.indexOf(layerInfo);
+  }
+
+  /** How many transient entries the registry holds. */
+  get transientSize(): number {
+    return this.transientItems.length;
   }
 
   /** Insert at the front (used for new overlay layers). A base layer is
@@ -450,6 +530,13 @@ class LayerInfoRegistry {
    *  there would break the partition this class exists to keep. */
   prepend(layerInfo: LayerInfo): LayerInfo {
     this.assertNewId("prepend", layerInfo.id);
+    if (layerInfo.transient) {
+      throw new Error(
+        log.msg(
+          `prepend: "${layerInfo.id}" is transient — insert it through insertTransient so the ledger owns its ordinal`,
+        ),
+      );
+    }
     if (layerInfo.role === ROLE.BASE) {
       throw new Error(
         log.msg(
@@ -470,6 +557,13 @@ class LayerInfoRegistry {
    *  already in the registry is refused — updates belong to `upsert`. */
   insertAt(layerInfo: LayerInfo, idx: number): LayerInfo {
     this.assertNewId("insertAt", layerInfo.id);
+    if (layerInfo.transient) {
+      throw new Error(
+        log.msg(
+          `insertAt: "${layerInfo.id}" is transient — insert it through insertTransient so the ledger owns its ordinal`,
+        ),
+      );
+    }
     assertIndex("insertAt", idx, this.items.length);
     this.assertPlacement("insertAt", layerInfo, idx);
     this.items.splice(idx, 0, layerInfo);
@@ -482,8 +576,13 @@ class LayerInfoRegistry {
   remove(id: string): LayerInfo | null {
     const layerInfo = this.byId.get(id);
     if (!layerInfo) return null;
-    const idx = this.items.indexOf(layerInfo);
-    if (idx !== -1) this.items.splice(idx, 1);
+    if (layerInfo.transient) {
+      const ordinal = this.transientItems.indexOf(layerInfo);
+      if (ordinal !== -1) this.transientItems.splice(ordinal, 1);
+    } else {
+      const idx = this.items.indexOf(layerInfo);
+      if (idx !== -1) this.items.splice(idx, 1);
+    }
     this.byId.delete(id);
     this.reindex();
     this.refreshFirstBaseIdx();
@@ -511,16 +610,28 @@ class LayerInfoRegistry {
     return layerInfo;
   }
 
-  /** Rebuild both list and index from a new ordered array. */
+  /** Rebuild the ordered ladder from a new array. The transient tail is not
+   *  part of the ladder (it has no doc order), so it is kept as-is; a
+   *  transient entry inside `newList` is refused — its ledger is written
+   *  through insertTransient / remove alone. */
   replace(newList: LayerInfo[]) {
+    const transients = newList.filter(info => info.transient);
+    if (transients.length) {
+      throw new Error(
+        log.msg(
+          `replace: "${transients[0].id}" is transient — replace rebuilds the ordered ladder only`,
+        ),
+      );
+    }
     this.items.splice(0, this.items.length, ...newList);
-    this.byId = new Map(this.items.map(l => [l.id, l]));
+    this.byId = new Map([...this.items, ...this.transientItems].map(l => [l.id, l]));
     this.reindex();
     this.refreshFirstBaseIdx();
   }
 
   clear() {
     this.items.splice(0, this.items.length);
+    this.transientItems.splice(0, this.transientItems.length);
     this.byId.clear();
     this.indexById.clear();
     this.refreshFirstBaseIdx();
@@ -538,7 +649,8 @@ class LayerInfoRegistry {
       .filter((info): info is LayerInfo => info !== undefined)
       .concat(this.items.filter(info => !orderSet.has(info.id)));
     this.items.splice(0, this.items.length, ...display);
-    this.byId = new Map(this.items.map(l => [l.id, l]));
+    // The transient ledger is outside the doc order: it keeps its ordinals.
+    this.byId = new Map([...this.items, ...this.transientItems].map(l => [l.id, l]));
     this.reindex();
     this.refreshFirstBaseIdx();
   }

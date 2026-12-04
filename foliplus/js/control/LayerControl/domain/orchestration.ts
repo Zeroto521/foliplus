@@ -13,6 +13,7 @@ import type { LayerPersistence } from "../persistence.js";
 import type { LayerIntentStore } from "./layerIntentStore.js";
 import { hasLabelField } from "#core/label/index.js";
 import {
+  type EntrySlotInput,
   HIDDEN,
   INTENT,
   KIND,
@@ -29,13 +30,13 @@ import {
   type RegisterLayerOpts,
   type SurfaceIndex,
   type VisibilityFactors,
+  entryTopZ,
   findLayer as findLayerUtil,
   labelPaneNameOf,
   paintProjection,
   paintsAtZoom,
   resolvePaintOpacity,
-  topSlotZ,
-  zFor,
+  zForEntry,
 } from "#core/layer/index.js";
 import { attributionEntries, refreshAttributions } from "#core/leafletAdapter.js";
 import { finalizeEach } from "#platform/finalize.js";
@@ -325,9 +326,28 @@ class LayerOrchestration {
    *    clean pass. A throwing layer must not strand the layers above it.
    */
   enforceOrder(): string[] {
+    const count = this.layers.length;
+    const transientCount = this.layerRegistry.transientSize;
     const failed = finalizeEach(
       this.layers,
-      (layerInfo, i) => this.priceLayer(layerInfo, i),
+      (layerInfo, i) =>
+        this.priceLayer(layerInfo, { index: i, count, role: layerInfo.role }),
+      layerInfo => layerInfo.id,
+    );
+    // The transient tail extends the same ladder above every ordinary entry
+    // (ordinal 0 = topmost). Ordinals are re-read here, not cached: every
+    // insertion shifts them, so this pass is their single pricing point.
+    const transientFailed = finalizeEach(
+      this.layerRegistry.transientItems,
+      (layerInfo, ordinal) =>
+        this.priceLayer(layerInfo, {
+          index: -1,
+          count,
+          role: layerInfo.role,
+          transient: true,
+          transientIndex: ordinal,
+          transientCount,
+        }),
       layerInfo => layerInfo.id,
     );
 
@@ -336,8 +356,9 @@ class LayerOrchestration {
     // at topZ (NATIVE_PANE_Z_OFFSET.tooltip), and markers (search/locate pins,
     // ✕, data markers) one step below topZ (NATIVE_PANE_Z_OFFSET.marker) but
     // still above every data pane — otherwise markerPane would hide under
-    // overlays. The base comes from the ladder; the offsets are fixed.
-    const topZ = topSlotZ(this.layers.length);
+    // overlays. The base comes from the ladder — including the transient tail,
+    // so a transient paint never covers Leaflet's native panes.
+    const topZ = entryTopZ(count, transientCount);
     const popupPaneEl = this.map.getPane("popupPane");
     if (popupPaneEl) {
       popupPaneEl.style.zIndex = String(topZ + NATIVE_PANE_Z_OFFSET.popup);
@@ -351,19 +372,21 @@ class LayerOrchestration {
       markerPaneEl.style.zIndex = String(topZ + NATIVE_PANE_Z_OFFSET.marker);
     }
 
-    return failed.map(f => f.item.id);
+    return [...failed, ...transientFailed].map(f => f.item.id);
   }
 
   /** Price one layer: resolve (or build) its surface, materialize the face and
    *  write its slot's z. Split out so a throw is attributable to exactly one
-   *  layer. */
-  private priceLayer(layerInfo: LayerInfo, index: number): void {
+   *  layer. `slot` is the entry's ladder input — ordinary (`index` into the
+   *  ladder) or transient (`-1 - ordinal` above it); the arithmetic lives in
+   *  `zForEntry`, never here. */
+  private priceLayer(layerInfo: LayerInfo, slot: EntrySlotInput): void {
     const layer = this.findLayer(layerInfo);
     // Base-role layers (tile basemaps + the solid-color basemap) share
     // the 200 ladder, so a color pane interleaves with tile basemaps
-    // row-by-row. Overlay-role layers use the 600 ladder.
-    const slot = { index, count: this.layers.length, role: layerInfo.role };
-    const z = zFor(slot);
+    // row-by-row. Overlay-role layers use the 600 ladder; a transient extends
+    // the same overlay ladder at its top.
+    const z = zForEntry(slot);
 
     // Callback-only layers (createCanvas / heatmap): no Leaflet layer, but
     // they own a dedicated pane that must still take its place in the stack.
@@ -436,7 +459,11 @@ class LayerOrchestration {
     }
 
     if (existingLi) this.layerRegistry.upsert(layerInfo);
-    else if (layerInfo.role === ROLE.BASE) {
+    else if (layerInfo.transient) {
+      // The transient tail is not the ladder: it has no role placement, no doc
+      // node and no saved slot to replay. Ordinal 0 is the newest paint.
+      this.layerRegistry.insertTransient(layerInfo);
+    } else if (layerInfo.role === ROLE.BASE) {
       const firstBaseIdx = this.layerRegistry.firstBaseIdx;
       const atBottom = opts.baseInsert === "bottom";
       if (firstBaseIdx === -1 || atBottom) {
@@ -480,11 +507,19 @@ class LayerOrchestration {
     // intent has not yet been applied to any live layer, so a pre-attach
     // registration takes the map path (a runtime re-registration with a
     // panel still respects the user's hide).
-    const hidden = hasUi && this.intentStore.get(opts.id, INTENT.VISIBLE) === false;
+    // A transient entry is never hidden by intent: it has no intent row (no
+    // panel, no persistence) and its owner decides when it paints.
+    const hidden =
+      !layerInfo.transient &&
+      hasUi &&
+      this.intentStore.get(opts.id, INTENT.VISIBLE) === false;
     // The insertion outcome carries the live position after the whole
     // placement (upsert in place, or insert + saved-slot replay), so no
-    // pre-mutation index has to survive the call.
-    const index = this.layerRegistry.indexOf(layerInfo);
+    // pre-mutation index has to survive the call. A transient's position is
+    // its ordinal in the transient ledger, never a ladder index.
+    const index = layerInfo.transient
+      ? this.layerRegistry.indexOfTransient(layerInfo)
+      : this.layerRegistry.indexOf(layerInfo);
     const mutation: Extract<LayerMutation, { kind: "insert" | "replace-content" }> =
       existingLi
         ? { kind: "replace-content", previous: existingLi, entry: layerInfo, index }

@@ -11,6 +11,7 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
     kind: "tile",
     carrier: { layer: null },
     role,
+    transient: false,
     show: true,
     paneName: null,
     paneSpecs: [],

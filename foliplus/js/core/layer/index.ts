@@ -44,9 +44,11 @@ export {
   FOCUS_Z,
   focusLayerZ,
   NATIVE_PANE_Z_OFFSET,
-  topSlotZ,
+  entryTopZ,
   zFor,
+  zForEntry,
 } from "./z.js";
+export type { EntrySlotInput } from "./z.js";
 export { LayerFactory } from "./runtime/layerFactory.js";
 export { LayerInfoRegistry } from "./LayerInfoRegistry.js";
 export {

@@ -241,6 +241,14 @@ interface RegisterLayerOpts {
   custom?: unknown;
   /** Declared layer role. Absent registers an overlay. */
   role?: LayerRole;
+  /** Register a transient entry: it paints and takes a z slot (above every
+   *  ordinary entry) but never joins the panel ladder — no row, no aggregates,
+   *  no order-doc node, no persistence, and no LayerAPI query answer. Its slot
+   *  is its presence, so a reload dropping it is correct. `role: "base"` is
+   *  refused: a basemap is a user-visible choice, not a transient paint.
+   *  Fixed for the id's lifetime, like `role`. See the transient rules in the
+   *  core-layer design note. */
+  transient?: boolean;
   /** Author's declarative per-feature fill, computed once by Python at render
    *  time from the GeoJson features' `__folium_color` property (geopandas
    *  explore output). Absent for every other layer. */
@@ -431,6 +439,9 @@ interface CreateLayersPane {
 interface CreateLayersOpts {
   id: string;
   name?: string;
+  /** Register the surface as a transient entry (see
+   *  {@link RegisterLayerOpts.transient}). */
+  transient?: boolean;
   /**
    * The panes this layer's content may live in, in draw order.
    *
@@ -472,6 +483,9 @@ interface CreateCanvasOpts {
   id: string;
   name?: string;
   className?: string;
+  /** Register the surface as a transient entry (see
+   *  {@link RegisterLayerOpts.transient}). */
+  transient?: boolean;
   iconSvg?: string;
   /** Optional callback returning the number of features in this layer.
    *  When set, LayerControl's count column uses this instead of returning

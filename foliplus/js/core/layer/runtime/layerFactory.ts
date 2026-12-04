@@ -14,7 +14,7 @@ import {
 } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
-import { zFor } from "../z.js";
+import { type EntrySlotInput, zForEntry } from "../z.js";
 import { type PaneManager } from "./paneManager.js";
 import type {
   CreateCanvasAPI,
@@ -88,6 +88,10 @@ interface CreateSurfaceOpts {
   opacityBake?: "commit" | "redraw";
   /** See {@link RegisterLayerOpts.folder}. */
   folder?: string | null;
+  /** See {@link RegisterLayerOpts.transient}. A transient surface gets no
+   *  panel row and no doc slot; its face is priced from the transient tail of
+   *  the ladder at birth, so it never shows Leaflet's default z. */
+  transient?: boolean;
 }
 
 /** Content handle returned by `createSurface` — the discriminated-union branch. */
@@ -199,9 +203,7 @@ interface LayerFactoryDeps {
    * rather than assumed. Null when the id never joined a registry (the
    * lightweight LayerAPI has no ordering pass either): no slot exists to price.
    */
-  slotOf?: (
-    id: string,
-  ) => { index: number; count: number; role: "base" | "overlay" } | null;
+  slotOf?: (id: string) => EntrySlotInput | null;
 }
 
 // core/layer is not a component dir, so CONFIG is unavailable here — the module
@@ -244,6 +246,7 @@ class LayerFactory {
       filterSetter: opts.filterSetter,
       metaProvider: opts.metaProvider,
       folder: opts.folder,
+      transient: opts.transient,
       content: { kind: CONTENT_KIND.LAYERS, panes: opts.panes },
     });
     return {
@@ -272,6 +275,7 @@ class LayerFactory {
       onOpacity: opts.onOpacity,
       opacityBake: opts.opacityBake,
       folder: opts.folder,
+      transient: opts.transient,
       content: {
         kind: CONTENT_KIND.CANVAS,
         className: opts.className,
@@ -363,6 +367,10 @@ class LayerFactory {
       // The author's folder declaration flows to the registry; the controller
       // seeds the order doc from it on registration (see order/view).
       folder: opts.folder ?? null,
+      // Explicit boolean, not `?? undefined`: every surface states its ledger,
+      // so the registry never has to guess and a re-registration cannot flip
+      // it by omission.
+      transient: opts.transient === true,
       onCommitted: (entry: LayerInfo) => {
         committedEntry = entry;
       },
@@ -516,7 +524,7 @@ class LayerFactory {
     };
     const stampBirthZ = (id: string) => {
       const slot = this.deps.slotOf?.(id);
-      if (slot && facePane) facePane.style.zIndex = String(zFor(slot));
+      if (slot && facePane) facePane.style.zIndex = String(zForEntry(slot));
     };
 
     if (opts.content.kind === CONTENT_KIND.LAYERS) {

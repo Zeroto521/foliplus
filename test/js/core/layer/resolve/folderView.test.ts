@@ -37,6 +37,7 @@ const entry = (
     name: id,
     authorName: id,
     role,
+    transient: false,
     folder: folder ?? null,
     registeredAt: idx,
     layer: null,
