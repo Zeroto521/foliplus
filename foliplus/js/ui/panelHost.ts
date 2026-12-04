@@ -77,7 +77,58 @@ const adjustPanelZIndex = (opts: {
 };
 
 /**
+ * Expansion hooks of the panels this host built, keyed by their container.
+ *
+ * The callbacks are registered here rather than invoked by the toggle handlers
+ * because `setPanelExpanded` is the single writer of the state: the toggle, the
+ * header, the outside-press collapse, the overlay registry close and the
+ * restored initial state all pass through it. Firing the notification from the
+ * toggle handlers only would leave every non-toggle close path (outside press,
+ * overlay close) without a callback — a persistence caller would then keep the
+ * stale "open" intent and resurrect the panel on the next mount.
+ */
+const panelHooks = new WeakMap<
+  HTMLElement,
+  { onExpand?: () => void; onCollapse?: () => void }
+>();
+
+/**
+ * Apply the expanded/collapsed presentation to a panel container.
+ *
+ * The single writer of the fold-panel state classes, the paired z-index
+ * adjustment and the expansion notification: the toggle, the header, the
+ * outside-press collapse, the overlay registry close and the restored initial
+ * state in `createPanelControl` all go through it, so a new open/close path
+ * cannot leave the class, the z-index or the stored open intent disagreeing.
+ *
+ * `notify` is false for a restore: applying a stored intent on mount is not a
+ * new intent, so a persistence caller must not re-write it (and a real user
+ * flip is the only write trigger).
+ */
+const setPanelExpanded = (
+  container: HTMLElement,
+  expanded: boolean,
+  notify = true,
+): void => {
+  const wasExpanded = container.classList.contains(PANEL_CLASS.EXPANDED);
+  container.classList.toggle(PANEL_CLASS.COLLAPSED, !expanded);
+  container.classList.toggle(PANEL_CLASS.EXPANDED, expanded);
+  adjustPanelZIndex({ container, expanded });
+  if (!notify || wasExpanded === expanded) return;
+  const hooks = panelHooks.get(container);
+  if (expanded) hooks?.onExpand?.();
+  else hooks?.onCollapse?.();
+};
+
+/**
  * Bind click events to toggle a panel (expand / collapse).
+ *
+ * The callbacks fire only on an actual state change. They are the persistence
+ * seam for callers that store the panel's open intent, so re-firing the expand
+ * callback on an already-expanded panel would schedule a write the user never
+ * asked for. Registration lives on the container (`panelHooks`) so the
+ * outside-press and overlay close paths notify too — they only drive
+ * `setPanelExpanded`.
  */
 const bindPanelToggle = (opts: {
   container: HTMLElement;
@@ -86,6 +137,10 @@ const bindPanelToggle = (opts: {
   onExpand?: () => void;
   onCollapse?: () => void;
 }): void => {
+  panelHooks.set(opts.container, {
+    onExpand: opts.onExpand,
+    onCollapse: opts.onCollapse,
+  });
   const btn = opts.container.querySelector(opts.toggleBtn) as HTMLElement | null;
   if (btn) {
     // listener-exempt: container-owned toggle click; no BaseControl instance
@@ -93,10 +148,8 @@ const bindPanelToggle = (opts: {
     btn.addEventListener("click", (event: Event) => {
       event.stopPropagation();
       event.preventDefault();
-      opts.container.classList.remove(PANEL_CLASS.COLLAPSED);
-      opts.container.classList.add(PANEL_CLASS.EXPANDED);
-      adjustPanelZIndex({ container: opts.container, expanded: true });
-      opts.onExpand?.();
+      if (opts.container.classList.contains(PANEL_CLASS.EXPANDED)) return;
+      setPanelExpanded(opts.container, true);
     });
   }
   const hdr = opts.container.querySelector(opts.header) as HTMLElement | null;
@@ -106,10 +159,8 @@ const bindPanelToggle = (opts: {
     hdr.addEventListener("click", (event: Event) => {
       event.stopPropagation();
       event.preventDefault();
-      opts.container.classList.remove(PANEL_CLASS.EXPANDED);
-      opts.container.classList.add(PANEL_CLASS.COLLAPSED);
-      adjustPanelZIndex({ container: opts.container, expanded: false });
-      opts.onCollapse?.();
+      if (!opts.container.classList.contains(PANEL_CLASS.EXPANDED)) return;
+      setPanelExpanded(opts.container, false);
     });
   }
 };
@@ -125,17 +176,19 @@ const bindFoldToggle = (opts: {
   onExpand?: () => void;
   onCollapse?: () => void;
 }): void => {
+  // Registered on the container so a close that does not come from this button
+  // (the overlay registry's close, a press outside) notifies as well.
+  panelHooks.set(opts.container, {
+    onExpand: opts.onExpand,
+    onCollapse: opts.onCollapse,
+  });
   // listener-exempt: container-owned fold click; no BaseControl instance in
   // this DOM-only host, and the listener dies with the toggle button.
   opts.toggleBtn.addEventListener("click", (event: Event) => {
     event.stopPropagation();
     event.preventDefault();
     const expanding = opts.container.classList.contains(PANEL_CLASS.COLLAPSED);
-    opts.container.classList.toggle(PANEL_CLASS.COLLAPSED);
-    opts.container.classList.toggle(PANEL_CLASS.EXPANDED);
-    adjustPanelZIndex({ container: opts.container, expanded: expanding });
-    if (expanding) opts.onExpand?.();
-    else opts.onCollapse?.();
+    setPanelExpanded(opts.container, expanding);
   });
 };
 
@@ -198,17 +251,21 @@ const bindOutsideCollapse = (opts: {
       !insidePress.has(event) &&
       opts.container.classList.contains(PANEL_CLASS.EXPANDED)
     ) {
-      opts.container.classList.remove(PANEL_CLASS.EXPANDED);
-      opts.container.classList.add(PANEL_CLASS.COLLAPSED);
-      adjustPanelZIndex({ container: opts.container, expanded: false });
+      setPanelExpanded(opts.container, false);
     }
   };
+  // DOM-only shell, no BaseControl to unbind through: cleanup() below removes
+  // this capture/bubble pair and the MutationObserver fires that on detach.
+  // listener-exempt: capture half of the pair, released by cleanup().
   document.addEventListener("click", capture, true);
+  // listener-exempt: bubble half of the same pair, released by cleanup().
   document.addEventListener("click", handler);
 
   // Auto-cleanup: remove listener when container is removed from DOM
   const cleanup = (): void => {
+    // listener-exempt: the cleanup side of the pair above, owned by this shell.
     document.removeEventListener("click", capture, true);
+    // listener-exempt: same cleanup pair, second handler.
     document.removeEventListener("click", handler);
   };
   const obs = new MutationObserver(() => {
@@ -285,9 +342,7 @@ const bindFoldOverlay = (opts: {
       if (restoreFocus === true) return false;
       if (!opts.container.classList.contains(PANEL_CLASS.EXPANDED)) return false;
       if (opts.canClose && !opts.canClose()) return false;
-      opts.container.classList.remove(PANEL_CLASS.EXPANDED);
-      opts.container.classList.add(PANEL_CLASS.COLLAPSED);
-      adjustPanelZIndex({ container: opts.container, expanded: false });
+      setPanelExpanded(opts.container, false);
       // Return focus to the toggle that opened the panel (a11y): a keyboard
       // user who opened a fold panel and closed it via outside press should
       // not strand focus on <body> — the toggle is the natural landing spot.
@@ -688,7 +743,10 @@ const unbindRowPanelEvents = (): void => {
   if (!rowPanelEventsBound) return;
   rowPanelEventsBound = false;
   scheduleRowPanels.cancel();
+  // listener-exempt: the page-level placement listeners are owned by this
+  // shell; unbindRowPanelEvents releases them when the last card is unpinned.
   window.removeEventListener("scroll", scheduleRowPanels, true);
+  // listener-exempt: same release pair, resize half.
   window.removeEventListener("resize", scheduleRowPanels);
 };
 
@@ -704,7 +762,10 @@ const pinRowPanel = (panel: HTMLElement, anchor: HTMLElement): void => {
   rowPanels.set(anchor, panel);
   if (!rowPanelEventsBound) {
     rowPanelEventsBound = true;
+    // listener-exempt: page-level placement listeners owned by this shell and
+    // released by unbindRowPanelEvents (see pinRowPanel/unpinRowPanel).
     window.addEventListener("scroll", scheduleRowPanels, true);
+    // listener-exempt: same binding pair, resize half.
     window.addEventListener("resize", scheduleRowPanels);
   }
   placeRowPanel(panel, anchor);
@@ -755,6 +816,11 @@ const createPanelControl = (opts: {
   onExpand?: () => void;
   /** Belt hook: called after the toggle collapses the panel. */
   onCollapse?: () => void;
+  /** Start the panel expanded. Applied through the same presentation writer as
+   *  a user toggle but WITHOUT firing onExpand: restoring a stored open intent
+   *  is not a new intent, so a persistence caller must not re-write it on
+   *  mount. Defaults to collapsed, the state the shell has always built in. */
+  initialOpen?: boolean;
   /** Skip the internal bindOutsideCollapse (the caller registers the panel
    *  on the overlay registry instead). The returned destroy then
    *  becomes a no-op for the outside listener. */
@@ -814,6 +880,22 @@ const createPanelControl = (opts: {
     onExpand: opts.onExpand,
     onCollapse: opts.onCollapse,
   });
+  if (opts.initialOpen) {
+    // Restore is not a new intent: apply the presentation without firing the
+    // expand hook (a persistence caller must not re-write what it just read).
+    setPanelExpanded(ctrl, true, false);
+    // The restore runs while the control is still detached, so the z-index
+    // writer cannot see the Leaflet corner the control will be appended to.
+    // Re-apply once the current task settles (Leaflet appends the container
+    // synchronously inside addControl): without this a restored panel sits at
+    // the bar's z but leaves the corner unraised until the next user toggle.
+    queueMicrotask(() => {
+      // A flip before the task settles owns the state: only the still-expanded
+      // panel is re-priced.
+      if (!ctrl.classList.contains(PANEL_CLASS.EXPANDED)) return;
+      adjustPanelZIndex({ container: ctrl, expanded: true });
+    });
+  }
   const unbindOutside = opts.skipOutsideCollapse
     ? () => undefined
     : bindOutsideCollapse({

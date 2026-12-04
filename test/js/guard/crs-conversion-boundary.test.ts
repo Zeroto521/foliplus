@@ -1,12 +1,15 @@
 // test/js/guard/crs-conversion-boundary — only registered modules call WGS84 conversion helpers.
 import {
+  mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   statSync,
-  unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // Live state and public surfaces use map CRS. WGS84 is allowed only at the
@@ -38,10 +41,10 @@ const codeOnly = (src: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
     .replace(/\/\/[^\r\n]*/g, "");
 
-const findings = (files: string[]): string[] => {
+const findings = (files: string[], root = ROOT): string[] => {
   const out: string[] = [];
   for (const file of files) {
-    const rel = relative(ROOT, file).replace(/\\/g, "/");
+    const rel = relative(root, file).replace(/\\/g, "/");
     if (ALLOWED.has(rel)) continue;
     const lines = codeOnly(readFileSync(file, "utf8")).split("\n");
     for (const [i, line] of lines.entries()) {
@@ -57,15 +60,38 @@ describe("CRS conversion boundary", () => {
   });
 
   it("teeth: an unregistered conversion call is reported", () => {
-    const probe = resolve(ROOT, "foliplus/js/core/geocode/__crs_probe.ts");
+    // The probe lives in a throwaway fixture tree, never in the checkout: a
+    // live-tree file is visible to every parallel guard that walks
+    // `foliplus/js`, which races this write/read/delete window (extra file ->
+    // assertion drift, or ENOENT between readdir and statSync).
+    const dir = mkdtempSync(join(tmpdir(), "crs-probe-"));
+    const probe = join(dir, "foliplus", "js", "core", "geocode", "__crs_probe.ts");
+    mkdirSync(dirname(probe), { recursive: true });
     writeFileSync(
       probe,
       'import { toWgs84 } from "#core/geo/index.js";\ntoWgs84({} as L.Map, 1, 2);\n',
     );
     try {
-      expect(findings([probe]).some(hit => hit.includes("__crs_probe.ts"))).toBe(true);
+      expect(findings([probe], dir).some(hit => hit.includes("__crs_probe.ts"))).toBe(
+        true,
+      );
     } finally {
-      unlinkSync(probe);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("skips a file under a registered boundary path (findings(root) teeth)", () => {
+    // The allowlist is what keeps the registered boundary modules green. Prove
+    // it actually suppresses: a fixture at the registered relative path is not
+    // reported, so findings() is not dull and root-relative matching works.
+    const dir = mkdtempSync(join(tmpdir(), "crs-allowed-"));
+    const allowed = join(dir, "foliplus", "js", "core", "geo", "coord.ts");
+    mkdirSync(dirname(allowed), { recursive: true });
+    writeFileSync(allowed, "toWgs84({} as L.Map, 1, 2);\n");
+    try {
+      expect(findings([allowed], dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

@@ -76,6 +76,37 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("accepts a STORAGE_SUFFIX declaration with a type annotation", () => {
+    // The exemption must read the declaration form, not one exact spelling:
+    // an explicit type or a trailing `satisfies` is still the single-source
+    // declaration, not a bare filterStore source drift.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-suffix-typed-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      'const STORAGE_SUFFIX: string = "measure";\n' +
+        "const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };\n",
+    );
+    expect(findBareFilterSourceKeys(dir)).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("accepts a STORAGE_SUFFIX declaration ending in satisfies", () => {
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-suffix-satisfies-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      'const STORAGE_SUFFIX = "measure" satisfies string;\n' +
+        "const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };\n",
+    );
+    expect(findBareFilterSourceKeys(dir)).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it("accepts a scopedStorageKey call formatted across lines", () => {
     // The balanced-call stripper works on source text, not on one line: a
     // wrapped call is still a storage suffix, not a filterStore source drift.

@@ -452,7 +452,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
   "reveal-consumer":
-    "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives",
+    "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives; uiIntent words are UI_INTENT members with one REVEAL write in public reveal()",
   "hidden-filter-read-source":
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
@@ -487,6 +487,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "live JS default constants stay equal to the generated Python schema fixture",
   "style-provenance-literal":
     "StyleProvenance is one STYLE_PROVENANCE vocabulary; only its two emit blocks are pinned, not the generic word none",
+  "captier-literal":
+    "capability tiers are one CAP_TIER vocabulary; capability slots name CapTier/NativeOrNoneTier/PaneOrNoneTier and never re-spell the union",
   "provenance-vocabulary":
     "provenance names and values use author/declared/intent; no retired user/declaration spelling in production modules",
   "config-entry-contract":
@@ -611,6 +613,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "teardown-step-name":
     "every semantic event derives one unique, greppable teardown step name",
   "test-path-mirror": "the test tree mirrors the production tree in both directions",
+  "test-write-isolation":
+    "tests write only under temp roots; no test injects a fixture into the live checkout",
   "v8-ignore": "v8-ignore comments stay on the lines they claim",
   vocabulary:
     "LayerRole is the single word for the overlay/base grouping, with no middle-layer vocabulary",

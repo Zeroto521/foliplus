@@ -82,6 +82,7 @@ import {
   type StyleMode,
   type StyleProvenance,
   SurfaceIndex,
+  UI_INTENT,
   type ValueConfig,
   type VisibilityQuery,
   applyLeafClass,
@@ -1266,12 +1267,12 @@ class LayerController implements LayerAPI {
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
-   *  intent. A `uiIntent: "reveal"` only drives panel UI (expand / scroll /
+   *  intent. A REVEAL `uiIntent` only drives panel UI (expand / scroll /
    *  brief highlight); it is never persisted or published, and core still
    *  validates the id before any UI work happens. */
   dispatch(command: LayerVisibilityCommand): boolean {
     if (command.kind !== "visibility") return false;
-    if (command.uiIntent === "reveal" && this.layerRegistry.get(command.id)) {
+    if (command.uiIntent === UI_INTENT.REVEAL && this.layerRegistry.get(command.id)) {
       if (this.ui) revealLayer(this.ui, command.id);
     }
     const visible = command.visible ?? !this.intentVisible(command.id);
@@ -1284,7 +1285,7 @@ class LayerController implements LayerAPI {
       kind: "visibility",
       id,
       visible: this.intentVisible(id),
-      uiIntent: "reveal",
+      uiIntent: UI_INTENT.REVEAL,
     });
   }
 
@@ -2299,7 +2300,7 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if the layer was found and its visibility was set.
    */
   setVisible(id: string, visible: boolean): boolean {
-    return this.dispatch({ kind: "visibility", id, visible, uiIntent: "none" });
+    return this.dispatch({ kind: "visibility", id, visible, uiIntent: UI_INTENT.NONE });
   }
 
   private setVisibleCore(id: string, visible: boolean): boolean {
