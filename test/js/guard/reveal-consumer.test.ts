@@ -47,6 +47,17 @@ describe("reveal consumer uses the shared UI primitives", () => {
     expect(body).not.toMatch(/publish\s*\(|saveState\s*\(|this\.orderDoc/);
   });
 
+  it("the public reveal passes an explicit visible so it never toggles", () => {
+    const text = source(controllerFile);
+    const start = text.indexOf("  reveal(id: string): boolean {");
+    expect(start).toBeGreaterThan(-1);
+    const body = text.slice(start, text.indexOf("\n  }", start));
+    expect(body).toContain("visible: this.intentVisible(id)");
+    expect(body).toContain('uiIntent: "reveal"');
+    const broken = body.replace(/visible: this\.intentVisible\(id\),\s*/, "");
+    expect(broken).not.toContain("visible: this.intentVisible(id)");
+  });
+
   it("a raw scrollIntoView call fails the guard", () => {
     const broken = source(revealFile).replace(
       "ensureActiveVisible(row)",

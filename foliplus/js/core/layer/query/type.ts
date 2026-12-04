@@ -157,6 +157,12 @@ interface LayerAPI {
   /** The single public visibility write. Returns false for unknown ids,
    *  unsupported commands and pre-attach calls. */
   dispatch?(command: LayerVisibilityCommand): boolean;
+  /** Reveal a layer's panel row as a UI-only intent: unfold its role and
+   *  ancestor folders, scroll its row into view and briefly highlight it.
+   *  This never changes the layer's visibility or persisted state; it returns
+   *  false for unknown ids and when no LayerControl panel is attached. The
+   *  lightweight stub also returns false. */
+  reveal: (id: string) => boolean;
   /** The user's stored visibility choice (persisted intent) for a layer id,
    *  or the author's declared default when the user never touched it.
    *  This is the panel checkbox's fact, not the map's membership — a layer
