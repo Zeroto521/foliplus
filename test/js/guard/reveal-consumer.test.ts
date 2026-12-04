@@ -17,6 +17,8 @@
 //      `revealLayer(` primitive has exactly one call site, inside `dispatch()`;
 //      a second component assembling its own reveal command bypasses the
 //      public LayerAPI entry and is RED.
+// Adding a `uiIntent` use or restructuring `reveal()` must update this guard
+// in the same change — the counts below are the invariant, not a snapshot.
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -155,12 +157,17 @@ const assertUiIntentSurface = (sources: readonly Source[]): void => {
     ).toBe(true);
   }
 
-  // 3. The controller spends its REVEAL tokens exactly once per direction.
+  // 3. The controller spends its vocabulary tokens exactly once per use.
   const controller = sources.find(s => s.file === CONTROLLER_REL) as Source;
+  const controllerCode = codeOnly(controller.text);
   expect(
-    countMatches(codeOnly(controller.text), /UI_INTENT\.REVEAL\b/g),
+    countMatches(controllerCode, /UI_INTENT\.REVEAL\b/g),
     "controller constructs/reads UI_INTENT.REVEAL exactly twice (1 read + 1 write)",
   ).toBe(2);
+  expect(
+    countMatches(controllerCode, /UI_INTENT\.NONE\b/g),
+    "controller writes UI_INTENT.NONE exactly once (setVisible's explicit no-op)",
+  ).toBe(1);
 
   const dispatch = controllerBody(
     sources,
@@ -176,13 +183,17 @@ const assertUiIntentSurface = (sources: readonly Source[]): void => {
     "the public reveal writes the REVEAL intent exactly once",
   ).toBe(1);
 
-  // 4. The shared reveal primitive has one call site, inside dispatch().
+  // 4. The shared reveal primitive has exactly one call site, inside dispatch().
   const calls = sources.flatMap(({ file, text }) =>
     countMatches(codeOnly(text), /\brevealLayer\s*\(/g) > 0 ? [file] : [],
   );
   expect(calls, "revealLayer( must be called from exactly one file").toEqual([
     CONTROLLER_REL,
   ]);
+  expect(
+    countMatches(controllerCode, /\brevealLayer\s*\(/g),
+    "controller calls revealLayer( exactly once",
+  ).toBe(1);
   expect(
     countMatches(dispatch, /\brevealLayer\s*\(/g),
     "revealLayer( must be called inside dispatch()",
@@ -253,6 +264,28 @@ describe("uiIntent vocabulary is single-sourced", () => {
         withExtraLine(
           CONTROLLER_REL,
           'const bypassCanonical = { kind: "visibility", uiIntent: UI_INTENT.REVEAL };',
+        ),
+      ),
+    ).toThrow();
+  });
+
+  it("a second revealLayer( call site is RED (negative fixture)", () => {
+    expect(() =>
+      assertUiIntentSurface(
+        withExtraLine(
+          CONTROLLER_REL,
+          'const bypassRevealCall = () => revealLayer(this.ui, "id");',
+        ),
+      ),
+    ).toThrow();
+  });
+
+  it("a second UI_INTENT.NONE write is RED (negative fixture)", () => {
+    expect(() =>
+      assertUiIntentSurface(
+        withExtraLine(
+          CONTROLLER_REL,
+          'const bypassNone = { kind: "visibility", uiIntent: UI_INTENT.NONE };',
         ),
       ),
     ).toThrow();
