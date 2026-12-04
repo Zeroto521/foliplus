@@ -721,6 +721,16 @@ describe("EventBus", () => {
   });
 });
 
+it("hasListeners reports a watched channel and clears with its last listener", () => {
+  const bus = new EventBus();
+  const handler = vi.fn();
+  expect(bus.hasListeners(EVENTS.LAYER_VIEW_CHANGED)).toBe(false);
+  const off = bus.on(EVENTS.LAYER_VIEW_CHANGED, handler);
+  expect(bus.hasListeners(EVENTS.LAYER_VIEW_CHANGED)).toBe(true);
+  off();
+  expect(bus.hasListeners(EVENTS.LAYER_VIEW_CHANGED)).toBe(false);
+});
+
 describe("event constants", () => {
   it("declares a policy for every event", () => {
     const declared = new Set(Object.keys(EVENT_POLICY));

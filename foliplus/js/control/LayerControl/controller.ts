@@ -463,6 +463,7 @@ class LayerController implements LayerAPI {
     rows: Object.freeze([]),
     version: 0,
   });
+  /** Only the nextViewVersion apply port increments this counter. */
   private viewVersion = 0;
   private layerRowById = new Map<string, LayerViewRow>();
   declare layerRegistry: LayerInfoRegistry;
@@ -1162,12 +1163,24 @@ class LayerController implements LayerAPI {
         },
         normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
         persist: () => this.persistOrderDoc(),
-        rebuild: () => this.rebuildPublicView(),
-        publish: () =>
+        nextViewVersion: () => ++this.viewVersion,
+        hasViewChangedListeners: () =>
+          this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
+        rebuild: version => this.rebuildPublicView(version),
+        publish: (version, hints) => {
           publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
             kind: ORIGIN_KIND.PROGRAMMATIC,
             via: PROGRAMMATIC_VIA.SELF,
-          }),
+          });
+          if (this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED)) {
+            publish(
+              this.events,
+              EVENTS.LAYER_VIEW_CHANGED,
+              { version, changes: hints },
+              { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+            );
+          }
+        },
       });
     };
     forwardDispatch(cmd, { applyCommand: apply });
@@ -1177,7 +1190,7 @@ class LayerController implements LayerAPI {
    *  `lastView`. No resolve call, no DOM, no second row order: `order` is the
    *  facade's own index and `path` walks the doc parent chain through names
    *  taken from that same result. */
-  private rebuildPublicView(): void {
+  private rebuildPublicView(version: number): void {
     const roles: readonly LayerRole[] = [ROLE.OVERLAY, ROLE.BASE];
     const nameByKey = new Map<string, string>();
     for (const role of roles) {
@@ -1224,7 +1237,7 @@ class LayerController implements LayerAPI {
       }
     }
     this.layerRowById = byId;
-    this.publicView = { rows: Object.freeze(rows), version: ++this.viewVersion };
+    this.publicView = { rows: Object.freeze(rows), version };
   }
 
   /** The public read-only view snapshot. Same object until the next applyCommand. */

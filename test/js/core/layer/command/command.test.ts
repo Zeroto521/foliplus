@@ -31,13 +31,26 @@ const ports = (current: OrderDoc) => {
     },
     normalizeGroups: () => calls.push("normalizeGroups"),
     persist: () => calls.push("persist"),
+    nextViewVersion: () => {
+      calls.push("version");
+      return 1;
+    },
+    hasViewChangedListeners: () => false,
     rebuild: () => calls.push("rebuild"),
     publish: () => calls.push("publish"),
   };
   return { p, calls, committed: () => committed };
 };
 
-const STEPS = ["assign", "commit", "normalizeGroups", "persist", "rebuild", "publish"];
+const STEPS = [
+  "assign",
+  "version",
+  "commit",
+  "normalizeGroups",
+  "persist",
+  "rebuild",
+  "publish",
+];
 
 describe("dispatchCommand", () => {
   it("runs the apply pipeline once with a typed command", () => {
