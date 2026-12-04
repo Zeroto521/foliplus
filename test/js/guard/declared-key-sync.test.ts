@@ -192,22 +192,79 @@ const pyRuntimeKeys = (): string[] =>
     pyDeclaredKeyMap(),
   );
 
-/** Is this line a definition site for a declaration key? A definition writes
- *  `NAME: "key"` (JS object) or `NAME_KEY = "key"` (Python constant), or is a
- *  line inside the face/fill/border/label/filter sub-key tables. */
-const isDefinitionSite = (line: string, key: string): boolean =>
-  // JS object member: FILL: "fill"
-  new RegExp(`\\b[A-Z_]+\\s*:\\s*"${key}"`).test(line) ||
-  // Python constant: FILL_KEY = "fill"
-  new RegExp(`^\\s*(?:const\\s+)?[A-Z_]+_KEY\\s*=\\s*["\']${key}["\']`).test(line) ||
-  // Sub-key table entry: "glyph": ("glyph",) or glyph: { spellings: ["glyph"] }
-  new RegExp(`"${key}"\\s*:`).test(line) ||
-  new RegExp(`\\b${key}\\s*:`).test(line);
+/** A whole string literal in one stripped source, with its 1-based start line.
+ *  Scanned file-wide rather than per line: a template literal can span lines,
+ *  and a per-line reader would take the first line's fragment as the value. */
+type StringToken = { value: string; line: number; index: number; end: number };
 
-/** Is `"key"` a type-level union annotation (`: "fill" | "border"`) rather
+const BACKTICK = String.fromCharCode(96);
+
+const isQuote = (ch: string): boolean => ch === '"' || ch === "'" || ch === BACKTICK;
+
+const stringTokens = (src: string): StringToken[] => {
+  const out: StringToken[] = [];
+  let i = 0;
+  let line = 1;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === "\n") {
+      line += 1;
+      i += 1;
+      continue;
+    }
+    if (!isQuote(ch)) {
+      i += 1;
+      continue;
+    }
+    const start = i;
+    const startLine = line;
+    let value = "";
+    i += 1;
+    while (i < src.length && src[i] !== ch) {
+      if (src[i] === "\\") {
+        if (src[i + 1] === "\n") line += 1;
+        value += src[i + 1] ?? "";
+        i += 2;
+        continue;
+      }
+      if (src[i] === "\n") line += 1;
+      value += src[i];
+      i += 1;
+    }
+    out.push({ value, line: startLine, index: start, end: i + 1 });
+    i += 1;
+  }
+  return out;
+};
+
+/** Is this token a definition site for a declaration key? A definition writes
+ *  NAME: "key" (JS object, value may sit on the next line), "key": (quoted
+ *  sub-key table key) or NAME_KEY = "key" (Python constant). Decisions use the
+ *  token's own position, not just the line text, so a read that shares a line
+ *  with an unrelated definition is still reported. */
+const isDefinitionSite = (
+  line: string,
+  key: string,
+  code: string,
+  token: StringToken,
+): boolean => {
+  // Quoted object key: "glyph": (...)
+  if (/^\s*:/.test(code.slice(token.end))) return true;
+  // Python/JS constant: FILL_KEY = "fill"
+  if (new RegExp(`^\\s*(?:const\\s+)?[A-Z_]+_KEY\\s*=\\s*["']${key}["']`).test(line)) {
+    return true;
+  }
+  // JS object member value: FILL: "fill" (or FILL: on the previous line)
+  const before = code.slice(0, token.index).split("\n").slice(-2).join("\n");
+  if (/\b[A-Z_]+\s*:\s*$/.test(before)) return true;
+  // Unquoted sub-key table entry: glyph: { spellings: ["glyph"] }
+  return new RegExp(`\\b${key}\\s*:`).test(line);
+};
+
+/** Is "key" a type-level union annotation (": \"fill\" | \"border\"") rather
  *  than a runtime value? A type annotation is not a declaration-key read — the
  *  guard targets the runtime literals the readers hand to readDeclaredKey /
- *  rejectKey, not the `scope: "fill" | "border"` type the parser declares. */
+ *  rejectKey, not the scope: "fill" | "border" type the parser declares. */
 const isTypeAnnotationLiteral = (line: string, key: string): boolean =>
   new RegExp(`(?:\\b[a-zA-Z][a-zA-Z0-9_]*\\s*:|\\|)\\s*"${key}"`).test(line);
 
@@ -221,34 +278,6 @@ const walk = (dir: string): string[] => {
   }
   return out;
 };
-
-/** Split one source line into whole string-literal contents. */
-const stringLiterals = (line: string): string[] => {
-  const out: string[] = [];
-  let i = 0;
-  while (i < line.length) {
-    const q = line[i];
-    if (q !== '"' && q !== "'" && q !== "`") {
-      i += 1;
-      continue;
-    }
-    let value = "";
-    i += 1;
-    while (i < line.length && line[i] !== q) {
-      if (line[i] === "\\") {
-        value += line[i + 1] ?? "";
-        i += 2;
-        continue;
-      }
-      value += line[i];
-      i += 1;
-    }
-    out.push(value);
-    i += 1;
-  }
-  return out;
-};
-
 /** Find bare declaration-key literals in one stripped source. Kept pure so the
  *  synthetic fixtures below can prove each exemption and each real drift. */
 const bareLiteralHits = (
@@ -257,28 +286,27 @@ const bareLiteralHits = (
   keys: readonly string[],
 ): string[] => {
   const hits: string[] = [];
-  stripComments(src)
-    .split("\n")
-    .forEach((line, i) => {
-      // Only a string whose ENTIRE content is a declaration key is a bare read.
-      // A key embedded in a warning sentence (`f"...{'folder'}..."`) is prose,
-      // not a read position — a line regex cannot tell those apart.
-      for (const value of stringLiterals(line)) {
-        if (!keys.includes(value as (typeof keys)[number])) continue;
-        if (
-          value === "opacity" &&
-          (OPACITY_SUBKEY_FILES as readonly string[]).includes(rel)
-        ) {
-          continue;
-        }
-        if (isDefinitionSite(line, value)) continue;
-        if (isTypeAnnotationLiteral(line, value)) continue;
-        hits.push(`${rel}:${i + 1}: bare "${value}"`);
-      }
-    });
+  const stripped = stripComments(src);
+  const lines = stripped.split("\n");
+  // Only a string whose ENTIRE content is a declaration key is a bare read.
+  // A key embedded in a warning sentence is prose, not a read position — a
+  // line regex cannot tell those apart.
+  for (const token of stringTokens(stripped)) {
+    const { value } = token;
+    if (!keys.includes(value as (typeof keys)[number])) continue;
+    if (
+      value === "opacity" &&
+      (OPACITY_SUBKEY_FILES as readonly string[]).includes(rel)
+    ) {
+      continue;
+    }
+    const line = lines[token.line - 1] ?? "";
+    if (isDefinitionSite(line, value, stripped, token)) continue;
+    if (isTypeAnnotationLiteral(line, value)) continue;
+    hits.push(`${rel}:${token.line}: bare "${value}"`);
+  }
   return hits;
 };
-
 describe("declared-key vocabulary stays in step across Python and JS", () => {
   it("scans the Python control-side declaration readers", () => {
     expect(SCAN_ROOTS).toContain("foliplus/control/LayerControl");
@@ -382,6 +410,18 @@ describe("declared-key scanner teeth", () => {
     expect(bareLiteralHits(src.split("\n").slice(0, 2).join("\n"), REL, KEYS)).toEqual(
       [],
     );
+  });
+
+  it("does not treat a multi-line template body as a bare read", () => {
+    // The literal opener and the key sit on different lines; a per-line scanner
+    // reads the first line's backtick body as the whole token and reports it.
+    const src = "const help = `fill\nin the panel`;\n";
+    expect(bareLiteralHits(src, REL, KEYS)).toEqual([]);
+  });
+
+  it("accepts an object member whose value sits on the next line", () => {
+    const src = 'const map = {\n  FILL:\n    "fill",\n};\n';
+    expect(bareLiteralHits(src, REL, KEYS)).toEqual([]);
   });
 
   it("keeps a hash inside a string literal instead of treating it as a comment", () => {

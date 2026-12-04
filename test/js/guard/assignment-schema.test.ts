@@ -6,8 +6,9 @@
 // use PLACEMENT_SOURCE.* and only eight pinned write sites may emit one.
 // order-write-funnel owns the doc-write funnel, not this value vocabulary.
 // These guards are complementary and are not merged.
-import { readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkProductionTs } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLACEMENT_SOURCE, assignmentOf, sanitizeOrderDoc } from "#core/layer/index.js";
 
@@ -88,13 +89,6 @@ const ASSIGN_SITES: Record<string, readonly number[]> = {
   "foliplus/js/core/layer/model/default.ts": [73, 79, 85],
 };
 
-const walkTs = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const p = join(dir, entry.name);
-    if (entry.isDirectory()) return walkTs(p);
-    return entry.name.endsWith(".ts") ? [p] : [];
-  });
-
 /** Strip comments but keep line numbers, so a hit names the real source line. */
 const noComments = (src: string): string =>
   src
@@ -105,7 +99,7 @@ const assignmentFindings = (overrides: Record<string, string> = {}): string[] =>
   const out: string[] = [];
   const files = Object.keys(overrides).length
     ? Object.keys(overrides)
-    : walkTs(JS).map(p => relative(ROOT, p).replace(/\\/g, "/"));
+    : walkProductionTs(JS).map(p => relative(ROOT, p).replace(/\\/g, "/"));
   const hits = new Set<string>();
   for (const file of files) {
     const src = overrides[file] ?? readFileSync(resolve(ROOT, file), "utf8");
