@@ -215,8 +215,12 @@ const MAX_VISIBLE_ROWS = 8;
 /** A popup with less room than this below flips above the trigger. */
 const MIN_ROWS_BELOW = 2;
 
+/** Generated element-id prefix for the engine's list element. Owned here so
+ *  the generated-id guard pins one spelling; it is an id prefix, not a class. */
+const LISTBOX_ID_PREFIX = "foliplus-listbox";
+
 let idCounter = 0;
-const nextListId = (): string => `foliplus-listbox-${String(++idCounter)}`;
+const nextListId = (): string => `${LISTBOX_ID_PREFIX}-${String(++idCounter)}`;
 
 interface InternalState {
   trigger: HTMLElement;

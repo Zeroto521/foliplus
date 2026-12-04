@@ -145,8 +145,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/listbox.ts",
-    line: 335,
-    lines: [335, 354, 743, 744, 745, 774, 775, 776],
+    line: 339,
+    lines: [339, 358, 747, 748, 749, 778, 779, 780],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {

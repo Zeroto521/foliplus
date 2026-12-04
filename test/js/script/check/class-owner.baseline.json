@@ -3,6 +3,10 @@
     "permanent": true,
     "reason": "Asset filename (foliplus-common.min.css/.js) written by BaseControl.py, not a class token in the foliplus-* vocabulary."
   },
+  "foliplus-listbox": {
+    "permanent": true,
+    "reason": "Element-id prefix minted by ui/listbox.ts nextListId (pinned by test/js/guard/generated-id-vocabulary.test.ts), not a CSS class token."
+  },
   "foliplus-opt": {
     "permanent": true,
     "reason": "Element-id prefix passed to nextId() in listCursor.ts, not a CSS class (an element-id prefix, not a CSS class)."
