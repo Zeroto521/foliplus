@@ -508,7 +508,6 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
   const controller: PanelController = createPanel({
     owner: "layer",
     localId: "filter",
-    rank: 700,
     exclusiveGroup: "map:panel",
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "mousedown" } satisfies Partial<Dismiss>,

@@ -100,7 +100,6 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
       container: ctrl,
       id: "measure.panel",
       exclusiveGroup: "map:panel",
-      pressPriority: 400,
       canClose: () =>
         this.mgr.currentMode === null && this.config.collapse_on_outside !== false,
     });

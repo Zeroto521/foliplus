@@ -26,7 +26,8 @@ interface PanelOverlayEntry {
   close(opts: { restoreFocus: boolean }): boolean | void;
   panels(): Element[];
   dismissOn: "mousedown" | "click" | false;
-  pressPriority: number;
+  /** Fallback for ids outside the central rank table. */
+  pressPriority?: number;
 }
 
 interface PanelOverlayPort {
@@ -260,8 +261,8 @@ const bindFoldOverlay = (opts: {
   id: string;
   /** Group name shared with the surfaces this panel is exclusive against. */
   exclusiveGroup: string;
-  /** Press order vs the other open surfaces (higher = inspected earlier). */
-  pressPriority: number;
+  /** Fallback rank for ids outside the central table (dynamic panels). */
+  pressPriority?: number;
   /** Optional extra panels that belong to the surface (Search's floating
    *  results panel is attached to the map container, not the fold container). */
   panels?: () => Element[];

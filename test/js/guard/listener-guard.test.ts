@@ -90,8 +90,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 380,
-    lines: [380, 381, 385, 400, 401, 407, 478, 483, 548],
+    line: 372,
+    lines: [372, 373, 377, 392, 393, 399, 470, 475, 540],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
@@ -121,8 +121,8 @@ const FILE_WHITELIST: readonly {
   // UI shells: they own their DOM and tear listeners down in destroy().
   {
     file: "foliplus/js/ui/panelHost.ts",
-    line: 205,
-    lines: [205, 206, 210, 211, 690, 691, 706, 707],
+    line: 206,
+    lines: [206, 207, 211, 212, 691, 692, 707, 708],
     reason: "panel shell owns outside-press listeners for its own DOM",
   },
   {
@@ -158,8 +158,8 @@ const FILE_WHITELIST: readonly {
   // Controls: each entry names the listener that the component owns.
   {
     file: "foliplus/js/control/LayerControl/ui/panelController.ts",
-    line: 248,
-    lines: [248],
+    line: 253,
+    lines: [253],
     reason: "press dismissal is owned by this panel controller",
   },
   {
@@ -176,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 861,
-    lines: [861, 883],
+    line: 862,
+    lines: [862, 884],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -200,20 +200,20 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/attr.ts",
-    line: 266,
-    lines: [266],
+    line: 265,
+    lines: [265],
     reason: "attribute panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/filter.ts",
     line: 236,
-    lines: [236, 533],
+    lines: [236, 532],
     reason: "filter panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
     line: 151,
-    lines: [151, 152, 159, 160, 216, 223],
+    lines: [151, 152, 159, 160, 215, 222],
     reason: "menu owns window scroll/resize plus events.on subscriptions",
   },
   {

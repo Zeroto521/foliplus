@@ -8,7 +8,7 @@ import { attachedPanel } from "../control/LayerControl/ui/fixture.js";
 import { folderFixture } from "../control/LayerControl/ui/listPanel/drag.fixture.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -32,9 +32,8 @@ const ALLOWED_SIBLING_READS: Record<string, string[]> = {
 // from widening the allowlist: dropping this lookup is RED even when no sibling
 // token appears. The two expressions below are matched against RAW source because
 // codeOnly() deliberately blanks template literals (which carry the key token).
-const VIEW_ANCHOR = /const prevKey = ownIdx > 0 \? roleRows\[ownIdx - 1\]\.key : null/;
-const KEY_LOOKUP =
-  /querySelector<HTMLElement>\(\s*`\[\$\{CONST\.DATA\.ORDER_KEY\}="\$\{CSS\.escape\(prevKey\)\}"\]`/;
+const VIEW_ANCHOR = /buildRowFrame\(ui\)/;
+const IDENTITY_LOOKUP = /getAttribute\(CONST\.DATA\.(LAYER_ID|FOLDER_KEY|ROLE)\)/;
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 
@@ -122,132 +121,121 @@ const orderViolations = (code: string, file: string): string[] => {
 
 /** Positive counterpart to orderViolations: the real read face must stay. */
 const readFaceViolations = (src: string, file: string): string[] => {
-  if (file !== "list.ts") return [];
   const hits: string[] = [];
-  if (!VIEW_ANCHOR.test(src)) {
+  if (file === "list.ts" && !VIEW_ANCHOR.test(src)) {
     hits.push(
-      `${file}: the row predecessor must come from View.rows, not a sibling or registry neighbour`,
+      `${
+        file
+      }: row order must come from the pure frame, not a sibling or registry neighbour`,
     );
   }
-  if (!KEY_LOOKUP.test(src)) {
-    hits.push(
-      `${file}: the row anchor must be looked up by data-order-key, not by DOM adjacency`,
-    );
+  if (file === "rowFrame.ts" && !IDENTITY_LOOKUP.test(src)) {
+    hits.push(`${file}: nodes must be resolved by DOM identity, not by adjacency`);
   }
   return hits;
 };
+it("has no sibling-order or registry-neighbour source in the panel modules", () => {
+  const files = readdirSync(resolve(ROOT, PANEL_DIR)).filter(f => f.endsWith(".ts"));
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files) {
+    const raw = read(`${PANEL_DIR}/${file}`);
+    expect(orderViolations(codeOnly(raw), file)).toEqual([]);
+    expect(readFaceViolations(raw, file)).toEqual([]);
+  }
+});
 
-describe("row order invariance", () => {
-  it("has no sibling-order or registry-neighbour source in the panel modules", () => {
-    const files = readdirSync(resolve(ROOT, PANEL_DIR)).filter(f => f.endsWith(".ts"));
-    expect(files.length).toBeGreaterThan(0);
-    for (const file of files) {
-      const raw = read(`${PANEL_DIR}/${file}`);
-      expect(orderViolations(codeOnly(raw), file)).toEqual([]);
-      expect(readFaceViolations(raw, file)).toEqual([]);
-    }
-  });
+it("strips single-quoted strings and regex literals before scanning", () => {
+  expect(codeOnly("const s = 'previousElementSibling';")).not.toContain(
+    "previousElementSibling",
+  );
+  expect(codeOnly("const re = /previousElementSibling/g;")).not.toContain(
+    "previousElementSibling",
+  );
+});
 
-  it("strips single-quoted strings and regex literals before scanning", () => {
-    expect(codeOnly("const s = 'previousElementSibling';")).not.toContain(
-      "previousElementSibling",
-    );
-    expect(codeOnly("const re = /previousElementSibling/g;")).not.toContain(
-      "previousElementSibling",
-    );
-  });
+it("flags layers.at(-n) and aliased groupByFolder imports", () => {
+  expect(orderViolations("const prev = ui.c.layers.at(-1);", "list.ts")).toContain(
+    "list.ts: layers.at(-n) is a registry neighbour snapshot",
+  );
+  expect(
+    orderViolations(
+      "import { groupByFolder as gb } from '#core/layer/index.js';",
+      "list.ts",
+    ),
+  ).toContain(
+    "list.ts: groupByFolder is a second registry projection, including aliased imports",
+  );
+});
 
-  it("flags layers.at(-n) and aliased groupByFolder imports", () => {
-    expect(orderViolations("const prev = ui.c.layers.at(-1);", "list.ts")).toContain(
-      "list.ts: layers.at(-n) is a registry neighbour snapshot",
-    );
-    expect(
-      orderViolations(
-        "import { groupByFolder as gb } from '#core/layer/index.js';",
-        "list.ts",
-      ),
-    ).toContain(
-      "list.ts: groupByFolder is a second registry projection, including aliased imports",
-    );
-  });
+it("flags a new sibling read and a sibling-derived anchor (RED controls)", () => {
+  // A second sibling read, even with the same `!== settled` phrase but a
+  // different receiver, must be RED: the allowlist is exact, not substring.
+  expect(
+    orderViolations("const p = other.previousElementSibling !== settled;", "list.ts"),
+  ).toContain(
+    "list.ts: sibling reads are order/ownership oracles unless allowlisted with a reason",
+  );
+  expect(orderViolations("const p = node.nextElementSibling;", "list.ts")).toContain(
+    "list.ts: sibling reads are order/ownership oracles unless allowlisted with a reason",
+  );
+  const siblingAnchor =
+    "const prevKey = ownIdx > 0 ? nodes[ownIdx - 1].key : null;\nconst anchor = node.previousElementSibling;";
+  expect(readFaceViolations(siblingAnchor, "list.ts")).toContain(
+    "list.ts: row order must come from the pure frame, not a sibling or registry neighbour",
+  );
+  expect(
+    readFaceViolations("const node = container.children[0];", "rowFrame.ts"),
+  ).toContain("rowFrame.ts: nodes must be resolved by DOM identity, not by adjacency");
+  // The real source passes both scanners.
+  expect(orderViolations(codeOnly(read(`${PANEL_DIR}/list.ts`)), "list.ts")).toEqual(
+    [],
+  );
+  expect(readFaceViolations(read(`${PANEL_DIR}/list.ts`), "list.ts")).toEqual([]);
+  expect(readFaceViolations(read(`${PANEL_DIR}/rowFrame.ts`), "rowFrame.ts")).toEqual(
+    [],
+  );
+});
 
-  it("flags a new sibling read and a sibling-derived anchor (RED controls)", () => {
-    // A second sibling read, even with the same `!== settled` phrase but a
-    // different receiver, must be RED: the allowlist is exact, not substring.
-    expect(
-      orderViolations("const p = other.previousElementSibling !== settled;", "list.ts"),
-    ).toContain(
-      "list.ts: sibling reads are order/ownership oracles unless allowlisted with a reason",
-    );
-    expect(orderViolations("const p = node.nextElementSibling;", "list.ts")).toContain(
-      "list.ts: sibling reads are order/ownership oracles unless allowlisted with a reason",
-    );
-    const siblingAnchor =
-      "const prevKey = ownIdx > 0 ? nodes[ownIdx - 1].key : null;\nconst anchor = node.previousElementSibling;";
-    expect(readFaceViolations(siblingAnchor, "list.ts")).toContain(
-      "list.ts: the row predecessor must come from View.rows, not a sibling or registry neighbour",
-    );
-    expect(readFaceViolations(siblingAnchor, "list.ts")).toContain(
-      "list.ts: the row anchor must be looked up by data-order-key, not by DOM adjacency",
-    );
-    // The real source passes both scanners.
-    expect(orderViolations(codeOnly(read(`${PANEL_DIR}/list.ts`)), "list.ts")).toEqual(
-      [],
-    );
-    expect(readFaceViolations(read(`${PANEL_DIR}/list.ts`), "list.ts")).toEqual([]);
-  });
+it("a DOM-only divergence is RED", () => {
+  const { ui } = folderFixture(["a", "b"]);
+  const panel = attachedPanel(ui);
+  const row = panel.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="a1"]`);
+  if (!row) throw new Error("folder fixture has no a1 row");
+  panel.appendChild(row);
+  expect(() => assertRowOrder(ui)).toThrow(/item by item/);
+});
 
-  it("matches View.rows item by item for both roles", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    assertRowOrder(ui);
-  });
+it("a late View projection change with an unchanged DOM is RED", () => {
+  const { ui } = folderFixture(["a", "b"]);
+  assertRowOrder(ui); // green baseline: DOM rows equal View.rows item by item
 
-  it("fails item by item when one row leaves its View position", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    const panel = attachedPanel(ui);
-    const row = panel.querySelector(`[${CONST.DATA.LAYER_ID}="a1"]`);
-    if (!row) throw new Error("folder fixture has no a1 row");
-    // A stray append is the smallest DOM-only divergence: no View change, no
-    // registry change, just a row out of its projected slot.
-    panel.appendChild(row);
+  // Late registration / late content: the View projection changes after the
+  // rows were rendered, but the DOM still carries the old sequence. A sibling
+  // or registry order oracle would stay green; the item-by-item comparison
+  // must catch the divergence. No DOM write — only the View moves.
+  const view = ui.c.orderView();
+  const sample = ui.c.layers.find(layer => layer.role === "overlay");
+  if (!sample) throw new Error("fixture has no overlay layer");
+  const lateLayer = { ...sample, id: "late" };
+  const lateProjection = {
+    ...view,
+    rows: {
+      ...view.rows,
+      overlay: [
+        { key: "layer:late", kind: ORDER_KIND.LAYER },
+        ...(view.rows.overlay ?? []),
+      ],
+    },
+    entries: {
+      ...view.entries,
+      overlay: [{ kind: ORDER_KIND.LAYER, layer: lateLayer }, ...view.entries.overlay],
+    },
+  };
+  const spy = vi.spyOn(ui.c, "orderView").mockReturnValue(lateProjection as never);
+  try {
     expect(() => assertRowOrder(ui)).toThrow(/item by item/);
-  });
-
-  it("a late View projection change with an unchanged DOM is RED", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    assertRowOrder(ui); // green baseline: DOM rows equal View.rows item by item
-
-    // Late registration / late content: the View projection changes after the
-    // rows were rendered, but the DOM still carries the old sequence. A sibling
-    // or registry order oracle would stay green; the item-by-item comparison
-    // must catch the divergence. No DOM write — only the View moves.
-    const view = ui.c.orderView();
-    const sample = ui.c.layers.find(layer => layer.role === "overlay");
-    if (!sample) throw new Error("fixture has no overlay layer");
-    const lateLayer = { ...sample, id: "late" };
-    const lateProjection = {
-      ...view,
-      rows: {
-        ...view.rows,
-        overlay: [
-          { key: "layer:late", kind: ORDER_KIND.LAYER },
-          ...(view.rows.overlay ?? []),
-        ],
-      },
-      entries: {
-        ...view.entries,
-        overlay: [
-          { kind: ORDER_KIND.LAYER, layer: lateLayer },
-          ...view.entries.overlay,
-        ],
-      },
-    };
-    const spy = vi.spyOn(ui.c, "orderView").mockReturnValue(lateProjection as never);
-    try {
-      expect(() => assertRowOrder(ui)).toThrow(/item by item/);
-    } finally {
-      spy.mockRestore();
-    }
-    assertRowOrder(ui); // restoring the real View is green again
-  });
+  } finally {
+    spy.mockRestore();
+  }
+  assertRowOrder(ui); // restoring the real View is green again
 });

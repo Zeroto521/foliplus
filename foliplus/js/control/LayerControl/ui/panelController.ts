@@ -16,7 +16,11 @@
 // ranking); the controller decides whether a close is actually allowed and
 // swallows the close-button press so it never reaches the map (the #816-class
 // bug this constructively seals).
-import { type OverlayEntry, ensureOverlayRegistry } from "#core/overlay/index.js";
+import {
+  type OverlayEntry,
+  ensureOverlayRegistry,
+  rankForPanel,
+} from "#core/overlay/index.js";
 
 /** What dismisses the surface, decided by the registry's dispatcher. */
 type Dismiss = {
@@ -38,8 +42,9 @@ interface PanelSpec {
   /** Registry local id, namespaced under owner (e.g. "style",
    *  "style.picker.dropdown"). */
   localId: string;
-  /** entry.rank — the ordering number; the ESC_PRIORITY table owns the order. */
-  rank: number;
+  /** Derived from the one rank table (owner.localId → rank); callers do not
+   *  hand-fill a number, so a panel cannot drift from ESC_PRIORITY. */
+  rank?: number;
   /** Opening one entry closes the others in the group (top-layer exclusivity). */
   exclusiveGroup?: string;
   /** Explicit press order; defaults to rank when omitted (the controller keeps the
@@ -141,7 +146,7 @@ class PanelControllerImpl implements PanelController {
     this.#spec = spec;
     this.owner = spec.owner;
     this.localId = spec.localId;
-    this.rank = spec.rank;
+    this.rank = spec.rank ?? rankForPanel(spec.owner, spec.localId);
     this.dismiss = {
       escape: spec.dismiss?.escape ?? DEFAULT_DISMISS.escape,
       outsidePress: spec.dismiss?.outsidePress ?? DEFAULT_DISMISS.outsidePress,

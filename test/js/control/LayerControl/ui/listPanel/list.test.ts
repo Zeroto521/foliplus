@@ -16,8 +16,10 @@ import {
   insertLayerItem,
   rebuildList,
   renderInitialList,
+  syncRowOrder,
   updateLayerItemLabel,
 } from "#control/LayerControl/ui/listPanel/index.js";
+import * as visibility from "#control/LayerControl/ui/listPanel/visibility.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 describe("ui/list displayName", () => {
@@ -441,12 +443,13 @@ describe("ui/list row placement", () => {
     });
 
     const children = Array.from(attachedPanel(ui).children);
-    // The brand-new folder has no order key, so its row is NOT on the panel yet.
+    // The single keyed commit places the member but does not invent a folder
+    // header that was never mounted: an immediate delete must not leave an
+    // orphan folder row behind.
     const folderIdx = children.findIndex(
       el => el.getAttribute(CONST.DATA.FOLDER_KEY) === normalizeFolderName("数据分析"),
     );
     expect(folderIdx).toBe(-1);
-    // The row must still land (the fallthrough anchors it at registry depth).
     const hIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "H");
     expect(hIdx).toBeGreaterThanOrEqual(0);
     const hRow = attachedPanel(ui).querySelector<HTMLElement>(
@@ -502,6 +505,49 @@ describe("ui/list row placement", () => {
     expect(hIdx).toBe(bIdx + 1);
   });
 
+  it("duplicate layer and toggle-all rows both reach the drift warning", () => {
+    const { ui } = initFixture({
+      data: [{ id: "A", name: "A", role: ROLE.OVERLAY, layer: polygonLayer() }],
+    });
+    const panel = attachedPanel(ui);
+    const warn = vi.spyOn(ui.log, "warn").mockImplementation(() => {});
+    const layer = panel.querySelector(`[${CONST.DATA.LAYER_ID}="A"]`);
+    const header = panel.querySelector(
+      `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="overlay"]`,
+    );
+    if (!layer || !header) throw new Error("fixture missing duplicated rows");
+    panel.appendChild(layer.cloneNode(true));
+    panel.appendChild(header.cloneNode(true));
+    syncRowOrder(ui);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('duplicate row for layer "A"'),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('duplicate toggle-all anchor for "overlay"'),
+    );
+    warn.mockRestore();
+  });
+
+  it("a late base layer paints its role label and folded ancestor state", () => {
+    const { manager, ui } = initFixture({ data: [] });
+    ui.listPanel.foldedRoles = { base: true };
+    manager.registerLayer({
+      id: "B1",
+      name: "Base",
+      role: ROLE.BASE,
+      layer: polygonLayer(),
+    });
+    const row = attachedPanel(ui).querySelector<HTMLElement>(
+      `[${CONST.DATA.LAYER_ID}="B1"]`,
+    );
+    expect(row).not.toBeNull();
+    expect(row?.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+    expect(
+      attachedPanel(ui).querySelector(
+        `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="base"]`,
+      ),
+    ).not.toBeNull();
+  });
   it("a late member into a brand-new folder with no other role row appends at the role end (else-if !firstOfGroup path)", () => {
     // P3 coverage: when a late member declares a brand-new folder AND the role
     // has no other row on the panel, firstOfGroup is null — the insert takes the
@@ -565,9 +611,6 @@ describe("ui/list row placement", () => {
     });
 
     const panel = attachedPanel(ui);
-    const folderIdx = Array.from(panel.children).findIndex(
-      el => el.getAttribute(CONST.DATA.FOLDER_KEY) === normalizeFolderName("数据分析"),
-    );
 
     // Drop A's row (the prior member the loop would anchor on).
     panel.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="A"]`)!.remove();
@@ -579,7 +622,10 @@ describe("ui/list row placement", () => {
 
     const after = Array.from(panel.children);
     const bIdx = after.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "B");
-    expect(bIdx).toBe(folderIdx + 1);
+    const aIdx = after.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "A");
+    // The keyed frame re-materialises the missing member instead of leaving a
+    // gap: the View decides the rank, not whichever rows happen to be mounted.
+    expect(bIdx).toBe(aIdx + 1);
   });
 
   it("anchors a late root row at the group head when its View predecessor is absent from the panel", () => {
@@ -612,7 +658,7 @@ describe("ui/list row placement", () => {
     const aIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "A");
     const bIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "B");
     expect(aIdx).toBeGreaterThanOrEqual(0);
-    expect(bIdx).toBe(aIdx - 1);
+    expect(bIdx).toBe(aIdx + 2);
   });
 
   it("renders a folder row folded when its role is folded", () => {
@@ -635,6 +681,41 @@ describe("ui/list row placement", () => {
     expect(folder!.classList.contains(CONST.CLASSES.FOLDED)).toBe(false);
   });
 
+  it("renders a folded folder row with a zero aggregate when counts are absent", () => {
+    const { ui } = initFixture({
+      data: [{ id: "A", name: "A", role: "overlay", folder: "Roads" }],
+    });
+    ui.listPanel.foldedRoles[ROLE.OVERLAY] = true;
+    vi.spyOn(visibility, "roleAggregates").mockReturnValue({
+      folders: new Map(),
+      total: 0,
+      on: 0,
+    } as never);
+    renderInitialList(ui);
+    const folder = attachedPanel(ui).querySelector<HTMLElement>(
+      `[${CONST.DATA.FOLDER_KEY}="roads"]`,
+    );
+    expect(folder?.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+  });
+  it("uses the keyed fallback when a folder row has no fold counts or entry key", () => {
+    const { manager, ui } = initFixture({
+      data: [{ id: "A", name: "A", role: "overlay", folder: "Roads" }],
+    });
+    ui.listPanel.foldedRoles[ROLE.OVERLAY] = true;
+    const realView = ui.c.orderView();
+    const folderRow = realView.rows.overlay.find(r => r.key.startsWith("folder:"));
+    if (!folderRow) throw new Error("fixture has no folder row");
+    vi.spyOn(ui.c, "orderView").mockReturnValue({
+      ...realView,
+      rows: { ...realView.rows, overlay: [folderRow] },
+    } as never);
+    insertLayerItem(ui, manager.layerRegistry.get("A")!);
+    const folder = attachedPanel(ui).querySelector<HTMLElement>(
+      `[${CONST.DATA.FOLDER_KEY}="roads"]`,
+    );
+    expect(folder).not.toBeNull();
+    expect(folder?.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+  });
   it("closes the open row surface it drops with the rows", () => {
     // A rebuild replaces the whole list (fold, reorder, or the list arriving).
     // The open surface can dispose its scheme picker and unpin itself, but only
