@@ -73,7 +73,7 @@ const referencingFiles = (sources: Map<string, string>): string[] => {
 /** Files that declare the table (textual: a declaration is unique, and this
  *  check is about count, not shape). */
 const declarationFiles = (sources: Map<string, string>): string[] => {
-  const pattern = new RegExp("\\bconst\\s+" + VAR + "\\s*=");
+  const pattern = new RegExp(`\\bconst\\s+${VAR}\\s*=`);
   return [...sources].filter(([, src]) => pattern.test(src)).map(([file]) => file);
 };
 
@@ -87,7 +87,7 @@ const copyViolations = (file: string, src: string): string[] => {
       ts.isIdentifier(node.expression) &&
       node.expression.text === VAR;
     if (spread) {
-      hits.push(file + ": copy of " + VAR + " (spread) - reference it instead");
+      hits.push(`${file}: copy of ${VAR} (spread) - reference it instead`);
     }
     if (ts.isCallExpression(node)) {
       const callee = ts.isIdentifier(node.expression)
@@ -99,9 +99,7 @@ const copyViolations = (file: string, src: string): string[] => {
         arg => ts.isIdentifier(arg) && arg.text === VAR,
       );
       if (copiesArg && (callee === "structuredClone" || callee === "assign")) {
-        hits.push(
-          file + ": copy of " + VAR + " (" + callee + ") - reference it instead",
-        );
+        hits.push(`${file}: copy of ${VAR} (${callee}) - reference it instead`);
       }
     }
     ts.forEachChild(node, visit);
@@ -123,14 +121,15 @@ const slotViolations = (file: string, src: string): string[] => {
       found += 1;
       const init = node.initializer;
       if (!(ts.isIdentifier(init) && init.text === VAR)) {
-        hits.push(file + ": capabilities is not the shared " + VAR + " binding");
+        hits.push(`${file}: capabilities is not the shared ${VAR} binding`);
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(parse(file, src));
-  if (found === 0)
-    hits.push(file + ": no capabilities slot found (guard must not pass vacuously)");
+  if (found === 0) {
+    hits.push(`${file}: no capabilities slot found (guard must not pass vacuously)`);
+  }
   return hits;
 };
 
@@ -173,7 +172,7 @@ const structuralViolations = (src: string): string[] => {
   visit(parse(CONST, src));
   const payload = table && isFrozenCall(table) ? unwrap(table.arguments[0]) : undefined;
   if (!payload || !ts.isObjectLiteralExpression(payload)) {
-    return [CONST + ": " + VAR + " must be Object.freeze({...}) at the top level"];
+    return [`${CONST}: ${VAR} must be Object.freeze({...}) at the top level`];
   }
   const props = new Map<string, ts.ObjectLiteralElementLike>();
   for (const prop of payload.properties) {
@@ -188,7 +187,7 @@ const structuralViolations = (src: string): string[] => {
     !ts.isNumericLiteral(version.initializer) ||
     version.initializer.text !== "1"
   ) {
-    hits.push(CONST + ": capabilities.version must be the literal 1");
+    hits.push(`${CONST}: capabilities.version must be the literal 1`);
   }
   const extensions = props.get("extensions");
   if (
@@ -196,7 +195,7 @@ const structuralViolations = (src: string): string[] => {
     !ts.isPropertyAssignment(extensions) ||
     extensions.initializer.kind !== ts.SyntaxKind.NullKeyword
   ) {
-    hits.push(CONST + ": capabilities.extensions must be null until S3 lands");
+    hits.push(`${CONST}: capabilities.extensions must be null until S3 lands`);
   }
   const frozenObject = (name: string): Map<string, ts.Node> | undefined => {
     const prop = props.get(name);
@@ -204,7 +203,7 @@ const structuralViolations = (src: string): string[] => {
     const init = prop.initializer;
     const inner = isFrozenCall(init) ? unwrap(init.arguments[0]) : undefined;
     if (!inner || !ts.isObjectLiteralExpression(inner)) {
-      hits.push(CONST + ": capabilities." + name + " must be Object.freeze({...})");
+      hits.push(`${CONST}: capabilities.${name} must be Object.freeze({...})`);
       return undefined;
     }
     const entries = new Map<string, ts.Node>();
@@ -224,7 +223,7 @@ const structuralViolations = (src: string): string[] => {
         (value.kind !== ts.SyntaxKind.FalseKeyword &&
           value.kind !== ts.SyntaxKind.TrueKeyword)
       ) {
-        hits.push(CONST + ": register." + bit + " must be a literal boolean");
+        hits.push(`${CONST}: register.${bit} must be a literal boolean`);
       }
     }
   }
@@ -232,7 +231,7 @@ const structuralViolations = (src: string): string[] => {
   if (filter) {
     const hosts = filter.get("hosts");
     if (!hosts || hosts.kind !== ts.SyntaxKind.TrueKeyword) {
-      hits.push(CONST + ": filter.hosts must be true (the host is implemented)");
+      hits.push(`${CONST}: filter.hosts must be true (the host is implemented)`);
     }
   }
   return hits;
@@ -245,8 +244,8 @@ const advertisedButUnimplemented = (
 ): string[] => {
   const allowed = new Set(implemented.map(([bit]) => bit));
   return Object.keys(register)
-    .filter(bit => register[bit] === true && !allowed.has("register." + bit))
-    .map(bit => "register." + bit);
+    .filter(bit => register[bit] === true && !allowed.has(`register.${bit}`))
+    .map(bit => `register.${bit}`);
 };
 
 /** Allowed bits that are not actually advertised (stale allowlist). */
@@ -302,16 +301,16 @@ describe("LayerAPI capability contract", () => {
   });
 
   it("publishes the derived type and the verdict through the barrel", () => {
-    expect(read(QTYPE)).toContain("type LayerApiCapabilities = typeof " + VAR + ";");
+    expect(read(QTYPE)).toContain(`type LayerApiCapabilities = typeof ${VAR};`);
     expect(read(QTYPE)).toContain("type VisibilityVerdict");
-    expect(read(BARREL)).toContain(VAR + ",");
+    expect(read(BARREL)).toContain(`${VAR},`);
     expect(read(BARREL)).toContain("VisibilityReason");
   });
 
   it("turns RED on an injected spread copy in an implementation slot", () => {
     const injected = read(API).replace(
-      "capabilities: " + VAR + ",",
-      "capabilities: { ..." + VAR + " },",
+      `capabilities: ${VAR},`,
+      `capabilities: { ...${VAR} },`,
     );
     expect(injected).not.toBe(read(API));
     expect(slotViolations(API, injected).length).toBeGreaterThan(0);
@@ -321,10 +320,7 @@ describe("LayerAPI capability contract", () => {
   });
 
   it("turns RED on a copy assigned to the controller field", () => {
-    const injected = read(CONTROLLER).replace(
-      "= " + VAR + ";",
-      "= { ..." + VAR + " };",
-    );
+    const injected = read(CONTROLLER).replace(`= ${VAR};`, `= { ...${VAR} };`);
     expect(injected).not.toBe(read(CONTROLLER));
     expect(slotViolations(CONTROLLER, injected).length).toBeGreaterThan(0);
     expect(slotViolations(CONTROLLER, read(CONTROLLER))).toEqual([]);
@@ -332,10 +328,10 @@ describe("LayerAPI capability contract", () => {
 
   it("turns RED on a second declaration or a structuredClone copy", () => {
     const duplicated = new Map(sources);
-    duplicated.set("foliplus/js/core/layer/fake.ts", "const " + VAR + " = {};");
+    duplicated.set("foliplus/js/core/layer/fake.ts", `const ${VAR} = {};`);
     expect(declarationFiles(duplicated)).toHaveLength(2);
     expect(
-      copyViolations("fake.ts", "const x = structuredClone(" + VAR + ");"),
+      copyViolations("fake.ts", `const x = structuredClone(${VAR});`),
     ).toHaveLength(1);
     expect(declarationFiles(sources)).toEqual([CONST]);
   });
@@ -362,8 +358,8 @@ describe("LayerAPI capability contract", () => {
 
   it("rejects a mutable or hand-spelled table shape", () => {
     const mutable = read(CONST).replace(
-      "const " + VAR + " = Object.freeze({",
-      "const " + VAR + " = ({",
+      `const ${VAR} = Object.freeze({`,
+      `const ${VAR} = ({`,
     );
     expect(structuralViolations(mutable).length).toBeGreaterThan(0);
     const unfrozenRegister = read(CONST).replace(
