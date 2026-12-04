@@ -70,7 +70,7 @@ The recognised keys are:
 | `marker_color` | str   | marker chassis preset (see {ref}`marker_color`).                    |
 | `icon_size`    | int   | marker icon pixel size (see {ref}`icon_size`).                      |
 | `opacity`      | float | whole-layer opacity, the slider's reset point (see {ref}`opacity`). |
-| `icon`         | dict  | icon face: `glyph` / `color` / glyph alpha (see {ref}`icon_face`). |
+| `icon`         | dict  | icon face: `glyph` / `color` / glyph alpha (see {ref}`icon_face`).  |
 | `marker`       | dict  | marker face: chassis alpha (see {ref}`icon_face`).                  |
 
 An unknown key warns once and is ignored:
@@ -584,12 +584,12 @@ the Python `color_opacity` — and both sides normalise to `colorOpacity`
 carries the camelCase form; the snake spelling is accepted for hand-built
 namespaces). The accepted sub-keys are exactly:
 
-| Face     | Sub-key        | Type          | Meaning                          |
-| -------- | -------------- | ------------- | -------------------------------- |
-| `icon`   | `glyph`        | str           | FontAwesome glyph name.          |
-| `icon`   | `color`        | str (`#hex`)   | Glyph colour.                    |
-| `icon`   | `colorOpacity` | int 0-100     | Glyph alpha.                     |
-| `marker` | `colorOpacity` | int 0-100     | Marker chassis alpha.            |
+| Face     | Sub-key        | Type         | Meaning                 |
+| -------- | -------------- | ------------ | ----------------------- |
+| `icon`   | `glyph`        | str          | FontAwesome glyph name. |
+| `icon`   | `color`        | str (`#hex`) | Glyph colour.           |
+| `icon`   | `colorOpacity` | int 0-100    | Glyph alpha.            |
+| `marker` | `colorOpacity` | int 0-100    | Marker chassis alpha.   |
 
 ```python
 gdf.explore(
