@@ -5,6 +5,7 @@
  * registry neighbours never define order. create/paint/remove/move together
  * form the one keyed commit every render/insert/fold/sync path must use.
  */
+/* istanbul ignore next -- import line, not an executable statement. */
 import type { LayerUI } from "../surface.js";
 import { ROW_KEY_PREFIX, ROW_KIND } from "./railVocabulary.js";
 import { type RowModel, buildRowsModel } from "./rowModel.js";

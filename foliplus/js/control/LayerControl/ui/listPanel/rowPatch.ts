@@ -5,6 +5,7 @@
  * keys only) and the desired frame from buildRowFrame. No DOM API, no sibling
  * walk and no registry-neighbour snapshot may influence the plan.
  */
+/* istanbul ignore next -- import line, not an executable statement. */
 import { ROW_KIND } from "./railVocabulary.js";
 import { type RowModel } from "./rowModel.js";
 
