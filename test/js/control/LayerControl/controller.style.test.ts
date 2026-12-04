@@ -653,7 +653,7 @@ describe("label read single source (D1)", () => {
     expect(snap.provenance.label).toBe("declared");
   });
 
-  it("the descriptor's value IS the snapshot's label block", () => {
+  it("the descriptor's value is the resolved label, defaults included", () => {
     const layer = wrap(makeLeaf({ value: 1 }));
     const { manager, ui } = initFixture({
       data: [{ id: "lbl4", name: "Lbl4", role: "overlay", layer }],
@@ -661,6 +661,14 @@ describe("label read single source (D1)", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "lbl4", name: "Lbl4", role: "overlay", layer });
     declareLabelCapability(manager, "lbl4");
+    // No intent yet: the descriptor must report the merged defaults the panel
+    // will render, not an empty/raw store record. A descriptor that read the
+    // store directly (or returned undefined) fails here.
+    expect(LABEL_DIMENSION.value(ui, "lbl4")).toMatchObject({
+      show: false,
+      field: "",
+      format: "auto",
+    });
     ui.c.label.setConfig("lbl4", {
       show: true,
       field: "value",
@@ -669,6 +677,13 @@ describe("label read single source (D1)", () => {
       format: "auto",
       collide: true,
     });
-    expect(LABEL_DIMENSION.value(ui, "lbl4")).toEqual(manager.getStyle("lbl4")!.label);
+    expect(LABEL_DIMENSION.value(ui, "lbl4")).toEqual({
+      show: true,
+      field: "value",
+      color: "#0f0f0f",
+      size: 12,
+      format: "auto",
+      collide: true,
+    });
   });
 });
