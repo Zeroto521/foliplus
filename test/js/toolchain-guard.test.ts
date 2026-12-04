@@ -611,6 +611,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "teardown-step-name":
     "every semantic event derives one unique, greppable teardown step name",
   "test-path-mirror": "the test tree mirrors the production tree in both directions",
+  "test-write-isolation":
+    "tests write only under temp roots; no test injects a fixture into the live checkout",
   "v8-ignore": "v8-ignore comments stay on the lines they claim",
   vocabulary:
     "LayerRole is the single word for the overlay/base grouping, with no middle-layer vocabulary",

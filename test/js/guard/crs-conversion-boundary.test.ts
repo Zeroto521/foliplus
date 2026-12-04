@@ -1,12 +1,15 @@
 // test/js/guard/crs-conversion-boundary — only registered modules call WGS84 conversion helpers.
 import {
+  mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   statSync,
-  unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // Live state and public surfaces use map CRS. WGS84 is allowed only at the
@@ -57,7 +60,13 @@ describe("CRS conversion boundary", () => {
   });
 
   it("teeth: an unregistered conversion call is reported", () => {
-    const probe = resolve(ROOT, "foliplus/js/core/geocode/__crs_probe.ts");
+    // The probe lives in a throwaway fixture tree, never in the checkout: a
+    // live-tree file is visible to every parallel guard that walks
+    // `foliplus/js`, which races this write/read/delete window (extra file ->
+    // assertion drift, or ENOENT between readdir and statSync).
+    const dir = mkdtempSync(join(tmpdir(), "crs-probe-"));
+    const probe = join(dir, "foliplus", "js", "core", "geocode", "__crs_probe.ts");
+    mkdirSync(dirname(probe), { recursive: true });
     writeFileSync(
       probe,
       'import { toWgs84 } from "#core/geo/index.js";\ntoWgs84({} as L.Map, 1, 2);\n',
@@ -65,7 +74,7 @@ describe("CRS conversion boundary", () => {
     try {
       expect(findings([probe]).some(hit => hit.includes("__crs_probe.ts"))).toBe(true);
     } finally {
-      unlinkSync(probe);
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
