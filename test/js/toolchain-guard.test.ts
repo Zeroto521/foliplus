@@ -565,6 +565,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "every registered component declares a mode role and the blocking matrix is derived, never hand-written",
   "nested-depth-clamp":
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
+  "no-underscore-param":
+    "named _x parameters never reappear in foliplus/js; bare positional _ and __ are legal",
   "number-format-sync":
     "the label number-format vocabulary is one list across Python, the generated schema and JS",
   "query-api-facade":

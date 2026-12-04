@@ -101,6 +101,8 @@ package-lock.json
 # name starts with .agents but is not the .agents/ tree; keep those out too.
 .agents*/
 .foliplus/
+# Root-level bot PR-body drafts and scratch files (e.g. .foliplus-pr-body.md).
+.foliplus-*
 memory/
 .myagents/
 myagents_files/

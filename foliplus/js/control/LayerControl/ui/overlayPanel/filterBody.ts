@@ -333,7 +333,7 @@ const renderEnumBody = (
     // slots and the listbox sets aria-multiselectable.
     selectedLabel: labels =>
       deps.T("filter_enum_count").replace("{n}", String(labels.length)),
-    onChange: (_value, values) => deps.write(enumFilterOf(dim, new Set(values))),
+    onChange: (_, values) => deps.write(enumFilterOf(dim, new Set(values))),
     ...deps.surface,
     overlay: deps.overlay,
   });

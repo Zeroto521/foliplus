@@ -333,7 +333,7 @@ class MeasureManager {
     // store to its live doc; a standalone MeasureControl supplies the same
     // order-document adapter itself so its filter survives a reload too.
     this.filterFrame = createFrameBatch(
-      (_source, filter) => commitFilter(this, filter),
+      (_, filter) => commitFilter(this, filter),
       opts?.filterFrame,
     );
     this.filterStore = ensureMapFoliplus(this.map).filterStore

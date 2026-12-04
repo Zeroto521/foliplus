@@ -3648,7 +3648,7 @@ class LayerController implements LayerAPI {
   /** Record a scope-wide fact (fold): the bit lives on every leaf of the
    *  affected role/folder so a later reader can answer one question per leaf.
    *  No DOM write, no panelVersion bump. */
-  setScopeHiddenFact(bit: HiddenBit, _scope: string, on: boolean): void {
+  setScopeHiddenFact(bit: HiddenBit, _: string, on: boolean): void {
     if (bit !== HIDDEN_BIT.Fold) return;
     for (const id of this.layerRegistry.layers.map(l => l.id)) {
       for (const leaf of this.leavesOf(id)) this.hiddenIndex.setBit(id, leaf, bit, on);
