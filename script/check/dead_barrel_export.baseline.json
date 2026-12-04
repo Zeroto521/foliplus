@@ -1275,24 +1275,24 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "deleteEmptyBranch",
-      "line": 161,
-      "kind": "star-re-export",
+      "line": 168,
+      "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "moveBefore",
-      "line": 161,
-      "kind": "star-re-export",
+      "line": 168,
+      "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "resetOrder",
-      "line": 161,
-      "kind": "star-re-export",
+      "line": 168,
+      "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },
@@ -1461,30 +1461,6 @@
       "symbol": "orderKeyOf",
       "line": 41,
       "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/order/index.ts",
-      "symbol": "deleteEmptyBranch",
-      "line": 7,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/order/index.ts",
-      "symbol": "moveBefore",
-      "line": 7,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/order/index.ts",
-      "symbol": "resetOrder",
-      "line": 7,
-      "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },

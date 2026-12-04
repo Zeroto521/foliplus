@@ -1,6 +1,6 @@
 // core/layer/resolve/folderView — the read-only folder layout view derived from the order doc.
 //
-// The order document (core/layer/model + core/layer/order) is the single order source; this module is the
+// The order document (core/layer/model + core/layer/command) is the single order source; this module is the
 // READ-side projection the panel consumes (projectFolderViewOf derives a FolderView
 // from the doc, and the controller holds it as the derived mirror). It owns:
 //   - the FolderView / FolderEntry / FolderMember view shapes,
@@ -9,7 +9,7 @@
 //
 // There is NO persistence here: the order doc is persisted (model/persist),
 // the layout mirror is never written, and a folder's create / rename / delete /
-// move now goes through the core/layer/order commands + applyDoc.
+// move now goes through the core/layer/command commands + applyDoc.
 //
 // The identity key = (role, normalize(name)); normalize = NFC → whitespace fold
 // → trim → casefold (locale-independent). displayName = first-seen original

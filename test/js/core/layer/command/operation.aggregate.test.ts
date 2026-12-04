@@ -1,4 +1,4 @@
-// test/js/core/layer/order/order.test.ts — document validation and the command library.
+// test/js/core/layer/command/operation.aggregate.test.ts — document validation and the command library (reached through the #core/layer barrel).
 import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,
