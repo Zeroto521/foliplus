@@ -245,6 +245,8 @@ describe("ensureLayerAPI", () => {
     // false, not undefined: the stub is a real method, so callers can tell a
     // no-LayerControl call apart from an unknown id on a live one.
     expect(api.setVisible("x", false)).toBe(false);
+    // reveal is UI-only; the lightweight stub has no panel to reveal into.
+    expect(api.reveal("x")).toBe(false);
     expect(api.extractPoints("x")).toEqual([]);
     expect(api.getLayerPanes({} as any)).toEqual([]);
     expect(api.getLayersByType("point")).toEqual([]);
