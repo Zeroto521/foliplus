@@ -841,6 +841,23 @@ describe("HeatmapManager mixin split", () => {
       expect(Object.keys(methods).length, module).toBeGreaterThan(0);
     }
   });
+
+  it("keeps load/clear manager methods spy-able after zero-arg part dispatch", () => {
+    const m = makeManager();
+    const loadPart = vi.spyOn(stateMethods, "loadSavedConfig");
+    const clearPart = vi.spyOn(stateMethods, "clearSavedConfig");
+    const loadManager = vi.spyOn(m, "loadSavedConfig");
+    const clearManager = vi.spyOn(m, "clearSavedConfig");
+
+    m.loadSavedConfig();
+    m.clearSavedConfig();
+
+    expect(loadManager).toHaveBeenCalledOnce();
+    expect(clearManager).toHaveBeenCalledOnce();
+    expect(loadPart).toHaveBeenCalledWith();
+    expect(clearPart).toHaveBeenCalledWith();
+    vi.restoreAllMocks();
+  });
 });
 
 // Batch A pin: the prototype surface is the migration contract. It must stay
