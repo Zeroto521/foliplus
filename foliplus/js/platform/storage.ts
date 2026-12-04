@@ -37,6 +37,12 @@ const loadRecord = <T>(key: string, name = "foliplus"): T | null => {
   }
 };
 
+/**
+ * Delete a key from localStorage.
+ * @param key - localStorage key.
+ * @param name - Caller component name, used as the log prefix.
+ * @returns Whether the key was deleted (false when the key didn't exist).
+ */
 const removeRecord = (key: string, name = "foliplus"): boolean => {
   try {
     const existed = window.localStorage.getItem(key) !== null;
