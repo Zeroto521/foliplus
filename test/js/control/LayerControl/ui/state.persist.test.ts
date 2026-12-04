@@ -5,13 +5,13 @@ import {
   attachedPanel,
   initFixture,
   polygonLayerWithStyle,
+  seedControlFold,
 } from "./fixture.js";
 import { makeStore } from "./state.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#foliplus/core/event/index.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { effectiveRoleFolded } from "#control/LayerControl/fold/index.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -31,17 +31,6 @@ import {
   setVisibleIntent,
   unmarkOverride,
 } from "#control/LayerControl/ui/state.js";
-
-/** Fold opinions now live in the map-scoped control record, not layer_state. */
-const seedControlFold = (foldedRoles: Record<string, boolean>) => {
-  window.localStorage.setItem(
-    ControlStatePersistence.storageKey,
-    JSON.stringify({
-      version: ControlStatePersistence.recordVersion,
-      data: { foldedRoles },
-    }),
-  );
-};
 
 // ─────────────────── intentStore + per-layer persistence ───────────────────
 
