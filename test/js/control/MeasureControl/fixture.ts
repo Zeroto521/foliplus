@@ -67,9 +67,10 @@ function mockLayerAPI() {
   return api;
 }
 
-function makeManager(
-  opts?: { id?: string; filterFrame?: import("#platform/frameBatch.js").FrameScheduler },
-) {
+function makeManager(opts?: {
+  id?: string;
+  filterFrame?: import("#platform/frameBatch.js").FrameScheduler;
+}) {
   window.CONFIG = {
     ...window.CONFIG,
     name: "MeasureControl",
