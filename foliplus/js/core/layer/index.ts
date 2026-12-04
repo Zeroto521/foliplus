@@ -72,7 +72,7 @@ export { LayerSurface } from "./runtime/layerSurface.js";
 export { PaneLedger } from "./runtime/PaneLedger.js";
 export { PaneManager } from "./runtime/paneManager.js";
 export { SurfaceIndex } from "./runtime/SurfaceIndex.js";
-export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capability.js";
+export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";
 export { setInteractive } from "./hitTarget.js";
 export {
@@ -126,13 +126,14 @@ export {
   isMarkerLeaf,
   isPathLeaf,
   probeLayerCarrier,
-} from "./runtime/capability.js";
+} from "./runtime/capabilityProbe.js";
 export { readLayerPaint, readLeafPaints } from "./paint.js";
 export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintObservation } from "./paintObservation.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
-export { CLUSTER_CAPABILITIES, deriveLayerKind } from "./runtime/capability.js";
+export { CLUSTER_CAPABILITIES } from "./runtime/capabilityContract.js";
+export { deriveLayerKind } from "./runtime/capabilityQuery.js";
 export { LayerRuntimeStore } from "./runtime/presence.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
 export {
@@ -272,7 +273,7 @@ export type {
   LayerInfo,
   LayerKind,
 } from "./model/layer.js";
-export type { LayerCapabilities } from "./runtime/capability.js";
+export type { LayerCapabilities } from "./runtime/capabilityContract.js";
 export type { LayerMutation, RegisterLayerOpts } from "./runtime/presence.js";
 export type {
   CreateCanvasAPI,

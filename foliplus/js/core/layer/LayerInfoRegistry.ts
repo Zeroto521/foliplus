@@ -7,7 +7,7 @@ import {
   folderNameTooLong,
 } from "./model/folderName.js";
 import type { LayerInfo, LayerKind } from "./model/layer.js";
-import { deriveLayerKind, findLayer } from "./runtime/capability.js";
+import { deriveLayerKind, findLayer } from "./runtime/capabilityQuery.js";
 import type { RegisterLayerOpts } from "./runtime/presence.js";
 import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";

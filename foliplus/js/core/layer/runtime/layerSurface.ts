@@ -38,10 +38,9 @@ import {
   CLUSTER_CAPABILITIES,
   type LayerCapabilities,
   type LayerCarrierProbe,
-  deriveLayerKind,
-  hasMarkerLeaf,
-  probeLayerCarrier,
-} from "./capability.js";
+} from "./capabilityContract.js";
+import { hasMarkerLeaf, probeLayerCarrier } from "./capabilityProbe.js";
+import { deriveLayerKind } from "./capabilityQuery.js";
 import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
 import type { PaneManager } from "./paneManager.js";
 import type {
