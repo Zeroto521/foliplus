@@ -5,6 +5,7 @@ import {
   attachedPanel,
   initFixture,
   polygonLayerWithStyle,
+  seedControlFold,
 } from "./fixture.js";
 import { makeStore } from "./state.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -250,11 +251,11 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
       c: {
+        controlState: { load: () => ({ foldedRoles: {}, foldedFolders: {} }) },
         persistence: {
           load: () =>
             ({
               order: null,
-              foldedRoles: [],
               renamedNames: {},
               layers: {
                 nullish: { overrides: [], label: null },
@@ -280,11 +281,11 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
       c: {
+        controlState: { load: () => ({ foldedRoles: {}, foldedFolders: {} }) },
         persistence: {
           load: () =>
             ({
               order: null,
-              foldedRoles: [],
               renamedNames: {},
               layers: {
                 overlay1: { overrides: ["visible"], visible: "yes" },
@@ -368,6 +369,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   });
 
   it("restores a stored opacity and zoom range from the record", () => {
+    seedControlFold({ Overlay: true });
     // The record keeps the value and the provenance side by side, so a restore
     // must move them to the matching live maps. Reading the value without the
     // provenance would persist an author default as if the user had chosen it.
@@ -375,7 +377,6 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       CONST.STORAGE.KEY,
       JSON.stringify({
         order: null,
-        foldedRoles: { Overlay: true },
         renamedNames: {},
         layers: {
           overlay1: {
@@ -846,10 +847,7 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
       overlay: [{ name: "业务数据", folded: true }],
       base: [],
     };
-    window.localStorage.setItem(
-      CONST.STORAGE.KEY,
-      JSON.stringify({ foldedRoles: { overlay: true } }),
-    );
+    seedControlFold({ overlay: true });
     const { ui } = initFixture({
       data: [
         {
@@ -878,10 +876,7 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
       overlay: { folded: true },
       base: { folded: false },
     };
-    window.localStorage.setItem(
-      CONST.STORAGE.KEY,
-      JSON.stringify({ foldedRoles: { overlay: false } }),
-    );
+    seedControlFold({ overlay: false });
     const { ui } = initFixture({
       data: [
         {

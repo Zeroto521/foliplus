@@ -686,6 +686,7 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
   });
   // Flush the last pending write before the timer is cleared.
   scope.step("flush-persistence", () => ui.c.persistence.flushAll());
+  scope.step("flush-control-state", () => ui.c.controlState.flushAll());
   scope.step("reset-handlers", () => {
     ui.onChange = ui.onClick = null;
     ui.onFocusIn = ui.onFocusOut = null;

@@ -1,4 +1,4 @@
-// test/js/guard/ui-state-not-in-doc — hover/cursor/open UI state never enters the persisted layer doc.
+// test/js/guard/ui-state-not-in-doc — UI-local state never enters either persisted record.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -8,10 +8,12 @@ import { createRailInteractionState } from "#control/LayerControl/ui/listPanel/r
 const ROOT = resolve(process.cwd(), "foliplus/js/control/LayerControl");
 const recordSrc = readFileSync(resolve(ROOT, "type.ts"), "utf-8");
 const persistenceSrc = readFileSync(resolve(ROOT, "persistence.ts"), "utf-8");
+const controlSrc = readFileSync(resolve(ROOT, "controlState.ts"), "utf-8");
 
 const forbidden =
   /(hover|cursor|focus|drag|drop|openpanel|opensurface|surface|registry)/i;
-const whitelist = ["version", "foldedRoles", "foldedFolders", "renamedNames", "layers"];
+const layerWhitelist = ["version", "renamedNames", "layers"];
+const controlWhitelist = ["version", "foldedRoles", "foldedFolders"];
 
 /** Names of the properties declared on one interface/type alias (AST, not prose). */
 const memberNames = (node: ts.TypeLiteralNode | ts.InterfaceDeclaration): string[] => {
@@ -41,20 +43,15 @@ const interfaceFields = (src: string, name: string): string[] => {
   return fields;
 };
 
-/** Keys literally written by `emptyRecord()` in persistence.ts. */
-const emptyRecordKeys = (): string[] => {
-  const file = ts.createSourceFile(
-    "persistence.ts",
-    persistenceSrc,
-    ts.ScriptTarget.Latest,
-    true,
-  );
+/** Keys literally written by an empty-record factory in the named source. */
+const emptyRecordKeys = (src: string, fileName: string, name: string): string[] => {
+  const file = ts.createSourceFile(fileName, src, ts.ScriptTarget.Latest, true);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
     if (
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
-      node.name.text === "emptyRecord" &&
+      node.name.text === name &&
       node.initializer &&
       ts.isArrowFunction(node.initializer) &&
       node.initializer.body
@@ -76,22 +73,62 @@ const emptyRecordKeys = (): string[] => {
 };
 
 describe("UI state is not persisted", () => {
-  it("the persisted record declares only intent dimensions", () => {
+  it("the layer record declares only intent dimensions", () => {
     const fields = interfaceFields(recordSrc, "LayerPersistedRecord");
-    expect(fields.sort()).toEqual([...whitelist].sort());
+    expect(fields.sort()).toEqual([...layerWhitelist].sort());
     expect(fields.filter(field => forbidden.test(field))).toEqual([]);
   });
 
-  it("emptyRecord writes the same whitelist, no UI-local key", () => {
-    const keys = emptyRecordKeys().sort();
-    expect(keys).toEqual([...whitelist].sort());
-    expect(keys.filter(key => forbidden.test(key))).toEqual([]);
+  it("the control record declares only fold opinions", () => {
+    const fields = interfaceFields(recordSrc, "ControlStateRecord");
+    expect(fields.sort()).toEqual([...controlWhitelist].sort());
+    expect(fields.filter(field => forbidden.test(field))).toEqual([]);
+  });
+
+  it("both empty-record factories write only their own whitelist", () => {
+    const layer = emptyRecordKeys(
+      persistenceSrc,
+      "persistence.ts",
+      "emptyRecord",
+    ).sort();
+    expect(layer).toEqual([...layerWhitelist].sort());
+    expect(layer.filter(key => forbidden.test(key))).toEqual([]);
+    const control = emptyRecordKeys(
+      controlSrc,
+      "controlState.ts",
+      "emptyControlStateRecord",
+    ).sort();
+    expect(control).toEqual([...controlWhitelist].sort());
+    expect(control.filter(key => forbidden.test(key))).toEqual([]);
+    expect(layer.filter(key => controlWhitelist.includes(key))).toEqual(["version"]);
   });
 
   it("hover/cursor/open state exists only in the UI-local interaction state", () => {
     const uiKeys = Object.keys(createRailInteractionState([]));
     expect(uiKeys.filter(key => forbidden.test(key)).length).toBeGreaterThan(3);
-    const persisted = new Set(interfaceFields(recordSrc, "LayerPersistedRecord"));
+    const persisted = new Set([
+      ...interfaceFields(recordSrc, "LayerPersistedRecord"),
+      ...interfaceFields(recordSrc, "ControlStateRecord"),
+    ]);
     expect(uiKeys.filter(key => persisted.has(key))).toEqual([]);
+  });
+
+  it("rejects a synthetic UI-local key in either record (RED proof)", () => {
+    const layer = interfaceFields(
+      "type LayerPersistedRecord = { version: number; hoveredRowKey: string | null };",
+      "LayerPersistedRecord",
+    );
+    const control = interfaceFields(
+      "type ControlStateRecord = { version: number; cursorRowKey: string | null };",
+      "ControlStateRecord",
+    );
+    expect(layer.filter(field => forbidden.test(field))).toEqual(["hoveredRowKey"]);
+    expect(control.filter(field => forbidden.test(field))).toEqual(["cursorRowKey"]);
+    const empty = emptyRecordKeys(
+      "const emptyRecord = () => ({ version: 1, openSurfaceId: null });",
+      "synthetic.ts",
+      "emptyRecord",
+    );
+    expect(empty.filter(key => forbidden.test(key))).toEqual(["openSurfaceId"]);
   });
 });

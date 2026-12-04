@@ -26,12 +26,9 @@ import { BORDER_WEIGHT } from "#ui/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
  *  dimension you omit is left exactly as it stands in storage, so a caller that
- *  owns one dimension cannot wipe the fold, rename, and label state it
- *  never touched. */
+ *  owns one dimension cannot wipe the rename or label state it never touched.
+ *  Fold opinions live in `controlState.ts`, not in this record. */
 type LiveState = {
-  foldedRoles?: () => Record<string, boolean>;
-  /** User-folded folder identities (`role::name`). */
-  foldedFolders?: () => Record<string, boolean>;
   renamedNames?: () => Record<string, string>;
   layers?: () => Record<string, PersistedLayerState>;
 };
@@ -87,8 +84,6 @@ const RECORD_VERSION = 6;
 
 const emptyRecord = (): LayerPersistedRecord => ({
   version: RECORD_VERSION,
-  foldedRoles: {},
-  foldedFolders: {},
   renamedNames: {},
   layers: {},
 });
@@ -351,29 +346,6 @@ const parseRecord = (raw: unknown): LayerPersistedRecord => {
   if (typeof data.version === "number" && data.version === RECORD_VERSION) {
     record.version = data.version;
   }
-  // foldedRoles is now a Record<role, boolean> (v7+). A legacy array
-  // (v5 and earlier) is deliberately dropped — read as {} — so a stale
-  // record cannot mis-shape the fold state; the next write re-stamps v7.
-  if (Array.isArray(data.foldedRoles)) {
-    // Legacy array: no per-role opinion recorded, read as {}.
-  } else {
-    const roleMap = asObject(data.foldedRoles);
-    if (roleMap) {
-      const parsed: Record<string, boolean> = {};
-      for (const [role, value] of Object.entries(roleMap)) {
-        if (typeof value === "boolean") parsed[role] = value;
-      }
-      record.foldedRoles = parsed;
-    }
-  }
-  const folderMap = asObject(data.foldedFolders);
-  if (folderMap) {
-    const parsed: Record<string, boolean> = {};
-    for (const [key, value] of Object.entries(folderMap)) {
-      if (typeof value === "boolean") parsed[key] = value;
-    }
-    record.foldedFolders = parsed;
-  }
   for (const [id, name] of Object.entries(asObject(data.renamedNames) ?? {})) {
     if (typeof name === "string") record.renamedNames[id] = name;
   }
@@ -386,7 +358,7 @@ const parseRecord = (raw: unknown): LayerPersistedRecord => {
 
 /** Overwrite only the dimensions a caller scheduled; the rest are copied
  *  through from what storage already holds, so a caller that knows only the
- *  layer order cannot wipe the fold, rename, or label state it never read.
+ *  layer order cannot wipe the rename or label state it never read.
  *
  *  Named per dimension rather than keyed generically: LayerPersistedRecord is a
  *  literal type, so adding a field without adding it here is a compile error.
@@ -399,8 +371,6 @@ const mergeFields = (
 ): LayerPersistedRecord => {
   return {
     version: RECORD_VERSION,
-    foldedRoles: fields.foldedRoles ? fields.foldedRoles() : record.foldedRoles,
-    foldedFolders: fields.foldedFolders ? fields.foldedFolders() : record.foldedFolders,
     renamedNames: fields.renamedNames ? fields.renamedNames() : record.renamedNames,
     layers: fields.layers ? fields.layers() : record.layers,
   };
@@ -484,7 +454,7 @@ class LayerPersistence {
    *
    * The write overlay is applied on top of what storage already holds, so the
    * caller only needs to supply the dimensions it touched — a caller that only
-   * knows the layer order cannot wipe the fold, rename, or label state it never
+   * knows the layer order cannot wipe the rename or label state it never
    * read. A dimension never scheduled in this session is copied through as-is.
    */
   schedule(fields: LiveState): void {

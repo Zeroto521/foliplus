@@ -13,6 +13,7 @@ import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 
@@ -32,6 +33,20 @@ const SYNC_FILTER_FRAME: FrameScheduler = {
     return 0;
   },
   cancel: () => {},
+};
+
+/** Fold opinions live in the map-scoped control record, not layer_state. */
+export const seedControlFold = (
+  foldedRoles: Record<string, boolean>,
+  foldedFolders: Record<string, boolean> = {},
+): void => {
+  window.localStorage.setItem(
+    ControlStatePersistence.storageKey,
+    JSON.stringify({
+      version: ControlStatePersistence.recordVersion,
+      data: { foldedRoles, foldedFolders },
+    }),
+  );
 };
 
 export const TEST_ENV = {
