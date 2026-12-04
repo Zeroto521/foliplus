@@ -176,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 862,
-    lines: [862, 884],
+    line: 863,
+    lines: [863, 885],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -206,8 +206,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/filter.ts",
-    line: 236,
-    lines: [236, 532],
+    line: 237,
+    lines: [237, 533],
     reason: "filter panel owns its events.on subscription",
   },
   {
@@ -242,8 +242,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager.ts",
-    line: 621,
-    lines: [621, 652, 908],
+    line: 626,
+    lines: [626, 657, 913],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {
