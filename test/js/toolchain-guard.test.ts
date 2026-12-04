@@ -487,6 +487,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "live JS default constants stay equal to the generated Python schema fixture",
   "style-provenance-literal":
     "StyleProvenance is one STYLE_PROVENANCE vocabulary; only its two emit blocks are pinned, not the generic word none",
+  "captier-literal":
+    "capability tiers are one CAP_TIER vocabulary; capability slots name CapTier/NativeOrNoneTier/PaneOrNoneTier and never re-spell the union",
   "provenance-vocabulary":
     "provenance names and values use author/declared/intent; no retired user/declaration spelling in production modules",
   "config-entry-contract":
