@@ -7,7 +7,7 @@
 // walk happens on the user's click rather than being shipped in the payload.
 //
 // It never writes and never touches the DOM.
-import { isArealStyleLeaf } from "./runtime/capability.js";
+import { isArealStyleLeaf } from "./runtime/capabilityProbe.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
 import { normalizeHexColor } from "#platform/color.js";
 

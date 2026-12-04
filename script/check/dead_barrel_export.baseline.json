@@ -1569,33 +1569,33 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/runtime/capability.ts",
+      "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
       "symbol": "FILL_OPT_IN",
-      "line": 586,
+      "line": 248,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/runtime/capability.ts",
+      "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
       "symbol": "hasFillLeaf",
-      "line": 586,
+      "line": 248,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/runtime/capability.ts",
+      "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
       "symbol": "hasRadiusLeaf",
-      "line": 586,
+      "line": 248,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/runtime/capability.ts",
+      "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
       "symbol": "hasSetStyleLeaf",
-      "line": 586,
+      "line": 248,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
