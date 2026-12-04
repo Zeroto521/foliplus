@@ -1,7 +1,7 @@
 // control/MeasureControl/manager/handleEdit — edit-overlay methods; take the host as their first argument.
 import * as CONST from "../const.js";
 import * as CoordReadout from "../coordReadout.js";
-import type { MeasureHost } from "./host.js";
+import type { MeasureHost } from "./type.js";
 import { EVENTS, type EventHandler } from "#core/event/index.js";
 import { isLayerInPanes } from "#core/layer/index.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
@@ -22,7 +22,7 @@ interface EditHandle {
   toggleDrag: (enabled: boolean) => void;
 }
 
-const handleFor = function (host: MeasureHost, id: string): EditHandle {
+const handleFor = (host: MeasureHost, id: string): EditHandle => {
   let handle = host.editHandles.get(id);
   if (!handle) {
     // Mutable slot defaults: each method is overwritten by the registration
@@ -39,7 +39,7 @@ const handleFor = function (host: MeasureHost, id: string): EditHandle {
   return handle;
 };
 
-const disposeAllHandles = function (host: MeasureHost) {
+const disposeAllHandles = (host: MeasureHost) => {
   const handles = [...host.editHandles.entries()];
   finalizeEach(
     handles,
@@ -51,55 +51,55 @@ const disposeAllHandles = function (host: MeasureHost) {
   host.editHandles.clear();
 };
 
-const registerEditOverlayCloser = function (
+const registerEditOverlayCloser = (
   host: MeasureHost,
   close: () => void,
   id?: string,
-): () => void {
+): (() => void) => {
   const key = id ?? ANON_HANDLE;
   host.handleFor(key).closeOverlay = close;
   return () => host.editHandles.delete(key);
 };
 
-const buildCoordReadout = function (host: MeasureHost): HTMLElement {
+const buildCoordReadout = (host: MeasureHost): HTMLElement => {
   return CoordReadout.buildCoordReadout(host);
 };
 
-const showCoordReadout = function (host: MeasureHost): void {
+const showCoordReadout = (host: MeasureHost): void => {
   return CoordReadout.showCoordReadout(host);
 };
 
-const hideCoordReadout = function (host: MeasureHost): void {
+const hideCoordReadout = (host: MeasureHost): void => {
   return CoordReadout.hideCoordReadout(host);
 };
 
-const closeOtherEditOverlays = function (host: MeasureHost, exceptId: string) {
+const closeOtherEditOverlays = (host: MeasureHost, exceptId: string) => {
   host.editHandles.forEach((h, id) => {
     if (id !== exceptId) h.closeOverlay();
   });
 };
 
-const registerEditDragToggle = function (
+const registerEditDragToggle = (
   host: MeasureHost,
   toggle: (enabled: boolean) => void,
   id?: string,
-): () => void {
+): (() => void) => {
   const key = id ?? ANON_HANDLE;
   host.handleFor(key).toggleDrag = toggle;
   return () => host.editHandles.delete(key);
 };
 
-const registerFinalized = function (
+const registerFinalized = (
   host: MeasureHost,
   cleanup: () => void,
   id?: string,
-): () => void {
+): (() => void) => {
   const key = id ?? ANON_HANDLE;
   host.handleFor(key).dispose = cleanup;
   return () => host.editHandles.delete(key);
 };
 
-const applyEditMode = function (host: MeasureHost, on: boolean) {
+const applyEditMode = (host: MeasureHost, on: boolean) => {
   if (host.isEditMode === on) return;
   host.isEditMode = on;
   // Edit mode owns the map like a drawing mode, but it edits the measurement
@@ -137,7 +137,7 @@ const applyEditMode = function (host: MeasureHost, on: boolean) {
   }
 };
 
-const clearActiveMode = function (host: MeasureHost) {
+const clearActiveMode = (host: MeasureHost) => {
   if (host.isEditMode) host.applyEditMode(false);
   host.currentMode = null;
   // Clearing the mode restores map-layer interaction (core/mode lock).
@@ -169,7 +169,7 @@ const clearActiveMode = function (host: MeasureHost) {
   host.layers.unregister();
 };
 
-const clearTransientState = function (host: MeasureHost) {
+const clearTransientState = (host: MeasureHost) => {
   finalize(
     [
       ["clear-layers", () => host.layers.clearLayers()],
@@ -202,7 +202,7 @@ const clearTransientState = function (host: MeasureHost) {
   host.itemVisible.clear();
 };
 
-const bindLayerRemoved = function (host: MeasureHost) {
+const bindLayerRemoved = (host: MeasureHost) => {
   host.offLayerRemoved = host.events.on(EVENTS.LAYER_REMOVED, ((payload: {
     id?: string;
   }) => {
@@ -212,7 +212,7 @@ const bindLayerRemoved = function (host: MeasureHost) {
   }) as EventHandler);
 };
 
-const bindLayerDeleted = function (host: MeasureHost) {
+const bindLayerDeleted = (host: MeasureHost) => {
   host.offLayerDeleted = host.events.on(
     EVENTS.LAYER_DELETED,
     ({ id }) => {
@@ -222,7 +222,7 @@ const bindLayerDeleted = function (host: MeasureHost) {
   );
 };
 
-const cleanMapEvents = function (host: MeasureHost) {
+const cleanMapEvents = (host: MeasureHost) => {
   if (host.modeInstance) {
     host.modeInstance.cleanup();
     host.modeInstance = null;

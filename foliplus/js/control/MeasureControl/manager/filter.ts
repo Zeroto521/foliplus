@@ -1,6 +1,6 @@
 // control/MeasureControl/manager/filter — measurement-type filter methods; take the host as their first argument.
 import * as CONST from "../const.js";
-import type { MeasureHost } from "./host.js";
+import type { MeasureHost } from "./type.js";
 import {
   FILTER_SOURCE,
   type FilterEnumDimension,
@@ -18,7 +18,7 @@ const TYPE_LABELS: ReadonlyArray<readonly [string, string]> = [
 ];
 const MEASURE_TYPES: ReadonlySet<string> = new Set(TYPE_LABELS.map(([value]) => value));
 
-const filterDimension = function (host: MeasureHost): FilterEnumDimension {
+const filterDimension = (host: MeasureHost): FilterEnumDimension => {
   const present = new Set(host.store.all().map(measurement => measurement.type));
   const options = TYPE_LABELS.filter(([value]) => present.has(value)).map(
     ([value, key]) => ({ value, label: host.T(key) }),
@@ -31,10 +31,10 @@ const filterDimension = function (host: MeasureHost): FilterEnumDimension {
   };
 };
 
-const normalizeMeasureFilter = function (
+const normalizeMeasureFilter = (
   host: MeasureHost,
   filter: LayerFilter,
-): LayerFilter {
+): LayerFilter => {
   if (filter?.kind !== "enum" || filter.field !== CONST.FILTER.FIELD) {
     return undefined;
   }
@@ -48,14 +48,11 @@ const normalizeMeasureFilter = function (
     : undefined;
 };
 
-const itemMatchesFilter = function (
-  host: MeasureHost,
-  measurement: MeasureData,
-): boolean {
+const itemMatchesFilter = (host: MeasureHost, measurement: MeasureData): boolean => {
   return matchesValues({ type: measurement.type }, host.measureFilter);
 };
 
-const filterCounts = function (host: MeasureHost): { kept: number; total: number } {
+const filterCounts = (host: MeasureHost): { kept: number; total: number } => {
   host.pruneItemLeaves();
   let kept = 0;
   for (const measurement of host.store.all()) {
@@ -64,19 +61,19 @@ const filterCounts = function (host: MeasureHost): { kept: number; total: number
   return { kept, total: host.store.count() };
 };
 
-const filterModel = function (host: MeasureHost): LayerFilterModel {
+const filterModel = (host: MeasureHost): LayerFilterModel => {
   const model = host.filterStore.filterModel(host.layerId, FILTER_SOURCE.MEASURE);
   return { ...model, filter: host.normalizeMeasureFilter(model.filter) };
 };
 
-const visibleMeasurements = function (host: MeasureHost): MeasureData[] {
+const visibleMeasurements = (host: MeasureHost): MeasureData[] => {
   return host.store.all().filter(measurement => {
     const rendered = host.itemVisible.get(measurement.id!);
     return rendered ?? host.itemMatchesFilter(measurement);
   });
 };
 
-const setFilter = function (host: MeasureHost, filter: LayerFilter): void {
+const setFilter = (host: MeasureHost, filter: LayerFilter): void => {
   if (filter === undefined) {
     // Panel Reset deletes the intent; the declaration seeds again.
     host.filterStore.reset(host.layerId, FILTER_SOURCE.MEASURE);
@@ -86,11 +83,11 @@ const setFilter = function (host: MeasureHost, filter: LayerFilter): void {
   host.requestLabelPlan();
 };
 
-const registerItemLayers = function (
+const registerItemLayers = (
   host: MeasureHost,
   id: string,
   leaves: ReadonlyArray<L.Layer | null | undefined>,
-): void {
+): void => {
   host.itemLeaves.set(
     id,
     leaves.filter((leaf): leaf is L.Layer => Boolean(leaf)),
@@ -101,11 +98,11 @@ const registerItemLayers = function (
   host.refreshItemVisibility(id);
 };
 
-const addItemLeaves = function (
+const addItemLeaves = (
   host: MeasureHost,
   id: string,
   leaves: ReadonlyArray<L.Layer | null | undefined>,
-): void {
+): void => {
   const extra = leaves.filter((leaf): leaf is L.Layer => Boolean(leaf));
   if (extra.length === 0) return;
   const existing = host.itemLeaves.get(id);
@@ -119,11 +116,11 @@ const addItemLeaves = function (
   host.refreshItemVisibility(id);
 };
 
-const removeItemLeaves = function (
+const removeItemLeaves = (
   host: MeasureHost,
   id: string,
   leaves: ReadonlyArray<L.Layer | null | undefined>,
-): void {
+): void => {
   const current = host.itemLeaves.get(id);
   if (!current || leaves.length === 0) return;
   const gone = new Set(leaves.filter((leaf): leaf is L.Layer => Boolean(leaf)));
@@ -134,22 +131,18 @@ const removeItemLeaves = function (
   );
 };
 
-const refreshItemVisibility = function (host: MeasureHost, id: string): void {
+const refreshItemVisibility = (host: MeasureHost, id: string): void => {
   const measurement = host.store.all().find(entry => entry.id === id);
   if (!measurement) return;
   host.setItemVisible(id, host.itemMatchesFilter(measurement));
 };
 
-const forgetItemLayers = function (host: MeasureHost, id: string): void {
+const forgetItemLayers = (host: MeasureHost, id: string): void => {
   host.itemLeaves.delete(id);
   host.itemVisible.delete(id);
 };
 
-const setItemVisible = function (
-  host: MeasureHost,
-  id: string,
-  visible: boolean,
-): void {
+const setItemVisible = (host: MeasureHost, id: string, visible: boolean): void => {
   host.itemVisible.set(id, visible);
   const leaves = host.itemLeaves.get(id);
   if (!leaves || leaves.length === 0) return;
@@ -164,14 +157,14 @@ const setItemVisible = function (
   }
 };
 
-const applyFilterVisibility = function (host: MeasureHost): void {
+const applyFilterVisibility = (host: MeasureHost): void => {
   host.pruneItemLeaves();
   for (const measurement of host.store.all()) {
     host.setItemVisible(measurement.id!, host.itemMatchesFilter(measurement));
   }
 };
 
-const pruneItemLeaves = function (host: MeasureHost): void {
+const pruneItemLeaves = (host: MeasureHost): void => {
   if (host.itemLeaves.size === 0) return;
   const live = new Set(host.store.all().map(measurement => measurement.id));
   for (const id of host.itemLeaves.keys()) {
@@ -182,7 +175,7 @@ const pruneItemLeaves = function (host: MeasureHost): void {
   }
 };
 
-const declaredMeasureFilter = function (host: MeasureHost): LayerFilter {
+const declaredMeasureFilter = (host: MeasureHost): LayerFilter => {
   const raw: unknown = host.config.filter;
   if (raw == null) return undefined;
   const declared = parsePersistedFilter(raw);
@@ -204,15 +197,15 @@ const declaredMeasureFilter = function (host: MeasureHost): LayerFilter {
   return { kind: "enum", field: CONST.FILTER.FIELD, values: [...declared.values] };
 };
 
-const warnDeclaredFilter = function (host: MeasureHost, reason: string): void {
+const warnDeclaredFilter = (host: MeasureHost, reason: string): void => {
   host.log.warn("declared filter ignored:", reason);
 };
 
-const clearFilter = function (host: MeasureHost): void {
+const clearFilter = (host: MeasureHost): void => {
   host.filterStore.reset(host.layerId, FILTER_SOURCE.MEASURE);
 };
 
-const requestLabelPlan = function (host: MeasureHost): void {
+const requestLabelPlan = (host: MeasureHost): void => {
   host.scheduleLabelPlan();
 };
 

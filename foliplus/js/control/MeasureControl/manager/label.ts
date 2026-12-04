@@ -2,7 +2,7 @@
 import { mapProjector, placeLabels } from "../collision.js";
 import type { CollidableLabel } from "../type.js";
 import * as Util from "../util.js";
-import type { MeasureHost } from "./host.js";
+import type { MeasureHost } from "./type.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 
 const LABEL_MAP_EVENTS: Array<"moveend" | "zoomend" | "resize"> = [
@@ -11,7 +11,7 @@ const LABEL_MAP_EVENTS: Array<"moveend" | "zoomend" | "resize"> = [
   "resize",
 ];
 
-const setLabelsVisible = function (host: MeasureHost, visible: boolean): void {
+const setLabelsVisible = (host: MeasureHost, visible: boolean): void => {
   host.labelShow = visible;
   for (const { marker } of host.collidableLabels) {
     const chip = Util.labelChipOf(marker);
@@ -26,7 +26,7 @@ const setLabelsVisible = function (host: MeasureHost, visible: boolean): void {
   );
 };
 
-const setLabelCollide = function (host: MeasureHost, on: boolean): void {
+const setLabelCollide = (host: MeasureHost, on: boolean): void => {
   host.labelCollide = on;
   host.scheduleLabelPlan();
   publish(
@@ -37,11 +37,11 @@ const setLabelCollide = function (host: MeasureHost, on: boolean): void {
   );
 };
 
-const registerLabel = function (
+const registerLabel = (
   host: MeasureHost,
   marker: L.Marker,
   priority: number,
-): () => void {
+): (() => void) => {
   const label: CollidableLabel = { marker, priority };
   host.collidableLabels.push(label);
   // Respect a label_show=False initial state: hide the chip immediately so
@@ -65,7 +65,7 @@ const registerLabel = function (
   };
 };
 
-const bindLabelMapEvents = function (host: MeasureHost): void {
+const bindLabelMapEvents = (host: MeasureHost): void => {
   if (host.onLabelMapMove) return;
   const handler = () => host.scheduleLabelPlan();
   host.onLabelMapMove = handler;
@@ -73,14 +73,14 @@ const bindLabelMapEvents = function (host: MeasureHost): void {
   LABEL_MAP_EVENTS.forEach(ev => host.map.on(ev, handler));
 };
 
-const unbindLabelMapEvents = function (host: MeasureHost): void {
+const unbindLabelMapEvents = (host: MeasureHost): void => {
   if (!host.onLabelMapMove) return;
   const handler = host.onLabelMapMove;
   LABEL_MAP_EVENTS.forEach(ev => host.map.off(ev, handler));
   host.onLabelMapMove = null;
 };
 
-const planLabels = function (host: MeasureHost): void {
+const planLabels = (host: MeasureHost): void => {
   if (host.collidableLabels.length === 0) return;
   placeLabels(
     host.collidableLabels,

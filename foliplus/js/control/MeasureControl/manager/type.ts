@@ -1,4 +1,4 @@
-// control/MeasureControl/manager/host — narrow structural view the filter/label/edit method tables receive.
+// control/MeasureControl/manager/type — narrow structural view the filter/label/edit method tables receive.
 // The tables take this host as their first argument instead of a bound `this`, so the manager
 // can assemble them explicitly and no collaborator imports the manager class (no import cycle).
 import type { MeasureMode } from "../mode/index.js";
