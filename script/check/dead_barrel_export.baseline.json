@@ -1617,14 +1617,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/runtime/layerFactory.ts",
-      "symbol": "SurfaceContentHandle",
-      "line": 935,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/runtime/presence.ts",
       "symbol": "presentOf",
       "line": 394,

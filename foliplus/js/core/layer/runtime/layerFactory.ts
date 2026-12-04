@@ -932,5 +932,4 @@ class LayerFactory {
   }
 }
 
-export type { SurfaceContentHandle };
 export { LayerFactory };
