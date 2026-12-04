@@ -3,7 +3,7 @@
 // All state stays on the owning manager (coordReadoutEl / coordReadoutEvents);
 // these functions only read and update it through the explicit host argument.
 import * as CONST from "./const.js";
-import type { MeasureHost } from "./manager/host.js";
+import type { MeasureHost } from "./manager/type.js";
 import * as Util from "./util.js";
 import { bindMapEvents, unbindMapEvents } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
