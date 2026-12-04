@@ -960,6 +960,55 @@ describe("createPanelControl", () => {
     result.toggleBtn!.click();
     expect(result.ctrl.classList.contains("foliplus-is-expanded")).toBe(true);
   });
+
+  it("restores an expanded initialOpen without firing onExpand", () => {
+    // A restored open intent is not a new intent: a caller that persists the
+    // callbacks must not schedule a write just because the panel mounted open.
+    const onExpand = vi.fn();
+    const result = createPanelControl({
+      cssClass: "layer-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+      panelTitle: "Panel",
+      closeTitle: "Close",
+      collapseOnOutside: false,
+      initialOpen: true,
+      onExpand,
+    });
+    expect(result.ctrl.classList.contains("foliplus-is-expanded")).toBe(true);
+    expect(result.ctrl.classList.contains("foliplus-is-collapsed")).toBe(false);
+    expect(onExpand).not.toHaveBeenCalled();
+  });
+
+  it("fires the open/close callbacks only on an actual state change", () => {
+    // The callbacks feed intent persistence: a click that leaves the panel in
+    // the state it already had is not an intent change and must not schedule
+    // a record write.
+    const onExpand = vi.fn();
+    const onCollapse = vi.fn();
+    const result = createPanelControl({
+      cssClass: "layer-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+      panelTitle: "Panel",
+      closeTitle: "Close",
+      collapseOnOutside: false,
+      onExpand,
+      onCollapse,
+    });
+    document.body.appendChild(result.container);
+    const header = result.ctrl.querySelector(".foliplus-panel-header") as HTMLElement;
+
+    result.toggleBtn!.click();
+    expect(onExpand).toHaveBeenCalledTimes(1);
+    result.toggleBtn!.click();
+    expect(onExpand).toHaveBeenCalledTimes(1);
+
+    header.click();
+    expect(onCollapse).toHaveBeenCalledTimes(1);
+    header.click();
+    expect(onCollapse).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("createRowPanel", () => {

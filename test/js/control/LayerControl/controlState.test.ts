@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/controlState — map-scoped control-local fold record.
+// test/js/control/LayerControl/controlState — map-scoped control-local fold + panel-open record.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -47,6 +47,7 @@ describe("ControlStatePersistence", () => {
         version: CONTROL_RECORD_VERSION,
         foldedRoles: { overlay: true, base: false },
         foldedFolders: { "overlay::roads": true },
+        panelOpen: false,
       });
     });
 
@@ -56,6 +57,7 @@ describe("ControlStatePersistence", () => {
         version: CONTROL_RECORD_VERSION,
         foldedRoles: {},
         foldedFolders: {},
+        panelOpen: false,
       });
     });
 
@@ -65,6 +67,33 @@ describe("ControlStatePersistence", () => {
         version: CONTROL_RECORD_VERSION,
         foldedRoles: {},
         foldedFolders: {},
+        panelOpen: false,
+      });
+    });
+
+    it("reads the panel-open intent and rejects a non-boolean", () => {
+      seedControl({ panelOpen: true });
+      expect(makePersistence().load().panelOpen).toBe(true);
+
+      // A persisted scalar is trusted only in its exact type: a coercible
+      // string is a corrupt value, not an intent the user expressed.
+      seedControl({ panelOpen: "yes" });
+      expect(makePersistence().load().panelOpen).toBe(false);
+    });
+
+    it("reads a v1 record as closed and keeps its fold opinions", () => {
+      // The record written before panelOpen existed: version 1, fold maps only.
+      // The missing scalar takes the default; the version is a shape marker,
+      // not a dispatch branch, so the folds are not discarded.
+      window.localStorage.setItem(
+        CONTROL_STORAGE.KEY,
+        JSON.stringify({ version: 1, data: { foldedRoles: { overlay: true } } }),
+      );
+      expect(makePersistence().load()).toEqual({
+        version: CONTROL_RECORD_VERSION,
+        foldedRoles: { overlay: true },
+        foldedFolders: {},
+        panelOpen: false,
       });
     });
 
@@ -77,6 +106,7 @@ describe("ControlStatePersistence", () => {
         version: CONTROL_RECORD_VERSION,
         foldedRoles: {},
         foldedFolders: {},
+        panelOpen: false,
       });
     });
   });
@@ -95,6 +125,7 @@ describe("ControlStatePersistence", () => {
         version: CONTROL_RECORD_VERSION,
         foldedRoles: { base: false },
         foldedFolders: { a: true },
+        panelOpen: false,
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -112,7 +143,41 @@ describe("ControlStatePersistence", () => {
         version: CONTROL_RECORD_VERSION,
         foldedRoles: { overlay: true },
         foldedFolders: { b: false },
+        panelOpen: false,
       });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("writes panelOpen alone and copies the folds through", () => {
+      vi.useFakeTimers();
+      seedControl({ foldedRoles: { overlay: true }, foldedFolders: { a: true } });
+      const save = spySave();
+      const p = makePersistence();
+      p.schedule({ panelOpen: () => true });
+      p.flushAll();
+      expect(lastData(save)).toEqual({
+        version: CONTROL_RECORD_VERSION,
+        foldedRoles: { overlay: true },
+        foldedFolders: { a: true },
+        panelOpen: true,
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("replaces the pending panel intent when it flips before the flush", () => {
+      // Expand then collapse inside the debounce window: the later getter
+      // overwrites the earlier one, so one flush persists the final intent
+      // instead of resurrecting an intermediate state.
+      vi.useFakeTimers();
+      const save = spySave();
+      const p = makePersistence();
+      p.schedule({ panelOpen: () => true });
+      p.schedule({ panelOpen: () => false });
+      p.flushAll();
+      expect(save).toHaveBeenCalledTimes(1);
+      expect((lastData(save) as { panelOpen: boolean }).panelOpen).toBe(false);
       save.mockRestore();
       vi.useRealTimers();
     });
@@ -129,6 +194,7 @@ describe("ControlStatePersistence", () => {
         version: CONTROL_RECORD_VERSION,
         foldedRoles: { overlay: true },
         foldedFolders: { a: false },
+        panelOpen: false,
       });
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       expect(save).toHaveBeenCalledTimes(1);

@@ -166,8 +166,9 @@ type LayerDimension<D = unknown> = {
 
 /** Cross-session UI-local state owned by LayerControl, not by the layer doc.
  *  The two fold opinion maps moved here from `LayerPersistedRecord` so a panel
- *  presentation choice never shares a record with layer intent. The record is
- *  map-scoped through `foliplus_control_state_<mapId>`. */
+ *  presentation choice never shares a record with layer intent; the panel's
+ *  open intent joins them in the same record rather than a second storage key.
+ *  The record is map-scoped through `foliplus_control_state_<mapId>`. */
 type ControlStateRecord = {
   version: number;
   /** Per-role user fold opinion. Key = role ("base" | "overlay"), value =
@@ -175,6 +176,9 @@ type ControlStateRecord = {
   foldedRoles: Record<string, boolean>;
   /** Folded folder identities the user collapsed: `role::normalizedFolderName`. */
   foldedFolders: Record<string, boolean>;
+  /** The user's open/closed intent for the LayerControl panel. Missing in a
+   *  v1 record, which reads as `false` (closed, the built default). */
+  panelOpen: boolean;
 };
 
 export type {
