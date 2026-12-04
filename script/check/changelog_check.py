@@ -14,6 +14,15 @@ set): every referenced #NNN must exist as a real PR or issue in this
 repo. It hits `GET /repos/{owner}/{repo}/issues/{n}` — PRs come back
 there too, since GitHub treats PRs as a subset of issues.
 
+The existence check is the only network-dependent rule, so it is built to
+survive CI jitter: every request carries an explicit timeout and is retried
+a bounded number of times with exponential backoff. Only a definitive 404
+(the link really is gone) is a violation. A network failure — connection
+reset such as `RemoteDisconnected`, timeout, or exhausted 5xx retries — is
+degraded to a warning and does not fail the job; a guard must not turn a
+flaky network into a false red. Local/pre-commit runs use `--skip-exists`
+and never touch the network.
+
 Modes:
   --check  (default)  Report violations, exit 1. Used by CI.
   --fix             Rewrite the file in place (stable sort of labels and
@@ -34,9 +43,11 @@ a human can fix later without breaking the ordering invariant.
 """
 
 import argparse
+import http.client
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from collections import Counter
@@ -45,6 +56,21 @@ from dataclasses import dataclass
 DEFAULT_PATH = "CHANGELOG.md"
 PR_LABEL_RE = re.compile(r"\[#(\d+)\]")
 PR_LINK_RE = re.compile(r"\[#(\d+)\]\(([^)]+)\)")
+
+# Network policy for the existence check (see module docstring): bounded
+# retries over transient failures, then degradation to a warning.
+REQUEST_TIMEOUT_SECONDS = 5.0
+MAX_ATTEMPTS = 3
+RETRY_BACKOFF_SECONDS = 0.5
+
+# Failures that mean "the network failed", not "the link is gone". HTTPError is
+# deliberately absent: its status decides whether the number exists (404).
+TRANSIENT_ERRORS = (
+    urllib.error.URLError,  # includes socket/OS errors
+    http.client.HTTPException,  # RemoteDisconnected, BadStatusLine, IncompleteRead
+    TimeoutError,
+    ConnectionError,
+)
 
 
 @dataclass
@@ -150,10 +176,54 @@ def check_ordering(entries: list[Entry]) -> list[dict]:
     return violations
 
 
+def _issue_status(
+    owner: str, repo: str, num: int, token: str
+) -> tuple[int | None, str | None]:
+    """Fetch one issue's HTTP status, retrying transient network failures.
+
+    Returns ``(status, None)`` for a definitive HTTP response (a 404 included)
+    or ``(None, message)`` when the API stayed unreachable after
+    ``MAX_ATTEMPTS`` attempts. This helper never raises: the caller degrades
+    an unreachable API to a warning, not a violation.
+    """
+    url = f"https://api.github.com/repos/{owner}/{repo}/issues/{num}"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+
+    last_error: Exception | None = None
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_SECONDS) as resp:
+                return resp.status, None
+        except urllib.error.HTTPError as e:
+            if e.code < 500:
+                # 404 (gone) and 403/429 (rate limit) are definitive answers.
+                return e.code, None
+            last_error = e
+        except TRANSIENT_ERRORS as e:
+            last_error = e
+        if attempt < MAX_ATTEMPTS - 1:
+            time.sleep(RETRY_BACKOFF_SECONDS * 2**attempt)
+
+    return None, (
+        f"GitHub API unreachable for #{num} after {MAX_ATTEMPTS} attempts: {last_error}"
+    )
+
+
 def check_existence(
     entries: list[Entry], owner: str, repo: str, token: str
 ) -> tuple[list[dict], str | None]:
-    """Check that each referenced #NNN exists as a real PR or issue."""
+    """Check that each referenced #NNN exists as a real PR or issue.
+
+    A 404 is a violation; an unreachable API yields an ``error`` string that
+    ``main()`` reports as a warning (see the module docstring's network policy).
+    """
     nums = sorted({n for e in entries for n in e.nums})
     by_num: dict[int, int] = {}
     for e in entries:
@@ -165,22 +235,9 @@ def check_existence(
     rate_limited = False
 
     for num in nums:
-        url = f"https://api.github.com/repos/{owner}/{repo}/issues/{num}"
-        req = urllib.request.Request(
-            url,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-        )
-        try:
-            with urllib.request.urlopen(req) as resp:
-                status = resp.status
-        except urllib.error.HTTPError as e:
-            status = e.code
-        except urllib.error.URLError as e:
-            return violations, f"GitHub API unreachable for #{num}: {e}"
+        status, network_error = _issue_status(owner, repo, num, token)
+        if network_error is not None:
+            return violations, network_error
 
         if status == 404:
             violations.append(
@@ -360,7 +417,9 @@ def main():
         epilog=(
             "Local/pre-commit runs use --fix --skip-exists (sort-order only). "
             "PR-number existence runs only in the changelog job of "
-            ".github/workflows/test.yaml with GITHUB_TOKEN; local runs skip it."
+            ".github/workflows/test.yaml with GITHUB_TOKEN; local runs skip it. "
+            "Existence requests retry transient network failures and then "
+            "degrade to a warning — only a real 404 fails the job."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -411,7 +470,7 @@ def main():
     if should_check:
         exist_violations, error = check_existence(entries, owner, repo, token)
         if error:
-            print(f"  existence-check: {error}")
+            print(f"  existence-check: warn: {error} (degraded, not a violation)")
         for v in exist_violations:
             print(f"  {args.path}:{v['line_no']} {v['message']}")
     else:
