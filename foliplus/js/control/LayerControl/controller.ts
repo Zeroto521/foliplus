@@ -1264,6 +1264,16 @@ class LayerController implements LayerAPI {
     return this.setVisibleCore(command.id, visible);
   }
 
+  /** The public UI-only reveal: keep the stored visibility exactly as it is. */
+  reveal(id: string): boolean {
+    return this.dispatch({
+      kind: "visibility",
+      id,
+      visible: this.intentVisible(id),
+      uiIntent: "reveal",
+    });
+  }
+
   /** Apply a folder-structure move (reorderFolder / moveLayerToFolder /
    *  moveLayerToRootAt): the doc is the write, the derived state follows,
    *  and the z pricing pass runs last (mirrors commitReorder's local-commit

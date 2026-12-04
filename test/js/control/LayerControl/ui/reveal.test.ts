@@ -120,6 +120,25 @@ describe("reveal UI intent consumer", () => {
     );
   });
 
+  it("public LayerAPI.reveal reveals the row without changing visibility", () => {
+    const { ui, manager } = fixture(true);
+    vi.useFakeTimers();
+    const before = manager.intentVisible("rd1");
+    expect(manager.reveal("rd1")).toBe(true);
+    expect(manager.intentVisible("rd1")).toBe(before);
+    expect(ui.listPanel.foldedRoles.overlay).toBe(false);
+    expect(ui.listPanel.foldedFolders["overlay::roads"]).toBe(false);
+    const row = rowOf(ui, "rd1")!;
+    expect(row.scrollIntoView).toHaveBeenCalledWith({
+      block: "nearest",
+      inline: "nearest",
+    });
+    expect(row.classList.contains(CONST.CLASSES.FOCUSING)).toBe(true);
+    expect(window.localStorage.getItem("foliplus-layercontrol") ?? "").not.toContain(
+      "uiIntent",
+    );
+  });
+
   it("also unfolds an ancestor folder whose role differs from the layer's", () => {
     const { ui, manager } = fixture(true);
     const key = "folder:overlay:roads";

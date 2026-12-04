@@ -11,7 +11,11 @@
 // Colors are normalized to lower-case #rrggbb when they are hex; a spelling we
 // cannot normalize (a named CSS colour) passes through unchanged, because that is
 // what the map actually draws and re-inventing it would lie.
-import { isArealStyleLeaf, isMarkerLeaf, isPathLeaf } from "./runtime/capability.js";
+import {
+  isArealStyleLeaf,
+  isMarkerLeaf,
+  isPathLeaf,
+} from "./runtime/capabilityProbe.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
 import { markerColorHexOf, resolveChassisPaint } from "#core/leaflet/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
