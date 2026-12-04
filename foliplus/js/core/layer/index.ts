@@ -209,6 +209,7 @@ export {
 } from "./snapshot.js";
 export {
   FILTER_KIND,
+  FILTER_OP,
   buildFilterModel,
   compiledMatches,
   dropFilterForField,

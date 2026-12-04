@@ -11,6 +11,7 @@
 // dimension in order. Today the panel renders the first dimension only.
 import {
   FILTER_KIND,
+  FILTER_OP,
   type FilterDimension,
   type FilterEnumDimension,
   type FilterRangeDimension,
@@ -242,12 +243,12 @@ const atomOf = (
 ): {
   kind: typeof FILTER_KIND.ATOM;
   field: string;
-  op: "between";
+  op: typeof FILTER_OP.BETWEEN;
   range: [number, number];
 } => ({
   kind: FILTER_KIND.ATOM,
   field,
-  op: "between",
+  op: FILTER_OP.BETWEEN,
   range,
 });
 
