@@ -173,6 +173,8 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
         // The filter store is map-level and outlives this control; its host
         // entries hold this manager's closures, so release them here. Values
         // and declarations stay for a re-add.
+        ["flush-filter-frame", () => this.manager?.flushFilterFrame?.()],
+        ["dispose-filter-frame", () => this.manager?.disposeFilterFrame?.()],
         ["unregister-filter-hosts", () => this.manager?.unregisterFilterHosts?.()],
         ["disconnect-observer", () => this.observer?.disconnect()],
         // Flush any pending write so the last user-initiated change is durable

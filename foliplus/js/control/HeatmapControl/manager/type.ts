@@ -18,6 +18,7 @@ import {
 import { type ClassifyMethod } from "#core/value/index.js";
 import { type ConfigHeatmap, type NumberStyle } from "#foliplus/config-schema.js";
 import { type Debounced } from "#platform/debounce.js";
+import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
 import { type Persisted } from "#platform/storage.js";
 import { type Logger } from "#platform/type.js";
@@ -37,6 +38,9 @@ type HeatmapManagerEnv = {
   /** The control's narrowed CONFIG. Optional so unit tests can build a manager
    *  without one (they fall back to the IIFE global, as before). */
   readonly config?: ConfigHeatmap;
+  /** Injectable frame scheduler for capability filter writes; tests drive the
+   *  queue deterministically. Production uses the default rAF schedule. */
+  readonly filterFrame?: FrameScheduler;
 };
 
 const NO_OP_ENV: HeatmapManagerEnv = {
@@ -119,6 +123,9 @@ interface HeatmapHost {
   onAfterExport(): void;
   getFilterModel(): LayerFilterModel | null;
   setFilter(filter: LayerFilter | undefined): void;
+  queueFilter(filter: LayerFilter | undefined): void;
+  flushFilterFrame(): void;
+  disposeFilterFrame(): void;
   computeBounds(): L.LatLngBounds | null;
   redrawHeatmap(): void;
   saveConfig(): void;
