@@ -38,6 +38,7 @@ import {
   type CreateLayersAPI,
   type CreateLayersOpts,
   DIM,
+  FILTER_KIND,
   FILTER_SOURCE,
   FOLDER_NAME_MAX,
   type FilterDimension,
@@ -3488,7 +3489,7 @@ class LayerController implements LayerAPI {
     const features = this.ensureFilterFeatures(id);
     if (!features) return [];
     const range: FilterRangeDimension[] = features.numericFields.map(field => ({
-      kind: "range",
+      kind: FILTER_KIND.RANGE,
       field,
       range: features.ranges[field],
       step: filterStep(features.ranges[field]),
@@ -3499,7 +3500,7 @@ class LayerController implements LayerAPI {
       const options = (truncated ? all.slice(0, ENUM_OPTION_LIMIT) : all).map(
         value => ({ value, label: value }),
       );
-      return { kind: "enum", field, options, multi: true, truncated };
+      return { kind: FILTER_KIND.ENUM, field, options, multi: true, truncated };
     });
     return [...range, ...enums];
   }

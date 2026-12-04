@@ -20,6 +20,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import {
+  FILTER_KIND,
   FILTER_SOURCE,
   type FilterEnumDimension,
   type FilterRecord,
@@ -354,7 +355,7 @@ class MeasureManager {
       ([value, key]) => ({ value, label: this.T(key) }),
     );
     return {
-      kind: "enum",
+      kind: FILTER_KIND.ENUM,
       field: CONST.FILTER.FIELD,
       multi: true,
       options,
@@ -364,7 +365,7 @@ class MeasureManager {
   /** Drop values outside the declared option domain and an empty selection
    *  (which always means "no filter", never "hide everything"). */
   private normalizeMeasureFilter(filter: LayerFilter): LayerFilter {
-    if (filter?.kind !== "enum" || filter.field !== CONST.FILTER.FIELD) {
+    if (filter?.kind !== FILTER_KIND.ENUM || filter.field !== CONST.FILTER.FIELD) {
       return undefined;
     }
     // The persisted domain is the component's full type set, not the types
@@ -373,7 +374,7 @@ class MeasureManager {
     // when such a measurement appears again).
     const values = filter.values.filter(value => MEASURE_TYPES.has(value));
     return values.length > 0
-      ? { kind: "enum", field: CONST.FILTER.FIELD, values }
+      ? { kind: FILTER_KIND.ENUM, field: CONST.FILTER.FIELD, values }
       : undefined;
   }
 
@@ -550,7 +551,7 @@ class MeasureManager {
       this.warnDeclaredFilter("unreadable declaration");
       return undefined;
     }
-    if (declared.kind !== "enum" || declared.field !== CONST.FILTER.FIELD) {
+    if (declared.kind !== FILTER_KIND.ENUM || declared.field !== CONST.FILTER.FIELD) {
       this.warnDeclaredFilter("the panel filters measurement types only");
       return undefined;
     }
@@ -561,7 +562,11 @@ class MeasureManager {
       );
       return undefined;
     }
-    return { kind: "enum", field: CONST.FILTER.FIELD, values: [...declared.values] };
+    return {
+      kind: FILTER_KIND.ENUM,
+      field: CONST.FILTER.FIELD,
+      values: [...declared.values],
+    };
   }
 
   /** Report one declared-filter problem. No once-guard: the declaration is
