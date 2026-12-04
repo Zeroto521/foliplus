@@ -855,11 +855,13 @@ const MANAGER_SURFACE = [
   "clearSavedConfig",
   "collectFields",
   "computeBounds",
+  "disposeFilterFrame",
   "drawHexagon",
   "drawHexLabel",
   "effectiveField",
   "ensureFilterHost",
   "flush",
+  "flushFilterFrame",
   "getFilterModel",
   "getPointValue",
   "getSelectedPoints",
@@ -875,6 +877,7 @@ const MANAGER_SURFACE = [
   "onAfterExport",
   "onBeforeExport",
   "publishCount",
+  "queueFilter",
   "redrawHeatmap",
   "renderFeatures",
   "renderHexagons",
@@ -929,9 +932,9 @@ describe("HeatmapManager prototype surface", () => {
     );
   });
 
-  it("B0 freeze: the prototype contract still equals the 47-name snapshot", () => {
+  it("B0 freeze: the prototype contract still equals the contract snapshot", () => {
     // B0 freezes the pre-composition contract before any production change:
-    // all 47 names stay on the prototype and the 46-name delegation table stays
+    // every contracted name stays on the prototype and the delegation table stays
     // equal to the interface set. B1-B4 keep this test green while replacing
     // the Object.assign mechanism with explicit class methods.
     expect(surfaceNames(HeatmapManager.prototype)).toEqual(MANAGER_SURFACE);

@@ -6,10 +6,20 @@ import { configureTestFilterStore } from "../../filter-store.fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
 import type { LayerFilter } from "#core/layer/index.js";
+import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createTimers } from "#platform/timer.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 import type { HeatmapControlUI } from "#control/HeatmapControl/ui/index.js";
+
+/** Test scheduler: write-through, so existing assertions read the model on return. */
+const SYNC_FILTER_FRAME: FrameScheduler = {
+  schedule: flush => {
+    flush();
+    return 0;
+  },
+  cancel: () => {},
+};
 
 // Re-export the shared GeoJSON readers so sibling tests import from the
 // control's own fixture module instead of climbing to test/js.
@@ -127,7 +137,10 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
 }
 
 /** Build a real HeatmapManager with all external deps stubbed out. */
-function makeManager(confOverrides: Partial<ComponentConfig> = {}) {
+function makeManager(
+  confOverrides: Partial<ComponentConfig> = {},
+  filterFrame?: FrameScheduler,
+) {
   installHeatmapGlobals(confOverrides);
   const map = {
     getContainer: vi.fn(() => {
@@ -144,6 +157,7 @@ function makeManager(confOverrides: Partial<ComponentConfig> = {}) {
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
+    filterFrame: filterFrame ?? SYNC_FILTER_FRAME,
   });
   manager.init();
   manager.overlay = {
@@ -171,6 +185,7 @@ function makeManagerOn(
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
+    filterFrame: SYNC_FILTER_FRAME,
   });
   manager.init();
   return manager;

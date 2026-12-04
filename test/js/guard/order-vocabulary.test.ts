@@ -265,7 +265,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 233,
+    nearLine: 242,
     lineAnchor:
       'declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
     contextAnchor:
@@ -284,7 +284,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/surface.ts",
-    nearLine: 152,
+    nearLine: 155,
     lineAnchor:
       'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void {',
     contextAnchor:
@@ -294,7 +294,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/surface.ts",
-    nearLine: 153,
+    nearLine: 156,
     lineAnchor: "return extractMethods.warnDeclaration(this, kind, name);",
     contextAnchor:
       'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void { return extractMethods.warnDeclaration(this, kind, name);',

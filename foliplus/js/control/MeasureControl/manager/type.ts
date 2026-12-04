@@ -45,6 +45,13 @@ interface MeasureHost {
   itemMatchesFilter(measurement: MeasureData): boolean;
   warnDeclaredFilter(reason: string): void;
   setItemVisible(id: string, visible: boolean): void;
+  queueFilter(filter: LayerFilter): void;
+  flushFilterFrame(): void;
+  disposeFilterFrame(): void;
+  requestLabelPlan(): void;
+  filterFrame: ReturnType<
+    typeof import("#platform/frameBatch.js").createFrameBatch<string, LayerFilter>
+  >;
   refreshItemVisibility(id: string): void;
   pruneItemLeaves(): void;
   requestLabelPlan(): void;
