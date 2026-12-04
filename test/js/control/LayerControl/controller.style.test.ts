@@ -2,6 +2,7 @@
 import { initFixture, makeAuthorIcon, makePlainDivIconAuthor } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
+import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
 
 describe("LayerAPI.getStyle", () => {
   const makeLeaf = (props: Record<string, unknown> = {}) =>
@@ -372,19 +373,19 @@ describe("LayerAPI.getStyle", () => {
     expect(snap!.icon).toBeUndefined();
   });
 
-  it("an unconfigured label layer leaves the label slot absent", () => {
+  it("an unconfigured label layer reports the resolved defaults, not a null slot", () => {
     const layer = wrap(makeLeaf({ value: 1 }));
     const { manager } = initFixture({
       data: [{ id: "nolbl2", name: "N2", role: "overlay", layer }],
     });
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "nolbl2", name: "N2", role: "overlay", layer });
-    // The label slot is only written when the label manager answers with a
-    // config at all; a config-less layer reports no label rather than a
-    // block of defaults a host would mistake for a real declaration.
-    vi.spyOn(manager.label as any, "getConfig").mockReturnValue(null as any);
+    // D1: the label block comes from the core resolution (defaults ->
+    // declaration -> intent), which always yields a complete config; the
+    // capability gate only decides whether the provenance is reported.
     const snap = manager.getStyle("nolbl2");
-    expect(snap!.label).toBeUndefined();
+    expect(snap!.label?.show).toBe(false);
+    expect(snap!.provenance.label).toBe("author");
   });
 
   it("icon block shallow-merges icon + iconColor + markerColor (P2-2 guard)", () => {
@@ -542,5 +543,132 @@ describe("LayerAPI.getStyle", () => {
     // LABEL, which is the Label role's content dimension, not a paint dim).
     const styleDims = new Set([...dimKeys].filter(k => k !== "LABEL"));
     expect([...readerKeys].sort()).toEqual([...styleDims].sort());
+  });
+});
+
+describe("label read single source (D1)", () => {
+  // D1 moved the label merge into core/layer/resolve/dimension/label and made
+  // the descriptor read the public snapshot. These pin the two ends: getStyle
+  // reports the merge's provenance, and the descriptor never re-derives it.
+  const makeLeaf = (props: Record<string, unknown> = {}) =>
+    Object.assign(Object.create((window.L.Path as any).prototype), {
+      options: {},
+      feature: { properties: props },
+      getElement: () => null,
+    });
+  const wrap = (...leaves: unknown[]) =>
+    ({
+      options: {},
+      eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
+    }) as any;
+  // The synthetic surface declares no label pane, so the capability gate would
+  // report provenance "none"; the panel only renders where it passes.
+  const declareLabelCapability = (
+    manager: ReturnType<typeof initFixture>["manager"],
+    id: string,
+  ): void => {
+    const surface = manager.surfaceFor(manager.layerRegistry.get(id)!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, label: "pane" };
+  };
+
+  it("reports intent provenance and the stored value for a configured layer", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "lbl1", name: "Lbl", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "lbl1", name: "Lbl", role: "overlay", layer });
+    declareLabelCapability(manager, "lbl1");
+    ui.c.label.setConfig("lbl1", {
+      show: true,
+      field: "value",
+      color: "#102030",
+      size: 13,
+      format: "int",
+      collide: false,
+    });
+    const snap = manager.getStyle("lbl1")!;
+    expect(snap.label).toEqual({
+      show: true,
+      field: "value",
+      color: "#102030",
+      size: 13,
+      format: "int",
+      collide: false,
+    });
+    expect(snap.provenance.label).toBe("intent");
+  });
+
+  it("reports author provenance for a labelable layer never configured", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager } = initFixture({
+      data: [{ id: "lbl0", name: "Lbl0", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "lbl0", name: "Lbl0", role: "overlay", layer });
+    declareLabelCapability(manager, "lbl0");
+    const snap = manager.getStyle("lbl0")!;
+    expect(snap.label?.show).toBe(false);
+    expect(snap.provenance.label).toBe("author");
+  });
+
+  it("reports declared provenance for an author-declared label", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager } = initFixture({
+      data: [{ id: "lbl2", name: "Lbl2", role: "overlay", layer }],
+      configData: [
+        {
+          id: "lbl2",
+          name: "Lbl2",
+          role: "overlay",
+          show: true,
+          label: { show: true, field: "value", color: "#445566" },
+        },
+      ],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "lbl2", name: "Lbl2", role: "overlay", layer });
+    declareLabelCapability(manager, "lbl2");
+    const snap = manager.getStyle("lbl2")!;
+    expect(snap.label?.show).toBe(true);
+    expect(snap.label?.color).toBe("#445566");
+    expect(snap.provenance.label).toBe("declared");
+  });
+
+  it("reports declared provenance when a delegated provider supplies label keys", () => {
+    const { manager } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({
+      id: "lbl3",
+      name: "Lbl3",
+      role: "overlay",
+      layer: { options: {} },
+      styleProvider: () => ({ labelShow: true, labelColor: "#abcdef" }),
+    } as any);
+    const snap = manager.getStyle("lbl3")!;
+    expect(snap.label?.show).toBe(true);
+    expect(snap.label?.color).toBe("#abcdef");
+    expect(snap.provenance.label).toBe("declared");
+  });
+
+  it("the descriptor's value IS the snapshot's label block", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "lbl4", name: "Lbl4", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "lbl4", name: "Lbl4", role: "overlay", layer });
+    declareLabelCapability(manager, "lbl4");
+    ui.c.label.setConfig("lbl4", {
+      show: true,
+      field: "value",
+      color: "#0f0f0f",
+      size: 12,
+      format: "auto",
+      collide: true,
+    });
+    expect(LABEL_DIMENSION.value(ui, "lbl4")).toEqual(manager.getStyle("lbl4")!.label);
   });
 });

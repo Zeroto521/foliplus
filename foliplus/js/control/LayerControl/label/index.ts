@@ -26,7 +26,13 @@ import {
   resolveSelectedField,
   withinRect,
 } from "#core/label/index.js";
-import { NO_FEATURE_TREE_KINDS, labelProjection, walkLeaf } from "#core/layer/index.js";
+import {
+  type LabelResolution,
+  NO_FEATURE_TREE_KINDS,
+  labelOf,
+  labelProjection,
+  walkLeaf,
+} from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
@@ -274,13 +280,22 @@ class LabelManager {
   }
 
   /** Read the config for a layer: built-in defaults, the layer's declaration,
-   *  then the user's stored choice — each layer overriding the one below. */
+   *  then the user's stored choice — each layer overriding the one below. The
+   *  merge itself lives in the core seam so getStyle and every panel reader
+   *  share one implementation. */
   getConfig(id: string): LabelConfig {
-    return {
-      ...this.defaultConfig(),
-      ...this.declaredLabel(id),
-      ...(this.config.get(id) ?? {}),
-    };
+    return this.resolveConfig(id).value;
+  }
+
+  /** Resolve one layer's label config and its provenance through the shared
+   *  core seam. getStyle reads this, so the public snapshot reports exactly
+   *  the value (and owner) the panel reads. */
+  resolveConfig(id: string): LabelResolution {
+    return labelOf({
+      defaults: this.defaultConfig(),
+      declared: this.declaredLabel(id),
+      intent: this.config.get(id),
+    });
   }
 
   /** The label keys the author declared on this layer, as a PARTIAL record.

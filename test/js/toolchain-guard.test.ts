@@ -453,6 +453,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
   "reveal-consumer":
     "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives",
+  "label-read-funnel":
+    "the label merge and delegated provider-key translation live only in core/layer/resolve/dimension/label; no second table or hand-written label field list",
   "hidden-filter-read-source":
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
