@@ -65,6 +65,7 @@ _FLAT = " ".join(_NOTES.replace("|", " ").split())
 # ── browser: the declared seed ──
 _READ = _js("HeatmapControl/read_manager_declared_filter")
 _PICK = _js("HeatmapControl/pick_layer")
+_QUEUE = _js("HeatmapControl/queue_filter_same_frame")
 
 # One point layer, three points carrying val = 26.07 / 26.08 / 26.09.
 _ALL = 26.07 + 26.08 + 26.09
@@ -293,6 +294,27 @@ def _make_two_layer_page(browser, tmp_path, **ctrl_kwargs):
 
 
 class TestDeclaredHeatmapFilterBrowser:
+    def test_queued_writes_are_invisible_in_the_same_frame(self, browser, tmp_path):
+        """Capability writes coalesce: two slider steps in one frame leave
+        the store unchanged until the frame fires, then the last wins."""
+        with use_page(_make_page, browser, tmp_path, agg="sum", field="val") as (
+            page,
+            errors,
+        ):
+            before = page.evaluate(_QUEUE)
+            assert before["before"] is None, before
+            assert before["pending"] == 1, before
+            # Wait for the queued frame to flush, not merely for the first
+            # render (which is already settled before the writes land).
+            page.wait_for_function(
+                "() => window.__heatmapCtrl.mgr.filterFrame.pending() === 0",
+                timeout=5000,
+            )
+            state = page.evaluate(_READ)
+            assert state["filter"] is not None, state
+            assert state["filter"]["range"] == [26.08, 26.081], state
+            assert not errors, f"JS errors: {errors}"
+
     def test_declared_range_filters_the_first_render(self, browser, tmp_path):
         with use_page(
             _make_page,

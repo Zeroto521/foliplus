@@ -433,6 +433,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "filter-write-frame":
+    "panel filter writes are coalesced per source per frame; public setFilter and teardown flush, dispose drops",
   "filter-predicate-cache":
     "compiled filter predicates and the leaf-set memo key by filter content, never layer identity, with one invalidation funnel",
   "filter-kind-vocabulary":

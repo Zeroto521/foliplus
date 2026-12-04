@@ -53,6 +53,9 @@ interface HeatmapManagerSurface {
   syncFilterField(): void;
   getFilterModel(): LayerFilterModel | null;
   setFilter(filter: LayerFilter | undefined): void;
+  queueFilter(filter: LayerFilter | undefined): void;
+  flushFilterFrame(): void;
+  disposeFilterFrame(): void;
   warnDeclaredFilter(reason: string): void;
   seedDeclaredFilter(): void;
   revalidateFilter(): boolean;
@@ -175,6 +178,15 @@ const surfaceMethods = {
   },
   setFilter(this: HeatmapManager, filter: LayerFilter | undefined): void {
     return filterMethods.setFilter(this, filter);
+  },
+  queueFilter(this: HeatmapManager, filter: LayerFilter | undefined): void {
+    return filterMethods.queueFilter(this, filter);
+  },
+  flushFilterFrame(this: HeatmapManager): void {
+    return filterMethods.flushFilterFrame(this);
+  },
+  disposeFilterFrame(this: HeatmapManager): void {
+    return filterMethods.disposeFilterFrame(this);
   },
   warnDeclaredFilter(this: HeatmapManager, reason: string): void {
     return filterMethods.warnDeclaredFilter(this, reason);

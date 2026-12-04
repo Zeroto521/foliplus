@@ -7,7 +7,7 @@ import { MODE_MAP, type MeasureMode } from "../mode/index.js";
 import { MeasureStore } from "../store.js";
 import type { CollidableLabel } from "../type.js";
 import * as Util from "../util.js";
-import { filterMethods } from "./filter.js";
+import { commitFilter, filterMethods } from "./filter.js";
 import { type EditHandle, editMethods } from "./handleEdit.js";
 import { labelMethods } from "./label.js";
 import {
@@ -42,6 +42,7 @@ import { ensureMapFoliplus } from "#core/mapApi.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
+import { type FrameScheduler, createFrameBatch } from "#platform/frameBatch.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
@@ -91,6 +92,8 @@ class MeasureManager {
    *  The store is the single source of the committed filter and the
    *  ownership flag; the fields below are test-visible views over it. */
   filterStore: FilterStore;
+  /** One pending filter per source slot, flushed once per frame. */
+  readonly filterFrame: ReturnType<typeof createFrameBatch<string, LayerFilter>>;
   /** The committed type filter (undefined = no filter). Kept apart from the
    *  measurements record so that record's shape stays unchanged. */
   get measureFilter(): LayerFilter {
@@ -174,6 +177,15 @@ class MeasureManager {
   }
   setFilter(filter: LayerFilter): void {
     return this.parts.filter.setFilter(this, filter);
+  }
+  queueFilter(filter: LayerFilter): void {
+    return this.parts.filter.queueFilter(this, filter);
+  }
+  flushFilterFrame(): void {
+    return this.parts.filter.flushFilterFrame(this);
+  }
+  disposeFilterFrame(): void {
+    return this.parts.filter.disposeFilterFrame(this);
   }
   registerItemLayers(
     id: string,
@@ -289,7 +301,11 @@ class MeasureManager {
     this.exportClickCleanup = ExportClick.bindExportClick(this, element);
   }
 
-  constructor(mapInstance: L.Map, env: ControlEnv, opts?: { id?: string }) {
+  constructor(
+    mapInstance: L.Map,
+    env: ControlEnv,
+    opts?: { id?: string; filterFrame?: FrameScheduler },
+  ) {
     this.map = mapInstance;
     this.env = env;
     this.config = env.config as ConfigMeasure;
@@ -316,6 +332,10 @@ class MeasureManager {
     // order document. When LayerControl owns the map it already bound the
     // store to its live doc; a standalone MeasureControl supplies the same
     // order-document adapter itself so its filter survives a reload too.
+    this.filterFrame = createFrameBatch(
+      (_source, filter) => commitFilter(this, filter),
+      opts?.filterFrame,
+    );
     this.filterStore = ensureMapFoliplus(this.map).filterStore
       ? ensureFilterStore(this.map)
       : ensureFilterStore(this.map, {
@@ -361,7 +381,7 @@ class MeasureManager {
       // panel re-reads the model after every write; kept/total count
       // measurement items, never rendered leaves.
       filterProvider: () => this.filterModel(),
-      filterSetter: filter => this.setFilter(filter),
+      filterSetter: filter => this.queueFilter(filter),
       // The layer style drawer renders these two switches; the component owns
       // the values (single source — both UIs call the same setters).
       styleProvider: () => ({
@@ -626,6 +646,8 @@ class MeasureManager {
         ["interaction-cleanup", () => this.interactionCleanup?.()],
         ["export-click-cleanup", () => this.exportClickCleanup?.()],
         ["detach-click", () => this.map.off("click", this.onMapClick)],
+        ["flush-filter-frame", () => this.filterFrame.flushNow()],
+        ["dispose-filter-frame", () => this.filterFrame.dispose()],
         // The map-level filter store outlives this manager: its host holds
         // these closures. Unregister only the host; saved filter state stays.
         [

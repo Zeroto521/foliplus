@@ -75,6 +75,12 @@ const visibleMeasurements = (host: MeasureHost): MeasureData[] => {
 };
 
 const setFilter = (host: MeasureHost, filter: LayerFilter): void => {
+  host.flushFilterFrame();
+  commitFilter(host, filter);
+};
+
+/** The committed half — the store is the single write funnel. */
+const commitFilter = (host: MeasureHost, filter: LayerFilter): void => {
   if (filter === undefined) {
     // Panel Reset deletes the intent; the declaration seeds again.
     host.filterStore.reset(host.layerId, FILTER_SOURCE.MEASURE);
@@ -82,6 +88,20 @@ const setFilter = (host: MeasureHost, filter: LayerFilter): void => {
     return;
   }
   host.requestLabelPlan();
+};
+
+/** Panel-originated writes are coalesced: one store write per frame.
+ *  The public setFilter stays synchronous and flushes pending first. */
+const queueFilter = (host: MeasureHost, filter: LayerFilter): void => {
+  host.filterFrame.add(FILTER_SOURCE.MEASURE, filter);
+};
+
+const flushFilterFrame = (host: MeasureHost): void => {
+  host.filterFrame.flushNow();
+};
+
+const disposeFilterFrame = (host: MeasureHost): void => {
+  host.filterFrame.dispose();
 };
 
 const registerItemLayers = (
@@ -222,6 +242,9 @@ const filterMethods = {
   filterModel,
   visibleMeasurements,
   setFilter,
+  queueFilter,
+  flushFilterFrame,
+  disposeFilterFrame,
   registerItemLayers,
   addItemLeaves,
   removeItemLeaves,
@@ -236,4 +259,4 @@ const filterMethods = {
   requestLabelPlan,
 };
 
-export { filterMethods };
+export { filterMethods, commitFilter };
