@@ -81,13 +81,13 @@ const ALLOWED_BOOLEAN_DEFAULTS: Record<string, string> = {
     "collapse_on_outside — Python default True",
   "MeasureControl/index.ts|this.mgr.currentMode === null && this.config.collapse_on_outside !== false,":
     "collapse_on_outside — Python default True",
-  "MeasureControl/manager.ts|this.labelCollide = env.config.label_collide !== false;":
+  "MeasureControl/manager/index.ts|this.labelCollide = env.config.label_collide !== false;":
     "label_collide — Python default True",
-  "MeasureControl/manager.ts|this.labelShow = env.config.label_show !== false;":
+  "MeasureControl/manager/index.ts|this.labelShow = env.config.label_show !== false;":
     "label_show — Python default True",
   "SearchControl/index.ts|canClose: () => this.config.collapse_on_outside !== false,":
     "collapse_on_outside — Python default True",
-  "MeasureControl/manager.ts|this.config.show_live_coords !== false ? this.buildCoordReadout() : null;":
+  "MeasureControl/manager/index.ts|this.config.show_live_coords !== false ? this.buildCoordReadout() : null;":
     "show_live_coords — Python default True",
 };
 

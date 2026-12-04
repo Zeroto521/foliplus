@@ -1,6 +1,6 @@
 // control/MeasureControl/mode/distance — distance mode: click to place nodes, double-click to finish, one label per segment.
 import * as CONST from "../const.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import { attachDistanceUI } from "../ui/index.js";
 import * as Util from "../util.js";
 import { PreviewMode } from "./base.js";

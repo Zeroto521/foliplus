@@ -1,6 +1,6 @@
 // control/MeasureControl/mode/circle — circle radius mode: click the centre then the edge, then keep the radius label editable.
 import * as CONST from "../const.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import { attachCircleUI } from "../ui/index.js";
 import * as Util from "../util.js";
 import { PreviewMode, mountMeasureDelIcon } from "./base.js";

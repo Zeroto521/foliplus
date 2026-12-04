@@ -58,7 +58,7 @@ const violations = (files: Record<string, string>): string[] => {
     }
     if (
       (file === "control/LayerControl/controller.ts" ||
-        file === "control/MeasureControl/manager.ts" ||
+        file === "control/MeasureControl/manager/filter.ts" ||
         file === "control/HeatmapControl/scan/filter.ts") &&
       /filter\s*===\s*undefined/.test(code) &&
       !/filterStore\.reset\(/.test(code)

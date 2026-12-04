@@ -1,5 +1,5 @@
 // MeasureManager aspect tests: contract. Split from the canonical suite; shared builders live in manager.fixture.ts.
-import { makeManager, resetMeasureControlState } from "./fixture.js";
+import { makeManager, resetMeasureControlState } from "../fixture.js";
 import {
   addMeasurements,
   createLayersOpts,
@@ -7,7 +7,7 @@ import {
   filterStorageKey,
   measureSourceOf,
   readStoreRecord,
-} from "./manager.fixture.js";
+} from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FILTER_SOURCE } from "#core/layer/index.js";
 import * as CONST from "#control/MeasureControl/const.js";

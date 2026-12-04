@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { type ControlEnv } from "#core/lifecycle/index.js";
 import { createTimers } from "#platform/timer.js";
 import { isDragSyntheticClick } from "#control/MeasureControl/edit.js";
-import type { MeasureManager } from "#control/MeasureControl/manager.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 /** Standalone env for tests that hit static mode methods (toGeoFeature,
  * getNameLabel) or call Util helpers that read env directly. */
