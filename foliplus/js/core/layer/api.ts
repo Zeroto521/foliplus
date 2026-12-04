@@ -69,6 +69,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     view: () => query.view(),
     getLayer: id => query.getLayer(id),
     dispatch: () => false,
+    reveal: () => false,
     touchLayer: () => false,
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
