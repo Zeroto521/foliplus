@@ -18,9 +18,9 @@ export {
   RECURSION,
   ROLE,
   STYLE_PROVENANCE,
+  UI_INTENT,
   Z_INDEX,
 } from "./const.js";
-export { UI_INTENT } from "./query/type.js";
 export { readFeatureFillColors } from "./authorFill.js";
 export {
   assertInsideOwnedPanes,

@@ -1,6 +1,6 @@
-// core/layer/query/type — transient query type landing spot; owns the uiIntent vocabulary.
+// core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
-import type { STYLE_PROVENANCE } from "../const.js";
+import type { STYLE_PROVENANCE, UI_INTENT } from "../const.js";
 import type { StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -44,15 +44,8 @@ interface LayerViewLayer {
   readonly path: readonly string[];
 }
 
-/** The `uiIntent` vocabulary — UI-only metadata a visibility write may carry.
- *  `REVEAL` asks the panel to show a row (unfold it, scroll it into view,
- *  briefly highlight) without touching stored visibility; `NONE` is the
- *  explicit "no UI work" value. The words cross the LayerAPI boundary, so they
- *  live in one table and every reader/writer derives from it. */
-const UI_INTENT = { REVEAL: "reveal", NONE: "none" } as const;
-
-/** One `uiIntent` value. Derived from {@link UI_INTENT} so the union and the
- *  runtime words cannot drift. Not re-exported: it is structural to
+/** One `uiIntent` value. Derived from `UI_INTENT` (const.ts) so the union and
+ *  the runtime words cannot drift. Not re-exported: it is structural to
  *  `LayerVisibilityCommand` and has no standalone consumer. */
 type UIIntent = (typeof UI_INTENT)[keyof typeof UI_INTENT];
 
@@ -400,7 +393,6 @@ interface LayerSnapshot {
   readonly ranges: Readonly<Record<string, readonly [number, number]>>;
 }
 
-export { UI_INTENT };
 export type {
   LayerAPI,
   LayerView,

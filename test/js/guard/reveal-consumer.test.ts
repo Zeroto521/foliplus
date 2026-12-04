@@ -1,15 +1,22 @@
 // test/js/guard/reveal-consumer — the reveal UI intent borrows existing scroll/highlight/duration primitives.
 //
 // The `uiIntent` words are cross-module runtime values, not a compile-time tag,
-// so they are pinned to one vocabulary (UI_INTENT, core/layer/query/type.ts).
-// This guard pins three things at once:
-//   1. every `uiIntent` read/write in `foliplus/js` names a UI_INTENT member —
-//      a bare "reveal"/"none" can drift from the table without a type error;
-//   2. the REVEAL *write* point is unique and sits in LayerControl's public
-//      `reveal()` — a second component assembling its own reveal command
-//      would bypass the public LayerAPI entry;
-//   3. the REVEAL *read* point sits in `dispatch()` and the UI work still goes
-//      through the shared reveal primitives.
+// so they are pinned to one vocabulary (UI_INTENT, core/layer/const.ts).
+// A literal-shaped scan is not enough: shorthand (`{ uiIntent }`), bracket
+// (`UI_INTENT["REVEAL"]`) and post-construction assignment (`cmd.uiIntent = …`)
+// are equivalent writes that a regex on `uiIntent: UI_INTENT.X` never sees.
+// This guard therefore works from the property name, which every one of those
+// forms must spell:
+//   1. `uiIntent` may appear in only two files (the command type and
+//      LayerControl's controller), and not one line anywhere else;
+//   2. in the controller every `uiIntent` line must be one of the three
+//      sanctioned shapes (dispatch read, reveal write, setVisible NONE write),
+//      so an equivalent write form is a failure wherever it is added;
+//   3. `UI_INTENT.REVEAL` appears exactly twice in the controller — one read in
+//      `dispatch()`, one write in the public `reveal()` — and the shared
+//      `revealLayer(` primitive has exactly one call site, inside `dispatch()`;
+//      a second component assembling its own reveal command bypasses the
+//      public LayerAPI entry and is RED.
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -21,6 +28,7 @@ const JS_ROOT = join(ROOT, "foliplus/js");
 const REVEAL_REL = "control/LayerControl/ui/reveal.ts";
 const CONTROLLER_REL = "control/LayerControl/controller.ts";
 const QUERY_TYPE_REL = "core/layer/query/type.ts";
+const CONST_REL = "core/layer/const.ts";
 const source = (rel: string): string => readFileSync(join(JS_ROOT, rel), "utf8");
 
 /** Strip comments while preserving line numbers, so a hit names a real line. */
@@ -49,32 +57,33 @@ const assertRevealSource = (text: string): void => {
   expect(text).not.toMatch(/foliplus-is-reveal|reveal-highlight-[0-9]+/);
 };
 
-interface UiIntentUse {
+interface Source {
   readonly file: string;
-  readonly line: number;
-  readonly kind: "write" | "read";
-  readonly rhs: string;
+  readonly text: string;
 }
 
-/** One `uiIntent` read (`=== UI_INTENT.X`) or write (`: UI_INTENT.X`). */
-const UI_INTENT_USE = /uiIntent\s*(:|[!=]==?)\s*(UI_INTENT\.[A-Z]+|["'][^"']*["'])/g;
+interface UiIntentLine {
+  readonly file: string;
+  readonly line: number;
+  /** Comment-stripped, trimmed line text. */
+  readonly text: string;
+}
 
-const collectUiIntentUses = (
-  files: ReadonlyArray<{ file: string; text: string }>,
-): UiIntentUse[] =>
-  files.flatMap(({ file, text }) => {
-    const code = codeOnly(text);
-    const uses: UiIntentUse[] = [];
-    for (const match of code.matchAll(UI_INTENT_USE)) {
-      uses.push({
-        file,
-        line: code.slice(0, match.index).split("\n").length,
-        kind: match[1] === ":" ? "write" : "read",
-        rhs: match[2],
-      });
-    }
-    return uses;
-  });
+/** The property name every equivalent write form must spell. */
+const UI_INTENT_IDENT = /\buiIntent\b/;
+
+/** The only sanctioned `uiIntent` lines, per file. Anything else is RED. */
+const SANCTIONED_LINES: Readonly<Record<string, readonly string[]>> = {
+  [CONTROLLER_REL]: [
+    // dispatch(): the one read that routes to the shared reveal primitive.
+    "command.uiIntent === UI_INTENT.REVEAL",
+    // reveal(): the one construction of a REVEAL command.
+    "uiIntent: UI_INTENT.REVEAL",
+    // setVisible(): the explicit "no UI work" write.
+    "uiIntent: UI_INTENT.NONE",
+  ],
+  [QUERY_TYPE_REL]: ["readonly uiIntent?: UIIntent;"],
+};
 
 const walkTs = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -84,129 +93,181 @@ const walkTs = (dir: string): string[] =>
   });
 
 /** Every TypeScript source in the shipped runtime (not tests). */
-const runtimeSources = (): Array<{ file: string; text: string }> =>
+const runtimeSources = (): Source[] =>
   walkTs(JS_ROOT).map(file => ({
     file: relative(JS_ROOT, file).replaceAll("\\", "/"),
     text: readFileSync(file, "utf8"),
   }));
 
-const ALL_USES = (): UiIntentUse[] => collectUiIntentUses(runtimeSources());
+const linesOf = (text: string): string[] => codeOnly(text).split(/\r?\n/);
 
-/** Body slice of one method, comments stripped, line numbers preserved. */
-const bodyOf = (rel: string, signature: string): string => {
-  const code = codeOnly(source(rel));
+const uiIntentLines = (sources: readonly Source[]): UiIntentLine[] =>
+  sources.flatMap(({ file, text }) =>
+    linesOf(text).flatMap((line, index) =>
+      UI_INTENT_IDENT.test(line) ? [{ file, line: index + 1, text: line.trim() }] : [],
+    ),
+  );
+
+const bodyOf = (src: Source, signature: string): string => {
+  const code = codeOnly(src.text);
   const start = code.indexOf(signature);
   expect(start, `missing method: ${signature}`).toBeGreaterThanOrEqual(0);
   return code.slice(start, code.indexOf("\n  }", start));
 };
 
-const lineRangeOf = (rel: string, signature: string): [number, number] => {
-  const code = codeOnly(source(rel));
-  const start = code.indexOf(signature);
-  expect(start, `missing method: ${signature}`).toBeGreaterThanOrEqual(0);
-  const startLine = code.slice(0, start).split("\n").length;
-  const end = code.indexOf("\n  }", start);
-  return [startLine, code.slice(0, end).split("\n").length];
+const controllerBody = (sources: readonly Source[], signature: string): string => {
+  const controller = sources.find(s => s.file === CONTROLLER_REL);
+  expect(controller, "controller.ts missing").toBeDefined();
+  return bodyOf(controller as Source, signature);
 };
 
-const assertUiIntentVocabulary = (uses: readonly UiIntentUse[]): void => {
-  const bare = uses.filter(use => !use.rhs.startsWith("UI_INTENT."));
+const countMatches = (text: string, pattern: RegExp): number =>
+  text.match(pattern)?.length ?? 0;
+
+/**
+ * The whole invariant, expressed over sources so every negative fixture runs
+ * the same checks the real tree does (a hand-built violation object would only
+ * prove the assertion helper throws, not that the scanner can see the form).
+ */
+const assertUiIntentSurface = (sources: readonly Source[]): void => {
+  const lines = uiIntentLines(sources);
+  expect(lines.length, "anti-vacuous: no uiIntent line found").toBeGreaterThan(0);
+
+  // 1. The property name appears only in the command type and the controller.
   expect(
-    bare.map(use => `${use.file}:${use.line} -> ${use.rhs}`),
-    "uiIntent values must be UI_INTENT members",
-  ).toEqual([]);
-};
+    [...new Set(lines.map(hit => hit.file))].sort(),
+    "uiIntent may only appear in the command type and LayerControl's controller",
+  ).toEqual([QUERY_TYPE_REL, CONTROLLER_REL].sort());
 
-const assertSingleRevealWrite = (uses: readonly UiIntentUse[]): void => {
-  const writes = uses.filter(
-    use => use.kind === "write" && use.rhs === "UI_INTENT.REVEAL",
-  );
+  // 2. Every line is one of the sanctioned shapes. Shorthand / bracket /
+  //    assignment forms have no sanctioned spelling and land here.
+  for (const hit of lines) {
+    expect(
+      SANCTIONED_LINES[hit.file],
+      `unexpected uiIntent file: ${hit.file}`,
+    ).toBeDefined();
+    const sanctioned = SANCTIONED_LINES[hit.file].some(token =>
+      hit.text.includes(token),
+    );
+    expect(
+      sanctioned,
+      `non-sanctioned uiIntent form at ${hit.file}:${hit.line} — ${hit.text}`,
+    ).toBe(true);
+  }
+
+  // 3. The controller spends its REVEAL tokens exactly once per direction.
+  const controller = sources.find(s => s.file === CONTROLLER_REL) as Source;
   expect(
-    writes.map(use => `${use.file}:${use.line}`),
-    "uiIntent: UI_INTENT.REVEAL must be constructed in exactly one place",
-  ).toHaveLength(1);
-  expect(writes[0]?.file).toBe(CONTROLLER_REL);
-  const [start, end] = lineRangeOf(CONTROLLER_REL, "  reveal(id: string): boolean {");
-  expect(writes[0]?.line).toBeGreaterThanOrEqual(start);
-  expect(writes[0]?.line).toBeLessThanOrEqual(end);
-};
+    countMatches(codeOnly(controller.text), /UI_INTENT\.REVEAL\b/g),
+    "controller constructs/reads UI_INTENT.REVEAL exactly twice (1 read + 1 write)",
+  ).toBe(2);
 
-const assertSingleRevealRead = (uses: readonly UiIntentUse[]): void => {
-  const reads = uses.filter(
-    use => use.kind === "read" && use.rhs === "UI_INTENT.REVEAL",
-  );
-  expect(reads.map(use => `${use.file}:${use.line}`)).toHaveLength(1);
-  expect(reads[0]?.file).toBe(CONTROLLER_REL);
-  const [start, end] = lineRangeOf(
-    CONTROLLER_REL,
+  const dispatch = controllerBody(
+    sources,
     "  dispatch(command: LayerVisibilityCommand): boolean {",
   );
-  expect(reads[0]?.line).toBeGreaterThanOrEqual(start);
-  expect(reads[0]?.line).toBeLessThanOrEqual(end);
+  const reveal = controllerBody(sources, "  reveal(id: string): boolean {");
+  expect(
+    countMatches(dispatch, /command\.uiIntent === UI_INTENT\.REVEAL\b/g),
+    "dispatch reads the REVEAL intent exactly once",
+  ).toBe(1);
+  expect(
+    countMatches(reveal, /uiIntent: UI_INTENT\.REVEAL\b/g),
+    "the public reveal writes the REVEAL intent exactly once",
+  ).toBe(1);
+
+  // 4. The shared reveal primitive has one call site, inside dispatch().
+  const calls = sources.flatMap(({ file, text }) =>
+    countMatches(codeOnly(text), /\brevealLayer\s*\(/g) > 0 ? [file] : [],
+  );
+  expect(calls, "revealLayer( must be called from exactly one file").toEqual([
+    CONTROLLER_REL,
+  ]);
+  expect(
+    countMatches(dispatch, /\brevealLayer\s*\(/g),
+    "revealLayer( must be called inside dispatch()",
+  ).toBe(1);
 };
+
+const withExtraLine = (file: string, extra: string): Source[] =>
+  runtimeSources().map(src =>
+    src.file === file ? { file: src.file, text: `${src.text}\n${extra}\n` } : src,
+  );
 
 describe("uiIntent vocabulary is single-sourced", () => {
   it("owns reveal/none in UI_INTENT and derives the UIIntent type", () => {
     expect(UI_INTENT.REVEAL).toBe("reveal");
     expect(UI_INTENT.NONE).toBe("none");
+    const vocabulary = codeOnly(source(CONST_REL));
+    expect(vocabulary).toContain(
+      'const UI_INTENT = { REVEAL: "reveal", NONE: "none" } as const;',
+    );
     expect(codeOnly(source(QUERY_TYPE_REL))).toMatch(
       /type UIIntent = \(typeof UI_INTENT\)\[keyof typeof UI_INTENT\];/,
     );
     expect(codeOnly(source(QUERY_TYPE_REL))).toContain("readonly uiIntent?: UIIntent;");
   });
 
-  it("reads and writes uiIntent only through UI_INTENT members", () => {
-    const uses = ALL_USES();
-    expect(uses.length, "anti-vacuous: no uiIntent use found").toBeGreaterThan(0);
-    expect(uses.some(use => use.kind === "write")).toBe(true);
-    expect(uses.some(use => use.kind === "read")).toBe(true);
-    assertUiIntentVocabulary(uses);
+  it("keeps uiIntent on two files, three sanctioned shapes and one reveal write", () => {
+    assertUiIntentSurface(runtimeSources());
   });
 
-  it("constructs uiIntent: UI_INTENT.REVEAL in exactly one place — the public reveal", () => {
-    assertSingleRevealWrite(ALL_USES());
-  });
-
-  it("reads UI_INTENT.REVEAL in exactly one place — dispatch validation", () => {
-    assertSingleRevealRead(ALL_USES());
-  });
-
-  // Negative controls: the three checks above must go RED when their invariant
-  // is broken, otherwise they can never catch a bypass.
-  it("a second reveal write point fails the guard (negative fixture)", () => {
-    const bypass: UiIntentUse = {
-      file: "control/SearchControl/bypass.ts",
-      line: 1,
-      kind: "write",
-      rhs: "UI_INTENT.REVEAL",
-    };
-    expect(() => assertSingleRevealWrite([...ALL_USES(), bypass])).toThrow();
-  });
-
-  it("a bare reveal write literal fails the guard (negative fixture)", () => {
-    const broken = collectUiIntentUses([
-      {
-        file: CONTROLLER_REL,
-        text: source(CONTROLLER_REL).replace(
-          "uiIntent: UI_INTENT.REVEAL",
-          'uiIntent: "reveal"',
+  // Negative controls: every equivalent write form must be RED, otherwise a
+  // substring/regex check would report a uniqueness it cannot prove.
+  it("a shorthand write is RED (negative fixture)", () => {
+    expect(() =>
+      assertUiIntentSurface(
+        withExtraLine(
+          CONTROLLER_REL,
+          'const bypassShorthand = { kind: "visibility", uiIntent };',
         ),
-      },
-    ]);
-    expect(() => assertUiIntentVocabulary(broken)).toThrow();
+      ),
+    ).toThrow();
   });
 
-  it("a bare reveal comparison literal fails the guard (negative fixture)", () => {
-    const broken = collectUiIntentUses([
-      {
-        file: CONTROLLER_REL,
-        text: source(CONTROLLER_REL).replace(
-          "command.uiIntent === UI_INTENT.REVEAL",
-          'command.uiIntent === "reveal"',
+  it("a bracket write is RED (negative fixture)", () => {
+    expect(() =>
+      assertUiIntentSurface(
+        withExtraLine(
+          CONTROLLER_REL,
+          'const bypassBracket = { kind: "visibility", uiIntent: UI_INTENT["REVEAL"] };',
         ),
-      },
-    ]);
-    expect(() => assertUiIntentVocabulary(broken)).toThrow();
+      ),
+    ).toThrow();
+  });
+
+  it("a post-construction assignment is RED (negative fixture)", () => {
+    expect(() =>
+      assertUiIntentSurface(
+        withExtraLine(
+          CONTROLLER_REL,
+          "const bypassAssign = {}; bypassAssign.uiIntent = UI_INTENT.REVEAL;",
+        ),
+      ),
+    ).toThrow();
+  });
+
+  it("a second canonical REVEAL write is RED (negative fixture)", () => {
+    expect(() =>
+      assertUiIntentSurface(
+        withExtraLine(
+          CONTROLLER_REL,
+          'const bypassCanonical = { kind: "visibility", uiIntent: UI_INTENT.REVEAL };',
+        ),
+      ),
+    ).toThrow();
+  });
+
+  it("a write outside the sanctioned files is RED (negative fixture)", () => {
+    expect(() =>
+      assertUiIntentSurface([
+        ...runtimeSources(),
+        {
+          file: "control/SearchControl/bypass.ts",
+          text: 'const bypass = { kind: "visibility", uiIntent: UI_INTENT.REVEAL };',
+        },
+      ]),
+    ).toThrow();
   });
 });
 
@@ -216,8 +277,8 @@ describe("reveal consumer uses the shared UI primitives", () => {
   });
 
   it("keeps dispatch confined to id validation and the UI intent call", () => {
-    const body = bodyOf(
-      CONTROLLER_REL,
+    const body = controllerBody(
+      runtimeSources(),
       "  dispatch(command: LayerVisibilityCommand): boolean {",
     );
     expect(body).toContain("command.uiIntent === UI_INTENT.REVEAL");
@@ -227,7 +288,7 @@ describe("reveal consumer uses the shared UI primitives", () => {
   });
 
   it("the public reveal passes an explicit visible so it never toggles", () => {
-    const body = bodyOf(CONTROLLER_REL, "  reveal(id: string): boolean {");
+    const body = controllerBody(runtimeSources(), "  reveal(id: string): boolean {");
     expect(body).toContain("visible: this.intentVisible(id)");
     expect(body).toContain("uiIntent: UI_INTENT.REVEAL");
     const broken = body.replace(/visible: this\.intentVisible\(id\),\s*/, "");
@@ -248,8 +309,8 @@ describe("reveal consumer uses the shared UI primitives", () => {
   });
 
   it("removing the reveal branch from dispatch fails the guard", () => {
-    const body = bodyOf(
-      CONTROLLER_REL,
+    const body = controllerBody(
+      runtimeSources(),
       "  dispatch(command: LayerVisibilityCommand): boolean {",
     );
     const broken = body.replace(
