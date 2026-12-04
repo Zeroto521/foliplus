@@ -582,6 +582,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "single-source-primitives":
     "the three #1407 single-source primitives keep exactly one definition and one copy of every driftable shape in foliplus/js",
   "slider-inset": "the slider half-thumb offset is one token, not a repeated calc",
+  "row-frame-commit":
+    "panel row creation, clearing and movement go through commitRowFrame; no second structural writer",
   "row-identity":
     "every row builder emits the shared .foliplus-row identity class, and role-header rows are first-class in it",
   "state-class-vocabulary":

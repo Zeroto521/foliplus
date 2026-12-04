@@ -75,36 +75,11 @@ describe("row model golden DOM parity", () => {
     expectGolden(ui);
   });
 
-  it("documents the pre-existing late-registration drift (P3 target)", () => {
+  it("late registration follows the same pure frame as the initial render", () => {
     const { manager, ui } = initFixture({ data });
     renderInitialList(ui);
     manager.registerLayer({ id: "late", name: "Late", role: ROLE.OVERLAY });
-    const modelKeys = buildRowsModel(modelInputOf(ui)).map(row => row.key);
-    // The model follows the single source (orderView entries): a root layer
-    // sits before the folder branch. insertLayerItem still anchors on the
-    // first ROW of the role (list.ts:666-766), so the live DOM puts the late
-    // row just after the folder header. Pin both sides: P3 removes this
-    // second criterion, and this test must then flip to expectGolden.
-    expect(modelKeys).toEqual([
-      "role:overlay",
-      "layer:late",
-      "folder:overlay:roads",
-      "layer:a",
-      "layer:b",
-      "role:base",
-      "layer:m",
-      "layer:foliplus_color_map",
-    ]);
-    expect(domRowKeys(attachedPanel(ui))).toEqual([
-      "role:overlay",
-      "folder:overlay:roads",
-      "layer:late",
-      "layer:a",
-      "layer:b",
-      "role:base",
-      "layer:m",
-      "layer:foliplus_color_map",
-    ]);
+    expectGolden(ui);
   });
 
   it("matches a folded role and a folded folder", () => {
