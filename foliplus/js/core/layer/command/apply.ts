@@ -10,6 +10,7 @@ import {
   resolveOrderView as resolveOrderViewOf,
 } from "../resolve/view.js";
 import { runEffects } from "./effect.js";
+import type { ViewChangeHint } from "#core/event/index.js";
 
 interface ApplyOpts {
   persist: boolean;
@@ -23,8 +24,12 @@ interface ApplyPorts {
   commit(view: OrderView): void;
   normalizeGroups(z: string[]): void;
   persist(): void;
-  rebuild(): void;
-  publish(): void;
+  /** Allocate the one view version for this resolve. Monotonic, once per apply. */
+  nextViewVersion(): number;
+  /** Lets the core skip hint work for a channel nobody subscribes to. */
+  hasViewChangedListeners(): boolean;
+  rebuild(version: number): void;
+  publish(version: number, hints: readonly ViewChangeHint[]): void;
 }
 
 interface ApplyResult {

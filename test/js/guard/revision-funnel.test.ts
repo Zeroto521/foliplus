@@ -43,6 +43,7 @@ const BANNED = [
   { key: "panelVersion += 1", re: /panelVersion\s*\+=\s*1/g },
   { key: "LayerRuntimeStore.bump", re: /\bLayerRuntimeStore\s*\.\s*bump\b/g },
   { key: "revisionStore.bump", re: /\brevisionStore\s*\.\s*bump\s*\(/g },
+  // The view-version bump has its own single-site count test below.
 ] as const;
 
 interface LegacySite {
@@ -149,6 +150,25 @@ describe("revision funnel", () => {
     ).toEqual([
       "control/ScaleControl/const.ts:revisionStore.bump has 1 sites, admitted 0",
     ]);
+  });
+
+  it("keeps the view-version bump in its single controller port", () => {
+    const sites = Object.entries(realSources()).flatMap(([rel, src]) => {
+      const code = strip(src.replace(/\r\n/g, "\n"));
+      return [...code.matchAll(/\+\+\s*this\.viewVersion/g)].map(() => rel);
+    });
+    expect(sites).toEqual(["control/LayerControl/controller.ts"]);
+  });
+
+  it("kills a second view-version bump injected outside the funnel", () => {
+    const sources = realSources();
+    sources["control/ScaleControl/const.ts"] =
+      "const probe = () => ++this.viewVersion;\n";
+    const sites = Object.values(sources).flatMap(src => {
+      const code = strip(src.replace(/\r\n/g, "\n"));
+      return [...code.matchAll(/\+\+\s*this\.viewVersion/g)].map(() => code);
+    });
+    expect(sites).toHaveLength(2);
   });
 
   it("keeps intent-store write channels out of the bump surface", () => {
