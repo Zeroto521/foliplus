@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/ui/panelOpen — the panel's open intent round-tripped through the control record.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createPanelControl } from "#ui/panelHost.js";
+import { bindFoldOverlay, createPanelControl } from "#ui/panelHost.js";
 import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 import { panelOpenOptions } from "#control/LayerControl/ui/panelOpen.js";
 
@@ -21,19 +21,48 @@ const storedData = (): Record<string, unknown> =>
   ).data;
 
 /** Mount the LayerControl panel exactly as the entry does: the persistence
- *  binding spread into the shared panel factory. */
-const mountPanel = (persistence: ControlStatePersistence) => {
+ *  binding spread into the shared panel factory. `collapseOnOutside` mirrors
+ *  the control config; the two close paths below are config-dependent. */
+const mountPanel = (
+  persistence: ControlStatePersistence,
+  opts: { collapseOnOutside?: boolean } = {},
+) => {
   const panel = createPanelControl({
     cssClass: "layer-ctrl",
     toggleTitle: "Toggle",
     toggleSvg: "<svg/>",
     panelTitle: "Panel",
     closeTitle: "Close",
-    collapseOnOutside: false,
+    collapseOnOutside: opts.collapseOnOutside ?? false,
     ...panelOpenOptions(persistence),
   });
   document.body.appendChild(panel.container);
   return panel;
+};
+
+/** Register the panel on the overlay registry exactly as a fold control does,
+ *  and expose the entry's close (the press-dispatch path the user triggers by
+ *  clicking another map surface). */
+const overlayCloseFor = (container: HTMLElement): (() => boolean | void) => {
+  let entry: { close: (opts: { restoreFocus: boolean }) => boolean | void } | null =
+    null;
+  bindFoldOverlay({
+    overlay: {
+      register: registered => {
+        entry = registered as unknown as {
+          close: (opts: { restoreFocus: boolean }) => boolean | void;
+        };
+        return () => {
+          entry = null;
+        };
+      },
+      open: () => undefined,
+    },
+    container,
+    id: "layer.panel",
+    exclusiveGroup: "map:panel",
+  });
+  return () => entry?.close({ restoreFocus: false });
 };
 
 const headerOf = (panel: ReturnType<typeof mountPanel>): HTMLElement =>
@@ -137,8 +166,47 @@ describe("LayerControl panel open intent", () => {
     });
   });
 
-  it("treats a corrupt stored intent as the closed default", () => {
-    seedRecord({ panelOpen: "yes" });
+  it("persists an outside-press collapse and restores the panel closed", () => {
+    seedRecord({ panelOpen: true });
+    const persistence = new ControlStatePersistence();
+    const panel = mountPanel(persistence, { collapseOnOutside: true });
+    expect(isExpanded(panel)).toBe(true);
+
+    // A press outside the panel is the shared shell's own close path — it must
+    // reach the intent record, not only the DOM class.
+    document.body.click();
+    expect(isExpanded(panel)).toBe(false);
+    persistence.flushAll();
+    expect(storedData().panelOpen).toBe(false);
+
+    // Next session: the stored intent says closed, so the panel must not
+    // resurrect as open.
+    expect(panelOpenOptions(new ControlStatePersistence()).initialOpen).toBe(false);
+    expect(isExpanded(mountPanel(new ControlStatePersistence()))).toBe(false);
+  });
+
+  it("persists an overlay-registry close and restores the panel closed", () => {
+    seedRecord({ panelOpen: true });
+    const persistence = new ControlStatePersistence();
+    const panel = mountPanel(persistence);
+    expect(isExpanded(panel)).toBe(true);
+    const close = overlayCloseFor(panel.ctrl);
+
+    // The overlay registry closes the panel when another exclusive surface
+    // opens — same requirement: the close is an intent, not a bare class flip.
+    expect(close()).toBe(true);
+    expect(isExpanded(panel)).toBe(false);
+    persistence.flushAll();
+    expect(storedData().panelOpen).toBe(false);
+    expect(isExpanded(mountPanel(new ControlStatePersistence()))).toBe(false);
+  });
+
+  it.each([
+    ["object", { nested: true }],
+    ["number", 42],
+    ["string", "yes"],
+  ])("treats a corrupt stored intent (%s) as the closed default", (_kind, raw) => {
+    seedRecord({ panelOpen: raw });
     const persistence = new ControlStatePersistence();
     expect(panelOpenOptions(persistence).initialOpen).toBe(false);
     expect(isExpanded(mountPanel(persistence))).toBe(false);

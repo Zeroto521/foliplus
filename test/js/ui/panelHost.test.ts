@@ -1009,6 +1009,86 @@ describe("createPanelControl", () => {
     header.click();
     expect(onCollapse).toHaveBeenCalledTimes(1);
   });
+
+  it("notifies onCollapse when an outside press collapses the panel", () => {
+    // The close paths that do not come from the toggle must notify too: a
+    // persistence caller would otherwise keep the stale open intent.
+    const onExpand = vi.fn();
+    const onCollapse = vi.fn();
+    const result = createPanelControl({
+      cssClass: "layer-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+      panelTitle: "Panel",
+      closeTitle: "Close",
+      initialOpen: true,
+      onExpand,
+      onCollapse,
+    });
+    document.body.appendChild(result.container);
+    expect(onCollapse).not.toHaveBeenCalled();
+
+    const outside = document.createElement("div");
+    document.body.appendChild(outside);
+    outside.click();
+
+    expect(result.ctrl.classList.contains("foliplus-is-collapsed")).toBe(true);
+    expect(onCollapse).toHaveBeenCalledTimes(1);
+    expect(onExpand).not.toHaveBeenCalled();
+  });
+
+  it("notifies onCollapse when the overlay registry closes the panel", () => {
+    const onCollapse = vi.fn();
+    const result = createPanelControl({
+      cssClass: "layer-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+      panelTitle: "Panel",
+      closeTitle: "Close",
+      collapseOnOutside: false,
+      initialOpen: true,
+      onCollapse,
+    });
+    document.body.appendChild(result.container);
+    const on = vi.fn();
+    const map = { _leaflet_id: 91, on } as unknown as L.Map;
+    const { close } = bindFoldOverlay({
+      overlay: panelOverlayFor(map),
+      container: result.ctrl,
+      id: "host.test.panel",
+      exclusiveGroup: "map:panel",
+      pressPriority: 400,
+    });
+
+    expect(close({ restoreFocus: false })).toBe(true);
+    expect(result.ctrl.classList.contains("foliplus-is-collapsed")).toBe(true);
+    expect(onCollapse).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-prices a restored panel's corner z once the control is attached", async () => {
+    // The restore runs while the container is still detached (Leaflet appends
+    // it after onAdd), so the corner is only reachable once the task settles.
+    const result = createPanelControl({
+      cssClass: "layer-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+      panelTitle: "Panel",
+      closeTitle: "Close",
+      collapseOnOutside: false,
+      initialOpen: true,
+    });
+    const corner = document.createElement("div");
+    corner.className = "leaflet-top";
+    document.body.appendChild(corner);
+    corner.appendChild(result.container);
+
+    await Promise.resolve();
+
+    // Same offsets adjustPanelZIndex owns: bar +1, corner +9 over the token
+    // default (9990) jsdom cannot resolve.
+    expect(result.container.style.zIndex).toBe("9991");
+    expect(corner.style.zIndex).toBe("9999");
+  });
 });
 
 describe("createRowPanel", () => {
