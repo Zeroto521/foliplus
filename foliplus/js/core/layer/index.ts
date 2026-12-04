@@ -210,6 +210,7 @@ export {
 } from "./snapshot.js";
 export {
   FILTER_KIND,
+  FILTER_OP,
   buildFilterModel,
   compiledMatches,
   dropFilterForField,
@@ -275,6 +276,7 @@ export type {
   LayerKind,
 } from "./model/layer.js";
 export type {
+  CapTier,
   LayerCapabilities,
   LayerCarrier,
   LayerCarrierProbe,

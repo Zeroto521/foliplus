@@ -26,6 +26,7 @@
 // Leaflet privates are reached only through `#core/leafletAdapter`
 // (`layerShadow`), per that module's charter.
 import { CAP_TIER, LABEL_PANE_PREFIX } from "../const.js";
+import type { CapTier } from "./type.js";
 import { layerShadow } from "#core/leafletAdapter.js";
 import { createLogger } from "#platform/log.js";
 
@@ -147,7 +148,7 @@ interface CarrierDecl {
   panes: readonly string[];
   /** The surface's honest opacity tier: `"pane"` means a CSS write on
    *  `panes` reaches the layer's whole visible DOM. */
-  opacityTier: (typeof CAP_TIER)[keyof typeof CAP_TIER];
+  opacityTier: CapTier;
 }
 
 /** Stable identity of the carrier a write lands on.

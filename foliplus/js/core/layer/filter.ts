@@ -22,6 +22,17 @@ const FILTER_KIND = {
 
 type FilterKind = (typeof FILTER_KIND)[keyof typeof FILTER_KIND];
 
+/** The four atom ops persisted in filters. Only this table spells the strings;
+ *  the union type and the runtime validator both derive from it. */
+const FILTER_OP = {
+  BETWEEN: "between",
+  EQ: "eq",
+  NE: "ne",
+  IN: "in",
+} as const;
+
+type FilterOp = (typeof FILTER_OP)[keyof typeof FILTER_OP];
+
 /** One condition. `op` selects which of `range` / `value` / `values` is
  *  the input — a well-formed atom sets exactly the field its op reads.
  *  Field naming that this point does not carry is false (a missing field
@@ -29,7 +40,7 @@ type FilterKind = (typeof FILTER_KIND)[keyof typeof FILTER_KIND];
 type FilterAtom = {
   readonly kind: typeof FILTER_KIND.ATOM;
   readonly field: string;
-  readonly op: "between" | "eq" | "ne" | "in";
+  readonly op: FilterOp;
   /** Point-valued: `[min, max]` for `between`, bounds inclusive. */
   readonly range?: readonly [number, number];
   /** Scalar-valued ops (`eq` / `ne`). */
@@ -147,15 +158,15 @@ const matchesValues = (
       const v = fields[expr.field];
       if (!isNumeric(v)) return false;
       switch (expr.op) {
-        case "between": {
+        case FILTER_OP.BETWEEN: {
           const [lo, hi] = expr.range ?? [0, 0];
           return v >= lo && v <= hi;
         }
-        case "eq":
+        case FILTER_OP.EQ:
           return v === expr.value;
-        case "ne":
+        case FILTER_OP.NE:
           return v !== expr.value;
-        case "in":
+        case FILTER_OP.IN:
           return expr.values?.includes(v) ?? false;
       }
     }
@@ -200,28 +211,28 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
     case FILTER_KIND.ATOM: {
       const field = expr.field;
       switch (expr.op) {
-        case "between": {
+        case FILTER_OP.BETWEEN: {
           const [lo, hi] = expr.range ?? [0, 0];
           return fields => {
             const v = fields[field];
             return isNumeric(v) && v >= lo && v <= hi;
           };
         }
-        case "eq": {
+        case FILTER_OP.EQ: {
           const value = expr.value;
           return fields => {
             const v = fields[field];
             return isNumeric(v) && v === value;
           };
         }
-        case "ne": {
+        case FILTER_OP.NE: {
           const value = expr.value;
           return fields => {
             const v = fields[field];
             return isNumeric(v) && v !== value;
           };
         }
-        case "in": {
+        case FILTER_OP.IN: {
           const values = expr.values ?? [];
           const set = new Set(values);
           return fields => {
@@ -313,7 +324,7 @@ interface LayerFilterModel {
 
 /** The only ops a persisted filter may carry. Anything else is a record from
  *  another build (or a hand edit) and is dropped rather than re-meant. */
-const FILTER_OPS = new Set(["between", "eq", "ne", "in"]);
+const FILTER_OPS = new Set<string>(Object.values(FILTER_OP));
 
 /** Read one persisted filter node through a runtime schema. An invalid node
  *  is `undefined` (= no filter), never a partially-applied condition: a
@@ -336,8 +347,8 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
   if (node.kind === FILTER_KIND.ATOM) {
     if (typeof node.field !== "string" || !node.field) return undefined;
     if (typeof node.op !== "string" || !FILTER_OPS.has(node.op)) return undefined;
-    const op = node.op as "between" | "eq" | "ne" | "in";
-    if (op === "between") {
+    const op = node.op as FilterOp;
+    if (op === FILTER_OP.BETWEEN) {
       const range = node.range;
       if (!Array.isArray(range) || range.length !== 2) return undefined;
       const [lo, hi] = range;
@@ -352,7 +363,7 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
       }
       return { kind: FILTER_KIND.ATOM, field: node.field, op, range: [lo, hi] };
     }
-    if (op === "eq" || op === "ne") {
+    if (op === FILTER_OP.EQ || op === FILTER_OP.NE) {
       const value = node.value;
       if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
       return { kind: FILTER_KIND.ATOM, field: node.field, op, value };
@@ -422,7 +433,7 @@ const normalizeFilter = (
   if (!snapshot || !snapshot.numericFields.includes(filter.field) || !bounds) {
     return undefined;
   }
-  if (filter.op !== "between" || !filter.range) return filter;
+  if (filter.op !== FILTER_OP.BETWEEN || !filter.range) return filter;
   const [lo0, hi0] = bounds;
   const lo = Math.max(lo0, Math.min(hi0, filter.range[0]));
   const hi = Math.max(lo0, Math.min(hi0, filter.range[1]));
@@ -554,6 +565,7 @@ const revalidateStoredFilter = (
 
 export {
   FILTER_KIND,
+  FILTER_OP,
   compiledMatches,
   buildFilterModel,
   dropFilterForField,
