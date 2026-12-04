@@ -4,11 +4,9 @@ import type { ControlStateRecord } from "./type.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import * as Storage from "#platform/storage.js";
 
-/** Shape version of the control-local record. It starts at 1 because the two
- *  fold fields this record owns were always flat booleans in `layer_state`: the
- *  migration is a key split, not a shape change, so no compatibility dispatch
- *  is needed on read. A future shape change follows LayerPersistence's rule —
- *  bump only when an old record would otherwise read with a different meaning. */
+/** Shape marker of the control-local record. It is written into every record
+ *  but never used to dispatch a compatibility path: the user decided that an
+ *  upgrade discards fold preferences from the old layer_state key. */
 const CONTROL_RECORD_VERSION = 1;
 
 /** One suffix per persisted record; the map scope is owned by Storage. */
@@ -35,10 +33,10 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null;
 
-/** Read a boolean-only opinion map. A legacy array (the pre-v6 foldedRoles
- *  shape) is deliberately dropped as an empty map: it encoded only folded keys
- *  and cannot express an explicit expand, so treating it as a Record would
- *  invent an opinion the user never gave. */
+/** Read a boolean-only opinion map. An array (the pre-v6 foldedRoles shape) is
+ *  deliberately dropped as an empty map: it encoded only folded keys and
+ *  cannot express an explicit expand, so treating it as a Record would invent
+ *  an opinion the user never gave. */
 const parseOpinions = (raw: unknown): Record<string, boolean> => {
   if (Array.isArray(raw)) return {};
   const data = asObject(raw);
@@ -60,19 +58,12 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
   };
 };
 
-/** Unwrap the versioned envelope before field validation. */
+/** Unwrap the versioned envelope before field validation. No version dispatch:
+ *  an unknown or missing marker is still parsed by the current field rules. */
 const parseEnvelope = (raw: unknown): ControlStateRecord => {
   const envelope = asObject(raw);
   return parseRecord(envelope && "data" in envelope ? envelope.data : raw);
 };
-
-/** Read only the two fold dimensions from an old `layer_state` payload. This
- *  reads the raw JSON through Storage.loadRecord: LayerPersistence.load() has
- *  already validated the fields into a typed layer record and no longer carries
- *  fold state, so it cannot be the migration source. Versioned envelopes and
- *  pre-envelope flat records are both accepted, since the field shape is the
- *  same in both. */
-const parseLegacyFold = (raw: unknown): ControlStateRecord => parseEnvelope(raw);
 
 const mergeFields = (
   record: ControlStateRecord,
@@ -85,13 +76,10 @@ const mergeFields = (
 
 /** The single owner of `foliplus_control_state_<mapId>`.
  *
- *  Reads prefer the new key. A key that exists is authoritative even when its
- *  payload is corrupt: falling back to `layer_state` in that case would revive
- *  fold opinions the user last changed after upgrading. Only a missing key
- *  falls back to the raw legacy payload, and the first scheduled write moves
- *  those opinions into the new record; the old record is left on disk — never
- *  deleted, rewritten, or dual-written — so a downgrade still sees its own
- *  state unchanged. */
+ *  This key is the only truth for fold preferences. A missing or corrupt record
+ *  reads as an empty control state; the old `layer_state` key is never read,
+ *  rewritten, or migrated, so an upgrade simply discards the old fold opinions.
+ *  Every scheduled write goes to this key alone. */
 class ControlStatePersistence {
   /** Class-owned view of the single-source key and shape version. The key is
    *  read lazily: a module-level IIFE `map` read would capture whichever map
@@ -113,16 +101,11 @@ class ControlStatePersistence {
   }
 
   load(): ControlStateRecord {
-    if (Storage.hasRecord(Storage.scopedStorageKey(map, STORAGE_SUFFIX))) {
-      return parseEnvelope(
-        Storage.loadRecord<unknown>(
-          Storage.scopedStorageKey(map, STORAGE_SUFFIX),
-          this.persistName,
-        ),
-      );
-    }
-    return parseLegacyFold(
-      Storage.loadRecord<unknown>(CONST.STORAGE.KEY, this.persistName),
+    return parseEnvelope(
+      Storage.loadRecord<unknown>(
+        Storage.scopedStorageKey(map, STORAGE_SUFFIX),
+        this.persistName,
+      ),
     );
   }
 

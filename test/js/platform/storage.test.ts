@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createPersisted,
-  hasRecord,
   loadRecord,
   loadVersioned,
   loadVersionedObject,
@@ -106,16 +105,6 @@ describe("storage", () => {
         expect(console.warn).not.toHaveBeenCalled();
       },
     );
-  });
-
-  describe("hasRecord", () => {
-    it("reports a key's presence even when its JSON cannot be parsed", () => {
-      expect(hasRecord("missing")).toBe(false);
-      window.localStorage.setItem("bad-json", "{not json");
-      expect(hasRecord("bad-json")).toBe(true);
-      expect(loadRecord("bad-json")).toBeNull();
-      window.localStorage.removeItem("bad-json");
-    });
   });
 
   describe("removeRecord", () => {

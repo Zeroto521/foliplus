@@ -18,10 +18,6 @@ const seedControl = (data: unknown) => {
   );
 };
 
-const seedLegacy = (record: unknown) => {
-  window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify(record));
-};
-
 const spySave = () =>
   vi.spyOn(Storage, "saveVersionedObject").mockImplementation(() => true);
 
@@ -54,23 +50,8 @@ describe("ControlStatePersistence", () => {
       });
     });
 
-    it("falls back to the raw legacy layer_state envelope", () => {
-      seedLegacy({
-        version: 6,
-        data: {
-          foldedRoles: { overlay: true },
-          foldedFolders: { "overlay::roads": false },
-        },
-      });
-      expect(makePersistence().load()).toEqual({
-        version: CONTROL_RECORD_VERSION,
-        foldedRoles: { overlay: true },
-        foldedFolders: { "overlay::roads": false },
-      });
-    });
-
-    it("falls back to a flat legacy record and drops an array-shaped role map", () => {
-      seedLegacy({ version: 5, foldedRoles: ["OVERLAYS"] });
+    it("treats a corrupt control record as empty", () => {
+      window.localStorage.setItem(CONTROL_STORAGE.KEY, "{not json");
       expect(makePersistence().load()).toEqual({
         version: CONTROL_RECORD_VERSION,
         foldedRoles: {},
@@ -78,9 +59,11 @@ describe("ControlStatePersistence", () => {
       });
     });
 
-    it("does not fall back once the control key exists, even when corrupt", () => {
-      seedLegacy({ foldedRoles: { overlay: true } });
-      window.localStorage.setItem(CONTROL_STORAGE.KEY, "{not json");
+    it("ignores fold opinions left in the old layer_state key", () => {
+      window.localStorage.setItem(
+        CONST.STORAGE.KEY,
+        JSON.stringify({ foldedRoles: { overlay: true } }),
+      );
       expect(makePersistence().load()).toEqual({
         version: CONTROL_RECORD_VERSION,
         foldedRoles: {},
@@ -90,28 +73,6 @@ describe("ControlStatePersistence", () => {
   });
 
   describe("schedule", () => {
-    it("migrates the legacy opinions on the first write and leaves the old key untouched", () => {
-      vi.useFakeTimers();
-      seedLegacy({ foldedRoles: { overlay: true } });
-      const oldRaw = window.localStorage.getItem(CONST.STORAGE.KEY);
-      const save = spySave();
-      const p = makePersistence();
-      p.schedule({ foldedFolders: () => ({ "overlay::roads": true }) });
-      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
-
-      expect(save).toHaveBeenCalledTimes(1);
-      expect(save.mock.calls[0][0]).toBe(CONTROL_STORAGE.KEY);
-      expect(lastData(save)).toEqual({
-        version: CONTROL_RECORD_VERSION,
-        foldedRoles: { overlay: true },
-        foldedFolders: { "overlay::roads": true },
-      });
-      expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBe(oldRaw);
-      expect(save.mock.calls[0][0]).toBe(CONTROL_STORAGE.KEY);
-      save.mockRestore();
-      vi.useRealTimers();
-    });
-
     it("merges only the scheduled dimensions", () => {
       vi.useFakeTimers();
       seedControl({ foldedRoles: { overlay: true }, foldedFolders: { a: true } });
@@ -119,6 +80,8 @@ describe("ControlStatePersistence", () => {
       const p = makePersistence();
       p.schedule({ foldedRoles: () => ({ base: false }) });
       p.flushAll();
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(save.mock.calls[0][0]).toBe(CONTROL_STORAGE.KEY);
       expect(lastData(save)).toEqual({
         version: CONTROL_RECORD_VERSION,
         foldedRoles: { base: false },
