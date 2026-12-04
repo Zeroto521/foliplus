@@ -4,12 +4,12 @@ import type { STYLE_PROVENANCE } from "../const.js";
 import type { StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
-import type { RegisterLayerOpts } from "../runtime/presence.js";
 import type {
   CreateCanvasAPI,
   CreateCanvasOpts,
   CreateLayersAPI,
   CreateLayersOpts,
+  RegisterLayerOpts,
 } from "../runtime/type.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
