@@ -20,6 +20,7 @@ export {
   STYLE_PROVENANCE,
   Z_INDEX,
 } from "./const.js";
+export { UI_INTENT } from "./query/type.js";
 export { readFeatureFillColors } from "./authorFill.js";
 export {
   assertInsideOwnedPanes,
