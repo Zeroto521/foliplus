@@ -996,7 +996,11 @@ describe("compiled predicate parity with the interpreter", () => {
   it("treats malformed atoms with missing operands as defensive fallbacks", () => {
     // The AST parser rejects these shapes; if one reaches the evaluator the
     // fallback must stay total (never throw) and degrade to a safe predicate.
-    const between = { kind: "atom", field: "v", op: "between" } as unknown as LayerFilter;
+    const between = {
+      kind: "atom",
+      field: "v",
+      op: "between",
+    } as unknown as LayerFilter;
     const inFilter = { kind: "atom", field: "v", op: "in" } as unknown as LayerFilter;
     expect(compiledMatches({ v: 3 }, between)).toBe(false);
     expect(compiledMatches({ v: 0 }, between)).toBe(true);
