@@ -1932,7 +1932,7 @@ class LayerController implements LayerAPI {
     // against the initial revision 0. Optional-chained: a pre-attach
     // registration (no ui yet) has no cache to invalidate.
     this.ui?.runtimeStore?.bumpDataRevision?.(opts.id);
-    const revisionedFeatures = this.ui?.runtimeStore.getFilterFeatures(opts.id);
+    const revisionedFeatures = this.ui?.runtimeStore?.getFilterFeatures(opts.id);
     if (revisionedFeatures) invalidateFilterLeafSet(revisionedFeatures.features);
 
     const { layerInfo, hidden, mutation } = this.domain.registerEntry(
@@ -2450,7 +2450,7 @@ class LayerController implements LayerAPI {
     // not answer for a re-registered layer with different data.
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
-    invalidateFilterLeafSet(this.ui?.runtimeStore.getFilterFeatures(id)?.features);
+    invalidateFilterLeafSet(this.ui?.runtimeStore?.getFilterFeatures(id)?.features);
     this.hiddenIndex.delete(id);
     this.leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
@@ -3570,7 +3570,7 @@ class LayerController implements LayerAPI {
     // the store's host.apply is the single carrier; the mirror write belongs to
     // the setLayerFilter funnel, which calls this helper synchronously.
     this.ensureGenericHost(id);
-    invalidateFilterLeafSet(this.ui?.runtimeStore.getFilterFeatures(id)?.features);
+    invalidateFilterLeafSet(this.ui?.runtimeStore?.getFilterFeatures(id)?.features);
     if (filter === undefined) {
       // Panel Reset deletes the user intent (it is NOT a tombstone): the
       // declaration/author default seeds again and the host repaints it.
