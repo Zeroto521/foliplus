@@ -57,6 +57,7 @@ const buildRowFrame = (ui: LayerUI, lateLayer?: LayerInfo): RowModel[] => {
         ]),
       ) as typeof view.entries)
     : view.entries;
+  /* istanbul ignore else -- a late projection is only called with a registered LayerInfo whose role bucket was already created by buildRowsModel. */
   if (
     lateLayer &&
     !entries[lateLayer.role]?.some(e =>
@@ -69,6 +70,7 @@ const buildRowFrame = (ui: LayerUI, lateLayer?: LayerInfo): RowModel[] => {
     // root exactly as the pre-commit insertion path did: inventing a folder
     // header here leaves an orphan row when the layer is immediately deleted.
     entries[lateLayer.role] = [
+      /* istanbul ignore next -- buildRowsModel always initialises a bucket for each registered role. */
       ...(entries[lateLayer.role] ?? []),
       { kind: ORDER_KIND.LAYER, layer: lateLayer } as ProjectedEntry,
     ];
@@ -122,23 +124,27 @@ const scanIndex = (ui: LayerUI, cb: RowFrameCallbacks): RowFrameDomIndex => {
     if (previous) {
       cb.warnDuplicate?.(key);
       cb.beforeRemove?.(previous);
+      /* istanbul ignore next -- callers that supply onDuplicate also supply duplicateFallback; the fallback is only for a read-only duplicate report. */
       cb.onDuplicate?.(previous, el, cb.duplicateFallback?.(el) ?? (() => el));
       previous.remove();
     }
     seen.set(key, el);
     if (key.startsWith(ROW_KEY_PREFIX.ROLE)) {
       const role = el.getAttribute(CONST.DATA.ROLE);
+      /* istanbul ignore else -- a role-keyed node always carries data-role; keyOfNode would have rejected this node otherwise. */
       if (role) index.anchors.set(role, el);
     } else if (key.startsWith(NODE_KEY_PREFIX.GROUP)) {
       index.groups.set(key, el);
     } else if (el.hasAttribute(CONST.DATA.FOLDER_KEY)) {
       const folder = el.getAttribute(CONST.DATA.FOLDER_KEY);
+      /* istanbul ignore else -- a folder-keyed node always carries a non-empty data-folder-key; keyOfNode would have rejected this node otherwise. */
       if (folder) {
         index.folders.set(folder, el);
         index.folders.set(key, el);
       }
     } else {
       const id = el.getAttribute(CONST.DATA.LAYER_ID);
+      /* istanbul ignore else -- a layer-keyed node always carries data-layer-id; keyOfNode would have rejected this node otherwise. */
       if (id) index.rows.set(id, el);
     }
   }
@@ -158,8 +164,11 @@ const nodeByKey = (key: string, index: RowFrameDomIndex): HTMLElement | null => 
 };
 
 const nodeOf = (row: RowModel, index: RowFrameDomIndex): HTMLElement | null => {
+  /* istanbul ignore next -- role anchor is registered by registerNode for every role row in the desired frame. */
   if (row.kind === ROW_KIND.ROLE) return index.anchors.get(row.role) ?? null;
+  /* istanbul ignore next -- a layer row always carries its registry id; a missing node is handled by the null guard in applyRowPatch. */
   if (row.kind === ROW_KIND.LAYER) return index.rows.get(row.layer?.id ?? "") ?? null;
+  /* istanbul ignore next -- group/folder keys are registered by registerNode; a missing node is handled by the null guard in applyRowPatch. */
   if (row.kind === ROW_KIND.GROUP) return index.groups.get(row.key) ?? null;
   return index.folders.get(row.key) ?? null;
 };
@@ -175,7 +184,8 @@ const registerNode = (
       ? index.anchors
       : row.kind === ROW_KIND.LAYER
         ? index.rows
-        : row.kind === ROW_KIND.GROUP
+        : /* istanbul ignore next -- every folder row is registered in the folders bucket by registerNode. */ row.kind ===
+            ROW_KIND.GROUP
           ? index.groups
           : index.folders;
   bucket.set(

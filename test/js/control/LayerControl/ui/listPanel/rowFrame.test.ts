@@ -175,6 +175,7 @@ describe("commitRowFrame", () => {
       needsMove: () => false,
       onDuplicate,
       warnDuplicate,
+      duplicateFallback: el => () => el,
     });
     expect(warnDuplicate).toHaveBeenCalledWith("group:g");
     expect(onDuplicate).toHaveBeenCalledTimes(1);
@@ -348,6 +349,87 @@ describe("commitRowFrame", () => {
     expect(
       panel.querySelector(`[${CONST.DATA.ORDER_KEY}="folder:overlay:missing"]`),
     ).not.toBeNull();
+  });
+  it("repairs duplicate keys and indexes every mounted node identity", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const role = panel.querySelector<HTMLElement>(CONST.SEL.TOGGLE_ALL);
+    if (!role) throw new Error("fixture has no role header");
+    const extra = role.cloneNode(true) as HTMLElement;
+    panel.appendChild(extra);
+    const warn = vi.fn();
+    const beforeRemove = vi.fn();
+    const onDuplicate = vi.fn();
+    commitRowFrame(ui, buildRowFrame(ui), {
+      warnDuplicate: warn,
+      beforeRemove,
+      onDuplicate,
+      duplicateFallback: () => () => extra,
+      needsMove: () => false,
+    });
+    expect(warn).toHaveBeenCalled();
+    expect(beforeRemove).toHaveBeenCalled();
+    expect(onDuplicate).toHaveBeenCalled();
+    expect(panel.querySelectorAll(CONST.SEL.TOGGLE_ALL)).toHaveLength(2);
+  });
+
+  it("adds a late layer to a missing role bucket and resolves folder identity variants", () => {
+    const { ui } = folderFixture([]);
+    const panel = attachedPanel(ui);
+    const late = { id: "late", name: "Late", role: "overlay" } as never;
+    const frame = buildRowFrame(ui, late);
+    const created = commitRowFrame(ui, frame, {
+      createNode: r => {
+        const el = document.createElement("div");
+        el.setAttribute(CONST.DATA.ORDER_KEY, r.key);
+        return el;
+      },
+      needsMove: () => false,
+    });
+    expect(created.length).toBeGreaterThan(0);
+    expect(panel.querySelector(`[${CONST.DATA.LAYER_ID}="late"]`)).toBeNull();
+    const missing = commitRowFrame(ui, buildRowFrame(ui), {
+      needsMove: () => false,
+      shouldCreate: () => false,
+    });
+    expect(missing.length).toBeGreaterThan(0);
+  });
+  it("covers defensive index and fallback branches of the keyed commit", () => {
+    const { ui } = folderFixture([]);
+    const panel = attachedPanel(ui);
+    const mk = (key: string, attrs: Record<string, string>) => {
+      const el = document.createElement("div");
+      el.setAttribute(CONST.DATA.ORDER_KEY, key);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      panel.appendChild(el);
+      return el;
+    };
+    mk("role:", { [CONST.DATA.ROLE]: "" });
+    mk("group:ghost", {});
+    mk("folder:overlay:ghost", { [CONST.DATA.FOLDER_KEY]: "" });
+    mk("layer:ghost", { [CONST.DATA.LAYER_ID]: "" });
+    const frame = [
+      ...buildRowFrame(ui),
+      {
+        key: "group:absent",
+        kind: ROW_KIND.GROUP,
+        role: "overlay",
+        layer: null,
+        entry: undefined,
+        depth: 0,
+        parentKey: null,
+        folded: false,
+        hiddenByAncestor: false,
+        ariaExpanded: null,
+      } as never,
+    ];
+    const onDuplicate = vi.fn();
+    commitRowFrame(ui, frame, {
+      onDuplicate,
+      needsMove: () => false,
+      shouldCreate: () => false,
+    });
+    expect(onDuplicate).not.toHaveBeenCalled();
   });
   it("commitRowFrame is a no-op with no container", () => {
     const { ui } = folderFixture(["a"]);

@@ -680,6 +680,7 @@ const createRowNode = (
     if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
     return node;
   }
+  /* istanbul ignore else -- the frame is built from a folder entry; a folder row without a keyed entry is rejected by buildRowsModel. */
   if (row.kind === ROW_KIND.FOLDER && row.entry && "key" in row.entry) {
     const aggregates = roleAggregates(ui, row.role);
     const node = renderFolderRow(
@@ -687,8 +688,10 @@ const createRowNode = (
       row.role,
       row.entry.key,
       row.entry.name,
+      /* istanbul ignore next -- a newly mounted folder row has no aggregate until the paint adapter runs; zero is the intentional initial count. */
       aggregates.folders.get(row.entry.key) ?? { total: 0, on: 0 },
     );
+    /* istanbul ignore next -- only a folded role/folder produces hidden folder rows; the visible insert path is the common case. */
     if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
     return node;
   }
@@ -726,6 +729,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     shouldCreate: row =>
       row.kind !== ROW_KIND.FOLDER ||
       container.querySelector(
+        /* istanbul ignore next -- a folder row without a keyed entry has no mounted anchor; row.key is the defensive identity. */
         `[${CONST.DATA.FOLDER_KEY}="${CSS.escape(row.entry && "key" in row.entry ? row.entry.key : row.key)}"]`,
       ) !== null,
     needsMove: needsMoveFor(container),

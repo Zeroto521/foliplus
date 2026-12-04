@@ -19,6 +19,7 @@ import {
   syncRowOrder,
   updateLayerItemLabel,
 } from "#control/LayerControl/ui/listPanel/index.js";
+import * as visibility from "#control/LayerControl/ui/listPanel/visibility.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 describe("ui/list displayName", () => {
@@ -680,6 +681,41 @@ describe("ui/list row placement", () => {
     expect(folder!.classList.contains(CONST.CLASSES.FOLDED)).toBe(false);
   });
 
+  it("renders a folded folder row with a zero aggregate when counts are absent", () => {
+    const { ui } = initFixture({
+      data: [{ id: "A", name: "A", role: "overlay", folder: "Roads" }],
+    });
+    ui.listPanel.foldedRoles[ROLE.OVERLAY] = true;
+    vi.spyOn(visibility, "roleAggregates").mockReturnValue({
+      folders: new Map(),
+      total: 0,
+      on: 0,
+    } as never);
+    renderInitialList(ui);
+    const folder = attachedPanel(ui).querySelector<HTMLElement>(
+      `[${CONST.DATA.FOLDER_KEY}="roads"]`,
+    );
+    expect(folder?.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+  });
+  it("uses the keyed fallback when a folder row has no fold counts or entry key", () => {
+    const { manager, ui } = initFixture({
+      data: [{ id: "A", name: "A", role: "overlay", folder: "Roads" }],
+    });
+    ui.listPanel.foldedRoles[ROLE.OVERLAY] = true;
+    const realView = ui.c.orderView();
+    const folderRow = realView.rows.overlay.find(r => r.key.startsWith("folder:"));
+    if (!folderRow) throw new Error("fixture has no folder row");
+    vi.spyOn(ui.c, "orderView").mockReturnValue({
+      ...realView,
+      rows: { ...realView.rows, overlay: [folderRow] },
+    } as never);
+    insertLayerItem(ui, manager.layerRegistry.get("A")!);
+    const folder = attachedPanel(ui).querySelector<HTMLElement>(
+      `[${CONST.DATA.FOLDER_KEY}="roads"]`,
+    );
+    expect(folder).not.toBeNull();
+    expect(folder?.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+  });
   it("closes the open row surface it drops with the rows", () => {
     // A rebuild replaces the whole list (fold, reorder, or the list arriving).
     // The open surface can dispose its scheme picker and unpin itself, but only
