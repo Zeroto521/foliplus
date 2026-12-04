@@ -1,3 +1,4 @@
+import { walkProductionTs } from "./shared/source-scan.js";
 import {
   mkdirSync,
   mkdtempSync,
@@ -9,7 +10,6 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { collectSources } from "#script/check/source-scan.mjs";
 
 // Per-map storage-key scope guard: every persisted record key must derive from
 // map.getContainer().id, so multi-map pages keep state separate. The single source
@@ -26,13 +26,6 @@ const SCOPED_CALL = /\b(?:scopedStorageKey|orderKeyOf)\s*\(/;
 // suffix/separator typo silently creates a second record. Only the
 // scopedStorageKey call (and its named wrapper orderKeyOf) counts.
 const IS_SCOPED_RHS = (rhs: string): boolean => SCOPED_CALL.test(rhs);
-
-/** Same tree as the shared scanner: .ts only, runtime/type skipped. */
-const walkTs = (dir: string): string[] =>
-  collectSources(dir, {
-    suffixes: [".ts"],
-    skipDirs: new Set(["runtime", "type"]),
-  });
 
 type Import = { ns: string | null; names: string[]; path: string };
 type Call = { line: number; keyArg: string };
@@ -214,7 +207,7 @@ const isScopedArg = (
 
 /** Run both scans over one tree and return every violation as `relpath:line: detail`. */
 const scanViolations = (root: string): string[] => {
-  const files = walkTs(root);
+  const files = walkProductionTs(root);
   const chainByModule = new Map<string, Set<string>>();
   for (const file of files) {
     chainByModule.set(file, scopedChainsIn(readFileSync(file, "utf-8")));

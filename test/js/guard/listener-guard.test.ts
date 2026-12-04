@@ -118,13 +118,7 @@ const FILE_WHITELIST: readonly {
     lines: [737, 740, 878, 881],
     reason: "runtime layer binding is torn down with the map runtime",
   },
-  // UI shells: they own their DOM and tear listeners down in destroy().
-  {
-    file: "foliplus/js/ui/panelHost.ts",
-    line: 206,
-    lines: [206, 207, 211, 212, 691, 692, 707, 708],
-    reason: "panel shell owns outside-press listeners for its own DOM",
-  },
+
   {
     file: "foliplus/js/ui/labelControl.ts",
     line: 252,
@@ -145,8 +139,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/listbox.ts",
-    line: 335,
-    lines: [335, 354, 743, 744, 745, 774, 775, 776],
+    line: 339,
+    lines: [339, 358, 747, 748, 749, 778, 779, 780],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
@@ -176,8 +170,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 869,
-    lines: [869, 891],
+    line: 870,
+    lines: [870, 892],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {

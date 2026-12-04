@@ -1,6 +1,6 @@
 // core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
-import type { STYLE_PROVENANCE } from "../const.js";
+import type { STYLE_PROVENANCE, UI_INTENT } from "../const.js";
 import type { StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -44,13 +44,18 @@ interface LayerViewLayer {
   readonly path: readonly string[];
 }
 
+/** One `uiIntent` value. Derived from `UI_INTENT` (const.ts) so the union and
+ *  the runtime words cannot drift. Not re-exported: it is structural to
+ *  `LayerVisibilityCommand` and has no standalone consumer. */
+type UIIntent = (typeof UI_INTENT)[keyof typeof UI_INTENT];
+
 /** One visibility write. `visible` omitted means toggle the stored intent;
  *  `uiIntent` is UI-only metadata and never enters persistence or events. */
 interface LayerVisibilityCommand {
   readonly kind: "visibility";
   readonly id: string;
   readonly visible?: boolean;
-  readonly uiIntent?: "reveal" | "none";
+  readonly uiIntent?: UIIntent;
   readonly source?: string;
 }
 

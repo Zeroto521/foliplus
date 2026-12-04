@@ -1,7 +1,7 @@
+import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { collectSources } from "#script/check/source-scan.mjs";
 
 // Storage-key suffix vocabulary guard. Each persisted record names its suffix
 // through a local `STORAGE_SUFFIX` constant in its own module — never a bare
@@ -23,13 +23,6 @@ const HISTORICAL_SUFFIXES = [
   "layer_order",
   "control_state",
 ];
-
-/** Same tree as the shared scanner: .ts only, runtime/type skipped. */
-const walkTs = (dir: string): string[] =>
-  collectSources(dir, {
-    suffixes: [".ts"],
-    skipDirs: new Set(["runtime", "type"]),
-  });
 
 /** Find a scopedStorageKey call whose suffix arg is a bare string literal. */
 const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] => {
@@ -58,7 +51,7 @@ const collectLocalSuffixes = (
 ): { file: string; line: number; value: string }[] => {
   const out: { file: string; line: number; value: string }[] = [];
   const re = /const STORAGE_SUFFIX\s*=\s*"([^"]+)"\s*as\s*const\s*;/g;
-  for (const file of walkTs(dir)) {
+  for (const file of walkProductionTs(dir)) {
     const src = readFileSync(file, "utf-8");
     const rel = file.slice(dir.length).split(/[\\/]/).join("/");
     let m: RegExpExecArray | null;
@@ -73,7 +66,7 @@ const collectLocalSuffixes = (
 describe("storage-key suffixes stay local to their module", () => {
   it("finds no bare suffix literal passed to scopedStorageKey", () => {
     const violations: string[] = [];
-    for (const file of walkTs(JS_ROOT)) {
+    for (const file of walkProductionTs(JS_ROOT)) {
       const src = readFileSync(file, "utf-8");
       const rel = file.slice(JS_ROOT.length).split(/[\\/]/).join("/");
       for (const hit of findBareSuffixCalls(src)) {

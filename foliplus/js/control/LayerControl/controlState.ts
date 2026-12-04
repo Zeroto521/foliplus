@@ -1,4 +1,4 @@
-// control/LayerControl/controlState — map-scoped UI-local fold state, split from the layer intent record.
+// control/LayerControl/controlState — map-scoped UI-local fold + panel-open state, split from the layer intent record.
 import * as CONST from "./const.js";
 import type { ControlStateRecord } from "./type.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
@@ -6,18 +6,25 @@ import * as Storage from "#platform/storage.js";
 
 /** Shape marker of the control-local record. It is written into every record
  *  but never used to dispatch a compatibility path: the user decided that an
- *  upgrade discards fold preferences from the old layer_state key. */
-const CONTROL_RECORD_VERSION = 1;
+ *  upgrade discards fold preferences from the old layer_state key. v2 added
+ *  `panelOpen`; a v1 record reads it as the default (closed) because the field
+ *  parser owns the fallback, not a version branch. */
+const CONTROL_RECORD_VERSION = 2;
 
 /** One suffix per persisted record; the map scope is owned by Storage. */
 const STORAGE_SUFFIX = "control_state" as const;
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
- *  the write just read, so two writers cannot wipe each other's fold state. */
+ *  the write just read, so two writers cannot wipe each other's fold state.
+ *
+ *  `panelOpen` is the one scalar dimension: the user's open/closed intent for
+ *  the LayerControl panel, not the panel's DOM class (the class is the runtime
+ *  projection; this record is what a reload restores from). */
 type ControlLiveState = {
   foldedRoles?: () => Record<string, boolean>;
   foldedFolders?: () => Record<string, boolean>;
+  panelOpen?: () => boolean;
 };
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
@@ -26,6 +33,7 @@ const emptyControlStateRecord = (): ControlStateRecord => ({
   version: CONTROL_RECORD_VERSION,
   foldedRoles: {},
   foldedFolders: {},
+  panelOpen: false,
 });
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
@@ -48,6 +56,12 @@ const parseOpinions = (raw: unknown): Record<string, boolean> => {
   return out;
 };
 
+/** A scalar opinion is only trusted in its exact type: a persisted string,
+ *  number or object is a corrupt value, so it reads as the default instead of
+ *  being coerced into an intent the user never expressed. */
+const parseBoolean = (raw: unknown, fallback: boolean): boolean =>
+  typeof raw === "boolean" ? raw : fallback;
+
 const parseRecord = (raw: unknown): ControlStateRecord => {
   const data = asObject(raw);
   if (!data) return emptyControlStateRecord();
@@ -55,6 +69,9 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
     version: CONTROL_RECORD_VERSION,
     foldedRoles: parseOpinions(data.foldedRoles),
     foldedFolders: parseOpinions(data.foldedFolders),
+    // Absent (a v1 record) reads as the default: closed, matching the state
+    // the panel is built in before the first toggle.
+    panelOpen: parseBoolean(data.panelOpen, false),
   };
 };
 
@@ -72,12 +89,14 @@ const mergeFields = (
   version: CONTROL_RECORD_VERSION,
   foldedRoles: fields.foldedRoles ? fields.foldedRoles() : record.foldedRoles,
   foldedFolders: fields.foldedFolders ? fields.foldedFolders() : record.foldedFolders,
+  panelOpen: fields.panelOpen ? fields.panelOpen() : record.panelOpen,
 });
 
 /** The single owner of `foliplus_control_state_<mapId>`.
  *
- *  This key is the only truth for fold preferences. A missing or corrupt record
- *  reads as an empty control state; the old `layer_state` key is never read,
+ *  This key is the only truth for the control's UI-local preferences (fold
+ *  opinions and the panel's open intent). A missing or corrupt record reads as
+ *  the default control state; the old `layer_state` key is never read,
  *  rewritten, or migrated, so an upgrade simply discards the old fold opinions.
  *  Every scheduled write goes to this key alone. */
 class ControlStatePersistence {

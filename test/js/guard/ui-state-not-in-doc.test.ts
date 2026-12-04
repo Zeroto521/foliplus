@@ -1,4 +1,6 @@
-// test/js/guard/ui-state-not-in-doc — UI-local state never enters either persisted record.
+// test/js/guard/ui-state-not-in-doc — transient UI-local state never enters
+// either persisted record; the two UI intents the design allows to persist
+// (fold opinions, the panel's open/closed intent) are pinned by a whitelist.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -13,7 +15,10 @@ const controlSrc = readFileSync(resolve(ROOT, "controlState.ts"), "utf-8");
 const forbidden =
   /(hover|cursor|focus|drag|drop|openpanel|opensurface|surface|registry)/i;
 const layerWhitelist = ["version", "renamedNames", "layers"];
-const controlWhitelist = ["version", "foldedRoles", "foldedFolders"];
+// Persisted UI intent only: the fold opinions and the panel's open/closed
+// boolean. Everything transient (hover, cursor, focus, drag, surface) stays in
+// memory and is rejected by the forbidden scan below.
+const controlWhitelist = ["version", "foldedRoles", "foldedFolders", "panelOpen"];
 
 /** Names of the properties declared on one interface/type alias (AST, not prose). */
 const memberNames = (node: ts.TypeLiteralNode | ts.InterfaceDeclaration): string[] => {
@@ -79,7 +84,7 @@ describe("UI state is not persisted", () => {
     expect(fields.filter(field => forbidden.test(field))).toEqual([]);
   });
 
-  it("the control record declares only fold opinions", () => {
+  it("the control record declares only persisted UI intent", () => {
     const fields = interfaceFields(recordSrc, "ControlStateRecord");
     expect(fields.sort()).toEqual([...controlWhitelist].sort());
     expect(fields.filter(field => forbidden.test(field))).toEqual([]);
