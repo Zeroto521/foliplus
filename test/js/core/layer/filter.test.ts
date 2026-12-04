@@ -17,6 +17,7 @@ import {
   type LayerSnapshot,
   type SnapshotPoint,
   buildFilterModel,
+  compiledMatches,
   dropFilterForField,
   dropStaleFilter,
   filterKey,
@@ -866,5 +867,105 @@ describe("normalizeEnumValues", () => {
     const atom: LayerFilter = { kind: "atom", field: "c", op: "eq", value: 1 };
     expect(normalizeEnumValues(atom, ["x"])).toBe(atom);
     expect(normalizeEnumValues(undefined, ["x"])).toBeUndefined();
+  });
+});
+describe("compiled predicate parity with the interpreter", () => {
+  const FILTERS: Array<LayerFilter | undefined> = [
+    undefined,
+    { kind: "and", children: [] },
+    { kind: "or", children: [] },
+    {
+      kind: "and",
+      children: [
+        { kind: "atom", field: "v", op: "between", range: [2, 5] },
+        { kind: "enum", field: "type", values: ["a", "b"] },
+      ],
+    },
+    {
+      kind: "or",
+      children: [
+        { kind: "atom", field: "v", op: "eq", value: 0 },
+        { kind: "atom", field: "w", op: "ne", value: 3 },
+        { kind: "atom", field: "v", op: "in", values: [7, 8] },
+      ],
+    },
+    { kind: "enum", field: "type", values: [] },
+    { kind: "atom", field: "missing", op: "between", range: [0, 10] },
+    {
+      kind: "and",
+      children: [
+        {
+          kind: "or",
+          children: [
+            { kind: "atom", field: "v", op: "between", range: [1, 4] },
+            { kind: "enum", field: "type", values: ["b"] },
+          ],
+        },
+        { kind: "atom", field: "w", op: "between", range: [0, 100] },
+      ],
+    },
+  ];
+  const BAGS: Readonly<Record<string, unknown>>[] = [
+    {},
+    { v: 0, w: 3, type: "a" },
+    { v: 3, w: 4, type: "b" },
+    { v: 7, w: NaN, type: "z" },
+    { v: Infinity, w: 4, type: "a" },
+    { v: "3", w: 0, type: 1 },
+    { v: 4, w: 4, type: "b" },
+  ];
+
+  it("matches the interpreter on every filter and field bag", () => {
+    for (const filter of FILTERS) {
+      for (const fields of BAGS) {
+        expect(
+          compiledMatches(fields, filter),
+          `filter=${filterKey(filter)} fields=${JSON.stringify(fields)}`,
+        ).toBe(matchesValues(fields, filter));
+      }
+    }
+  });
+
+  it("keeps empty and/or, missing fields, non-finite and enum-empty semantics", () => {
+    expect(compiledMatches({}, { kind: "and", children: [] })).toBe(true);
+    expect(compiledMatches({}, { kind: "or", children: [] })).toBe(false);
+    expect(compiledMatches({}, { kind: "enum", field: "type", values: [] })).toBe(true);
+    expect(
+      compiledMatches({ v: NaN }, { kind: "atom", field: "v", op: "eq", value: NaN }),
+    ).toBe(false);
+    expect(
+      compiledMatches(
+        { v: Infinity },
+        { kind: "atom", field: "v", op: "between", range: [0, 10] },
+      ),
+    ).toBe(false);
+    expect(
+      compiledMatches(
+        {},
+        { kind: "atom", field: "missing", op: "between", range: [0, 10] },
+      ),
+    ).toBe(false);
+  });
+
+  it("keys the compile cache by filter content, never by a layer alone", () => {
+    const first: LayerFilter = {
+      kind: "atom",
+      field: "v",
+      op: "between",
+      range: [1, 2],
+    };
+    const bag = { v: 2 };
+    expect(compiledMatches(bag, { ...first } as LayerFilter)).toBe(
+      compiledMatches(bag, first),
+    );
+    const changed: LayerFilter = {
+      kind: "atom",
+      field: "v",
+      op: "between",
+      range: [3, 4],
+    };
+    expect(compiledMatches(bag, changed)).toBe(false);
+    expect(compiledMatches(bag, first)).toBe(true);
+    expect(compiledMatches(bag, undefined)).toBe(true);
   });
 });
