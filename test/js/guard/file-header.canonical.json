@@ -5,7 +5,6 @@
   "control/ExportControl/icon",
   "control/ExportControl/util",
   "control/HeatmapControl/manager/core",
-  "control/HeatmapControl/manager/host",
   "control/HeatmapControl/manager/composition",
   "control/HeatmapControl/manager/index",
   "control/HeatmapControl/manager/persistence",

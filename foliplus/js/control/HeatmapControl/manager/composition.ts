@@ -4,7 +4,7 @@
 import { initMethods } from "../render/init.js";
 import { lifecycleMethods } from "../render/lifecycle.js";
 import type { StyleDefaults } from "../type.js";
-import type { HeatmapHost } from "./host.js";
+import type { HeatmapHost } from "./type.js";
 
 const createHeatmapInit = (host: HeatmapHost) => ({
   initCaches: () => initMethods.initCaches(host),

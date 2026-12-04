@@ -1,7 +1,7 @@
 // control/HeatmapControl/render/init — arrow functions that take the manager as their first argument.
 import * as SVGs from "../icon.js";
-import type { HeatmapHost } from "../manager/host.js";
 import { saveSavedConfig as saveSavedConfigFn } from "../manager/persistence.js";
+import type { HeatmapHost } from "../manager/type.js";
 import { type StyleDefaults } from "../type.js";
 import {
   EVENTS,

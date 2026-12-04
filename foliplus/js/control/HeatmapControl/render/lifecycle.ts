@@ -1,6 +1,6 @@
 // control/HeatmapControl/render/lifecycle — arrow functions that take the manager as their first argument.
 import * as CONST from "../const.js";
-import type { HeatmapHost } from "../manager/host.js";
+import type { HeatmapHost } from "../manager/type.js";
 import { rebuildLayerDropdown, resetPanel } from "../ui/index.js";
 import {
   EVENTS,
