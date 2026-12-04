@@ -32,10 +32,10 @@ m
 
 ## Two channels, one mental model
 
-| Channel | Owns | Does not do |
-| ------- | ---- | ----------- |
-| `foliplus={"folder": ...}` on a layer | **membership** — which folder the layer's row groups into | set the folder's default folded state |
-| `LayerControl(folders=...)` | **metadata** — the folder's display name and default folded state, per role | create a folder, move a layer into one, or order folders |
+| Channel                               | Owns                                                                        | Does not do                                              |
+| ------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `foliplus={"folder": ...}` on a layer | **membership** — which folder the layer's row groups into                   | set the folder's default folded state                    |
+| `LayerControl(folders=...)`           | **metadata** — the folder's display name and default folded state, per role | create a folder, move a layer into one, or order folders |
 
 Membership is declared per layer and nowhere else. The control-level
 `folders=` never moves a layer into a folder; a `folders=` entry whose

@@ -1,6 +1,6 @@
 # Folium Integration
 
-foliplus is a *layer* of {class}`~foliplus.LayerControl` on top of folium: the
+foliplus is a _layer_ of {class}`~foliplus.LayerControl` on top of folium: the
 map, the layers and the Leaflet runtime are all folium's. foliplus does not
 re-bundle Leaflet, does not ship a map, and does not re-export folium — you
 build a normal folium map and add the foliplus controls to it. This page is the
@@ -44,14 +44,14 @@ no adapter change was required.
 The panel lists any folium layer whose class is a {class}`folium.map.Layer`
 subclass with `control=True` (the default). The recognised layer families:
 
-| folium class | Panel row | Notes |
-|--------------|-----------|-------|
-| `Map` | — (the map itself is never a row) | the host surface, not a layer |
-| `TileLayer` / `WmsTileLayer` | one row | the tile layers |
-| `FeatureGroup` | one **group row** | see {ref}`group_rows` |
-| `LayerGroup` (folium `>=1.0.0`) | one **group row** | see {ref}`group_rows` |
-| `GeoJson` | one data row | see {ref}`geojson_boundaries` |
-| `ImageOverlay` | one row | `<img>` relocated into its own pane for z/focus; opacity via the native `setOpacity` |
+| folium class                    | Panel row                         | Notes                                                                                |
+| ------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------ |
+| `Map`                           | — (the map itself is never a row) | the host surface, not a layer                                                        |
+| `TileLayer` / `WmsTileLayer`    | one row                           | the tile layers                                                                      |
+| `FeatureGroup`                  | one **group row**                 | see {ref}`group_rows`                                                                |
+| `LayerGroup` (folium `>=1.0.0`) | one **group row**                 | see {ref}`group_rows`                                                                |
+| `GeoJson`                       | one data row                      | see {ref}`geojson_boundaries`                                                        |
+| `ImageOverlay`                  | one row                           | `<img>` relocated into its own pane for z/focus; opacity via the native `setOpacity` |
 
 Only classes that actually subclass {class}`folium.map.Layer` can become rows:
 the panel's collection pass keeps just those (`_collect.py`, `isinstance(item,
@@ -78,11 +78,11 @@ declaration both target the **marker chassis** (the awesome-marker pin body).
 They are the same visual channel with a precedence order, not two independent
 channels:
 
-| Source | Accepted values | Priority |
-|--------|-----------------|----------|
-| the panel's own pick (user) | any hex via the style swatch | highest |
-| the author's `Icon(color=...)` | a preset name or (folium `>=1.0.0`) a hex | middle |
-| the `foliplus={"marker_color": ...}` declaration | a preset name or a CSS hex | lowest |
+| Source                                           | Accepted values                           | Priority |
+| ------------------------------------------------ | ----------------------------------------- | -------- |
+| the panel's own pick (user)                      | any hex via the style swatch              | highest  |
+| the author's `Icon(color=...)`                   | a preset name or (folium `>=1.0.0`) a hex | middle   |
+| the `foliplus={"marker_color": ...}` declaration | a preset name or a CSS hex                | lowest   |
 
 So a `marker_color` declaration is a **read-time default** the panel's Reset
 returns to: the author's own `Icon(color=...)` wins over it, and a user's
@@ -121,7 +121,7 @@ does not offer a tree view.
 
 :::{note}
 
-foliplus has its own *logical* folder concept (the `foliplus={"folder": ...}`
+foliplus has its own _logical_ folder concept (the `foliplus={"folder": ...}`
 declaration), which is **not** a `FeatureGroup`/`LayerGroup`. A folder is a
 panel grouping intent declared by the author; a LayerGroup is a physical folium
 container. They compose: a LayerGroup row can sit inside a declared folder, but
@@ -144,7 +144,7 @@ group row, even though its Leaflet class looks group-shaped.
 
 ## What does not integrate
 
-foliplus ships its own panel and does not consume the folium *plugin* ecosystem.
+foliplus ships its own panel and does not consume the folium _plugin_ ecosystem.
 The following have **no integration point** and are outside the supported
 surface:
 
@@ -180,12 +180,12 @@ These are deliberate, not bugs — the panel is honest about what it can do.
 - **A checked (visible) layer shows a red left bar on its row.** The bar is the
   "visible" (checked) indicator, not an error colour: it turns red
   (`--foliplus-accent-primary`) only while the row is checked. The bar is
-  deliberately *not* a transient hover signal.
+  deliberately _not_ a transient hover signal.
 - **A checked row keeps a light red wash (`--foliplus-accent-light`).** The
   wash is the persistent checked surface, not a warning.
 - **A base-layer row stays "quiet" on hover.** Base rows are stack slots, not
   data rows you navigate to, so they get no cursor glow and no white wash on
-  hover — only a *checked* base row keeps its light red wash. A data (overlay)
+  hover — only a _checked_ base row keeps its light red wash. A data (overlay)
   row, by contrast, lifts with a red glow on hover / keyboard cursor.
 - **A `HeatMap` row's canvas stays in the shared `overlayPane`.** The heat
   plugin appends its canvas to the map's own overlay pane and does not move into
@@ -213,10 +213,10 @@ per-feature paint, labels and filters, with these documented edges:
 
 ## Folium version relationship
 
-| Version | What changes for foliplus |
-|---------|---------------------------|
-| `>=0.15.0` | the declared floor (pyproject) |
-| `0.20.x` | `FeatureGroup` is a `Layer` subclass; the panel reads it as a group row |
+| Version              | What changes for foliplus                                                                                                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `>=0.15.0`           | the declared floor (pyproject)                                                                                                                                                                                                                                |
+| `0.20.x`             | `FeatureGroup` is a `Layer` subclass; the panel reads it as a group row                                                                                                                                                                                       |
 | `1.0.0` (2026-11-15) | new `LayerGroup` class (a `Layer` subclass, so the panel reads it as a group row); `requires-python >=3.11`; Leaflet 1.9.3 → 1.9.4 (foliplus reads the host Leaflet, never bundles it); `Icon` hex colour; `GeoJson` multi-geometry / `null`-properties fixes |
 
 foliplus does not bundle Leaflet — the page's Leaflet is the one folium loads.
