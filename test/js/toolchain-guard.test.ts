@@ -439,6 +439,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "compiled filter predicates and the leaf-set memo key by filter content, never layer identity, with one invalidation funnel",
   "filter-kind-vocabulary":
     "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
+  "filter-op-vocabulary":
+    "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
   "option-row-a11y":
