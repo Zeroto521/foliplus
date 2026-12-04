@@ -15,6 +15,7 @@ not hardcoded magic numbers.
 from __future__ import annotations
 
 import builtins
+import http.client
 import importlib.util
 import sys
 import urllib.error
@@ -531,7 +532,7 @@ class _FakeResponse:
 def _mock_urlopen(statuses: dict[str, int], calls: list[str]):
     """Return a mock for urllib.request.urlopen that records calls and returns statuses."""
 
-    def _urlopen(req):
+    def _urlopen(req, timeout=None):
         url = req.full_url
         calls.append(url)
         # Extract the trailing number from the URL for status lookup
@@ -542,6 +543,30 @@ def _mock_urlopen(statuses: dict[str, int], calls: list[str]):
         return _FakeResponse(status)
 
     return _urlopen
+
+
+class _SequenceUrlopen:
+    """urlopen stand-in replaying one outcome per call.
+
+    An outcome is a status code (>= 400 raises HTTPError) or an exception
+    instance. The last outcome repeats once the sequence is exhausted, so a
+    single-element list models "every attempt fails the same way".
+    """
+
+    def __init__(self, outcomes):
+        self.outcomes = list(outcomes)
+        self.calls: list[str] = []
+        self.timeouts: list[float | None] = []
+
+    def __call__(self, req, timeout=None):
+        self.calls.append(req.full_url)
+        self.timeouts.append(timeout)
+        outcome = self.outcomes.pop(0) if len(self.outcomes) > 1 else self.outcomes[0]
+        if isinstance(outcome, Exception):
+            raise outcome
+        if outcome >= 400:
+            raise urllib.error.HTTPError(req.full_url, outcome, "error", {}, None)
+        return _FakeResponse(outcome)
 
 
 class TestCheckExistence:
@@ -596,17 +621,109 @@ class TestCheckExistence:
         assert "rate-limit" in error.lower()
         assert violations == []
 
-    def test_fetch_exception_soft_error(self):
+    def test_fetch_exception_degrades_after_retries(self):
         entries = mod.parse_entries(fixture("- a ([#1](x/pull/1))"))
-
-        def _raise_econnrefused(req):
-            raise urllib.error.URLError("ECONNREFUSED")
-
-        with patch.object(mod.urllib.request, "urlopen", _raise_econnrefused):
-            violations, error = mod.check_existence(entries, "Z", "f", "t")
+        seq = _SequenceUrlopen([urllib.error.URLError("ECONNREFUSED")])
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            with patch.object(mod.time, "sleep") as sleep:
+                violations, error = mod.check_existence(entries, "Z", "f", "t")
         assert error is not None
         assert "ECONNREFUSED" in error
+        assert "unreachable" in error
         assert violations == []
+        assert len(seq.calls) == mod.MAX_ATTEMPTS
+        assert sleep.call_count == mod.MAX_ATTEMPTS - 1
+
+    def test_request_sets_explicit_timeout(self):
+        entries = mod.parse_entries(fixture("- a ([#1](x/pull/1))"))
+        seq = _SequenceUrlopen([200])
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            mod.check_existence(entries, "Z", "f", "t")
+        assert seq.timeouts == [mod.REQUEST_TIMEOUT_SECONDS]
+
+    def test_transient_remote_disconnect_retried_then_succeeds(self):
+        entries = mod.parse_entries(fixture("- a ([#1](x/pull/1))"))
+        seq = _SequenceUrlopen(
+            [
+                http.client.RemoteDisconnected(
+                    "Remote end closed connection without response"
+                ),
+                200,
+            ]
+        )
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            with patch.object(mod.time, "sleep") as sleep:
+                violations, error = mod.check_existence(entries, "Z", "f", "t")
+        assert error is None
+        assert violations == []
+        assert len(seq.calls) == 2
+        assert [c.args[0] for c in sleep.call_args_list] == [mod.RETRY_BACKOFF_SECONDS]
+
+    def test_exhausted_remote_disconnect_degrades_not_violation(self):
+        entries = mod.parse_entries(fixture("- a ([#1](x/pull/1))"))
+        seq = _SequenceUrlopen(
+            [
+                http.client.RemoteDisconnected(
+                    "Remote end closed connection without response"
+                )
+            ]
+        )
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            with patch.object(mod.time, "sleep") as sleep:
+                violations, error = mod.check_existence(entries, "Z", "f", "t")
+        assert error is not None
+        assert "Remote end closed" in error
+        assert violations == []
+        assert len(seq.calls) == mod.MAX_ATTEMPTS
+        # Bounded exponential backoff: 0.5s, then 1.0s — never a bare loop.
+        assert [c.args[0] for c in sleep.call_args_list] == [
+            mod.RETRY_BACKOFF_SECONDS * 2**attempt
+            for attempt in range(mod.MAX_ATTEMPTS - 1)
+        ]
+
+    def test_timeout_degrades_after_retries(self):
+        entries = mod.parse_entries(fixture("- a ([#1](x/pull/1))"))
+        seq = _SequenceUrlopen([TimeoutError("timed out")])
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            with patch.object(mod.time, "sleep"):
+                violations, error = mod.check_existence(entries, "Z", "f", "t")
+        assert error is not None
+        assert "timed out" in error
+        assert violations == []
+        assert len(seq.calls) == mod.MAX_ATTEMPTS
+
+    def test_5xx_retried_then_succeeds(self):
+        entries = mod.parse_entries(fixture("- a ([#1](x/pull/1))"))
+        seq = _SequenceUrlopen([502, 502, 200])
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            with patch.object(mod.time, "sleep"):
+                violations, error = mod.check_existence(entries, "Z", "f", "t")
+        assert error is None
+        assert violations == []
+        assert len(seq.calls) == mod.MAX_ATTEMPTS
+
+    def test_404_is_never_retried(self):
+        entries = mod.parse_entries(fixture("- a ([#99999](x/pull/99999))"))
+        seq = _SequenceUrlopen([404])
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            with patch.object(mod.time, "sleep") as sleep:
+                violations, error = mod.check_existence(entries, "Z", "f", "t")
+        assert error is None
+        assert len(violations) == 1
+        assert len(seq.calls) == 1
+        assert sleep.call_count == 0
+
+    def test_network_failure_keeps_partial_404_violations(self):
+        entries = mod.parse_entries(
+            fixture("- a ([#1](x/pull/1))", "- b ([#2](x/pull/2))")
+        )
+        seq = _SequenceUrlopen([404, http.client.RemoteDisconnected("remote closed")])
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            with patch.object(mod.time, "sleep"):
+                violations, error = mod.check_existence(entries, "Z", "f", "t")
+        assert error is not None
+        assert len(violations) == 1
+        assert "#1" in violations[0]["message"]
 
 
 # ---------------------------------------------------------------------------
@@ -824,6 +941,38 @@ class TestMain:
         out = capsys.readouterr().out
         assert "OK" in out
         assert "rate-limit" in out.lower()
+
+    def test_check_mode_network_error_degrades_to_warning(
+        self, tmp_path, capsys, monkeypatch
+    ):
+        """A network failure is a warning: exit 0, no FAIL, message says so."""
+        changelog = tmp_path / "CHANGELOG.md"
+        changelog.write_text(
+            "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- a ([#1](x/pull/1))\n\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setenv("GITHUB_REPOSITORY", "Zeroto521/foliplus")
+        monkeypatch.setenv("GITHUB_TOKEN", "tok")
+        seq = _SequenceUrlopen(
+            [
+                http.client.RemoteDisconnected(
+                    "Remote end closed connection without response"
+                )
+            ]
+        )
+        with patch.object(mod.urllib.request, "urlopen", seq):
+            with patch.object(mod.time, "sleep"):
+                with patch.object(
+                    sys, "argv", ["changelog_check.py", "--path", str(changelog)]
+                ):
+                    with patch.object(mod.sys, "exit") as mock_exit:
+                        mod.main()
+        assert mock_exit.call_count == 0
+        out = capsys.readouterr().out
+        assert "warn" in out
+        assert "unreachable" in out
+        assert "FAIL" not in out
+        assert "OK" in out
 
     def test_check_mode_label_url_warning(self, tmp_path, capsys, monkeypatch):
         """Label≠URL tail produces a warning, not a violation."""
