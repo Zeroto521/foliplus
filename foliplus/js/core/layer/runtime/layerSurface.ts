@@ -36,16 +36,15 @@ import type { LayerKind } from "../model/layer.js";
 import { zFor } from "../z.js";
 import {
   CLUSTER_CAPABILITIES,
-  type LayerCapabilities,
-  type LayerCarrierProbe,
-} from "./capabilityContract.js";
-import { hasMarkerLeaf, probeLayerCarrier } from "./capabilityProbe.js";
+  hasMarkerLeaf,
+  probeLayerCarrier,
+} from "./capabilityProbe.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
 import type { PaneManager } from "./paneManager.js";
 import type {
-  LayerSurface as LayerSurfaceContract,
-  PaneHandle,
+  LayerCapabilities,
+  LayerCarrierProbe,
   PaneRole,
   PaneSpec,
   PinnableNode,
@@ -143,6 +142,64 @@ interface SurfaceDeclaration {
    *  rebuilding. The reference is kept only so the value can be reported back
    *  as-is; nothing reads it through. */
   getBounds: (() => L.LatLngBounds | null) | null;
+}
+
+/** One physical pane a surface paints into: the `leaflet-pane` div, the
+ *  renderer it holds (null for canvas and renderer-less panes), the role the
+ *  surface gives it, and its offset above the layer's base z. */
+interface PaneHandle {
+  readonly role: PaneRole;
+  readonly order: number;
+  readonly name: string;
+  /** The pane element — the single target of every face-level write
+   *  (z-index today; opacity / display / filter in later steps). */
+  readonly element: HTMLElement;
+  /** The SVG renderer Path content in this pane must be pinned to, or null. */
+  renderer: L.SVG | null;
+}
+
+/** The rendering face of one registered layer: which panes carry its content,
+ *  and (later) the derived state those panes are written from.
+ *
+ *  Replaces the stamp-keyed fallback-pane map and the per-layer `options.paneSet`
+ *  dirty flag the layer manager used to keep — both are now surface-side
+ *  bookkeeping (`materialized`, `contentDirty`). See core/layer/runtime/layerSurface.ts
+ *  for the two invariants (materialize-before-add, fixed pane set). */
+interface LayerSurfaceContract {
+  readonly id: string;
+  readonly layer: L.Layer | null;
+  /** The panes this layer paints into, base first. Fixed once materialized. */
+  readonly panes: readonly PaneHandle[];
+  materialized: boolean;
+  /** Release the panes this surface created. Not called by
+   *  `LayerController.destroy()`: that drops the registry without taking the
+   *  registered layers off the map, so their panes are still painting. */
+  destroy: () => void;
+  /** The geometry type this surface's layer resolves to, cached per surface.
+   *  Base and iconSvg layers short-circuit in the manager, so this is only
+   *  consulted for ordinary data layers. `invalidate()` drops the cache; the
+   *  next call re-probes. */
+  geometryType: () => string | null;
+  /** Drop the cached geometry type and carrier probe, and mark the surface
+   *  content-dirty. Called by the manager whenever the layer's content can
+   *  change (createLayers add/remove/clear, runtime layeradd) so the next
+   *  read re-probes and the next `materialize()` re-pins and re-derives
+   *  capabilities — the hook that lets a degrade recover. */
+  invalidate: () => void;
+  /** Write the layer's position-based base z onto every pane it paints into,
+   *  adding each pane's own draw offset.
+   *  @returns false when the surface paints through no pane of its own — a
+   *    `GridLayer` carries its z on the layer itself. */
+  setZ: (z: number) => boolean;
+  /** Lift every pane to an absolute base z, keeping each pane's draw offset so
+   *  the layer's internal order survives the lift. `restoreZ` puts the stack
+   *  back.
+   *  @returns false when the surface paints through no pane of its own, or is
+   *    already lifted. */
+  setZOverride: (z: number) => boolean;
+  /** Undo the last `setZOverride`.
+   *  @returns false when nothing was overridden. */
+  restoreZ: () => boolean;
 }
 
 class LayerSurface implements LayerSurfaceContract {

@@ -1,6 +1,7 @@
 // core/layer/runtime/capabilityProbe — leaf-level capability recognizers and one-walk carrier probing.
-import type { LayerCarrierProbe } from "./capabilityContract.js";
+import * as CONST from "../const.js";
 import { isMigratableLeaf } from "./carrier.js";
+import type { LayerCapabilities, LayerCarrierProbe } from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 
@@ -245,7 +246,31 @@ const isArealStyleLeaf = (node: unknown): boolean => {
   return AREAL_GEOMETRY_TYPES.has(observedGeometryType(n) ?? "");
 };
 
+/** Honest capability profile for `kind: "cluster"`. Named so the UI and the
+ *  regression suite share one answer: cluster icons live in the shared
+ *  `markerPane` (opacity/zoomRange/bounds have no honest carrier), but the
+ *  group itself is an `L.Layer` so visibility is still map membership. */
+
+const CLUSTER_CAPABILITIES: Omit<LayerCapabilities, "label"> = {
+  fill: CONST.CAP_TIER.NONE,
+  stroke: CONST.CAP_TIER.NONE,
+  size: CONST.CAP_TIER.NONE,
+  // Icon is "none" for the same reason opacity is: cluster bubbles live in
+  // the shared `markerPane` and never enter `eachLayer`, so a per-leaf
+  // `setIcon` write would change the individual markers but not the cluster
+  // bubbles — half the layer. Do not "fix" this to "native".
+  icon: CONST.CAP_TIER.NONE,
+  iconColor: CONST.CAP_TIER.NONE,
+  markerColor: CONST.CAP_TIER.NONE,
+  opacity: CONST.CAP_TIER.NONE,
+  zoomRange: CONST.CAP_TIER.NONE,
+  visibility: CONST.CAP_TIER.NATIVE,
+  relocatable: false,
+  bounds: false,
+};
+
 export {
+  CLUSTER_CAPABILITIES,
   FILL_OPT_IN,
   hasFillLeaf,
   hasMarkerLeaf,
