@@ -615,6 +615,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "test-path-mirror": "the test tree mirrors the production tree in both directions",
   "test-write-isolation":
     "tests write only under temp roots; no test injects a fixture into the live checkout",
+  "transient-boundary":
+    "a transient layer is a paint above the ladder: no row, doc node, persist, event or public member read ever sees it",
   "v8-ignore": "v8-ignore comments stay on the lines they claim",
   vocabulary:
     "LayerRole is the single word for the overlay/base grouping, with no middle-layer vocabulary",

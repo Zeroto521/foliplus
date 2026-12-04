@@ -316,7 +316,7 @@ describe("reveal consumer uses the shared UI primitives", () => {
     );
     expect(body).toContain("command.uiIntent === UI_INTENT.REVEAL");
     expect(body).toContain("revealLayer(this.ui, command.id)");
-    expect(body).toContain("this.layerRegistry.get(command.id)");
+    expect(body).toContain("this.queryEntry(command.id)");
     expect(body).not.toMatch(/publish\s*\(|saveState\s*\(|this\.orderDoc/);
   });
 

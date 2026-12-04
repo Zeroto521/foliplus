@@ -762,13 +762,25 @@ class LayerController implements LayerAPI {
       // has inserted, so the lookup is exact.
       slotOf: id => {
         const layerInfo = this.layerRegistry.get(id);
-        return layerInfo
-          ? {
-              index: this.layerRegistry.indexOf(layerInfo),
-              count: this.layers.length,
-              role: layerInfo.role,
-            }
-          : null;
+        if (!layerInfo) return null;
+        // A transient entry is priced above the whole ladder, not inside it:
+        // its ordinal in the transient ledger is its position, and it never
+        // occupies a ladder index.
+        if (layerInfo.transient) {
+          return {
+            index: -1,
+            count: this.layers.length,
+            role: layerInfo.role,
+            transient: true,
+            transientIndex: this.layerRegistry.indexOfTransient(layerInfo),
+            transientCount: this.layerRegistry.transientSize,
+          };
+        }
+        return {
+          index: this.layerRegistry.indexOf(layerInfo),
+          count: this.layers.length,
+          role: layerInfo.role,
+        };
       },
       // Runtime content changes (createLayers add/remove/clear) refresh the
       // count column live. No-op until a UI row subscribes.
@@ -1252,7 +1264,7 @@ class LayerController implements LayerAPI {
 
   /** Narrow lookup by id; null when the id is not registered. */
   getLayer(id: string): LayerViewLayer | null {
-    const info = this.layerRegistry.get(id);
+    const info = this.queryEntry(id);
     if (!info) return null;
     const row = this.layerRowById.get(id);
     return {
@@ -1272,7 +1284,8 @@ class LayerController implements LayerAPI {
    *  validates the id before any UI work happens. */
   dispatch(command: LayerVisibilityCommand): boolean {
     if (command.kind !== "visibility") return false;
-    if (command.uiIntent === UI_INTENT.REVEAL && this.layerRegistry.get(command.id)) {
+    // Reveal is a panel gesture on a member row; a transient paint has no row.
+    if (command.uiIntent === UI_INTENT.REVEAL && this.queryEntry(command.id)) {
       if (this.ui) revealLayer(this.ui, command.id);
     }
     const visible = command.visible ?? !this.intentVisible(command.id);
@@ -1496,7 +1509,7 @@ class LayerController implements LayerAPI {
    *  @returns {number|null|undefined} Feature count, `null` = id not found,
    *   `undefined` = id exists but has no countable features. */
   getFeatureCount(id: string): number | null | undefined {
-    const layerInfo = this.layerRegistry.get(id);
+    const layerInfo = this.queryEntry(id);
     if (!layerInfo) return null;
     if (layerInfo.role === ROLE.BASE) return undefined;
     // Count cache: one walk per (layer, content version). A style-only
@@ -1662,6 +1675,9 @@ class LayerController implements LayerAPI {
    * @param {(marker: L.Marker | L.CircleMarker) => void} fn - Per-marker callback.
    */
   forEachPoint(id: string, fn: (marker: L.Marker | L.CircleMarker) => void): void {
+    // Transient paints are outside the public point surface: their markers
+    // belong to the owner's preview, not to field scans.
+    if (!this.queryEntry(id)) return;
     const seen = new Set();
     this.forEachLeaf(id, (l: L.Layer) => {
       if ((l as LabelAwareLayer).isLabel) return;
@@ -1711,7 +1727,7 @@ class LayerController implements LayerAPI {
    *  @public Host-visible LayerAPI read surface (registered on LayerAPI). */
   getStyle(id: string): LayerStyleSnapshot | null {
     if (!this.ui) return null;
-    const layerInfo = this.layerRegistry.get(id);
+    const layerInfo = this.queryEntry(id);
     if (!layerInfo) return null;
     const ui = this.ui;
     // unreachable: prov() keys come from DIM_ORDER; getDimension always finds a match.
@@ -1950,6 +1966,16 @@ class LayerController implements LayerAPI {
       );
     }
 
+    // A transient layer is a paint above the ladder, not a member: it has no
+    // doc node, no panel row, no intent and nothing to persist. Handing it to
+    // the member path below would lie to every one of those surfaces, so it is
+    // routed out here — after the role gate (the role still fixes its ladder
+    // family) and before any capability, doc or UI work.
+    const existing = this.layerRegistry.get(opts.id);
+    if (opts.transient === true || existing?.transient === true) {
+      return this.registerTransientLayer(opts);
+    }
+
     // Inject the generic filter capability for ordinary data layers. The
     // caller-explicit capability (Heatmap/Measure) wins; see the helper.
     this.injectGenericFilterCapability(opts, opts.id);
@@ -2117,6 +2143,38 @@ class LayerController implements LayerAPI {
     // without needing a branch that can never be taken.
     operation.throwIfFailed();
     return container.querySelector(`[${CONST.DATA.LAYER_ID}="${CSS.escape(opts.id)}"]`);
+  }
+
+  /** Register a transient layer: a paint above the ladder, not a member.
+   *
+   *  Everything a member registration owes the panel and the persisted order
+   *  is skipped — no row, no doc slot, no intent, no event, no storage write,
+   *  no filter capability. What remains is the ledger insert (domain), the map
+   *  join and the tail pricing, so the paint and Leaflet's native panes land
+   *  on the same ladder the members use. The transient's owner holds the
+   *  handle; a registration returns no row. */
+  private registerTransientLayer(opts: RegisterLayerOpts): null {
+    // The domain materializes the face before the map join (Leaflet reads
+    // options.pane in map.addLayer and ignores it afterwards). A transient has
+    // no hidden intent, so it always joins the map.
+    this.domain.registerEntry(opts, false);
+    if (opts.layer && !this.map.hasLayer(opts.layer)) this.map.addLayer(opts.layer);
+    // Price synchronously: this is a live paint, and the debounced pass would
+    // leave it at its birth default for a frame (and move the native panes
+    // only later).
+    this.enforceOrder();
+    return null;
+  }
+
+  /** The ordinary-ladder entry behind an id; null for an unknown id or a
+   *  transient paint. Every public read that answers "a registered member" —
+   *  getLayer, getStyle, getFeatureCount, forEachPoint, setVisibleCore — goes
+   *  through here, so a transient entry cannot leak into the public surface it
+   *  is deliberately outside of. Internal plumbing (findLayer, retireEntry,
+   *  pricing) still resolves transient ids. */
+  private queryEntry(id: string): LayerInfo | null {
+    const info = this.layerRegistry.get(id);
+    return info && !info.transient ? info : null;
   }
 
   /** Whether the entry a notify was announcing for is gone: the control was
@@ -2304,10 +2362,11 @@ class LayerController implements LayerAPI {
   }
 
   private setVisibleCore(id: string, visible: boolean): boolean {
-    // Resolve the id up front so an unknown layer is reported the same whether
-    // or not a panel is attached — a caller must not be told a hide succeeded
-    // for an id that never existed.
-    if (!this.layerRegistry.has(id)) return false;
+    // Resolve the id up front so an unknown layer — or a transient paint,
+    // which has no intent row and no persisted visibility — is reported the
+    // same whether or not a panel is attached. A caller must not be told a
+    // hide succeeded for an id the panel cannot show.
+    if (!this.queryEntry(id)) return false;
     if (!this.ui) {
       // No panel means no row to sync and no hidden-set funnel to write. The
       // hidden set lives on LayerUI, so a success here would be a state change
@@ -2470,8 +2529,19 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if layer was found and removed, false otherwise.
    */
   unregisterLayer(id: string): boolean {
+    const transient = this.layerRegistry.get(id)?.transient === true;
     const retired = this.retireEntry(id);
     if (!retired) return false;
+
+    // A transient layer has no doc node, no row, no intent and no persisted
+    // value: its teardown is the registry/pane bookkeeping retireEntry already
+    // did plus re-pricing the tail it left. No applyCommand, no persistence
+    // flush, no retirement announcement — it was never announced as a member.
+    if (transient) {
+      this.enforceOrder();
+      if (retired.error) throw retired.error;
+      return true;
+    }
 
     // The layer left the registry: its filter caches are stale and must
     // not answer for a re-registered layer with different data.
@@ -2724,6 +2794,11 @@ class LayerController implements LayerAPI {
   deleteLayer(id: string): boolean {
     const layerInfo = this.layerRegistry.get(id);
     if (!layerInfo) return false;
+
+    // A transient layer is not a member: there is no stored order, intent or
+    // name to delete, so a user delete degrades to a plain unregister. The
+    // owner still holds the paint and may re-register the same id.
+    if (layerInfo.transient) return this.unregisterLayer(id);
 
     // Component-owned layers clear their data instead of being retired —
     // MeasureControl and HeatmapControl still own a live handle and need the

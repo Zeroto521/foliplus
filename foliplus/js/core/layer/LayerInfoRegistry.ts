@@ -220,7 +220,14 @@ class LayerInfoRegistry {
     const transient = opts.transient ?? existingLi?.transient ?? false;
     // `?? false` on both sides: an entry built before the flag existed (a
     // test fixture, a persisted-shaped object) is an ordered entry.
-    if (existingLi && transient !== (existingLi.transient ?? false)) {
+    // An OMITTED flag follows the id's lifetime ledger (a re-registration is
+    // the caller's "this layer changed" signal and must not guess); an
+    // EXPLICIT contradiction is a caller bug.
+    if (
+      existingLi &&
+      opts.transient !== undefined &&
+      opts.transient !== (existingLi.transient ?? false)
+    ) {
       throw new Error(
         log.msg(
           `createLayerInfo: "${opts.id}" is registered as ${existingLi.transient ? "transient" : "an ordered entry"}; re-registering it as the other is a ledger change. Unregister the layer first.`,
@@ -390,6 +397,9 @@ class LayerInfoRegistry {
   /** Live array position of an id, or -1. Identity still belongs to `at()`:
    *  an id that now names a replacement resolves to a position, not to the
    *  entry a gesture started with. */
+  /** Ladder position of an id, or -1. A transient id is never in the ladder,
+   *  so it always answers -1 — its position is its ordinal in
+   *  `transientItems` (see `indexOfTransient`). */
   indexOfId(id: string): number {
     return this.indexById.get(id) ?? -1;
   }
@@ -622,6 +632,29 @@ class LayerInfoRegistry {
           `replace: "${transients[0].id}" is transient — replace rebuilds the ordered ladder only`,
         ),
       );
+    }
+    // One id, one ledger entry. A list carrying the same id twice would leave
+    // byId answering for the last copy while the earlier one stays reachable
+    // in items, and an id already owned by the transient tail would be
+    // shadowed or silently promoted. Both are caller bugs, refused here.
+    const transientIds = new Set(this.transientItems.map(info => info.id));
+    const seen = new Set<string>();
+    for (const info of newList) {
+      if (seen.has(info.id)) {
+        throw new Error(
+          log.msg(
+            `replace: "${info.id}" appears twice — the ordered ladder holds one entry per id`,
+          ),
+        );
+      }
+      if (transientIds.has(info.id)) {
+        throw new Error(
+          log.msg(
+            `replace: "${info.id}" is owned by the transient ledger — one id cannot live in both ledgers`,
+          ),
+        );
+      }
+      seen.add(info.id);
     }
     this.items.splice(0, this.items.length, ...newList);
     this.byId = new Map([...this.items, ...this.transientItems].map(l => [l.id, l]));

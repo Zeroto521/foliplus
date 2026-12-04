@@ -147,6 +147,36 @@ describe("LayerInfoRegistry transient ledger", () => {
     expect(registry.get("t")).toBeUndefined();
   });
 
+  it("replace refuses a list carrying one id twice", () => {
+    const registry = makeRegistry();
+    registry.insertAt(ordinary(registry, "a"), 0);
+    // The ladder's one-entry-per-id invariant: two copies would leave byId
+    // answering for the last while the earlier stays reachable in items.
+    expect(() =>
+      registry.replace([ordinary(registry, "b"), ordinary(registry, "b")]),
+    ).toThrow();
+    // Nothing was mutated by the refusal.
+    expect(registry.layers.map(info => info.id)).toEqual(["a"]);
+  });
+
+  it("replace refuses an id the transient ledger owns", () => {
+    const registry = makeRegistry();
+    registry.insertAt(ordinary(registry, "a"), 0);
+    registry.insertTransient(transient(registry, "t"));
+    // One id cannot be promoted into the ladder while the tail still owns it.
+    expect(() => registry.replace([ordinary(registry, "t")])).toThrow();
+    expect(registry.get("t")?.transient).toBe(true);
+    expect(registry.transientItems.map(info => info.id)).toEqual(["t"]);
+  });
+
+  it("indexOfId always answers -1 for a transient id", () => {
+    const registry = makeRegistry();
+    registry.insertAt(ordinary(registry, "a"), 0);
+    registry.insertTransient(transient(registry, "t"));
+    expect(registry.indexOfId("t")).toBe(-1);
+    expect(registry.indexOfId("a")).toBe(0);
+  });
+
   it("the read-only view still covers only the ladder", () => {
     const registry = makeRegistry();
     registry.insertAt(ordinary(registry, "a"), 0);
