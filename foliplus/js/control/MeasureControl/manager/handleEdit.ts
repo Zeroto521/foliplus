@@ -1,6 +1,10 @@
 // control/MeasureControl/manager/handleEdit — edit-overlay methods; take the host as their first argument.
 import * as CONST from "../const.js";
-import * as CoordReadout from "../coordReadout.js";
+import {
+  buildCoordReadout,
+  hideCoordReadout,
+  showCoordReadout,
+} from "../coordReadout.js";
 import type { MeasureHost } from "./type.js";
 import { EVENTS, type EventHandler } from "#core/event/index.js";
 import { isLayerInPanes } from "#core/layer/index.js";
@@ -59,18 +63,6 @@ const registerEditOverlayCloser = (
   const key = id ?? ANON_HANDLE;
   host.handleFor(key).closeOverlay = close;
   return () => host.editHandles.delete(key);
-};
-
-const buildCoordReadout = (host: MeasureHost): HTMLElement => {
-  return CoordReadout.buildCoordReadout(host);
-};
-
-const showCoordReadout = (host: MeasureHost): void => {
-  return CoordReadout.showCoordReadout(host);
-};
-
-const hideCoordReadout = (host: MeasureHost): void => {
-  return CoordReadout.hideCoordReadout(host);
 };
 
 const closeOtherEditOverlays = (host: MeasureHost, exceptId: string) => {

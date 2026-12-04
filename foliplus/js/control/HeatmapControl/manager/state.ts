@@ -1,11 +1,10 @@
-// control/HeatmapControl/manager/state — arrow functions that take the manager as their first argument.
+// control/HeatmapControl/manager/state — local helpers take the manager as their first argument; persistence helpers are aliased as-is.
 import * as CONST from "../const.js";
-import { type SavedConfig } from "../type.js";
 import type { HeatmapManager } from "./core.js";
 import {
-  applySavedConfig as applySavedConfigFn,
-  clearSavedConfig as clearSavedConfigFn,
-  loadSavedConfig as loadSavedConfigFn,
+  applySavedConfig,
+  clearSavedConfig,
+  loadSavedConfig,
   resolveClassifyMethod,
 } from "./persistence.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
@@ -62,11 +61,6 @@ const resetState = (m: HeatmapManager, config: ConfigHeatmap) => {
   }
 };
 
-/** Load saved configuration from localStorage into this manager's state. */
-const loadSavedConfig = (_m: HeatmapManager) => {
-  return loadSavedConfigFn();
-};
-
 /** Save the current manager state to localStorage through the write-through
  *  binding, so the flat inline-version record stays durable the moment a UI
  *  change lands. The binding reads live state at save time, so callers just
@@ -82,11 +76,6 @@ const saveConfig = (m: HeatmapManager) => {
 /** Flush any pending write through the binding — idempotent and teardown-safe. */
 const flush = (m: HeatmapManager) => {
   m.persist.flush();
-};
-
-/** Remove persisted configuration from localStorage. */
-const clearSavedConfig = (_m: HeatmapManager) => {
-  clearSavedConfigFn();
 };
 
 /** Drop the LayerControl-side record this draw left behind — visibility,
@@ -132,11 +121,6 @@ const syncSourceMeta = (m: HeatmapManager) => {
   // Free `map` (window.map) — same channel createCanvas / scanMapLayers use;
   // `m.map` is the Leaflet instance and may not carry the foliplus namespace.
   map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
-};
-
-/** Apply a loaded config object to the manager's state. */
-const applySavedConfig = (m: HeatmapManager, saved: SavedConfig) => {
-  applySavedConfigFn(m, saved);
 };
 
 const stateMethods = {

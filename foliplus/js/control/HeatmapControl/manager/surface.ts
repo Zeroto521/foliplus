@@ -245,7 +245,7 @@ const surfaceMethods = {
     return stateMethods.resetState(this, config);
   },
   loadSavedConfig(this: HeatmapManager): SavedConfig | null {
-    return stateMethods.loadSavedConfig(this);
+    return stateMethods.loadSavedConfig();
   },
   saveConfig(this: HeatmapManager): void {
     return stateMethods.saveConfig(this);
@@ -254,7 +254,7 @@ const surfaceMethods = {
     return stateMethods.flush(this);
   },
   clearSavedConfig(this: HeatmapManager): void {
-    return stateMethods.clearSavedConfig(this);
+    return stateMethods.clearSavedConfig();
   },
   clearLayerState(this: HeatmapManager): void {
     return stateMethods.clearLayerState(this);
