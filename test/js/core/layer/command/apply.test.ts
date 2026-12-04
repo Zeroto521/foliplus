@@ -36,6 +36,11 @@ const ports = (current: OrderDoc) => {
     },
     normalizeGroups: () => calls.push("normalizeGroups"),
     persist: () => calls.push("persist"),
+    nextViewVersion: () => {
+      calls.push("version");
+      return 1;
+    },
+    hasViewChangedListeners: () => false,
     rebuild: () => calls.push("rebuild"),
     publish: () => calls.push("publish"),
   };
@@ -43,7 +48,7 @@ const ports = (current: OrderDoc) => {
 };
 
 describe("applyOrder", () => {
-  it("runs all five steps in the documented order", () => {
+  it("runs all steps in the documented order", () => {
     const current = doc();
     const next = doc();
     const { p, calls } = ports(current);
@@ -51,6 +56,7 @@ describe("applyOrder", () => {
     expect(result.doc).toBe(next);
     expect(calls).toEqual([
       "assign",
+      "version",
       "commit",
       "normalizeGroups",
       "persist",
@@ -72,6 +78,7 @@ describe("applyOrder", () => {
     expect(applyOrder(current, { persist: true, force: true }, p)).not.toBeNull();
     expect(calls).toEqual([
       "assign",
+      "version",
       "commit",
       "normalizeGroups",
       "persist",
@@ -86,6 +93,7 @@ describe("applyOrder", () => {
     applyOrder(doc(), { persist: false }, p);
     expect(calls).toEqual([
       "assign",
+      "version",
       "commit",
       "normalizeGroups",
       "rebuild",

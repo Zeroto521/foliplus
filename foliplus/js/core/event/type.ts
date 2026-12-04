@@ -40,6 +40,21 @@ interface LayerFilterChangePayload {
   id: string;
 }
 
+/** A bounded category+key signal about one part of the view that moved.
+ *  Hints are advisory: subscribers pull the authoritative rows from
+ *  LayerAPI.view(). More than the cap collapses to one aggregate hint. */
+type ViewChangeHintKind = "row" | "membership" | "order" | "view" | "aggregate";
+
+interface ViewChangeHint {
+  readonly kind: ViewChangeHintKind;
+  readonly key: string;
+}
+
+interface ViewChangedPayload {
+  readonly version: number;
+  readonly changes: readonly ViewChangeHint[];
+}
+
 interface EventPayloadMap {
   [EVENTS.LAYER_CHANGE]: LayerChangePayload;
   [EVENTS.LAYER_INTENT_CHANGE]: LayerIntentChangePayload;
@@ -60,6 +75,7 @@ interface EventPayloadMap {
   [EVENTS.LAYER_ROLE_COUNT_CHANGED]: { role: string };
   [EVENTS.LAYER_LIST_REBUILD]: void;
   [EVENTS.LAYER_VIEW_CHANGE]: void;
+  [EVENTS.LAYER_VIEW_CHANGED]: ViewChangedPayload;
   [EVENTS.LAYER_NO_BASEMAP_CHANGED]: void;
   [EVENTS.OVERLAY_CLEAR]: void;
   [EVENTS.LAYER_FILTER_CHANGE]: LayerFilterChangePayload;
@@ -103,4 +119,4 @@ interface EventMeta {
   readonly origin?: EventOrigin;
 }
 
-export type { EventPayloadMap, EventOrigin, EventMeta };
+export type { EventPayloadMap, EventOrigin, EventMeta, ViewChangeHint };

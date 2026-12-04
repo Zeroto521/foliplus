@@ -10,6 +10,11 @@ export {
   SYSTEM_VIA,
   INTENT_VIA,
 } from "./const.js";
-export type { EventPayloadMap, EventOrigin, EventMeta } from "./type.js";
+export type {
+  EventPayloadMap,
+  EventOrigin,
+  EventMeta,
+  ViewChangeHint,
+} from "./type.js";
 export { EventBus, SettledOperation, publish } from "./eventBus.js";
 export type { DispatchFailure, EventHandler, ListenerPhase } from "./eventBus.js";
