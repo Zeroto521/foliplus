@@ -44,17 +44,6 @@ export type {
  *  the next write — no migration, no data loss on read. */
 type LayerPersistedRecord = {
   version: number;
-  /** Per-role user fold opinion. Key = role ("base" | "overlay"), value =
-   *  true (fold) or false (explicit expand). Absent key = no user opinion,
-   *  so the role follows the author default then the built-in expanded
-   *  default. Recording both directions is what lets a user expand an
-   *  author-folded role and keep it expanded across a reload. */
-  foldedRoles: Record<string, boolean>;
-  /** Folded folder identities the user collapsed: `role::normalizedFolderName`
-   *  (the same two-part key the folder row writes on itself). A user override —
-   *  author defaults fall below it, built-in "all expanded" below
-   *  that. */
-  foldedFolders: Record<string, boolean>;
   /** Layer id → user-assigned display name. */
   renamedNames: Record<string, string>;
   /** Layer id → the user's per-layer intent. Empty means the user changed
@@ -175,4 +164,22 @@ type LayerDimension<D = unknown> = {
   contentChange: ContentChangePolicy;
 };
 
-export type { DimensionValueSource, LayerDimension, LayerPersistedRecord };
+/** Cross-session UI-local state owned by LayerControl, not by the layer doc.
+ *  The two fold opinion maps moved here from `LayerPersistedRecord` so a panel
+ *  presentation choice never shares a record with layer intent. The record is
+ *  map-scoped through `foliplus_control_state_<mapId>`. */
+type ControlStateRecord = {
+  version: number;
+  /** Per-role user fold opinion. Key = role ("base" | "overlay"), value =
+   *  true (fold) or false (explicit expand). Absent key = no user opinion. */
+  foldedRoles: Record<string, boolean>;
+  /** Folded folder identities the user collapsed: `role::normalizedFolderName`. */
+  foldedFolders: Record<string, boolean>;
+};
+
+export type {
+  ControlStateRecord,
+  DimensionValueSource,
+  LayerDimension,
+  LayerPersistedRecord,
+};

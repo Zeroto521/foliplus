@@ -1,10 +1,10 @@
 // LayerControl UI — persisted user state (fold / hidden / names) apply + save.
 //
 // The record ↔ UI assembly layer: `loadPersistedState` fills the shell from
-// the persistence record, the save/build helpers project it back, and the
-// override markers keep provenance in step. Storage I/O and the record
-// schema live in ../persistence.ts — this file only routes through
-// LayerPersistence and never touches localStorage itself.
+// the layer record and the control-local fold record, the save/build helpers
+// project it back, and the override markers keep provenance in step. Storage
+// I/O lives in ../persistence.ts and ../controlState.ts — this file only
+// routes through those owners and never touches localStorage itself.
 //
 // Intent load/build/mark/unmark/drop sink into `ui.intentStore`; the
 // exported names stay as thin delegates so callers and test spies are
@@ -21,12 +21,13 @@ import { HIDDEN_BIT } from "#core/layer/index.js";
 /** Load every persisted dimension in one call. */
 const loadPersistedState = (ui: LayerUI) => {
   const state = ui.c.persistence.load();
-  ui.listPanel.foldedRoles = { ...state.foldedRoles };
+  const control = ui.c.controlState.load();
+  ui.listPanel.foldedRoles = { ...control.foldedRoles };
   // User opinion (persisted, tri-state) and author default (CONF.folders) are
   // two layers; effectiveFold = foldedFolders[key] ?? authorFoldedFolders.has(key).
   // The author default is re-derived on every load so it stays fresh if the
   // author changes the declaration.
-  ui.listPanel.foldedFolders = { ...state.foldedFolders };
+  ui.listPanel.foldedFolders = { ...control.foldedFolders };
   ui.listPanel.authorFoldedFolders = authorFoldedKeys(ui.config?.folders);
   ui.listPanel.authorDefaultFoldedRoles = authorDefaultRoleFolds(ui.config?.roles);
   // Intent values + provenance sink into the store. The label config is read
@@ -38,10 +39,9 @@ const loadPersistedState = (ui: LayerUI) => {
   });
 };
 
-/** Save fold state to localStorage. */
-
+/** Save fold state to the control-local record. */
 const saveFoldState = (ui: LayerUI) => {
-  ui.c.persistence.schedule({
+  ui.c.controlState.schedule({
     foldedRoles: () => ({ ...ui.listPanel.foldedRoles }),
     foldedFolders: () => ({ ...ui.listPanel.foldedFolders }),
   });

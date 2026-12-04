@@ -10,8 +10,6 @@ const makePersistence = () => new LayerPersistence();
 
 const emptyRecord = (): LayerPersistedRecord => ({
   version: RECORD_VERSION,
-  foldedRoles: {},
-  foldedFolders: {},
   renamedNames: {},
   layers: {},
 });
@@ -48,31 +46,26 @@ describe("LayerPersistence", () => {
   // ── Read ────────────────────────────────────────────────────────
 
   describe("loadRecord", () => {
-    it("loads every dimension from one record", () => {
+    it("loads every layer dimension from one record", () => {
       seedStorage({
         version: RECORD_VERSION,
-        foldedRoles: { OVERLAYS: true },
         renamedNames: { a: "A2" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
       expect(makePersistence().load()).toEqual({
         version: RECORD_VERSION,
-        foldedRoles: { OVERLAYS: true },
-        foldedFolders: {},
         renamedNames: { a: "A2" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
     });
 
-    it("round-trips every section the record declares", () => {
+    it("round-trips every layer dimension the record declares", () => {
       // Forward-compat guard: parseRecord must copy through every section of
       // LayerPersistedRecord, because the write rebuilds the record through it.
       // Add a dimension to the type and forget the parser, and this test fails
       // on the new field — the silent-loss case has no other visible symptom.
       const record: LayerPersistedRecord = {
         version: RECORD_VERSION,
-        foldedRoles: { OVERLAYS: true },
-        foldedFolders: {},
         renamedNames: { a: "A2" },
         layers: {
           a: {
@@ -102,60 +95,6 @@ describe("LayerPersistence", () => {
       expect(rec.version).toBe(RECORD_VERSION);
       expect("annotations" in rec).toBe(false);
       expect(rec.layers).toEqual({});
-    });
-
-    it("drops a v3 record's fold state and re-stamps the current version on write", () => {
-      // RECORD_VERSION 3 → 4 renamed `foldedGroups` to `foldedRoles`. There is
-      // deliberately no compatibility read: the old segment is ignored (fold
-      // state lost) while every other field survives, and the next write
-      // stamps the current version.
-      seedStorage({
-        version: 3,
-        foldedGroups: ["OVERLAYS"],
-        renamedNames: { a: "A2" },
-      });
-
-      const rec = makePersistence().load();
-      expect(rec.version).toBe(RECORD_VERSION);
-      expect(rec.renamedNames).toEqual({ a: "A2" });
-      expect(rec.foldedRoles).toEqual({});
-
-      vi.useFakeTimers();
-      const save = spySave();
-      const p = makePersistence();
-      p.schedule({ renamedNames: () => ({ a: "A2" }) });
-      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
-
-      expect(lastRecord(save).version).toBe(RECORD_VERSION);
-      expect(lastRecord(save).foldedRoles).toEqual({});
-      save.mockRestore();
-      vi.useRealTimers();
-    });
-
-    it("drops a v5 array foldedRoles and reads it as {} (v6 shape change)", () => {
-      // RECORD_VERSION 5 → 6 changed foldedRoles from a Set-shaped array to a
-      // Record<role, boolean>. There is deliberately no compatibility read:
-      // the old array is dropped (fold state lost) while every other field
-      // survives, and the next write stamps the current version.
-      seedStorage({
-        version: 5,
-        foldedRoles: ["OVERLAYS"],
-        renamedNames: { a: "A2" },
-      });
-
-      const rec = makePersistence().load();
-      expect(rec.version).toBe(RECORD_VERSION);
-      expect(rec.renamedNames).toEqual({ a: "A2" });
-      expect(rec.foldedRoles).toEqual({});
-    });
-
-    it("parses a Record<role, boolean> foldedRoles with only boolean values", () => {
-      seedStorage({
-        version: RECORD_VERSION,
-        foldedRoles: { OVERLAYS: true, base: false },
-      });
-      const rec = makePersistence().load();
-      expect(rec.foldedRoles).toEqual({ OVERLAYS: true, base: false });
     });
 
     it("keeps the current key and drops the legacy segment (dual-key removal)", () => {
@@ -209,43 +148,6 @@ describe("LayerPersistence", () => {
       vi.useRealTimers();
     });
 
-    it("drops a v5 record's array-shaped fold state (v5 → v6)", () => {
-      // RECORD_VERSION 5 → 6 changed `foldedRoles` from a Set-shaped array
-      // (folded keys only) to a Record<role, boolean> (both directions). The
-      // shape change is a breaking change accepted for this release, so the
-      // old array is dropped rather than migrated: the record still loads,
-      // its fold state reads as "no user opinion", and every other field
-      // survives. The next write stamps v6.
-      seedStorage({
-        version: 5,
-        renamedNames: { a: "A2" },
-        foldedRoles: ["overlay"],
-        layers: {},
-      });
-      const rec = makePersistence().load();
-      expect(rec.version).toBe(RECORD_VERSION);
-      expect(rec.renamedNames).toEqual({ a: "A2" });
-      expect(rec.foldedRoles).toEqual({});
-      expect(rec.foldedFolders).toEqual({});
-    });
-
-    it("reads a foldedFolders map as per-folder opinions", () => {
-      seedStorage({
-        version: RECORD_VERSION,
-        renamedNames: {},
-        foldedRoles: {},
-        foldedFolders: { "overlay::roads": false, "overlay::water": true },
-        layers: {},
-      });
-      const rec = makePersistence().load();
-      // An explicit EXPAND (false) survives the read: that is what lets a user
-      // open an author-folded folder.
-      expect(rec.foldedFolders).toEqual({
-        "overlay::roads": false,
-        "overlay::water": true,
-      });
-    });
-
     it("keeps intent and renames for ids that are not registered yet", () => {
       // attachUI lands before HeatmapControl and MeasureControl register in
       // their own constructor, so filtering here dropped their entries and the
@@ -273,17 +175,6 @@ describe("LayerPersistence", () => {
 
       seedStorage([42]);
       expect(makePersistence().load()).toEqual(emptyRecord());
-    });
-
-    it("drops non-string values from names and non-boolean role opinions from fold state", () => {
-      seedStorage({
-        renamedNames: { a: "A2", b: 123, c: null },
-        foldedRoles: { OVERLAYS: true, base: "yes", bogus: 7 },
-      });
-      const p = makePersistence();
-
-      expect(p.load().renamedNames).toEqual({ a: "A2" });
-      expect(p.load().foldedRoles).toEqual({ OVERLAYS: true });
     });
 
     it("drops label configs that are not plain objects", () => {
@@ -799,21 +690,17 @@ describe("LayerPersistence", () => {
   // ── Version ─────────────────────────────────────────────────────
 
   describe("version", () => {
-    it("reads a legacy record (no version) with all six dimensions intact", () => {
+    it("reads a legacy record (no version) with every layer dimension intact", () => {
       // Old records have no version field at all. parseRecord must leave
       // them alone — every dimension still parses, and version falls back
       // to RECORD_VERSION so the next write stamps the record up to date
       // without any migration step.
       seedStorage({
-        foldedRoles: ["OVERLAYS"],
         renamedNames: { a: "A2" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
       expect(makePersistence().load()).toEqual({
         version: RECORD_VERSION,
-        // Legacy array foldedRoles is dropped as {} (v6 shape change, no compat read).
-        foldedRoles: {},
-        foldedFolders: {},
         renamedNames: { a: "A2" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
@@ -826,14 +713,12 @@ describe("LayerPersistence", () => {
       for (const version of [undefined, "2020-01-01", 42, null]) {
         seedStorage({
           version,
-          foldedRoles: ["OVERLAYS"],
           renamedNames: { a: "A2" },
           layers: { a: { visible: false, overrides: ["visible"] } },
         });
         expect(makePersistence().load().version).toBe(RECORD_VERSION);
       }
       seedStorage({
-        foldedRoles: ["OVERLAYS"],
         renamedNames: { a: "A2" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
@@ -864,7 +749,6 @@ describe("LayerPersistence", () => {
       const save = spySave();
       seedStorage({
         version: 0,
-        foldedRoles: ["OVERLAYS"],
         renamedNames: { a: "A2" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
@@ -875,9 +759,6 @@ describe("LayerPersistence", () => {
 
       expect(lastRecord(save)).toEqual({
         version: RECORD_VERSION,
-        // Legacy array foldedRoles reads as {} and stays {} through the write.
-        foldedRoles: {},
-        foldedFolders: {},
         renamedNames: { a: "A2" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
@@ -1453,7 +1334,6 @@ describe("LayerPersistence", () => {
       p.schedule({
         layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
       });
-      p.schedule({ foldedRoles: () => ({ OVERLAYS: true }) });
       p.schedule({ renamedNames: () => ({ a: "A" }) });
 
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
@@ -1464,8 +1344,6 @@ describe("LayerPersistence", () => {
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastRecord(save)).toEqual({
         version: RECORD_VERSION,
-        foldedRoles: { OVERLAYS: true },
-        foldedFolders: {},
         renamedNames: { a: "A" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
@@ -1478,7 +1356,6 @@ describe("LayerPersistence", () => {
       // caller never touched -- a rename must not be able to reset a stored
       // layer config the caller never read.
       seedStorage({
-        foldedRoles: ["OVERLAYS"],
         renamedNames: { a: "A" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
@@ -1491,9 +1368,6 @@ describe("LayerPersistence", () => {
 
       expect(lastRecord(save)).toEqual({
         version: RECORD_VERSION,
-        // Legacy array foldedRoles reads as {} and the write leaves it alone.
-        foldedRoles: {},
-        foldedFolders: {},
         renamedNames: { a: "B" },
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
@@ -1575,8 +1449,6 @@ describe("LayerPersistence", () => {
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastRecord(save)).toEqual({
         version: RECORD_VERSION,
-        foldedRoles: {},
-        foldedFolders: {},
         renamedNames: {},
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
@@ -1889,24 +1761,6 @@ describe("styleMode key migration (step 3 acceptance)", () => {
       expect(loaded?.icon?.kind).toBe("divicon-class");
       expect(typeof loaded?.icon?.value).toBe("string");
       expect((loaded?.icon?.value as string).length).toBeGreaterThan(0);
-    });
-
-    it("drops non-boolean foldedFolders values but keeps boolean ones", () => {
-      seedStorage({
-        version: RECORD_VERSION,
-        foldedFolders: { a: true, b: 5, c: "x", d: null, e: false },
-      });
-      const record = makePersistence().load();
-      expect(record?.foldedFolders).toEqual({ a: true, e: false });
-    });
-
-    it("writes scheduled foldedFolders through mergeFields", () => {
-      const save = spySave();
-      const persistence = makePersistence();
-      persistence.schedule({ foldedFolders: () => ({ x: true }) } as never);
-      persistence.flushAll();
-      const record = lastRecord(save);
-      expect(record.foldedFolders).toEqual({ x: true });
     });
   });
 });

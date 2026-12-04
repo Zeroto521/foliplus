@@ -599,7 +599,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "storage-key-scope":
     "every persisted record key derives from the per-map storage scope",
   "ui-state-not-in-doc":
-    "hover, cursor and open-surface state stays in the UI-local interaction state, never in the persisted layer record",
+    "UI-local state stays out of both persisted records; fold opinions live only in the control-local record",
   "storage-key-vocabulary":
     "every storage-key suffix is a module-local STORAGE_SUFFIX constant, never an inline literal",
   "style-dimension-cycle":

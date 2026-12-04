@@ -53,6 +53,7 @@ describe("LayerUI teardown — the ordered scope", () => {
       "interaction-cleanup",
       "geometry-marquee-cleanup",
       "flush-persistence",
+      "flush-control-state",
       "reset-handlers",
       "unsubscribe-count-change",
       "unsubscribe-control-attached",

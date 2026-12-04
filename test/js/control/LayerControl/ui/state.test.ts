@@ -867,7 +867,7 @@ describe("ui/state saveFoldState", () => {
     const ui = {
       foldedRoles: { overlay: true },
       c: {
-        persistence: { schedule },
+        controlState: { schedule },
         label: { configEntries: () => [] },
       },
       listPanel: {

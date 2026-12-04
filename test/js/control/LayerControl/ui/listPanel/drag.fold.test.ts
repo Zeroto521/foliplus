@@ -117,7 +117,7 @@ describe("ui/list folder rows (fold)", () => {
       // Flush the persistence debounce so the foldedFolders writer runs
       // (state.ts:38) and the record hits storage.
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
-      const rec = ui.c.persistence.load();
+      const rec = ui.c.controlState.load();
       expect(rec.foldedFolders["overlay::roads"]).toBe(true);
     } finally {
       vi.useRealTimers();

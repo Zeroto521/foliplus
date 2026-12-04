@@ -178,7 +178,7 @@ describe("LayerUI shell — delegates", () => {
   });
 
   it("saveFoldState persists the folded-role opinion map", () => {
-    const save = vi.spyOn(manager.persistence, "schedule");
+    const save = vi.spyOn(manager.controlState, "schedule");
     ui.listPanel.foldedRoles = { overlays: true };
 
     ui.saveFoldState();

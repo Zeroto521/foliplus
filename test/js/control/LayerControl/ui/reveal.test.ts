@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/reveal — reveal UI intent reaches the panel row.
-import { initFixture, polygonLayer } from "./fixture.js";
+import { initFixture, polygonLayer, seedControlFold } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -8,6 +8,7 @@ import { revealLayer } from "#control/LayerControl/ui/reveal.js";
 
 const maps: any[] = [];
 const fixture = (folded: boolean) => {
+  if (folded) seedControlFold({ overlay: true }, { "overlay::roads": true });
   const result = initFixture({
     data: [
       {
@@ -33,12 +34,6 @@ const fixture = (folded: boolean) => {
           },
         }
       : { blocks: {}, roles: { overlay: [{ kind: "layer", id: "rd1" }], base: [] } },
-    seed: folded
-      ? {
-          foldedRoles: { overlay: true },
-          foldedFolders: { "overlay::roads": true },
-        }
-      : undefined,
   });
   maps.push(result.map);
   return result;
