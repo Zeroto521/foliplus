@@ -50,6 +50,18 @@ const withExtra = (key: string, value: string) => [
 ];
 
 describe("event-name guard", () => {
+  it("registers the versioned LAYER_VIEW_CHANGED event by name", () => {
+    expect(EVENTS.LAYER_VIEW_CHANGED).toBe("foliplus:layer:view-changed");
+    expect(realEntries().some(e => e.key === "LAYER_VIEW_CHANGED")).toBe(true);
+    expect(realEntries().some(e => e.value === EVENTS.LAYER_VIEW_CHANGED)).toBe(true);
+    expect(
+      findEventNameDrift(
+        realEntries().filter(e => e.key === "LAYER_VIEW_CHANGED"),
+        knownDomains(),
+      ),
+    ).toEqual([]);
+  });
+
   it("passes on the real EVENTS dictionary", () => {
     expect(findEventNameDrift(realEntries(), knownDomains())).toEqual([]);
   });

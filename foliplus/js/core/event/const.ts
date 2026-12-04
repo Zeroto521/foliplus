@@ -111,7 +111,14 @@ const EVENTS = {
   /** The public layer view changed (order, membership or doc identity).
    *  Void signal: subscribers re-read LayerAPI.view(). Published once at the
    *  end of applyDoc so rows/z/folder mirror and the view cannot drift. */
+  /** @deprecated Retained as a void compatibility channel. New subscribers
+   *  should use LAYER_VIEW_CHANGED, which carries the View version; removal is a
+   *  separate breaking release. */
   LAYER_VIEW_CHANGE: "foliplus:layer:view-change",
+  /** The public layer view moved. Versioned notification: payload carries the
+   *  one version allocated at the resolve exit plus bounded category+key hints.
+   *  Subscribers still read the full view from LayerAPI.view(). */
+  LAYER_VIEW_CHANGED: "foliplus:layer:view-changed",
   /** The solid-color basemap row's state changed — the panel's no-basemap
    *  hint / row state needs recomputing. Only deleteLayer of the color id
    *  fires this in-tree today. */
@@ -191,6 +198,7 @@ const EVENT_POLICY: Record<EventName, EventPolicy> = {
   [EVENTS.LAYER_ROLE_COUNT_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_LIST_REBUILD]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_VIEW_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
+  [EVENTS.LAYER_VIEW_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.LAYER_NO_BASEMAP_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_FILTER_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
 };
