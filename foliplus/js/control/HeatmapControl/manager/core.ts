@@ -1,5 +1,6 @@
 // control/HeatmapControl/manager/core — class skeleton; extract/state/filter/canvas/lifecycle/init
 import * as CONST from "../const.js";
+import { commitFilter } from "../scan/filter.js";
 import {
   type AggregatedData,
   type HexFeature,
@@ -25,6 +26,7 @@ import { type ClassifyMethod } from "#core/value/index.js";
 import { type ConfigHeatmap, type NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { type Debounced } from "#platform/debounce.js";
+import { createFrameBatch } from "#platform/frameBatch.js";
 import { type Persisted } from "#platform/storage.js";
 import { type Logger } from "#platform/type.js";
 import { type CanvasLabelStyle, clampLabelSize } from "#ui/index.js";
@@ -140,6 +142,13 @@ class HeatmapManager {
    *  sourceId) key — its normalize/apply read the current selection at
    *  call time, so one instance serves every source. */
   declare filterHost: FilterSourceHost;
+  declare queueFilter: (filter: LayerFilter | undefined) => void;
+  declare flushFilterFrame: () => void;
+  declare disposeFilterFrame: () => void;
+  /** One pending filter per source, flushed once per frame. */
+  readonly filterFrame: ReturnType<
+    typeof createFrameBatch<string, LayerFilter | undefined>
+  >;
   /** The Python-declared starting filter (CONFIG.filter), parsed once through
    *  the same tolerant AST reader a persisted record uses. Undefined means
    *  "not declared" — or a declaration the reader could not understand, in
@@ -331,6 +340,10 @@ class HeatmapManager {
     this.labelFormat = this.config.label_format;
     this.valueFallbackWarned = false;
     this.sourceMeta = {};
+    this.filterFrame = createFrameBatch(
+      (sourceId, filter) => commitFilter(this, sourceId, filter),
+      env.filterFrame,
+    );
     this.parts = {
       init: createHeatmapInit(this),
       lifecycle: createHeatmapLifecycle(this),

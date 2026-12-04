@@ -67,7 +67,9 @@ function mockLayerAPI() {
   return api;
 }
 
-function makeManager(opts?: { id?: string }) {
+function makeManager(
+  opts?: { id?: string; filterFrame?: import("#platform/frameBatch.js").FrameScheduler },
+) {
   window.CONFIG = {
     ...window.CONFIG,
     name: "MeasureControl",
@@ -121,7 +123,16 @@ function makeManager(opts?: { id?: string }) {
   };
 
   configureTestFilterStore(map);
-  const manager = new MeasureManager(map, env, opts);
+  const manager = new MeasureManager(map, env, {
+    ...opts,
+    filterFrame: opts?.filterFrame ?? {
+      schedule: flush => {
+        flush();
+        return 0;
+      },
+      cancel: () => {},
+    },
+  });
   manager.init();
   return { manager, map, container, layers };
 }

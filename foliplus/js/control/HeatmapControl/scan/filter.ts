@@ -85,8 +85,18 @@ const getFilterModel = (m: HeatmapManager) => {
  *  raised only after the filter notification has reached its observers,
  *  so a broken subscriber cannot leave the UI reading an old model. */
 const setFilter = (m: HeatmapManager, filter: LayerFilter | undefined) => {
-  const sourceId = m.selectedLayerId;
-  if (!sourceId) return;
+  m.flushFilterFrame();
+  if (m.selectedLayerId) commitFilter(m, m.selectedLayerId, filter);
+};
+
+/** The committed half of setFilter. Only the capability write path is
+ *  coalesced: the public setFilter and the flush both commit synchronously,
+ *  so a caller reading the model on return still sees its own write. */
+const commitFilter = (
+  m: HeatmapManager,
+  sourceId: string,
+  filter: LayerFilter | undefined,
+) => {
   // The store is the single write path: it normalizes (the snapshot is the
   // validation baseline — build it here, cached after the first call so the
   // steady path is free), compares, commits, and runs the render-coupled
@@ -100,6 +110,25 @@ const setFilter = (m: HeatmapManager, filter: LayerFilter | undefined) => {
   } else {
     m.filterStore.setFilter(m.layerId, sourceId, filter);
   }
+};
+
+/** Queue a panel-originated write. The key is the source at WRITE time: a
+ *  source switch between two slider writes keeps both pending slots apart,
+ *  and the flush applies each source exactly once with its own last value. */
+const queueFilter = (m: HeatmapManager, filter: LayerFilter | undefined) => {
+  const sourceId = m.selectedLayerId;
+  if (!sourceId) return;
+  m.filterFrame.add(sourceId, filter);
+};
+
+/** Apply every pending source, one store write per source, last value wins. */
+const flushFilterFrame = (m: HeatmapManager) => {
+  m.filterFrame.flushNow();
+};
+
+/** Drop pending writes when the control is going away. */
+const disposeFilterFrame = (m: HeatmapManager) => {
+  m.filterFrame.dispose();
 };
 
 /** One warning per declared-filter problem: the seed runs again on every
@@ -247,9 +276,12 @@ const filterMethods = {
   syncFilterField,
   getFilterModel,
   setFilter,
+  queueFilter,
+  flushFilterFrame,
+  disposeFilterFrame,
   warnDeclaredFilter,
   seedDeclaredFilter,
   revalidateFilter,
 };
 
-export { filterMethods };
+export { filterMethods, commitFilter };
