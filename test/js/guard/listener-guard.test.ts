@@ -118,13 +118,7 @@ const FILE_WHITELIST: readonly {
     lines: [737, 740, 878, 881],
     reason: "runtime layer binding is torn down with the map runtime",
   },
-  // UI shells: they own their DOM and tear listeners down in destroy().
-  {
-    file: "foliplus/js/ui/panelHost.ts",
-    line: 206,
-    lines: [206, 207, 211, 212, 691, 692, 707, 708],
-    reason: "panel shell owns outside-press listeners for its own DOM",
-  },
+
   {
     file: "foliplus/js/ui/labelControl.ts",
     line: 252,

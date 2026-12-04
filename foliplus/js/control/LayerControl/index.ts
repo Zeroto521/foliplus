@@ -6,6 +6,7 @@ import {
 } from "./controller.js";
 import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
+import { panelOpenOptions } from "./ui/panelOpen.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigLayer, LayerData } from "#foliplus/config-schema.js";
@@ -62,6 +63,10 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       panelTitle: this.T("panel_title"),
       closeTitle: this.T("close_title"),
       collapseOnOutside: config.collapse_on_outside,
+      // The panel's open/closed intent is UI-local: restore it from the same
+      // map-scoped control_state record the fold opinions live in, and persist
+      // only the toggle callbacks (which fire on a real state change).
+      ...panelOpenOptions(this.mgr.controlState),
     });
 
     // The factory's document listeners outlive the MutationObserver when the

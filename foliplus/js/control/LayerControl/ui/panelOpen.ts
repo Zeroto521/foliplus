@@ -1,0 +1,37 @@
+// control/LayerControl/ui/panelOpen — the panel's open/closed intent in the map-scoped control record.
+//
+// The record is the only truth for what a reload restores: the DOM class is
+// the runtime projection of this intent, not a second source to read back at
+// write time. Mounting reads the intent once; the toggle callbacks (which fire
+// only on an actual state change) write it back through the shared debounce.
+import type { ControlStatePersistence } from "../controlState.js";
+
+/** The `createPanelControl` knobs that bind the panel's open state to the
+ *  control record: restore on mount, persist each user flip. */
+type PanelOpenOptions = {
+  initialOpen: boolean;
+  onExpand: () => void;
+  onCollapse: () => void;
+};
+
+/** Read the stored open intent. `load()` owns the field validation, so a
+ *  corrupt or v1 record answers the default (closed) instead of throwing. */
+const readPanelOpen = (controlState: ControlStatePersistence): boolean =>
+  controlState.load().panelOpen;
+
+/** Schedule the open intent. Callers are the transition-only toggle callbacks,
+ *  so mounting a restored panel never writes and a no-op click never schedules
+ *  a redundant record. */
+const savePanelOpen = (controlState: ControlStatePersistence, open: boolean): void => {
+  controlState.schedule({ panelOpen: () => open });
+};
+
+/** The panel's persistence binding: one call site for the restore read and the
+ *  flip writes, so the two directions cannot drift apart. */
+const panelOpenOptions = (controlState: ControlStatePersistence): PanelOpenOptions => ({
+  initialOpen: readPanelOpen(controlState),
+  onExpand: () => savePanelOpen(controlState, true),
+  onCollapse: () => savePanelOpen(controlState, false),
+});
+
+export { panelOpenOptions };
