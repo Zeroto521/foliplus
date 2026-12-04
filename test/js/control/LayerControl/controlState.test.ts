@@ -50,6 +50,15 @@ describe("ControlStatePersistence", () => {
       });
     });
 
+    it("drops array-shaped and scalar opinion maps", () => {
+      seedControl({ foldedRoles: ["overlay"], foldedFolders: "roads" });
+      expect(makePersistence().load()).toEqual({
+        version: CONTROL_RECORD_VERSION,
+        foldedRoles: {},
+        foldedFolders: {},
+      });
+    });
+
     it("treats a corrupt control record as empty", () => {
       window.localStorage.setItem(CONTROL_STORAGE.KEY, "{not json");
       expect(makePersistence().load()).toEqual({
@@ -87,6 +96,42 @@ describe("ControlStatePersistence", () => {
         foldedRoles: { base: false },
         foldedFolders: { a: true },
       });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("copies through the dimension that was not scheduled", () => {
+      vi.useFakeTimers();
+      seedControl({ foldedRoles: { overlay: true }, foldedFolders: { a: true } });
+      const save = spySave();
+      const p = makePersistence();
+      p.schedule({ foldedFolders: () => ({ b: false }) });
+      p.flushAll();
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(lastData(save)).toEqual({
+        version: CONTROL_RECORD_VERSION,
+        foldedRoles: { overlay: true },
+        foldedFolders: { b: false },
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("reuses one timer for repeated schedules and writes once", () => {
+      vi.useFakeTimers();
+      const save = spySave();
+      const p = makePersistence();
+      p.schedule({ foldedRoles: () => ({ overlay: true }) });
+      p.schedule({ foldedFolders: () => ({ a: false }) });
+      p.flushAll();
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(lastData(save)).toEqual({
+        version: CONTROL_RECORD_VERSION,
+        foldedRoles: { overlay: true },
+        foldedFolders: { a: false },
+      });
+      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
+      expect(save).toHaveBeenCalledTimes(1);
       save.mockRestore();
       vi.useRealTimers();
     });
