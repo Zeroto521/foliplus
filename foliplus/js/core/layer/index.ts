@@ -210,6 +210,7 @@ export {
 export {
   FILTER_KIND,
   buildFilterModel,
+  compiledMatches,
   dropFilterForField,
   dropStaleFilter,
   filterKey,
@@ -246,7 +247,11 @@ export type {
   LayerFilter,
   LayerFilterModel,
 } from "./filter.js";
-export { buildFilterFeatures, filterLeafSet } from "./filterFeature.js";
+export {
+  buildFilterFeatures,
+  filterLeafSet,
+  invalidateFilterLeafSet,
+} from "./filterFeature.js";
 export type { LayerFilterFeatures } from "./filterFeature.js";
 export type { Projection } from "./runtime/type.js";
 export type {

@@ -162,10 +162,109 @@ const matchesValues = (
   }
 };
 
-/** Decide a single snapshot point. Delegates to {@link matchesValues} so the
- *  numeric snapshot path and any non-snapshot consumer share one evaluator. */
-const matches = (pt: SnapshotPoint, expr: FilterExpr | undefined): boolean =>
-  matchesValues(pt.fields, expr);
+/**
+ * Compiled predicate — the AST is walked once into a closure that reads a
+ * field bag directly. Every branch mirrors {@link matchesValues} exactly;
+ * the interpreter stays as the reference implementation and the two are
+ * compared case-by-case in the tests. Only the compile step pays for the
+ * tree; a 12k-feature scan pays only for field reads.
+ */
+type CompiledPredicate = (fields: Readonly<Record<string, unknown>>) => boolean;
+
+const compileExpr = (expr: FilterExpr): CompiledPredicate => {
+  switch (expr.kind) {
+    case "and": {
+      const children = expr.children.map(compileExpr);
+      return fields => {
+        for (const child of children) if (!child(fields)) return false;
+        return true;
+      };
+    }
+    case "or": {
+      const children = expr.children.map(compileExpr);
+      return fields => {
+        for (const child of children) if (child(fields)) return true;
+        return false;
+      };
+    }
+    case FILTER_KIND.ENUM: {
+      const field = expr.field;
+      const values = expr.values;
+      const set = new Set(values);
+      return fields => {
+        if (values.length === 0) return true;
+        const v = fields[field];
+        return typeof v === "string" && set.has(v);
+      };
+    }
+    case FILTER_KIND.ATOM: {
+      const field = expr.field;
+      switch (expr.op) {
+        case "between": {
+          const [lo, hi] = expr.range ?? [0, 0];
+          return fields => {
+            const v = fields[field];
+            return isNumeric(v) && v >= lo && v <= hi;
+          };
+        }
+        case "eq": {
+          const value = expr.value;
+          return fields => {
+            const v = fields[field];
+            return isNumeric(v) && v === value;
+          };
+        }
+        case "ne": {
+          const value = expr.value;
+          return fields => {
+            const v = fields[field];
+            return isNumeric(v) && v !== value;
+          };
+        }
+        case "in": {
+          const values = expr.values ?? [];
+          const set = new Set(values);
+          return fields => {
+            const v = fields[field];
+            return isNumeric(v) && set.has(v);
+          };
+        }
+      }
+    }
+  }
+};
+
+/** Compiled predicates keyed by filter content, never by layer identity:
+ *  the same layer with a changed condition must not hit the old closure.
+ *  A slider drag creates a new filter per step, so the table is bounded —
+ *  512 is a FIFO fallback (an arbitrary cap is acceptable here because a
+ *  miss only recompiles one small AST, never changes a matching result). */
+const COMPILED_LIMIT = 512;
+const compiledCache = new Map<string, CompiledPredicate>();
+
+const compileFilter = (filter: LayerFilter): CompiledPredicate | undefined => {
+  if (!filter) return undefined;
+  const key = filterKey(filter);
+  const hit = compiledCache.get(key);
+  if (hit) return hit;
+  const compiled = compileExpr(filter);
+  if (compiledCache.size >= COMPILED_LIMIT) {
+    const oldest = compiledCache.keys().next().value;
+    if (oldest !== undefined) compiledCache.delete(oldest);
+  }
+  compiledCache.set(key, compiled);
+  return compiled;
+};
+
+/** Decide a field bag through the compiled predicate. An absent filter
+ *  matches everything, exactly as in {@link matchesValues}. */
+const compiledMatches = (
+  fields: Readonly<Record<string, unknown>>,
+  filter: LayerFilter,
+): boolean => {
+  const compiled = compileFilter(filter);
+  return compiled ? compiled(fields) : true;
+};
 
 /** Apply a filter to a snapshot. `undefined` = no filtering, returns the
  *  snapshot's points array by reference — callers must not mutate it. A
@@ -177,7 +276,7 @@ const select = (
   filter: LayerFilter,
 ): ReadonlyArray<SnapshotPoint> => {
   if (!filter) return snapshot.points;
-  return snapshot.points.filter(p => matches(p, filter));
+  return snapshot.points.filter(p => compiledMatches(p.fields, filter));
 };
 
 /** Everything a filter panel renders, computed by the filter's owner
@@ -358,7 +457,7 @@ const selectIndices = (
     return include;
   }
   snapshot.points.forEach((pt, i) => {
-    if (matches(pt, filter)) include.add(i);
+    if (compiledMatches(pt.fields, filter)) include.add(i);
   });
   return include;
 };
@@ -452,6 +551,7 @@ const revalidateStoredFilter = (
 
 export {
   FILTER_KIND,
+  compiledMatches,
   buildFilterModel,
   dropFilterForField,
   dropStaleFilter,
