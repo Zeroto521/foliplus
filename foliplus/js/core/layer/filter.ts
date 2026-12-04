@@ -238,7 +238,9 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
  *  the same layer with a changed condition must not hit the old closure.
  *  A slider drag creates a new filter per step, so the table is bounded —
  *  512 is a FIFO fallback (an arbitrary cap is acceptable here because a
- *  miss only recompiles one small AST, never changes a matching result). */
+ *  miss only recompiles one small AST, never changes a matching result).
+ *  This is a performance fallback, not a correctness invariant: capacity has
+ *  no external observable surface, so no test asserts an upper bound. */
 const COMPILED_LIMIT = 512;
 const compiledCache = new Map<string, CompiledPredicate>();
 
