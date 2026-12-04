@@ -78,10 +78,16 @@ CI-only half, and CI red in that half is not a local regression:
 
 | Guard | Local | CI |
 | --- | --- | --- |
-| `changelog_check.py` | pre-commit hook `changelog-order` runs `--fix --skip-exists`: sort order only; no token, so existence is skipped | `changelog` job in `.github/workflows/test.yaml` runs `python script/check/changelog_check.py --path CHANGELOG.md` (default check mode; there is no `--check` flag) with `GITHUB_TOKEN` and validates that every `#NNN` exists |
+| `changelog_check.py` | pre-commit hook `changelog-order` runs `--fix --skip-exists`: sort order only; no token, so existence is skipped | `changelog` job in `.github/workflows/test.yaml` runs `python script/check/changelog_check.py --path CHANGELOG.md` (default check mode; there is no `--check` flag) with `GITHUB_TOKEN` and validates that every `#NNN` exists. Only a real 404 fails; transient network failures (connection reset, timeout, exhausted 5xx) are retried with backoff and then degraded to a warning |
 | `smoke_wheel.py` | no `make` target; `test/python/script/check/test_smoke_wheel.py` covers pure helpers only | `release` workflow installs the built wheel and sdist into isolated targets and renders every control |
 
 The script surfaces name each other: `changelog_check.py --help` points at the
 `changelog` job, and the `smoke_wheel.py` docstring points at the release
 workflow and its unit-test substitute. Keep those pointers in sync with this
 table and with the workflow comments.
+
+The existence check is the only **network-dependent** guard. It retries a
+transient failure (bounded, exponential backoff, explicit timeout) and then
+reports a warning instead of failing, so CI jitter cannot turn a PR red; a
+definitive 404 remains a hard violation. Tests in
+`test/python/script/check/test_changelog_check.py` pin that split.
