@@ -38,7 +38,8 @@
 //
 // Pure: no DOM, no CONFIG, no Leaflet.
 import { PANE_ROLE, ROLE, Z_INDEX } from "./const.js";
-import type { ZArgs } from "./runtime/type.js";
+import type { LayerRole } from "./role.js";
+import type { PaneRole } from "./runtime/type.js";
 
 /** A layer's label pane rides one step above its own panes: the labels cover
  *  that layer's geometry, and the next layer up still covers the labels — the
@@ -82,6 +83,25 @@ const FOCUS_Z = {
 /** The base z a focused layer is lifted to: below the overlay, above every
  *  layer pane. */
 const focusLayerZ = (): number => FOCUS_Z.overlay - FOCUS_Z.gap;
+
+/** Everything `zFor` can be told about the pane it prices. */
+interface ZArgs {
+  /** The layer's position in the ordered registry: index 0 is the topmost. */
+  index?: number;
+  /** How many layers the registry holds — the step multiplier. */
+  count?: number;
+  /** Base-role layers (tile basemaps and the solid-color basemap) share the
+   *  lower `TILE_BASE` ladder; overlay-role layers use `BASE`. Row order
+   *  within a role = visual stack order, since both share one `STEP`. */
+  role?: LayerRole;
+  /** The pane's role in its layer's draw stack. Only `label` prices a
+   *  relation of its own (one step above its layer); the rest use `order`. */
+  paneRole?: PaneRole;
+  /** The pane's draw offset within its layer (`PaneSpec.order`). */
+  order?: number;
+  /** An absolute base z instead of a slot — the focus lift. */
+  base?: number;
+}
 
 /**
  * The z one pane of the layer stack paints at.

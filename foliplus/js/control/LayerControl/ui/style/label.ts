@@ -7,6 +7,7 @@ import { INTENT, getIntent } from "../intent.js";
 import { saveState } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { type LabelField, isNumericField } from "#core/label/index.js";
+import { invalidateFilterLeafSet } from "#core/layer/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import { PANEL_CLASS, clampLabelSize } from "#ui/index.js";
@@ -48,6 +49,8 @@ const invalidateFieldCache = (ui: LayerUI, layerId: string): void => {
   // Tier1 presence probe knows its cached answer is stale too. The two
   // invalidations live here because this is the single confluence point
   // for LAYER_ITEM_REMOVED / LAYER_ITEM_COUNT_CHANGE / LAYER_ITEM_UPDATED.
+  const cachedFeatures = ui.runtimeStore?.getFilterFeatures?.(layerId);
+  if (cachedFeatures) invalidateFilterLeafSet(cachedFeatures.features);
   ui.runtimeStore.deleteFilterFeatures(layerId);
   ui.runtimeStore.bumpDataRevision(layerId);
 };

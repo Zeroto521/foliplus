@@ -1,8 +1,8 @@
-// test/js/core/layer/runtime/capabilityContract — capability contract types and the cluster profile.
+// test/js/core/layer/runtime/type — runtime type hub and cluster capability profile.
 import { describe, expect, it } from "vitest";
 import { CAP_TIER, CLUSTER_CAPABILITIES } from "#core/layer/index.js";
 
-describe("capabilityContract", () => {
+describe("runtime/type capability contract", () => {
   it("publishes the exact honest cluster profile with no label slot", () => {
     expect(Object.keys(CLUSTER_CAPABILITIES).sort()).toEqual(
       [

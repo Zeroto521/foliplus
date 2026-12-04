@@ -435,6 +435,8 @@ describe("style-mode-usage guard wiring", () => {
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "filter-write-frame":
     "panel filter writes are coalesced per source per frame; public setFilter and teardown flush, dispose drops",
+  "filter-predicate-cache":
+    "compiled filter predicates and the leaf-set memo key by filter content, never layer identity, with one invalidation funnel",
   "filter-kind-vocabulary":
     "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
   "command-type-vocabulary":

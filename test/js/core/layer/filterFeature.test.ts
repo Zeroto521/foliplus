@@ -11,7 +11,12 @@
 //  ③ no properties → in total, not filterable; has properties but only
 //     non-filterable values → in total, not filterable.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildFilterFeatures, filterLeafSet } from "#core/layer/index.js";
+import {
+  type LayerFilter,
+  buildFilterFeatures,
+  filterLeafSet,
+  invalidateFilterLeafSet,
+} from "#core/layer/index.js";
 
 // Minimal Leaflet classes for the `instanceof` checks in the builder. The
 // base setup does not install these, so this file brings its own stubs.
@@ -299,5 +304,52 @@ describe("internal keys (__-prefixed)", () => {
     expect(feat.total).toBe(1);
     expect(feat.features).toHaveLength(1);
     expect(feat.features[0].fields).toEqual({});
+  });
+});
+describe("filterLeafSet memo", () => {
+  const filter: LayerFilter = {
+    kind: "atom",
+    field: "score",
+    op: "between",
+    range: [20, 40],
+  };
+
+  it("returns the identical Set for repeated (features, filterKey, revision)", () => {
+    const a = makeLeaf("marker", { score: 10 });
+    const b = makeLeaf("marker", { score: 30 });
+    const features = buildFilterFeatures(group(a, b)).features;
+    const opts = { revision: 0 };
+    const first = filterLeafSet(features, filter, opts);
+    const second = filterLeafSet(features, { ...filter }, opts);
+    expect(second).toBe(first);
+    expect([...first]).toEqual([a]);
+  });
+
+  it("misses when the filter content changes on the same features", () => {
+    const a = makeLeaf("marker", { score: 10 });
+    const features = buildFilterFeatures(group(a)).features;
+    const first = filterLeafSet(features, filter, { revision: 0 });
+    const changed: LayerFilter = { ...filter, range: [0, 100] };
+    const second = filterLeafSet(features, changed, { revision: 0 });
+    expect(second).not.toBe(first);
+    expect(second.has(a)).toBe(false);
+  });
+
+  it("misses when the content revision moves", () => {
+    const a = makeLeaf("marker", { score: 10 });
+    const features = buildFilterFeatures(group(a)).features;
+    const first = filterLeafSet(features, filter, { revision: 0 });
+    const second = filterLeafSet(features, filter, { revision: 1 });
+    expect(second).not.toBe(first);
+  });
+
+  it("the single invalidate funnel forces a recompute", () => {
+    const a = makeLeaf("marker", { score: 10 });
+    const features = buildFilterFeatures(group(a)).features;
+    const first = filterLeafSet(features, filter, { revision: 0 });
+    invalidateFilterLeafSet(features);
+    const second = filterLeafSet(features, filter, { revision: 0 });
+    expect(second).not.toBe(first);
+    expect([...second]).toEqual([...first]);
   });
 });
