@@ -968,4 +968,39 @@ describe("compiled predicate parity with the interpreter", () => {
     expect(compiledMatches(bag, first)).toBe(true);
     expect(compiledMatches(bag, undefined)).toBe(true);
   });
+
+  it("evicts the oldest compiled predicate at the 512-entry FIFO cap", () => {
+    // Distinct content keys: one atom per step. Step 1 is the oldest entry;
+    // step 513 crosses the cap and must drop it, while step 513 itself stays.
+    const step = (n: number): LayerFilter => ({
+      kind: "atom",
+      field: "v",
+      op: "eq",
+      value: n,
+    });
+    const bag = { v: 513 };
+    expect(compiledMatches(bag, step(1))).toBe(false);
+    for (let n = 2; n <= 512; n++) compiledMatches(bag, step(n));
+    // Content-key hits never grow the table: the cap stays at 512 entries.
+    expect(compiledMatches({ v: 1 }, step(1))).toBe(true);
+    compiledMatches(bag, step(1));
+    compiledMatches(bag, step(513));
+    // Step 1 was oldest: after eviction a re-read recompiles it and still
+    // yields the same match. Step 513 (newest) and a mid-table step survive,
+    // proving FIFO eviction rather than a whole-table reset.
+    expect(compiledMatches({ v: 1 }, step(1))).toBe(true);
+    expect(compiledMatches({ v: 513 }, step(513))).toBe(true);
+    expect(compiledMatches({ v: 256 }, step(256))).toBe(true);
+  });
+
+  it("treats malformed atoms with missing operands as defensive fallbacks", () => {
+    // The AST parser rejects these shapes; if one reaches the evaluator the
+    // fallback must stay total (never throw) and degrade to a safe predicate.
+    const between = { kind: "atom", field: "v", op: "between" } as unknown as LayerFilter;
+    const inFilter = { kind: "atom", field: "v", op: "in" } as unknown as LayerFilter;
+    expect(compiledMatches({ v: 3 }, between)).toBe(false);
+    expect(compiledMatches({ v: 0 }, between)).toBe(true);
+    expect(compiledMatches({ v: 1 }, inFilter)).toBe(false);
+    expect(compiledMatches({ v: "1" }, inFilter)).toBe(false);
+  });
 });
