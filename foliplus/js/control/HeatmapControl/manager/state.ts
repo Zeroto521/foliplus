@@ -63,7 +63,7 @@ const resetState = (m: HeatmapManager, config: ConfigHeatmap) => {
 };
 
 /** Load saved configuration from localStorage into this manager's state. */
-const loadSavedConfig = (_m: HeatmapManager) => {
+const loadSavedConfig = () => {
   return loadSavedConfigFn();
 };
 
@@ -85,7 +85,7 @@ const flush = (m: HeatmapManager) => {
 };
 
 /** Remove persisted configuration from localStorage. */
-const clearSavedConfig = (_m: HeatmapManager) => {
+const clearSavedConfig = () => {
   clearSavedConfigFn();
 };
 
