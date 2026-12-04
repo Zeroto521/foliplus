@@ -58,5 +58,9 @@
   {
     "file": "test/js/control/LayerControl/ui/style/fillValue.test.ts",
     "reason": "The approved aspect split moves main's 66 added lines (three declared-fill revalidation cases) from the canonical file into test/js/control/LayerControl/ui/style/fillValue.mode.test.ts, where they are preserved verbatim inside the mode-contract describe. All other main hunks in this file are superseded by the split; no test was dropped."
+  },
+  {
+    "file": "foliplus/js/control/MeasureControl/manager/filter.ts",
+    "reason": "FILTER_KIND single-source migration after MeasureControl manager split. Main #1682 relocated the filter methods from manager.ts into this file verbatim; this PR replaces five bare enum literals with FILTER_KIND.ENUM and adds the named import, so the +6/-5 diff is the reviewed vocabulary migration, not a reverted main hunk."
   }
 ]
