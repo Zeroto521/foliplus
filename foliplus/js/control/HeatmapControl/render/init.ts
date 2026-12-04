@@ -169,7 +169,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
     // themselves, so the two call sites stay covered and there is no
     // per-manager closure pair in the bundle.
     filterProvider: m.getFilterModel.bind(m),
-    filterSetter: m.setFilter.bind(m),
+    filterSetter: m.queueFilter.bind(m),
     // Snapshot taken at construction — Reset restores this, never the
     // live toggle or the localStorage-persisted config.
     styleDefaultsProvider: () => ({

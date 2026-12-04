@@ -96,7 +96,15 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       },
     };
     configureTestFilterStore(map);
-    const manager = new MeasureManager(map as any, env);
+    const manager = new MeasureManager(map as any, env, {
+      filterFrame: {
+        schedule: flush => {
+          flush();
+          return 0;
+        },
+        cancel: () => {},
+      },
+    });
     manager.init();
     return { manager, map, container, layers };
   };
