@@ -400,7 +400,7 @@ opened:
 | ---------------- | -------- | ----------------------------------------------- |
 | Layer order      | ✅       | the row order you dragged to                    |
 | Layer visibility | ✅       | checked / unchecked per layer                   |
-| Folder folds     | ✅       | which role / author-folder blocks are collapsed  |
+| Folder folds     | ✅       | which role / author-folder blocks are collapsed |
 | Folder names     | ✅       | a renamed folder keeps its name                 |
 | Layer names      | ✅       | a renamed layer keeps its name                  |
 | Styles           | ✅       | fill, border, icon, opacity, zoom range, labels |
@@ -425,16 +425,16 @@ When the panel is open and a layer row has focus, the row supports a keyboard
 model. The arrows move focus between rows; the actions below operate on the
 focused row.
 
-| Key            | Action                                                                        |
-| -------------- | ----------------------------------------------------------------------------- |
-| ↑ / ↓          | move row focus up / down                                                      |
-| ← / →          | toggle the focused layer's visibility (← deselect, → select)                  |
-| Space          | toggle the focused layer's visibility                                         |
-| Enter          | toggle the focused layer's visibility                                         |
-| Ctrl + ↑ / ↓   | move the focused layer one position up / down in its role                     |
-| Alt + Enter    | zoom the map to the focused layer's extent (same as double-click)             |
-| Escape         | close the open rename, menu, attributes, filter or style panel                |
-| Double-click   | zoom the map to that layer's extent (dashed rectangle)                        |
+| Key          | Action                                                            |
+| ------------ | ----------------------------------------------------------------- |
+| ↑ / ↓        | move row focus up / down                                          |
+| ← / →        | toggle the focused layer's visibility (← deselect, → select)      |
+| Space        | toggle the focused layer's visibility                             |
+| Enter        | toggle the focused layer's visibility                             |
+| Ctrl + ↑ / ↓ | move the focused layer one position up / down in its role         |
+| Alt + Enter  | zoom the map to the focused layer's extent (same as double-click) |
+| Escape       | close the open rename, menu, attributes, filter or style panel    |
+| Double-click | zoom the map to that layer's extent (dashed rectangle)            |
 
 **What you see.** A focused row shows a focus outline. The arrow keys move the
 focus without activating anything; the action keys trigger the focused

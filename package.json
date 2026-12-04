@@ -37,7 +37,7 @@
     "bundle-size:fuse": "node script/build/bundle-fuse.mjs"
   },
   "devDependencies": {
-    "@trivago/prettier-plugin-sort-imports": "^6.0.2",
+    "@trivago/prettier-plugin-sort-imports": "6.0.2",
     "@types/chroma-js": "^3.1.2",
     "@types/geojson": "^7946.0.16",
     "@types/leaflet": "^1.9.22",
@@ -57,7 +57,7 @@
     "pako": "^3.0.2",
     "postcss": "^8.5.26",
     "postcss-nesting": "^14.0.1",
-    "prettier": "^3.9.5",
+    "prettier": "3.9.6",
     "sonda": "^0.14.0",
     "svgo": "^4.0.2",
     "tinyglobby": "^0.2.17",
