@@ -27,7 +27,7 @@
 //
 // No DOM, no h3 — `filterLeafSet` is pure over { LayerFilterFeatures,
 // LayerFilter }, so it is unit-testable without a browser.
-import { type LayerFilter, matchesValues } from "./filter.js";
+import { type LayerFilter, compiledMatches, filterKey } from "./filter.js";
 import type { LabelAwareLayer } from "./model/layer.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
 import { isInternalProperty } from "#core/value/index.js";
@@ -175,17 +175,57 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
  *  filter hides nothing. A leaf with an empty bag (no filterable field) does
  *  not match any non-empty filter, so it is hidden while a filter is active
  *  and visible when no filter is set. */
+/** One cached hidden set per snapshot. The key is `filterKey`, never a layer
+ *  object alone: a changed condition must miss even on the same layer. */
+type FilterLeafMemo = {
+  revision: number;
+  filterKey: string;
+  hidden: ReadonlySet<L.Layer>;
+};
+
+/** WeakMap keyed by the per-layer feature snapshot array: an entry dies with
+ *  its snapshot (content change or layer teardown), so no global LRU is
+ *  needed and a long session cannot accumulate stale keys. */
+const memoByFeatures = new WeakMap<ReadonlyArray<FilterFeature>, FilterLeafMemo>();
+
+/** The one invalidation funnel for the leaf-set memo. Every caller that can
+ *  change filter state, content revision or ownership calls this; no one
+ *  touches `memoByFeatures` directly. The WeakMap entry also self-invalidates
+ *  when the owner drops its feature snapshot. */
+const invalidateFilterLeafSet = (
+  features: ReadonlyArray<FilterFeature> | undefined,
+): void => {
+  if (features) memoByFeatures.delete(features);
+};
+
+type FilterLeafSetOptions = {
+  /** Content revision; a mismatch drops the cached hidden set. */
+  revision: number;
+};
+
 const filterLeafSet = (
   features: ReadonlyArray<FilterFeature>,
   filter: LayerFilter,
-): Set<L.Layer> => {
-  const hidden = new Set<L.Layer>();
-  if (!filter) return hidden;
-  for (const feature of features) {
-    if (!matchesValues(feature.fields, filter)) hidden.add(feature.leaf);
+  opts?: FilterLeafSetOptions,
+): ReadonlySet<L.Layer> => {
+  const compute = (): ReadonlySet<L.Layer> => {
+    const hidden = new Set<L.Layer>();
+    if (!filter) return hidden;
+    for (const feature of features) {
+      if (!compiledMatches(feature.fields, filter)) hidden.add(feature.leaf);
+    }
+    return hidden;
+  };
+  if (!opts || !filter) return compute();
+  const key = filterKey(filter);
+  const entry = memoByFeatures.get(features);
+  if (entry?.revision === opts.revision && entry.filterKey === key) {
+    return entry.hidden;
   }
+  const hidden = compute();
+  memoByFeatures.set(features, { revision: opts.revision, filterKey: key, hidden });
   return hidden;
 };
 
-export { buildFilterFeatures, filterLeafSet };
+export { buildFilterFeatures, filterLeafSet, invalidateFilterLeafSet };
 export type { LayerFilterFeatures };

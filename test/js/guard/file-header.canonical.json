@@ -93,7 +93,6 @@
   "core/layer/api",
   "core/layer/authorFill",
   "core/layer/canvasAlpha",
-  "core/layer/runtime/capabilityContract",
   "core/layer/runtime/capabilityProbe",
   "core/layer/runtime/capabilityQuery",
   "core/layer/runtime/carrier",

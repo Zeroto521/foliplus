@@ -132,7 +132,7 @@ export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintObservation } from "./paintObservation.js";
 export { ensureLayerAPI, requireLayerAPI } from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
-export { CLUSTER_CAPABILITIES } from "./runtime/capabilityContract.js";
+export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
 export { LayerRuntimeStore } from "./runtime/presence.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
@@ -210,6 +210,7 @@ export {
 export {
   FILTER_KIND,
   buildFilterModel,
+  compiledMatches,
   dropFilterForField,
   dropStaleFilter,
   filterKey,
@@ -246,7 +247,11 @@ export type {
   LayerFilter,
   LayerFilterModel,
 } from "./filter.js";
-export { buildFilterFeatures, filterLeafSet } from "./filterFeature.js";
+export {
+  buildFilterFeatures,
+  filterLeafSet,
+  invalidateFilterLeafSet,
+} from "./filterFeature.js";
 export type { LayerFilterFeatures } from "./filterFeature.js";
 export type { Projection } from "./runtime/type.js";
 export type {
@@ -268,8 +273,13 @@ export type {
   LayerInfo,
   LayerKind,
 } from "./model/layer.js";
-export type { LayerCapabilities } from "./runtime/capabilityContract.js";
-export type { LayerMutation, RegisterLayerOpts } from "./runtime/presence.js";
+export type {
+  LayerCapabilities,
+  LayerCarrier,
+  LayerCarrierProbe,
+  RegisterLayerOpts,
+} from "./runtime/type.js";
+export type { LayerMutation } from "./runtime/presence.js";
 export type {
   CreateCanvasAPI,
   CreateCanvasOpts,

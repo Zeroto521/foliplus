@@ -114,8 +114,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/layer/runtime/layerFactory.ts",
-    line: 607,
-    lines: [607, 610, 748, 751],
+    line: 737,
+    lines: [737, 740, 878, 881],
     reason: "runtime layer binding is torn down with the map runtime",
   },
   // UI shells: they own their DOM and tear listeners down in destroy().
@@ -176,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 866,
-    lines: [866, 888],
+    line: 867,
+    lines: [867, 889],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {

@@ -348,6 +348,12 @@ condition**: you pick one field and set one condition on it.
 The panel shows a **Result** readout — for example `68% (34 of 50) kept` —
 so you can see how many features the filter keeps.
 
+Internally, a filter expression is compiled into a predicate once per distinct
+condition and reused across all features; the hidden-feature set is cached
+per layer snapshot and content revision. Dragging a slider therefore reuses
+one compiled predicate and one hidden set per resulting condition rather than
+re-interpreting the expression for every feature.
+
 ### Clear a filter
 
 Click **Clear** in the filter panel. The layer shows all its features again.

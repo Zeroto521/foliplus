@@ -102,6 +102,7 @@ import {
   folderNameTooLong,
   folderOf,
   forwardDispatch,
+  invalidateFilterLeafSet,
   layerKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -1944,6 +1945,8 @@ class LayerController implements LayerAPI {
     // against the initial revision 0. Optional-chained: a pre-attach
     // registration (no ui yet) has no cache to invalidate.
     this.ui?.runtimeStore?.bumpDataRevision?.(opts.id);
+    const revisionedFeatures = this.ui?.runtimeStore?.getFilterFeatures(opts.id);
+    if (revisionedFeatures) invalidateFilterLeafSet(revisionedFeatures.features);
 
     const { layerInfo, hidden, mutation } = this.domain.registerEntry(
       opts,
@@ -2382,7 +2385,9 @@ class LayerController implements LayerAPI {
     if (features && features.features.length > 0) {
       const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
       if (filter) {
-        const hidden = filterLeafSet(features.features, filter);
+        const hidden = filterLeafSet(features.features, filter, {
+          revision: this.ui!.runtimeStore.getDataRevision(id),
+        });
         const anyVisible = features.features.some(f => !hidden.has(f.leaf));
         filterOk = anyVisible;
       }
@@ -2458,6 +2463,7 @@ class LayerController implements LayerAPI {
     // not answer for a re-registered layer with different data.
     this.filterProbe.delete(id);
     this.filterFeaturesRev.delete(id);
+    invalidateFilterLeafSet(this.ui?.runtimeStore?.getFilterFeatures(id)?.features);
     this.hiddenIndex.delete(id);
     this.leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
@@ -3523,7 +3529,9 @@ class LayerController implements LayerAPI {
     const features = this.ensureFilterFeatures(id);
     if (!features) return { kept: 0, total: 0 };
     const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
-    const hidden = filterLeafSet(features.features, filter);
+    const hidden = filterLeafSet(features.features, filter, {
+      revision: this.ui!.runtimeStore.getDataRevision(id),
+    });
     let kept = features.total;
     for (const feature of features.features) {
       if (hidden.has(feature.leaf)) kept--;
@@ -3575,6 +3583,7 @@ class LayerController implements LayerAPI {
     // the store's host.apply is the single carrier; the mirror write belongs to
     // the setLayerFilter funnel, which calls this helper synchronously.
     this.ensureGenericHost(id);
+    invalidateFilterLeafSet(this.ui?.runtimeStore?.getFilterFeatures(id)?.features);
     if (filter === undefined) {
       // Panel Reset deletes the user intent (it is NOT a tombstone): the
       // declaration/author default seeds again and the host repaints it.
@@ -3659,7 +3668,9 @@ class LayerController implements LayerAPI {
       this.clearHiddenClass(id);
       return;
     }
-    const hidden = filterLeafSet(features.features, filter);
+    const hidden = filterLeafSet(features.features, filter, {
+      revision: this.ui!.runtimeStore.getDataRevision(id),
+    });
     // One fact mask: replace only the Filter bit, preserving Fold/Visibility/
     // Marker facts on the same leaves. The predicate scan stays the only
     // per-frame walk; the projection below is still O(diff).

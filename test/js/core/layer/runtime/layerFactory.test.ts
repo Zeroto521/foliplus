@@ -1414,10 +1414,7 @@ describe("LayerFactory", () => {
           panes: [{ name: "g1" }, { name: "l1", isLabel: true }],
         },
       });
-      const c = handle.content as Extract<
-        import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
-        { kind: "layers" }
-      >;
+      const c = handle.content as Extract<typeof handle.content, { kind: "layers" }>;
       // The wrapper returns the handle's content fields plus the shared plumbing.
       expect(Object.keys(wrapperApi).sort()).toEqual(
         Object.keys({
@@ -1440,10 +1437,7 @@ describe("LayerFactory", () => {
         name: "EqC",
         content: { kind: "canvas" },
       });
-      const c = handle.content as Extract<
-        import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
-        { kind: "canvas" }
-      >;
+      const c = handle.content as Extract<typeof handle.content, { kind: "canvas" }>;
       expect(Object.keys(wrapperApi).sort()).toEqual(
         Object.keys({
           canvas: c.canvas,
@@ -1469,10 +1463,7 @@ describe("LayerFactory", () => {
           panes: [{ name: "base" }, { name: "sub", isLabel: true }, { name: "sub2" }],
         },
       });
-      const c = handle.content as Extract<
-        import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
-        { kind: "layers" }
-      >;
+      const c = handle.content as Extract<typeof handle.content, { kind: "layers" }>;
       c.addLayer(new window.L.Path(), "sub");
       expect(registerLayer).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1490,10 +1481,7 @@ describe("LayerFactory", () => {
         id: "cv",
         content: { kind: "canvas", className: "custom" },
       });
-      const c = handle.content as Extract<
-        import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
-        { kind: "canvas" }
-      >;
+      const c = handle.content as Extract<typeof handle.content, { kind: "canvas" }>;
       expect(c.canvas).toBeInstanceOf(HTMLCanvasElement);
       expect(c.canvas.classList).toContain("foliplus-canvas-layer");
       expect(c.canvas.classList).toContain("custom");
@@ -1517,16 +1505,12 @@ describe("LayerFactory", () => {
   // writes lives on a pane that outlives the surface.
 
   describe("createSurface color", () => {
-    type ColorContent = Extract<
-      import("#foliplus/core/layer/runtime/type.js").SurfaceContentHandle,
-      { kind: "color" }
-    >;
-
     const make = (id: string) =>
       factory.createSurface({
         id,
         content: { kind: "color", color: "#3366cc" },
       });
+    type ColorContent = Extract<ReturnType<typeof make>["content"], { kind: "color" }>;
     const content = (h: { content: ColorContent }): ColorContent => h.content;
 
     it("throws when id is missing", () => {
