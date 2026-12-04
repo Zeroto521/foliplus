@@ -1,7 +1,7 @@
 # Layer paint read
 
 `core.layer.readLayerPaint(layer)` answers one question for downstream
-consumers: *which colour is this layer drawing, and which face is it?* It
+consumers: _which colour is this layer drawing, and which face is it?_ It
 collapses a whole layer tree — groups, features, markers — into one paint:
 
 ```js
@@ -18,11 +18,11 @@ core.layer.readLayerPaint(layer);
 
 ## Faces
 
-| Face     | Primary `color`                     | Paired `opacity` | `border`      |
-| -------- | ----------------------------------- | ---------------- | ------------- |
-| `areal`  | `options.fillColor ?? options.color` | `fillOpacity`    | stroke colour |
-| `line`   | `options.color`                     | `opacity`        | same colour   |
-| `marker` | icon chassis (`markerColor`)        | `markerColorOpacity / 100` | `""` |
+| Face     | Primary `color`                      | Paired `opacity`           | `border`      |
+| -------- | ------------------------------------ | -------------------------- | ------------- |
+| `areal`  | `options.fillColor ?? options.color` | `fillOpacity`              | stroke colour |
+| `line`   | `options.color`                      | `opacity`                  | same colour   |
+| `marker` | icon chassis (`markerColor`)         | `markerColorOpacity / 100` | `""`          |
 
 A fully transparent fill (`fill: false` or `fillOpacity: 0`) leaves the stroke
 as the only paint: `color` becomes the stroke colour and `opacity` pairs with
@@ -48,6 +48,6 @@ nothing else normalizes colours:
   `marker_color` → default-blue priority chain used by the panel, the apply
   path and `readLayerPaint`.
 
-`readFeatureFillColors` stays the *declared per-feature author colour* read
+`readFeatureFillColors` stays the _declared per-feature author colour_ read
 (explore output's `__folium_color`, used by fill Reset); it is not a paint
 read and deliberately returns `null` for a feature without the property.
