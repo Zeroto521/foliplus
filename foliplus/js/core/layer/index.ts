@@ -274,6 +274,7 @@ export type {
   LayerKind,
 } from "./model/layer.js";
 export type {
+  CapTier,
   LayerCapabilities,
   LayerCarrier,
   LayerCarrierProbe,

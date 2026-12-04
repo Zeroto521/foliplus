@@ -1,7 +1,7 @@
 // core/layer/runtime/type — transient type landing spot.
 // Final ownership follows the runtime split; do not anchor new logic here
 // — add it to the owning runtime module.
-import type { PANE_ROLE } from "../const.js";
+import type { CAP_TIER, PANE_ROLE } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type {
   AuthorZoomRange,
@@ -26,6 +26,22 @@ interface LayerCarrier {
   custom?: unknown;
 }
 
+/** Capability-tier names — the value face of every `LayerCapabilities`
+ *  and `LayerCarrierProbe` tier slot. Derived from `CAP_TIER` (const.ts) so
+ *  the runtime vocabulary and the type are one definition — changing a tier
+ *  name updates both or neither, same rule as `PaneRole`. */
+type CapTier = (typeof CAP_TIER)[keyof typeof CAP_TIER];
+
+/** The tier face of a slot that writes natively or not at all
+ *  (`"native" | "none"`): fill / stroke / size / icon / iconColor /
+ *  markerColor. Narrowed from `CapTier` rather than restated, so these slots
+ *  keep their honest value set while staying one definition. */
+type NativeOrNoneTier = Exclude<CapTier, typeof CAP_TIER.PANE>;
+
+/** The tier face of the label slot — a pane or nothing (`"pane" | "none"`).
+ *  Narrowed from `CapTier`; see `NativeOrNoneTier`. */
+type PaneOrNoneTier = Exclude<CapTier, typeof CAP_TIER.NATIVE>;
+
 /** What a layer's surface can actually be asked to do, resolved by
  *  `LayerSurface` (which alone knows the panes it owns and the shape of its
  *  content). The object's identity is stable; its tree-backed slots are
@@ -49,7 +65,7 @@ interface LayerCapabilities {
    *      surfaces (ImageOverlay / GridLayer) all fall out.
    *
    *  Probe-derived and re-read on each audit — same contract as `stroke`. */
-  fill: "native" | "none";
+  fill: NativeOrNoneTier;
   /** Whether the layer's tree has a write carrier for stroke (border):
    *    - "native" — a `setStyle` leaf exists in the tree (a Path-family
    *      member: Polygon, Polyline, Circle, CircleMarker, Rectangle). The
@@ -62,7 +78,7 @@ interface LayerCapabilities {
    *  Deliberately NOT part of the face identity: a tree change updates the
    *  projection instead of rebuilding the surface, so a degraded capability
    *  can recover on a later audit. */
-  stroke: "native" | "none";
+  stroke: NativeOrNoneTier;
   /** Whether the layer's tree has a write carrier for size — a fixed pixel
    *  radius:
    *    - "native" — a `getRadius` leaf with a numeric `_radius` exists
@@ -76,7 +92,7 @@ interface LayerCapabilities {
    *
    *  Probe-derived and re-read on each audit — same contract as `stroke` /
    *  `fill`. */
-  size: "native" | "none";
+  size: NativeOrNoneTier;
   /** Whether the layer's tree has a write carrier for marker icons:
    *    - "native" — any leaf owns a runtime `setIcon` (a Marker with its
    *      default icon). The write walks `eachLayer` and calls `setIcon` per
@@ -88,7 +104,7 @@ interface LayerCapabilities {
    *
    *  Probe-derived and re-read on each audit (`refreshCapabilities`) — same
    *  contract as `stroke` / `fill`. */
-  icon: "native" | "none";
+  icon: NativeOrNoneTier;
   /** Whether the layer's tree has a marker-color carrier (awesome-markers):
    *    - "native" — any leaf owns a runtime `setIcon` whose authored icon
    *      can paint a glyph (a div-based authored icon). The write walks
@@ -97,7 +113,7 @@ interface LayerCapabilities {
    *      vector paths, canvas, MarkerCluster and the color basemap fall out.
    *
    *  Probe-derived and re-read on each audit — same contract as `icon`. */
-  iconColor: "native" | "none";
+  iconColor: NativeOrNoneTier;
   /** Whether the layer's tree has a chassis-color carrier (awesome-markers
    *  sprite preset):
    *    - "native" — any leaf owns a runtime `setIcon` whose authored icon
@@ -107,7 +123,7 @@ interface LayerCapabilities {
    *      img / iconUrl marker, vector paths, canvas and MarkerCluster fall out.
    *
    *  Probe-derived and re-read on each audit — same contract as `icon`. */
-  markerColor: "native" | "none";
+  markerColor: NativeOrNoneTier;
   /** How the layer's opacity is written:
    *    - "native" — the layer owns its own setter (`ImageOverlay.setOpacity`,
    *      `TileLayer.options.opacity`). Immediate and correct; the UI reads/writes
@@ -123,14 +139,14 @@ interface LayerCapabilities {
    *      pane write would fade the individual markers but not the cluster —
    *      half the layer. The UI then hides the opacity control rather than
    *      offering a knob that lies. */
-  opacity: "native" | "pane" | "none";
+  opacity: CapTier;
   /** Whether zoom-range visibility is honored:
    *    - "native" — the layer's own `options.minZoom`/`maxZoom` (GridLayer).
    *    - "pane"   — we hide the pane (or skip drawing it).
    *    - "none"   — no honest carrier. A future surface type will supply this
    *      basemap once it is promoted to a real surface; today that layer is not
    *      in the registry at all, so no placeholder is emitted. */
-  zoomRange: "native" | "pane" | "none";
+  zoomRange: CapTier;
   /** How the layer's visibility is written:
    *    - "native" — the layer is a real `L.Layer`; map membership
    *      (`map.addLayer` / `removeLayer`) is the carrier. MarkerCluster is an
@@ -145,7 +161,7 @@ interface LayerCapabilities {
    *      than offering one that lies. Today no materialized surface reaches
    *      here; declared so a future shape that cannot carry visibility can say
    *      so without another union change. */
-  visibility: "native" | "pane" | "none";
+  visibility: CapTier;
   /** Whether the layer can host a label (label) pane:
    *    - "pane" — the registration edge declared a `role: "label"`
    *      PaneSpec (its features expose labelable `feature.properties`) and
@@ -160,7 +176,7 @@ interface LayerCapabilities {
    *  re-registration whose tree gained or lost labelable content re-probes
    *  there, changing the declared specs, which rebuilds the surface through
    *  `matches` — the declaration changed, not merely a capability. */
-  label: "pane" | "none";
+  label: PaneOrNoneTier;
   /** Whether the surface can be z-reordered by our own mechanism. Today every
    *  materialized surface can; the field is declared so a later carrier that
    *  cannot (a plugin that owns its own z) can say so without another shape
@@ -192,20 +208,20 @@ interface LayerCapabilities {
  *  needs the full visit either way, which is the floor the four walks shared. */
 interface LayerCarrierProbe {
   /** Any leaf owns a runtime `setStyle` — the stroke carrier. */
-  stroke: "native" | "none";
+  stroke: NativeOrNoneTier;
   /** Any leaf is an areal fill carrier — see `isArealStyleLeaf`. */
-  fill: "native" | "none";
+  fill: NativeOrNoneTier;
   /** Any leaf owns a pixel radius — the size carrier. */
-  size: "native" | "none";
+  size: NativeOrNoneTier;
   /** Any leaf owns a runtime `setIcon` — the marker icon carrier. */
-  icon: "native" | "none";
+  icon: NativeOrNoneTier;
   /** Any leaf is an awesome-markers carrier (setIcon + div-based authored icon). */
-  iconColor: "native" | "none";
+  iconColor: NativeOrNoneTier;
   /** Any leaf is a chassis-color carrier: a runtime setIcon whose authored
    *  icon is a div-based AwesomeMarkers (declares a markerColor option). A
    *  bare divIcon / L.Icon.Default img answers "none" — the chassis is the
    *  sprite background, not a paintable glyph face. */
-  markerColor: "native" | "none";
+  markerColor: NativeOrNoneTier;
   /** The full-tree migratable audit: "mixed" is the degrade signal. */
   migratable: "ok" | "mixed" | "empty";
 }
@@ -576,6 +592,7 @@ interface CreateLayersAPI {
 }
 
 export type {
+  CapTier,
   LayerCarrier,
   LayerCapabilities,
   LayerCarrierProbe,

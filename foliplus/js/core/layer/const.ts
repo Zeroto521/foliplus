@@ -144,7 +144,8 @@ const DIM = {
 /** Capability-tier names — how a surface honestly carries a write
  *  ("native" | "pane" | "none"). The `LayerCapabilities` slots' value face:
  *  `detectCapabilities` stamps these, the style gates and the executor
- *  compare against them. Slot *names* stay plain property identifiers. */
+ *  compare against them. `CapTier` in `runtime/type.ts` derives from it, so
+ *  the vocabulary cannot drift. Slot *names* stay plain property identifiers. */
 const CAP_TIER = {
   NATIVE: "native",
   PANE: "pane",
