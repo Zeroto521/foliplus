@@ -56,6 +56,21 @@ describe("zForEntry transient slots", () => {
     expect(middle).toBeGreaterThan(oldest);
   });
 
+  it("defaults the transient tail width to one entry when unstated", () => {
+    // A slot built outside the ordering pass may omit the tail counters: one
+    // transient is the whole tail, so it sits exactly on the tail base.
+    const bare = {
+      index: -1,
+      count: 2,
+      role: ROLE.OVERLAY,
+      transient: true,
+    } as const;
+    expect(zForEntry(bare)).toBe(zFor({ index: -1, count: 2 }));
+    expect(zForEntry({ ...bare, transientIndex: 0 })).toBe(
+      zFor({ index: -1, count: 2 }),
+    );
+  });
+
   it("prices the native-pane base above every entry, transient included", () => {
     const top = entryTopZ(2, 3);
     expect(top).toBe(zFor({ index: -1, count: 5 }));

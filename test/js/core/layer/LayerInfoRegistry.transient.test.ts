@@ -177,6 +177,62 @@ describe("LayerInfoRegistry transient ledger", () => {
     expect(registry.indexOfId("a")).toBe(0);
   });
 
+  it("upsert refuses a ledger change in place", () => {
+    const registry = makeRegistry();
+    registry.insertAt(ordinary(registry, "a"), 0);
+    // The controller gate throws before this, but the registry is the backstop
+    // for a hand-built entry (and for any future direct upsert caller).
+    expect(() => registry.upsert(transient(registry, "a"))).toThrow();
+    expect(registry.get("a")?.transient).toBe(false);
+    expect(registry.insertTransient(transient(registry, "t"))).toBeDefined();
+    expect(() => registry.upsert(ordinary(registry, "t"))).toThrow();
+    expect(registry.get("t")?.transient).toBe(true);
+  });
+
+  it("createLayerInfo accepts an explicit flag that matches the id's ledger", () => {
+    const registry = makeRegistry();
+    const first = registry.createLayerInfo({ id: "a", transient: false });
+    registry.insertAt(first, 0);
+    // Explicitly saying "ordered" again is not a contradiction.
+    const again = registry.createLayerInfo({ id: "a", transient: false }, first);
+    expect(again.transient).toBe(false);
+
+    const paint = registry.createLayerInfo({ id: "t", transient: true });
+    registry.insertTransient(paint);
+    const repaint = registry.createLayerInfo({ id: "t", transient: true }, paint);
+    expect(repaint.transient).toBe(true);
+    // A transient with no role defaults to the overlay ladder family.
+    expect(repaint.role).toBe(ROLE.OVERLAY);
+  });
+
+  it("reads a legacy entry without the flag as an ordered entry", () => {
+    const registry = makeRegistry();
+    // A persisted-shaped / hand-built entry from before the flag existed: the
+    // nullish read is what keeps an explicit "ordered" re-registration legal.
+    const legacy = {
+      ...ordinary(registry, "legacy"),
+      transient: undefined as unknown as boolean,
+    };
+    registry.insertAt(legacy, 0);
+    expect(
+      registry.createLayerInfo({ id: "legacy", transient: false }, legacy).transient,
+    ).toBe(false);
+  });
+
+  it("remove tolerates a ledger whose list lost the entry", () => {
+    const registry = makeRegistry();
+    registry.insertAt(ordinary(registry, "a"), 0);
+    registry.insertTransient(transient(registry, "t"));
+    // A desynced byId/list pair is the documented repair path: drop the list
+    // membership behind the map's back, then remove through the public door.
+    registry.items.splice(0);
+    registry.transientItems.splice(0);
+    expect(registry.remove("a")?.id).toBe("a");
+    expect(registry.remove("t")?.id).toBe("t");
+    expect(registry.get("a")).toBeUndefined();
+    expect(registry.get("t")).toBeUndefined();
+  });
+
   it("the read-only view still covers only the ladder", () => {
     const registry = makeRegistry();
     registry.insertAt(ordinary(registry, "a"), 0);
