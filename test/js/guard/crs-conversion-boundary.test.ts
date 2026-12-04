@@ -41,10 +41,10 @@ const codeOnly = (src: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
     .replace(/\/\/[^\r\n]*/g, "");
 
-const findings = (files: string[]): string[] => {
+const findings = (files: string[], root = ROOT): string[] => {
   const out: string[] = [];
   for (const file of files) {
-    const rel = relative(ROOT, file).replace(/\\/g, "/");
+    const rel = relative(root, file).replace(/\\/g, "/");
     if (ALLOWED.has(rel)) continue;
     const lines = codeOnly(readFileSync(file, "utf8")).split("\n");
     for (const [i, line] of lines.entries()) {
@@ -72,7 +72,24 @@ describe("CRS conversion boundary", () => {
       'import { toWgs84 } from "#core/geo/index.js";\ntoWgs84({} as L.Map, 1, 2);\n',
     );
     try {
-      expect(findings([probe]).some(hit => hit.includes("__crs_probe.ts"))).toBe(true);
+      expect(findings([probe], dir).some(hit => hit.includes("__crs_probe.ts"))).toBe(
+        true,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("skips a file under a registered boundary path (findings(root) teeth)", () => {
+    // The allowlist is what keeps the registered boundary modules green. Prove
+    // it actually suppresses: a fixture at the registered relative path is not
+    // reported, so findings() is not dull and root-relative matching works.
+    const dir = mkdtempSync(join(tmpdir(), "crs-allowed-"));
+    const allowed = join(dir, "foliplus", "js", "core", "geo", "coord.ts");
+    mkdirSync(dirname(allowed), { recursive: true });
+    writeFileSync(allowed, "toWgs84({} as L.Map, 1, 2);\n");
+    try {
+      expect(findings([allowed], dir)).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

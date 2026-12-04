@@ -6,20 +6,34 @@
 // statSync/readFileSync (ENOENT/EPERM). crs-conversion-boundary's probe was the
 // one live-tree write in the suite and caused exactly that flake.
 //
-// This guard parses the TypeScript AST (not a regex) and resolves the first
-// argument of every write/delete call through its lexical scope:
+// This guard parses the TypeScript AST (not a regex) and resolves every
+// write/delete call's target expression through the file's lexical scope:
 //   - a path rooted in `process.cwd()`, `resolve(".")`, `__dirname` or
-//     `import.meta.url` is INSIDE the checkout;
-//   - `mkdtempSync(...)`/`tmpdir()` anywhere in the chain makes it temp-isolated;
+//     `import.meta.url|dirname|filename` is INSIDE the checkout;
+//   - `mkdtempSync(...)` produces a fresh, isolated directory;
+//   - a bare `tmpdir()` root is the SHARED OS temp dir: it is accepted only
+//     when the relative path carries a per-run dynamic segment (a template
+//     interpolation, or a helper whose expression is dynamic), because a fixed
+//     name such as `resolve(tmpdir(), "foliplus/js/x.ts")` collides with another
+//     process/worktree. `tmpdir()` alone is never isolation;
 //   - a `.foliplus` segment is the git-ignored scratch root (allowed).
-// A checkout-rooted chain without a temp/scratch escape is a violation.
+// Resolution follows direct expressions, const/let aliases, later assignment
+// (`x = ...`), object/array member reads, destructuring bindings, helper
+// return values (`const make = () => ...; make()`) and aliases of the path
+// builtins themselves. rename/copy/symlink/link write their SECOND argument,
+// so that is the target scanned for those calls.
 //
-// Scope limit (deliberate): a path that is a function parameter is opaque —
-// the guard cannot prove where a helper's caller points. Writing through a
-// helper param is therefore not flagged; the invariant is enforced on paths a
-// test derives itself. The allowlist is empty and exact: the one grandfather
-// (crs-conversion-boundary) is fixed, so a new live-tree write fails at review
-// time instead of as a flake later.
+// Documented exemption surface (deliberate, so the guard cannot claim more than
+// it sees): a value that only exists at runtime is opaque — a function
+// parameter, a value returned by a function imported from another module, a
+// computed index whose array is not a local literal (`list[unknownIndex]`),
+// class getters/methods, and loop/comprehension variables. Writing through such
+// a value is not flagged; the invariant is enforced on paths a test derives
+// itself, which is how a live-tree fixture appears.
+//
+// The allowlist is empty and exact: the one grandfather (crs-conversion-
+// boundary) is fixed, so a new live-tree write fails at review time instead of
+// as a flake later.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -28,22 +42,42 @@ import { describe, expect, it } from "vitest";
 const REPO = process.cwd();
 const TEST_ROOT = join(REPO, "test", "js");
 
-/** Calls whose first argument is a mutation target. */
+/** Calls whose target argument mutates the filesystem. */
 const WRITE_CALLS = new Set([
   "writeFileSync",
   "appendFileSync",
   "writeFile",
+  "appendFile",
   "unlinkSync",
   "unlink",
   "rmSync",
   "rm",
   "renameSync",
+  "rename",
   "copyFileSync",
+  "copyFile",
+  "symlinkSync",
+  "symlink",
+  "linkSync",
+  "link",
   "mkdirSync",
   "rmdirSync",
 ]);
 
-/** Calls that make a path temp-isolated. */
+/** Calls where the mutation target is the SECOND argument (the first is a
+ *  source path that is only read or referenced). */
+const DESTINATION_ARG = new Map<string, number>([
+  ["renameSync", 1],
+  ["rename", 1],
+  ["copyFileSync", 1],
+  ["copyFile", 1],
+  ["symlinkSync", 1],
+  ["symlink", 1],
+  ["linkSync", 1],
+  ["link", 1],
+]);
+
+/** Calls that are temp roots: `mkdtemp` isolates, `tmpdir` is shared. */
 const TEMP_CALLS = new Set(["mkdtempSync", "mkdtemp", "tmpdir"]);
 
 /** Calls that combine path pieces; classification is the union of their args. */
@@ -59,19 +93,37 @@ interface Finding {
 interface Classification {
   /** Rooted in the checkout (cwd / test-file dir). */
   cwd: boolean;
-  /** Goes through mkdtemp/tmpdir. */
-  temp: boolean;
+  /** Goes through `mkdtemp` (a fresh isolated directory). */
+  mkdtemp: boolean;
+  /** Goes through the shared OS temp dir without `mkdtemp`. */
+  sharedTemp: boolean;
+  /** Contains a per-run dynamic value (template interpolation, helper call,
+   *  unresolved identifier) rather than a fixed literal path. */
+  dynamic: boolean;
   /** Carries the git-ignored `.foliplus` scratch segment. */
   scratch: boolean;
 }
 
-const EMPTY: Classification = { cwd: false, temp: false, scratch: false };
+const EMPTY: Classification = {
+  cwd: false,
+  mkdtemp: false,
+  sharedTemp: false,
+  dynamic: false,
+  scratch: false,
+};
+
+const allow = (part: Partial<Classification>): Classification => ({
+  ...EMPTY,
+  ...part,
+});
 
 const union = (parts: readonly Classification[]): Classification =>
   parts.reduce<Classification>(
     (acc, part) => ({
       cwd: acc.cwd || part.cwd,
-      temp: acc.temp || part.temp,
+      mkdtemp: acc.mkdtemp || part.mkdtemp,
+      sharedTemp: acc.sharedTemp || part.sharedTemp,
+      dynamic: acc.dynamic || part.dynamic,
       scratch: acc.scratch || part.scratch,
     }),
     EMPTY,
@@ -83,71 +135,261 @@ const calleeName = (expr: ts.Expression): string | undefined => {
   return undefined;
 };
 
-/** The initializer a name resolves to in the lexical scope of `use`, or
- *  `"param"` when a function parameter shadows it (opaque by design). */
+interface Definition {
+  readonly name: string;
+  readonly init: ts.Node;
+  readonly pos: number;
+}
+
+/** Every local definition a write target may flow through: variable init,
+ *  destructuring binding, function declaration, and later assignment. */
+const collectDefinitions = (source: ts.SourceFile): Definition[] => {
+  const definitions: Definition[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && node.initializer) {
+      const init = node.initializer;
+      if (ts.isIdentifier(node.name)) {
+        definitions.push({ name: node.name.text, init, pos: node.getStart() });
+      } else if (
+        ts.isObjectBindingPattern(node.name) &&
+        ts.isObjectLiteralExpression(init)
+      ) {
+        for (const element of node.name.elements) {
+          if (!ts.isBindingElement(element) || !ts.isIdentifier(element.name)) {
+            continue;
+          }
+          const key =
+            element.propertyName && ts.isIdentifier(element.propertyName)
+              ? element.propertyName.text
+              : element.name.text;
+          const property = init.properties.find(
+            prop =>
+              ts.isPropertyAssignment(prop) &&
+              ts.isIdentifier(prop.name) &&
+              prop.name.text === key,
+          );
+          if (property && ts.isPropertyAssignment(property)) {
+            definitions.push({
+              name: element.name.text,
+              init: property.initializer,
+              pos: node.getStart(),
+            });
+          }
+        }
+      } else if (
+        ts.isArrayBindingPattern(node.name) &&
+        ts.isArrayLiteralExpression(init)
+      ) {
+        node.name.elements.forEach((element, index) => {
+          const value = init.elements[index];
+          if (ts.isBindingElement(element) && ts.isIdentifier(element.name) && value) {
+            definitions.push({
+              name: element.name.text,
+              init: value,
+              pos: node.getStart(),
+            });
+          }
+        });
+      }
+    }
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      definitions.push({ name: node.name.text, init: node, pos: node.getStart() });
+    }
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isIdentifier(node.left)
+    ) {
+      definitions.push({
+        name: node.left.text,
+        init: node.right,
+        pos: node.getStart(),
+      });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return definitions;
+};
+
+/** The definition a name flows from at `use`, or `"param"` when a function
+ *  parameter shadows it (opaque by design). Nearest definition before use wins;
+ *  a local definition inside the parameter's own function overrides it. */
 const resolveName = (
   name: string,
   use: ts.Node,
-): ts.Expression | "param" | undefined => {
+  definitions: readonly Definition[],
+): ts.Node | "param" | undefined => {
   const usePos = use.getStart();
-  let scope: ts.Node | undefined = use.parent;
-  while (scope) {
-    if (ts.isSourceFile(scope) || ts.isBlock(scope) || ts.isModuleBlock(scope)) {
-      const statements: readonly ts.Statement[] = scope.statements;
-      let found: ts.Expression | undefined;
-      for (const statement of statements) {
-        if (statement.getStart() > usePos) break;
-        if (!ts.isVariableStatement(statement)) continue;
-        for (const decl of statement.declarationList.declarations) {
-          if (
-            ts.isIdentifier(decl.name) &&
-            decl.name.text === name &&
-            decl.initializer &&
-            decl.getStart() < usePos
-          ) {
-            found = decl.initializer;
-          }
-        }
-      }
-      if (found) return found;
-    }
+  for (let scope: ts.Node | undefined = use.parent; scope; scope = scope.parent) {
     if (
       ts.isFunctionLike(scope) &&
       scope.parameters.some(
         param => ts.isIdentifier(param.name) && param.name.text === name,
       )
     ) {
-      return "param";
+      const inside = definitions.filter(
+        def => def.name === name && def.pos > scope.getStart() && def.pos < usePos,
+      );
+      return inside.length > 0 ? inside[inside.length - 1].init : "param";
     }
-    scope = scope.parent;
+  }
+  const before = definitions.filter(def => def.name === name && def.pos < usePos);
+  return before.length > 0 ? before[before.length - 1].init : undefined;
+};
+
+const propertyKey = (property: ts.ObjectLiteralElementLike): string | undefined => {
+  if (
+    (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
+    ts.isIdentifier(property.name)
+  ) {
+    return property.name.text;
   }
   return undefined;
 };
 
-const classify = (expr: ts.Expression, depth = 0): Classification => {
-  if (depth > 8) return EMPTY;
+/** Classification of a member read `base.name`. An unresolvable base is a
+ *  runtime-only value: mark it dynamic instead of guessing. */
+const classifyMember = (
+  base: ts.Expression,
+  name: string | undefined,
+  definitions: readonly Definition[],
+  depth: number,
+): Classification => {
+  if (ts.isIdentifier(base)) {
+    const resolved = resolveName(base.text, base, definitions);
+    if (resolved === undefined || resolved === "param") {
+      return allow({ dynamic: true });
+    }
+    if (ts.isObjectLiteralExpression(resolved)) {
+      const property = resolved.properties.find(prop => propertyKey(prop) === name);
+      return property
+        ? ts.isPropertyAssignment(property)
+          ? classify(property.initializer, definitions, depth + 1)
+          : classify(property.name, definitions, depth + 1)
+        : allow({ dynamic: true });
+    }
+    return classify(resolved as ts.Expression, definitions, depth + 1);
+  }
+  const baseClass = classify(base, definitions, depth + 1);
+  return baseClass.cwd || baseClass.mkdtemp || baseClass.sharedTemp || baseClass.scratch
+    ? baseClass
+    : allow({ dynamic: true });
+};
+
+const returnExpressions = (fn: ts.Node): ts.Expression[] => {
+  const found: ts.Expression[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isFunctionLike(node) && node !== fn) return;
+    if (ts.isReturnStatement(node) && node.expression) {
+      found.push(node.expression);
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  ts.forEachChild(fn, visit);
+  return found;
+};
+
+const classifyReturns = (
+  fn: ts.Node,
+  definitions: readonly Definition[],
+  depth: number,
+): Classification => {
+  if (depth > 10) return EMPTY;
+  if (ts.isArrowFunction(fn)) {
+    return ts.isBlock(fn.body)
+      ? union(returnExpressions(fn).map(expr => classify(expr, definitions, depth + 1)))
+      : classify(fn.body, definitions, depth + 1);
+  }
+  if (ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn)) {
+    return union(
+      returnExpressions(fn).map(expr => classify(expr, definitions, depth + 1)),
+    );
+  }
+  return EMPTY;
+};
+
+const classifyPathCall = (
+  name: string,
+  args: readonly ts.Expression[],
+  definitions: readonly Definition[],
+  depth: number,
+): Classification => {
+  if (name === "tmpdir") return allow({ sharedTemp: true });
+  if (name === "mkdtempSync" || name === "mkdtemp") {
+    return allow({ mkdtemp: true });
+  }
+  if (name === "fileURLToPath") return allow({ cwd: true });
+  if (PATH_CALLS.has(name)) {
+    return union(args.map(arg => classify(arg, definitions, depth + 1)));
+  }
+  return EMPTY;
+};
+
+const classify = (
+  expr: ts.Expression,
+  definitions: readonly Definition[],
+  depth = 0,
+): Classification => {
+  if (depth > 10) return EMPTY;
   if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
-    return {
+    return allow({
       cwd: expr.text === ".",
-      temp: false,
       scratch: expr.text.split(/[\\/]/).includes(".foliplus"),
-    };
+    });
   }
-  if (ts.isParenthesizedExpression(expr) || ts.isAsExpression(expr)) {
-    return classify(expr.expression, depth + 1);
+  if (ts.isNumericLiteral(expr)) return EMPTY;
+  if (
+    ts.isParenthesizedExpression(expr) ||
+    ts.isAsExpression(expr) ||
+    ts.isTypeAssertionExpression(expr) ||
+    ts.isSatisfiesExpression(expr) ||
+    ts.isNonNullExpression(expr) ||
+    ts.isSpreadElement(expr)
+  ) {
+    return classify(expr.expression, definitions, depth + 1);
   }
-  if (ts.isNonNullExpression(expr)) return classify(expr.expression, depth + 1);
+  if (ts.isPostfixUnaryExpression(expr) || ts.isPrefixUnaryExpression(expr)) {
+    return allow({ dynamic: true });
+  }
   if (ts.isConditionalExpression(expr)) {
     return union([
-      classify(expr.whenTrue, depth + 1),
-      classify(expr.whenFalse, depth + 1),
+      classify(expr.whenTrue, definitions, depth + 1),
+      classify(expr.whenFalse, definitions, depth + 1),
     ]);
   }
   if (ts.isBinaryExpression(expr)) {
-    return union([classify(expr.left, depth + 1), classify(expr.right, depth + 1)]);
+    return union([
+      classify(expr.left, definitions, depth + 1),
+      classify(expr.right, definitions, depth + 1),
+    ]);
   }
   if (ts.isTemplateExpression(expr)) {
-    return union(expr.templateSpans.map(span => classify(span.expression, depth + 1)));
+    return allow({
+      dynamic: expr.templateSpans.length > 0,
+      ...union(
+        expr.templateSpans.map(span =>
+          classify(span.expression, definitions, depth + 1),
+        ),
+      ),
+    });
+  }
+  if (ts.isArrayLiteralExpression(expr)) {
+    return union(
+      expr.elements.map(element => classify(element, definitions, depth + 1)),
+    );
+  }
+  if (ts.isObjectLiteralExpression(expr)) {
+    return union(
+      expr.properties.map(property =>
+        ts.isPropertyAssignment(property)
+          ? classify(property.initializer, definitions, depth + 1)
+          : ts.isShorthandPropertyAssignment(property)
+            ? classify(property.name, definitions, depth + 1)
+            : EMPTY,
+      ),
+    );
   }
   if (ts.isPropertyAccessExpression(expr)) {
     if (
@@ -155,26 +397,63 @@ const classify = (expr: ts.Expression, depth = 0): Classification => {
       expr.expression.text === "process" &&
       expr.name.text === "cwd"
     ) {
-      return { ...EMPTY, cwd: true };
+      return allow({ cwd: true });
     }
     if (
-      expr.expression.kind === ts.SyntaxKind.MetaProperty &&
-      expr.name.text === "url"
+      ts.isIdentifier(expr.expression) &&
+      expr.expression.text === "process" &&
+      expr.name.text === "pid"
     ) {
-      return { ...EMPTY, cwd: true };
+      return allow({ dynamic: true });
     }
-    return EMPTY;
+    if (expr.expression.kind === ts.SyntaxKind.MetaProperty) {
+      // import.meta.url / import.meta.dirname / import.meta.filename — all
+      // resolve inside the checkout.
+      return allow({ cwd: true });
+    }
+    return classifyMember(expr.expression, expr.name.text, definitions, depth + 1);
+  }
+  if (ts.isElementAccessExpression(expr)) {
+    const argument = expr.argumentExpression;
+    const base = ts.isIdentifier(expr.expression)
+      ? resolveName(expr.expression.text, expr.expression, definitions)
+      : undefined;
+    if (base && base !== "param") {
+      if (ts.isStringLiteral(argument) || ts.isNumericLiteral(argument)) {
+        const index = ts.isNumericLiteral(argument)
+          ? Number(argument.text)
+          : argument.text;
+        if (ts.isArrayLiteralExpression(base) && typeof index === "number") {
+          const element = base.elements[index];
+          return element ? classify(element, definitions, depth + 1) : EMPTY;
+        }
+        if (ts.isObjectLiteralExpression(base)) {
+          const property = base.properties.find(prop => propertyKey(prop) === index);
+          if (property && ts.isPropertyAssignment(property)) {
+            return classify(property.initializer, definitions, depth + 1);
+          }
+        }
+      }
+      return classify(base as ts.Expression, definitions, depth + 1);
+    }
+    return allow({ dynamic: true });
   }
   if (ts.isIdentifier(expr)) {
-    if (expr.text === "__dirname") return { ...EMPTY, cwd: true };
-    const resolved = resolveName(expr.text, expr);
-    if (resolved === undefined || resolved === "param") return EMPTY;
-    return classify(resolved, depth + 1);
+    if (expr.text === "__dirname") return allow({ cwd: true });
+    const resolved = resolveName(expr.text, expr, definitions);
+    if (resolved === undefined || resolved === "param") {
+      return allow({ dynamic: true });
+    }
+    return classify(resolved as ts.Expression, definitions, depth + 1);
   }
   if (ts.isNewExpression(expr)) {
     return ts.isIdentifier(expr.expression) && expr.expression.text === "URL"
-      ? union((expr.arguments ?? []).map(arg => classify(arg, depth + 1)))
-      : EMPTY;
+      ? union(
+          (expr.arguments ?? []).map(argument =>
+            classify(argument, definitions, depth + 1),
+          ),
+        )
+      : allow({ dynamic: true });
   }
   if (ts.isCallExpression(expr)) {
     const name = calleeName(expr.expression);
@@ -184,16 +463,43 @@ const classify = (expr: ts.Expression, depth = 0): Classification => {
       ts.isIdentifier(expr.expression.expression) &&
       expr.expression.expression.text === "process"
     ) {
-      return { ...EMPTY, cwd: true };
+      return allow({ cwd: true });
     }
-    if (name && TEMP_CALLS.has(name)) return { ...EMPTY, temp: true };
+    if (name && TEMP_CALLS.has(name)) {
+      return classifyPathCall(name, expr.arguments, definitions, depth);
+    }
     if (name && PATH_CALLS.has(name)) {
-      return union(expr.arguments.map(arg => classify(arg, depth + 1)));
+      return classifyPathCall(name, expr.arguments, definitions, depth);
     }
-    if (name === "fileURLToPath") return { ...EMPTY, cwd: true };
-    return EMPTY;
+    if (name === "fileURLToPath") return allow({ cwd: true });
+    // A local helper call: follow its return values. When the callee resolves
+    // to an alias of a path builtin, treat the call as that builtin.
+    if (ts.isIdentifier(expr.expression)) {
+      const resolved = resolveName(expr.expression.text, expr, definitions);
+      if (resolved && resolved !== "param") {
+        if (ts.isIdentifier(resolved)) {
+          return classifyPathCall(resolved.text, expr.arguments, definitions, depth);
+        }
+        return classifyReturns(resolved, definitions, depth + 1);
+      }
+    }
+    // Any other call (Date.now(), Math.random(), a dynamic helper) is a
+    // runtime value: dynamic.
+    return allow({ dynamic: true });
+  }
+  if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) {
+    return classifyReturns(expr, definitions, depth + 1);
   }
   return EMPTY;
+};
+
+const violates = (cls: Classification): boolean => {
+  if (!cls.cwd && !cls.sharedTemp) return false;
+  if (cls.mkdtemp || cls.scratch) return false;
+  // A shared tmpdir root is only isolated when the relative path is per-run
+  // dynamic; a fixed name in the shared temp dir is a collision.
+  if (cls.sharedTemp && !cls.cwd && cls.dynamic) return false;
+  return true;
 };
 
 const violationsIn = (file: string, text: string): Finding[] => {
@@ -204,19 +510,19 @@ const violationsIn = (file: string, text: string): Finding[] => {
     true,
     ts.ScriptKind.TS,
   );
+  const definitions = collectDefinitions(source);
   const findings: Finding[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {
       const name = calleeName(node.expression);
-      const first = node.arguments[0];
-      if (name && WRITE_CALLS.has(name) && first) {
-        const cls = classify(first);
-        if (cls.cwd && !cls.temp && !cls.scratch) {
+      const target = node.arguments[DESTINATION_ARG.get(name ?? "") ?? 0];
+      if (name && WRITE_CALLS.has(name) && target) {
+        if (violates(classify(target, definitions))) {
           findings.push({
             file: relative(REPO, file).replaceAll("\\", "/"),
             line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1,
             call: name,
-            target: first.getText(source),
+            target: target.getText(source),
           });
         }
       }
@@ -238,7 +544,7 @@ const walkTs = (dir: string): string[] =>
  *  AST. Parsing every test file twice pushed this guard past the suite's 10 s
  *  ceiling on a loaded runner. */
 const WRITE_HINT =
-  /\b(?:writeFileSync|appendFileSync|writeFile|unlinkSync|unlink|rmSync|rm|renameSync|copyFileSync|mkdirSync|rmdirSync)\s*\(/;
+  /\b(?:writeFileSync|appendFileSync|writeFile|appendFile|unlinkSync|unlink|rmSync|rm|renameSync|rename|copyFileSync|copyFile|symlinkSync|symlink|linkSync|link|mkdirSync|rmdirSync)\s*\(/;
 
 interface Scan {
   readonly findings: Finding[];
@@ -290,6 +596,71 @@ const countWriteCalls = (text: string): number => {
 const synthetic = (text: string): Finding[] =>
   violationsIn(join(TEST_ROOT, "__synthetic.test.ts"), text);
 
+const SYNTHETIC_HEADER = [
+  'import { copyFileSync, linkSync, mkdirSync, mkdtempSync, renameSync, symlinkSync, writeFileSync } from "node:fs";',
+  'import { tmpdir } from "node:os";',
+  'import { join, resolve } from "node:path";',
+].join("\n");
+
+/** Every equivalent spelling of a checkout-rooted target. Adding a new one to
+ *  the source must land here too — the guard passes only what it can resolve. */
+const CHECKOUT_WRITE_FORMS: ReadonlyArray<readonly [string, string]> = [
+  ["direct", 'writeFileSync(resolve(process.cwd(), "foliplus/js/x.ts"), "");'],
+  [
+    "const alias",
+    'const targetA = resolve(process.cwd(), "foliplus/js/x.ts"); writeFileSync(targetA, "");',
+  ],
+  [
+    "file-local root",
+    'const ROOT_A = resolve("."); writeFileSync(resolve(ROOT_A, "foliplus/js/x.ts"), "");',
+  ],
+  [
+    "array element",
+    'const arrB = [resolve(process.cwd(), "foliplus/js/x.ts")]; writeFileSync(arrB[0], "");',
+  ],
+  [
+    "member expression",
+    'const specC = { target: resolve(process.cwd(), "foliplus/js/x.ts") }; writeFileSync(specC.target, "");',
+  ],
+  [
+    "helper return",
+    'const buildTarget = () => resolve(process.cwd(), "foliplus/js/x.ts"); writeFileSync(buildTarget(), "");',
+  ],
+  [
+    "cwd alias function",
+    'const cwdOfE = () => process.cwd(); writeFileSync(resolve(cwdOfE(), "foliplus/js/x.ts"), "");',
+  ],
+  [
+    "later reassignment",
+    'let reF; reF = resolve(process.cwd(), "foliplus/js/x.ts"); writeFileSync(reF, "");',
+  ],
+  [
+    "destructuring binding",
+    'const { leak: destG } = { leak: resolve(process.cwd(), "foliplus/js/x.ts") }; writeFileSync(destG, "");',
+  ],
+  [
+    "import.meta.dirname",
+    'writeFileSync(resolve(import.meta.dirname, "foliplus/js/x.ts"), "");',
+  ],
+  ["shared tmpdir root", 'writeFileSync(resolve(tmpdir(), "foliplus/js/x.ts"), "");'],
+  [
+    "rename destination",
+    'renameSync("a.ts", resolve(process.cwd(), "foliplus/js/x.ts"));',
+  ],
+  [
+    "copy destination",
+    'copyFileSync("a.ts", resolve(process.cwd(), "foliplus/js/x.ts"));',
+  ],
+  [
+    "symlink destination",
+    'symlinkSync("a.ts", resolve(process.cwd(), "foliplus/js/x.ts"));',
+  ],
+  [
+    "hard link destination",
+    'linkSync("a.ts", resolve(process.cwd(), "foliplus/js/x.ts"));',
+  ],
+];
+
 /** The empty, exact allowlist: every entry would need a mkdtemp reason. */
 const ALLOW: readonly string[] = [];
 
@@ -300,18 +671,14 @@ describe("tests write only under temp roots", () => {
     expect(ALLOW).toEqual([]);
   });
 
-  it("flags a cwd-rooted write (self-test)", () => {
-    const findings = synthetic(
-      [
-        'import { writeFileSync, unlinkSync } from "node:fs";',
-        'import { resolve } from "node:path";',
-        'const ROOT = resolve(".");',
-        'const probe = resolve(ROOT, "foliplus/js/core/geocode/__probe.ts");',
-        'writeFileSync(probe, "");',
-        "unlinkSync(probe);",
-      ].join("\n"),
-    );
-    expect(findings.map(f => f.call)).toEqual(["writeFileSync", "unlinkSync"]);
+  it("flags every checkout-rooted write spelling (self-test matrix)", () => {
+    for (const [label, source] of CHECKOUT_WRITE_FORMS) {
+      const findings = synthetic(`${SYNTHETIC_HEADER}\n${source}`);
+      expect(
+        findings.map(f => f.call),
+        `form not flagged: ${label}`,
+      ).not.toEqual([]);
+    }
   });
 
   it("flags a write through a scoped alias of process.cwd (self-test)", () => {
@@ -342,7 +709,28 @@ describe("tests write only under temp roots", () => {
     expect(findings).toEqual([]);
   });
 
-  it("does not flag a helper parameter (scope limit, documented)", () => {
+  it("allows a shared tmpdir only with a per-run dynamic segment (self-test)", () => {
+    const findings = synthetic(
+      [
+        'import { writeFileSync } from "node:fs";',
+        'import { tmpdir } from "node:os";',
+        'import { join } from "node:path";',
+        'writeFileSync(join(tmpdir(), `fixture-${Date.now()}-${Math.random()}.ts`), "");',
+      ].join("\n"),
+    );
+    expect(findings).toEqual([]);
+    const fixed = synthetic(
+      [
+        'import { writeFileSync } from "node:fs";',
+        'import { tmpdir } from "node:os";',
+        'import { join } from "node:path";',
+        'writeFileSync(join(tmpdir(), "fixture.ts"), "");',
+      ].join("\n"),
+    );
+    expect(fixed).toHaveLength(1);
+  });
+
+  it("does not flag a helper parameter (documented exemption)", () => {
     const findings = synthetic(
       [
         'import { writeFileSync } from "node:fs";',
