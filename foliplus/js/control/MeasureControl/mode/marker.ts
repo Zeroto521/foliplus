@@ -6,7 +6,7 @@ import {
   isDragSyntheticClick,
   markDragSyntheticClick,
 } from "../edit.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import * as Util from "../util.js";
 import {
   MeasureMode,

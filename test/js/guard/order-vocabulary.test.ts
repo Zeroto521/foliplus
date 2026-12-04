@@ -265,11 +265,11 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 209,
+    nearLine: 233,
     lineAnchor:
       'declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
     contextAnchor:
-      'declare invalidateEffectiveField: () => void; declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
+      'declare invalidateEffectiveField: () => void; declare warnDeclaration: (kind: "layer" | "field", name: string) => void; declare collectFields:',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },

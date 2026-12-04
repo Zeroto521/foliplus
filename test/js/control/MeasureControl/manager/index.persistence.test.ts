@@ -4,13 +4,13 @@ import {
   makeManager,
   mockLayerAPI,
   resetMeasureControlState,
-} from "./fixture.js";
+} from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { loadOrderDoc } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
-import { MeasureManager } from "#control/MeasureControl/manager.js";
+import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 afterEach(resetMeasureControlState);
 

@@ -1,5 +1,5 @@
 // MeasureManager aspect tests: mode. Split from the canonical suite; shared builders live in manager.fixture.ts.
-import { makeManager, resetMeasureControlState } from "./fixture.js";
+import { makeManager, resetMeasureControlState } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { PANEL_CLASS } from "#ui/index.js";

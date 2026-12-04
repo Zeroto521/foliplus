@@ -4,7 +4,7 @@
 // export and interaction modules already accept; no state, no callbacks here.
 import * as Export from "./export.js";
 import { registerExportClick } from "./interaction.js";
-import type { MeasureManager } from "./manager.js";
+import type { MeasureManager } from "./manager/index.js";
 
 /** Handle the toolbar export button — delegates to the export module. */
 const onExportClick = (mgr: MeasureManager, event: Event): void => {

@@ -8,7 +8,7 @@
 import { configureTestFilterStore } from "../../filter-store.fixture.js";
 import { makeControlEnv } from "../fixture.js";
 import { vi } from "vitest";
-import { MeasureManager } from "#control/MeasureControl/manager.js";
+import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 // Re-export the shared helpers so deeper MeasureControl tests (mode/*) can
 // import from this subdirectory fixture instead of climbing to test/js.

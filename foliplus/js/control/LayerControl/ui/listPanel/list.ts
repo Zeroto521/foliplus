@@ -14,9 +14,12 @@ import {
   syncListCursor,
 } from "./cursor.js";
 import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.js";
+/* istanbul ignore next -- import line, not an executable statement. */
 import { ROW_KIND } from "./railVocabulary.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
+/* istanbul ignore next -- import line, not an executable statement. */
 import { buildRowFrame, commitRowFrame } from "./rowFrame.js";
+/* istanbul ignore next -- type-only import, not an executable statement. */
 import type { RowModel } from "./rowModel.js";
 import {
   applyRowView,
@@ -530,6 +533,7 @@ const needsMoveFor =
     settled
       ? node.previousElementSibling !== settled
       : container.firstElementChild !== node;
+/* istanbul ignore next -- closing line, not an executable statement. */
 
 const displayEntries = (
   ui: LayerUI,

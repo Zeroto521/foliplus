@@ -1,7 +1,7 @@
 // control/HeatmapControl/render/init — arrow functions that take the manager as their first argument.
 import * as SVGs from "../icon.js";
-import type { HeatmapManager } from "../manager/index.js";
 import { saveSavedConfig as saveSavedConfigFn } from "../manager/persistence.js";
+import type { HeatmapHost } from "../manager/type.js";
 import { type StyleDefaults } from "../type.js";
 import {
   EVENTS,
@@ -26,7 +26,7 @@ import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
-const initPersistence = (m: HeatmapManager) => {
+const initPersistence = (m: HeatmapHost) => {
   // Write-through binding: config is durable the moment a UI change lands,
   // so there is nothing to coalesce. Flush on teardown stays idempotent.
   m.persist = createPersisted({
@@ -34,7 +34,7 @@ const initPersistence = (m: HeatmapManager) => {
   });
 };
 
-const initStyleDelegation = (m: HeatmapManager) => {
+const initStyleDelegation = (m: HeatmapHost) => {
   // Snapshot the Python CONFIG style defaults before any runtime toggle so
   // Reset restores exactly what construction started from (never localStorage).
   const defaultLabelShow = m.labelShow;
@@ -151,7 +151,7 @@ const initStyleDelegation = (m: HeatmapManager) => {
   return styleDefaults;
 };
 
-const initOverlay = (m: HeatmapManager, defaults: StyleDefaults) => {
+const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
   m.overlay = map.foliplus!.LayerAPI!.createCanvas({
     id: m.layerId,
     name: m.T("title"),
@@ -199,7 +199,7 @@ const initOverlay = (m: HeatmapManager, defaults: StyleDefaults) => {
   });
 };
 
-const initEventSubscriptions = (m: HeatmapManager) => {
+const initEventSubscriptions = (m: HeatmapHost) => {
   // ExportControl publishes BEFORE/AFTER_EXPORT to request a full-resolution
   // capture pass: un-clip the render (renderAll) so out-of-bounds hexes
   // recompute, then clip again afterwards.  Named methods rather than
@@ -215,7 +215,7 @@ const initEventSubscriptions = (m: HeatmapManager) => {
   })();
 };
 
-const initCaches = (m: HeatmapManager) => {
+const initCaches = (m: HeatmapHost) => {
   m.ui = null;
   m.cachedPoints = null;
   m.cachedFeatures = null;
@@ -226,7 +226,7 @@ const initCaches = (m: HeatmapManager) => {
   m.cachedSnapshotLayerId = null;
 };
 
-const initFilterHost = (m: HeatmapManager) => {
+const initFilterHost = (m: HeatmapHost) => {
   m.filterStore = ensureFilterStore(m.map);
   // One host for every source this heatmap touches: the variant bits
   // (normalize/apply/dimensions/counts) read the CURRENT selection at
