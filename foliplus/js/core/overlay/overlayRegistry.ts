@@ -21,6 +21,7 @@
 // ESC_PRIORITY (higher rank = closer to the top), used to pick the owning
 // entry and as the deterministic fallback when two open entries contain the
 // same target. Registration order is never the order surfaces are consulted.
+import { rankForId } from "./panelRank.js";
 import { isInsideOverlay } from "./pressInside.js";
 import { createLogger } from "#platform/log.js";
 
@@ -140,18 +141,9 @@ type OverlayId = (typeof OVERLAY_IDS)[keyof typeof OVERLAY_IDS];
  *  open; the heatmap scheme picker (840) still ranks above every non-picker
  *  surface. Both remain in the picker band above LAYER_MENU (800).
  */
-const ESC_PRIORITY: Readonly<Record<OverlayId, number>> = {
-  [OVERLAY_IDS.LAYER_RENAME]: 900,
-  [OVERLAY_IDS.LAYER_PICKER_DROPDOWN]: 850,
-  [OVERLAY_IDS.BORDER_PICKER_DROPDOWN]: 845,
-  [OVERLAY_IDS.HEATMAP_PICKER_DROPDOWN]: 840,
-  [OVERLAY_IDS.LAYER_MENU]: 800,
-  [OVERLAY_IDS.LAYER_FILTER]: 700,
-  [OVERLAY_IDS.LAYER_ATTRS]: 600,
-  [OVERLAY_IDS.LAYER_STYLE]: 500,
-  [OVERLAY_IDS.LAYER_FOCUS]: 400,
-  [OVERLAY_IDS.EXPORT_CROP]: 300,
-};
+const ESC_PRIORITY: Readonly<Record<OverlayId, number>> = Object.fromEntries(
+  Object.values(OVERLAY_IDS).map(id => [id, rankForId(id)]),
+) as Readonly<Record<OverlayId, number>>;
 
 /** Rank of an id, or -Infinity for an id the table does not know (sorts last). */
 const orderOf = (id: string): number =>

@@ -112,7 +112,7 @@ describe("overlay registration", () => {
     const src = readFileSync(resolve(ROOT, PANEL_ADAPTER), "utf8");
     const sources: Record<string, string> = {
       [PANEL_ADAPTER]: src.replace(
-        "register: entry => registry.register(entry as OverlayEntry),",
+        "register: entry => registry.register(withRank(entry)),",
         "register: () => {},",
       ),
     };

@@ -25,9 +25,11 @@
 // (the burner ceiling there was 14.4×), so they describe the shape of the noise
 // and are never headroom. The load-bearing number is the worst run
 // measured anywhere — 6.79× in an isolated harness — because the gate has to
-// survive the floor, and host noise only ever pushes the ratio up. So
-// REPAINT_DIVISOR = 4 sits ≈1.7× under that floor, and that ≈1.7× is the whole
-// margin: do not tighten it to chase resolution. The regression this guards is
+// survive the floor. On a shared CI runner host noise is NOT one-directional:
+// #1679 observed 3.97× with the code unchanged, so untimed warmups now settle
+// JIT/GC before the timed rounds instead of assuming noise only raises the
+// ratio. REPAINT_DIVISOR = 4 stays unchanged; do not tighten it to chase
+// resolution. The regression this guards is
 // the documented fall-back — a content change that also refreshes every layer
 // — which measures 0.9–1.4×, ~3× past the gate.
 //
@@ -81,7 +83,11 @@ const REPAINT_DIVISOR = 4;
  *  one contention window applies to both, so it cancels. The median over the
  *  rounds then filters the GC pause that does land inside one measurement. */
 const medianRepaintRatio = (repaint: () => void, replay: () => void): number => {
-  const warmup = 2;
+  // Keep the divisor intact: warm both sides so a cold JIT/GC pass cannot
+  // land inside the nine timed rounds. CI observed 3.97× with the old two
+  // warmups on a shared runner, so use four untimed rounds per side here and
+  // four more at the call site before the structure assertions.
+  const warmup = 4;
   const rounds = 9;
   for (let i = 0; i < warmup; i++) {
     repaint();
@@ -178,6 +184,15 @@ describe("label replay cost", () => {
         repaint();
         if (performance.now() === probe) {
           ctx.skip("performance.now() did not advance; this host cannot time");
+        }
+
+        // Warm both public paths before the timed rounds: four untimed
+        // repaint/replay pairs settle JIT inlining and first-use GC, so the
+        // 9-round median measures the steady state rather than cold-start
+        // asymmetry on a shared CI runner.
+        for (let i = 0; i < 4; i++) {
+          repaint();
+          mgr.renderLabels("L0");
         }
 
         // Structure before timing: the ratio only means something while each

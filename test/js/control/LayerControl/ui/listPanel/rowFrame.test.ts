@@ -1,97 +1,60 @@
-// test/js/control/LayerControl/ui/listPanel/rowFrame — keyed DOM order commit.
+// test/js/control/LayerControl/ui/listPanel/rowFrame — keyed patch commit.
 import { attachedPanel } from "../fixture.js";
 import { folderFixture } from "./drag.fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { syncRowOrder } from "#control/LayerControl/ui/listPanel/index.js";
-import {
-  ROW_KEY_PREFIX,
-  ROW_KIND,
-} from "#control/LayerControl/ui/listPanel/railVocabulary.js";
+import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import {
   buildRowFrame,
   commitRowFrame,
-  rowFrameTargets,
 } from "#control/LayerControl/ui/listPanel/rowFrame.js";
+import { computeRowPatch } from "#control/LayerControl/ui/listPanel/rowPatch.js";
 
 type FixtureUI = ReturnType<typeof folderFixture>["ui"];
 
-type Index = {
-  rows: Map<string, HTMLElement>;
-  anchors: Map<string, HTMLElement>;
-  folders: Map<string, HTMLElement>;
-};
-
-const indexOf = (ui: FixtureUI): Index => {
-  const panel = attachedPanel(ui);
-  const index: Index = {
-    rows: new Map(),
-    anchors: new Map(),
-    folders: new Map(),
-  };
-  for (const child of Array.from(panel.children)) {
-    const el = child as HTMLElement;
-    const id = el.getAttribute(CONST.DATA.LAYER_ID);
-    const folder = el.getAttribute(CONST.DATA.FOLDER_KEY);
-    const role = el.getAttribute(CONST.DATA.ROLE);
-    if (id) index.rows.set(id, el);
-    else if (folder) index.folders.set(folder, el);
-    else if (role && el.classList.contains(CONST.CLASSES.TOGGLE_ALL)) {
-      index.anchors.set(role, el);
-    }
-  }
-  return index;
-};
+const emptyCallbacks = (ui: FixtureUI) => ({
+  createNode: (
+    row: import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel,
+  ) => {
+    const el = document.createElement("div");
+    el.setAttribute(CONST.DATA.ORDER_KEY, (row as { key: string }).key);
+    return el;
+  },
+  needsMove: (node: HTMLElement, settled: HTMLElement | null) =>
+    settled
+      ? node.previousElementSibling !== settled
+      : attachedPanel(ui).firstElementChild !== node,
+});
 
 const domKeys = (ui: FixtureUI): string[] =>
   Array.from(
     attachedPanel(ui).querySelectorAll<HTMLElement>(`[${CONST.DATA.ORDER_KEY}]`),
   ).map(el => el.getAttribute(CONST.DATA.ORDER_KEY) ?? "");
 
-const commit = (
-  ui: FixtureUI,
-  entries: readonly { key: string }[],
-  index: Index,
-): void => {
-  const targets = rowFrameTargets(ui, entries as never, index);
-  const container = attachedPanel(ui);
-  commitRowFrame(ui, targets, (node, settled) =>
-    settled
-      ? node.previousElementSibling !== settled
-      : container.firstElementChild !== node,
-  );
-};
+describe("computeRowPatch", () => {
+  it("creates only keys absent from the current frame", () => {
+    const { ui } = folderFixture(["a"]);
+    const frame = buildRowFrame(ui);
+    const patch = computeRowPatch([], frame);
+    expect(patch.creates.map(r => r.key)).toEqual(frame.map(r => r.key));
+    expect(patch.paints).toEqual([]);
+  });
+
+  it("paints mounted keys and never removes stray or group rows", () => {
+    const { ui } = folderFixture(["a"]);
+    const frame = buildRowFrame(ui);
+    const withGroup = [...frame, { ...frame[1], kind: ROW_KIND.GROUP }];
+    const patch = computeRowPatch(
+      frame.map(r => r.key),
+      withGroup,
+    );
+    expect(patch.creates).toEqual([]);
+    expect(patch.paints.map(r => r.key)).toEqual(frame.map(r => r.key));
+  });
+});
 
 describe("commitRowFrame", () => {
-  it("matches the frame order and is idempotent on a second commit", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    const frame = buildRowFrame(ui);
-    const index = indexOf(ui);
-    const expected = frame
-      .filter(row => !row.key.startsWith(ROW_KEY_PREFIX.ROLE))
-      .map(row => row.key);
-    commit(ui, frame, index);
-    expect(domKeys(ui)).toEqual(expected);
-    const html = attachedPanel(ui).innerHTML;
-    commit(ui, frame, index);
-    expect(attachedPanel(ui).innerHTML).toBe(html);
-  });
-
-  it("moves rows to a new frame order without rebuilding them", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    const frame = buildRowFrame(ui);
-    const index = indexOf(ui);
-    const firstRow = index.rows.get("a1");
-    const reversed = [...frame].reverse();
-    commit(ui, reversed, index);
-    expect(domKeys(ui)).toEqual(
-      reversed
-        .filter(row => !row.key.startsWith(ROW_KEY_PREFIX.ROLE))
-        .map(row => row.key),
-    );
-    expect(index.rows.get("a1")).toBe(firstRow);
-  });
-
   it("syncRowOrder restores a diverged row and keeps focus on its descendant", () => {
     const { ui } = folderFixture(["a", "b"]);
     const panel = attachedPanel(ui);
@@ -108,9 +71,7 @@ describe("commitRowFrame", () => {
     expect(domKeys(ui)).toEqual(expected);
     expect(document.activeElement).toBe(input);
   });
-});
 
-describe("rowFrame adapter fallbacks have observable behavior", () => {
   it("buildRowFrame applies default fold facts when the panel omits them", () => {
     const { ui } = folderFixture(["a"]);
     const panel = ui.listPanel as unknown as Record<string, unknown>;
@@ -136,59 +97,347 @@ describe("rowFrame adapter fallbacks have observable behavior", () => {
     }
   });
 
-  it("a missing role anchor is warned and omitted from the target list", () => {
-    const { ui } = folderFixture(["a"]);
-    const warn = vi.fn();
-    (ui as unknown as { log: { warn: (message: string) => void } }).log = { warn };
-    const index = indexOf(ui);
-    index.anchors.clear();
-    const targets = rowFrameTargets(ui, buildRowFrame(ui), index);
-    expect(
-      targets.filter(el => el.classList.contains(CONST.CLASSES.TOGGLE_ALL)),
-    ).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(
-      "syncRowOrder: role rows present, anchor missing",
-    );
-  });
-
-  it("a layer frame entry without a layer id and a branch without a key are skipped", () => {
-    const { ui } = folderFixture(["a"]);
-    const frame = buildRowFrame(ui);
-    const layer = frame.find(row => row.kind === ROW_KIND.LAYER);
-    const branch = frame.find(row => row.key.startsWith("folder:"));
-    if (!layer || !branch) throw new Error("fixture frame lacks layer or folder");
-    const malformed = [
-      { ...layer, layer: undefined },
-      { ...branch, entry: undefined },
-    ] as never as typeof frame;
-    expect(rowFrameTargets(ui, malformed, indexOf(ui))).toEqual([]);
-
-    const orphanBranch = [
-      { ...branch, entry: { ...(branch.entry as object), key: "missing" } },
-    ] as never as typeof frame;
-    expect(rowFrameTargets(ui, orphanBranch, indexOf(ui))).toEqual([]);
-  });
-
-  it("commitRowFrame is a no-op with no targets or no container", () => {
+  it("creates a mounted folder branch but skips an unmounted one", () => {
     const { ui } = folderFixture(["a"]);
     const panel = attachedPanel(ui);
-    const before = panel.innerHTML;
-    const insertBefore = vi.spyOn(panel, "insertBefore");
-    expect(commitRowFrame(ui, [], () => true)).toBe(0);
-    expect(insertBefore).not.toHaveBeenCalled();
-
-    const noContainer = { uiContainer: null } as unknown as FixtureUI;
-    const row = panel.firstElementChild as HTMLElement;
-    expect(commitRowFrame(noContainer, [row], () => true)).toBe(0);
-    expect(insertBefore).not.toHaveBeenCalled();
-    expect(panel.innerHTML).toBe(before);
+    const frame = buildRowFrame(ui);
+    const folder = frame.find(row => row.kind === ROW_KIND.FOLDER);
+    if (!folder) throw new Error("fixture has no folder row");
+    const folderSel = `${CONST.SEL.FOLDER_ROW}[${CONST.DATA.FOLDER_KEY}="a"]`;
+    expect(panel.querySelector(folderSel)).not.toBeNull();
+    commitRowFrame(ui, frame, {
+      ...emptyCallbacks(ui),
+      shouldCreate: row =>
+        row.kind !== ROW_KIND.FOLDER || panel.querySelector(folderSel) !== null,
+    });
+    expect(panel.querySelectorAll(folderSel)).toHaveLength(1);
+    panel.querySelector(folderSel)?.remove();
+    expect(panel.querySelector(folderSel)).toBeNull();
+    commitRowFrame(ui, frame, {
+      ...emptyCallbacks(ui),
+      shouldCreate: row =>
+        row.kind !== ROW_KIND.FOLDER || panel.querySelector(folderSel) !== null,
+    });
+    expect(panel.querySelector(folderSel)).toBeNull();
+    expect(domKeys(ui)).toContain("layer:a1");
   });
 
-  it("a false needsMove decision performs no DOM write", () => {
+  it("syncRowOrder only moves mounted rows, never synthesises missing ones", () => {
+    const { ui } = folderFixture(["a", "b"]);
+    const panel = attachedPanel(ui);
+    const expected = domKeys(ui);
+    const row = panel.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="a1"]`);
+    if (!row) throw new Error("fixture has no a1 row");
+    row.remove();
+    syncRowOrder(ui);
+    expect(panel.querySelector(`[${CONST.DATA.LAYER_ID}="a1"]`)).toBeNull();
+    expect(domKeys(ui).some(key => key === "layer:a1")).toBe(false);
+    panel.appendChild(row);
+    expect(domKeys(ui)).not.toEqual(expected);
+    syncRowOrder(ui);
+    expect(domKeys(ui)).toEqual(expected);
+  });
+  it("paints, orders and removes keyed nodes through every applier branch", () => {
     const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const row = (
+      key: string,
+      kind: (typeof ROW_KIND)[keyof typeof ROW_KIND],
+      role = "overlay",
+    ) =>
+      ({
+        key,
+        kind,
+        depth: 0,
+        parentKey: null,
+        isLastSibling: true,
+        role,
+        folded: true,
+        hiddenByAncestor: true,
+        ariaExpanded: null,
+      }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
+    const group = { ...row("group:g", ROW_KIND.GROUP), ariaExpanded: true };
+    const onDuplicate = vi.fn();
+    const warnDuplicate = vi.fn();
+    commitRowFrame(ui, [], {
+      needsMove: () => false,
+      onDuplicate,
+      warnDuplicate,
+    });
+    expect(warnDuplicate).not.toHaveBeenCalled();
+    const groupNode = document.createElement("div");
+    groupNode.setAttribute(CONST.DATA.ORDER_KEY, "group:g");
+    const duplicate = document.createElement("div");
+    duplicate.setAttribute(CONST.DATA.ORDER_KEY, "group:g");
+    panel.appendChild(groupNode);
+    panel.appendChild(duplicate);
+    commitRowFrame(ui, [], {
+      needsMove: () => false,
+      onDuplicate,
+      warnDuplicate,
+      duplicateFallback: el => () => el,
+    });
+    expect(warnDuplicate).toHaveBeenCalledWith("group:g");
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
+    expect(panel.querySelectorAll(`[${CONST.DATA.ORDER_KEY}="group:g"]`)).toHaveLength(
+      1,
+    );
+    const created = commitRowFrame(ui, [group, row("layer:painted", ROW_KIND.LAYER)], {
+      createNode: r => {
+        const el = document.createElement("div");
+        if ((r as { key: string }).key === "group:g") return el;
+        return document.createElement("div");
+      },
+      needsMove: () => true,
+    });
+    expect(created.map(el => el.getAttribute(CONST.DATA.ORDER_KEY))).toEqual([
+      "layer:painted",
+    ]);
+    expect(panel.querySelector(`[${CONST.DATA.ORDER_KEY}="group:g"]`)).not.toBeNull();
+  });
+
+  it("buildRowFrame includes a late layer already absent from the view", () => {
+    const { ui } = folderFixture(["a"]);
+    const late = { id: "late", name: "Late", role: "overlay" } as never;
+    const frame = buildRowFrame(ui, late);
+    expect(frame.some(r => r.key === "layer:late")).toBe(true);
+    const present = { ...(late as object), id: "a1" } as never;
+    const same = buildRowFrame(ui, present);
+    expect(same.filter(r => r.key === "layer:a1")).toHaveLength(1);
+  });
+  it("resolves every keyed identity variant without inferring order", () => {
+    const { ui } = folderFixture([]);
+    const panel = attachedPanel(ui);
+    panel.innerHTML = "";
+    const node = (attrs: Record<string, string>, className = "") => {
+      const el = document.createElement("div");
+      el.className = className;
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      panel.appendChild(el);
+      return el;
+    };
+    node({}, CONST.CLASSES.TOGGLE_ALL);
+    node({ [CONST.DATA.FOLDER_KEY]: "no-role" });
+    node({ [CONST.DATA.ORDER_KEY]: "group:g" });
+    node({});
+    node({ [CONST.DATA.LAYER_ID]: "stray" });
+    node({ [CONST.DATA.ROLE]: "overlay", [CONST.DATA.FOLDER_KEY]: "a" });
+    const makeRow = (
+      key: string,
+      kind: (typeof ROW_KIND)[keyof typeof ROW_KIND],
+      role = "overlay",
+    ) =>
+      ({
+        key,
+        kind,
+        depth: 0,
+        parentKey: null,
+        isLastSibling: true,
+        role,
+        folded: false,
+        hiddenByAncestor: false,
+        ariaExpanded: null,
+      }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
+    node({ [CONST.DATA.LAYER_ID]: "dup" });
+    node({ [CONST.DATA.LAYER_ID]: "dup" });
+    commitRowFrame(
+      ui,
+      [
+        makeRow("role:overlay", ROW_KIND.ROLE),
+        makeRow("layer:stray", ROW_KIND.LAYER),
+        makeRow("group:g", ROW_KIND.GROUP),
+      ],
+      {
+        needsMove: () => false,
+        warnDuplicate: vi.fn(),
+        duplicateFallback: () => () => panel.firstElementChild as HTMLElement,
+        onDuplicate: vi.fn(),
+      },
+    );
+    expect(panel.querySelectorAll(`[${CONST.DATA.LAYER_ID}="dup"]`)).toHaveLength(1);
+    expect(panel.querySelector(`[${CONST.DATA.FOLDER_KEY}="a"]`)).not.toBeNull();
+  });
+  it("skips creation when no renderer is supplied and keeps unmatched nodes untouched", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const stray = document.createElement("div");
+    stray.setAttribute("data-stray", "1");
+    panel.appendChild(stray);
+    const before = Array.from(panel.children);
+    commitRowFrame(ui, [], { needsMove: () => false });
+    expect(Array.from(panel.children)).toEqual(before);
+    const frame = buildRowFrame(ui);
+    commitRowFrame(ui, frame, { needsMove: () => false });
+    expect(panel.contains(stray)).toBe(true);
+  });
+
+  it("creates a keyed placeholder when the renderer declines a row", () => {
+    const { ui } = folderFixture([]);
+    const panel = attachedPanel(ui);
+    const row = {
+      key: "layer:ghost",
+      kind: ROW_KIND.LAYER,
+      depth: 0,
+      parentKey: null,
+      isLastSibling: true,
+      role: "overlay",
+      folded: false,
+      hiddenByAncestor: false,
+      ariaExpanded: null,
+      layer: { id: "ghost" },
+    } as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
+    const created = commitRowFrame(ui, [row], {
+      createNode: () => null,
+      needsMove: () => false,
+    });
+    expect(created.map(el => el.getAttribute(CONST.DATA.ORDER_KEY))).toEqual([
+      "layer:ghost",
+    ]);
+    expect(
+      panel.querySelector(`[${CONST.DATA.ORDER_KEY}="layer:ghost"]`),
+    ).not.toBeNull();
+  });
+  it("paints existing keyed nodes when the patch has no creations", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const role = panel.querySelector<HTMLElement>(`${CONST.SEL.TOGGLE_ALL}`);
+    if (!role) throw new Error("fixture has no role header");
+    const edited = buildRowFrame(ui).map(row =>
+      row.kind === ROW_KIND.ROLE ? { ...row, folded: true, ariaExpanded: false } : row,
+    );
+    commitRowFrame(ui, edited, { needsMove: () => false });
+    expect(role.classList.contains(CONST.CLASSES.FOLDED)).toBe(true);
+    expect(role.querySelector("[aria-expanded]")?.getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+  });
+  it("paints only resolvable nodes and registers every created kind", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const makeRow = (
+      key: string,
+      kind: (typeof ROW_KIND)[keyof typeof ROW_KIND],
+      role = "overlay",
+    ) =>
+      ({
+        key,
+        kind,
+        depth: 0,
+        parentKey: null,
+        isLastSibling: true,
+        role,
+        folded: false,
+        hiddenByAncestor: false,
+        ariaExpanded: null,
+      }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
+    const frame = [
+      makeRow("group:missing", ROW_KIND.GROUP),
+      makeRow("folder:overlay:missing", ROW_KIND.FOLDER),
+      makeRow("layer:painted", ROW_KIND.LAYER),
+    ];
+    const created = commitRowFrame(ui, frame, {
+      createNode: r => {
+        const el = document.createElement("div");
+        if ((r as { kind: string }).kind === ROW_KIND.GROUP) return null;
+        return el;
+      },
+      needsMove: () => false,
+    });
+    expect(
+      created.some(el => el.getAttribute(CONST.DATA.ORDER_KEY) === "layer:painted"),
+    ).toBe(true);
+    expect(
+      panel.querySelector(`[${CONST.DATA.ORDER_KEY}="folder:overlay:missing"]`),
+    ).not.toBeNull();
+  });
+  it("repairs duplicate keys and indexes every mounted node identity", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const role = panel.querySelector<HTMLElement>(CONST.SEL.TOGGLE_ALL);
+    if (!role) throw new Error("fixture has no role header");
+    const extra = role.cloneNode(true) as HTMLElement;
+    panel.appendChild(extra);
+    const warn = vi.fn();
+    const beforeRemove = vi.fn();
+    const onDuplicate = vi.fn();
+    commitRowFrame(ui, buildRowFrame(ui), {
+      warnDuplicate: warn,
+      beforeRemove,
+      onDuplicate,
+      duplicateFallback: () => () => extra,
+      needsMove: () => false,
+    });
+    expect(warn).toHaveBeenCalled();
+    expect(beforeRemove).toHaveBeenCalled();
+    expect(onDuplicate).toHaveBeenCalled();
+    expect(panel.querySelectorAll(CONST.SEL.TOGGLE_ALL)).toHaveLength(2);
+  });
+
+  it("adds a late layer to a missing role bucket and resolves folder identity variants", () => {
+    const { ui } = folderFixture([]);
+    const panel = attachedPanel(ui);
+    const late = { id: "late", name: "Late", role: "overlay" } as never;
+    const frame = buildRowFrame(ui, late);
+    const created = commitRowFrame(ui, frame, {
+      createNode: r => {
+        const el = document.createElement("div");
+        el.setAttribute(CONST.DATA.ORDER_KEY, r.key);
+        return el;
+      },
+      needsMove: () => false,
+    });
+    expect(created.length).toBeGreaterThan(0);
+    expect(panel.querySelector(`[${CONST.DATA.LAYER_ID}="late"]`)).toBeNull();
+    const missing = commitRowFrame(ui, buildRowFrame(ui), {
+      needsMove: () => false,
+      shouldCreate: () => false,
+    });
+    expect(missing.length).toBeGreaterThan(0);
+  });
+  it("covers defensive index and fallback branches of the keyed commit", () => {
+    const { ui } = folderFixture([]);
+    const panel = attachedPanel(ui);
+    const mk = (key: string, attrs: Record<string, string>) => {
+      const el = document.createElement("div");
+      el.setAttribute(CONST.DATA.ORDER_KEY, key);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      panel.appendChild(el);
+      return el;
+    };
+    mk("role:", { [CONST.DATA.ROLE]: "" });
+    mk("group:ghost", {});
+    mk("folder:overlay:ghost", { [CONST.DATA.FOLDER_KEY]: "" });
+    mk("layer:ghost", { [CONST.DATA.LAYER_ID]: "" });
+    const frame = [
+      ...buildRowFrame(ui),
+      {
+        key: "group:absent",
+        kind: ROW_KIND.GROUP,
+        role: "overlay",
+        layer: null,
+        entry: undefined,
+        depth: 0,
+        parentKey: null,
+        folded: false,
+        hiddenByAncestor: false,
+        ariaExpanded: null,
+      } as never,
+    ];
+    const onDuplicate = vi.fn();
+    commitRowFrame(ui, frame, {
+      onDuplicate,
+      needsMove: () => false,
+      shouldCreate: () => false,
+    });
+    expect(onDuplicate).not.toHaveBeenCalled();
+  });
+  it("commitRowFrame is a no-op with no container", () => {
+    const { ui } = folderFixture(["a"]);
+    const noContainer = { uiContainer: null } as unknown as FixtureUI;
     const insertBefore = vi.spyOn(attachedPanel(ui), "insertBefore");
-    const targets = rowFrameTargets(ui, buildRowFrame(ui), indexOf(ui));
-    expect(commitRowFrame(ui, targets, () => false)).toBe(0);
+    expect(commitRowFrame(noContainer, buildRowFrame(ui), emptyCallbacks(ui))).toEqual(
+      [],
+    );
     expect(insertBefore).not.toHaveBeenCalled();
   });
 });

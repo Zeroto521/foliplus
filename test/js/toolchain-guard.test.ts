@@ -433,6 +433,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "command-type-vocabulary":
+    "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
   "option-row-a11y":
     "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
   "aggregate-funnel-writes":
@@ -530,6 +532,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the combobox-trigger ARIA identity attributes are spelled only in applyTriggerA11y; adapters route through it",
   "glyph-prefix-guard":
     "the panel glyph prefix is single-sourced while the author prefix stays free-form",
+  "panel-rank-single-source":
+    "every panel priority derives from the one rank table; no hand-filled rank or rank-dropping port",
   "overlay-registration":
     "injected overlay registrars reach the shared registry instead of being no-ops",
   "placement-read-write":
@@ -578,6 +582,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "single-source-primitives":
     "the three #1407 single-source primitives keep exactly one definition and one copy of every driftable shape in foliplus/js",
   "slider-inset": "the slider half-thumb offset is one token, not a repeated calc",
+  "row-frame-commit":
+    "panel row creation, clearing and movement go through commitRowFrame; no second structural writer",
   "row-identity":
     "every row builder emits the shared .foliplus-row identity class, and role-header rows are first-class in it",
   "state-class-vocabulary":
