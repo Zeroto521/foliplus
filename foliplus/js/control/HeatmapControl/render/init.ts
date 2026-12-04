@@ -12,6 +12,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import {
+  FILTER_KIND,
   ensureFilterStore,
   filterStep,
   normalizeFilter,
@@ -263,7 +264,7 @@ const initFilterHost = (m: HeatmapHost) => {
       const snapshot = m.cachedSnapshot;
       const field = pickFilterField(snapshot, m.effectiveField());
       const range = snapshot!.ranges[field];
-      return [{ kind: "range", field, range, step: filterStep(range) }];
+      return [{ kind: FILTER_KIND.RANGE, field, range, step: filterStep(range) }];
     },
     // The filtered unit is the heatmap's own output — hex cells, not source
     // points: a filter that drops points inside a cell keeps the cell. The

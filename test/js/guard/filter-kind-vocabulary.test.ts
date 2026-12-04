@@ -1,0 +1,81 @@
+// test/js/guard/filter-kind-vocabulary — filter AST/dimension kinds are one vocabulary.
+//
+// The filter model owns enum/range/atom in FILTER_KIND. Producers and readers
+// in foliplus/js must use the named constants: a raw kind literal is a drift
+// risk because the persisted value is a plain string. Other kind domains
+// (value kind, filter field kind, dispatch kind) are separate vocabularies.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { globSync } from "tinyglobby";
+import { describe, expect, it } from "vitest";
+
+const ROOT = process.cwd();
+const VOCAB = "foliplus/js/core/layer/filter.ts";
+
+/** Exact file|source-line exemptions: only the vocabulary declaration. */
+const ALLOWED_RAW_KINDS: Record<string, string> = {
+  [`${VOCAB}|ENUM: "enum",`]: "the one enum value declaration",
+  [`${VOCAB}|RANGE: "range",`]: "the one range value declaration",
+  [`${VOCAB}|ATOM: "atom",`]: "the one atom value declaration",
+};
+
+const productionFiles = (): string[] =>
+  globSync({ cwd: ROOT, patterns: ["foliplus/js/**/*.ts"], absolute: false }).sort();
+
+const staleAllowlist = (entries: Record<string, string>): string[] =>
+  Object.keys(entries).filter(key => {
+    const cut = key.indexOf("|");
+    const file = key.slice(0, cut);
+    const line = key.slice(cut + 1);
+    return !readFileSync(resolve(ROOT, file), "utf8")
+      .split("\n")
+      .some(actual => actual.trim() === line);
+  });
+
+const violationsOf = (
+  file: string,
+  src: string,
+  overrides: Record<string, string> = {},
+): string[] => {
+  const hits: string[] = [];
+  for (const [i, line] of src.split("\n").entries()) {
+    const m = line.match(/\bkind\s*(?::|===|!==)\s*(["'])(enum|range|atom)\1/);
+    if (!m) continue;
+    const key = `${file}|${line.trim()}`;
+    if (ALLOWED_RAW_KINDS[key] !== undefined || overrides[key] !== undefined) continue;
+    hits.push(`${file}:${i + 1}: raw ${m[2]} filter kind`);
+  }
+  return hits;
+};
+
+describe("filter kind vocabulary", () => {
+  it("declares exactly enum/range/atom in FILTER_KIND", () => {
+    const src = readFileSync(resolve(ROOT, VOCAB), "utf8");
+    const block = src.match(/const FILTER_KIND = \{([\s\S]*?)\} as const/)?.[1] ?? "";
+    expect([...block.matchAll(/"([a-z]+)"/g)].map(m => m[1])).toEqual([
+      "enum",
+      "range",
+      "atom",
+    ]);
+  });
+
+  it("uses no raw filter kind literal in production modules", () => {
+    const hits = productionFiles().flatMap(file =>
+      violationsOf(file, readFileSync(resolve(ROOT, file), "utf8")),
+    );
+    expect(hits, "use FILTER_KIND.* instead of a raw kind literal").toEqual([]);
+  });
+
+  it("detects an injected raw kind in a consumer", () => {
+    const file = "foliplus/js/control/LayerControl/controller.ts";
+    const src = readFileSync(resolve(ROOT, file), "utf8");
+    const injected = src.replace(/kind:\s*FILTER_KIND\.[A-Z]+/, 'kind: "enum"');
+    expect(injected).not.toBe(src);
+    expect(violationsOf(file, injected)).not.toEqual([]);
+  });
+
+  it("anchors the exact allowlist and proves stale entries fail", () => {
+    expect(staleAllowlist(ALLOWED_RAW_KINDS)).toEqual([]);
+    expect(staleAllowlist({ [`${VOCAB}|retired line`]: "stale" })).toHaveLength(1);
+  });
+});

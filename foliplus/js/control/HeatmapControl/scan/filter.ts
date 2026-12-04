@@ -1,6 +1,7 @@
 // control/HeatmapControl/scan/filter — arrow functions that take the manager as their first argument.
 import type { HeatmapManager } from "../manager/index.js";
 import {
+  FILTER_KIND,
   type LayerFilter,
   dropStaleFilter,
   normalizeFilter,
@@ -165,7 +166,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   }
   const field = pickFilterField(snapshot, m.effectiveField());
   const declared = m.declaredFilter;
-  if (declared.kind !== "atom") {
+  if (declared.kind !== FILTER_KIND.ATOM) {
     // The panel's only dimension is a numeric range; a declared enum/logical
     // node has no numeric row yet (only the atom range shape is supported).
     m.warnDeclaredFilter("the panel filters a numeric range only");

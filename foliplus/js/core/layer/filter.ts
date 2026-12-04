@@ -12,12 +12,22 @@
 // snapshot.
 import type { LayerSnapshot, SnapshotPoint } from "./query/type.js";
 
+/** The three leaf/dimension kinds persisted in filters and offered to panels.
+ *  Only this table spells the strings; consumers use the named constants. */
+const FILTER_KIND = {
+  ENUM: "enum",
+  RANGE: "range",
+  ATOM: "atom",
+} as const;
+
+type FilterKind = (typeof FILTER_KIND)[keyof typeof FILTER_KIND];
+
 /** One condition. `op` selects which of `range` / `value` / `values` is
  *  the input — a well-formed atom sets exactly the field its op reads.
  *  Field naming that this point does not carry is false (a missing field
  *  is not "0"; treating absent as zero silently widens a filter). */
 type FilterAtom = {
-  readonly kind: "atom";
+  readonly kind: typeof FILTER_KIND.ATOM;
   readonly field: string;
   readonly op: "between" | "eq" | "ne" | "in";
   /** Point-valued: `[min, max]` for `between`, bounds inclusive. */
@@ -35,7 +45,7 @@ type FilterAtom = {
  *  would require inventing a code table. An empty selection is the same
  *  state as "no filter"; see `matchesValues`. */
 type FilterEnumAtom = {
-  readonly kind: "enum";
+  readonly kind: typeof FILTER_KIND.ENUM;
   readonly field: string;
   readonly values: ReadonlyArray<string>;
 };
@@ -63,7 +73,7 @@ type LayerFilter = FilterExpr | undefined;
  *  whose caption is the shared "Range" wording. `field` is the value cell,
  *  never the caption (#779 review). */
 type FilterRangeDimension = {
-  readonly kind: "range";
+  readonly kind: typeof FILTER_KIND.RANGE;
   readonly field: string;
   readonly range: readonly [number, number];
   readonly step: number;
@@ -79,7 +89,7 @@ type FilterEnumOption = {
 };
 
 type FilterEnumDimension = {
-  readonly kind: "enum";
+  readonly kind: typeof FILTER_KIND.ENUM;
   readonly field: string;
   readonly options: ReadonlyArray<FilterEnumOption>;
   /** Whether more than one option may be selected. Defaults to true. */
@@ -209,7 +219,7 @@ const FILTER_OPS = new Set(["between", "eq", "ne", "in"]);
 const parsePersistedFilter = (raw: unknown): LayerFilter => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const node = raw as Record<string, unknown>;
-  if (node.kind === "enum") {
+  if (node.kind === FILTER_KIND.ENUM) {
     if (typeof node.field !== "string" || !node.field) return undefined;
     const values = node.values;
     if (
@@ -219,9 +229,9 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
     ) {
       return undefined;
     }
-    return { kind: "enum", field: node.field, values: [...new Set(values)] };
+    return { kind: FILTER_KIND.ENUM, field: node.field, values: [...new Set(values)] };
   }
-  if (node.kind === "atom") {
+  if (node.kind === FILTER_KIND.ATOM) {
     if (typeof node.field !== "string" || !node.field) return undefined;
     if (typeof node.op !== "string" || !FILTER_OPS.has(node.op)) return undefined;
     const op = node.op as "between" | "eq" | "ne" | "in";
@@ -238,12 +248,12 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
       ) {
         return undefined;
       }
-      return { kind: "atom", field: node.field, op, range: [lo, hi] };
+      return { kind: FILTER_KIND.ATOM, field: node.field, op, range: [lo, hi] };
     }
     if (op === "eq" || op === "ne") {
       const value = node.value;
       if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
-      return { kind: "atom", field: node.field, op, value };
+      return { kind: FILTER_KIND.ATOM, field: node.field, op, value };
     }
     const values = node.values;
     if (
@@ -253,7 +263,12 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
     ) {
       return undefined;
     }
-    return { kind: "atom", field: node.field, op, values: values as number[] };
+    return {
+      kind: FILTER_KIND.ATOM,
+      field: node.field,
+      op,
+      values: values as number[],
+    };
   }
   if (node.kind === "and" || node.kind === "or") {
     if (!Array.isArray(node.children)) return undefined;
@@ -300,7 +315,7 @@ const normalizeFilter = (
   snapshot: LayerSnapshot | null,
 ): LayerFilter => {
   if (!filter) return undefined;
-  if (filter.kind !== "atom") return filter;
+  if (filter.kind !== FILTER_KIND.ATOM) return filter;
   const bounds = snapshot?.ranges[filter.field];
   if (!snapshot || !snapshot.numericFields.includes(filter.field) || !bounds) {
     return undefined;
@@ -322,12 +337,12 @@ const normalizeEnumValues = (
   filter: LayerFilter,
   allowedValues: ReadonlyArray<string>,
 ): LayerFilter => {
-  if (filter?.kind !== "enum") return filter;
+  if (filter?.kind !== FILTER_KIND.ENUM) return filter;
   const values = [...new Set(filter.values)].filter(v => allowedValues.includes(v));
   if (values.length === 0) return undefined;
   return values.length === filter.values.length
     ? filter
-    : { kind: "enum", field: filter.field, values };
+    : { kind: FILTER_KIND.ENUM, field: filter.field, values };
 };
 
 /** Indices of the snapshot points that pass `filter` — the include list
@@ -379,7 +394,7 @@ const buildFilterModel = (
   return {
     dimensions: [
       {
-        kind: "range",
+        kind: FILTER_KIND.RANGE,
         field,
         range,
         step: filterStep(range),
@@ -436,6 +451,7 @@ const revalidateStoredFilter = (
 };
 
 export {
+  FILTER_KIND,
   buildFilterModel,
   dropFilterForField,
   dropStaleFilter,
@@ -452,6 +468,7 @@ export {
 };
 export type {
   FilterDimension,
+  FilterKind,
   FilterEnumDimension,
   FilterRangeDimension,
   LayerFilter,

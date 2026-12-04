@@ -207,6 +207,7 @@ export {
   snapshotFromPoints,
 } from "./snapshot.js";
 export {
+  FILTER_KIND,
   buildFilterModel,
   dropFilterForField,
   dropStaleFilter,

@@ -9,12 +9,13 @@
 // `renderBody(dimension, model, deps)` receives a single dimension, not the
 // whole model: a panel that renders several conditions mounts one body per
 // dimension in order. Today the panel renders the first dimension only.
-import type {
-  FilterDimension,
-  FilterEnumDimension,
-  FilterRangeDimension,
-  LayerFilter,
-  LayerFilterModel,
+import {
+  FILTER_KIND,
+  type FilterDimension,
+  type FilterEnumDimension,
+  type FilterRangeDimension,
+  type LayerFilter,
+  type LayerFilterModel,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import {
@@ -85,7 +86,9 @@ const rangeValueOf = (
   dim: FilterRangeDimension,
   filter: LayerFilter | undefined,
 ): [number, number] => {
-  if (filter?.kind !== "atom" || !filter.range) return [dim.range[0], dim.range[1]];
+  if (filter?.kind !== FILTER_KIND.ATOM || !filter.range) {
+    return [dim.range[0], dim.range[1]];
+  }
   return [
     Math.max(dim.range[0], Math.min(dim.range[1], filter.range[0])),
     Math.max(dim.range[0], Math.min(dim.range[1], filter.range[1])),
@@ -236,8 +239,13 @@ const renderRangeBody = (
 const atomOf = (
   field: string,
   range: [number, number],
-): { kind: "atom"; field: string; op: "between"; range: [number, number] } => ({
-  kind: "atom",
+): {
+  kind: typeof FILTER_KIND.ATOM;
+  field: string;
+  op: "between";
+  range: [number, number];
+} => ({
+  kind: FILTER_KIND.ATOM,
   field,
   op: "between",
   range,
@@ -248,7 +256,7 @@ const enumValuesOf = (
   dim: FilterEnumDimension,
   filter: LayerFilter | undefined,
 ): readonly string[] =>
-  filter?.kind === "enum" && filter.field === dim.field ? filter.values : [];
+  filter?.kind === FILTER_KIND.ENUM && filter.field === dim.field ? filter.values : [];
 
 /** Build the commit for a value set: no selected value means "no filter",
  *  never "hide everything". Values keep the owner's option order so the
@@ -265,7 +273,9 @@ const enumFilterOf = (
   for (const value of selected) {
     if (!values.includes(value)) values.push(value);
   }
-  return values.length > 0 ? { kind: "enum", field: dim.field, values } : undefined;
+  return values.length > 0
+    ? { kind: FILTER_KIND.ENUM, field: dim.field, values }
+    : undefined;
 };
 
 /** Value-set equality: the owner's order is the option order, so a local
@@ -369,7 +379,7 @@ const renderBody = (
   model: LayerFilterModel,
   deps: FilterBodyDeps,
 ): FilterBody =>
-  dimension.kind === "range"
+  dimension.kind === FILTER_KIND.RANGE
     ? renderRangeBody(dimension, model, deps)
     : renderEnumBody(dimension, model, deps);
 

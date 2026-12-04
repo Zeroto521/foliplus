@@ -33,11 +33,12 @@ import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { EVENTS } from "#core/event/index.js";
-import type {
-  FilterDimension,
-  LayerFilter,
-  LayerFilterModel,
-  LayerInfo,
+import {
+  FILTER_KIND,
+  type FilterDimension,
+  type LayerFilter,
+  type LayerFilterModel,
+  type LayerInfo,
 } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
@@ -312,7 +313,7 @@ const reconcile = (
   const model = cap.filterProvider();
   // D8: the active field is the committed atom's or enum's field, else the first dimension.
   const committedField =
-    model?.filter?.kind === "atom" || model?.filter?.kind === "enum"
+    model?.filter?.kind === FILTER_KIND.ATOM || model?.filter?.kind === FILTER_KIND.ENUM
       ? model.filter.field
       : null;
   if (committedField) state.activeField = committedField;

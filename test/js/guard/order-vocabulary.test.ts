@@ -181,7 +181,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/filterBody.ts",
-    nearLine: 302,
+    nearLine: 312,
     lineAnchor: 'control.setAttribute("role", "group");',
     contextAnchor:
       'control.dataset.filterValue = "enum"; control.setAttribute("role", "group");',
