@@ -249,8 +249,9 @@ const compileFilter = (filter: LayerFilter): CompiledPredicate | undefined => {
   if (hit) return hit;
   const compiled = compileExpr(filter);
   if (compiledCache.size >= COMPILED_LIMIT) {
-    const oldest = compiledCache.keys().next().value;
-    if (oldest !== undefined) compiledCache.delete(oldest);
+    // The size guard guarantees at least one key; the assertion is for the
+    // type system only, matching the other bounded FIFO caches.
+    compiledCache.delete(compiledCache.keys().next().value!);
   }
   compiledCache.set(key, compiled);
   return compiled;
