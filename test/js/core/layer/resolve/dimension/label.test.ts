@@ -1,10 +1,6 @@
 // test/js/core/layer/resolve/dimension/label — the single label read seam: merge precedence, provenance and provider-key translation.
 import { describe, expect, it } from "vitest";
-import {
-  type LabelConfig,
-  labelFromProvider,
-  labelOf,
-} from "#core/layer/index.js";
+import { type LabelConfig, labelFromProvider, labelOf } from "#core/layer/index.js";
 
 const DEFAULT_LABEL: LabelConfig = {
   show: false,
