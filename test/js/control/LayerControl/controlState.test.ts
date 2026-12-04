@@ -2,11 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
-import {
-  CONTROL_RECORD_VERSION,
-  CONTROL_STORAGE,
-  ControlStatePersistence,
-} from "#control/LayerControl/controlState.js";
+import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
+
+// The owner exposes its single-source key and shape version as class members:
+// tests read the same values production uses without new top-level exports.
+const CONTROL_STORAGE = { KEY: ControlStatePersistence.storageKey };
+const CONTROL_RECORD_VERSION = ControlStatePersistence.recordVersion;
 
 const makePersistence = () => new ControlStatePersistence();
 

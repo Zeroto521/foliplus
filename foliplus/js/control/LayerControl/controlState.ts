@@ -94,6 +94,12 @@ const mergeFields = (
  *  deleted, rewritten, or dual-written — so a downgrade still sees its own
  *  state unchanged. */
 class ControlStatePersistence {
+  /** Class-owned view of the single-source key and shape version. Tests read
+   *  these members, so no top-level export (and no dead-export baseline entry)
+   *  is needed. */
+  static readonly storageKey = CONTROL_STORAGE.KEY;
+  static readonly recordVersion = CONTROL_RECORD_VERSION;
+
   private readonly persistName: string;
 
   private timer: Debounced | undefined;
