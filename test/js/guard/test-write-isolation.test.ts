@@ -263,10 +263,12 @@ const classifyMember = (
     }
     if (ts.isObjectLiteralExpression(resolved)) {
       const property = resolved.properties.find(prop => propertyKey(prop) === name);
-      return property
-        ? ts.isPropertyAssignment(property)
-          ? classify(property.initializer, definitions, depth + 1)
-          : classify(property.name, definitions, depth + 1)
+      if (!property) return allow({ dynamic: true });
+      if (ts.isPropertyAssignment(property)) {
+        return classify(property.initializer, definitions, depth + 1);
+      }
+      return ts.isShorthandPropertyAssignment(property)
+        ? classify(property.name, definitions, depth + 1)
         : allow({ dynamic: true });
     }
     return classify(resolved as ts.Expression, definitions, depth + 1);
@@ -366,14 +368,15 @@ const classify = (
     ]);
   }
   if (ts.isTemplateExpression(expr)) {
-    return allow({
-      dynamic: expr.templateSpans.length > 0,
-      ...union(
-        expr.templateSpans.map(span =>
-          classify(span.expression, definitions, depth + 1),
-        ),
-      ),
-    });
+    const inner = union(
+      expr.templateSpans.map(span => classify(span.expression, definitions, depth + 1)),
+    );
+    return {
+      ...inner,
+      // A template interpolates at least one runtime value; keep the explicit
+      // flag rather than letting the spread's default override it.
+      dynamic: inner.dynamic || expr.templateSpans.length > 0,
+    };
   }
   if (ts.isArrayLiteralExpression(expr)) {
     return union(
