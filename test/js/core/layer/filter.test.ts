@@ -969,9 +969,10 @@ describe("compiled predicate parity with the interpreter", () => {
     expect(compiledMatches(bag, undefined)).toBe(true);
   });
 
-  it("evicts the oldest compiled predicate at the 512-entry FIFO cap", () => {
-    // Distinct content keys: one atom per step. Step 1 is the oldest entry;
-    // step 513 crosses the cap and must drop it, while step 513 itself stays.
+  it("keeps compiled matches correct after FIFO eviction", () => {
+    // Distinct content keys force recompiles and exercise the FIFO path.
+    // This case does not verify the 512-entry upper bound — see the
+    // COMPILED_LIMIT note in core/layer/filter.ts.
     const step = (n: number): LayerFilter => ({
       kind: "atom",
       field: "v",
@@ -981,7 +982,7 @@ describe("compiled predicate parity with the interpreter", () => {
     const bag = { v: 513 };
     expect(compiledMatches(bag, step(1))).toBe(false);
     for (let n = 2; n <= 512; n++) compiledMatches(bag, step(n));
-    // Content-key hits never grow the table: the cap stays at 512 entries.
+    // A content-key hit must not change matching results; table size is not observable here.
     expect(compiledMatches({ v: 1 }, step(1))).toBe(true);
     compiledMatches(bag, step(1));
     compiledMatches(bag, step(513));
