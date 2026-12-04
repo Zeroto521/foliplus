@@ -38,11 +38,19 @@ const loadRecord = <T>(key: string, name = "foliplus"): T | null => {
 };
 
 /**
- * Delete a key from localStorage.
- * @param key - localStorage key.
- * @param name - Caller component name, used as the log prefix.
- * @returns Whether the key was deleted (false when the key didn't exist).
+ * Whether a record key exists, independent of whether its JSON can be parsed.
+ * A consumer migrating a split record must not fall back to the old key once
+ * its own key has been created — even a corrupt new record is authoritative.
  */
+const hasRecord = (key: string): boolean => {
+  try {
+    return window.localStorage.getItem(key) !== null;
+  } catch (err) {
+    createLogger("foliplus").warn(`failed to check data (key=${key})`, err);
+    return false;
+  }
+};
+
 const removeRecord = (key: string, name = "foliplus"): boolean => {
   try {
     const existed = window.localStorage.getItem(key) !== null;
@@ -283,6 +291,7 @@ const createPersisted = ({
 };
 
 export {
+  hasRecord,
   loadRecord,
   loadVersioned,
   loadVersionedObject,

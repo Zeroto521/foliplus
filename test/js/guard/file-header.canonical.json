@@ -29,6 +29,7 @@
   "control/HeatmapControl/ui/scan",
   "control/HeatmapControl/ui/type",
   "control/LayerControl/const",
+  "control/LayerControl/controlState",
   "control/LayerControl/declared/face",
   "control/LayerControl/declared/fill",
   "control/LayerControl/declared/filter",

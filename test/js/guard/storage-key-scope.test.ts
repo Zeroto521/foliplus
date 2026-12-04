@@ -141,12 +141,12 @@ const findStorageCalls = (src: string, filePath: string): Call[] => {
   if (isStorageImplFile(filePath)) return [];
   const calls: Call[] = [];
   const re =
-    /\b(?:loadRecord|saveRecord|loadVersioned|saveVersioned|removeRecord)\s*\(/g;
+    /\b(?:hasRecord|loadRecord|saveRecord|loadVersioned|saveVersioned|removeRecord)\s*\(/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(src)) !== null) {
     const prefix = src.slice(Math.max(0, m.index - 40), m.index);
     if (
-      /const\s+(?:loadRecord|saveRecord|loadVersioned|saveVersioned|removeRecord)\s*=/.test(
+      /const\s+(?:hasRecord|loadRecord|saveRecord|loadVersioned|saveVersioned|removeRecord)\s*=/.test(
         prefix,
       )
     ) {

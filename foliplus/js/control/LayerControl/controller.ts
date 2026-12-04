@@ -1,4 +1,5 @@
 import * as CONST from "./const.js";
+import { ControlStatePersistence } from "./controlState.js";
 import {
   readDeclaredFilter,
   readDeclaredIconColorOpacity,
@@ -498,6 +499,7 @@ class LayerController implements LayerAPI {
   declare ui: LayerUI | null;
   declare debouncedEnforce: Debounced;
   persistence: LayerPersistence;
+  controlState: ControlStatePersistence;
   /** The derived folder layout (folder identity, branch order and member
    *  assignment), projected from the order doc by projectFolderViewOf. The doc is
    *  the single source; this mirror is re-derived on every applyCommand and is
@@ -618,6 +620,7 @@ class LayerController implements LayerAPI {
       filterFrame,
     );
     this.persistence = new LayerPersistence();
+    this.controlState = new ControlStatePersistence();
     // Delegates to `init` so storage recovery, factory assembly, application
     // tail, and LayerAPI mounting live in a separate phase (mirrors
     // MeasureManager). Constructor return completes with init done; external
@@ -3830,9 +3833,11 @@ class LayerController implements LayerAPI {
         ["flush-filter-frame", () => this.filterFrame.flushNow()],
         ["dispose-filter-frame", () => this.filterFrame.dispose()],
         ["flush-persistence", () => this.persistence.flushAll()],
+        ["flush-control-state", () => this.controlState.flushAll()],
         ["destroy-label", () => this.label.destroy()],
         ["unbind-ui", () => this.ui?.unbindEvents()],
         ["destroy-persistence", () => this.persistence.destroy()],
+        ["destroy-control-state", () => this.controlState.destroy()],
         [
           "clear-container",
           () => {

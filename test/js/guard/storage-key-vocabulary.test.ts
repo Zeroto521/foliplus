@@ -21,6 +21,7 @@ const HISTORICAL_SUFFIXES = [
   "measure",
   "search",
   "layer_order",
+  "control_state",
 ];
 
 /** Same tree as the shared scanner: .ts only, runtime/type skipped. */
@@ -39,6 +40,15 @@ const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] =>
     const line = src.slice(0, m.index).split("\n").length;
     out.push({ line, suffix: m[1] });
   }
+  return out;
+};
+
+/** Find local suffix declarations in one module's source. */
+const localSuffixesIn = (src: string): string[] => {
+  const out: string[] = [];
+  const re = /const STORAGE_SUFFIX\s*=\s*"([^"]+)"\s*as\s*const\s*;/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src)) !== null) out.push(m[1]);
   return out;
 };
 
@@ -86,6 +96,17 @@ describe("storage-key suffixes stay local to their module", () => {
     expect([...new Set(values)].sort()).toEqual([...HISTORICAL_SUFFIXES].sort());
     // Exactly as many modules as retained suffixes define one.
     expect(local.length).toBe(HISTORICAL_SUFFIXES.length);
+  });
+
+  it("rejects a synthetic unsanctioned suffix (RED proof)", () => {
+    expect(
+      localSuffixesIn('const STORAGE_SUFFIX = "control_state_typo" as const;'),
+    ).toEqual(["control_state_typo"]);
+    expect(HISTORICAL_SUFFIXES).not.toContain("control_state_typo");
+    expect(localSuffixesIn('const STORAGE_SUFFIX = "control_state" as const;')).toEqual(
+      ["control_state"],
+    );
+    expect(HISTORICAL_SUFFIXES).toContain("control_state");
   });
 
   it("rejects a synthetic bare suffix call (RED proof)", () => {

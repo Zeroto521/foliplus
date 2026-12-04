@@ -250,11 +250,11 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
       c: {
+        controlState: { load: () => ({ foldedRoles: {}, foldedFolders: {} }) },
         persistence: {
           load: () =>
             ({
               order: null,
-              foldedRoles: [],
               renamedNames: {},
               layers: {
                 nullish: { overrides: [], label: null },
@@ -280,11 +280,11 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
       c: {
+        controlState: { load: () => ({ foldedRoles: {}, foldedFolders: {} }) },
         persistence: {
           load: () =>
             ({
               order: null,
-              foldedRoles: [],
               renamedNames: {},
               layers: {
                 overlay1: { overrides: ["visible"], visible: "yes" },
