@@ -381,7 +381,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   },
   {
     file: "core/layer/runtime/layerSurface.test.ts",
-    spec: "#core/layer/runtime/capability.js",
+    spec: "#core/layer/runtime/capabilityProbe.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
