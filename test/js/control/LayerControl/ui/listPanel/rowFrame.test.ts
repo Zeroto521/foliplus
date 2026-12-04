@@ -431,6 +431,39 @@ describe("commitRowFrame", () => {
     });
     expect(onDuplicate).not.toHaveBeenCalled();
   });
+  it("places a late layer into a role bucket with no mounted rows", () => {
+    const { ui } = folderFixture([]);
+    const realView = ui.c.orderView();
+    const late = { id: "late", name: "Late", role: "overlay" } as never;
+    vi.spyOn(ui.c, "orderView").mockReturnValue({
+      ...realView,
+      entries: {},
+    } as never);
+    const frame = buildRowFrame(ui, late);
+    const created = commitRowFrame(ui, frame, {
+      createNode: r => {
+        const el = document.createElement("div");
+        el.setAttribute(CONST.DATA.ORDER_KEY, r.key);
+        return el;
+      },
+      needsMove: () => false,
+    });
+    expect(created.length).toBeGreaterThan(0);
+    expect(frame.some(r => r.key === "layer:late")).toBe(true);
+  });
+
+  it("resolves mounted folder and group identities when reordering", () => {
+    const { ui } = folderFixture(["a"]);
+    const panel = attachedPanel(ui);
+    const folder = panel.querySelector<HTMLElement>(`[${CONST.DATA.FOLDER_KEY}]`);
+    expect(folder).not.toBeNull();
+    const before = Array.from(panel.children);
+    commitRowFrame(ui, [...buildRowFrame(ui)].reverse(), {
+      needsMove: () => false,
+    });
+    expect(Array.from(panel.children).length).toBe(before.length);
+    expect(panel.contains(folder!)).toBe(true);
+  });
   it("commitRowFrame is a no-op with no container", () => {
     const { ui } = folderFixture(["a"]);
     const noContainer = { uiContainer: null } as unknown as FixtureUI;
