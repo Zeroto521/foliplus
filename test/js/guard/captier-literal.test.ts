@@ -7,8 +7,11 @@
 // `"native" | "pane" | "none"` (or a two-member variant) anywhere under
 // foliplus/js is a second, driftable spelling of the same fact and would NOT
 // fail tsc — a narrower hand-written union is still a valid assignment target.
-// This guard therefore fails on one. Comments are stripped first: prose names
-// the tiers naturally and is not executable vocabulary.
+// This guard therefore fails on one. Comments are stripped and string literals
+// are tokenized first: prose names the tiers naturally, and a union written
+// inside one string (data such as 'expected "native" | "none"') is a single
+// token, not a type. Regex literals are not tokenized — a quote inside /.../
+// can confuse the scanner, so no guard may rely on that shape.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -18,9 +21,11 @@ const ROOT = resolve(".");
 const CONST = "foliplus/js/core/layer/const.ts";
 const TYPE = "foliplus/js/core/layer/runtime/type.ts";
 
-/** A capability-tier union in a type position: 2 or 3 quoted members joined by `|`. */
-const TIER_UNION =
-  /"(?:native|pane|none)"\s*\|\s*"(?:native|pane|none)"(?:\s*\|\s*"(?:native|pane|none)")?/g;
+/** Tier values, in the order CAP_TIER declares them. */
+const TIERS: readonly string[] = ["native", "pane", "none"];
+
+/** Marks a string-literal token in the scan text; never occurs in source. */
+const TOKEN = "\u0001";
 
 /** Exact file|trimmed-line exemptions. Empty on purpose: the vocabulary has one owner. */
 const ALLOWED: Record<string, string> = {};
@@ -28,11 +33,88 @@ const ALLOWED: Record<string, string> = {};
 /** LF-normalized source, so a Windows checkout (CRLF) parses like CI (LF). */
 const normalize = (src: string): string => src.replace(/\r\n/g, "\n");
 
-/** Strip comments while preserving line numbers, so a hit names a real line. */
-const codeOnly = (src: string): string =>
-  normalize(src)
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, "");
+/**
+ * Normalize source for scanning: line/block comments become spaces, each string
+ * literal becomes one \u0001<value>\u0001 token (non-tier strings become an empty
+ * token), and template literals are skipped whole. Newlines are preserved, so a
+ * match index maps back to a real line. Adjacent tier tokens joined by `|` are a
+ * union — inside one string there is only one token, so union-like data cannot
+ * false-positive; a union split across lines or written with single quotes still
+ * tokenizes to adjacent tokens, so it cannot slip through.
+ */
+const scanText = (src: string): string => {
+  const out: string[] = [];
+  const blank = (ch: string): string => (ch === "\n" ? "\n" : " ");
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === "/" && src[i + 1] === "/") {
+      while (i < src.length && src[i] !== "\n") {
+        out.push(" ");
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "*") {
+      i += 2;
+      out.push(" ", " ");
+      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
+        out.push(blank(src[i]));
+        i += 1;
+      }
+      if (i < src.length) {
+        out.push(" ", " ");
+        i += 2;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      let j = i + 1;
+      let value = "";
+      while (j < src.length && src[j] !== quote) {
+        if (src[j] === "\\") {
+          value += src.slice(j, j + 2);
+          j += 2;
+          continue;
+        }
+        value += src[j];
+        j += 1;
+      }
+      const tier = TIERS.includes(value) ? value : "";
+      out.push(TOKEN, tier, TOKEN);
+      for (const c of value) {
+        if (c === "\n") out.push("\n");
+      }
+      i = j + 1;
+      continue;
+    }
+    if (ch === "`") {
+      let j = i + 1;
+      while (j < src.length) {
+        if (src[j] === "\\") {
+          j += 2;
+          continue;
+        }
+        if (src[j] === "`") break;
+        out.push(blank(src[j]));
+        j += 1;
+      }
+      i = j + 1;
+      continue;
+    }
+    out.push(ch);
+    i += 1;
+  }
+  return out.join("");
+};
+
+/** A tier union is 2–3 adjacent tier string tokens joined by `|`. */
+const TIER_TOKEN = `${TOKEN}(?:native|pane|none)${TOKEN}`;
+const TIER_UNION = new RegExp(
+  `${TIER_TOKEN}\\s*\\|\\s*${TIER_TOKEN}(?:\\s*\\|\\s*${TIER_TOKEN})?`,
+  "g",
+);
 
 const read = (rel: string): string =>
   normalize(readFileSync(resolve(ROOT, rel), "utf8"));
@@ -41,13 +123,15 @@ const productionFiles = (): string[] =>
   globSync({ cwd: ROOT, patterns: ["foliplus/js/**/*.ts"], absolute: false }).sort();
 
 const violationsOf = (file: string, src: string): string[] => {
+  const text = scanText(normalize(src));
+  const lines = normalize(src).split("\n");
   const hits: string[] = [];
-  for (const [i, line] of codeOnly(src).split("\n").entries()) {
-    const raw = line.match(TIER_UNION);
-    if (raw === null) continue;
-    if (ALLOWED[`${file}|${line.trim()}`] !== undefined) continue;
+  for (const match of text.matchAll(TIER_UNION)) {
+    const line = text.slice(0, match.index ?? 0).split("\n").length;
+    if (ALLOWED[`${file}|${(lines[line - 1] ?? "").trim()}`] !== undefined) continue;
+    const tiers = match[0].match(/native|pane|none/g) ?? [];
     hits.push(
-      `${file}:${i + 1}: raw capability-tier union (${raw[0]}) — derive from CapTier`,
+      `${file}:${line}: raw capability-tier union (${tiers.join(" | ")}) — derive from CapTier`,
     );
   }
   return hits;
@@ -59,9 +143,15 @@ const staleAllowlist = (entries: Record<string, string>): string[] =>
     const cut = key.indexOf("|");
     const file = key.slice(0, cut);
     const line = key.slice(cut + 1);
-    return !read(file)
-      .split("\n")
-      .some(actual => actual.trim() === line);
+    try {
+      return !read(file)
+        .split("\n")
+        .some(actual => actual.trim() === line);
+    } catch {
+      // A deleted/renamed file cannot hold the pinned line: the entry is stale,
+      // not a reason to crash the guard.
+      return true;
+    }
   });
 
 const blockOf = (src: string, open: string, close: string): string => {
@@ -188,5 +278,44 @@ describe("capability tier vocabulary single source", () => {
     expect(three).toHaveLength(1);
     // The current tree, read fresh, is GREEN.
     expect(violationsOf(TYPE, read(TYPE))).toEqual([]);
+  });
+
+  // P2-1 regression: three bypass shapes plus one false-positive shape.
+  it("turns RED on a multi-line hand-spelled union (prettier layout)", () => {
+    const src = 'type T =\n  | "native"\n  | "none";';
+    const hits = violationsOf("foliplus/js/control/Fake.ts", src);
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toContain("Fake.ts:2:");
+  });
+
+  it("turns RED on a single-quoted hand-spelled union", () => {
+    const hits = violationsOf(
+      "foliplus/js/control/Fake.ts",
+      "type T = 'native' | 'pane';",
+    );
+    expect(hits).toHaveLength(1);
+  });
+
+  it("does not let a // inside a string hide a union later on the line", () => {
+    const src = 'const url = "https://x"; export type T = "native" | "none";';
+    expect(violationsOf("foliplus/js/control/Fake.ts", src)).toHaveLength(1);
+  });
+
+  it("does not flag union text that sits inside one string or template literal", () => {
+    expect(
+      violationsOf(
+        "foliplus/js/control/Fake.ts",
+        'const msg = \'expected "native" | "pane" here\';',
+      ),
+    ).toEqual([]);
+    expect(
+      violationsOf("foliplus/js/control/Fake.ts", 'const msg = `"native" | "none"`;'),
+    ).toEqual([]);
+  });
+
+  it("reports a deleted allowlist file as stale instead of throwing", () => {
+    expect(
+      staleAllowlist({ "foliplus/js/does-not-exist.ts|anything": "deleted file" }),
+    ).toHaveLength(1);
   });
 });
