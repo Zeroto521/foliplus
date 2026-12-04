@@ -21,6 +21,13 @@ const STYLE_PROVENANCE = {
   NONE: "none",
 } as const;
 
+/** The `uiIntent` vocabulary — UI-only metadata a visibility write may carry.
+ *  `REVEAL` asks the panel to show a row (unfold it, scroll it into view,
+ *  briefly highlight) without touching stored visibility; `NONE` is the
+ *  explicit "no UI work" value. The words cross the LayerAPI boundary, so they
+ *  live in one table and `UIIntent` (query/type.ts) derives from it. */
+const UI_INTENT = { REVEAL: "reveal", NONE: "none" } as const;
+
 /** Upper bound on memoised child-pane discovery results. Entries are keyed by
  *  `L.stamp`, which Leaflet never reuses, so layer churn would otherwise
  *  accumulate them until teardown. Eviction is FIFO by first insertion, and
@@ -226,5 +233,6 @@ export {
   RECURSION,
   ROLE,
   STYLE_PROVENANCE,
+  UI_INTENT,
   Z_INDEX,
 };
