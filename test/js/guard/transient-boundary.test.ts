@@ -42,6 +42,68 @@ const methodBody = (source: string, name: string): string => {
   throw new Error(`controller method ${name} body is unbalanced`);
 };
 
+/** Every `this.layerRegistry.get()` read in the controller, attributed to the
+ *  class member whose body holds it. A method that reads the registry directly
+ *  can see a transient entry; each such method must be listed in
+ *  ALLOWED_DIRECT_READS with the reason its read cannot leak one. */
+const directRegistryReads = (
+  source: string,
+): Array<{ method: string; line: number }> => {
+  const lines = source.split("\n");
+  const reads: Array<{ method: string; line: number }> = [];
+  // A member declaration at class-body indentation; a line that is exactly the
+  // class-member closing brace marks the boundary between two members.
+  const declaration =
+    /^  (?:(?:private|protected|public|readonly|static|async|get|set)\s+)*([A-Za-z_$][\w$]*)\s*[(:<]/;
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes("this.layerRegistry.get(")) continue;
+    let method = "";
+    for (let j = i; j >= 0; j--) {
+      if (/^  \}/.test(lines[j])) break;
+      const found = declaration.exec(lines[j]);
+      if (found) {
+        method = found[1];
+        break;
+      }
+    }
+    reads.push({ method, line: i + 1 });
+  }
+  return reads;
+};
+
+/** The methods allowed to read the registry directly. Every read is either
+ *  internal plumbing that must resolve transient ids (the ledger itself, the
+ *  registration/teardown paths, the pricing pass) or a ladder-only projection
+ *  whose caller never receives a transient id. A public read surface belongs
+ *  behind `queryEntry` instead. */
+const ALLOWED_DIRECT_READS: Record<string, string> = {
+  init: "factory slotOf prices a transient through the same ledger",
+  rebuildPublicView: "ladder view only; transient ids are not in the doc",
+  folderNameOf: "folder projection over ladder entries",
+  folderKeyOf: "folder projection over ladder entries",
+  getLayerType: "type projection for a ladder row",
+  invalidateType: "cache invalidation for a ladder row",
+  refreshCount: "row-count refresh for a ladder row",
+  registerLayer: "registration decides the ledger before either path",
+  queryEntry: "the gate itself: turns a transient id into null",
+  isRetired: "identity check against the retiring entry",
+  bringLayerToFront: "reorder target is a ladder row",
+  reorderLayer: "reorder targets are ladder rows",
+  visibilityQueryOf: "visibility query only answers for ladder rows",
+  unregisterLayer: "teardown must know which ledger owns the id",
+  announceRetirement: "retirement identity check",
+  deleteLayer: "delete resolves the ledger before degrading to unregister",
+  moveLayerToFolder: "folder move target is a ladder row",
+  moveLayerToRootAt: "folder move target is a ladder row",
+  hasGenericFields: "filter menu probe for a ladder row",
+  ensureFilterFeatures: "filter feature build for a ladder row",
+  hasFilterableFields: "filter menu probe for a ladder row",
+  commitFilter: "filter commit for a ladder row",
+  leavesOf: "filter leaf walk for a ladder row",
+  nodeRoleOf: "doc node to role projection",
+  stepRow: "roving-focus step over rendered rows",
+};
+
 const storageSnapshot = (): Array<[string, string | null]> =>
   Array.from({ length: window.localStorage.length }, (_, i) =>
     window.localStorage.key(i),
@@ -155,5 +217,37 @@ describe("a transient layer never crosses into the member surface", () => {
     expect(methodBody(CONTROLLER_SOURCE, "registerLayer")).toContain(
       "return this.registerTransientLayer(opts);",
     );
+  });
+
+  it("allows no unlisted direct registry read in the controller", () => {
+    // A method that reads the registry directly can see a transient entry. It
+    // must be allowed here with its reason, so a new public read cannot slip
+    // through by merely looking like the existing plumbing.
+    const unlisted = directRegistryReads(CONTROLLER_SOURCE)
+      .filter(read => !(read.method in ALLOWED_DIRECT_READS))
+      .map(read => `${read.method || "<unattributed>"}:${read.line}`);
+    expect(
+      unlisted,
+      "add the method to ALLOWED_DIRECT_READS with the reason its read cannot leak a transient",
+    ).toEqual([]);
+  });
+
+  it("the direct-read allowlist is neither stale nor decorative", () => {
+    const seen = new Set(
+      directRegistryReads(CONTROLLER_SOURCE).map(read => read.method),
+    );
+    const stale = Object.keys(ALLOWED_DIRECT_READS).filter(method => !seen.has(method));
+    expect(stale, "drop allowlist entries whose read is gone").toEqual([]);
+    // Negative control: a freshly injected direct read must be reported, so the
+    // scan cannot pass vacuously after a refactor of how methods are found.
+    const injected = CONTROLLER_SOURCE.replace(
+      "  private queryEntry(",
+      "  private peeksRegistry(id: string) {\n    return this.layerRegistry.get(id);\n  }\n\n  private queryEntry(",
+    );
+    expect(injected).not.toBe(CONTROLLER_SOURCE);
+    const flagged = directRegistryReads(injected).filter(
+      read => !(read.method in ALLOWED_DIRECT_READS),
+    );
+    expect(flagged.map(read => read.method)).toContain("peeksRegistry");
   });
 });
