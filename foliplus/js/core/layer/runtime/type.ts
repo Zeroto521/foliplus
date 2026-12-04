@@ -3,7 +3,340 @@
 // — add it to the owning runtime module.
 import type { PANE_ROLE } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
+import type {
+  AuthorZoomRange,
+  FillAuthor,
+  LayerInfo,
+  LayerKind,
+} from "../model/layer.js";
 import type { LayerRole } from "../role.js";
+
+/** Where a layer's paint actually lives. `LayerInfoRegistry.carrierFor` builds it
+ *  once at the registration edge from the flat registration fields, and it is
+ *  never written again — the flat `layer` / `canvas` / `color` on `LayerInfo`
+ *  are read-only snapshots of this projection, kept for the many existing read
+ *  sites rather than a second, driftable source of truth. */
+interface LayerCarrier {
+  layer?: L.Layer | null;
+  canvas?: HTMLCanvasElement | null;
+  /** DOM face for a solid-color basemap (its pane canvas). */
+  element?: HTMLElement | null;
+  /** Third-party carrier payload for `kind: "custom"`. Opaque here — the
+   *  public extension door is deferred. */
+  custom?: unknown;
+}
+
+/** What a layer's surface can actually be asked to do, resolved by
+ *  `LayerSurface` (which alone knows the panes it owns and the shape of its
+ *  content). The object's identity is stable; its tree-backed slots are
+ *  re-derived on every audit, because a capability is a projection of the
+ *  current tree — not a fact frozen at registration.
+ *
+ *  Read-only on `LayerInfo` as a projection, never persisted: a caller-supplied
+ *  `capabilities` in `RegisterLayerOpts` would let a third party claim support
+ *  it does not have, and the honest-degradation contract (never silently
+ *  degrade) depends on the answer being the surface's, not the caller's. */
+interface LayerCapabilities {
+  /** Whether the layer's tree has a write carrier for fill: areal geometry
+   *  (`L.Polygon` / `L.Circle` / `L.CircleMarker` — Circle extends
+   *  CircleMarker in Leaflet 1.x; `hasFillLeaf` accepts Polygon and
+   *  `instanceof L.Circle`) with a `setStyle` leaf.
+   *    - "native" — an areal carrier exists; `setStyle({fillColor,
+   *      fillOpacity})` writes through the tree. A solid-color basemap
+   *      also declares "native": the pane's paint *is* the fill.
+   *    - "none"   — no areal carrier. Line-only layers (Polyline, Circle
+   *      without a fill), Marker, canvas, MarkerCluster, and native setter
+   *      surfaces (ImageOverlay / GridLayer) all fall out.
+   *
+   *  Probe-derived and re-read on each audit — same contract as `stroke`. */
+  fill: "native" | "none";
+  /** Whether the layer's tree has a write carrier for stroke (border):
+   *    - "native" — a `setStyle` leaf exists in the tree (a Path-family
+   *      member: Polygon, Polyline, Circle, CircleMarker, Rectangle). The
+   *      write walks `eachLayer` and calls `setStyle` per leaf.
+   *    - "none"   — no `setStyle` leaf. Marker (Icon, divIcon) and every
+   *      non-vector surface (canvas, color basemap, MarkerCluster, native
+   *      ImageOverlay / GridLayer) have no vector stroke axis.
+   *
+   *  Probe-derived and re-read on each audit (`refreshCapabilities`).
+   *  Deliberately NOT part of the face identity: a tree change updates the
+   *  projection instead of rebuilding the surface, so a degraded capability
+   *  can recover on a later audit. */
+  stroke: "native" | "none";
+  /** Whether the layer's tree has a write carrier for size — a fixed pixel
+   *  radius:
+   *    - "native" — a `getRadius` leaf with a numeric `_radius` exists
+   *      (`L.CircleMarker`). The write walks `eachLayer` and calls `setRadius`
+   *      per leaf.
+   *    - "none"   — no pixel-radius leaf. `L.Circle` is excluded on purpose:
+   *      its radius is in metres (`_mRadius`), so one shared px row could not
+   *      write both without inventing a unit for one of them. Polyline,
+   *      Marker, canvas, MarkerCluster, the color basemap and the native
+   *      setter surfaces (ImageOverlay / GridLayer) also fall out.
+   *
+   *  Probe-derived and re-read on each audit — same contract as `stroke` /
+   *  `fill`. */
+  size: "native" | "none";
+  /** Whether the layer's tree has a write carrier for marker icons:
+   *    - "native" — any leaf owns a runtime `setIcon` (a Marker with its
+   *      default icon). The write walks `eachLayer` and calls `setIcon` per
+   *      leaf.
+   *    - "none"   — no `setIcon` leaf. Vector paths, canvas, MarkerCluster
+   *      (cluster bubbles live in the shared markerPane and never enter
+   *      eachLayer), native setter surfaces (ImageOverlay / GridLayer) and
+   *      the color basemap all fall out.
+   *
+   *  Probe-derived and re-read on each audit (`refreshCapabilities`) — same
+   *  contract as `stroke` / `fill`. */
+  icon: "native" | "none";
+  /** Whether the layer's tree has a marker-color carrier (awesome-markers):
+   *    - "native" — any leaf owns a runtime `setIcon` whose authored icon
+   *      can paint a glyph (a div-based authored icon). The write walks
+   *      `eachLayer` and re-derives the icon with the user's color.
+   *    - "none"   — no awesome-markers carrier. A plain divIcon / iconUrl,
+   *      vector paths, canvas, MarkerCluster and the color basemap fall out.
+   *
+   *  Probe-derived and re-read on each audit — same contract as `icon`. */
+  iconColor: "native" | "none";
+  /** Whether the layer's tree has a chassis-color carrier (awesome-markers
+   *  sprite preset):
+   *    - "native" — any leaf owns a runtime `setIcon` whose authored icon
+   *      declares a `markerColor` option (an AwesomeMarkers). The write
+   *      re-derives the icon's chassis class with the user's preset.
+   *    - "none"   — no awesome-markers chassis. A bare divIcon / L.Icon.Default
+   *      img / iconUrl marker, vector paths, canvas and MarkerCluster fall out.
+   *
+   *  Probe-derived and re-read on each audit — same contract as `icon`. */
+  markerColor: "native" | "none";
+  /** How the layer's opacity is written:
+   *    - "native" — the layer owns its own setter (`ImageOverlay.setOpacity`,
+   *      `TileLayer.options.opacity`). Immediate and correct; the UI reads/writes
+   *      the layer's option, not a pane.
+   *    - "pane"   — we own a pane (or canvas face) for this layer. Vector
+   *      children take one CSS write on the pane; self-drawn canvases bake
+   *      layerAlpha into their draws (R11, `#core/layer/canvasAlpha.js`) so a large
+   *      canvas does not force a GPU composite buffer. The tier still reports
+   *      `"pane"` — a `"baked"`/`"redraw"` mechanism tier belongs to a separate
+   *      capabilities concern.
+   *    - "none"   — no honest carrier exists. MarkerCluster's cluster icons stay
+   *      in the shared `markerPane` where `eachLayer` cannot reach them, so a
+   *      pane write would fade the individual markers but not the cluster —
+   *      half the layer. The UI then hides the opacity control rather than
+   *      offering a knob that lies. */
+  opacity: "native" | "pane" | "none";
+  /** Whether zoom-range visibility is honored:
+   *    - "native" — the layer's own `options.minZoom`/`maxZoom` (GridLayer).
+   *    - "pane"   — we hide the pane (or skip drawing it).
+   *    - "none"   — no honest carrier. A future surface type will supply this
+   *      basemap once it is promoted to a real surface; today that layer is not
+   *      in the registry at all, so no placeholder is emitted. */
+  zoomRange: "native" | "pane" | "none";
+  /** How the layer's visibility is written:
+   *    - "native" — the layer is a real `L.Layer`; map membership
+   *      (`map.addLayer` / `removeLayer`) is the carrier. MarkerCluster is an
+   *      `L.Layer` too, so it routes here — the `kind: "cluster"` branch in
+   *      `CLUSTER_CAPABILITIES` only takes over opacity / zoomRange
+   *      / bounds, not visibility.
+   *    - "pane"   — the surface paints into a canvas element we own (createCanvas
+   *      for heatmap/measure, createColor for the solid-color basemap's face);
+   *      the `HIDDEN` class on that element is the carrier. One CSS write, no
+   *      callback.
+   *    - "none"   — no honest carrier exists; the UI hides the checkbox rather
+   *      than offering one that lies. Today no materialized surface reaches
+   *      here; declared so a future shape that cannot carry visibility can say
+   *      so without another union change. */
+  visibility: "native" | "pane" | "none";
+  /** Whether the layer can host a label (label) pane:
+   *    - "pane" — the registration edge declared a `role: "label"`
+   *      PaneSpec (its features expose labelable `feature.properties`) and
+   *      LayerSurface materializes that pane with the rest of the face, so
+   *      the style panel's Label group is honest to render.
+   *    - "none" — no labelable content (base tiles, canvas / color surfaces,
+   *      shapes without properties): no pane, no row.
+   *
+   *  Declared, not probed in `detectCapabilities`: the probe lives at the
+   *  declaration edge (`LayerController.surfaceFor`), so the capability and
+   *  the pane itself are one fact and can never disagree — and a
+   *  re-registration whose tree gained or lost labelable content re-probes
+   *  there, changing the declared specs, which rebuilds the surface through
+   *  `matches` — the declaration changed, not merely a capability. */
+  label: "pane" | "none";
+  /** Whether the surface can be z-reordered by our own mechanism. Today every
+   *  materialized surface can; the field is declared so a later carrier that
+   *  cannot (a plugin that owns its own z) can say so without another shape
+   *  change. */
+  relocatable: boolean;
+  /** Whether the surface exposes a geographic-bounds provider the UI can use
+   *  to focus it. A static declaration, not a probe: `getBounds()` on a
+   *  live layer may still throw or answer empty until the layer is attached,
+   *  and a probe that runs before addLayer would have to swallow that. The
+   *  UI reads this to disable focus for layers that never had a provider
+   *  (MarkerCluster, third-party groups, canvas surfaces without a getBounds
+   *  provider) instead of letting the user click and hit a
+   *  silent no-op. `false` does not mean "the provider lies": it means
+   *  "no honest carrier to ask". */
+  bounds: boolean;
+}
+
+/** Every carrier question one visit to the tree answers, so a caller that wants
+ *  them all pays one walk instead of one per question.
+ *
+ *  `LayerSurface.matches` used to ask for `stroke`, `fill`, `size` and the
+ *  migratable audit as four separate walks, and `enforceOrder` calls `matches`
+ *  once per registered layer — a single row move re-traversed every leaf on the
+ *  map four times. The recognizers are independent, so collecting their answers
+ *  in one visit is the same answer the four walks gave, at the cost of the most
+ *  expensive one alone. Each answer is computed exactly as its one-question
+ *  probe computes it: same recognizer, same guarded read, same throw behaviour.
+ *  The three booleans stop consulting their recognizer once answered; the audit
+ *  needs the full visit either way, which is the floor the four walks shared. */
+interface LayerCarrierProbe {
+  /** Any leaf owns a runtime `setStyle` — the stroke carrier. */
+  stroke: "native" | "none";
+  /** Any leaf is an areal fill carrier — see `isArealStyleLeaf`. */
+  fill: "native" | "none";
+  /** Any leaf owns a pixel radius — the size carrier. */
+  size: "native" | "none";
+  /** Any leaf owns a runtime `setIcon` — the marker icon carrier. */
+  icon: "native" | "none";
+  /** Any leaf is an awesome-markers carrier (setIcon + div-based authored icon). */
+  iconColor: "native" | "none";
+  /** Any leaf is a chassis-color carrier: a runtime setIcon whose authored
+   *  icon is a div-based AwesomeMarkers (declares a markerColor option). A
+   *  bare divIcon / L.Icon.Default img answers "none" — the chassis is the
+   *  sprite background, not a paintable glyph face. */
+  markerColor: "native" | "none";
+  /** The full-tree migratable audit: "mixed" is the degrade signal. */
+  migratable: "ok" | "mixed" | "empty";
+}
+
+/** Options for registerLayer / createLayerInfo. */
+interface RegisterLayerOpts {
+  id: string;
+  name?: string | null;
+  layer?: L.Layer | null;
+  /** Declared layer kind. When absent, `deriveLayerKind` probes the same
+   *  capability-family as `detectCapabilities` (GridLayer/TileLayer vs
+   *  Path/Marker; MarkerCluster may derive `"cluster"`). Declare `"cluster"`
+   *  / `"custom"` rather than relying on derivation. */
+  kind?: LayerKind;
+  /** Third-party carrier payload for `kind: "custom"`. Shape only — the
+   *  public registerDimension door stays closed. */
+  custom?: unknown;
+  /** Declared layer role. Absent registers an overlay. */
+  role?: LayerRole;
+  /** Author's declarative per-feature fill, computed once by Python at render
+   *  time from the GeoJson features' `__folium_color` property (geopandas
+   *  explore output). Absent for every other layer. */
+  fillAuthor?: FillAuthor | null;
+  /** Author's declared initial visibility — mirrors CONFIG `data[].show`.
+   *  Absent means the author did not specify; readers default it to `true`
+   *  (folium's own default), so the registry does not have to invent a
+   *  value the caller never gave. */
+  show?: boolean;
+  /** Author's declared zoom range — mirrors CONFIG `data[].zoom_range`, which
+   *  Python normalises from the `foliplus={"zoom_range": {...}}` declaration.
+   *  Absent means the author did not declare one. */
+  zoomRange?: AuthorZoomRange | null;
+  /** Author's declared folder (CONFIG `data[].folder`, normalised by Python's
+   *  `normalise_folder`: NFC + trim + internal-whitespace fold; the JS side
+   *  adds the casefold when grouping). Absent/null means a root layer. This
+   *  field carries the author's display spelling — the grouping identity is
+   *  `normalizeFolderName(folder)`. */
+  folder?: string | null;
+  /** Author's declared filter (CONFIG `data[].filter`, normalised by Python's
+   *  `normalise_layer_filter` to the shared filter AST). This is the declared
+   *  default that becomes the layer's initial committed filter; the controller
+   *  keeps the `filter` slot in sync with the write-through. Absent means the
+   *  author did not declare one. */
+  filter?: LayerFilter | null;
+  /** New base layer insertion: "top" (default, tile basemaps) or "bottom"
+   *  (solid-color basemap — lowest z, tiles cover it). */
+  baseInsert?: "top" | "bottom";
+  paneName?: string | null;
+  /**
+   * The panes this layer paints into, in draw order. Absent means the layer
+   * has a single flat pane (its `paneName`), or none at all for a GridLayer.
+   *
+   * The draw position is the spec's `order`, written down once by the factory
+   * rather than re-derived from the index at every z write (the removed
+   * `bumpPanes` + `CHILD_PANE_STEP` pair).
+   *
+   * Was `labelPane?: string | null` — that name was MeasureControl-specific
+   * and couldn't express a second, third, or fourth pane. Measuring a circle
+   * now puts nodes in a pane between paths and labels.
+   */
+  paneSpecs?: PaneSpec[];
+  iconSvg?: string | null;
+  /** Layer opacity in [0, 1]. Defaults to 1 (fully opaque). */
+  opacity?: number;
+  /** Called after LayerControl commits a layer-opacity write to this layer.
+   *  Self-drawn canvases that bake alpha (R11 — heatmap / color face) use it
+   *  to re-render under the new layerAlpha. Optional: CSS-opacity carriers
+   *  (vector panes, tile layers) need no redraw hook. */
+  onOpacity?: ((opacity: number) => void) | null;
+  /** R11 bake policy for self-drawn canvases (see `#core/layer/canvasAlpha.js`).
+   *  The slider path must not regress: a full redraw of a ≥5k layer on every
+   *  commit is jank, while a CSS style write is O(1).
+   *    - "commit"  — bake layerAlpha and redraw on the slider commit itself.
+   *      Use when the redraw is cheap (color face: one fillRect; label
+   *      labels: a few hundred glyphs).
+   *    - "redraw"  — slider commit keeps CSS `opacity` (cheap live feedback);
+   *      the *next* pan/zoom redraw bakes layerAlpha into the draws and drops
+   *      the CSS so the two never compound. Default; heatmap uses this.
+   *  Drawers must always read layerAlpha via the shared helper so both paths
+   *  of the dual path render the same pixels. */
+  opacityBake?: "commit" | "redraw";
+  canvas?: HTMLCanvasElement | null;
+  /** The fill a solid-color basemap paints into its own pane. The pane element
+   *  is the face, so the value — not an element — is what travels here. */
+  color?: string | null;
+  /** Third-party feature count provider (Canvas layers require this; FeatureGroup
+   *  layers use the built-in fallback via walkLeaf). Null means 'don't render'. */
+  featureCountProvider?: (() => number) | null;
+  /** INTERNAL delegation hook — the style drawer's read of a component-owned
+   *  layer's paint (HeatmapControl / MeasureControl). NOT a read API: hosts
+   *  must call `LayerAPI.getStyle(id)`, the one public read surface, which
+   *  merges this provider into the snapshot. Pulled on demand, never cached
+   *  (same contract as featureCountProvider); null for a layer whose paint
+   *  the registry owns itself (GeoJson / vector layers). */
+  styleProvider?: (() => Record<string, unknown>) | null;
+  /** Canonical style setters. Both the component's own panel and the layer
+   *  drawer call these — the component owns the only copy of the value. */
+  styleSetters?: Record<string, (value: unknown) => void> | null;
+  /** Python CONFIG defaults for the delegated style fields. The drawer's Reset
+   *  button calls each styleSetter with the matching default — never the
+   *  localStorage-persisted value. Absent means the layer offers no Reset. */
+  styleDefaultsProvider?: (() => Record<string, unknown>) | null;
+  /** Filter capability — see {@link LayerFilterModel}. Declared only by the
+   *  component that owns the row's data (HeatmapControl today); the filter
+   *  panel reads through the provider and writes through the setter, so the
+   *  owner's internal state is never touched from outside. Null (the
+   *  default) means the row is not filterable. */
+  filterProvider?: (() => LayerFilterModel | null) | null;
+  filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
+  /** Optional geographic-bounds provider. Canvas layers have no Leaflet layer
+   *  to derive bounds from, so they supply this for layer focus to work. */
+  getBounds?: (() => L.LatLngBounds | null) | null;
+  /** Data provenance shown in the layer attributes panel (a URL or filename). */
+  source?: string | null;
+  /** Last-update timestamp; epoch ms or any value `new Date()` can parse. */
+  updatedAt?: string | number | null;
+  /** Third-party label/value pairs appended to the attributes panel. */
+  meta?: Record<string, string | number> | null;
+  /** Dynamic meta provider — pulled on demand by the attributes panel (same
+   *  pull-on-demand contract as featureCountProvider). Same-key entries in
+   *  the returned object override the static `meta` (dynamic wins, static is
+   *  fallback). */
+  metaProvider?: (() => Record<string, string | number>) | null;
+  /** @internal One-shot commit sink installed by LayerFactory on its own
+   *  registration options. The registration's registry write point reports the
+   *  exact `LayerInfo` it committed through it, before any post-commit step
+   *  (materialize, pane wiring, notification fan-out) can fail, so the
+   *  factory's rollback can drop that entry by identity rather than by bare
+   *  id. Not part of the public registration contract. */
+  onCommitted?: ((entry: LayerInfo) => void) | null;
+}
 
 /** One layer's projection: intent (persisted) and the derived policy state
  *  together, so a diff sees both in one comparison.
@@ -67,64 +400,6 @@ interface PaneSpec {
    *  `countFeatureGeometry` / `getGeometryType` exclude from
    *  feature-geometry counts. */
   isLabel?: boolean;
-}
-
-/** One physical pane a surface paints into: the `leaflet-pane` div, the
- *  renderer it holds (null for canvas and renderer-less panes), the role the
- *  surface gives it, and its offset above the layer's base z. */
-interface PaneHandle {
-  readonly role: PaneRole;
-  readonly order: number;
-  readonly name: string;
-  /** The pane element — the single target of every face-level write
-   *  (z-index today; opacity / display / filter in later steps). */
-  readonly element: HTMLElement;
-  /** The SVG renderer Path content in this pane must be pinned to, or null. */
-  renderer: L.SVG | null;
-}
-
-/** The rendering face of one registered layer: which panes carry its content,
- *  and (later) the derived state those panes are written from.
- *
- *  Replaces the stamp-keyed fallback-pane map and the per-layer `options.paneSet`
- *  dirty flag the layer manager used to keep — both are now surface-side
- *  bookkeeping (`materialized`, `contentDirty`). See core/layer/runtime/layerSurface.ts
- *  for the two invariants (materialize-before-add, fixed pane set). */
-interface LayerSurface {
-  readonly id: string;
-  readonly layer: L.Layer | null;
-  /** The panes this layer paints into, base first. Fixed once materialized. */
-  readonly panes: readonly PaneHandle[];
-  materialized: boolean;
-  /** Release the panes this surface created. Not called by
-   *  `LayerController.destroy()`: that drops the registry without taking the
-   *  registered layers off the map, so their panes are still painting. */
-  destroy: () => void;
-  /** The geometry type this surface's layer resolves to, cached per surface.
-   *  Base and iconSvg layers short-circuit in the manager, so this is only
-   *  consulted for ordinary data layers. `invalidate()` drops the cache; the
-   *  next call re-probes. */
-  geometryType: () => string | null;
-  /** Drop the cached geometry type and carrier probe, and mark the surface
-   *  content-dirty. Called by the manager whenever the layer's content can
-   *  change (createLayers add/remove/clear, runtime layeradd) so the next
-   *  read re-probes and the next `materialize()` re-pins and re-derives
-   *  capabilities — the hook that lets a degrade recover. */
-  invalidate: () => void;
-  /** Write the layer's position-based base z onto every pane it paints into,
-   *  adding each pane's own draw offset.
-   *  @returns false when the surface paints through no pane of its own — a
-   *    `GridLayer` carries its z on the layer itself. */
-  setZ: (z: number) => boolean;
-  /** Lift every pane to an absolute base z, keeping each pane's draw offset so
-   *  the layer's internal order survives the lift. `restoreZ` puts the stack
-   *  back.
-   *  @returns false when the surface paints through no pane of its own, or is
-   *    already lifted. */
-  setZOverride: (z: number) => boolean;
-  /** Undo the last `setZOverride`.
-   *  @returns false when nothing was overridden. */
-  restoreZ: () => boolean;
 }
 
 /** One entry in `CreateLayersOpts.panes`. The caller names the pane and its
@@ -300,163 +575,19 @@ interface CreateLayersAPI {
   bringToFront: () => void;
 }
 
-/** Content options for `createSurface` — the discriminated-union branch. */
-type SurfaceContentOpts =
-  | { kind: "layers"; panes?: CreateLayersPane[] }
-  | {
-      kind: "canvas";
-      className?: string;
-      getBounds?: (() => L.LatLngBounds | null) | null;
-      source?: string | null;
-      updatedAt?: string | number | null;
-      meta?: Record<string, string | number> | null;
-    }
-  | {
-      /** A solid-color basemap: no Leaflet layer and no canvas, just a flat
-       *  fill written onto the pane the surface owns. Anything the CSS
-       *  `background` shorthand accepts. */
-      kind: "color";
-      color: string;
-    }
-  | {
-      /** Third-party carrier. Shape first, door later: no public
-       *  registerDimension / third-party docs in this step. The factory does
-       *  not synthesize panes; capability defaults are the honest `none`. */
-      kind: "custom";
-      custom: unknown;
-      layer?: L.Layer | null;
-    };
-
-/** Options for `LayerFactory.createSurface`. */
-interface CreateSurfaceOpts {
-  id: string;
-  name?: string;
-  iconSvg?: string;
-  content: SurfaceContentOpts;
-  featureCountProvider?: (() => number) | null;
-  styleProvider?: (() => Record<string, unknown>) | null;
-  styleSetters?: Record<string, (value: unknown) => void> | null;
-  styleDefaultsProvider?: (() => Record<string, unknown>) | null;
-  filterProvider?: (() => LayerFilterModel | null) | null;
-  filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
-  metaProvider?: (() => Record<string, string | number>) | null;
-  /** See {@link RegisterLayerOpts.onOpacity}. */
-  onOpacity?: ((opacity: number) => void) | null;
-  /** See {@link RegisterLayerOpts.opacityBake}. */
-  opacityBake?: "commit" | "redraw";
-  /** See {@link RegisterLayerOpts.folder}. */
-  folder?: string | null;
-}
-
-/** Content handle returned by `createSurface` — the discriminated-union branch. */
-type SurfaceContentHandle =
-  | {
-      kind: "layers";
-      mainLayer: L.LayerGroup;
-      addLayer: (layer: L.Layer, paneName?: string) => L.Layer;
-      removeLayer: (...items: (L.Layer | null | undefined)[]) => void;
-      clearLayers: () => void;
-    }
-  | {
-      kind: "canvas";
-      canvas: HTMLCanvasElement;
-      ctx: CanvasRenderingContext2D | null;
-      resize: () => void;
-      getSize: () => { width: number; height: number };
-      updatePosition: () => void;
-      setVisible: (v: boolean) => void;
-    }
-  | {
-      /** The canvas element that paints the fill, inside a dedicated
-       *  pane. Full-size viewport canvas, same plumbing as createCanvas:
-       *  the pane owns its z in the ladder, the canvas fills it. */
-      element: HTMLCanvasElement;
-      kind: "color";
-      /** The fill currently written onto `element`. */
-      color: string;
-      setColor: (color: string) => void;
-      /** Show or hide the color basemap. Visibility toggles the HIDDEN
-       *  class on `element`; the pane itself stays in the DOM so its z
-       *  in the ladder is preserved across toggles. */
-      setVisible: (v: boolean) => void;
-    }
-  | {
-      /** Third-party carrier handle. Opaque `custom` payload; no synthesized
-       *  content API — the owner writes its own paint. */
-      kind: "custom";
-      custom: unknown;
-      layer: L.Layer | null;
-    };
-
-/** Return type of `LayerFactory.createSurface`. Discriminated union:
- *  the canvas variant carries a `destroy` (canvas panes must be cleaned up);
- *  the layers variant does not (Leaflet layers are removed by the registry). */
-type SurfaceHandle =
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "layers" }>;
-      register: () => void;
-      unregister: () => void;
-      registered: () => boolean;
-      bringToFront: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "canvas" }>;
-      register: () => void;
-      unregister: () => void;
-      registered: () => boolean;
-      bringToFront: () => void;
-      destroy: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "color" }>;
-      register: () => void;
-      unregister: () => void;
-      registered: () => boolean;
-      bringToFront: () => void;
-      destroy: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "custom" }>;
-      register: () => void;
-      unregister: () => void;
-      registered: () => boolean;
-      bringToFront: () => void;
-    };
-
-/** Everything `zFor` can be told about the pane it prices. */
-interface ZArgs {
-  /** The layer's position in the ordered registry: index 0 is the topmost. */
-  index?: number;
-  /** How many layers the registry holds — the step multiplier. */
-  count?: number;
-  /** Base-role layers (tile basemaps and the solid-color basemap) share the
-   *  lower `TILE_BASE` ladder; overlay-role layers use `BASE`. Row order
-   *  within a role = visual stack order, since both share one `STEP`. */
-  role?: LayerRole;
-  /** The pane's role in its layer's draw stack. Only `label` prices a
-   *  relation of its own (one step above its layer); the rest use `order`. */
-  paneRole?: PaneRole;
-  /** The pane's draw offset within its layer (`PaneSpec.order`). */
-  order?: number;
-  /** An absolute base z instead of a slot — the focus lift. */
-  base?: number;
-}
-
 export type {
+  LayerCarrier,
+  LayerCapabilities,
+  LayerCarrierProbe,
+  RegisterLayerOpts,
   Projection,
   PinnableNode,
   PaneRole,
   PaneSpec,
-  PaneHandle,
-  LayerSurface,
   CreateLayersOpts,
   CreateCanvasOpts,
   CreateCanvasAPI,
   CreateColorOpts,
   CreateColorAPI,
   CreateLayersAPI,
-  CreateSurfaceOpts,
-  SurfaceContentHandle,
-  SurfaceHandle,
-  ZArgs,
 };

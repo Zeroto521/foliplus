@@ -3,8 +3,7 @@
 import type { DIM, KIND } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LayerRole } from "../role.js";
-import type { LayerCarrier } from "../runtime/capabilityContract.js";
-import type { PaneSpec } from "../runtime/type.js";
+import type { LayerCarrier, PaneSpec } from "../runtime/type.js";
 
 /** What a registered layer *is* — the target discriminator, not how it paints.
  *

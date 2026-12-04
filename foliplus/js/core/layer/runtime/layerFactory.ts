@@ -12,10 +12,10 @@ import {
   PANE_ROLE,
   ROLE,
 } from "../const.js";
+import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
 import { zFor } from "../z.js";
 import { type PaneManager } from "./paneManager.js";
-import type { RegisterLayerOpts } from "./presence.js";
 import type {
   CreateCanvasAPI,
   CreateCanvasOpts,
@@ -23,10 +23,8 @@ import type {
   CreateColorOpts,
   CreateLayersAPI,
   CreateLayersOpts,
-  CreateSurfaceOpts,
   PaneSpec,
-  SurfaceContentHandle,
-  SurfaceHandle,
+  RegisterLayerOpts,
 } from "./type.js";
 import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
@@ -34,6 +32,138 @@ import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { LABEL_CLASS } from "#ui/index.js";
+
+/** One entry in `CreateLayersOpts.panes`. The caller names the pane and its
+ *  label semantics; the role and draw order come from the entry's position in
+ *  the list — the first is the base, everything after it is a `sub`. */
+interface CreateLayersPane {
+  name: string;
+  /** Marks the leaves routed here as labels. See `PaneSpec.isLabel`. */
+  isLabel?: boolean;
+}
+
+/** Content options for `createSurface` — the discriminated-union branch. */
+type SurfaceContentOpts =
+  | { kind: "layers"; panes?: CreateLayersPane[] }
+  | {
+      kind: "canvas";
+      className?: string;
+      getBounds?: (() => L.LatLngBounds | null) | null;
+      source?: string | null;
+      updatedAt?: string | number | null;
+      meta?: Record<string, string | number> | null;
+    }
+  | {
+      /** A solid-color basemap: no Leaflet layer and no canvas, just a flat
+       *  fill written onto the pane the surface owns. Anything the CSS
+       *  `background` shorthand accepts. */
+      kind: "color";
+      color: string;
+    }
+  | {
+      /** Third-party carrier. Shape first, door later: no public
+       *  registerDimension / third-party docs in this step. The factory does
+       *  not synthesize panes; capability defaults are the honest `none`. */
+      kind: "custom";
+      custom: unknown;
+      layer?: L.Layer | null;
+    };
+
+/** Options for `LayerFactory.createSurface`. */
+interface CreateSurfaceOpts {
+  id: string;
+  name?: string;
+  iconSvg?: string;
+  content: SurfaceContentOpts;
+  featureCountProvider?: (() => number) | null;
+  styleProvider?: (() => Record<string, unknown>) | null;
+  styleSetters?: Record<string, (value: unknown) => void> | null;
+  styleDefaultsProvider?: (() => Record<string, unknown>) | null;
+  filterProvider?: (() => LayerFilterModel | null) | null;
+  filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
+  metaProvider?: (() => Record<string, string | number>) | null;
+  /** See {@link RegisterLayerOpts.onOpacity}. */
+  onOpacity?: ((opacity: number) => void) | null;
+  /** See {@link RegisterLayerOpts.opacityBake}. */
+  opacityBake?: "commit" | "redraw";
+  /** See {@link RegisterLayerOpts.folder}. */
+  folder?: string | null;
+}
+
+/** Content handle returned by `createSurface` — the discriminated-union branch. */
+type SurfaceContentHandle =
+  | {
+      kind: "layers";
+      mainLayer: L.LayerGroup;
+      addLayer: (layer: L.Layer, paneName?: string) => L.Layer;
+      removeLayer: (...items: (L.Layer | null | undefined)[]) => void;
+      clearLayers: () => void;
+    }
+  | {
+      kind: "canvas";
+      canvas: HTMLCanvasElement;
+      ctx: CanvasRenderingContext2D | null;
+      resize: () => void;
+      getSize: () => { width: number; height: number };
+      updatePosition: () => void;
+      setVisible: (v: boolean) => void;
+    }
+  | {
+      /** The canvas element that paints the fill, inside a dedicated
+       *  pane. Full-size viewport canvas, same plumbing as createCanvas:
+       *  the pane owns its z in the ladder, the canvas fills it. */
+      element: HTMLCanvasElement;
+      kind: "color";
+      /** The fill currently written onto `element`. */
+      color: string;
+      setColor: (color: string) => void;
+      /** Show or hide the color basemap. Visibility toggles the HIDDEN
+       *  class on `element`; the pane itself stays in the DOM so its z
+       *  in the ladder is preserved across toggles. */
+      setVisible: (v: boolean) => void;
+    }
+  | {
+      /** Third-party carrier handle. Opaque `custom` payload; no synthesized
+       *  content API — the owner writes its own paint. */
+      kind: "custom";
+      custom: unknown;
+      layer: L.Layer | null;
+    };
+
+/** Return type of `LayerFactory.createSurface`. Discriminated union:
+ *  the canvas variant carries a `destroy` (canvas panes must be cleaned up);
+ *  the layers variant does not (Leaflet layers are removed by the registry). */
+type SurfaceHandle =
+  | {
+      content: Extract<SurfaceContentHandle, { kind: "layers" }>;
+      register: () => void;
+      unregister: () => void;
+      registered: () => boolean;
+      bringToFront: () => void;
+    }
+  | {
+      content: Extract<SurfaceContentHandle, { kind: "canvas" }>;
+      register: () => void;
+      unregister: () => void;
+      registered: () => boolean;
+      bringToFront: () => void;
+      destroy: () => void;
+    }
+  | {
+      content: Extract<SurfaceContentHandle, { kind: "color" }>;
+      register: () => void;
+      unregister: () => void;
+      registered: () => boolean;
+      bringToFront: () => void;
+      destroy: () => void;
+    }
+  | {
+      content: Extract<SurfaceContentHandle, { kind: "custom" }>;
+      register: () => void;
+      unregister: () => void;
+      registered: () => boolean;
+      bringToFront: () => void;
+    };
 
 /** Dependency injection contract for LayerFactory. */
 interface LayerFactoryDeps {
@@ -802,4 +932,5 @@ class LayerFactory {
   }
 }
 
+export type { SurfaceContentHandle };
 export { LayerFactory };
