@@ -1,5 +1,5 @@
 // Wall-clock gate for HeatmapControl/draw.ts — drawHexagon × 5k.
-// Named for the logic script it exercises, same as collision.test.ts.
+// Named for the render pipeline it gates, not for the draw.ts module file.
 //
 // Decision rule (pre-set): slider interaction must not regress. If a full
 // bake redraw of 5k hexes stays under 16ms/frame, baking on commit is fine.
