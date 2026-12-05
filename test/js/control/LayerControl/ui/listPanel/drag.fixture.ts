@@ -4,6 +4,8 @@ import { vi } from "vitest";
 import { type LayerInfo, ROLE } from "#foliplus/core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
+import type { RowModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
 export const dragEvent = (
   target: HTMLElement,
@@ -60,6 +62,11 @@ export const makeUi = (
     opts.layers ??
     (opts.containers ?? []).map(id => ({ id, name: id, role: "overlay" }) as LayerInfo);
   const uiContainer = document.createElement("div");
+  // The synthetic rows publish a committed frame too: the drag path resolves
+  // rows through the model, never by re-reading the attributes below.
+  const rows: RowModel[] = [];
+  const rowOfElement = new WeakMap<Element, RowModel>();
+  const nodeOfKey = new Map<string, HTMLElement>();
   for (const id of opts.containers ?? []) {
     const row = document.createElement("div");
     row.className = CONST.CLASSES.LAYER_ITEM;
@@ -69,13 +76,40 @@ export const makeUi = (
     box.checked = true;
     row.appendChild(box);
     uiContainer.appendChild(row);
+    const model: RowModel = {
+      key: `layer:${id}`,
+      kind: ROW_KIND.LAYER,
+      depth: 1,
+      parentKey: null,
+      isLastSibling: true,
+      role: "overlay",
+      folded: false,
+      hiddenByAncestor: false,
+      ariaExpanded: null,
+      entryKey: `layer:${id}`,
+      layer: {
+        id,
+        name: id,
+        role: "overlay",
+      } as LayerInfo,
+    };
+    rows.push(model);
+    rowOfElement.set(row, model);
+    nodeOfKey.set(model.key, row);
   }
+  const rowFrame = {
+    rows,
+    rowAt: (element: Element | null): RowModel | null =>
+      element ? (rowOfElement.get(element) ?? null) : null,
+    nodeOf: (rowKey: string): HTMLElement | null => nodeOfKey.get(rowKey) ?? null,
+  };
   return {
     uiContainer,
     foldedRoles: {},
     listPanel: {
       foldedRoles: {},
       checkedCount: {},
+      rowFrame,
       dragEntry: null,
       lastDragHintAt: 0,
       lastDragOverItem: null,
