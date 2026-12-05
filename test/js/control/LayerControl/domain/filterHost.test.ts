@@ -5,12 +5,12 @@
 // one write funnel, injected class token, core-derived dimensions.
 import { describe, expect, it, vi } from "vitest";
 import { FILTER_KIND, FILTER_SOURCE } from "#core/layer/index.js";
-import { createFilterHostPart } from "#control/LayerControl/domain/filterHost.js";
+import { createFilterHost } from "#control/LayerControl/domain/filterHost.js";
 
 const leaf = (properties: Record<string, unknown>): L.Layer =>
   ({ feature: { properties }, options: {} }) as unknown as L.Layer;
 
-type HostDeps = Parameters<typeof createFilterHostPart>[0];
+type HostDeps = Parameters<typeof createFilterHost>[0];
 
 const makeDeps = (opts?: {
   noFeatures?: boolean;
@@ -71,10 +71,10 @@ const makeDeps = (opts?: {
   return { deps, store, hiddenIndex, entry, features, featureLeaf };
 };
 
-describe("createFilterHostPart — explicit deps, one funnel", () => {
+describe("createFilterHost — explicit deps, one funnel", () => {
   it("registers one generic host whose callbacks use core-derived tables", () => {
     const { deps, store } = makeDeps();
-    const host = createFilterHostPart(deps);
+    const host = createFilterHost(deps);
     host.ensureHost("a");
     expect(store.registerHost).toHaveBeenCalledTimes(1);
     expect(store.registerHost.mock.calls[0][0]).toBe("a");
@@ -99,14 +99,14 @@ describe("createFilterHostPart — explicit deps, one funnel", () => {
     const { deps, store } = makeDeps({
       filter: { kind: FILTER_KIND.ENUM, field: "kind", values: ["lake"] },
     });
-    const host = createFilterHostPart(deps);
+    const host = createFilterHost(deps);
     expect(host.counts("a")).toEqual({ kept: 0, total: 1 });
     expect(store.getFilter).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
   });
 
   it("commits through the store and writes the mirror once — reset deletes intent", () => {
     const { deps, store, entry } = makeDeps();
-    const host = createFilterHostPart(deps);
+    const host = createFilterHost(deps);
     host.commit("a", undefined);
     expect(store.reset).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
     expect(store.setFilter).not.toHaveBeenCalled();
@@ -115,7 +115,7 @@ describe("createFilterHostPart — explicit deps, one funnel", () => {
 
   it("projects with the injected class token, and clears before attach", () => {
     const { deps, hiddenIndex } = makeDeps({ withUI: false });
-    const host = createFilterHostPart(deps);
+    const host = createFilterHost(deps);
     host.applyClass("a", undefined);
     expect(hiddenIndex.clearFilter).toHaveBeenCalledWith("a");
     expect(hiddenIndex.project).toHaveBeenCalledWith(
@@ -125,7 +125,7 @@ describe("createFilterHostPart — explicit deps, one funnel", () => {
       deps.leafClassCache,
     );
     const attached = makeDeps();
-    const host2 = createFilterHostPart(attached.deps);
+    const host2 = createFilterHost(attached.deps);
     host2.applyClass("a", undefined, true);
     expect(attached.hiddenIndex.replaceFilter).toHaveBeenCalledWith(
       "a",
@@ -137,7 +137,7 @@ describe("createFilterHostPart — explicit deps, one funnel", () => {
 
   it("replay flushes the frame first and skips an unfiltered layer", () => {
     const { deps, hiddenIndex } = makeDeps();
-    const host = createFilterHostPart(deps);
+    const host = createFilterHost(deps);
     host.replay("a");
     expect(deps.frame.flushNow).toHaveBeenCalledTimes(1);
     expect(hiddenIndex.project).not.toHaveBeenCalled();
@@ -161,7 +161,7 @@ describe("createFilterHostPart — explicit deps, one funnel", () => {
           },
         }) as unknown as HostDeps["getUI"] extends () => infer R ? R : never,
     } as unknown as HostDeps;
-    const host = createFilterHostPart(deps);
+    const host = createFilterHost(deps);
     expect(host.hasFields("a")).toBe(true);
     expect(host.hasFields("a")).toBe(true);
     expect(group.eachLayer).toHaveBeenCalledTimes(1);
