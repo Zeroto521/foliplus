@@ -105,6 +105,11 @@ describe("label read funnel", () => {
     expect(codeLines(src).some(isTranslationTableLine)).toBe(true);
   });
 
+  it("teeth: a quoted provider key with a string value is also caught", () => {
+    const src = 'const map = { "labelShow": "show", "labelColor": "color" };';
+    expect(codeLines(src).some(isTranslationTableLine)).toBe(true);
+  });
+
   it("teeth: a typed field or a handler entry is not a translation table", () => {
     const src = [
       "  labelShow?: boolean;",
