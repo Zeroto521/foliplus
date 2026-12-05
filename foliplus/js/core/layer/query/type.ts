@@ -204,7 +204,10 @@ interface LayerAPI {
    *
    * @returns true if a border field was written.
    */
-  setBorder?: (id: string, patch: Partial<{ color: string; weight: number }>) => boolean;
+  setBorder?: (
+    id: string,
+    patch: Partial<{ color: string; weight: number }>,
+  ) => boolean;
   /** One read-only projection derived from the same resolveOrderViewOf facade
    *  as the panel rows. Absent on older runtimes and the lightweight stub. */
   view?(): LayerView;

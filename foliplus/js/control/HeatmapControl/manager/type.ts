@@ -9,11 +9,11 @@ import {
 import type { HeatmapControlUI } from "../ui/index.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
+  type DelegatedStylePatch,
   type FilterSourceHost,
   type FilterStore,
   type LayerFilter,
   type LayerFilterModel,
-  type DelegatedStylePatch,
   type LayerSnapshot,
 } from "#core/layer/index.js";
 import { type ClassifyMethod } from "#core/value/index.js";

@@ -21,11 +21,11 @@ import { resolveClassifyMethod } from "./persistence.js";
 import { type HeatmapManagerEnv, NO_OP_ENV, type PointLayerInfo } from "./type.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
+  type DelegatedStylePatch,
   type FilterSourceHost,
   type FilterStore,
   type LayerFilter,
   type LayerFilterModel,
-  type DelegatedStylePatch,
   type LayerSnapshot,
   parsePersistedFilter,
 } from "#core/layer/index.js";

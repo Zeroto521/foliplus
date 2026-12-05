@@ -18,6 +18,17 @@ type BorderPatch = {
   weight?: number;
 };
 
+/** One table for the two directions: the field name, its provider key and its
+ *  type gate. A renamed provider key is one edit and both paths follow it. */
+const BORDER_FIELDS = [
+  {
+    field: "color",
+    provider: "borderColor",
+    accept: (v: unknown): v is string => typeof v === "string",
+  },
+  { field: "weight", provider: "borderWeight", accept: isFiniteNumber },
+] as const;
+
 /** Merge one user patch over a base border value. Unknown or wrong-typed keys
  *  are dropped, so a stray value never reaches persistence or a component. */
 const borderPatch = (
@@ -25,8 +36,11 @@ const borderPatch = (
   patch: BorderPatch,
 ): { value: BorderPatch; changed: boolean } => {
   let value = base;
-  if (typeof patch.color === "string") value = { ...value, color: patch.color };
-  if (isFiniteNumber(patch.weight)) value = { ...value, weight: patch.weight };
+  const source = patch as Record<string, unknown>;
+  for (const spec of BORDER_FIELDS) {
+    const next = source[spec.field];
+    if (spec.accept(next)) value = { ...value, [spec.field]: next };
+  }
   return { value, changed: value !== base };
 };
 
@@ -37,10 +51,12 @@ const borderPatch = (
 const borderPatchFromProvider = (
   values: Readonly<Record<string, unknown>>,
 ): BorderPatch | null => {
-  const patch: BorderPatch = {};
-  if (typeof values.borderColor === "string") patch.color = values.borderColor;
-  if (isFiniteNumber(values.borderWeight)) patch.weight = values.borderWeight;
-  return Object.keys(patch).length > 0 ? patch : null;
+  const patch: Record<string, unknown> = {};
+  for (const spec of BORDER_FIELDS) {
+    const next = values[spec.provider];
+    if (spec.accept(next)) patch[spec.field] = next;
+  }
+  return Object.keys(patch).length > 0 ? (patch as BorderPatch) : null;
 };
 
 export { borderPatch, borderPatchFromProvider };

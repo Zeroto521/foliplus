@@ -417,7 +417,9 @@ describe("LayerUI style panel", () => {
     formatSelect.dispatchEvent(new Event("change", { bubbles: true }));
 
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ label: expect.objectContaining({ format: "percent" }) }),
+      expect.objectContaining({
+        label: expect.objectContaining({ format: "percent" }),
+      }),
     );
   });
 
@@ -656,7 +658,7 @@ describe("LayerUI style panel", () => {
 
   it("delegated panel refreshes when LAYER_STYLE_CHANGE fires for its layer", () => {
     const apply = vi.fn();
-        let currentLabelShow = true;
+    let currentLabelShow = true;
     manager.registerLayer({
       id: "heat1",
       name: "Heat",

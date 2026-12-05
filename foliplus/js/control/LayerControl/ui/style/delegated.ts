@@ -14,8 +14,8 @@ import { bindBorderRowShell, buildBorderRowShell } from "./border.js";
 import { DELEGATED_DIM_ORDER } from "./dimTable.js";
 import { appendResetFooter } from "./frame.js";
 import { gatedRows } from "./registry.js";
-import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import type { LabelConfig } from "#core/layer/index.js";
+import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import {
   BORDER_WEIGHT,
@@ -73,10 +73,7 @@ const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | nu
     rowClass: PANEL_CLASS.FORM_ROW,
     label: ui.T("border"),
     color: values?.color,
-    weight:
-      typeof values?.weight === "number"
-        ? values.weight
-        : BORDER_WEIGHT.DEFAULT,
+    weight: typeof values?.weight === "number" ? values.weight : BORDER_WEIGHT.DEFAULT,
     hasColorInput: hasColor,
     hasWeightInput: hasWeight,
     colorAria: ui._("foliplus.border_color"),

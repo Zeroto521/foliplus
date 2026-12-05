@@ -1,6 +1,10 @@
 // test/js/core/layer/resolve/dimension/border — the single border write seam: sparse patches, type gates and provider-key translation.
 import { describe, expect, it } from "vitest";
-import { type BorderPatch, borderPatch, borderPatchFromProvider } from "#core/layer/index.js";
+import {
+  type BorderPatch,
+  borderPatch,
+  borderPatchFromProvider,
+} from "#core/layer/index.js";
 
 const BASE: BorderPatch = { color: "#333333", weight: 2 };
 
@@ -13,10 +17,16 @@ describe("border write seam", () => {
   });
 
   it("keeps the base value for keys the patch omits or mistypes", () => {
-    const next = borderPatch(BASE, { color: 42, weight: "3" } as unknown as BorderPatch);
+    const next = borderPatch(BASE, {
+      color: 42,
+      weight: "3",
+    } as unknown as BorderPatch);
     expect(next.value).toBe(BASE);
     expect(next.changed).toBe(false);
-    expect(borderPatch(BASE, { weight: 4 }).value).toEqual({ color: "#333333", weight: 4 });
+    expect(borderPatch(BASE, { weight: 4 }).value).toEqual({
+      color: "#333333",
+      weight: 4,
+    });
     expect(borderPatch(BASE, {}).changed).toBe(false);
   });
 
@@ -27,7 +37,11 @@ describe("border write seam", () => {
 
   it("translates the delegated provider vocabulary with the same field contract", () => {
     expect(
-      borderPatchFromProvider({ borderColor: "#00ff00", borderWeight: 3, labelShow: true }),
+      borderPatchFromProvider({
+        borderColor: "#00ff00",
+        borderWeight: 3,
+        labelShow: true,
+      }),
     ).toEqual({ color: "#00ff00", weight: 3 });
     expect(borderPatchFromProvider({ borderColor: 42, borderWeight: "3" })).toBeNull();
     expect(borderPatchFromProvider({})).toBeNull();

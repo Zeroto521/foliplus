@@ -73,8 +73,7 @@ const styleCapability = (ui: LayerUI, layerId: string): StyleCapability => {
     : (surface.geometryType() as StyleGeometry);
   return {
     dims: projectDims(caps),
-    styleDelegation:
-      typeof layerInfo.styleApply === "function",
+    styleDelegation: typeof layerInfo.styleApply === "function",
     geometry,
   };
 };
