@@ -5,7 +5,7 @@ import { LAYER_API_CAPABILITIES } from "./const.js";
 import { layerQueryOf } from "./query/api.js";
 import type { LayerAPI } from "./query/type.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
-import { PaneManager } from "./runtime/paneManager.js";
+import { PaneManager } from "./runtime/pane.js";
 import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";

@@ -71,8 +71,8 @@ export type { FolderView } from "./resolve/folderView.js";
 // is the `implements` target those members are checked against). Exporting both
 // from this barrel would need one of them renamed for no gain.
 export { LayerSurface } from "./runtime/layerSurface.js";
-export { PaneLedger } from "./runtime/PaneLedger.js";
-export { PaneManager } from "./runtime/paneManager.js";
+export { PaneLedger } from "./runtime/paneLedger.js";
+export { PaneManager } from "./runtime/pane.js";
 export { SurfaceIndex } from "./runtime/SurfaceIndex.js";
 export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";
