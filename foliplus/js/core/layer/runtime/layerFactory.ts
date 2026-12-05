@@ -7,7 +7,7 @@ import {
   COLOR_PANE_PREFIX,
   CONTENT_KIND,
   HIDDEN,
-  KIND,
+  LAYER_KIND,
   PANE_ROLE,
   ROLE,
 } from "../const.js";
@@ -554,7 +554,7 @@ class LayerFactory {
       layerOpts = {
         ...commonLayerOpts,
         name: opts.name,
-        kind: KIND.VECTOR,
+        kind: LAYER_KIND.VECTOR,
         role: ROLE.OVERLAY,
         layer: mainLayer,
         paneName: basePaneName,
@@ -720,7 +720,7 @@ class LayerFactory {
 
       layerOpts = {
         ...commonLayerOpts,
-        kind: KIND.SOLID,
+        kind: LAYER_KIND.SOLID,
         // Default the opacity redraw hook to the face's own paint so a
         // caller that only wants the fill still gets the bake live. Color
         // is a single fillRect — `"commit"` (bake + repaint on the slider
@@ -804,7 +804,7 @@ class LayerFactory {
       const customLayer = opts.content.layer ?? null;
       layerOpts = {
         ...commonLayerOpts,
-        kind: KIND.CUSTOM,
+        kind: LAYER_KIND.CUSTOM,
         custom,
         layer: customLayer,
       };
@@ -865,7 +865,7 @@ class LayerFactory {
 
     layerOpts = {
       ...commonLayerOpts,
-      kind: KIND.CANVAS,
+      kind: LAYER_KIND.CANVAS,
       role: ROLE.OVERLAY,
       canvas,
       paneName,
