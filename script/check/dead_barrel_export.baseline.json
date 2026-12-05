@@ -41,14 +41,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/HeatmapControl/manager/index.ts",
-      "symbol": "HeatmapManagerSurface",
-      "line": 5,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
       "symbol": "SAVED_FIELDS",
       "line": 244,
@@ -68,22 +60,6 @@
       "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
       "symbol": "toSavedConfig",
       "line": 244,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/manager/surface.ts",
-      "symbol": "HeatmapManagerSurface",
-      "line": 260,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/manager/surface.ts",
-      "symbol": "surfaceMethods",
-      "line": 261,
       "kind": "define",
       "card": 65,
       "reason": "move to live root"

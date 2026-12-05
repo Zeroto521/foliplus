@@ -587,10 +587,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "placement-provenance":
     "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
+  "prototype-assembly":
+    "no Object.assign prototype build in foliplus/js outside the ExportManager allowlist and the controlled defineControl assembly",
   "export-prototype-assembly":
     "ExportManager has exactly one sanctioned Object.assign prototype build at manager.ts; a new, second or missing site is RED",
-  "heatmap-prototype-assembly":
-    "HeatmapManager.prototype has no new Object.assign assembly or declare placeholder outside the two frozen Batch A sites",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":
