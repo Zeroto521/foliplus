@@ -132,20 +132,7 @@ const defaultLabelField = (fields: LabelField[]): string =>
 const resolveSelectedField = (value: string, fields: LabelField[]): string =>
   fields.some(f => f.name === value) ? value : defaultLabelField(fields);
 
-/**
- * Normalize a field id to its bare `feature.properties` key.
- *
- * Older HeatmapControl configs and localStorage entries stored
- * `"properties.<key>"`. The label style panel and the shared field
- * contract always used bare names — one form across the product. Call this
- * once on load / on any legacy value so the rest of the stack never sees
- * the prefix.
- */
-const bareFieldName = (field: string): string =>
-  field.startsWith("properties.") ? field.slice("properties.".length) : field;
-
 export {
-  bareFieldName,
   collectLabelFields,
   defaultLabelField,
   hasLabelField,

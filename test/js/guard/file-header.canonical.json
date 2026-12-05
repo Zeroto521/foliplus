@@ -238,5 +238,6 @@
   "ui/type",
   "control/LayerControl/bringToFrontGuard",
   "control/LayerControl/env",
+  "control/LayerControl/fold/foldStore",
   "control/LayerControl/folderRefusal"
 ]

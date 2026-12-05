@@ -105,9 +105,9 @@ type IconKind = (typeof ICON_KIND)[keyof typeof ICON_KIND];
  *  goes through `isClassifyMethod` and a name outside the four (including
  *  one with padding or the wrong case) drops the record whole. On the
  *  category mode `kind` must be exactly "category"; a `method` / `classes`
- *  that are present are not re-validated (a migrated numeric record may carry
- *  them, and a category does not classify so they cannot be wrong in a way
- *  that affects the ramp). A `kind` outside the two drops the record whole
+ *  that are present are not re-validated (a record switched from numeric mode
+ *  may carry them, and a category does not classify so they cannot be wrong in
+ *  a way that affects the ramp). A `kind` outside the two drops the record whole
  *  rather than misapplying it as a numeric ramp. */
 const isValueConfig = (value: unknown): value is ValueConfig => {
   if (value == null || typeof value !== "object" || Array.isArray(value)) return false;

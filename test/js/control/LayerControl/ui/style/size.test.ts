@@ -5,6 +5,7 @@ import { DIM } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/panelClassName.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { DELEGATED_DIM_ORDER } from "#control/LayerControl/ui/style/delegated.js";
@@ -632,7 +633,10 @@ describe("panel integration", () => {
     const layer = makeRadiusLeaf(10);
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ layers: { overlay1: { size: 30, overrides: ["size"] } } }),
+      JSON.stringify({
+        version: RECORD_VERSION,
+        data: { layers: { overlay1: { size: 30, overrides: ["size"] } } },
+      }),
     );
     ({ manager, ui } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],

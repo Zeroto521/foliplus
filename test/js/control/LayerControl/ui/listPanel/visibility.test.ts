@@ -11,6 +11,7 @@ import { EVENTS } from "#foliplus/core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
+import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
@@ -191,7 +192,10 @@ describe("applyVisibility", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        layers: { overlay1: { visible: false, overrides: ["visible"] } },
+        version: RECORD_VERSION,
+        data: {
+          layers: { overlay1: { visible: false, overrides: ["visible"] } },
+        },
       }),
     );
     const seeded = makeUi(map, [

@@ -1873,3 +1873,48 @@ describe("dual map isolation", () => {
     expect(pmB.discoverChildPanes(layer)).toEqual(["custom"]);
   });
 });
+
+describe("pane ownership book", () => {
+  it("never reads its own CSS class back as a title deed", () => {
+    // A stamped element left by a retired manager: the class is a style
+    // token, the fresh manager's ledger book is empty, so the pane is foreign
+    // and must not be adopted (that adoption is the DOM readback the book
+    // replaces).
+    const stamped = document.createElement("div");
+    stamped.classList.add("foliplus-layer-pane");
+    stamped.appendChild(document.createElement("img"));
+    const map = {
+      getPane: vi.fn(() => stamped),
+      createPane: vi.fn(() => document.createElement("div")),
+    };
+    const pm = new PaneManager(map);
+
+    expect(pm.canAcquirePane("foliplus-canvas-legacy", "surface-a")).toBe(false);
+    expect(pm.ensurePane("foliplus-canvas-legacy", false, "surface-a").pane).toBeNull();
+  });
+
+  it("keeps a released pane ours on the element book, and retires the book on destroy", () => {
+    const element = document.createElement("div");
+    const map = {
+      getPane: vi.fn((name: string) => (name === "mine" ? element : null)),
+      createPane: vi.fn(() => element),
+    };
+    const pm = new PaneManager(map);
+    expect(pm.ensurePane("mine", false, "surface-a").pane).toBe(element);
+
+    // A surface released the lease without deleting the DOM (an adopted or
+    // declared pane outlives its surface): the element stays ours, so the
+    // next surface re-adopts it instead of seeing foreign content.
+    element.appendChild(document.createElement("svg"));
+    pm.releasePane("mine", "surface-a", false);
+
+    expect(pm.canAcquirePane("mine", "surface-b")).toBe(true);
+    expect(pm.ensurePane("mine", false, "surface-b").pane).toBe(element);
+
+    // Teardown retires the element book with the leases: the leftover stamped
+    // element is foreign to any later manager.
+    pm.destroy();
+
+    expect(pm.canAcquirePane("mine", "surface-c")).toBe(false);
+  });
+});

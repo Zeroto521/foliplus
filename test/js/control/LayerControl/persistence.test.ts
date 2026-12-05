@@ -14,10 +14,17 @@ const emptyRecord = (): LayerPersistedRecord => ({
   layers: {},
 });
 
-/** Seed localStorage with a raw record, so load() is exercised against corrupt
- *  shapes as well as well-formed ones. */
+/** Seed localStorage with a current-envelope record, so load() is exercised
+ *  against corrupt shapes as well as well-formed ones. A record whose own
+ *  `version` differs is seeded behind that version, so the drop path is
+ *  reachable (pre-envelope shapes are written raw by the compat tests). */
 const seedStorage = (record: unknown) => {
-  window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify(record));
+  const own = (record as { version?: unknown } | null)?.version;
+  const version = typeof own === "number" ? own : RECORD_VERSION;
+  window.localStorage.setItem(
+    CONST.STORAGE.KEY,
+    JSON.stringify({ version, data: record }),
+  );
 };
 
 /** Spy `Storage.saveVersionedObject` so a test can count writes without touching
@@ -117,23 +124,20 @@ describe("LayerPersistence", () => {
       expect("annotations" in rec).toBe(false);
     });
 
-    it("drops a v4 record's annotation key and re-stamps v5 on write (4 → 5)", () => {
-      // RECORD_VERSION 4 → 5 renamed `layers[id].annotation` to
-      // `layers[id].label`. There is deliberately no compatibility read:
-      // the old key is ignored (label config dropped) while every other
-      // field survives, and the next write stamps v5.
+    it("drops a stale-version record entirely and re-stamps on write", () => {
+      // A record from an older build is not migrated: the upgrade drops its
+      // preferences once (no version read, no field read), and the next write
+      // stamps the current version for the dimensions this session schedules.
       seedStorage({
         version: 4,
         renamedNames: { a: "A2" },
         layers: {
-          a: { overrides: [], annotation: { show: true, field: "name" } },
+          a: { overrides: [], label: { show: true, field: "name" } },
         },
       });
 
       const rec = makePersistence().load();
-      expect(rec.version).toBe(RECORD_VERSION);
-      expect(rec.renamedNames).toEqual({ a: "A2" });
-      expect(rec.layers).toEqual({});
+      expect(rec).toEqual(emptyRecord());
 
       vi.useFakeTimers();
       const save = spySave();
@@ -690,11 +694,9 @@ describe("LayerPersistence", () => {
   // ── Version ─────────────────────────────────────────────────────
 
   describe("version", () => {
-    it("reads a legacy record (no version) with every layer dimension intact", () => {
-      // Old records have no version field at all. parseRecord must leave
-      // them alone — every dimension still parses, and version falls back
-      // to RECORD_VERSION so the next write stamps the record up to date
-      // without any migration step.
+    it("reads a current record whose payload has no own version field", () => {
+      // The envelope carries the version; the payload may omit it. parseRecord
+      // still returns the normalized record and stamps RECORD_VERSION.
       seedStorage({
         renamedNames: { a: "A2" },
         layers: { a: { visible: false, overrides: ["visible"] } },
@@ -706,23 +708,22 @@ describe("LayerPersistence", () => {
       });
     });
 
-    it("keeps every dimension when the stored version is missing or unknown", () => {
-      // Same per-segment tolerance as every other field: a mismatch on
-      // version drops only the version segment, not the rest of the
-      // record. A record from an older build is exactly this shape.
-      for (const version of [undefined, "2020-01-01", 42, null]) {
-        seedStorage({
-          version,
-          renamedNames: { a: "A2" },
-          layers: { a: { visible: false, overrides: ["visible"] } },
-        });
-        expect(makePersistence().load().version).toBe(RECORD_VERSION);
+    it("drops an older/unknown-version record instead of keeping its dimensions", () => {
+      // No migration branch: a version mismatch discards the whole record so
+      // an upgrade drops old preferences once.
+      for (const version of [42, "2020-01-01", null]) {
+        window.localStorage.setItem(
+          CONST.STORAGE.KEY,
+          JSON.stringify({
+            version,
+            data: {
+              renamedNames: { a: "A2" },
+              layers: { a: { visible: false, overrides: ["visible"] } },
+            },
+          }),
+        );
+        expect(makePersistence().load()).toEqual(emptyRecord());
       }
-      seedStorage({
-        renamedNames: { a: "A2" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
-      });
-      expect(makePersistence().load().version).toBe(RECORD_VERSION);
     });
 
     it("writes every record with the current version", () => {
@@ -741,10 +742,10 @@ describe("LayerPersistence", () => {
       vi.useRealTimers();
     });
 
-    it("writes the current version when the stored record is missing or stale", () => {
-      // The write path is what actually moves a legacy record forward:
-      // the stored version (absent or an older value) does not survive the
-      // rebuild, the current one does.
+    it("writes the current version and only the scheduled dimensions over a stale record", () => {
+      // The stale record is discarded on load (no migration), so the rebuild
+      // writes the current version with just what this session scheduled;
+      // the old dimensions do not come back through the overlay merge.
       vi.useFakeTimers();
       const save = spySave();
       seedStorage({
@@ -760,7 +761,7 @@ describe("LayerPersistence", () => {
       expect(lastRecord(save)).toEqual({
         version: RECORD_VERSION,
         renamedNames: { a: "A2" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: {},
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -1608,7 +1609,7 @@ describe("borderValue parse", () => {
   });
 });
 
-describe("styleMode key migration (step 3 acceptance)", () => {
+describe("no legacy fillMode alias (compat surface removed)", () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.useRealTimers();
@@ -1621,24 +1622,7 @@ describe("styleMode key migration (step 3 acceptance)", () => {
     window.localStorage.clear();
   });
 
-  it("reads the old fillMode key as the active style mode", () => {
-    seedStorage({
-      version: RECORD_VERSION,
-      layers: {
-        a: {
-          fillMode: STYLE_MODE.VALUE,
-          overrides: ["fillMode"],
-        },
-      },
-    });
-    const loaded = makePersistence().load().layers.a;
-    expect(loaded).toEqual({
-      fillStyleMode: STYLE_MODE.VALUE,
-      overrides: ["fillStyleMode"],
-    });
-  });
-
-  it("writes only the new fillStyleMode key after reading an old record", () => {
+  it("ignores a record that only carries the old fillMode key", () => {
     seedStorage({
       version: RECORD_VERSION,
       layers: {
@@ -1649,59 +1633,31 @@ describe("styleMode key migration (step 3 acceptance)", () => {
       },
     });
     const loaded = makePersistence().load();
-    expect(loaded.layers.a?.fillStyleMode).toBe(STYLE_MODE.VALUE);
-
-    vi.useFakeTimers();
-    const save = spySave();
-    const p = makePersistence();
-    p.schedule({ layers: () => loaded.layers });
-    p.flushAll();
-
-    const written = lastRecord(save) as LayerPersistedRecord;
-    const layer = written.layers.a as Record<string, unknown> | undefined;
-    expect(layer?.fillStyleMode).toBe(STYLE_MODE.VALUE);
-    expect(layer?.fillMode).toBeUndefined();
-    expect(written.layers.a?.overrides).toContain("fillStyleMode");
-    expect(written.layers.a?.overrides).not.toContain("fillMode");
-    save.mockRestore();
-    vi.useRealTimers();
+    // Neither the value nor the provenance marker is read: one key, one spelling.
+    expect(loaded.layers.a).toBeUndefined();
   });
 
-  it("the old key survives only in the single legacy read point (guard)", () => {
-    // Source-level assertion: the bare "fillMode" literal is allowed only in
-    // the LEGACY_FILL_MODE_KEY definition (dimensionVocabulary.ts) and in comments.
-    // A second code copy or a dropped mapping is a build failure — the
-    // --check-legacy-alias rule of script/check/style-mode-usage.mjs.
-    // This replaces the old todo: deleting the compat branch is caught by
-    // case 1 (old key reads as the active style mode); duplicating or
-    // relocating the literal is caught here.
+  it("drops a pre-envelope record (no version field) instead of migrating it", () => {
+    // The raw pre-envelope shape: no {version, data} wrapper at all.
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify({
+        layers: {
+          a: { fillStyleMode: STYLE_MODE.VALUE, overrides: ["fillStyleMode"] },
+        },
+      }),
+    );
+    const loaded = makePersistence().load();
+    expect(loaded.layers).toEqual({});
+    expect(loaded.renamedNames).toEqual({});
+  });
+
+  it("the old key is gone from production code (guard)", () => {
+    // --check-legacy-alias now asserts the literal appears nowhere in code:
+    // the compat definition itself must not come back.
     const { failing, sites } = legacyAliasCheck(REPO_ROOT);
     expect(failing).toBe(false);
-    // Exactly one code site: the LEGACY_FILL_MODE_KEY definition.
-    // The single code site is the LEGACY_FILL_MODE_KEY definition; all
-    // other mentions are comments (the guard already reported them non-fatal).
-    const codeSites = sites.filter(s => /LEGACY_FILL_MODE_KEY\s*=/.test(s.text));
-    expect(codeSites).toHaveLength(1);
-    expect(codeSites[0].file).toBe(
-      "foliplus/js/control/LayerControl/domain/dimensionVocabulary.ts",
-    );
-    expect(codeSites[0].fatal).toBe(false);
-  });
-
-  it("reads an old record that carries no version field", () => {
-    seedStorage({
-      layers: {
-        a: {
-          fillMode: STYLE_MODE.VALUE,
-          overrides: ["fillMode"],
-        },
-      },
-    });
-    const loaded = makePersistence().load().layers.a;
-    expect(loaded).toEqual({
-      fillStyleMode: STYLE_MODE.VALUE,
-      overrides: ["fillStyleMode"],
-    });
+    expect(sites.filter(s => s.fatal)).toHaveLength(0);
   });
 
   it("drops an unknown-kind icon intent (not glyph/url/divicon-class)", () => {

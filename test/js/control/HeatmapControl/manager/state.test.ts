@@ -30,7 +30,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
     m.pointLayers = [{ id: "pts", name: "Stores", layer: null, count: 2 }];
     m.selectedLayerId = "pts";
     m.agg = "sum";
-    m.field = "properties.sales";
+    m.field = "sales";
 
     m.syncSourceMeta();
 
@@ -50,7 +50,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
     m.pointLayers = [{ id: "pts", name: "Stores", layer: null, count: 1 }];
     m.selectedLayerId = "pts";
     m.agg = "count";
-    m.field = "properties.sales";
+    m.field = "sales";
 
     m.syncSourceMeta();
 
@@ -82,16 +82,17 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
     expect(m.sourceMeta["HeatmapControl.meta_agg_field"]).toBe("");
   });
 
-  it("keeps a plain field name as-is (no properties. prefix)", () => {
+  it("publishes the stored field verbatim (no legacy prefix rewrite)", () => {
     const m = makeManager();
     m.pointLayers = [{ id: "pts", name: "Stores", layer: null, count: 1 }];
     m.selectedLayerId = "pts";
     m.agg = "max";
-    m.field = "value";
+    m.field = "properties.value";
 
     m.syncSourceMeta();
 
-    expect(m.sourceMeta["HeatmapControl.meta_agg_field"]).toBe("value");
+    // The compat prefix stripper is gone: the manager publishes what it stores.
+    expect(m.sourceMeta["HeatmapControl.meta_agg_field"]).toBe("properties.value");
   });
 
   it("clears the name when the selected id is no longer in pointLayers", () => {
@@ -216,12 +217,12 @@ describe("HeatmapManager — versioned persisted config", () => {
     });
   });
 
-  describe("loadSavedConfig — tolerant of missing/older version", () => {
+  describe("loadSavedConfig — current envelope version only", () => {
     it("returns null when nothing is stored", () => {
       expect(makeManager().loadSavedConfig()).toBeNull();
     });
 
-    it("returns the new-format record with its version intact", () => {
+    it("returns the current-envelope record's payload", () => {
       const m = makeManager();
       const cfg = {
         version: CONST.RECORD_VERSION,
@@ -229,29 +230,27 @@ describe("HeatmapManager — versioned persisted config", () => {
         agg: "sum",
         method: "jenks",
       };
-      window.localStorage.setItem(KEY, JSON.stringify(cfg));
+      window.localStorage.setItem(
+        KEY,
+        JSON.stringify({ version: CONST.RECORD_VERSION, data: cfg }),
+      );
       expect(m.loadSavedConfig()).toEqual(cfg);
     });
 
-    it("returns a legacy record without a version unchanged (no migration)", () => {
+    it("discards a pre-envelope flat record instead of applying it", () => {
       const m = makeManager();
       const legacy = { layerId: "x", agg: "sum", method: "jenks", scheme: "Reds" };
       window.localStorage.setItem(KEY, JSON.stringify(legacy));
-      expect(m.loadSavedConfig()).toEqual(legacy);
-      // version is absent on the legacy record — applySavedConfig must still
-      // apply every field to the manager's state.
-      m.applySavedConfig(legacy as Parameters<typeof m.applySavedConfig>[0]);
-      expect(m.selectedLayerId).toBe("x");
-      expect(m.agg).toBe("sum");
-      expect(m.method).toBe("jenks");
-      expect(m.scheme).toBe("Reds");
+      expect(m.loadSavedConfig()).toBeNull();
     });
 
-    it("returns a record with an older/unknown version value unchanged", () => {
+    it("discards an older/unknown-version envelope instead of applying it", () => {
       const m = makeManager();
-      const cfg = { version: 999, layerId: "x", agg: "sum" };
-      window.localStorage.setItem(KEY, JSON.stringify(cfg));
-      expect(m.loadSavedConfig()).toEqual(cfg);
+      window.localStorage.setItem(
+        KEY,
+        JSON.stringify({ version: 999, data: { layerId: "x", agg: "sum" } }),
+      );
+      expect(m.loadSavedConfig()).toBeNull();
     });
 
     it("returns null for corrupted JSON", () => {
@@ -268,7 +267,10 @@ describe("HeatmapManager — versioned persisted config", () => {
     // classifier (which used to re-mean an unknown method as equal) or chroma
     // (whose throw used to abort the panel on load).
     const store = (record: unknown) =>
-      window.localStorage.setItem(KEY, JSON.stringify(record));
+      window.localStorage.setItem(
+        KEY,
+        JSON.stringify({ version: CONST.RECORD_VERSION, data: record }),
+      );
 
     it("drops a method the classifier does not implement", () => {
       const m = makeManager();
@@ -313,9 +315,9 @@ describe("HeatmapManager — versioned persisted config", () => {
       expect(loaded.layerId).toBeNull();
     });
 
-    it("drops a version stamp that is not a positive integer", () => {
-      // Absent means "legacy record - the fields are the source of truth";
-      // present-but-invalid is not a version at all.
+    it("drops a payload version stamp that is not a positive integer", () => {
+      // The payload may carry its own stamp; present-but-invalid is not a
+      // version at all.
       const m = makeManager();
       store({ version: 0, agg: "sum" });
       expect(m.loadSavedConfig()!.version).toBeUndefined();
@@ -351,8 +353,8 @@ describe("HeatmapManager — versioned persisted config", () => {
     });
   });
 
-  describe("applySavedConfig on a legacy record", () => {
-    it("applies every field when version is missing, and keeps manager defaults otherwise", () => {
+  describe("applySavedConfig parses whatever a caller hands it", () => {
+    it("applies every field when the payload has no version stamp", () => {
       const m = makeManager();
       m.applySavedConfig({
         layerId: "layer_xyz",
@@ -375,7 +377,8 @@ describe("HeatmapManager — versioned persisted config", () => {
       expect(m.borderColor).toBe("#00ff00");
       expect(m.labelShow).toBe(true);
       expect(m.labelFormat).toBe("percent");
-      expect(m.field).toBe("qty");
+      // No prefix rewrite: the caller's stored field is applied verbatim.
+      expect(m.field).toBe("properties.qty");
     });
 
     it("clamps numClasses to valid range", () => {

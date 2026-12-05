@@ -108,13 +108,6 @@ const EVENTS = {
    *  do the full rebuild, on their own initiative rather than through this
    *  event). */
   LAYER_LIST_REBUILD: "foliplus:layer:list-rebuild",
-  /** The public layer view changed (order, membership or doc identity).
-   *  Void signal: subscribers re-read LayerAPI.view(). Published once at the
-   *  end of applyDoc so rows/z/folder mirror and the view cannot drift. */
-  /** @deprecated Retained as a void compatibility channel. New subscribers
-   *  should use LAYER_VIEW_CHANGED, which carries the View version; removal is a
-   *  separate breaking release. */
-  LAYER_VIEW_CHANGE: "foliplus:layer:view-change",
   /** The public layer view moved. Versioned notification: payload carries the
    *  one version allocated at the resolve exit plus bounded category+key hints.
    *  Subscribers still read the full view from LayerAPI.view(). */
@@ -197,7 +190,6 @@ const EVENT_POLICY: Record<EventName, EventPolicy> = {
   [EVENTS.LAYER_ITEM_REMOVED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_ROLE_COUNT_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_LIST_REBUILD]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_VIEW_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.LAYER_VIEW_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.LAYER_NO_BASEMAP_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_FILTER_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
@@ -221,7 +213,6 @@ type VoidEventName = {
 
 const VOID_EVENT_FLAGS = {
   [EVENTS.LAYER_LIST_REBUILD]: true,
-  [EVENTS.LAYER_VIEW_CHANGE]: true,
   [EVENTS.LAYER_NO_BASEMAP_CHANGED]: true,
   [EVENTS.OVERLAY_CLEAR]: true,
 } satisfies Record<VoidEventName, true>;

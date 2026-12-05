@@ -151,7 +151,7 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
     expect(manager.savedBounds!.nw.lat).toBe(50);
   });
 
-  it("loadSavedBounds migrates a pre-envelope flat record", () => {
+  it("loadSavedBounds discards a pre-envelope flat record", () => {
     const manager = makeManager();
     manager.savedBounds = null;
     window.localStorage.setItem(
@@ -159,29 +159,18 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
       JSON.stringify({ nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } }),
     );
     manager.loadSavedBounds();
-    expect(manager.savedBounds).toEqual({
-      nw: { lat: 20, lng: 100 },
-      se: { lat: 10, lng: 110 },
-    });
-  });
-
-  it("loadSavedBounds discards a pre-envelope record without nw", () => {
-    const manager = makeManager();
-    manager.savedBounds = null;
-    window.localStorage.setItem(
-      CONST.STORAGE.KEY,
-      JSON.stringify({ se: { lat: 10, lng: 110 } }),
-    );
-    manager.loadSavedBounds();
     expect(manager.savedBounds).toBeNull();
   });
 
-  it("loadSavedBounds discards a pre-envelope record without se", () => {
+  it("loadSavedBounds discards an older-version envelope record", () => {
     const manager = makeManager();
     manager.savedBounds = null;
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ nw: { lat: 20, lng: 100 } }),
+      JSON.stringify({
+        version: CONST.STORAGE.VERSION - 1,
+        data: { nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } },
+      }),
     );
     manager.loadSavedBounds();
     expect(manager.savedBounds).toBeNull();

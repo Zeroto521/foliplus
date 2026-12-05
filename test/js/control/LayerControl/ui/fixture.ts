@@ -15,6 +15,7 @@ import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 import { LayerController } from "#control/LayerControl/controller.js";
+import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 
 // LayerControl reads its required author fields directly from CONFIG; seed the
@@ -488,7 +489,12 @@ const initFixture = (
   const container = document.createElement("div");
   document.body.appendChild(container);
   if (options.seed) {
-    window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify(options.seed));
+    // Seed the current storage envelope — the loader reads only the current
+    // version and drops anything else (no compatibility read).
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify({ version: RECORD_VERSION, data: options.seed }),
+    );
   }
   // The OLD order seeds ({blocks,roles} tree, layout mirror, or flat order)
   // translate into the NEW layer_order document so tests seed the same

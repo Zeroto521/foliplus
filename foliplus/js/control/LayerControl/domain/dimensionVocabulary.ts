@@ -79,14 +79,8 @@ const parseSize = (raw: unknown): number | null => {
 const parseHex = (raw: unknown): string | null =>
   isHexColor(raw) ? normalizeHexColor(raw) : null;
 
-/** The ONE legacy read point for the pre-rename key; the style-mode-usage
- *  guard asserts this literal appears nowhere else in production. */
-const LEGACY_FILL_MODE_KEY = "fillMode";
-const readLegacyFillMode = (data: Record<string, unknown>): unknown =>
-  data[LEGACY_FILL_MODE_KEY];
-
 const parseFillMode = (data: Record<string, unknown>): unknown | null => {
-  const mode = data.fillStyleMode ?? readLegacyFillMode(data);
+  const mode = data.fillStyleMode;
   return isStyleMode(mode) ? mode : null;
 };
 
@@ -195,11 +189,4 @@ const STYLE_KEYS = Object.fromEntries(OVERRIDE_VALUES.map(key => [key, key])) as
   IntentKey
 >;
 
-export {
-  LEGACY_FILL_MODE_KEY,
-  LIVE,
-  OVERRIDE_VALUES,
-  PARSE_OVERRIDE,
-  STYLE_KEYS,
-  parseLabelConfig,
-};
+export { LIVE, OVERRIDE_VALUES, PARSE_OVERRIDE, STYLE_KEYS, parseLabelConfig };

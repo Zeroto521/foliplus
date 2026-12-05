@@ -2,7 +2,6 @@
 import * as CONST from "../const.js";
 import { AGG } from "../const.js";
 import { type SavedConfig } from "../type.js";
-import { bareFieldName } from "#core/label/index.js";
 import {
   METHOD as CLASSIFY_METHOD,
   CLASS_COUNT,
@@ -156,7 +155,7 @@ const SAVED_FIELDS: readonly (keyof SavedConfig)[] = [
  *
  *  `version` comes from the shape stamp (same value the inline write used);
  *  `field` is written bare — the manager holds the user's bare pick, and the
- *  reader re-namespaces it on apply via `bareFieldName`. */
+ *  reader applies it verbatim (no legacy `properties.` re-namespacing). */
 const toSavedConfig = (mgr: ManagerLike): SavedConfig => ({
   version: CONST.RECORD_VERSION,
   layerId: mgr.selectedLayerId,
@@ -175,19 +174,16 @@ const toSavedConfig = (mgr: ManagerLike): SavedConfig => ({
 
 /** Load saved configuration from localStorage, through the runtime schema.
  *
- *  Records written before the versioned envelope were flat (`{version, ...}`,
- *  the version stamped on the payload itself); the migrator runs the same
- *  schema parse on that shape, so an older save still reads back. */
+ *  Only the current envelope version is a record: a pre-envelope or
+ *  older/unknown-version record is discarded (the upgrade drops old
+ *  preferences once) instead of being migrated. The payload still goes
+ *  through the read schema — a record can hold values a later write must not
+ *  trust (an empty `field`, a clamped-out number). */
 const loadSavedConfig = (): SavedConfig | null => {
   const loaded = Storage.loadVersionedObject<unknown>(CONST.STORAGE.KEY, {
     version: CONST.RECORD_VERSION,
-    migrate: parseSavedConfig,
     name: CONFIG.name,
   });
-  // The read schema is the authority for the envelope payload too: a record
-  // can hold values a later write must not trust (an empty `field`, a
-  // clamped-out number), and parsing here keeps the current and migrated
-  // shapes on one read path.
   return loaded === null ? null : parseSavedConfig(loaded);
 };
 
@@ -234,7 +230,7 @@ const applySavedConfig = (mgr: ManagerLike, raw: SavedConfig): void => {
     mgr.labelSize = clampLabelSize(saved.labelSize);
   }
   if (saved.labelFormat) mgr.labelFormat = saved.labelFormat;
-  if (saved.field) mgr.field = bareFieldName(saved.field);
+  if (saved.field) mgr.field = saved.field;
   // The record just replaced the user's pick; the cached resolution predates
   // it and must not answer the first render.
   mgr.invalidateEffectiveField?.();

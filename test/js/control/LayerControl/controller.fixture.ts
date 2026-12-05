@@ -12,6 +12,7 @@ import { scopedStorageKey } from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
+import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 
 /** Build a v2 folder-layout document from a v1 order shape, for tests
  *  that seed a persisted block order. Each key also gets a folder entry with a
@@ -91,7 +92,11 @@ export const makeStore = (
 
 /** Seed the persisted record so a constructor or a replay reads it. */
 export const seedStorage = (record: Record<string, unknown>) => {
-  window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify(record));
+  // Current storage envelope only — the loader drops a flat record.
+  window.localStorage.setItem(
+    CONST.STORAGE.KEY,
+    JSON.stringify({ version: RECORD_VERSION, data: record }),
+  );
 };
 
 // Leaflet models a TileLayer as a GridLayer subclass, and the manager relies on

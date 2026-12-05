@@ -1,7 +1,6 @@
 // control/LayerControl/persistence — one versioned record per map: read/parse every persisted layer dimension at load and write them behind one debounced save.
 import * as CONST from "./const.js";
 import {
-  LEGACY_FILL_MODE_KEY,
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
   parseLabelConfig,
@@ -100,17 +99,9 @@ const parseLayerState = (raw: unknown): PersistedLayerState | null => {
   const data = asObject(raw);
   if (!data) return null;
   const persistedOverridesRaw = data.overrides;
-  // One-way key migration: an old record's provenance marker spells the old
-  // key ("fillMode"); the vocabulary now spells it "fillStyleMode", so the
-  // marker is re-mapped before the declared-override filter (marker follows
-  // key). The migration is version-agnostic — it applies whenever the old
-  // marker is present, old version or not.
+  // The provenance marker spells the same key as the value: no alias map.
   const declared = Array.isArray(persistedOverridesRaw)
-    ? OVERRIDE_VALUES.filter(override =>
-        persistedOverridesRaw
-          .map((m: unknown) => (m === LEGACY_FILL_MODE_KEY ? "fillStyleMode" : m))
-          .includes(override),
-      )
+    ? OVERRIDE_VALUES.filter(override => persistedOverridesRaw.includes(override))
     : [];
   const out: PersistedLayerState = { overrides: [] };
   for (const override of declared) {
@@ -228,16 +219,16 @@ class LayerPersistence {
    * registry, so a stored id never stops being written back.
    */
   load(): LayerPersistedRecord {
-    // One versioned read: the envelope is current, and a flat record (the
-    // pre-envelope shape, its own `version` field) goes through parseRecord,
-    // which owns the per-version field handling.
-    return (
-      Storage.loadVersionedObject<LayerPersistedRecord>(CONST.STORAGE.KEY, {
-        version: RECORD_VERSION,
-        migrate: raw => parseRecord(raw),
-        name: this.persistName,
-      }) ?? emptyRecord()
-    );
+    // One versioned read: only the current envelope version is a record. A
+    // pre-envelope or older-version record is discarded (the upgrade drops old
+    // preferences once) rather than migrated. The payload still goes through
+    // parseRecord — a hand-edited or partial current record carries whatever it
+    // likes, and the read schema is the authority for it.
+    const loaded = Storage.loadVersionedObject<unknown>(CONST.STORAGE.KEY, {
+      version: RECORD_VERSION,
+      name: this.persistName,
+    });
+    return loaded === null ? emptyRecord() : parseRecord(loaded);
   }
 
   // ── Write ──────────────────────────────────────────────────────────
