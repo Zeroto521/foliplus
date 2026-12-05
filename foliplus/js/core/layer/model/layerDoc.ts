@@ -8,9 +8,12 @@
 // never supplies is copied through from storage.
 //
 // Migration is deliberately absent: the pre-aggregation keys are never read.
-// The first successful write of the new record removes them best-effort so a
-// stale generation cannot be mistaken for current state (user ruling: no
-// compatibility branches, one release note).
+// The record carries one version marker and no reader dispatches on it: a
+// record with any other version is discarded whole, which is the one shape
+// gate (the domain payloads carry no version of their own). The first
+// successful write of the new record removes the pre-aggregation keys
+// best-effort so a stale generation cannot be mistaken for current state
+// (user ruling: no compatibility branches, one release note).
 import { type Debounced, debounce } from "#platform/debounce.js";
 import {
   loadRecord,
@@ -27,7 +30,7 @@ const STORAGE_SUFFIX = "layer_doc" as const;
 /** The pre-aggregation keys, removed after the first successful write. */
 const LEGACY_SUFFIXES = ["layer_order", "layer_state", "control_state"] as const;
 
-/** Shape marker only: no reader dispatches on it (no compatibility path). */
+/** The one shape gate: a record with any other version is discarded whole. */
 const RECORD_VERSION = 1;
 
 /** One timer for the whole record, so two domain writers cannot race a save. */
@@ -61,11 +64,12 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null;
 
-/** Read the stored record, dropping only a root that is not an object. A
- *  domain whose shape is wrong is left for its owner's parser to reject. */
+/** Read the stored record. A root that is not an object, or one whose version
+ *  is not the current shape marker, is discarded whole; a domain whose shape
+ *  is wrong inside a current record is left for its owner's parser to reject. */
 const readLayerDoc = (map: MapLike): LayerDocRecord | null => {
   const data = asObject(loadRaw(map));
-  if (!data) return null;
+  if (data?.version !== RECORD_VERSION) return null;
   const record: LayerDocRecord = { version: RECORD_VERSION };
   for (const domain of DOMAINS) {
     if (data[domain] !== undefined) record[domain] = data[domain];
@@ -73,17 +77,25 @@ const readLayerDoc = (map: MapLike): LayerDocRecord | null => {
   return record;
 };
 
-// The record is raw JSON by design (no envelope): the version field is
-// inside it and no reader dispatches on it.
+// The record is raw JSON by design (no envelope): the version field is inside
+// it and is the only shape gate.
 const loadRaw = (map: MapLike): unknown =>
   loadRecord<unknown>(scopedStorageKey(map, STORAGE_SUFFIX), "LayerControl");
 
 const resolveValue = (value: LayerDocValue): unknown =>
   typeof value === "function" ? (value as () => unknown)() : value;
 
-/** Remove the pre-aggregation keys after a successful write. Best effort:
- *  a failed removal is not worth failing the save that just succeeded. */
+/** Maps whose pre-aggregation keys were already retired. The cleanup is a
+ *  one-shot migration, not part of every save: a sibling tab that still holds
+ *  the old keys must not lose them to a timer that fires on every write. */
+const legacyCleared = new WeakSet<object>();
+
+/** Remove the pre-aggregation keys after the first successful write, once per
+ *  map. Best effort: a failed removal is not worth failing the save that just
+ *  succeeded. */
 const removeLegacyKeys = (map: MapLike): void => {
+  if (legacyCleared.has(map)) return;
+  legacyCleared.add(map);
   for (const suffix of LEGACY_SUFFIXES) {
     try {
       removeRecord(scopedStorageKey(map, suffix), "LayerControl");
@@ -133,7 +145,12 @@ const flushLayerDoc = (map: MapLike): void => {
   saveLayerDoc(map, pending);
 };
 
-/** Drop one domain (reset layout) without touching the others. */
+/** Drop one domain (reset layout) without touching the others.
+ *
+ *  @returns `true` when the record held that domain and the clear reached
+ *  storage (the record was rewritten or removed); `false` when nothing was
+ *  stored for the domain or the storage call failed. The other domains are
+ *  always copied through, so a per-domain reset can never wipe the record. */
 const clearLayerDocDomain = (
   map: MapLike,
   domain: (typeof DOMAINS)[number],

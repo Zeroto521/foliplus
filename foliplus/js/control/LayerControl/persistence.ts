@@ -1,4 +1,4 @@
-// control/LayerControl/persistence — one versioned record per map: read/parse every persisted layer dimension at load and write them behind one debounced save.
+// control/LayerControl/persistence — the layer_doc intent domain: read/parse every persisted layer dimension at load and write them behind one debounced save.
 import * as CONST from "./const.js";
 import type {
   LabelConfig,
@@ -36,55 +36,12 @@ type LiveState = {
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 
-/** Compatibility version of the persisted record: bumped only when the stored
- *  shape needs migrating, or when an old record would otherwise read with a
- *  different meaning. Adding an optional field whose absence keeps the old
- *  behavior does not bump it — `fillValue` / `fillMode` keep this at 3, an old
- *  record still reads as solid, and a value record without a mode reads as value
- *  through the compatibility branch. So does a rename-free internal refactor
- *  or a UI-only change.
- *
- *  `parseRecord` is per-segment tolerant, so a stored value that does not
- *  match is left alone (the segment is treated as absent); every write stamps
- *  `RECORD_VERSION`, which is what brings the record up to date. Presence,
- *  not value, is the compatibility marker — a record without a `version` is
- *  read as-is and re-stamped on the next write.
- *
- *  No reader dispatches on the number: nothing migrates on load, so a bump is
- *  not a migration by itself. When a bump is genuinely needed — a field an old
- *  record cannot be safely derived for, a rename or move, a changed default
- *  meaning — ship the old-version read path, an unknown-future-version policy,
- *  and round-trip tests with it.
- *
- *  2 → 3: the label config moved into `layers[id].label` (a style
- *  dimension of the layer, not a parallel segment). There is deliberately no
- *  compatibility read: the legacy top-level `annotations` segment is
- *  dropped, not read (no compatibility migration), so a v2 record still loads
- *  but its label config is discarded, and the next write stamps v3.
- *
- *  3 → 4: `foldedGroups` was renamed to `foldedRoles`. There is deliberately
- *  no compatibility read: the field rename is a breaking change accepted for
- *  this release, so an old v3 record still loads but its fold state is
- *  dropped, and the next write stamps v4.
- *
- *  4 → 5: `layers[id].annotation` was renamed to `layers[id].label` (the label
- *  config's on-wire key). There is deliberately no compatibility read: the
- *  field rename is a breaking change accepted for this release, so an old v4
- *  record still loads but its label config is dropped, and the next write
- *  stamps v5.
- *
- *  5 → 6: `foldedRoles` changed from a Set-shaped array (folded keys only)
- *  to a Record<role, boolean>, and `foldedFolders` landed as a
- *  Record<key, boolean> — both per-item user opinions, both directions, so an
- *  explicit EXPAND over an author default fold is distinguishable from "never
- *  touched". There is deliberately no compatibility read: the shape change is
- *  a breaking change accepted for this release, so an old v5 record still
- *  loads but its fold state is dropped (read as `{}`), and the next write
- *  stamps v6. */
-const RECORD_VERSION = 6;
-
+/** `parseRecord` is per-segment tolerant, so a stored value that does not
+ *  match is left alone (the segment is treated as absent). The record itself
+ *  carries no version: the layer_doc domain slot is the shape gate, and an
+ *  older-generation slot is discarded by the record version before this parser
+ *  sees it. Nothing migrates here. */
 const emptyRecord = (): LayerPersistedRecord => ({
-  version: RECORD_VERSION,
   renamedNames: {},
   layers: {},
 });
@@ -344,9 +301,6 @@ const parseRecord = (raw: unknown): LayerPersistedRecord => {
   if (!data) return emptyRecord();
   const record = emptyRecord();
 
-  if (typeof data.version === "number" && data.version === RECORD_VERSION) {
-    record.version = data.version;
-  }
   for (const [id, name] of Object.entries(asObject(data.renamedNames) ?? {})) {
     if (typeof name === "string") record.renamedNames[id] = name;
   }
@@ -371,19 +325,19 @@ const mergeFields = (
   fields: LiveState,
 ): LayerPersistedRecord => {
   return {
-    version: RECORD_VERSION,
     renamedNames: fields.renamedNames ? fields.renamedNames() : record.renamedNames,
     layers: fields.layers ? fields.layers() : record.layers,
   };
 };
 
 /**
- * Single entry point for all LayerControl persistence (localStorage).
+ * Single entry point for LayerControl's intent persistence (the `intent`
+ * domain of the one map-scoped layer_doc record).
  *
- * One record per map container holds every dimension -- order, fold, names,
- * label config, and the per-layer intent -- behind a single debounced
- * write, so a teardown flush is one call instead of a per-dimension list and
- * adding a dimension cannot silently lose its last write.
+ * The domain holds every intent dimension -- names, label config, and the
+ * per-layer values -- behind the shared debounced record write, so a teardown
+ * flush is one call instead of a per-dimension list and adding a dimension
+ * cannot silently lose its last write.
  *
  * Reads go through {@link load}, writes through {@link schedule}; both sides
  * name every dimension explicitly (parseRecord and mergeFields), so a new one
@@ -465,9 +419,9 @@ class LayerPersistence {
 
   destroy() {
     // The timer lives in the shared record writer; flushing is enough here
-    // (control_state flushes after this step in the teardown order).
+    // (the ui domain flushes after this step in the teardown order).
     this.flushAll();
   }
 }
 
-export { LayerPersistence, RECORD_VERSION };
+export { LayerPersistence };

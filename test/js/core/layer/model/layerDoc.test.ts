@@ -1,4 +1,5 @@
 // test/js/core/layer/model/layerDoc — the one record: domain merge, patch write, legacy cleanup.
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearLayerDocDomain,
@@ -19,7 +20,6 @@ const stored = (): unknown =>
 const legacyKey = (suffix: string): string => scopedStorageKey(map, suffix);
 
 const UI_RECORD = {
-  version: 2,
   foldedRoles: { overlay: true },
   foldedFolders: {},
   panelOpen: false,
@@ -53,6 +53,28 @@ describe("layerDoc", () => {
     });
   });
 
+  it("discards a record whose version is not the current shape marker", () => {
+    // One shape gate: missing or unknown versions never reach a domain parser.
+    for (const version of [undefined, 0, 2, 99, "1"]) {
+      window.localStorage.setItem(
+        layerDocKeyOf(map),
+        JSON.stringify({ version, order: { nodes: { a: 1 } } }),
+      );
+      expect(readLayerDoc(map), String(version)).toBeNull();
+    }
+    window.localStorage.setItem(
+      layerDocKeyOf(map),
+      JSON.stringify({ version: 1, order: { nodes: { a: 1 } } }),
+    );
+    expect(readLayerDoc(map)?.order).toEqual({ nodes: { a: 1 } });
+    // A probe row stamped by an older generation is not a record.
+    window.localStorage.setItem(
+      layerDocKeyOf(map),
+      JSON.stringify({ version: 1, order: { nodes: {} }, ui: { version: 2 } }),
+    );
+    expect(readLayerDoc(map)?.ui).toEqual({ version: 2 });
+  });
+
   it("reads null for an absent or non-object root, and leaves domains raw", () => {
     expect(readLayerDoc(map)).toBeNull();
     window.localStorage.setItem(layerDocKeyOf(map), "not-json");
@@ -84,6 +106,30 @@ describe("layerDoc", () => {
     expect(window.localStorage.getItem(legacyKey("layer_order"))).toBeNull();
     expect(window.localStorage.getItem(legacyKey("layer_state"))).toBeNull();
     expect(window.localStorage.getItem(legacyKey("control_state"))).toBeNull();
+  });
+
+  it("retires the legacy keys once, not on every later write", () => {
+    // The cleanup is a one-shot migration. A sibling tab that still writes an
+    // old key must not lose it to a save the current tab made later.
+    saveLayerDoc(map, { intent: { layers: {} } });
+    window.localStorage.setItem(legacyKey("layer_state"), "{}");
+    saveLayerDoc(map, { intent: { layers: {} } });
+    expect(window.localStorage.getItem(legacyKey("layer_state"))).toEqual("{}");
+  });
+
+  it("no domain file spells a pre-aggregation key as a literal", () => {
+    // layerDoc.ts owns the legacy suffixes (it deletes them). A domain owner
+    // that spells one would be a second reader/cleanup path.
+    const domainFiles = [
+      "foliplus/js/core/layer/model/persist.ts",
+      "foliplus/js/control/LayerControl/persistence.ts",
+      "foliplus/js/control/LayerControl/controlState.ts",
+    ];
+    const legacyLiteral = /["'`](layer_order|layer_state|control_state)["'`]/;
+    for (const rel of domainFiles) {
+      const text = readFileSync(`${process.cwd()}/${rel}`, "utf8");
+      expect(text, rel).not.toMatch(legacyLiteral);
+    }
   });
 
   it("never reads a legacy key as the record", () => {

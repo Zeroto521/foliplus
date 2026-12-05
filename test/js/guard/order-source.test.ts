@@ -3,8 +3,8 @@
 // panel order / map z / panel blocks in production code. Three legacy
 // representations must not return: the v2 folder layout (layer_layout /
 // FOLDER_LAYOUT_VERSION / roleBlocks), the saved flat id list
-// (layer_state.order / LayerOrder / savedOrder), and the one-way delete set
-// (layer_state.removed / removedIds). No code may mutate the registry to
+// (the pre-aggregation layer_state order / LayerOrder / savedOrder), and the
+// one-way delete set (layer_state.removed / removedIds). No code may mutate the registry to
 // change order (LayerInfoRegistry.reorder is deleted), a projection must not
 // drop nested children with a kind==="layer" filter, and the move/drag path
 // must route through the single applyCommand entry, never a legacy apply. The
@@ -16,7 +16,7 @@
 // localStorage key (a string literal), so it is scanned on raw source -
 // stripping strings would hide it. Names that merely resemble the legacy
 // tokens are deliberately NOT forbidden: forgetSavedOrder (kept public API,
-// section 13), RECORD_VERSION (layer_state, unrelated to layout), jsonv2 (nominatim
+// section 13), RECORD_VERSION (the control's own record, unrelated to layout), jsonv2 (nominatim
 // format string) and SVG path v instructions are not version numbers.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";

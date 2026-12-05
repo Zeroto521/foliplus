@@ -350,7 +350,7 @@ describe("LayerController", () => {
       // the color basemap and further layers must leave the order slot
       // untouched — not even a snapshot that happens to match the registration
       // sequence is a user order.
-      seedStorage({});
+      seedStorage(map, {});
       const m = new LayerController(map, [
         { id: "fg", name: "FG", role: "overlay" },
         { id: "tile", name: "Tile", role: "base" },
@@ -364,10 +364,10 @@ describe("LayerController", () => {
       m.persistence.flushAll();
 
       const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as {
-        data?: { order?: string[] | null };
+        order?: string[] | null;
       };
-      // No order key at all — registration never touched the saved order.
-      expect(record.data?.order).toBeUndefined();
+      // No order domain at all — registration never touched the saved order.
+      expect(record.order).toBeUndefined();
     });
 
     it("snapshots every layer present at the user reorder, color basemap included", () => {
@@ -626,7 +626,7 @@ describe("LayerController", () => {
       m.forgetSavedOrder("H");
       m.persistence.flushAll();
 
-      // The layer_order document no longer ranks H, so a reload builds the
+      // The layer_doc order domain no longer ranks H, so a reload builds the
       // default from the remaining declarations and H is not resurrected.
       const doc = JSON.parse(window.localStorage.getItem(orderKeyOf(map))!) as {
         order: { nodes: Record<string, unknown> };
@@ -788,7 +788,7 @@ describe("LayerController", () => {
       // The probe that motivated this: the entry survived both clear paths, so
       // a redraw — or a plain reload — handed back the opacity and visibility
       // the user had arranged for the previous draw.
-      seedStorage({
+      seedStorage(map, {
         layers: {
           H: {
             visible: false,

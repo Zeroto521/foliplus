@@ -121,14 +121,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/persistence.ts",
-      "symbol": "RECORD_VERSION",
-      "line": 522,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/type.ts",
       "symbol": "AppliedProjection",
       "line": 17,

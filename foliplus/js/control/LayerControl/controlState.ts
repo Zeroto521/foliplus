@@ -1,4 +1,4 @@
-// control/LayerControl/controlState — map-scoped UI-local fold + panel-open state, split from the layer intent record.
+// control/LayerControl/controlState — the layer_doc `ui` domain: map-scoped UI-local fold + panel-open state.
 import type { ControlStateRecord } from "./type.js";
 import {
   flushLayerDoc,
@@ -6,13 +6,6 @@ import {
   queueLayerDoc,
   readLayerDoc,
 } from "#core/layer/index.js";
-
-/** Shape marker of the control-local record. It is written into every record
- *  but never used to dispatch a compatibility path: the user decided that an
- *  upgrade discards fold preferences from the old layer_state key. v2 added
- *  `panelOpen`; a v1 record reads it as the default (closed) because the field
- *  parser owns the fallback, not a version branch. */
-const CONTROL_RECORD_VERSION = 2;
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
@@ -30,7 +23,6 @@ type ControlLiveState = {
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 
 const emptyControlStateRecord = (): ControlStateRecord => ({
-  version: CONTROL_RECORD_VERSION,
   foldedRoles: {},
   foldedFolders: {},
   panelOpen: false,
@@ -66,11 +58,10 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
   const data = asObject(raw);
   if (!data) return emptyControlStateRecord();
   return {
-    version: CONTROL_RECORD_VERSION,
     foldedRoles: parseOpinions(data.foldedRoles),
     foldedFolders: parseOpinions(data.foldedFolders),
-    // Absent (a v1 record) reads as the default: closed, matching the state
-    // the panel is built in before the first toggle.
+    // Absent reads as the default: closed, matching the state the panel is
+    // built in before the first toggle.
     panelOpen: parseBoolean(data.panelOpen, false),
   };
 };
@@ -79,28 +70,26 @@ const mergeFields = (
   record: ControlStateRecord,
   fields: ControlLiveState,
 ): ControlStateRecord => ({
-  version: CONTROL_RECORD_VERSION,
   foldedRoles: fields.foldedRoles ? fields.foldedRoles() : record.foldedRoles,
   foldedFolders: fields.foldedFolders ? fields.foldedFolders() : record.foldedFolders,
   panelOpen: fields.panelOpen ? fields.panelOpen() : record.panelOpen,
 });
 
-/** The single owner of `foliplus_control_state_<mapId>`.
+/** The single owner of the layer_doc record's `ui` domain.
  *
- *  This key is the only truth for the control's UI-local preferences (fold
- *  opinions and the panel's open intent). A missing or corrupt record reads as
- *  the default control state; the old `layer_state` key is never read,
+ *  This domain is the only truth for the control's UI-local preferences (fold
+ *  opinions and the panel's open intent). A missing or corrupt domain reads as
+ *  the default control state; the pre-aggregation keys are never read,
  *  rewritten, or migrated, so an upgrade simply discards the old fold opinions.
- *  Every scheduled write goes to this key alone. */
+ *  Every scheduled write goes through the one shared record. */
 class ControlStatePersistence {
-  /** Class-owned view of the single-source key and shape version. The key is
-   *  read lazily: a module-level IIFE `map` read would capture whichever map
-   *  happened to be current when this module was first imported. No top-level
-   *  export (or dead-export baseline entry) is needed. */
+  /** Class-owned view of the single-source key. The key is read lazily: a
+   *  module-level IIFE `map` read would capture whichever map happened to be
+   *  current when this module was first imported. No top-level export (or
+   *  dead-export baseline entry) is needed. */
   static get storageKey(): string {
     return layerDocKeyOf(map);
   }
-  static readonly recordVersion = CONTROL_RECORD_VERSION;
 
   private fields: ControlLiveState = {};
 

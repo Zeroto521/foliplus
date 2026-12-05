@@ -200,7 +200,7 @@ describe("LayerController", () => {
     // yet, so the id has to leave the stored order itself or it comes straight
     // back as a pending position.
     seedOrderDoc(map, ["overlay1", "base1"]);
-    seedStorage({
+    seedStorage(map, {
       renamedNames: { overlay1: "Renamed", base1: "Base" },
       layers: { overlay1: { opacity: 0.4, overrides: ["opacity"] } },
     });
@@ -258,8 +258,11 @@ describe("LayerController", () => {
     // order's own key immediately (saveOrderDoc -> saveRecord, no debounce).
     // There is no separate removed list to land on a different tick.
     vi.useFakeTimers();
-    const save = vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
+    // Seed through the real writer before the spy stands in for storage: a
+    // mocked saveRecord would swallow the seed and the delete path would have
+    // no document to retire.
     seedOrderDoc(map, ["overlay1", "base1"]);
+    const save = vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
     const m = new LayerController(map, [
       { id: "overlay1", name: "O", role: "overlay", layer: { options: {} } },
       { id: "base1", name: "B", role: "base", layer: { options: {} } },

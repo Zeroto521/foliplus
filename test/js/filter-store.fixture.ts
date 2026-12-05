@@ -1,13 +1,17 @@
 // Shared fixture for control tests: the production filter store is configured
 // by LayerControl's order doc, but a control-only fixture has no controller.
 // This binds the same store to a persisted OrderDoc.filters record under the
-// real layer_order key, so a "reloaded" manager on the same map still sees its
-// intents and the tests observe the same single document shape as production.
+// real layer_doc `order` domain, so a "reloaded" manager on the same map still
+// sees its intents and the tests observe the same single document shape as
+// production.
 import {
   type FilterRecord,
   type FilterStore,
+  type OrderDoc,
+  clearOrderDoc,
   createFilterStore,
-  orderKeyOf,
+  loadOrderDoc,
+  saveOrderDoc,
 } from "#core/layer/index.js";
 
 type MapWithFoliplus = {
@@ -15,19 +19,8 @@ type MapWithFoliplus = {
   foliplus?: { filterStore?: FilterStore; [key: string]: unknown };
 };
 
-const readDoc = (map: MapWithFoliplus): Record<string, unknown> => {
-  const key = orderKeyOf(map as never);
-  const raw = window.localStorage.getItem(key);
-  if (!raw) return {};
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-};
+const readDoc = (map: MapWithFoliplus): Record<string, unknown> =>
+  (loadOrderDoc(map as never) ?? { nodes: {} }) as unknown as Record<string, unknown>;
 
 const configureTestFilterStore = (map: MapWithFoliplus): void => {
   map.foliplus ??= {};
@@ -35,17 +28,16 @@ const configureTestFilterStore = (map: MapWithFoliplus): void => {
     read: () => readDoc(map).filters as FilterRecord | undefined,
     write: next => {
       const doc = readDoc(map);
-      const key = orderKeyOf(map as never);
       if (next === undefined || Object.keys(next).length === 0) {
         delete doc.filters;
         if (Object.keys(doc).length === 0) {
-          window.localStorage.removeItem(key);
+          clearOrderDoc(map as never);
           return;
         }
       } else {
         doc.filters = next;
       }
-      window.localStorage.setItem(key, JSON.stringify(doc));
+      saveOrderDoc(map as never, doc as unknown as OrderDoc);
     },
   });
 };

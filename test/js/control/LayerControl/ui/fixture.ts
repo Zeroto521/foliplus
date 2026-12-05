@@ -35,7 +35,7 @@ const SYNC_FILTER_FRAME: FrameScheduler = {
   cancel: () => {},
 };
 
-/** Fold opinions live in the map-scoped control record, not layer_state. */
+/** Fold opinions live in the layer_doc `ui` domain. */
 export const seedControlFold = (
   foldedRoles: Record<string, boolean>,
   foldedFolders: Record<string, boolean> = {},
@@ -44,11 +44,7 @@ export const seedControlFold = (
     ControlStatePersistence.storageKey,
     JSON.stringify({
       version: 1,
-      ui: {
-        version: ControlStatePersistence.recordVersion,
-        foldedRoles,
-        foldedFolders,
-      },
+      ui: { foldedRoles, foldedFolders },
     }),
   );
 };
@@ -362,7 +358,7 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   return { blocks, roles };
 };
 
-/** Translate an OLD order seed into the NEW layer_order document {nodes}.
+/** Translate an OLD order seed into the NEW layer_doc `order` domain {nodes}.
  *  Accepts the array-model {blocks,roles} tree (from seedOrderTree/seedLayout)
  *  or a flat order array (from seed.order). Ranks are built sequentially so the
  *  row order equals the seed order. A flat array is projected as overlay rows. */
@@ -498,7 +494,7 @@ const initFixture = (
     );
   }
   // The OLD order seeds ({blocks,roles} tree, layout mirror, or flat order)
-  // translate into the NEW layer_order document so tests seed the same
+  // translate into the NEW layer_doc order domain so tests seed the same
   // registry order the controller now derives from the doc.
   if (
     options.seedOrderTree ||

@@ -1,10 +1,12 @@
-// core/layer/model/persist — load/save the raw layer_order document.
+// core/layer/model/persist — load/save the `order` domain of the layer_doc record.
 // Transient home; no new logic here.
 //
-// The key is map-scoped (same helper as layer_state) and the record has NO version
-// field and NO migrator: an unknown/incomplete shape fails isOrderDoc and the caller
-// falls back to defaultDoc() (design note: an unknown/incomplete shape is discarded, not migrated). The pre-order-doc records (the v2 folder-layout key,
-// the old arrangement key and the layer_state order/removed fields) are not read, migrated or deleted here.
+// The key is map-scoped through layerDocKeyOf and the domain has NO version field
+// and NO migrator of its own: the layer_doc record version is the one shape gate,
+// and an unknown/incomplete domain fails sanitizeOrderDoc so the caller falls back
+// to defaultDoc() (design note: an unknown/incomplete shape is discarded, not
+// migrated). The pre-aggregation records (layer_order, layer_state, control_state)
+// are not read, migrated or deleted here.
 // Each node carries an optional placement provenance string (~8-16 B in JSON);
 // at the 2000-node ceiling that is roughly 32 KB of extra localStorage, a bounded
 // cost with no separate quota monitor (the platform record writer already reports

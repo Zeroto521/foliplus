@@ -7,9 +7,9 @@ import {
   orderKeyOf,
   rankBetween,
   rankFirst,
+  saveLayerDoc,
 } from "#core/layer/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
-import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 
@@ -56,7 +56,7 @@ export const readOrderTreeStorage = (map: any): OrderDoc | null => {
   return record.order ?? null;
 };
 
-/** Seed the persisted layer_order {nodes} document from a flat layer-id order
+/** Seed the layer_doc `order` domain from a flat layer-id order
  *  (the new persistence protocol). Each id becomes a root layer node with a
  *  sequential rank. */
 export const seedOrderDoc = (map: any, order: readonly string[]): void => {
@@ -67,10 +67,7 @@ export const seedOrderDoc = (map: any, order: readonly string[]): void => {
     nodes[`layer:${id}`] = { kind: "layer", parent: null, rank };
     prev = rank;
   }
-  window.localStorage.setItem(
-    orderKeyOf(map),
-    JSON.stringify({ version: 1, order: { nodes } }),
-  );
+  saveLayerDoc(map, { order: { nodes } });
 };
 
 /** Read the persisted order document for a map (null when never written). */
@@ -94,12 +91,11 @@ export const makeStore = (
   return store;
 };
 
-/** Seed the persisted record so a constructor or a replay reads it. */
-export const seedStorage = (record: Record<string, unknown>) => {
-  window.localStorage.setItem(
-    CONST.STORAGE.KEY,
-    JSON.stringify({ version: 1, intent: record }),
-  );
+/** Seed the persisted record so a constructor or a replay reads it. The
+ *  LayerPersistence class owns the IIFE-global map (the test's window.map), not
+ *  the per-test controller map, so the seed must target the same record. */
+export const seedStorage = (_map: any, record: Record<string, unknown>) => {
+  saveLayerDoc(window.map as any, { intent: record });
 };
 
 // Leaflet models a TileLayer as a GridLayer subclass, and the manager relies on

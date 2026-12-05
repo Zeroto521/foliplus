@@ -1,7 +1,7 @@
 """Browser e2e for the LayerControl panel open intent across a real reload.
 
-The panel's open/closed state is UI-local intent in the map-scoped
-`control_state` record: a mount restores it once, a real transition writes it,
+The panel's open/closed state is UI-local intent in the map-scoped layer_doc
+record's `ui` domain: a mount restores it once, a real transition writes it,
 and a reload must show the stored state on the first frame (not flash collapsed
 and settle later). The corner z-index of a restored panel is re-priced in a
 microtask after mount, so it needs computed styles, not jsdom.
@@ -50,7 +50,7 @@ MOUNT_PRELUDE = """
   Storage.prototype.setItem = function (key, value) {
     if (
       typeof key === "string" &&
-      key.indexOf("foliplus_control_state_") === 0
+      key.indexOf("foliplus_layer_doc_") === 0
     ) {
       window.__controlStateWrites.push(key);
     }
@@ -96,13 +96,13 @@ DELAY_PANEL_MOUNT_JS = """
 """
 DELAY_MOUNT_PRELUDE = MOUNT_PRELUDE + DELAY_PANEL_MOUNT_JS
 
-# Long enough for the control_state debounce (SAVE_DEBOUNCE_MS = 100) to fire:
+# Long enough for the layer_doc debounce (SAVE_DEBOUNCE_MS = 100) to fire:
 # a mount that notified its hooks would land a write inside this window.
 DEBOUNCE_SETTLE_MS = 300
 
 
 def _state(page):
-    """Flushed control_state record for the map, or None before the control."""
+    """Flushed layer_doc record for the map, or None before the control."""
     return page.evaluate(_js("LayerControl/panel_open_persist"))
 
 
@@ -153,7 +153,7 @@ class LayerControlPanelOpenBase(LayerControlBrowserBase):
     @staticmethod
     def _stored(page):
         record = _state(page)
-        assert record is not None, "control_state is not exposed on __layerCtrl"
+        assert record is not None, "layer_doc is not exposed on __layerCtrl"
         assert "error" not in record, record["error"]
         return record
 
@@ -267,9 +267,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             assert after["panelOpen"] is True, (
                 f"mount rewrote a restored intent: {after}"
             )
-            assert after["version"] == 2, (
-                f"control_state record version drifted: {after}"
-            )
+            assert after["version"] == 1, f"layer_doc record version drifted: {after}"
             assert after["key"] == before["key"], (
                 "reload changed the map-scoped record: {} -> {}".format(
                     before["key"], after["key"]
@@ -317,8 +315,6 @@ class TestPanelOpenPersist(LayerControlPanelOpenBase):
             record = self._stored(page)
             assert record["panelOpen"] is True, f"final open intent lost: {record}"
             assert len(record["keys"]) == 1, (
-                "expected one map-scoped control_state record: {}".format(
-                    record["keys"]
-                )
+                "expected one map-scoped layer_doc record: {}".format(record["keys"])
             )
             assert not errors, f"JS errors: {errors}"
