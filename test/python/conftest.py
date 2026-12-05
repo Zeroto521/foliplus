@@ -222,21 +222,21 @@ def _js(path: str) -> str:
     )
 
 
-# Browser storage seeds must write the CURRENT versioned envelope
-# (`{version, data}`): the readers migrate nothing and drop any other shape.
-# Mirrors RECORD_VERSION in foliplus/js/control/LayerControl/persistence.ts.
-LAYER_STATE_RECORD_VERSION = 6
+# Browser storage seeds must write the current layer_doc record shape
+# (`{version: 1, order?, intent?, ui?}`): the reader gates on the record version
+# and drops any other shape whole, with no migration or dual read.
+LAYER_DOC_RECORD_VERSION = 1
 
 
-def seed_layer_state(seed: dict, map_var: str) -> str:
-    """Build the init script that seeds the current LayerControl record.
+def seed_layer_doc(seed: dict, map_var: str) -> str:
+    """Build the init script that seeds the current layer_doc record.
 
-    `map_var` is the rendered map variable (the storage key suffix); the seed
-    is the record payload, wrapped in the current envelope so a reload reads it.
+    `map_var` is the rendered map variable (the storage key suffix); `seed` is
+    the record payload (its domain slots), stamped with the record version here.
     """
-    record = {"version": LAYER_STATE_RECORD_VERSION, "data": seed}
+    record = {"version": LAYER_DOC_RECORD_VERSION, **seed}
     return (
-        _js("LayerControl/seed_layer_state")
+        _js("LayerControl/seed_layer_doc")
         .replace("__KEY__", map_var)
         .replace("__SEED__", json.dumps(json.dumps(record)))
     )

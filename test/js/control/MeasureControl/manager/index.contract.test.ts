@@ -39,13 +39,17 @@ describe("MeasureManager — filter contract (enum mode)", () => {
   const seedRecord = (record: any): string => {
     const { manager } = makeManager();
     const key = storageKey(manager);
-    // Seed the one persisted shape: OrderDoc.filters[layerId][measure].
+    // Seed the one persisted shape: layer_doc order.filters[layerId][measure].
     const storeRecord = {
-      filters: {
-        [manager.layerId]: {
-          [FILTER_SOURCE.MEASURE]: {
-            touched: record.filtersTouched ?? true,
-            value: record.filter ?? null,
+      version: 1,
+      order: {
+        nodes: {},
+        filters: {
+          [manager.layerId]: {
+            [FILTER_SOURCE.MEASURE]: {
+              touched: record.filtersTouched ?? true,
+              value: record.filter ?? null,
+            },
           },
         },
       },
@@ -208,7 +212,9 @@ describe("MeasureManager — filter contract (enum mode)", () => {
       expect((manager as any).measureFilter).toEqual(
         filter([CONST.MEASURE_MODE.DISTANCE]),
       );
-      expect(window.localStorage.getItem(storageKey(manager))).toBeNull();
+      expect(
+        JSON.parse(window.localStorage.getItem(storageKey(manager))!).order?.filters,
+      ).toBeUndefined();
 
       const { manager: reloaded } = reload();
       expect((reloaded as any).filtersTouched).toBe(false);
