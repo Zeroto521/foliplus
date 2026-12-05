@@ -511,4 +511,12 @@ describe("published frame read seams", () => {
     expect(node).not.toBeNull();
     expect(rowAt(ui, node)).toEqual(first);
   });
+
+  it("rowAt returns null for a keyed element the committed frame does not know", () => {
+    const { ui } = folderFixture(["a"]);
+    publishRowFrame(ui);
+    const stray = document.createElement("div");
+    stray.setAttribute(CONST.DATA.ORDER_KEY, "layer:stray");
+    expect(rowAt(ui, stray)).toBeNull();
+  });
 });
