@@ -55,8 +55,8 @@ const brotli = (s: string) => brotliCompressSync(Buffer.from(s)).length;
 // `check` measures brotli bytes, and brotli crushes a repeated literal to a few
 // bytes: the old fixtures (a ten-byte statement ×100, "a" ×2000) compressed to
 // 33 B and 11 B respectively. Any percentage breach built on such a fixture is
-// therefore a handful of bytes and stays under the absolute floor, so the byte
-// bar never fires and the test quietly stops testing the gate.
+// therefore a handful of bytes and lands under the absolute floor, so the gate
+// cannot fire at all and the test quietly stops testing the threshold.
 // `payload` is incompressible, so its compressed size tracks its raw length and
 // a fractional baseline produces a genuinely material delta.
 const payload = (bytes: number) => {
@@ -69,9 +69,9 @@ const payload = (bytes: number) => {
   return out;
 };
 
-// A fixture whose brotli size makes a 10%+ growth also clear the byte bar:
-// past this length the percentage and the floor point the same way, so the
-// verdict is readable from either signal.
+// A fixture whose brotli size is large enough for the floor to be inert: past
+// this length 10% growth already means more than `MIN_GROWTH_BYTES`, so the
+// verdict here is the percentage verdict alone.
 const BODY = payload(4096);
 
 let tmpRoots: string[] = [];
@@ -267,7 +267,8 @@ describe("parseArgs", () => {
 
 describe("buildRows", () => {
   it("classifies over/trivial/low/up/down/same/new/missing", () => {
-    // Sizes are in the kilobyte range unless a case is about the byte bar.
+    // Sizes are all in the kilobyte range so the absolute floor does not
+    // dominate the verdict; "e" is the one deliberately-small exception.
     const current = {
       "a.min.js": 4800,
       "b.min.js": 3600,
@@ -275,9 +276,6 @@ describe("buildRows", () => {
       "d.min.js": 4240,
       "e.min.js": 471,
       "f.min.js": 4160,
-      "g.min.js": 2120,
-      "h.min.js": 4100,
-      "i.min.js": 50,
       "new.min.js": 5000,
     };
     const baseline = {
@@ -288,9 +286,6 @@ describe("buildRows", () => {
         "d.min.js": 4000,
         "e.min.js": 371,
         "f.min.js": 4000,
-        "g.min.js": 2000,
-        "h.min.js": 4000,
-        "i.min.js": 0,
         "gone.min.js": 4000,
       },
     };
@@ -300,22 +295,14 @@ describe("buildRows", () => {
     expect(byFile["a.min.js"].status).toBe("over"); // +20% and +800 B: both bars
     expect(byFile["b.min.js"].status).toBe("down"); // -10%
     expect(byFile["c.min.js"].status).toBe("same");
-    // +6% and +240 B: the percent bar is not crossed, the byte bar is.
-    expect(byFile["d.min.js"].status).toBe("over");
-    // +27% and +100 B: the percent bar is crossed, the byte bar is not.
-    expect(byFile["e.min.js"].status).toBe("over");
-    expect(byFile["e.min.js"].over).toBe(true);
-    // +4% and +160 B: only the byte bar is crossed.
-    expect(byFile["f.min.js"].status).toBe("over");
-    // +6% and +120 B: near the percent bar, under the byte bar, not gated.
-    expect(byFile["g.min.js"].status).toBe("low");
-    expect(byFile["g.min.js"].over).toBe(false);
-    // +2.5% and +100 B: neither bar, outside the advisory band.
-    expect(byFile["h.min.js"].status).toBe("trivial");
-    expect(byFile["h.min.js"].over).toBe(false);
-    // A zero baseline has no percentage; +50 B stays under the byte bar.
-    expect(byFile["i.min.js"].status).toBe("up");
-    expect(byFile["i.min.js"].over).toBe(false);
+    // +6% inside the 5% low-margin band, and +240 B so the floor does not
+    // swallow it.
+    expect(byFile["d.min.js"].status).toBe("low");
+    // +100 B on 371 B is +27%: the percentage bar alone calls this over, but
+    // the growth is still under the absolute floor, so it stays trivial.
+    expect(byFile["e.min.js"].status).toBe("trivial");
+    expect(byFile["e.min.js"].over).toBe(false);
+    expect(byFile["f.min.js"].status).toBe("up"); // +4% and +160 B
     expect(byFile["new.min.js"].status).toBe("new");
     expect(byFile["gone.min.js"].status).toBe("missing");
     expect(byFile["gone.min.js"].over).toBe(false);
@@ -385,17 +372,9 @@ describe("buildRows", () => {
     expect(byFile["flat.min.js"].pct).toBeNull();
     expect(byFile["flat.min.js"].status).toBe("same");
     expect(byFile["up.min.js"].status).toBe("up");
-    // `over` still answers from the byte bar when the percentage cannot exist:
-    // +100 B stays under the floor, +129 B clears it alone.
+    // `over` is judged on the percentage, so an incalculable one can never trip
+    // the threshold — however large the absolute growth is.
     expect(byFile["up.min.js"].over).toBe(false);
-    const big = buildRows(
-      { "big.min.js": MIN_GROWTH_BYTES + 1 },
-      { files: { "big.min.js": 0 } },
-      10,
-    )[0];
-    expect(big.pct).toBeNull();
-    expect(big.over).toBe(true);
-    expect(big.status).toBe("over");
     expect(byFile["flat.min.js"].over).toBe(false);
   });
 });
@@ -547,13 +526,10 @@ describe("check", () => {
 
   it("warns but returns 0 when a bundle is in the low-margin band", () => {
     const root = mkTmp();
-    // Small enough that the byte growth stays under the floor: the percent
-    // band is the only reason this row is visible.
-    const content = payload(500);
+    const content = BODY;
     const size = brotli(content);
     mkDist(root, { "a.min.js": content });
-    // Small bundle, baseline 7% smaller: ~7.5% growth is inside the 5%
-    // low-margin band, and the byte growth stays under the floor, so no gate.
+    // baseline 7% smaller → ~7.5% growth, inside the 5% low-margin band (not over)
     expect(
       check(
         argsWithBaseline(root, { files: { "a.min.js": Math.round(size * 0.93) } }),
@@ -564,9 +540,7 @@ describe("check", () => {
 
   it("honors an explicit --threshold", () => {
     const root = mkTmp();
-    // Small enough that the byte growth stays under the floor: only the
-    // explicit percent bar decides.
-    const content = payload(500);
+    const content = BODY;
     const size = brotli(content);
     mkDist(root, { "a.min.js": content });
     // 25% growth but --threshold=30 → not over
@@ -1157,9 +1131,9 @@ const runEnforce = (root: string, data: unknown, ...extra: string[]): string => 
 // A growth pair built from the real brotli size, not a guessed byte count: a
 // baseline a tenth of the real output reads as a bundle that vanished rather
 // than as growth, so the percentage the threshold is applied to would be wrong.
-const growDist = (root: string, factor: number, body = BODY) => {
-  const curr = brotli(body);
-  mkDist(root, { "a.min.js": body });
+const growDist = (root: string, factor: number) => {
+  const curr = brotli(BODY);
+  mkDist(root, { "a.min.js": BODY });
   return { files: { "a.min.js": Math.max(1, Math.round(curr * (1 - factor))) } };
 };
 
@@ -1184,11 +1158,12 @@ describe("threshold and enforce", () => {
   // flags cannot silently ignore each other.
   it("admits growth inside an explicit threshold even under --enforce", () => {
     // If `--enforce` were ignored the run would still exit 0, and if
-    // `--threshold` were ignored it would exit 2 — the growth sits between the
-    // default 10% and the explicit 20%, and under the byte floor, so only the
-    // explicit percent bar admits it.
+    // `--threshold` were ignored it would exit 2 — the growth below sits between
+    // the default 10% and the explicit 20%, so only the explicit bar admits it.
+    // Either flag silently dropped and this would catch it. The cut is large
+    // enough in bytes that the absolute floor is not what admits it.
     const root = mkTmp();
-    const data = growDist(root, 0.12, payload(800));
+    const data = growDist(root, 0.12);
     const a = runEnforce(root, data, "--threshold=20");
     expect(a.split("\n")[0]).toBe("0");
     expect(a).toContain("All bundles within threshold.");
@@ -1244,7 +1219,7 @@ describe("threshold and enforce", () => {
 });
 
 describe("absolute floor", () => {
-  // Either bar gates on its own. The buildRows cases pin the rule on exact
+  // The gate needs both bars crossed. The buildRows cases pin the rule on exact
   // numbers; the `check` cases pin it through the exit code `--enforce`
   // produces, which is what the CI gate step actually reads.
   //
@@ -1253,10 +1228,10 @@ describe("absolute floor", () => {
   // percentage-only bar in play. main carries the golfed 404 B.
   const TINY_BASE = 371;
 
-  it("does not gate a small bundle whose percentage stays under the bar", () => {
-    // +33 B on 371 B is +8.9%: under the percent bar and under the byte floor.
-    // Since the percent bar gates on its own, this now sits in the low-margin
-    // advisory band (a reader is told it is close), but it must not gate.
+  it("does not flag a small bundle that breaches the percent but not the bytes", () => {
+    // +33 B on 371 B is +8.9%: a sub-threshold percentage that the old rule
+    // reported as "8.9% growth (1.1% margin left)" and pushed into renaming
+    // identifiers. It is neither over nor in the low-margin band now.
     const rows = buildRows(
       { "a.min.js": TINY_BASE + 33 },
       { files: { "a.min.js": TINY_BASE } },
@@ -1264,7 +1239,7 @@ describe("absolute floor", () => {
     );
     const r = rows[0];
     expect(r.pct!.toFixed(1)).toBe("8.9");
-    expect(r.status).toBe("low");
+    expect(r.status).toBe("trivial");
     expect(r.over).toBe(false);
     expect(r.material).toBe(false);
   });
@@ -1279,8 +1254,8 @@ describe("absolute floor", () => {
   });
 
   it("gates on the byte strictly above the floor, not at it", () => {
-    // A 1.28 KB bundle: 10% growth lands exactly on the floor, so the two
-    // boundaries coincide and the strict comparison is readable in one number.
+    // A 1.28 KB bundle: 10% growth is exactly the floor, so here the two bars
+    // move together and the boundary is readable as one number.
     const base = MIN_GROWTH_BYTES * 10;
     const over = (delta: number) =>
       buildRows({ "a.min.js": base + delta }, { files: { "a.min.js": base } }, 10)[0]
@@ -1313,26 +1288,25 @@ describe("absolute floor", () => {
     expect(r.pct).toBeGreaterThan(10);
   });
 
-  it("exits 0 under --enforce when the growth crosses neither bar, and says why", () => {
-    // The green half of the gate: a growth under the byte floor and under the
-    // percent bar is named as trivial, not gated, and the run exits 0.
+  it("exits 0 under --enforce for a sub-floor growth, and says why", () => {
+    // The green half of the gate. The same input exits 2 before the floor
+    // existed, because the growth below breaches the percentage alone — the
+    // assertion pins that it really does, so only the new absolute bar keeps
+    // the exit code at 0.
     const root = mkTmp();
-    const body = payload(2300);
+    const body = payload(460);
     const size = brotli(body);
     const delta = Math.round(MIN_GROWTH_BYTES / 2);
     const base = Math.max(1, size - delta);
     mkDist(root, { "a.min.js": body });
-    expect(delta, "the fixture must stay under the byte bar").toBeLessThan(
-      MIN_GROWTH_BYTES,
-    );
     expect(
       (delta / base) * 100,
-      "the fixture must stay under the percent bar too",
-    ).toBeLessThan(10);
+      "the fixture must actually breach the percent",
+    ).toBeGreaterThan(10);
 
     const out = runEnforce(root, { files: { "a.min.js": base } });
     expect(out.split("\n")[0]).toBe("0");
-    expect(out).toContain("under both bars");
+    expect(out).toContain("below the absolute bar");
     expect(out).toContain("a.min.js");
     // The bar is stated in bytes, so the growth it was held against is too.
     expect(out).toMatch(/a\.min\.js: \+\d+ B \(/);
@@ -1391,9 +1365,9 @@ describe("absolute floor", () => {
     expect(out).toContain("a.min.js");
   });
 
-  it("states the two bars in the report so a reader sees why nothing was gated", () => {
+  it("states both bars in the report so a reader sees why nothing was gated", () => {
     const root = mkTmp();
-    const body = payload(2300);
+    const body = payload(460);
     mkDist(root, { "a.min.js": body });
     const report = join(root, "report.md");
     const args = BundleArgs([
@@ -1405,7 +1379,7 @@ describe("absolute floor", () => {
     expect(check(args, root)).toBe(0);
     const md = readFileSync(report, "utf-8");
     expect(md).toContain(`threshold: 10%, floor: ${MIN_GROWTH_BYTES} B`);
-    expect(md).toContain("crosses **either** bar");
+    expect(md).toContain("crosses **both** bars");
     expect(md).toContain("trivial");
   });
 });

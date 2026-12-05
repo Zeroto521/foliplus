@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   FILTER_SOURCE,
-  KIND,
+  LAYER_KIND,
   type LayerDeclaration,
   type LayerInfo,
   ORDER_KIND,
@@ -146,7 +146,7 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
     name: id,
     authorName: id,
     layer: null,
-    kind: KIND.TILE,
+    kind: LAYER_KIND.TILE,
     carrier: { layer: null },
     role,
     show: true,
@@ -391,7 +391,7 @@ describe("projection edges", () => {
       id,
       name: id,
       layer: null,
-      kind: KIND.TILE,
+      kind: LAYER_KIND.TILE,
       carrier: {},
       role,
     }) as unknown as LayerInfo;
