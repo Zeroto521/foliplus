@@ -50,8 +50,7 @@
 
 - `Package`: the internal annotation aliases `ControlPosition`/`Fraction`/`PositiveInt`/`Zoom` are no longer importable from `foliplus` (**Breaking**) ([#787](https://github.com/Zeroto521/foliplus/pull/787))
 - Package: folium 0.14 is no longer supported (**Breaking**) — the `foliplus={...}` layer declaration needs folium >= 0.15, the first release whose `GeoJson` forwards an unknown keyword into `options` instead of raising `TypeError` ([#790](https://github.com/Zeroto521/foliplus/pull/790), [#792](https://github.com/Zeroto521/foliplus/pull/792))
-- `HeatmapControl` / `MeasureControl` / `SearchControl`: the backward-compat layer is gone and old saved records are dropped on load, not migrated (**Breaking**) ([#945](https://github.com/Zeroto521/foliplus/pull/945))
-- `LayerControl` / `HeatmapControl` / `ExportControl` / `core/event`: the remaining compatibility surfaces are gone — the `fillMode` → `fillStyleMode` key remap, the void `LAYER_VIEW_CHANGE` event channel, the Heatmap `bareFieldName`/`properties.` prefix read, and the `migrate` paths for Layer/Heatmap/Export records (**Breaking**: an upgrade drops old preferences once instead of migrating them)
+- `HeatmapControl` / `MeasureControl` / `SearchControl` / `LayerControl` / `ExportControl` / `core/event`: the backward-compat layer is gone and old saved records are dropped on load, not migrated (**Breaking**) — including the `fillMode` → `fillStyleMode` key remap, the void `LAYER_VIEW_CHANGE` event channel, the Heatmap `bareFieldName`/`properties.` read, and the `migrate` paths for Layer/Heatmap/Export records ([#945](https://github.com/Zeroto521/foliplus/pull/945), [#1736](https://github.com/Zeroto521/foliplus/pull/1736))
 
 ### Fixed
 

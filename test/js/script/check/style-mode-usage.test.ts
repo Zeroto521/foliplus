@@ -167,7 +167,7 @@ describe("legacy-alias guard (--check-legacy-alias)", () => {
   it("treats a multi-line JSDoc block as comment, not code", () => {
     const dir = synth(
       "foliplus/js/control/LayerControl/persistence.ts",
-      '/**\n * the old fillMode key\n */\nconst m = data.fillStyleMode;\n',
+      "/**\n * the old fillMode key\n */\nconst m = data.fillStyleMode;\n",
     );
     const { failing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
