@@ -1,7 +1,9 @@
-// core/layer/runtime/paneManager — physical pane hosting.
+// core/layer/runtime/pane — physical pane hosting.
 // Responsibility: "who orders and who owns which pane" is LayerSurface /
 // LayerInfoRegistry; "make the pane div exist and hand back its renderer" is
-// PaneManager. No CONFIG dependency.
+// PaneManager. PaneLedger (./paneLedger.ts) owns the claims on the names;
+// PaneManager owns the pane elements.
+// No CONFIG dependency.
 //
 // Method layering (tests follow the boundary):
 //   ── Pure computation (JS unit tests, no Leaflet) ──
@@ -12,7 +14,7 @@
 import * as CONST from "../const.js";
 import { LAYER_PANE_CLASS } from "../const.js";
 import { zFor } from "../z.js";
-import { PaneLedger } from "./PaneLedger.js";
+import { PaneLedger } from "./paneLedger.js";
 import type { PaneSpec, PinnableNode } from "./type.js";
 import { isGroupNode, walkLeaf, walkTree } from "./walkLeaf.js";
 import {

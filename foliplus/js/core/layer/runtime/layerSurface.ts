@@ -41,7 +41,7 @@ import {
 } from "./capabilityProbe.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
-import type { PaneManager } from "./paneManager.js";
+import type { PaneManager } from "./pane.js";
 import type {
   LayerCapabilities,
   LayerCarrierProbe,
