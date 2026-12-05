@@ -13,7 +13,7 @@ type ProviderKind = (typeof PROVIDER_KIND)[keyof typeof PROVIDER_KIND];
 /** Narrow an arbitrary provider spec to a built-in kind (the registry throws on
  *  anything else; a declarative custom provider is an object, not a string). */
 const isProviderKind = (value: string): value is ProviderKind =>
-  (Object.values(PROVIDER_KIND) as readonly string[]).includes(value);
+  Object.values(PROVIDER_KIND).some(kind => kind === value);
 
 export { PROVIDER_KIND, isProviderKind };
 export type { ProviderKind };
