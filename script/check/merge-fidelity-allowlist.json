@@ -62,5 +62,9 @@
   {
     "file": "foliplus/js/control/MeasureControl/manager/filter.ts",
     "reason": "FILTER_KIND single-source migration after MeasureControl manager split. Main #1682 relocated the filter methods from manager.ts into this file verbatim; this PR replaces five bare enum literals with FILTER_KIND.ENUM and adds the named import, so the +6/-5 diff is the reviewed vocabulary migration, not a reverted main hunk."
+  },
+  {
+    "file": "test/python/control/LayerControl/shell/test_panel_browser.py",
+    "reason": "Main #1718 added the delayed-mount prelude, its _make_page(prelude=...) signature and the _state helper; this PR's #1715-3 hardening replaces the scenario's duplicated page assembly with a delegation to helper_browser._make_page(prelude=...). The merge keeps every main addition (MOUNT_PRELUDE loop, DELAY_* constants, delayed-mount case, _state) and only drops the 14-line hand-copied assembly that now lives in the helper, so the fidelity diff is PR-owned, not a reverted main change."
   }
 ]

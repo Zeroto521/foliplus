@@ -13,12 +13,7 @@ shape and the reload probes in `test/js/browser/LayerControl/panel_open_*.js`.
 
 from __future__ import annotations
 
-import re
-
-import folium
-from conftest import _js, make_browser_page, use_page
-
-from foliplus import LayerControl
+from conftest import _js, use_page
 
 from ..helper_browser import LayerControlBrowserBase
 
@@ -117,19 +112,9 @@ class LayerControlPanelOpenBase(LayerControlBrowserBase):
     @staticmethod
     def _make_page(browser, tmp_path, slug="panel_open", prelude=MOUNT_PRELUDE):
         """LayerControl page with the mount-write/first-frame prelude installed."""
-        m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-        LayerControl().add_to(m)
-        html = m.get_root().render()
-        html, n = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            html,
-            count=1,
+        return LayerControlBrowserBase._make_page(
+            browser, tmp_path, slug=slug, prelude=prelude
         )
-        assert n == 1, "LayerControl instantiation not found in rendered HTML"
-        page, errors = make_browser_page(browser, tmp_path, html, slug, prelude=prelude)
-        page.wait_for_selector(PANEL, state="attached", timeout=15000)
-        return page, errors
 
     @staticmethod
     def _open_page(browser, tmp_path, slug):
