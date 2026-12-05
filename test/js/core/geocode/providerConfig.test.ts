@@ -19,6 +19,32 @@ describe("providerFromConfig", () => {
     },
   };
 
+  it("derives identity from the config id and the base URL", () => {
+    const provider = providerFromConfig(custom);
+    expect(provider.kind).toBe("myapi");
+    expect(provider.baseUrl).toBe("https://geo.example.com");
+    expect(provider.id).toBe("myapi@https://geo.example.com");
+  });
+
+  it("normalizes a trailing slash in the identity but not in the URLs", () => {
+    const withSlash = providerFromConfig({
+      ...custom,
+      base_url: "https://geo.example.com/",
+    });
+    const withoutSlash = providerFromConfig(custom);
+    expect(withSlash.id).toBe(withoutSlash.id);
+    expect(withSlash.search("Berlin", "en")).toBe(
+      "https://geo.example.com/search?q=Berlin",
+    );
+  });
+
+  it("gives two base URLs distinct identities under one config id", () => {
+    const a = providerFromConfig({ ...custom, base_url: "https://a.example.com" });
+    const b = providerFromConfig({ ...custom, base_url: "https://b.example.com" });
+    expect(a.kind).toBe(b.kind);
+    expect(a.id).not.toBe(b.id);
+  });
+
   it("builds URLs from templates and static params", () => {
     const provider = providerFromConfig(custom);
     expect(provider.suggest("Berlin", 5, [13.4, 52.5], "en")).toBe(
@@ -147,5 +173,26 @@ describe("providerFromConfig", () => {
       normalize: { reverse: "d => d.code" },
     });
     expect(provider.normalizeReverse({ code: 42 })).toBe("");
+  });
+});
+
+describe("custom provider base URL normalization", () => {
+  it("publishes the same normalized base URL the identity key uses", () => {
+    const provider = providerFromConfig({
+      id: "self-hosted",
+      base_url: "  https://geo.example.com///  ",
+    });
+
+    expect(provider.baseUrl).toBe("https://geo.example.com");
+    expect(provider.id).toBe("self-hosted@https://geo.example.com");
+  });
+});
+
+describe("custom provider without a base URL", () => {
+  it("keeps an empty base URL and a total identity key", () => {
+    const provider = providerFromConfig({ id: "x" });
+
+    expect(provider.baseUrl).toBe("");
+    expect(provider.id).toBe("x@");
   });
 });
