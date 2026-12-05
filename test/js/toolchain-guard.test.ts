@@ -442,7 +442,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "filter-op-vocabulary":
     "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
   "dimension-registry":
-    "dimensions, their intent keys and persist parsers live in one DIMENSION_REGISTRY; LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
+    "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
   "option-row-a11y":

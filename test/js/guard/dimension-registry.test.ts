@@ -11,14 +11,13 @@ import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DIM, INTENT } from "#core/layer/index.js";
 import {
-  DIM,
-  INTENT,
   LIVE,
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
   STYLE_KEYS,
-} from "#core/layer/index.js";
+} from "#control/LayerControl/domain/dimensionVocabulary.js";
 import "#control/LayerControl/ui/style/border.js";
 import { STYLE_DIM_TABLE } from "#control/LayerControl/ui/style/dimTable.js";
 import "#control/LayerControl/ui/style/fill.js";
@@ -33,6 +32,7 @@ import "#control/LayerControl/ui/style/zoomRange.js";
 
 const ROOT = process.cwd();
 const REGISTRY = "foliplus/js/core/layer/command/dimensionRegistry.ts";
+const DERIVATION = "foliplus/js/control/LayerControl/domain/dimensionVocabulary.ts";
 
 /** The persisted override order is observable: parseLayerState pushes keys in
  *  this order, so a reorder changes the stored array. Pin the historical order
@@ -131,16 +131,24 @@ describe("control-side table and descriptors", () => {
 });
 
 describe("single source", () => {
-  it("no second hand-written LIVE / STYLE_KEYS / PARSE_OVERRIDE table", () => {
+  it("has one table and one derivation module, and no third copy", () => {
     const files = walkProductionTs(resolve(ROOT, "foliplus/js"));
     expect(files.length, "the production walk must not be empty").toBeGreaterThan(300);
     const relOf = (file: string) => relative(ROOT, file).split("\\").join("/");
-    expect(
-      files.some(file => relOf(file).endsWith("command/dimensionRegistry.ts")),
-    ).toBe(true);
+    expect(files.map(relOf)).toContain(REGISTRY);
+    expect(files.map(relOf)).toContain(DERIVATION);
+    // The derivation module really holds the projections, so excluding it
+    // below cannot turn the scan into a vacuous pass.
+    const derivation = readFileSync(resolve(ROOT, DERIVATION), "utf8");
+    for (const name of ["LIVE", "STYLE_KEYS", "PARSE_OVERRIDE", "OVERRIDE_VALUES"]) {
+      expect(derivation, name).toContain(`const ${name}`);
+    }
     const forbidden = /\bconst\s+(?:LIVE|STYLE_KEYS|PARSE_OVERRIDE)\b/;
     const hits = files
-      .filter(file => !relOf(file).endsWith("command/dimensionRegistry.ts"))
+      .filter(file => {
+        const rel = relOf(file);
+        return rel !== REGISTRY && rel !== DERIVATION;
+      })
       .filter(file => forbidden.test(readFileSync(file, "utf8")))
       .map(relOf);
     expect(hits).toEqual([]);

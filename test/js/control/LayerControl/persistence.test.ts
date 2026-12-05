@@ -1669,7 +1669,7 @@ describe("styleMode key migration (step 3 acceptance)", () => {
 
   it("the old key survives only in the single legacy read point (guard)", () => {
     // Source-level assertion: the bare "fillMode" literal is allowed only in
-    // the LEGACY_FILL_MODE_KEY definition (persistence.ts) and in comments.
+    // the LEGACY_FILL_MODE_KEY definition (dimensionVocabulary.ts) and in comments.
     // A second code copy or a dropped mapping is a build failure — the
     // --check-legacy-alias rule of script/check/style-mode-usage.mjs.
     // This replaces the old todo: deleting the compat branch is caught by
@@ -1682,7 +1682,9 @@ describe("styleMode key migration (step 3 acceptance)", () => {
     // other mentions are comments (the guard already reported them non-fatal).
     const codeSites = sites.filter(s => /LEGACY_FILL_MODE_KEY\s*=/.test(s.text));
     expect(codeSites).toHaveLength(1);
-    expect(codeSites[0].file).toBe("foliplus/js/core/layer/command/dimensionRegistry.ts");
+    expect(codeSites[0].file).toBe(
+      "foliplus/js/control/LayerControl/domain/dimensionVocabulary.ts",
+    );
     expect(codeSites[0].fatal).toBe(false);
   });
 

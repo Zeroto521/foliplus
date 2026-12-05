@@ -66,5 +66,9 @@
   {
     "file": "test/python/control/LayerControl/shell/test_panel_browser.py",
     "reason": "Main #1718 added the delayed-mount prelude, its _make_page(prelude=...) signature and the _state helper; this PR's #1715-3 hardening replaces the scenario's duplicated page assembly with a delegation to helper_browser._make_page(prelude=...). The merge keeps every main addition (MOUNT_PRELUDE loop, DELAY_* constants, delayed-mount case, _state) and only drops the 14-line hand-copied assembly that now lives in the helper, so the fidelity diff is PR-owned, not a reverted main change."
+  },
+  {
+    "file": "foliplus/js/core/layer/intent.ts",
+    "reason": "Main #1730 folded the finite gate into LIVE's numeric rows and imported isFiniteNumber/isHexColor here; this PR moves the whole LIVE/STYLE_KEYS derivation out of core into control/LayerControl/domain/dimensionVocabulary.ts, where the same LIVE rules (including isFiniteNumber and the style-mode literals) are preserved row for row. The remaining diff is the reviewed relocation plus comments pointing at DIMENSION_REGISTRY, not a reverted main hunk."
   }
 ]

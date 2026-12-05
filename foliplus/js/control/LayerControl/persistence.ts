@@ -1,16 +1,16 @@
 // control/LayerControl/persistence — one versioned record per map: read/parse every persisted layer dimension at load and write them behind one debounced save.
 import * as CONST from "./const.js";
-import type {
-  LayerOverride,
-  LayerPersistedRecord,
-  PersistedLayerState,
-} from "./type.js";
 import {
   LEGACY_FILL_MODE_KEY,
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
   parseLabelConfig,
-} from "#core/layer/index.js";
+} from "./domain/dimensionVocabulary.js";
+import type {
+  LayerOverride,
+  LayerPersistedRecord,
+  PersistedLayerState,
+} from "./type.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import * as Storage from "#platform/storage.js";
 
