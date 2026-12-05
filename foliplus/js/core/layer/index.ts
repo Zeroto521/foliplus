@@ -110,7 +110,14 @@ export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
-export { labelOf, labelFromProvider, labelPatch } from "./resolve/dimension/label.js";
+export {
+  labelOf,
+  labelFromProvider,
+  labelPatch,
+  labelPatchFromProvider,
+} from "./resolve/dimension/label.js";
+export { borderPatch, borderPatchFromProvider } from "./resolve/dimension/border.js";
+export type { BorderPatch } from "./resolve/dimension/border.js";
 export type { LabelResolution } from "./resolve/dimension/label.js";
 // The build registry folds every #core/layer deep import into this barrel, so
 // ROLE_ORDER must be published here even though view.ts defines it as source.
@@ -306,7 +313,9 @@ export type {
   LayerCapabilities,
   LayerCarrier,
   LayerCarrierProbe,
+  DelegatedStylePatch,
   RegisterLayerOpts,
+  StyleApply,
 } from "./runtime/type.js";
 export type { LayerMutation } from "./runtime/presence.js";
 export type {

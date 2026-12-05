@@ -485,32 +485,32 @@ describe("MeasureManager — label cleanup", () => {
     expect(map.off).not.toHaveBeenCalledWith("moveend", expect.any(Function));
   });
 
-  it("styleSetters.labelShow calls setLabelsVisible", () => {
+  it("styleApply.labelShow calls setLabelsVisible", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
       map.foliplus!.LayerAPI as unknown as { createLayers: ReturnType<typeof vi.fn> }
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
-      styleSetters: Record<string, (v: unknown) => void>;
+      styleApply: (patch: { label?: Record<string, unknown> }) => void;
     };
     const spy = vi.spyOn(manager, "setLabelsVisible");
 
-    opts.styleSetters.labelShow!(false);
+    opts.styleApply({ label: { show: false } });
 
     expect(spy).toHaveBeenCalledWith(false);
   });
 
-  it("styleSetters.labelCollide calls setLabelCollide", () => {
+  it("styleApply.labelCollide calls setLabelCollide", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
       map.foliplus!.LayerAPI as unknown as { createLayers: ReturnType<typeof vi.fn> }
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
-      styleSetters: Record<string, (v: unknown) => void>;
+      styleApply: (patch: { label?: Record<string, unknown> }) => void;
     };
     const spy = vi.spyOn(manager, "setLabelCollide");
 
-    opts.styleSetters.labelCollide!(false);
+    opts.styleApply({ label: { collide: false } });
 
     expect(spy).toHaveBeenCalledWith(false);
   });

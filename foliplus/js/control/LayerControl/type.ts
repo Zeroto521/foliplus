@@ -112,7 +112,7 @@ type LayerDimension<D = unknown> = {
    *     declared capability is the single source of truth for whether this
    *     row is honest to render.
    *  Nothing else: no carrier probes, no `isColorBasemap` special-cases,
-   *  no canvas/styleSetters exclusion (a canvas-only surface already
+   *  no canvas/style-delegation exclusion (a canvas-only surface already
    *     declares `"none"` for the dimension it can't carry, so the gate
    *  rejects it naturally). See the registry file header for the full
    *  invariant. */

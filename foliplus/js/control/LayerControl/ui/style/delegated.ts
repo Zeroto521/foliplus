@@ -1,5 +1,7 @@
-// Delegated style panel — for layers that own their style via styleSetters
-// (third-party canvas layers: heatmap, measure). Moved verbatim from
+// Delegated style panel — for layers that own their style via the styleApply
+// hook (third-party canvas layers: heatmap, measure). Both columns read from
+// LayerAPI.getStyle and write through LayerAPI.setLabel / setBorder, so this
+// drawer neither holds a second value nor calls a per-key setter. Moved verbatim from
 // ui/style.ts. Owns the delegation probe used by the ⋮ menu, and the
 // "Label" drawer that layers their own setters alongside LayerControl's
 // opacity / zoom-range rows.
@@ -11,6 +13,7 @@ import { DELEGATED_DIM_ORDER } from "./dimTable.js";
 import { appendResetFooter } from "./frame.js";
 import { gatedRows } from "./registry.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import type { LabelConfig } from "#core/layer/index.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import {
   BORDER_WEIGHT,
@@ -24,32 +27,26 @@ import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 
 /** Build the border-style row for a delegated layer (only HeatmapControl
- *  publishes borderWeight / borderColor today). Delegates to the shared
- *  builder in `./border.js` — same shell as the vector border row, so
- *  the two read identically — with the `styleSetters` write target.
- *  Returns null when the layer publishes no border setters. */
+ *  publishes border provisioning today). The row reads the effective values
+ *  through LayerAPI.getStyle and writes through LayerAPI.setBorder — the same
+ *  pair a host page uses — so the drawer and the public API cannot drift.
+ *  Returns null when the layer publishes no delegated border. */
 const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
-  const layerInfo = ui.c.layerRegistry.get(layerId);
-  const setters = layerInfo?.styleSetters;
-  if (!setters || (!setters.borderWeight && !setters.borderColor)) return null;
+  const values = ui.c.getStyle?.(layerId)?.border;
+  const providerKeys = new Set(
+    Object.keys(ui.c.layerRegistry.get(layerId)?.styleProvider?.() ?? {}),
+  );
+  const hasColor = providerKeys.has("borderColor");
+  const hasWeight = providerKeys.has("borderWeight");
+  if (!hasColor && !hasWeight) return null;
 
-  // Re-read the registry at event time so a layer torn down between open and
-  // interaction no-ops (the setter map is gone).
-  const entry = () => ui.c.layerRegistry.get(layerId);
-  const values = (entry()?.styleProvider?.() ?? {}) as {
-    borderWeight?: number;
-    borderColor?: string;
-  };
-
-  const hasColor = !!setters.borderColor;
-  const hasWeight = !!setters.borderWeight;
   const row = buildBorderRowShell({
     rowClass: PANEL_CLASS.FORM_ROW,
     label: ui.T("border"),
-    color: values.borderColor,
+    color: values?.color,
     weight:
-      typeof values.borderWeight === "number"
-        ? values.borderWeight
+      typeof values?.weight === "number"
+        ? values.weight
         : BORDER_WEIGHT.DEFAULT,
     hasColorInput: hasColor,
     hasWeightInput: hasWeight,
@@ -58,18 +55,18 @@ const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | nu
   });
   bindBorderRowShell(row, {
     onChangeColor: hasColor
-      ? value => entry()?.styleSetters?.borderColor?.(value)
+      ? value => ui.c.setBorder?.(layerId, { color: value })
       : undefined,
     onChangeWeight: hasWeight
-      ? value => entry()?.styleSetters?.borderWeight?.(value)
+      ? value => ui.c.setBorder?.(layerId, { weight: value })
       : undefined,
   });
   return row;
 };
 
 /** Build the style panel DOM for a layer that delegates its style via
- *  styleSetters (third-party canvas layers). Renders only the controls the
- *  component declared. Reset is present only when the layer also supplies
+ *  styleApply (third-party canvas layers). Renders only the controls the
+ *  component declares through its provider keys. Reset is present only when the layer also supplies
  *  styleDefaultsProvider (the Python CONFIG snapshot). Returns null when the layer has
  *  no delegation (falls through to the label panel). */
 const renderDelegatedStylePanel = (
@@ -77,17 +74,30 @@ const renderDelegatedStylePanel = (
   layerId: string,
 ): HTMLElement | null => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
-  const setters = layerInfo?.styleSetters;
-  if (!setters || Object.keys(setters).length === 0) return null;
+  if (typeof layerInfo?.styleApply !== "function") return null;
 
   // Both hooks re-read the registry instead of closing over the entry fetched
   // above: re-registering a layer swaps in a fresh LayerInfo object, so a
   // drawer left open across that swap must follow the new entry — and no-op
   // once its setters are gone.
   const entry = () => ui.c.layerRegistry.get(layerId);
+  const providerKeys = () =>
+    new Set(Object.keys(entry()?.styleProvider?.() ?? {}));
+  const labelValues = (): LabelStyleValues | undefined => {
+    const label = ui.c.getStyle?.(layerId)?.label;
+    if (!label) return undefined;
+    return {
+      labelShow: label.show,
+      labelColor: label.color,
+      labelSize: label.size,
+      labelFormat: label.format,
+      labelCollide: label.collide,
+    };
+  };
   const { root, refresh: baseRefresh } = renderLabelControls({
-    styleProvider: () => entry()?.styleProvider?.() as LabelStyleValues | undefined,
-    getSetters: () => entry()?.styleSetters ?? {},
+    values: labelValues,
+    available: providerKeys(),
+    apply: patch => ui.c.setLabel(layerId, patch as Partial<LabelConfig>),
     T: ui._,
     // The format list portals out of the drawer; it must follow the surface
     // covering the trigger (native or pseudo fullscreen), like every other
@@ -98,35 +108,31 @@ const renderDelegatedStylePanel = (
 
   // Border row (HeatmapControl only today) — the component's own styling, so
   // it groups with the LayerControl-owned rows rather than as its own section.
-  let borderRow: HTMLElement | null = null;
-  if (setters.borderWeight || setters.borderColor) {
-    borderRow = buildDelegatedBorderRow(ui, layerId);
-  }
+  const borderRow = buildDelegatedBorderRow(ui, layerId);
 
   // No presentation control at all (a data-only setter such as the
   // aggregation field) means no drawer: the Layer section is
   // LayerControl-owned, but it is not a reason to open one.
   if (!root.children.length && !borderRow) return null;
 
-  // Refresh label controls and (if present) the border inputs off styleProvider,
-  // skipping whatever is under activeElement.
+  // Refresh label controls and (if present) the border inputs from the one
+  // read surface (getStyle), skipping whatever is under activeElement.
   ui.overlayPanel.styleRefresh = () => {
     baseRefresh();
     if (!borderRow) return;
-    const v = entry()?.styleProvider?.() as
-      { borderWeight?: number; borderColor?: string } | undefined;
+    const v = ui.c.getStyle?.(layerId)?.border;
     if (!v) return;
     const colorEl = borderRow.querySelector(
       "input[type=color]",
     ) as HTMLInputElement | null;
     if (colorEl && document.activeElement !== colorEl) {
-      if (typeof v.borderColor === "string") colorEl.value = v.borderColor;
+      if (typeof v.color === "string") colorEl.value = v.color;
     }
     const numEl = borderRow.querySelector(
       "input[type=number]",
     ) as HTMLInputElement | null;
     if (numEl && document.activeElement !== numEl) {
-      if (typeof v.borderWeight === "number") numEl.value = String(v.borderWeight);
+      if (typeof v.weight === "number") numEl.value = String(v.weight);
     }
   };
 
@@ -141,7 +147,7 @@ const renderDelegatedStylePanel = (
   // The shared renderer emits controls only, no headings — the panel owns the
   // section split and reads it as the label panel does: Layer on top,
   // Label below. The Layer rows run opacity, zoom range (border comes from
-  // the dedicated styleSetters path when the component publishes it, and
+  // the delegated border row when the component publishes it, and
   // fill is never delegated). This is the label panel's
   // fill → border → opacity → zoom range with the fill and vector-border
   // slots absent.
@@ -153,8 +159,8 @@ const renderDelegatedStylePanel = (
   // the same gate sweep the label panel uses. One collection decides
   // both the heading and the rows, so the two cannot drift. The
   // delegated-only border row is prepended before the registry sweep: it is
-  // not a registry dimension (it writes through `styleSetters`, a path the
-  // vector border descriptor does not own).
+  // not a registry dimension for this drawer (it writes through setBorder, the
+  // public sibling of the vector border descriptor).
   const rows = gatedRows(ui, layerId, DELEGATED_DIM_ORDER);
   if (borderRow || rows.length > 0) {
     if (borderRow) content.appendChild(borderRow);

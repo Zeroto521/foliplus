@@ -67,8 +67,8 @@ describe("LayerAPI.getStyle", () => {
         labelColor: "#abcdef",
         borderWeight: 3,
       }),
-      styleSetters: { labelColor: () => {}, borderWeight: () => {} },
-    } as any);
+      styleApply: vi.fn(),
+    });
     const snap = manager.getStyle("hm1");
     expect(snap).not.toBeNull();
     // Provider values ride through even when the paint gates are closed.

@@ -13,6 +13,7 @@ import {
   type FilterStore,
   type LayerFilter,
   type LayerFilterModel,
+  type DelegatedStylePatch,
   type LayerSnapshot,
 } from "#core/layer/index.js";
 import { type ClassifyMethod } from "#core/value/index.js";
@@ -84,7 +85,7 @@ interface HeatmapHost {
   labelSize: number;
   labelFormat: NumberStyle;
   styleProvider: () => Record<string, unknown>;
-  styleSetters: Record<string, (v: unknown) => void>;
+  styleApply: (patch: DelegatedStylePatch) => void;
   valueFallbackWarned: boolean;
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;

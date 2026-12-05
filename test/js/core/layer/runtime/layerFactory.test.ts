@@ -587,7 +587,7 @@ describe("LayerFactory", () => {
       ensureVectorSpy.mockRestore();
     });
 
-    it("forwards styleProvider / styleSetters / styleDefaultsProvider to registerLayer", () => {
+    it("forwards styleProvider / styleApply / styleDefaultsProvider to registerLayer", () => {
       const reg = vi.fn(() => null);
       const f = new LayerFactory({
         map,
@@ -598,19 +598,19 @@ describe("LayerFactory", () => {
         invalidateType: vi.fn(),
       });
       const styleProvider = () => ({ color: "#f00" });
-      const styleSetters = { color: () => {} };
+      const styleApply = vi.fn();
       const styleDefaultsProvider = () => ({ weight: 2 });
       const api = f.createLayers({
         id: "test",
         name: "Test",
         panes: [{ name: "g1" }],
         styleProvider,
-        styleSetters,
+        styleApply,
         styleDefaultsProvider,
       });
       api.addLayer(new window.L.Path(), "g1");
       expect(reg).toHaveBeenCalledWith(
-        expect.objectContaining({ styleProvider, styleSetters, styleDefaultsProvider }),
+        expect.objectContaining({ styleProvider, styleApply, styleDefaultsProvider }),
       );
     });
 

@@ -82,6 +82,16 @@ const LABEL_PROVIDER_KEYS: readonly LabelProviderSpec[] = [
   },
 ];
 
+/** Config key → delegated provider key. One table for the read merge below
+ *  and the write-back translation, so a renamed provider key is one edit. */
+const PROVIDER_KEY_OF = {
+  show: "labelShow",
+  color: "labelColor",
+  size: "labelSize",
+  format: "labelFormat",
+  collide: "labelCollide",
+} as const;
+
 /** Overlay a delegated provider's label keys on a resolved label value. A
  *  provider value is the component's own declared/live state, not
  *  LayerControl intent, so a supplied key reports "declared"; the extra
@@ -141,5 +151,29 @@ const labelPatch = (
   return { value, changed: value !== base };
 };
 
-export { labelOf, labelFromProvider, labelPatch };
+/** Translate a component's delegated style-provider values into a label
+ *  patch, reusing the one provider-key table above so the read merge and the
+ *  write-back cannot diverge. Null when the provider publishes no label key. */
+const labelPatchFromProvider = (
+  values: Readonly<Record<string, unknown>>,
+): Partial<LabelConfig> | null => {
+  let patch: Partial<LabelConfig> = {};
+  const read = (
+    key: keyof typeof PROVIDER_KEY_OF,
+    accept: (value: unknown) => boolean,
+  ): void => {
+    const value = values[PROVIDER_KEY_OF[key]];
+    if (accept(value)) {
+      patch = { ...patch, [key]: value };
+    }
+  };
+  read("show", v => typeof v === "boolean");
+  read("color", v => typeof v === "string");
+  read("size", v => typeof v === "number");
+  read("format", isNumberStyle);
+  read("collide", v => typeof v === "boolean");
+  return Object.keys(patch).length > 0 ? patch : null;
+};
+
+export { labelOf, labelFromProvider, labelPatch, labelPatchFromProvider };
 export type { LabelResolution };

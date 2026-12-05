@@ -9,6 +9,7 @@ import type {
   LayerInfo,
   LayerKind,
 } from "../model/layer.js";
+import type { LabelConfig } from "../intent.js";
 import type { LayerRole } from "../role.js";
 
 /** Where a layer's paint actually lives. `LayerInfoRegistry.carrierFor` builds it
@@ -227,6 +228,20 @@ interface LayerCarrierProbe {
 }
 
 /** Options for registerLayer / createLayerInfo. */
+/** One delegated-style write patch. `label` and `border` are the two
+ *  presentation groups a component owns today; a group is absent when the
+ *  caller wrote nothing for it, so the component keeps its current value. */
+type DelegatedStylePatch = {
+  label?: Partial<LabelConfig>;
+  border?: { color?: string; weight?: number };
+};
+
+/** The component's single delegated-style write. LayerAPI.setLabel /
+ *  setBorder validate the patch against the core seams and hand it here; the
+ *  component owns the value, the repaint and its own persistence, and
+ *  publishes LAYER_STYLE_CHANGE once per accepted patch. */
+type StyleApply = (patch: DelegatedStylePatch) => void;
+
 interface RegisterLayerOpts {
   id: string;
   name?: string | null;
@@ -317,11 +332,12 @@ interface RegisterLayerOpts {
    *  (same contract as featureCountProvider); null for a layer whose paint
    *  the registry owns itself (GeoJson / vector layers). */
   styleProvider?: (() => Record<string, unknown>) | null;
-  /** Canonical style setters. Both the component's own panel and the layer
-   *  drawer call these — the component owns the only copy of the value. */
-  styleSetters?: Record<string, (value: unknown) => void> | null;
+  /** The one delegated-style write hook (see {@link StyleApply}). Replaces the
+   *  old per-key setter map: the drawer calls LayerAPI.setLabel/setBorder and
+   *  this hook lands the validated patch on the component. */
+  styleApply?: StyleApply | null;
   /** Python CONFIG defaults for the delegated style fields. The drawer's Reset
-   *  button calls each styleSetter with the matching default — never the
+   *  button hands the defaults to styleApply in one patch — never the
    *  localStorage-persisted value. Absent means the layer offers no Reset. */
   styleDefaultsProvider?: (() => Record<string, unknown>) | null;
   /** Filter capability — see {@link LayerFilterModel}. Declared only by the
@@ -455,7 +471,7 @@ interface CreateLayersOpts {
   /** See RegisterLayerOpts. */
   styleProvider?: (() => Record<string, unknown>) | null;
   /** See RegisterLayerOpts. */
-  styleSetters?: Record<string, (value: unknown) => void> | null;
+  styleApply?: StyleApply | null;
   /** See RegisterLayerOpts. */
   styleDefaultsProvider?: (() => Record<string, unknown>) | null;
   /** See RegisterLayerOpts. */
@@ -480,7 +496,7 @@ interface CreateCanvasOpts {
   /** See RegisterLayerOpts. */
   styleProvider?: (() => Record<string, unknown>) | null;
   /** See RegisterLayerOpts. */
-  styleSetters?: Record<string, (value: unknown) => void> | null;
+  styleApply?: StyleApply | null;
   /** See RegisterLayerOpts. */
   styleDefaultsProvider?: (() => Record<string, unknown>) | null;
   /** See RegisterLayerOpts. */
@@ -593,6 +609,8 @@ interface CreateLayersAPI {
 
 export type {
   CapTier,
+  DelegatedStylePatch,
+  StyleApply,
   LayerCarrier,
   LayerCapabilities,
   LayerCarrierProbe,

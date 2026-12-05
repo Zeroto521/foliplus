@@ -189,13 +189,22 @@ interface LayerAPI {
    * Only an owned label surface accepts the write. An unregistered id, a
    * detached panel, a surface whose capability slot declares no label
    * dimension, and a patch naming no known field all return false. Delegated
-   * layers (Heatmap/Measure) own their label state through their component
-   * hooks, so a write here is refused rather than stored and silently
-   * shadowed by their provider.
+   * delegated layer (Heatmap/Measure) hands the patch to its styleApply hook
+   * instead of storing intent, so the caller sees the same boolean.
    *
    * @returns true if a label field was written.
    */
   setLabel: (id: string, patch: Partial<LabelConfig>) => boolean;
+  /** The single public border write. Owned vector layers record intent and
+   *  repaint through the border dimension; a delegated layer (Heatmap) hands
+   *  the validated patch to its styleApply hook. Read back via getStyle(id).
+   *
+   *  §14.1: a write surface only — Heatmap/Measure keep reading View/labels;
+   *  this never becomes a read channel.
+   *
+   * @returns true if a border field was written.
+   */
+  setBorder?: (id: string, patch: Partial<{ color: string; weight: number }>) => boolean;
   /** One read-only projection derived from the same resolveOrderViewOf facade
    *  as the panel rows. Absent on older runtimes and the lightweight stub. */
   view?(): LayerView;

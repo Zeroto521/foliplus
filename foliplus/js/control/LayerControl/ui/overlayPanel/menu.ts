@@ -479,17 +479,17 @@ const deleteModeFor = (ui: LayerUI, layerId: string): DeleteMode => {
 };
 
 /** True when the layer is owned by a foliplus component — Measure, Heatmap
- *  (styleSetters). Matches the discriminator in `LayerController.deleteLayer`, so
+ *  (styleApply). Matches the discriminator in `LayerController.deleteLayer`, so
  *  the two stay in lockstep. The solid color basemap is handled separately in
  *  `deleteModeFor` and returns "delete" instead of "clear". */
 const isComponentLayer = (ui: LayerUI, layerId: string): boolean => {
-  return Boolean(ui.c.layerRegistry.get(layerId)?.styleSetters);
+  return typeof ui.c.layerRegistry.get(layerId)?.styleApply === "function";
 };
 
 /** Gate for the ⋮ filter entry. A row is filterable only
  *  when it declares the explicit filter capability (`filterProvider` +
  *  `filterSetter` — the component that owns the row's data, HeatmapControl
- *  today). Never inferred from `styleSetters`: MeasureControl declares
+ *  today). Never inferred from style delegation: MeasureControl declares
  *  style delegation too and its rows are not filterable. The panel's
  *  reads and writes derive from the same declaration, so the gate, the
  *  panel and the owner cannot drift apart. */

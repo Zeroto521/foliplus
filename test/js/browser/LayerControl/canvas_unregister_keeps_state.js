@@ -8,9 +8,9 @@ async () => {
   // opacity should revert to the author default, so the only call that may
   // erase a value is an explicit delete.
   //
-  // The layer is registered WITHOUT styleSetters so it is user-owned:
+  // The layer is registered WITHOUT styleApply so it is user-owned:
   // deleteLayer dispatches by ownership (#499) — a component-owned layer
-  // (styleSetters present) only gets a LAYER_DELETED event and keeps its
+  // (styleApply present) only gets a LAYER_DELETED event and keeps its
   // stored state, while a user layer is retired and its record is pruned.
   const api = window.map?.foliplus?.LayerAPI;
   if (!api) return { error: "no LayerAPI" };
