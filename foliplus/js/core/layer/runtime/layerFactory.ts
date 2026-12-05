@@ -15,7 +15,7 @@ import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
 import { zFor } from "../z.js";
 import type { LayerInfoRegistry } from "./layerInfoRegistry.js";
-import { type PaneManager } from "./paneManager.js";
+import { type PaneManager } from "./pane.js";
 import type {
   CreateCanvasAPI,
   CreateCanvasOpts,

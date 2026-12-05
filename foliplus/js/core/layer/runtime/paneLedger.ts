@@ -1,4 +1,4 @@
-// core/layer/runtime/PaneLedger — the pane lease book.
+// core/layer/runtime/paneLedger — the pane lease book.
 // Responsibility: "which surface owns which pane name, and did foliplus create
 // the element or adopt a pre-built one" — the ownership proof PaneManager
 // consults before any DOM or bookkeeping change. Pure data: no DOM, no
@@ -17,7 +17,7 @@
 //
 // TypeScript `private`, never an ES `#` field: component bundles are inlined
 // into a Jinja2 template at render time and `class X { #f` would open a
-// `{#` comment tag. Same rule as PaneManager (see its header).
+// `{#` comment tag. Same rule as PaneManager's header.
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("PaneLedger");
@@ -42,7 +42,7 @@ class PaneLedger {
   /** Pane name -> live lease. Bounded by the live surfaces' bookings plus one
    *  constant row per `PANE_OWNER` (a focus pane belongs to no surface and is
    *  never released; that row lives with the map until `clear`). */
-  private readonly leases = new Map<string, PaneLease>();
+  private readonly leasesByName = new Map<string, PaneLease>();
 
   /** Book `name` for `owner`. Re-claiming a name this owner already holds is
    *  idempotent and keeps the provenance of the claim that built the element —
@@ -54,7 +54,7 @@ class PaneLedger {
    *  here with a foreign owner means two write paths disagree about who owns
    *  the pane. Throwing keeps that loud instead of silently reassigning. */
   claim(name: string, owner: string, created: boolean): PaneLease {
-    const held = this.leases.get(name);
+    const held = this.leasesByName.get(name);
     if (held) {
       if (held.owner !== owner) {
         throw new Error(
@@ -66,25 +66,25 @@ class PaneLedger {
       return held;
     }
     const lease: PaneLease = { name, owner, owns: created };
-    this.leases.set(name, lease);
+    this.leasesByName.set(name, lease);
     return lease;
   }
 
   /** The live lease on `name`, when any. */
   get(name: string): PaneLease | undefined {
-    return this.leases.get(name);
+    return this.leasesByName.get(name);
   }
 
   /** The owner holding `name`, when any — the read the sweep uses to release
    *  under the lease's own owner instead of a name guess. */
   ownerOf(name: string): string | undefined {
-    return this.leases.get(name)?.owner;
+    return this.leasesByName.get(name)?.owner;
   }
 
   /** Whether `owner` holds `name` — the write-side gate for pane-scoped
    *  writes that resolve a pane by name. */
   leasedBy(name: string, owner: string): boolean {
-    return this.leases.get(name)?.owner === owner;
+    return this.leasesByName.get(name)?.owner === owner;
   }
 
   /** Retire a lease. Only the owner can: a foreign caller gets `not-owner`
@@ -92,26 +92,26 @@ class PaneLedger {
    *  error). `created` is the lease's provenance, so the caller deletes DOM
    *  only for an element this tree made. */
   release(name: string, owner: string): PaneRelease {
-    const held = this.leases.get(name);
+    const held = this.leasesByName.get(name);
     if (!held) return { status: "absent" };
     if (held.owner !== owner) return { status: "not-owner" };
-    this.leases.delete(name);
+    this.leasesByName.delete(name);
     return { status: "released", created: held.owns };
   }
 
   /** Every live lease, in claim order. */
   entries(): IterableIterator<[string, PaneLease]> {
-    return this.leases.entries();
+    return this.leasesByName.entries();
   }
 
   /** Number of live leases. */
   get size(): number {
-    return this.leases.size;
+    return this.leasesByName.size;
   }
 
   /** Drop every lease — `PaneManager.destroy`'s terminal step. */
   clear(): void {
-    this.leases.clear();
+    this.leasesByName.clear();
   }
 
   /** Teardown guard: assert the book is empty, naming the survivors. Used by
@@ -119,14 +119,14 @@ class PaneLedger {
    *  and by tests that pin the destroy end state. Not a production policy — a
    *  non-empty ledger at destroy is a defect, and a defect should be loud. */
   assertEmpty(label = "PaneLedger"): void {
-    if (this.leases.size === 0) return;
+    if (this.leasesByName.size === 0) return;
     const survivors = Array.from(
-      this.leases.values(),
+      this.leasesByName.values(),
       lease => `"${lease.name}" (${lease.owner})`,
     );
     throw new Error(
       log.msg(
-        `${label}: pane ledger not empty after teardown — ${this.leases.size} lease(s) survived: ${survivors.join(", ")}`,
+        `${label}: pane ledger not empty after teardown — ${this.leasesByName.size} lease(s) survived: ${survivors.join(", ")}`,
       ),
     );
   }

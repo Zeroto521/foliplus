@@ -145,9 +145,9 @@ describe("file headers follow the canonical form", () => {
 
   it("core/ non-barrel files are all registered", () => {
     // Added with the core/ registration pass. Before it, core/ headers were
-    // registry-optional, so LayerInfoRegistry / PaneLedger / PaneManager /
-    // SurfaceIndex (and ten more) could claim a path that does not exist while
-    // this guard stayed green. Registering the whole tree makes that drift red.
+    // registry-optional, so a module could claim a path that does not exist
+    // while this guard stayed green. Registering the whole tree makes that
+    // drift red.
     const registry = new Set(readRegistry());
     const missing: string[] = [];
     const walkModules = (dir: string, prefix: string): void => {
