@@ -51,7 +51,7 @@ const createRowFrameView = (
     byKey,
     rowAt: element => {
       const key = element?.getAttribute(CONST.DATA.ORDER_KEY);
-      return key ? byKey.get(key) ?? null : null;
+      return key ? (byKey.get(key) ?? null) : null;
     },
     nodeOf: rowKey => nodeByKey(rowKey, index),
   };
