@@ -67,15 +67,7 @@ interface EventPayloadMap {
   [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { id: string };
   [EVENTS.LAYER_STYLE_CHANGE]: { id: string };
   [EVENTS.CONTROL_ATTACHED]: { component: string };
-  [EVENTS.LAYER_ITEM_ADDED]: { id: string };
-  [EVENTS.LAYER_ITEM_UPDATED]: { id: string };
-  [EVENTS.LAYER_ITEM_REFRESHED]: { id: string };
-  [EVENTS.LAYER_CAPABILITY_CHANGED]: { id: string };
-  [EVENTS.LAYER_ITEM_REMOVED]: { id: string };
-  [EVENTS.LAYER_ROLE_COUNT_CHANGED]: { role: string };
-  [EVENTS.LAYER_LIST_REBUILD]: void;
   [EVENTS.LAYER_VIEW_CHANGED]: ViewChangedPayload;
-  [EVENTS.LAYER_NO_BASEMAP_CHANGED]: void;
   [EVENTS.OVERLAY_CLEAR]: void;
   [EVENTS.LAYER_FILTER_CHANGE]: LayerFilterChangePayload;
 }

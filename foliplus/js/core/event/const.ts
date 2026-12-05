@@ -65,57 +65,12 @@ const EVENTS = {
   /** A control finished attaching to the map (onAdd complete). Lets
    *  LayerControl run its init pass from a ready signal instead of a timer. */
   CONTROL_ATTACHED: "foliplus:control:attached",
-  /** A new row entered the panel: the registry accepted a fresh id and the
-   *  list needs to insert a row for it. Carries the id — subscribers that
-   *  need the row's fields pull the LayerInfo from the registry (the id is
-   *  the sole carrier; the event is a signal, not a data pipe). */
-  LAYER_ITEM_ADDED: "foliplus:layer:item-added",
-  /** An existing row was re-registered: its content or metadata changed and
-   *  the row needs updating. Same "id-only" payload contract as LAYER_ITEM_ADDED. */
-  LAYER_ITEM_UPDATED: "foliplus:layer:item-updated",
-  /** A row's cells should re-render from the current state — the checkbox,
-   *  type icon, count and label columns all re-read the layer's live values.
-   *  Fired after every registration path (new row, re-registration) so the
-   *  row reflects the state written by the preceding applyIntentState pass. */
-  LAYER_ITEM_REFRESHED: "foliplus:layer:item-refreshed",
-  /** A surface's capability projection changed during an ordering pass — a
-   *  foreign leaf left a registered tree and an opacity write became honest
-   *  again, or a mixed tree degraded an axis. Id-only, like the row signals:
-   *  a subscriber reads the fresh projection from the surface. Separate from
-   *  LAYER_ITEM_REFRESHED because it is raised *inside* the ordering pass: a
-   *  throwing observer must not fail a reprice, so the policy is
-   *  notification, not terminal. */
-  LAYER_CAPABILITY_CHANGED: "foliplus:layer:capability-changed",
-  /** A row left the panel through the generic teardown path (unregisterLayer)
-   *  — a wider reach than LAYER_REMOVED for the UI subscribers: the fields
-   *  cache, the style-dimension apply schedulers, and the role toggle-all
-   *  must all reconcile. Kept disjoint from LAYER_REMOVED (registry contract)
-   *  so the two channels stay separately subscribable. */
-  LAYER_ITEM_REMOVED: "foliplus:layer:item-removed",
-  /** The role's row count shifted (a row joined or left, the toggle-all
-   *  checkbox tri-state may have changed) — the role's row-count summary
-   *  needs recomputing. Fires with LAYER_ITEM_ADDED / LAYER_ITEM_UPDATED /
-   *  LAYER_ITEM_REMOVED when the count is affected, and on its own after a
-   *  user delete. */
-  LAYER_ROLE_COUNT_CHANGED: "foliplus:layer:role-count-changed",
-  /** The panel's row order changed: bringLayerToFront, moveLayerUp/Down and
-   *  the drag drop all route here through the controller's reorder commit
-   *  funnel, so every reorder entrance publishes the same announcement. A
-   *  pure reorder — membership is unchanged, so the in-tree subscriber
-   *  relocates displaced rows in place (syncRowOrder) rather than rebuilding
-   *  the list. The name is historical: the signal means "order changed",
-   *  not "rebuild" (paths that change row structure — fold, attach — still
-   *  do the full rebuild, on their own initiative rather than through this
-   *  event). */
-  LAYER_LIST_REBUILD: "foliplus:layer:list-rebuild",
   /** The public layer view moved. Versioned notification: payload carries the
    *  one version allocated at the resolve exit plus bounded category+key hints.
-   *  Subscribers still read the full view from LayerAPI.view(). */
+   *  Subscribers still read the full view from LayerAPI.view(). All panel row,
+   *  role, order, capability and basemap projections collapse into this one
+   *  channel; there is deliberately no compatibility or internal twin. */
   LAYER_VIEW_CHANGED: "foliplus:layer:view-changed",
-  /** The solid-color basemap row's state changed — the panel's no-basemap
-   *  hint / row state needs recomputing. Only deleteLayer of the color id
-   *  fires this in-tree today. */
-  LAYER_NO_BASEMAP_CHANGED: "foliplus:layer:no-basemap-changed",
   /** A floating overlay is being opened — every peer overlay (menu, attrs,
    *  style, rename, focus, and Leaflet's popups) tears itself down. Each
    *  peer subscribes to this and decides for itself whether to close and
@@ -183,15 +138,7 @@ const EVENT_POLICY: Record<EventName, EventPolicy> = {
   [EVENTS.LAYER_ITEM_COUNT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_STYLE_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_ITEM_ADDED]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_ITEM_UPDATED]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_ITEM_REFRESHED]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_CAPABILITY_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
-  [EVENTS.LAYER_ITEM_REMOVED]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_ROLE_COUNT_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_LIST_REBUILD]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_VIEW_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
-  [EVENTS.LAYER_NO_BASEMAP_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_FILTER_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
 };
 
@@ -212,8 +159,6 @@ type VoidEventName = {
 }[keyof EventPayloadMap];
 
 const VOID_EVENT_FLAGS = {
-  [EVENTS.LAYER_LIST_REBUILD]: true,
-  [EVENTS.LAYER_NO_BASEMAP_CHANGED]: true,
   [EVENTS.OVERLAY_CLEAR]: true,
 } satisfies Record<VoidEventName, true>;
 

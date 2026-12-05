@@ -39,6 +39,7 @@ import {
   type LayerFilter,
   type LayerFilterModel,
   type LayerInfo,
+  NODE_KEY_PREFIX,
 } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
@@ -361,9 +362,9 @@ const resolveCapability = (
 /** Subscribe the open panel to owner changes:
  *  - LAYER_FILTER_CHANGE → re-read the model (external clear, revalidation on
  *    content change, another capability caller);
- *  - LAYER_ITEM_UPDATED / REFRESHED → close when the same id now resolves to
- *    a different registry entry, so a stale panel cannot keep showing (or
- *    writing) the retired owner.
+ *  - LAYER_VIEW_CHANGED row/membership hints → close when the same id now
+ *    resolves to a different registry entry, so a stale panel cannot keep
+ *    showing (or writing) the retired owner.
  *  Returns the combined unsubscribe, stored on `OverlayPanel`. */
 const subscribeFilterSignals = (
   ui: LayerUI,
@@ -400,9 +401,21 @@ const subscribeFilterSignals = (
     ui.events.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, ({ id }) => {
       if (id === state.layerId) refresh();
     }),
-    ui.events.on(EVENTS.LAYER_ITEM_UPDATED, onEntrySignal),
-    ui.events.on(EVENTS.LAYER_ITEM_REFRESHED, onEntrySignal),
-    ui.events.on(EVENTS.LAYER_ITEM_REMOVED, onEntrySignal),
+    (() => {
+      let lastViewVersion = -1;
+      return ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+        if (payload.version <= lastViewVersion) return;
+        lastViewVersion = payload.version;
+        const touched = payload.changes.some(
+          hint =>
+            (hint.kind === "row" || hint.kind === "membership") &&
+            (hint.key === state.layerId ||
+              hint.key === NODE_KEY_PREFIX.LAYER + state.layerId ||
+              hint.key === "*"),
+        );
+        if (touched) onEntrySignal({ id: state.layerId });
+      });
+    })(),
     subscribeLayerTearDown(ui, state.layerId, () => {
       closeFilterPanel(ui, false);
     }),

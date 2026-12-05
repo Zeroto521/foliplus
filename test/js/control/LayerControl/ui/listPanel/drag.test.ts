@@ -812,9 +812,11 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const rebuilds: string[] = [];
       const changes: string[] = [];
-      ui.events.on(EVENTS.LAYER_LIST_REBUILD, () =>
-        rebuilds.push(orderOf(manager).join(",")),
-      );
+      ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+        if (payload.changes.some(hint => hint.kind === "order")) {
+          rebuilds.push(orderOf(manager).join(","));
+        }
+      });
       ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
 
       handleDrop(ui, dragEvent(rowOf(ui, "L0")));
@@ -851,21 +853,21 @@ describe("ui/drag", () => {
       expect(orderOf(manager)).toEqual(["L0", "L1", "L2"]);
     });
 
-    it("a throwing list subscriber still tears the gesture down", () => {
+    it("a throwing view subscriber cannot interrupt the drop", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const changes: string[] = [];
       ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
-      ui.events.on(EVENTS.LAYER_LIST_REBUILD, () => {
+      ui.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
         throw new Error("observer boom");
       });
 
-      // The terminal failure propagates out of the drop — but the settled
-      // operation has already landed the commit and delivered the CHANGE
-      // past it, and the gesture state comes down with the throw instead of
-      // waiting for a native dragend that a programmatic caller never sent.
-      expect(() => handleDrop(ui, dragEvent(rowOf(ui, "L0")))).toThrow("observer boom");
+      // VIEW_CHANGED is a notification: a consumer failure is recorded, not
+      // raised, so the committed order survives and the gesture still retires
+      // without waiting for a native dragend.
+      handleDrop(ui, dragEvent(rowOf(ui, "L0")));
 
+      expect(ui.listPanel.dragEntry).toBeNull();
       expect(orderOf(manager)).toEqual(["L1", "L0", "L2"]);
       expect(changes).toEqual(["L1"]);
       expect(ui.listPanel.dragEntry).toBeNull();

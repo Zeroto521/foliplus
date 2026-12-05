@@ -11,7 +11,7 @@
 // legal. Queue later work through SettledOperation (which publishes after the
 // local commit), or use a notification event (see EVENT_POLICY in ./const.js —
 // MODE_CHANGE, BEFORE_EXPORT, OVERLAY_CLEAR, CONTROL_ATTACHED,
-// LAYER_CAPABILITY_CHANGED, LAYER_FILTER_CHANGE), which is defined to sit
+// LAYER_VIEW_CHANGED, LAYER_FILTER_CHANGE), which is defined to sit
 // inside a producer's transaction.
 // A dispatch nested more than three deep is a symptom and is logged once.
 import {

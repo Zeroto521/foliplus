@@ -50,7 +50,6 @@ import {
   getLayerItems,
   handleChange,
   syncNoBasemap,
-  syncToggleAll,
   toggleAll,
   toggleTarget,
 } from "./listPanel/visibility.js";
@@ -76,7 +75,7 @@ import {
 import { forgetDegradedHint } from "./style/valuePaint.js";
 import type { LayerUI } from "./surface.js";
 import { EVENTS, type EventPayloadMap, ensureEvents } from "#core/event/index.js";
-import { ROLE } from "#core/layer/index.js";
+import { NODE_KEY_PREFIX, ROLE } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 
 /**
@@ -420,32 +419,72 @@ const bindLayerEvents = (ui: LayerUI): void => {
     name: teardownStepName(String(event)),
     off: bus.on(event, handler, "internal"),
   });
+  // The one public view channel replaces the eight row/role/order/capability
+  // signals. Version filters stale batches; hints only choose which existing
+  // effect helpers to run — every value is read back from the registry or
+  // LayerAPI.view(), never from the payload.
+  let appliedViewVersion = -1;
+  const viewIdOf = (key: string): string =>
+    key.startsWith(NODE_KEY_PREFIX.LAYER)
+      ? key.slice(NODE_KEY_PREFIX.LAYER.length)
+      : key;
+  const applyRowEffects = (id: string): void => {
+    const layerInfo = registry.get(id);
+    if (!layerInfo) {
+      // A retired id: the label/canvas teardown already happened; only the
+      // keyed caches and the classify-degradation dedup follow the view.
+      invalidateFieldCache(ui, id);
+      dropStyleDimApplies(id, ui);
+      forgetDegradedHint(ui.c.map, id);
+      return;
+    }
+    const item = ui.uiContainer?.querySelector<HTMLElement>(
+      `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
+    );
+    if (!item) {
+      insertLayerItem(ui, layerInfo);
+      return;
+    }
+    updateLayerItemLabel(ui, layerInfo);
+    invalidateFields(ui, id);
+    // Rebuild the row cells from the settled projection: a re-registration
+    // changes the field list and the state written by the replay pass.
+    initLayerItem(ui, layerInfo);
+  };
   const signalHandlers: ScopeSubscription[] = [];
   signalHandlers.push(
-    subscribe(EVENTS.LAYER_ITEM_ADDED, (payload: { id: string }) => {
-      const layerInfo = registry.get(payload.id);
-      if (layerInfo) insertLayerItem(ui, layerInfo);
-    }),
-    subscribe(EVENTS.LAYER_ITEM_UPDATED, (payload: { id: string }) => {
-      const layerInfo = registry.get(payload.id);
-      if (!layerInfo) return;
-      updateLayerItemLabel(ui, layerInfo);
-      invalidateFields(ui, payload.id);
-    }),
-    subscribe(EVENTS.LAYER_ITEM_REFRESHED, (payload: { id: string }) => {
-      const layerInfo = registry.get(payload.id);
-      if (layerInfo) initLayerItem(ui, layerInfo);
-    }),
-    // A capability is a projection of the live tree, and the style panel
-    // gates its rows on it at OPEN time (opacity, fill, border, size). A
-    // recovery — the foreign leaf that forced the degrade leaves — must
-    // reach the panel that is already open, or the user has to close and
-    // reopen it to see the row come back. Re-render that one panel; every
-    // other open overlay is untouched.
-    subscribe(EVENTS.LAYER_CAPABILITY_CHANGED, (payload: { id: string }) => {
-      if (ui.overlayPanel.stylePanelLayerId === payload.id) {
-        openStylePanel(ui, payload.id);
+    subscribe(EVENTS.LAYER_VIEW_CHANGED, payload => {
+      if (payload.version <= appliedViewVersion) return;
+      appliedViewVersion = payload.version;
+      const ids = new Set<string>();
+      let membership = false;
+      let order = false;
+      let aggregate = false;
+      for (const hint of payload.changes) {
+        if (hint.kind === "row" || hint.kind === "membership") {
+          ids.add(viewIdOf(hint.key));
+          if (hint.kind === "membership") membership = true;
+        } else if (hint.kind === "order") {
+          order = true;
+        } else if (hint.kind === "aggregate") {
+          aggregate = true;
+        } else if (
+          hint.kind === "view" &&
+          ui.overlayPanel.stylePanelLayerId === hint.key
+        ) {
+          // A recovered capability must reach an already-open style panel.
+          openStylePanel(ui, hint.key);
+        }
       }
+      if (aggregate) {
+        for (const layerInfo of registry.items) applyRowEffects(layerInfo.id);
+        syncRowOrder(ui);
+        syncNoBasemap(ui);
+        return;
+      }
+      for (const id of ids) applyRowEffects(id);
+      if (order) syncRowOrder(ui);
+      if (membership) syncNoBasemap(ui);
     }),
     // A committed filter repaints the owner row: funnel + count in that
     // row's own unit. The owner publishes after its render settled, so this
@@ -457,34 +496,6 @@ const bindLayerEvents = (ui: LayerUI): void => {
         `[${CONST.DATA.LAYER_ID}="${CSS.escape(payload.id)}"]`,
       );
       if (item) applyRowView(ui, item, buildRowCell(ui, layerInfo));
-    }),
-    subscribe(EVENTS.LAYER_ITEM_REMOVED, (payload: { id: string }) => {
-      // Cache drop only: unregister already tore the labels and their canvas
-      // down (label.unloadLayer runs before this event is emitted), and
-      // renderLabels for a gone layer rebuilds nothing — a replay here would
-      // be a walk for its own sake.
-      invalidateFieldCache(ui, payload.id);
-      dropStyleDimApplies(payload.id, ui);
-      // The classify-degradation dedup keeps one id per hinted layer per page;
-      // drop it with the layer so a page that reuses the id cannot inherit a
-      // "already warned" decision from the layer that wore it first.
-      forgetDegradedHint(ui.c.map, payload.id);
-    }),
-    subscribe(EVENTS.LAYER_ROLE_COUNT_CHANGED, (payload: { role: string }) => {
-      syncToggleAll(ui, payload.role);
-    }),
-    subscribe(EVENTS.LAYER_LIST_REBUILD, () => {
-      // The reorder signal only moves rows: the emitters (moveLayerUp/Down,
-      // bringLayerToFront, the drag drop's reorderLayer) have already
-      // updated the registry, repriced z and saved the order through the
-      // controller's commit funnel, and a position change alters no count,
-      // checkbox or readiness. So this handler relocates displaced rows
-      // instead of rebuilding the panel — the full rebuildList stays on the
-      // paths that change membership or row structure (fold, attach).
-      syncRowOrder(ui);
-    }),
-    subscribe(EVENTS.LAYER_NO_BASEMAP_CHANGED, () => {
-      syncNoBasemap(ui);
     }),
     // Overlay mutual exclusion — one surface can be open, so one call answers
     // the signal: the state machine dispatches to the open kind's closer (each
@@ -551,7 +562,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   //
   // Every replay is queued before the notify, not after: a projection
   // consumer can throw or unregister the layer, and the scheduled replay must
-  // already exist for the teardown's LAYER_ITEM_REMOVED to drop it —
+  // already exist for the teardown's membership view hint to drop it —
   // scheduling after a throw would skip the replay entirely, and scheduling
   // after a reentrant unregister would create a task for an id that is
   // already gone. The notify stays the last step of the operation.

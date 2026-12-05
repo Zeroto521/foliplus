@@ -23,6 +23,7 @@ describe("LayerController", () => {
 
   afterEach(() => {
     teardownLayerControllerFixture(manager);
+    vi.restoreAllMocks();
   });
 
   describe("touchLayer", () => {
@@ -113,34 +114,34 @@ describe("LayerController", () => {
       // The replay entry point always returns a round; the stub has to honour it.
       applyIntentState: vi.fn(() => []),
     }) as any;
+    vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.registerLayer({
       id: "new1",
       name: "New",
       layer: { options: {} },
     } as any);
+    // The row insert and the post-replay refresh are two hinted publications
+    // on the one view channel; no per-role or list-rebuild event exists.
     expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_ITEM_ADDED,
-      {
-        id: "new1",
-      },
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({
+        changes: [{ kind: "membership", key: "new1" }],
+      }),
       { kind: "programmatic", via: "init" },
     );
     expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_ITEM_REFRESHED,
-      {
-        id: "new1",
-      },
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({
+        changes: [{ kind: "row", key: "new1" }],
+      }),
       { kind: "programmatic", via: "refresh" },
     );
-    expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_ROLE_COUNT_CHANGED,
-      {
-        role: "overlay",
-      },
-      { kind: "system", via: "teardown" },
+    expect(emitSpy).not.toHaveBeenCalledWith(
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({ changes: [{ kind: "aggregate", key: "*" }] }),
+      expect.anything(),
     );
-    expect(emitSpy).not.toHaveBeenCalledWith(EVENTS.LAYER_LIST_REBUILD);
   });
 
   it("re-applies hidden state when a previously-hidden layer is re-registered at runtime", () => {
@@ -465,33 +466,24 @@ describe("LayerController", () => {
       // The replay entry point always returns a round; the stub has to honour it.
       applyIntentState: vi.fn(() => []),
     }) as any;
+    vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.registerLayer({ id: "overlay1", name: "Renamed" });
+    // A re-registration publishes row hints twice: the entry swap and the
+    // post-replay refresh. Neither is a membership insert or a role event.
     expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_ITEM_UPDATED,
-      {
-        id: "overlay1",
-      },
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({
+        changes: [{ kind: "row", key: "overlay1" }],
+      }),
       { kind: "programmatic", via: "refresh" },
     );
-    expect(emitSpy).not.toHaveBeenCalledWith(EVENTS.LAYER_ITEM_ADDED, {
-      id: "overlay1",
-    });
-    // A re-registration is how the API says the layer's content changed, so the
-    // cached field list — and the field resolved from it — must be dropped.
-    expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_ITEM_REFRESHED,
-      {
-        id: "overlay1",
-      },
-      { kind: "programmatic", via: "refresh" },
-    );
-    expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_ROLE_COUNT_CHANGED,
-      {
-        role: "overlay",
-      },
-      { kind: "system", via: "teardown" },
+    expect(emitSpy).not.toHaveBeenCalledWith(
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({
+        changes: [{ kind: "membership", key: "overlay1" }],
+      }),
+      expect.anything(),
     );
     // Opacity is stored per-id; re-registration may swap the live layer/canvas.
     expect(manager.ui!.applyIntentState).toHaveBeenCalledWith("overlay1");
@@ -514,8 +506,12 @@ describe("LayerController", () => {
     ) as HTMLElement;
     const seen: string[] = [];
     ui.events.on(EVENTS.LAYER_CHANGE, p => seen.push(`change:${p.id}`));
-    ui.events.on(EVENTS.LAYER_ITEM_ADDED, p => seen.push(`added:${p.id}`));
-    ui.events.on(EVENTS.LAYER_ITEM_UPDATED, p => seen.push(`updated:${p.id}`));
+    ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+      for (const hint of payload.changes) {
+        if (hint.kind === "membership") seen.push(`added:${hint.key}`);
+        if (hint.kind === "row") seen.push(`updated:${hint.key}`);
+      }
+    });
 
     // Same group or no group is an ordinary content refresh.
     expect(() =>
@@ -543,7 +539,8 @@ describe("LayerController", () => {
       manager.layers.findIndex(l => l.role === ROLE.BASE),
     );
     expect(rowA.getAttribute("data-layer-type")).toBe("overlay");
-    expect(seen.filter(e => e.startsWith("updated"))).toHaveLength(2);
+    // Each same-group refresh publishes the row hint twice (entry + replay).
+    expect(seen.filter(e => e.startsWith("updated"))).toHaveLength(4);
     expect(seen.filter(e => e.startsWith("change"))).toHaveLength(2);
     expect(seen.every(e => e.endsWith(":A"))).toBe(true);
   });

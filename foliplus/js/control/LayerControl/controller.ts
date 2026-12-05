@@ -28,10 +28,12 @@ import { revealLayer } from "./ui/reveal.js";
 import {
   EVENTS,
   type EventBus,
+  type EventOrigin,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SYSTEM_VIA,
   SettledOperation,
+  type ViewChangeHint,
   ensureEvents,
   publish,
 } from "#core/event/index.js";
@@ -418,6 +420,14 @@ class LayerController implements LayerAPI {
   });
   /** Only the nextViewVersion apply port increments this counter. */
   private viewVersion = 0;
+  /** The version most recently published on LAYER_VIEW_CHANGED. The one
+   *  publication seam below never emits twice for a version, whether the
+   *  version came from runEffects or from a panel-only bump. */
+  private lastPublishedViewVersion = -1;
+  /** Ids re-registered during an in-flight retirement fan-out. Registration
+   *  marks this directly; the old row-event listeners are gone with the
+   *  collapsed event table. */
+  private retirementReplacements: Set<string> | null = null;
   private layerRowById = new Map<string, LayerViewRow>();
   declare layerRegistry: LayerInfoRegistry;
   declare pendingRegistrations: LayerInfo[];
@@ -1142,18 +1152,48 @@ class LayerController implements LayerAPI {
           this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
         rebuild: version => this.rebuildPublicView(version),
         publish: (version, hints) => {
-          if (this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED)) {
-            publish(
-              this.events,
-              EVENTS.LAYER_VIEW_CHANGED,
-              { version, changes: hints },
-              { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
-            );
-          }
+          this.publishViewChange(hints);
         },
       });
     };
     forwardDispatch(cmd, { applyCommand: apply });
+  }
+
+  private markRetirementReplacement(id: string): void {
+    this.retirementReplacements?.add(id);
+  }
+
+  /** The single LAYER_VIEW_CHANGED publication seam. Doc writes arrive here
+   *  with a version already allocated by runEffects; the version is never
+   *  published twice. Hints stay advisory — subscribers read LayerAPI.view()
+   *  and the registry for authoritative state. */
+  private publishViewChange(
+    hints: readonly ViewChangeHint[],
+    operation?: SettledOperation,
+    origin: EventOrigin = {
+      kind: ORIGIN_KIND.PROGRAMMATIC,
+      via: PROGRAMMATIC_VIA.SELF,
+    },
+  ): void {
+    if (this.lastPublishedViewVersion === this.viewVersion) return;
+    this.lastPublishedViewVersion = this.viewVersion;
+    if (!this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED)) return;
+    const payload = { version: this.viewVersion, changes: hints };
+    if (operation) operation.emit(EVENTS.LAYER_VIEW_CHANGED, payload, origin);
+    else publish(this.events, EVENTS.LAYER_VIEW_CHANGED, payload, origin);
+  }
+
+  /** Bump the same public view version for a projection with no doc apply behind
+   *  it (row insert/refresh, capability recovery, delete/basemap hints). The
+   *  versioned payload goes through the same one channel as every doc write. */
+  private announceViewChange(
+    hints: readonly ViewChangeHint[],
+    operation: SettledOperation,
+    origin: EventOrigin,
+  ): void {
+    const version = ++this.viewVersion;
+    this.publicView = { rows: this.publicView.rows, version };
+    this.publishViewChange(hints, operation, origin);
   }
 
   /** Build the one public projection from the facade result already stored in
@@ -1575,12 +1615,11 @@ class LayerController implements LayerAPI {
    *  cost is the same order as the derive phase of rebuildList, and it skips
    *  the DOM rebuild) — a per-role or per-row optimization is a later step.
    *
-   *  The order matters: counts and connectors read the same folder layout, and
-   *  LAYER_ROLE_COUNT_CHANGED is published once per affected role after the
-   *  DOM is already consistent, so a subscriber that listens for it (the
-   *  toggle-all repaint) always reads current numbers.
+   *  The order matters: counts and connectors read the same folder layout,
+   *  and the caller's membership view announcement follows this barrier, so
+   *  a subscriber that re-reads the panel always sees current numbers.
    */
-  invalidateDerived(operation: SettledOperation, roles: Iterable<string> = []): void {
+  invalidateDerived(): void {
     if (this.isDestroyed || !this.map?.getContainer()) return;
     const ui = this.ui;
     if (!ui) return;
@@ -1592,19 +1631,8 @@ class LayerController implements LayerAPI {
     // 3. The tree connectors: a member may have become / stopped being the
     //    last of its branch.
     ui.refreshTreeConnectors();
-    // 4. One notification per role the caller touched, deduplicated. The roles
-    //    come from the caller, not from the registry: the retiring layer is
-    //    already gone from it, so re-deriving the set here would announce a
-    //    role whose count did not move and stay silent about the one that just
-    //    did (dropping the last base layer would notify overlay). A subscriber
-    //    that re-places a menu or repaints a row reads the consistent DOM.
-    for (const role of new Set(roles)) {
-      operation.emit(
-        EVENTS.LAYER_ROLE_COUNT_CHANGED,
-        { role },
-        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-      );
-    }
+    // 4. The role summary is already consistent here. Callers announce the
+    //    membership change on the one view channel; no per-role event twins it.
   }
 
   findLayer(idOrInfo: string | LayerInfo): L.Layer | null {
@@ -1913,24 +1941,25 @@ class LayerController implements LayerAPI {
 
     const operation = this.beginOperation();
     if (this.ui) {
+      // A replacement registered inside a retirement fan-out must be marked
+      // directly — the old ITEM_ADDED/UPDATED listeners no longer exist.
+      this.markRetirementReplacement(opts.id);
       if (mutation.kind === "insert") {
-        // New row: the row is inserted by the LAYER_ITEM_ADDED listener; the
+        // New row: the row is inserted by the membership view hint; the
         // stored-state projection is left to the single applyIntentState below,
         // so the registration entry holds the delta and can announce it after
         // the row, the count and the order are all settled.
-        operation.emit(
-          EVENTS.LAYER_ITEM_ADDED,
-          { id: opts.id },
-          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.INIT },
-        );
+        this.announceViewChange([{ kind: "membership", key: opts.id }], operation, {
+          kind: ORIGIN_KIND.PROGRAMMATIC,
+          via: PROGRAMMATIC_VIA.INIT,
+        });
       } else {
         // Re-registration is how the API says "this layer's content changed",
         // so the row's cached field list and resolved field are both stale.
-        operation.emit(
-          EVENTS.LAYER_ITEM_UPDATED,
-          { id: opts.id },
-          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-        );
+        this.announceViewChange([{ kind: "row", key: opts.id }], operation, {
+          kind: ORIGIN_KIND.PROGRAMMATIC,
+          via: PROGRAMMATIC_VIA.REFRESH,
+        });
       }
       // The row insert/update above is this registration's first fan-out: a
       // throw there dooms it, so stop before projecting state or announcing a
@@ -1950,18 +1979,15 @@ class LayerController implements LayerAPI {
       // re-scanning every row (initTypesAndVisibility is a full pass used on
       // attach/fold). Fires after applyIntentState so the row reflects the fresh
       // map state.
-      operation.emit(
-        EVENTS.LAYER_ITEM_REFRESHED,
-        { id: opts.id },
-        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-      );
+      this.announceViewChange([{ kind: "row", key: opts.id }], operation, {
+        kind: ORIGIN_KIND.PROGRAMMATIC,
+        via: PROGRAMMATIC_VIA.REFRESH,
+      });
       // The registration changed row structure: the derived state (role
-      // count / tri-state / tree connectors) is invalidated through the
-      // barrier, which publishes the role-count notification itself after
-      // the DOM is consistent. The direct emit is gone — a barrier call and
-      // a bare emit would double-notify and the emit would read stale
-      // aggregates.
-      this.invalidateDerived(operation, [layerInfo.role]);
+      // count / tri-state / tree connectors) is re-derived through the
+      // barrier after the membership hint, so every view subscriber reads a
+      // consistent panel. There is no second role-count event to publish.
+      this.invalidateDerived();
       // Defer z-order enforcement so batch registration coalesces into one pass.
       this.debouncedEnforce();
       // REFRESHED / GROUP_COUNT consumers can also throw: those failures are
@@ -2059,37 +2085,15 @@ class LayerController implements LayerAPI {
       },
     );
     if (commit.failures.length > 0) {
-      const operation = this.beginOperation();
-      if (this.uiContainer && this.ui) {
-        operation.emit(EVENTS.LAYER_LIST_REBUILD, {
-          kind: ORIGIN_KIND.SYSTEM,
-          via: SYSTEM_VIA.TEARDOWN,
-        });
-      }
-      try {
-        operation.throwIfFailed();
-      } catch (syncError) {
-        // The commit failure is the one the caller asked about; a panel
-        // subscriber failing on top of it is recorded, not substituted.
-        this.log.warn("reorder panel sync failed after a commit error", syncError);
-      }
       throw commit.failures[0].error;
     }
     const operation = this.beginOperation();
-    if (this.uiContainer && this.ui) {
-      operation.emit(EVENTS.LAYER_LIST_REBUILD, {
-        kind: ORIGIN_KIND.SYSTEM,
-        via: SYSTEM_VIA.TEARDOWN,
-      });
-    }
-    // The panel sync above is this operation's own side effect, so it lands
-    // before the notify: a subscriber reading the row order out of the panel
-    // during the CHANGE sees the order tree that was just made. That same
-    // fan-out is where a subscriber can retire what the move announces for —
-    // destroying the control or unregistering the layer — so the entry is
-    // re-read rather than reused: a swap under the same id would otherwise
-    // be announced on top of the order tree it just rendered. A controller
-    // with no panel never synced anything and announces as usual.
+    // The doc apply above already published the order hints on the one view
+    // channel, so no second panel signal is needed. A subscriber can retire
+    // what the move announces for — destroying the control or unregistering
+    // the layer — so the entry is re-read rather than reused: a swap under the
+    // same id would otherwise be announced on top of the order tree it just
+    // rendered.
     if (this.isRetired(id, item)) {
       operation.throwIfFailed();
       return true;
@@ -2642,9 +2646,9 @@ class LayerController implements LayerAPI {
    *  subscriber can re-register the same id inside an earlier event (most
    *  naturally inside this CHANGE), and can even unregister that replacement
    *  again before the fan-out ends — existence alone cannot tell the old
-   *  operation that its retirement was consumed. So `replaced` is marked by
-   *  any ITEM_ADDED / ITEM_UPDATED for this id *and* by a live different
-   *  entry between events; once marked, no remaining retirement event fires —
+   *  operation that its retirement was consumed. Registration marks that
+   *  replacement directly on the in-flight retirement set; once marked, no
+   *  remaining retirement event fires —
    *  `LAYER_REMOVED` in particular promises "this entry left the registry"
    *  and must not be repeated for an id that was re-registered in between.
    *  Returns whether the full retirement was announced (used to gate the
@@ -2654,32 +2658,28 @@ class LayerController implements LayerAPI {
     operation: SettledOperation,
   ): boolean {
     const id = layerInfo.id;
-    let replaced = false;
-    const mark = (payload: { id: string }): void => {
-      if (payload.id === id) replaced = true;
-    };
-    const offAdded = this.events.on(EVENTS.LAYER_ITEM_ADDED, mark, "internal");
-    const offUpdated = this.events.on(EVENTS.LAYER_ITEM_UPDATED, mark, "internal");
+    const outerReplacements = this.retirementReplacements;
+    const replacements = new Set<string>();
+    this.retirementReplacements = replacements;
     try {
       const gate = (): boolean => {
         const current = this.layerRegistry.get(id);
-        if (current !== undefined && current !== layerInfo) replaced = true;
-        return !replaced && this.layerRegistry.get(id) === undefined;
+        if (current !== undefined && current !== layerInfo) replacements.add(id);
+        return !replacements.has(id) && this.layerRegistry.get(id) === undefined;
       };
       // No gate before the first event: retireEntry just removed the entry and
       // nothing has had a chance to re-register it yet. Every subsequent event
       // is gated.
-      operation.emit(
-        EVENTS.LAYER_ITEM_REMOVED,
-        { id },
-        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-      );
+      this.announceViewChange([{ kind: "membership", key: id }], operation, {
+        kind: ORIGIN_KIND.SYSTEM,
+        via: SYSTEM_VIA.TEARDOWN,
+      });
       if (!gate()) return false;
       // The row was just removed: rescan the role's count so the toggle-all
       // checkbox reflects the removal in the same frame. The barrier owns the
       // notification now (see invalidateDerived); a bare emit here would read
       // aggregates before the removal had settled into the registry.
-      this.invalidateDerived(operation, [layerInfo.role]);
+      this.invalidateDerived();
       if (!gate()) return false;
       this.emitLayerChange(id, layerInfo.kind, operation);
       if (!gate()) return false;
@@ -2690,8 +2690,7 @@ class LayerController implements LayerAPI {
       );
       return true;
     } finally {
-      offAdded();
-      offUpdated();
+      this.retirementReplacements = outerReplacements;
     }
   }
 
@@ -2764,13 +2763,14 @@ class LayerController implements LayerAPI {
       if (this.ui && announced) {
         this.ui.resetSolidBasemap();
         // The base role header's derived state (count / tri-state) is stale
-        // now; the barrier re-derives it and publishes the role-count
-        // notification itself.
-        this.invalidateDerived(operation, [retired.layerInfo.role]);
-        operation.emit(EVENTS.LAYER_NO_BASEMAP_CHANGED, {
-          kind: ORIGIN_KIND.SYSTEM,
-          via: SYSTEM_VIA.TEARDOWN,
-        });
+        // now; the barrier re-derives it and the membership view hint below
+        // lets every subscriber read the re-derived state.
+        this.invalidateDerived();
+        this.announceViewChange(
+          [{ kind: "membership", key: CONST.SOLID_BASEMAP_ID }],
+          operation,
+          { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
+        );
       }
       this.persistence.flushAll();
       if (retired.error) throw retired.error;
@@ -2849,12 +2849,13 @@ class LayerController implements LayerAPI {
     const announced = this.announceRetirement(retired.layerInfo, operation);
     if (this.ui && announced) {
       // The deletion changed the role's row structure: the barrier re-derives
-      // the derived state and publishes the role-count notification itself.
-      this.invalidateDerived(operation, [retired.layerInfo.role]);
-      operation.emit(EVENTS.LAYER_NO_BASEMAP_CHANGED, {
-        kind: ORIGIN_KIND.SYSTEM,
-        via: SYSTEM_VIA.TEARDOWN,
-      });
+      // the derived state and the membership view hint below carries it.
+      this.invalidateDerived();
+      this.announceViewChange(
+        [{ kind: "membership", key: CONST.SOLID_BASEMAP_ID }],
+        operation,
+        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
+      );
     }
     if (retired.error) throw retired.error;
     operation.throwIfFailed();
@@ -3501,11 +3502,11 @@ class LayerController implements LayerAPI {
       if (previous !== undefined && previous !== key) changed.push(id);
     }
     this.capabilitySnapshot = next;
-    for (const id of changed) {
-      publish(
-        this.events,
-        EVENTS.LAYER_CAPABILITY_CHANGED,
-        { id },
+    if (changed.length > 0) {
+      const operation = this.beginOperation();
+      this.announceViewChange(
+        changed.map(id => ({ kind: "view" as const, key: id })),
+        operation,
         { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
       );
     }

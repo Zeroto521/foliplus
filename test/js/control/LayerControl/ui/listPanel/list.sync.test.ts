@@ -109,13 +109,19 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
   });
 
   it("writes nothing when the panel already matches the registry", () => {
-    const { ui } = initFixture({ data: benchData(5, 2) });
+    const { manager, ui } = initFixture({ data: benchData(5, 2) });
     const insertBefore = vi.spyOn(attachedPanel(ui), "insertBefore");
 
     // The signal is the only entry that runs the reconcile directly; an
     // in-order panel must cost zero DOM writes, twice over.
-    ui.events.emit(EVENTS.LAYER_LIST_REBUILD);
-    ui.events.emit(EVENTS.LAYER_LIST_REBUILD);
+    ui.events.publish(EVENTS.LAYER_VIEW_CHANGED, {
+      version: manager.view().version + 1,
+      changes: [{ kind: "order", key: "*" }],
+    });
+    ui.events.publish(EVENTS.LAYER_VIEW_CHANGED, {
+      version: manager.view().version + 2,
+      changes: [{ kind: "order", key: "*" }],
+    });
 
     expect(insertBefore).not.toHaveBeenCalled();
   });
@@ -124,7 +130,9 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     const { manager, ui } = initFixture({ data: benchData(3, 2) });
     const insertBefore = vi.spyOn(attachedPanel(ui), "insertBefore");
     const rebuilds: number[] = [];
-    ui.events.on(EVENTS.LAYER_LIST_REBUILD, () => rebuilds.push(1));
+    ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+      if (payload.changes.some(hint => hint.kind === "order")) rebuilds.push(1);
+    });
     const before = childKeys(ui);
 
     // Bottom overlay cannot sink into the base role; top overlay cannot
@@ -909,9 +917,11 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       // the arrangement under test is the overlay role.
       const overlayOrder = (m: LayerController) =>
         m.layers.filter(l => l.role === ROLE.OVERLAY).map(l => l.id);
-      ui.events.on(EVENTS.LAYER_LIST_REBUILD, () =>
-        rebuilds.push(overlayOrder(manager).join(",")),
-      );
+      ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+        if (payload.changes.some(hint => hint.kind === "order")) {
+          rebuilds.push(overlayOrder(manager).join(","));
+        }
+      });
       ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
 
       act(manager);

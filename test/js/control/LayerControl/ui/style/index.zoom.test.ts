@@ -798,7 +798,7 @@ describe("reset whose dimension reports no delta", () => {
 // The style panel gates its rows on the surface capability projection when it
 // is built, so a recovery must reach a panel that is already open. The
 // controller announces projection changes at the tail of every ordering pass
-// (LAYER_CAPABILITY_CHANGED) and the open drawer re-renders from the fresh
+// (a view hint) and the open drawer re-renders from the fresh
 // projection.
 
 describe("style panel live capability refresh", () => {
