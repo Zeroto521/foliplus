@@ -7,7 +7,7 @@
 // publish; hints are bounded category+key signals, never a second View.
 import type { OrderDoc } from "../model/doc.js";
 import type { OrderView } from "../resolve/view.js";
-import type { ApplyPorts } from "./apply.js";
+import type { ApplyOpts, ApplyPorts } from "./apply.js";
 import type { ViewChangeHint } from "#core/event/index.js";
 
 const VIEW_CHANGE_HINT_LIMIT = 16;
@@ -64,7 +64,7 @@ type EffectName =
 
 type EffectContext = {
   next: OrderDoc;
-  opts: { persist: boolean };
+  opts: ApplyOpts;
   ports: ApplyPorts;
   resolve(): OrderView;
 };
@@ -104,8 +104,13 @@ const EFFECT_HANDLERS: Readonly<Record<EffectName, EffectHandler>> = {
   },
   persist: {
     name: "persist",
-    run: ({ opts, ports }) => {
-      if (opts.persist) ports.persist();
+    run: ({ opts, ports, next }) => {
+      if (
+        opts.persist === true ||
+        (opts.persist === "auto" && next !== ports.current)
+      ) {
+        ports.persist();
+      }
     },
   },
   rebuild: {
