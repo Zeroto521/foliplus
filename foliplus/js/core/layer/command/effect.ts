@@ -80,14 +80,14 @@ type EffectHandler = {
   run(ctx: EffectWithView): void;
 };
 
-const EFFECT_ORDER: readonly EffectName[] = [
+const EFFECT_ORDER: readonly EffectName[] = Object.freeze([
   "assign",
   "commit",
   "normalizeGroups",
   "persist",
   "rebuild",
   "publish",
-];
+]);
 
 const EFFECT_HANDLERS: Readonly<Record<EffectName, EffectHandler>> = {
   assign: {
@@ -138,4 +138,5 @@ const runEffects = (ctx: EffectContext): OrderView => {
   return view;
 };
 
-export { runEffects };
+export type { EffectName };
+export { EFFECT_ORDER, runEffects };

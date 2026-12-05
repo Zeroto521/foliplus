@@ -20,6 +20,8 @@
 - `LayerControl`: a group layer (`FeatureGroup` / `LayerGroup`) shows as a container row with a group glyph, a visible-of-total child count, Style and Filter disabled, and Focus lifting every child pane ([#1264](https://github.com/Zeroto521/foliplus/pull/1264), [#1271](https://github.com/Zeroto521/foliplus/pull/1271), [#1276](https://github.com/Zeroto521/foliplus/pull/1276), [#1287](https://github.com/Zeroto521/foliplus/pull/1287), [#1466](https://github.com/Zeroto521/foliplus/pull/1466), [#1520](https://github.com/Zeroto521/foliplus/pull/1520), [#1523](https://github.com/Zeroto521/foliplus/pull/1523))
 - `BaseControl` / `JS runtime`: each page carries `foliplus.schema_fingerprint` (a fingerprint of the CONFIG contract) in its shared header, and a page that executes two foliplus runtime builds warns once through the diagnostic hook instead of silently mixing them ([#1444](https://github.com/Zeroto521/foliplus/pull/1444), [#1452](https://github.com/Zeroto521/foliplus/pull/1452), [#1459](https://github.com/Zeroto521/foliplus/pull/1459))
 
+- `LayerControl` / `JS runtime`: `map.foliplus.debug` exposes a read-only `doc()` / `lastApply()` / `viewVersion()` surface (the last real apply reports its command, effect plan, revision and duration) for diagnosing panel-vs-map drift, mounted only while a LayerControl is live and unmounted on destroy; no new storage key or persisted field
+
 ### Changed
 
 - `CSS`: design tokens split surface from on-accent and expose a focus color, so a theme can invert one without the other ([#714](https://github.com/Zeroto521/foliplus/pull/714), [#1173](https://github.com/Zeroto521/foliplus/pull/1173))

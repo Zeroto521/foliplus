@@ -24,6 +24,7 @@ import type {
   CreateCanvasAPI as CoreCreateCanvasAPI,
   CreateLayersAPI as CoreCreateLayersAPI,
   LayerAPI as CoreLayerAPI,
+  LayerDebug as CoreLayerDebug,
   LayerInfo as CoreLayerInfo,
 } from "#core/layer/index.js";
 import { type ModeManager as CoreModeManager } from "#core/lifecycle/index.js";
@@ -296,12 +297,19 @@ declare global {
     /** Default geocode provider spec for this map, registered by provider-aware
      *  controls (e.g. SearchControl) so indirect geocoding follows it. */
     geocodeProvider?: string | ProviderConfig;
+    /** Read-only observability surface, mounted by LayerControl: the current
+     *  order doc, the last real apply and the published view version. Absent on
+     *  a map with no LayerControl (nothing to observe) and after destroy. */
+    debug?: LayerDebug;
   }
 
   /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
    * Defined in core/layer/query/type.ts — implemented by both LayerController (full)
    * and ensureLayerAPI's lightweight default. */
   type LayerAPI = CoreLayerAPI;
+
+  /** Read-only observability surface (`map.foliplus.debug`), mounted by LayerControl. */
+  type LayerDebug = CoreLayerDebug;
 
   /** Per-map cross-component event bus (`map.foliplus.events`). */
   type EventBus = CoreEventBus;
