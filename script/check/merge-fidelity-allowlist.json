@@ -138,5 +138,13 @@
   {
     "file": "foliplus/js/control/LayerControl/const.ts",
     "reason": "Main #1735 adds SIZE to the core import; B1 keeps that import verbatim and only replaces the legacy scopedStorageKey('layer_state') constant with layerDocKeyOf(map), the single map-scoped LayerDoc key. All CSS/pane/debounce constants from main are preserved; the 1/16 delta is the reviewed storage-key aggregation, not a reverted main change."
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/domain/orderCommand.ts",
+    "reason": "Main #1759 relocated commitReorder into this zero-state part with two LAYER_LIST_REBUILD emits and a 'reorder panel sync failed' warn. #1757 deletes that public event from the event table; the doc apply now publishes order hints on the one versioned LAYER_VIEW_CHANGED channel, so those two emits and the warn are intentionally removed. All other main hunks (finalize reporter, import set, emitLayerChange, retirement gate) are preserved; the fidelity delta is the reviewed event-collapse semantic move, not a reverted main change."
+  },
+  {
+    "file": "test/js/control/LayerControl/domain/orderCommand.test.ts",
+    "reason": "Main #1759 pinned the two LAYER_LIST_REBUILD emits and the panel-sync warn in this test. #1757 removes those public events, so the test was rewritten to assert the surviving contract: both commit failures are still reported by finalize and only the first reaches the caller, with no panel fan-out when the doc apply never ran. Every other main case is preserved verbatim; the fidelity delta is the reviewed event-collapse assertion update, not a dropped test."
   }
 ]

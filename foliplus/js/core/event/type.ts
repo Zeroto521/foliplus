@@ -112,9 +112,4 @@ interface EventMeta {
   readonly origin?: EventOrigin;
 }
 
-export type {
-  EventPayloadMap,
-  EventOrigin,
-  EventMeta,
-  ViewChangeHint,
-};
+export type { EventPayloadMap, EventOrigin, EventMeta, ViewChangeHint };
