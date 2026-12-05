@@ -441,6 +441,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
   "filter-op-vocabulary":
     "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
+  "dimension-registry":
+    "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
   "provider-kind-vocab":
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
