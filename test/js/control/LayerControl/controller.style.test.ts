@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller.style — LayerAPI.getStyle and style readout.
 import { initFixture, makeAuthorIcon, makePlainDivIconAuthor } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LabelConfig } from "#core/layer/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
 
@@ -685,5 +686,213 @@ describe("label read single source (D1)", () => {
       format: "auto",
       collide: true,
     });
+  });
+});
+
+describe("label write side (D2)", () => {
+  // D2 gives the owned panel one public write entry: LayerAPI.setLabel merges
+  // the patch in the core label seam, stores the result as intent, repaints and
+  // persists. These pin the write contract against the read side D1 pinned — a
+  // partial patch resolves over the declaration, and the descriptor and the
+  // public snapshot agree after the write.
+  const makeLeaf = (props: Record<string, unknown> = {}) =>
+    Object.assign(Object.create((window.L.Path as any).prototype), {
+      options: {},
+      feature: { properties: props },
+      getElement: () => null,
+    });
+  const wrap = (...leaves: unknown[]) =>
+    ({
+      options: {},
+      eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
+    }) as any;
+  // The synthetic surface declares no label pane, so the capability gate would
+  // reject every write; the panel only exists where the slot is declared.
+  const declareLabelCapability = (
+    manager: ReturnType<typeof initFixture>["manager"],
+    id: string,
+  ): void => {
+    const surface = manager.surfaceFor(manager.layerRegistry.get(id)!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, label: "pane" };
+  };
+  const silenceLabelSideEffects = (
+    ui: ReturnType<typeof initFixture>["ui"],
+  ): { rendered: ReturnType<typeof vi.spyOn>; saved: ReturnType<typeof vi.spyOn> } => {
+    // The write must repaint and persist, but the synthetic layer has no canvas
+    // and the storage record is not what this suite asserts — spy first, act
+    // after, and assert the calls themselves.
+    const rendered = vi.spyOn(ui.c.label, "renderLabels").mockImplementation(() => []);
+    const saved = vi.spyOn(ui, "saveState").mockImplementation(() => {});
+    return { rendered, saved };
+  };
+
+  it("returns false for an unregistered id", () => {
+    const { manager } = initFixture();
+    expect(manager.setLabel("ghost", { show: true })).toBe(false);
+  });
+
+  it("returns false before attach", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager } = initFixture({
+      data: [{ id: "w4", name: "W4", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w4", name: "W4", role: "overlay", layer });
+    manager.ui = null;
+    expect(manager.setLabel("w4", { show: true })).toBe(false);
+  });
+
+  it("returns false for a surface with no label dimension", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager } = initFixture({
+      data: [{ id: "w0", name: "W0", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w0", name: "W0", role: "overlay", layer });
+    // Force the capability slot the write gate reads: the synthetic surface
+    // otherwise derives a labelable pane from the leaf's properties, which is
+    // exactly why the gate must read the slot rather than re-probe the layer.
+    const surface = manager.surfaceFor(manager.layerRegistry.get("w0")!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, label: "none" };
+    expect(manager.setLabel("w0", { show: true })).toBe(false);
+    expect(manager.getStyle("w0")!.provenance.label).toBe("none");
+  });
+
+  it("writes intent, repaints and persists through one call", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "w1", name: "W1", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w1", name: "W1", role: "overlay", layer });
+    declareLabelCapability(manager, "w1");
+    const { rendered, saved } = silenceLabelSideEffects(ui);
+    const patch = {
+      show: true,
+      field: "value",
+      color: "#102030",
+      size: 13,
+      format: "int" as const,
+      collide: false,
+    };
+    expect(manager.setLabel("w1", patch)).toBe(true);
+    expect(rendered).toHaveBeenCalledWith("w1");
+    expect(saved).toHaveBeenCalledTimes(1);
+    const snap = manager.getStyle("w1")!;
+    expect(snap.label).toEqual(patch);
+    expect(snap.provenance.label).toBe("intent");
+  });
+
+  it("merges a partial patch over the resolved declaration", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "w2", name: "W2", role: "overlay", layer }],
+      configData: [
+        {
+          id: "w2",
+          name: "W2",
+          role: "overlay",
+          show: true,
+          label: { show: true, field: "value", color: "#445566" },
+        },
+      ],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w2", name: "W2", role: "overlay", layer });
+    declareLabelCapability(manager, "w2");
+    silenceLabelSideEffects(ui);
+    // The patch names only size: the declaration's field/color must survive,
+    // and the write must not persist a default-shadowing full record.
+    expect(manager.setLabel("w2", { size: 15 })).toBe(true);
+    const snap = manager.getStyle("w2")!;
+    expect(snap.label).toMatchObject({
+      show: true,
+      field: "value",
+      color: "#445566",
+      size: 15,
+    });
+    expect(snap.provenance.label).toBe("intent");
+    // Write-side parity: the descriptor and the public snapshot read the same
+    // intent through D1's core seam, before and after the write.
+    expect(LABEL_DIMENSION.value(ui, "w2")).toEqual(snap.label);
+    // The stored record stays complete (same six-key shape persistence
+    // already parses), not the sparse patch: a later layer update cannot make
+    // an unpatched declaration key fall back to the built-in default.
+    expect(Object.keys(ui.c.label.getConfig("w2")).sort()).toEqual([
+      "collide",
+      "color",
+      "field",
+      "format",
+      "show",
+      "size",
+    ]);
+  });
+
+  it("rejects a patch with no known label field instead of recording intent", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager } = initFixture({
+      data: [{ id: "w3", name: "W3", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w3", name: "W3", role: "overlay", layer });
+    declareLabelCapability(manager, "w3");
+    expect(manager.setLabel("w3", {})).toBe(false);
+    expect(manager.setLabel("w3", { field: 42 as unknown as string })).toBe(false);
+    expect(manager.getStyle("w3")!.provenance.label).toBe("author");
+  });
+
+  it("applies the known keys of a mixed patch and never stores the unknown one", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "w5", name: "W5", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w5", name: "W5", role: "overlay", layer });
+    declareLabelCapability(manager, "w5");
+    silenceLabelSideEffects(ui);
+    // A host may pass a wider object (JSON payload, spread of defaults): the
+    // known key lands, the unknown key is dropped rather than persisted.
+    const mixed = { show: true, bogus: "x" } as unknown as Partial<LabelConfig>;
+    expect(manager.setLabel("w5", mixed)).toBe(true);
+    expect(manager.getStyle("w5")!.label?.show).toBe(true);
+    expect(manager.getStyle("w5")!.provenance.label).toBe("intent");
+    const stored = ui.c.label.getConfig("w5");
+    expect(Object.keys(stored).sort()).toEqual([
+      "collide",
+      "color",
+      "field",
+      "format",
+      "show",
+      "size",
+    ]);
+    expect(stored).not.toHaveProperty("bogus");
+  });
+
+  it("refuses a delegated layer whose provider owns the label state", () => {
+    const { manager, ui } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({
+      id: "w6",
+      name: "W6",
+      role: "overlay",
+      layer: { options: {} },
+      styleProvider: () => ({ labelShow: true, labelColor: "#abcdef" }),
+    } as never);
+    // Force the capability slot the write gate reads, so the refusal below is
+    // the delegation check and not the capability gate: the provider would
+    // shadow an intent write on the read side, so setLabel must not store it.
+    const surface = manager.surfaceFor(manager.layerRegistry.get("w6")!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, label: "pane" };
+    expect(manager.setLabel("w6", { show: false })).toBe(false);
+    expect(ui.c.label.hasConfig("w6")).toBe(false);
+    const snap = manager.getStyle("w6")!;
+    expect(snap.label?.show).toBe(true);
+    expect(snap.provenance.label).toBe("declared");
   });
 });

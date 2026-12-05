@@ -32,6 +32,35 @@ const codeLines = (source: string): string[] =>
     return !trimmed.startsWith("//") && !trimmed.startsWith("*");
   });
 
+/** The provider keys D1 moved into the core seam. */
+const LABEL_PROVIDER_KEYS = [
+  "labelShow",
+  "labelColor",
+  "labelSize",
+  "labelFormat",
+  "labelCollide",
+] as const;
+
+/** A provider key used as an object key with a string value: the compact
+ *  Record mapping shape the old controller tables also used. A typed field
+ *  (`labelShow?: boolean;`) or a handler entry has no string value and is not
+ *  a translation table. */
+const LABEL_KEY_MAPPING_RE = new RegExp(
+  `\\b(?:${LABEL_PROVIDER_KEYS.join("|")})\\s*:\\s*["']`,
+);
+/** A provider key written as a quoted object key: `"labelShow": ...`. */
+const LABEL_KEY_QUOTED_RE = new RegExp(
+  `["'](?:${LABEL_PROVIDER_KEYS.join("|")})["']\\s*:`,
+);
+
+/** The two table shapes the guard rejects outside the adapter: the legacy
+ *  `key: "label…"` entry and the compact `{labelShow: "show"}` Record mapping
+ *  (the shape the first version of this guard missed). */
+const isTranslationTableLine = (line: string): boolean =>
+  /^\s*key:\s*"label/.test(line) ||
+  LABEL_KEY_MAPPING_RE.test(line) ||
+  LABEL_KEY_QUOTED_RE.test(line);
+
 describe("label read funnel", () => {
   const files = sources();
   const stems = Object.keys(files);
@@ -43,7 +72,7 @@ describe("label read funnel", () => {
 
   it("the core seam owns both merges and every provider key", () => {
     const src = files[ADAPTER]!;
-    expect(src).toContain("export { labelOf, labelFromProvider };");
+    expect(src).toContain("export { labelOf, labelFromProvider, labelPatch };");
     for (const key of [
       "labelShow",
       "labelColor",
@@ -58,12 +87,36 @@ describe("label read funnel", () => {
   it("no other production module translates a label provider key", () => {
     const offenders = stems.filter(dir => {
       if (dir === ADAPTER) return false;
-      return codeLines(files[dir]!).some(line => /^\s*key:\s*"label/.test(line));
+      return codeLines(files[dir]!).some(isTranslationTableLine);
     });
     expect(
       offenders,
       `label provider keys are translated only in ${ADAPTER}; move the mapping there instead of adding a second table: ${offenders.join(", ")}`,
     ).toEqual([]);
+  });
+
+  it("teeth: a compact Record mapping is a second translation table", () => {
+    const src = 'const map = { labelShow: "show", labelColor: "color" };';
+    expect(codeLines(src).some(isTranslationTableLine)).toBe(true);
+  });
+
+  it('teeth: the legacy key: "label…" entry is still caught', () => {
+    const src = ["const table = {", '  key: "labelShow",', "};"].join("\n");
+    expect(codeLines(src).some(isTranslationTableLine)).toBe(true);
+  });
+
+  it("teeth: a quoted provider key with a string value is also caught", () => {
+    const src = 'const map = { "labelShow": "show", "labelColor": "color" };';
+    expect(codeLines(src).some(isTranslationTableLine)).toBe(true);
+  });
+
+  it("teeth: a typed field or a handler entry is not a translation table", () => {
+    const src = [
+      "  labelShow?: boolean;",
+      "  labelShow: (v: boolean) => void;",
+      "  labelShow: values.labelShow,",
+    ].join("\n");
+    expect(codeLines(src).some(isTranslationTableLine)).toBe(false);
   });
 
   it("getStyle reads the label seam instead of assembling label fields by hand", () => {

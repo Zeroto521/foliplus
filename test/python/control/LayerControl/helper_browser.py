@@ -24,11 +24,14 @@ class LayerControlBrowserBase:
     """Browser-level interaction checks for drag/drop feedback."""
 
     @staticmethod
-    def _make_page(browser, tmp_path, *layers, slug="lc", **ctrl_kwargs):
+    def _make_page(browser, tmp_path, *layers, slug="lc", prelude=None, **ctrl_kwargs):
         """Create a map with LayerControl, render, and return (page, errors).
 
         ``ctrl_kwargs`` are forwarded to ``LayerControl()`` so a browser test can
         exercise a non-default parameter (e.g. ``collapse_on_outside=True``).
+        ``prelude`` is forwarded to ``make_browser_page`` as an init script: a
+        page-lifetime probe that must observe the document before the control
+        boots (mount writes, first frame) needs it installed on every navigation.
         """
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         LayerControl(**ctrl_kwargs).add_to(m)
@@ -43,7 +46,7 @@ class LayerControlBrowserBase:
             count=1,
         )
         assert n == 1, "LayerControl instantiation not found in rendered HTML"
-        page, errors = make_browser_page(browser, tmp_path, html, slug)
+        page, errors = make_browser_page(browser, tmp_path, html, slug, prelude=prelude)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)
         return page, errors
 

@@ -201,10 +201,40 @@ const BACKTICK = String.fromCharCode(96);
 
 const isQuote = (ch: string): boolean => ch === '"' || ch === "'" || ch === BACKTICK;
 
+/** Characters after which a `/` opens a regex literal instead of dividing.
+ *  Comments are already blanked, so a `/` that survives this check is regex
+ *  content — including any quote it contains, which must not start a string. */
+const REGEX_AFTER = new Set([
+  "(",
+  "{",
+  "[",
+  ",",
+  ";",
+  ":",
+  "=",
+  "!",
+  "&",
+  "|",
+  "?",
+  "+",
+  "-",
+  "*",
+  "%",
+  "<",
+  ">",
+  "~",
+  "^",
+]);
+
+/** Keywords an expression may follow, so `return /"/` also starts a regex. */
+const REGEX_KEYWORD =
+  /(?:^|[^\w$])(?:return|case|typeof|instanceof|in|of|new|delete|void|throw|do|else)\s*$/;
+
 const stringTokens = (src: string): StringToken[] => {
   const out: StringToken[] = [];
   let i = 0;
   let line = 1;
+  let previous = "";
   while (i < src.length) {
     const ch = src[i];
     if (ch === "\n") {
@@ -212,7 +242,42 @@ const stringTokens = (src: string): StringToken[] => {
       i += 1;
       continue;
     }
+    if (
+      ch === "/" &&
+      src[i + 1] !== "/" &&
+      src[i + 1] !== "*" &&
+      (previous === "" ||
+        REGEX_AFTER.has(previous) ||
+        REGEX_KEYWORD.test(src.slice(Math.max(0, i - 20), i)))
+    ) {
+      // Skip the whole regex literal: escapes, character classes and flags.
+      i += 1;
+      let inClass = false;
+      while (i < src.length) {
+        const c = src[i];
+        if (c === "\\") {
+          i += 2;
+          continue;
+        }
+        if (c === "\n") {
+          line += 1;
+          i += 1;
+          continue;
+        }
+        if (c === "[") inClass = true;
+        else if (c === "]") inClass = false;
+        else if (c === "/" && !inClass) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      while (i < src.length && /[a-z]/i.test(src[i])) i += 1;
+      previous = "0";
+      continue;
+    }
     if (!isQuote(ch)) {
+      if (ch !== " " && ch !== "\t" && ch !== "\r") previous = ch;
       i += 1;
       continue;
     }
@@ -232,6 +297,7 @@ const stringTokens = (src: string): StringToken[] => {
       i += 1;
     }
     out.push({ value, line: startLine, index: start, end: i + 1 });
+    previous = ch;
     i += 1;
   }
   return out;
@@ -422,6 +488,13 @@ describe("declared-key scanner teeth", () => {
   it("accepts an object member whose value sits on the next line", () => {
     const src = 'const map = {\n  FILL:\n    "fill",\n};\n';
     expect(bareLiteralHits(src, REL, KEYS)).toEqual([]);
+  });
+
+  it("does not let a quoted regex literal swallow a later bare read", () => {
+    // The quote inside /"/ must stay regex content; otherwise the tokenizer
+    // pairs it with the next quote and loses the real "fill" read.
+    const src = 'const quote = /"/; const key = readDeclaredKey("fill");';
+    expect(bareLiteralHits(src, REL, KEYS)).toEqual([`${REL}:1: bare "fill"`]);
   });
 
   it("keeps a hash inside a string literal instead of treating it as a comment", () => {
