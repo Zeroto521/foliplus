@@ -2743,6 +2743,9 @@ class LayerController implements LayerAPI {
     // record (no separate removedIds set / removed persistence).
     const key = layerKeyOf(id);
     const node = this.orderDoc.nodes[key];
+    // A repeat delete sees the hidden node, so orderDropped stays false and
+    // saveState is skipped — unchanged by this refactor; order persistence is
+    // driven separately by persist:auto on the command.
     const orderDropped = node?.kind === ORDER_KIND.LAYER && node.hidden !== true;
     // The hidden marker is written by the request-delete command's pure run
     // step, not by a caller-built doc; auto-persist only on a real mutation.
