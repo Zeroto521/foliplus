@@ -1,6 +1,6 @@
 // Per-layer label label controls — the ⚙︎ drawer's "Label" section.
 // Moved verbatim from ui/style.ts. Owns the field cache,
-// the toggle/select wiring through applyPatch, and the load-time
+// the toggle/select wiring through the public setLabel write, and the load-time
 // applyStyleLabelState snapshot seed. Called back by the panel
 // assembly in index.ts.
 import { INTENT, getIntent } from "../intent.js";
@@ -86,28 +86,13 @@ const persistStyleLabel = (ui: LayerUI): void => {
   saveState(ui);
 };
 
-/** Apply one control change to the layer's config, re-render its labels and
- *  persist. Shared by the toggle and both selects so the update order
- *  (config → labels → storage) lives in exactly one place. */
-const applyPatch = (
-  ui: LayerUI,
-  layerId: string,
-  patch: Partial<LabelConfig>,
-): void => {
-  const cfg = ui.c.label.getConfig(layerId);
-  Object.assign(cfg, patch);
-  ui.c.label.setConfig(layerId, cfg);
-  ui.c.label.renderLabels(layerId);
-  persistStyleLabel(ui);
-};
-
 /** Reset one layer's label config by REMOVING the entry, not by writing the
  *  defaults back. `this.config` sits above the author's declaration in
  *  getConfig's merge, so a written default would shadow the author's `field` —
  *  and persisting that shadow would keep it across a reload, so one Reset
  *  would kill the declaration for good. Deleting restores "never configured
  *  by the user", where collide still comes from the page-level default.
- *  Same update order as applyPatch, minus the write. */
+ *  The same repaint and persist as a user write, minus the config write. */
 const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
   ui.c.label.clearConfig(layerId);
   ui.c.label.renderLabels(layerId);
@@ -188,7 +173,6 @@ const syncFormatRow = (fields: LabelField[], row: HTMLElement, field: string): v
 };
 
 export {
-  applyPatch,
   applyStyleLabelState,
   coerceLabelFields,
   invalidateFieldCache,

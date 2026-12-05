@@ -1,7 +1,6 @@
 // core/layer/runtime/layerFactory — standalone createLayers/createCanvas factories.
 // Pure logic, no CONFIG / translator dependency. Takes map + PaneManager +
 // register/unregister callbacks via dependency injection.
-import type { LayerInfoRegistry } from "../LayerInfoRegistry.js";
 import { withCanvasLayerAlpha } from "../canvasAlpha.js";
 import {
   CANVAS_PANE_PREFIX,
@@ -15,7 +14,8 @@ import {
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
 import { zFor } from "../z.js";
-import { type PaneManager } from "./paneManager.js";
+import type { LayerInfoRegistry } from "./layerInfoRegistry.js";
+import { type PaneManager } from "./pane.js";
 import type {
   CreateCanvasAPI,
   CreateCanvasOpts,

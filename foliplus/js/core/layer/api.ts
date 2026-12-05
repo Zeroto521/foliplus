@@ -5,7 +5,7 @@ import { LAYER_API_CAPABILITIES } from "./const.js";
 import { layerQueryOf } from "./query/api.js";
 import type { LayerAPI } from "./query/type.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
-import { PaneManager } from "./runtime/paneManager.js";
+import { PaneManager } from "./runtime/pane.js";
 import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";
@@ -21,6 +21,7 @@ import { createLogger } from "#platform/log.js";
  *   createLayers / createCanvas — fully functional (via LayerFactory)
  *   layers / registerLayer / unregisterLayer / deleteLayer / forgetSavedOrder
  *     / dropPersistedLayerState / bringLayerToFront — no-op
+ *   setVisible / setLabel — no-op
  *   extractPoints / getLayerPanes / getLayersByType — return empty
  *   view / getLayer / dispatch — empty view (version 0), null, false
  *
@@ -73,6 +74,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to reorder
     bringLayerToFront: () => {},
     setVisible: () => false,
+    setLabel: () => false,
     view: () => query.view(),
     getLayer: id => query.getLayer(id),
     dispatch: () => false,

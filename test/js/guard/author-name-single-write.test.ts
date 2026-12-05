@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 
-const OWNER_FILE = "foliplus/js/core/layer/LayerInfoRegistry.ts";
+const OWNER_FILE = "foliplus/js/core/layer/runtime/layerInfoRegistry.ts";
 const DECL_FILE = "foliplus/js/core/layer/model/layer.ts";
 
 const walk = (dir: string): string[] => {
