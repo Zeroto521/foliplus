@@ -316,8 +316,9 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
 
   const provider = getProvider(ctrl.config);
   const now = Date.now();
-  // The window shares the provider-wide last-request time (also updated by the
-  // runtime geocoder's queue), so suggestions never race past the rate limit.
+  // The window shares the identity-wide last-request time (kind + base URL,
+  // also updated by the runtime geocoder's queue), so suggestions never race
+  // past the rate limit.
   const since = Math.max(ctrl.lastSuggestFetch, lastRequestAt(provider.id));
   if (now - since < provider.throttleMs) {
     // Re-read the input at fire time, not the `query` this call was handed:
@@ -336,7 +337,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
     return;
   }
   ctrl.lastSuggestFetch = Date.now();
-  markRequest(provider.id); // share with the runtime geocoder's queue
+  markRequest(provider.id); // share with the runtime geocoder's identity queue
   if (ctrl.suggestAbortController) ctrl.suggestAbortController.abort();
   ctrl.suggestAbortController = new AbortController();
   const reqSeq = beginRequest(ctrl, "suggest");
