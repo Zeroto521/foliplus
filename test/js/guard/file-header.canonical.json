@@ -89,7 +89,7 @@
   "core/layer/runtime/layerSurface",
   "core/layer/runtime/pane",
   "core/layer/runtime/paneLedger",
-  "core/layer/runtime/SurfaceIndex",
+  "core/layer/runtime/surfaceIndex",
   "core/layer/api",
   "core/layer/authorFill",
   "core/layer/canvasAlpha",

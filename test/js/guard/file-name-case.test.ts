@@ -31,8 +31,6 @@ const PROD_EXEMPT = new Set(["index.ts", "config-schema.ts", "_shared-registry.t
  *  add a new file here — fix the filename instead. */
 const ALLOWED: Record<string, string> = {
   "foliplus/js/BaseControl.ts": "rename when the owning tier moves; no earlier card",
-  "foliplus/js/core/layer/runtime/SurfaceIndex.ts":
-    "delete and merge into presence.ts (design deletion list)",
 };
 
 const walk = (dir: string): string[] =>
