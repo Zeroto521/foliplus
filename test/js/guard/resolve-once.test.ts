@@ -57,8 +57,8 @@ describe("resolve-once", () => {
     const inControl = countCalls(CONTROL_DIR, "resolveView(");
     expect(
       inResolve.files,
-      "the facade and its compatibility wrapper own the resolver",
-    ).toEqual(["foliplus/js/core/layer/resolve/view.ts x2"]);
+      "the facade is the only resolver in the resolve tier",
+    ).toEqual(["foliplus/js/core/layer/resolve/view.ts x1"]);
     expect(inControl.files).toEqual([]);
   });
 
@@ -71,7 +71,6 @@ describe("resolve-once", () => {
     const presentInResolve = countCalls(RESOLVE_DIR, "presentOf(");
     const derivedInResolve = countCalls(RESOLVE_DIR, "derivePresenceIndex(");
     const derivedInRuntime = countCalls(RUNTIME_DIR, "derivePresenceIndex(");
-    const folder = countCalls(CONTROL_DIR, "projectFolderViewOf(");
     expect(facade.files, "apply.ts is the only facade caller").toEqual([
       "foliplus/js/core/layer/command/apply.ts x1",
     ]);
@@ -87,7 +86,6 @@ describe("resolve-once", () => {
     expect(derivedInRuntime.files).toEqual([
       "foliplus/js/core/layer/runtime/presence.ts x1",
     ]);
-    expect(folder.files).toEqual([]);
   });
 
   it("derives the folder view from the same resolved view as the rows", () => {

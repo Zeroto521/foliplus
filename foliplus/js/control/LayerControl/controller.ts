@@ -273,12 +273,12 @@ class LayerController implements LayerAPI {
   persistence: LayerPersistence;
   controlState: ControlStatePersistence;
   /** The derived folder layout (folder identity, branch order and member
-   *  assignment), projected from the order doc by projectFolderViewOf. The doc is
+   *  assignment), projected from the order doc by the resolve facade. The doc is
    *  the single source; this mirror is re-derived on every applyCommand and is
    *  never persisted. Reads go through `folderView` / `folderOf`. */
   private folderViewValue!: FolderView;
   /** The single order source: the order document. The layout mirror and
-   *  the registry array are DERIVED from it (projectFolderViewOf + resolveOrderView),
+   *  the registry array are DERIVED from it by resolveOrderView,
    *  so nothing can diverge from the doc by construction. Persisted as the
    *  bare record (no version); an unknown record is dropped and rebuilt as
    *  the default. */
