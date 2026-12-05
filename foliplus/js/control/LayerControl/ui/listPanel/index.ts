@@ -101,6 +101,7 @@ class ListPanel {
    *  (foldedRoles) is checked first and this falls back under it. See
    *  control/LayerControl/fold/role.ts. */
   authorDefaultFoldedRoles: Record<string, boolean> = {};
+
   /** Index of the currently-navigable row the cursor is parked on, or null
    *  when the cursor is cleared (Escape, outside press). */
   activeIdx: number | null = null;

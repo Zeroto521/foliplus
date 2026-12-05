@@ -55,10 +55,7 @@ import {
   triStateOf,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import {
-  effectiveFolderFolded,
-  effectiveRoleFolded,
-} from "#control/LayerControl/fold/index.js";
+import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 
 type BranchEntry = Extract<ProjectedEntry, { members: LayerInfo[] }>;
@@ -573,11 +570,7 @@ const renderInitialList = (ui: LayerUI) => {
     // render walked the registry twice per role.
     const aggregates = roleAggregates(ui, role);
     frag.appendChild(renderToggleAllRow(ui, role, roleLabel(role), aggregates));
-    const roleFolded = effectiveRoleFolded(
-      ui.listPanel.foldedRoles,
-      ui.listPanel.authorDefaultFoldedRoles,
-      role,
-    );
+    const roleFolded = readRoleFold(ui.listPanel, role);
     for (const entry of displayEntries(ui, role, view)) {
       if (entry.kind === ORDER_KIND.FOLDER) {
         const row = renderFolderRow(
@@ -587,12 +580,7 @@ const renderInitialList = (ui: LayerUI) => {
           entry.name,
           aggregates.folders.get(entry.key) ?? { total: 0, on: 0 },
         );
-        const folderFolded = effectiveFolderFolded(
-          ui.listPanel.authorFoldedFolders,
-          ui.listPanel.foldedFolders,
-          role,
-          entry.key,
-        );
+        const folderFolded = readFolderFold(ui.listPanel, role, entry.key);
         // The row paints its own fold state (renderFolderRow). A folded ROLE
         // hides the whole entry, header included — otherwise folding a role
         // left its folder rows on screen and only their members went away.
@@ -796,11 +784,7 @@ const renderToggleAllRow = (
   labelKey: string,
   aggregates?: RoleAggregates,
 ) => {
-  const isFolded = effectiveRoleFolded(
-    ui.listPanel.foldedRoles,
-    ui.listPanel.authorDefaultFoldedRoles,
-    role,
-  );
+  const isFolded = readRoleFold(ui.listPanel, role);
   // Role-level count: aggregated with the same source as the checkbox
   // (role count and checkbox state come from one aggregator). A caller that
   // already holds the role's table passes it in; the insert path (a late
@@ -927,12 +911,7 @@ const renderFolderRow = (
   folderName: string,
   vis: { total: number; on: number },
 ) => {
-  const folded = effectiveFolderFolded(
-    ui.listPanel.authorFoldedFolders,
-    ui.listPanel.foldedFolders,
-    role,
-    folderKey,
-  );
+  const folded = readFolderFold(ui.listPanel, role, folderKey);
   const countText = roleCountText(vis.total, vis.on);
   const foldButton = dom.el(
     "button",

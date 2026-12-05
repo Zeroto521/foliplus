@@ -8,3 +8,10 @@
 
 export { authorFoldedKeys, effectiveFolderFolded, folderFoldKey } from "./folder.js";
 export { authorDefaultRoleFolds, effectiveRoleFolded } from "./role.js";
+export {
+  readFolderFold,
+  readFoldFacts,
+  readRoleFold,
+  writeFolderFold,
+  writeRoleFold,
+} from "./foldStore.js";

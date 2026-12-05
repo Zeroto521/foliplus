@@ -144,4 +144,40 @@ describe("PaneLedger", () => {
       );
     });
   });
+  describe("element ownership book", () => {
+    it("books the element on claim and keeps it after the lease is released", () => {
+      ledger.claim("foliplus-pane-a", "surface-a", false);
+      expect(ledger.ownsElement("foliplus-pane-a")).toBe(true);
+
+      ledger.release("foliplus-pane-a", "surface-a");
+
+      expect(ledger.ownsElement("foliplus-pane-a")).toBe(true);
+    });
+
+    it("does not book an element a refused foreign claim names", () => {
+      ledger.claim("foliplus-pane-a", "surface-a", true);
+
+      expect(() => ledger.claim("foliplus-pane-a", "surface-b", false)).toThrow();
+
+      expect(ledger.ownsElement("foliplus-pane-a")).toBe(true);
+      expect(ledger.get("foliplus-pane-a")?.owner).toBe("surface-a");
+    });
+
+    it("forgetElement drops provenance only for the deleted element", () => {
+      ledger.claim("foliplus-pane-a", "surface-a", true);
+
+      ledger.forgetElement("foliplus-pane-a");
+
+      expect(ledger.ownsElement("foliplus-pane-a")).toBe(false);
+      expect(ledger.size).toBe(1);
+    });
+
+    it("clear retires the element book with the leases", () => {
+      ledger.claim("foliplus-pane-a", "surface-a", true);
+
+      ledger.clear();
+
+      expect(ledger.ownsElement("foliplus-pane-a")).toBe(false);
+    });
+  });
 });

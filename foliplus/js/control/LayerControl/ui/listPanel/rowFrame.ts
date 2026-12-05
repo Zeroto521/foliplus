@@ -21,6 +21,7 @@ import {
 import { dom } from "#platform/dom.js";
 import { applyExpandedA11y } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { readFoldFacts } from "#control/LayerControl/fold/index.js";
 
 interface RowFrameDomIndex {
   readonly rows: Map<string, HTMLElement>;
@@ -80,12 +81,7 @@ const buildRowFrame = (ui: LayerUI, lateLayer?: LayerInfo): RowModel[] => {
     entries,
     layers,
     folderView: ui.c.folderView,
-    fold: {
-      intentRoles: ui.listPanel.foldedRoles ?? {},
-      authorRoles: ui.listPanel.authorDefaultFoldedRoles ?? {},
-      authorFolders: ui.listPanel.authorFoldedFolders ?? new Set<string>(),
-      intentFolders: ui.listPanel.foldedFolders ?? {},
-    },
+    fold: readFoldFacts(ui.listPanel),
     roleOrder: ROLE_ORDER,
   });
 };

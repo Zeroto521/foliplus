@@ -29,10 +29,7 @@ import {
 } from "#core/layer/index.js";
 import { throttleRaf } from "#platform/throttle.js";
 import * as CONST from "#control/LayerControl/const.js";
-import {
-  effectiveFolderFolded,
-  effectiveRoleFolded,
-} from "#control/LayerControl/fold/index.js";
+import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 
 interface RailAdapterState {
   interaction: RailInteractionState;
@@ -169,13 +166,7 @@ const projectedFoldedKeys = (
 ): ReadonlySet<string> => {
   const folded = new Set<string>();
   for (const role of roleSequence(ui)) {
-    if (
-      effectiveRoleFolded(
-        ui.listPanel.foldedRoles,
-        ui.listPanel.authorDefaultFoldedRoles,
-        role,
-      )
-    ) {
+    if (readRoleFold(ui.listPanel, role)) {
       folded.add(roleKey(role));
     }
   }
@@ -183,14 +174,7 @@ const projectedFoldedKeys = (
   for (const role of roleSequence(ui)) {
     for (const entry of view.entries[role as LayerRole] ?? []) {
       if (entry.kind !== ORDER_KIND.FOLDER) continue;
-      if (
-        effectiveFolderFolded(
-          ui.listPanel.authorFoldedFolders,
-          ui.listPanel.foldedFolders,
-          role,
-          entry.key,
-        )
-      ) {
+      if (readFolderFold(ui.listPanel, role, entry.key)) {
         folded.add(folderKey(role, entry.key));
       }
     }

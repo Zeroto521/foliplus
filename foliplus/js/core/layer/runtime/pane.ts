@@ -234,12 +234,11 @@ class PaneManager {
     }
     if (!held) {
       const existing = this.map.getPane(paneName);
-      if (existing && this.isForeignPane(existing)) {
+      if (existing && this.isForeignPane(paneName, existing)) {
         // A pre-built pane that already paints content nobody here created:
         // adopting it would restyle (class/z/focus) and export foreign DOM.
-        // (A pane foliplus stamped in an earlier cycle carries the class —
-        // that is the unregister/re-register cycle re-adopting its OWN
-        // declared pane, children included, not a foreign takeover.)
+        // Ownership is the ledger's element book, never the element's own CSS
+        // class — a class is a style stamp this tree writes, not a title deed.
         log.warn(
           `pane "${paneName}" already carries foreign content; refusing adoption from ${owner}`,
         );
@@ -300,10 +299,14 @@ class PaneManager {
     if (held) return held.owner === selfId;
     const existing = this.map.getPane(paneName);
     if (!existing) return true;
-    // A pane foliplus already stamped is its own — the unregister/re-register
-    // cycle re-adopts it, children included. A plain pane with content is
-    // somebody else's; an empty one is a caller preparing for its layer.
-    if (existing.classList.contains(LAYER_PANE_CLASS)) return true;
+    // Ownership is the ledger's element book, never the CSS class stamp: a
+    // pane this manager created or adopted stays ours across a lease release
+    // (the unregister/re-register cycle re-adopts it, children included),
+    // while a stamped element left by a retired manager is foreign — adopting
+    // it on a class alone is the DOM readback this book replaces. A plain
+    // pane with content is somebody else's; an empty one is a caller
+    // preparing for its layer.
+    if (this.paneLedger.ownsElement(paneName)) return true;
     return existing.childElementCount === 0;
   }
 
@@ -318,13 +321,13 @@ class PaneManager {
     return this.paneLedger.leasedBy(paneName, owner);
   }
 
-  /** Whether a pane element paints content foliplus never created: no
-   *  foliplus class stamp AND children on it. The class is what makes the
-   *  unregister/re-register cycle of a declared pane re-adoptable. */
-  private isForeignPane(existing: HTMLElement): boolean {
-    return (
-      !existing.classList.contains(LAYER_PANE_CLASS) && existing.childElementCount > 0
-    );
+  /** Whether a pane element paints content this manager never made its own:
+   *  children plus no ledger provenance. The CSS class is deliberately not
+   *  consulted — it is the style stamp this tree writes on every pane it
+   *  touches, while ownership lives in the ledger's element book (which
+   *  survives a lease release and dies with the manager). */
+  private isForeignPane(paneName: string, existing: HTMLElement): boolean {
+    return existing.childElementCount > 0 && !this.paneLedger.ownsElement(paneName);
   }
 
   /** Retire a surface's lease on one pane. The lease always goes; the
@@ -360,6 +363,9 @@ class PaneManager {
   private destroyOwnPane(paneName: string): void {
     destroyPane(this.map, paneName);
     this.paneSpecs.delete(paneName);
+    // The element is gone, so its ownership row is the one thing that must
+    // stop being true before teardown.
+    this.paneLedger.forgetElement(paneName);
   }
 
   /** Clear all pane state. Called by LayerController.destroy().
