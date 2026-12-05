@@ -155,9 +155,9 @@ class TestStyleBrowser(LayerControlBrowserBase):
 
             # The stored record keeps the user's colour for the next solid
             # visit — ORIGINAL does not erase it.
-            key = next(k for k in final["storage"] if "layer_state" in k)
+            key = next(k for k in final["storage"] if "layer_doc" in k)
             record = json.loads(final["storage"][key])
-            entry = record["layers"].get(final["id"])
+            entry = record.get("intent", {}).get("layers", {}).get(final["id"])
             assert entry, f"border state never persisted: {record}"
             assert entry["borderStyleMode"] == "original", (
                 f"stored the wrong mode: {entry}"

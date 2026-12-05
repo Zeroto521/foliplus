@@ -197,11 +197,12 @@ describe("LayerUI style panel", () => {
 
   it("canvas layers with opacityBake 'redraw' keep CSS on the slider commit", () => {
     // Heatmap mode (default): CSS live feedback, bake deferred to redraw.
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
     });
     const li = manager.layerRegistry.get("heat1")!;
     const item = findItem(ui, "heat1");
@@ -316,13 +317,13 @@ describe("LayerUI style panel", () => {
   });
 
   it("delegated Reset also restores LayerControl-owned opacity", () => {
-    const labelShowSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: labelShowSetter },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
     const li = manager.layerRegistry.get("heat1")!;
@@ -342,7 +343,9 @@ describe("LayerUI style panel", () => {
     expect(getLayerAlpha(li.canvas)).toBe(1);
     expect(li.canvas!.style.opacity).toBe("1");
     expect(getIntent(ui, "heat1", "opacity")).toBeUndefined();
-    expect(labelShowSetter).toHaveBeenCalledWith(true);
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ show: true }) }),
+    );
   });
 
   it("no-ops when the layer disappears between open and edit", () => {
@@ -370,7 +373,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelSize: 14 }),
-      styleSetters: { labelShow: vi.fn(), labelSize: vi.fn() },
+      styleApply: vi.fn(),
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -591,7 +594,7 @@ describe("LayerUI style panel", () => {
   it("never builds the vector border row for a delegated layer — one border row total", () => {
     // The delegated drawer skips `border` in the DIM_ORDER sweep, so the
     // vector border row cannot render alongside the drawer's own border row.
-    // The drawer's border row comes from the styleSetters path (setters
+    // The drawer's border row comes from the styleApply path (setters
     // publishing borderWeight / borderColor), not the registry.
     manager.registerLayer({
       id: "heat1",
@@ -602,7 +605,7 @@ describe("LayerUI style panel", () => {
         borderColor: "#000000",
         borderWeight: 2,
       }),
-      styleSetters: { borderColor: vi.fn(), borderWeight: vi.fn() },
+      styleApply: vi.fn(),
       styleDefaultsProvider: () => ({
         labelShow: true,
         borderColor: "#000000",
@@ -621,7 +624,7 @@ describe("LayerUI style panel", () => {
     // Single gatedRows implementation behind both consumers: the rows the
     // delegated drawer renders through the registry sweep must be exactly
     // the rows the label panel renders for the same keys. Only
-    // styleSetters differ between the two paths; capabilities are made
+    // styleApply differ between the two paths; capabilities are made
     // identical so the gates answer identically.
     installLeafletGlobals();
     const caps = {
@@ -638,7 +641,7 @@ describe("LayerUI style panel", () => {
       ".foliplus-style-zoom-range-row",
     ];
 
-    // Path A — label panel (no styleSetters): a vector layer whose
+    // Path A — label panel (no styleApply): a vector layer whose
     // surface admits all four Layer dims.
     const leaf = pathify({
       options: {
@@ -677,7 +680,7 @@ describe("LayerUI style panel", () => {
     expect(panelRows).toEqual(rowSel);
     ui.closeStylePanel(false);
 
-    // Path B — delegated drawer (styleSetters present): the same
+    // Path B — delegated drawer (styleApply present): the same
     // capabilities, so the registry gates answer the same way. The sweep
     // must render exactly the non-vector-only rows.
     manager.registerLayer({
@@ -685,7 +688,7 @@ describe("LayerUI style panel", () => {
       name: "Deleg",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
     const surfaceD = manager.surfaceFor(

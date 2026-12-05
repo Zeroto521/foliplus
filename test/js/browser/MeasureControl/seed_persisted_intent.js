@@ -1,13 +1,14 @@
 () => {
   const mm = window.__measureManager;
-  const key = "foliplus_layer_order_" + window.map.getContainer().id;
+  const key = "foliplus_layer_doc_" + window.map.getContainer().id;
   const raw = localStorage.getItem(key);
-  let doc = { nodes: {} };
+  let record = { version: 1 };
   try {
-    if (raw) doc = JSON.parse(raw) || doc;
+    if (raw) record = JSON.parse(raw) || record;
   } catch {
     // An unreadable record is replaced by a minimal valid one.
   }
+  const doc = record.order || { nodes: {} };
   doc.filters = {
     foliplus_measure: {
       measure: {
@@ -16,5 +17,6 @@
       },
     },
   };
-  localStorage.setItem(key, JSON.stringify(doc));
+  record.order = doc;
+  localStorage.setItem(key, JSON.stringify(record));
 };

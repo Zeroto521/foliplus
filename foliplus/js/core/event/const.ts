@@ -42,7 +42,7 @@ const EVENTS = {
    *  deleted this". */
   LAYER_REMOVED: "foliplus:layer:removed",
   /** The user deleted a component-owned layer from the panel. Emitted only
-   *  by `deleteLayer` for layers that own `styleSetters` — the id is not
+   *  by `deleteLayer` for layers that own `styleApply` — the id is not
    *  retired and the component owns the data wipe (Measure `clearAll`,
    *  Heatmap reset). Component-owned deletes never emit LAYER_REMOVED, and
    *  user-added layer deletes never emit this: the two channels are disjoint

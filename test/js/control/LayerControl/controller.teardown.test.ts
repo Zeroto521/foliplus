@@ -463,7 +463,7 @@ describe("LayerController", () => {
       expect.anything(),
       "LayerControl",
     );
-    const doc = save.mock.calls[0]![1] as any;
+    const doc = (save.mock.calls[0]![1] as any).order;
     const rootIds = Object.entries(doc.nodes as Record<string, any>)
       .filter(([, n]) => n.parent === null && n.kind === "layer")
       .sort((a, b) =>
@@ -482,18 +482,21 @@ describe("LayerController", () => {
     // survive a reload, which is the whole point of the flush.
     const m = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
     m.persistence = new LayerPersistence();
-    const save = vi.spyOn(Storage, "saveVersionedObject");
+    const save = vi.spyOn(Storage, "saveRecord");
     m.persistence.schedule({
       layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
     });
     save.mockClear();
     m.destroy();
-    expect(save).toHaveBeenCalledWith(CONST.STORAGE.KEY, {
-      version: expect.any(Number),
-      data: expect.objectContaining({
-        layers: { a: { visible: false, overrides: ["visible"] } },
+    expect(save).toHaveBeenCalledWith(
+      CONST.STORAGE.KEY,
+      expect.objectContaining({
+        version: 1,
+        intent: expect.objectContaining({
+          layers: { a: { visible: false, overrides: ["visible"] } },
+        }),
       }),
-      name: expect.any(String),
-    });
+      "LayerControl",
+    );
   });
 });

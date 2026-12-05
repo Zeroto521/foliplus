@@ -14,7 +14,6 @@ import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { effectiveRoleFolded } from "#control/LayerControl/fold/index.js";
-import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   getIntent,
@@ -374,11 +373,15 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // The record keeps the value and the provenance side by side, so a restore
     // must move them to the matching live maps. Reading the value without the
     // provenance would persist an author default as if the user had chosen it.
+    seedControlFold({ Overlay: true });
+    const seeded = JSON.parse(
+      window.localStorage.getItem(CONST.STORAGE.KEY)!,
+    ) as Record<string, unknown>;
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: {
+        ...seeded,
+        intent: {
           order: null,
           renamedNames: {},
           layers: {
@@ -408,8 +411,8 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: {
+        version: 1,
+        intent: {
           order: null,
           foldedRoles: {},
           renamedNames: {},
@@ -722,7 +725,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     expect(ui.intentStore.dumpIntents()).toEqual({ overlay1: { visible: false } });
     expect(ui.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
 
-    const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+    const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
     expect(stored.layers.overlay1).toEqual({
       visible: false,
       overrides: ["visible"],
