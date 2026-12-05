@@ -224,6 +224,7 @@ export {
 export type { OrderDoc, OrderNode } from "./model/doc.js";
 export {
   clearFilterCondition,
+  clearFilterConditions,
   isFilterConditionOwned,
   writeFilterCondition,
 } from "./command/filter.js";

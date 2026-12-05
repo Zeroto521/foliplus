@@ -32,6 +32,18 @@ const clearFilterCondition = (
   source: string,
 ): FilterRecord => resetFilterIntent(filters, layerId, filterNamespaceOf(source));
 
+/** Whole-layer reset (a layer delete): drop every owned slot at once.
+ *  Still the one command seam; the store only ports the result. */
+const clearFilterConditions = (
+  filters: FilterRecord | undefined,
+  layerId: string,
+): FilterRecord | undefined => {
+  if (filters?.[layerId] === undefined) return filters;
+  const next = { ...filters };
+  delete next[layerId];
+  return next;
+};
+
 const isFilterConditionOwned = (
   filters: FilterRecord | undefined,
   layerId: string,
@@ -39,4 +51,9 @@ const isFilterConditionOwned = (
 ): boolean =>
   readFilterIntent(filters, layerId, filterNamespaceOf(source)) !== undefined;
 
-export { clearFilterCondition, isFilterConditionOwned, writeFilterCondition };
+export {
+  clearFilterCondition,
+  clearFilterConditions,
+  isFilterConditionOwned,
+  writeFilterCondition,
+};

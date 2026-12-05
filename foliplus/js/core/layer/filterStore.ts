@@ -21,6 +21,7 @@
 // aggregation include set, a leaf hidden-class write).
 import {
   clearFilterCondition,
+  clearFilterConditions,
   isFilterConditionOwned,
   writeFilterCondition,
 } from "./command/filter.js";
@@ -184,8 +185,8 @@ const createFilterStore = (
       if (source === undefined) {
         // Whole-layer reset: a layer delete. Every surface on this layer goes.
         if (!filters?.[layerId]) return;
-        const next = { ...filters };
-        delete next[layerId];
+        const next = clearFilterConditions(filters, layerId);
+        if (next === undefined) return;
         persistence.write(next, layerId);
         declarations.delete(layerId);
         return;

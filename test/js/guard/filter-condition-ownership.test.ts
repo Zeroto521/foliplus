@@ -58,6 +58,12 @@ const violations = (files: Record<string, string>): string[] => {
     ) {
       found.push(`${file}: raw filter-intent helper outside the command`);
     }
+    if (
+      file === STORE &&
+      /\bdelete\s+[A-Za-z_$][\w$]*\s*\[\s*layerId\s*\]/.test(code)
+    ) {
+      found.push(`${file}: raw whole-layer delete bypasses the command`);
+    }
     if (file.startsWith("control/") && /filterIntent\.js/.test(raw)) {
       found.push(`${file}: control reads the condition model directly`);
     }
@@ -71,6 +77,7 @@ describe("filter condition ownership", () => {
     expect(files[COMMAND], COMMAND).toContain("writeFilterCondition");
     expect(files[MODEL], MODEL).toContain("touched: true");
     expect(files[STORE], STORE).toContain("writeFilterCondition(");
+    expect(files[STORE], STORE).toContain("clearFilterConditions(");
     expect(violations(files)).toEqual([]);
   });
 
@@ -90,6 +97,19 @@ describe("filter condition ownership", () => {
       "value ?? null; const bad = { touched: false, value: null }",
     );
     expect(violations(files).some(h => h.includes("owned:false"))).toBe(true);
+  });
+
+  it("a raw whole-layer delete in the store is RED", () => {
+    const files = sources();
+    files[STORE] = files[STORE].replace(
+      "clearFilterConditions(filters, layerId)",
+      "spreadDelete(filters, layerId); delete next[layerId]",
+    );
+    expect(
+      violations(files).some(h =>
+        h.includes("raw whole-layer delete bypasses the command"),
+      ),
+    ).toBe(true);
   });
 
   it("a raw filter-intent helper in control is RED", () => {
