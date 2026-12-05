@@ -9,7 +9,7 @@ import {
 import {
   LayerIntentStore,
   LayerOrchestration,
-  createFilterHostPart,
+  createFilterHost,
 } from "./domain/index.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
@@ -513,7 +513,7 @@ class LayerController implements LayerAPI {
   /** Filter writes are coalesced to one store commit per frame. */
   private readonly filterFrame: FrameBatch<string, LayerFilter | undefined>;
   /** Generic filter host: all stateful filter work is delegated here. */
-  private filterHost!: ReturnType<typeof createFilterHostPart>;
+  private filterHost!: ReturnType<typeof createFilterHost>;
   /** Count cache for the row's feature-count column: layerId -> {count,
    *  dataVersion}. `dataVersion` is the layer's content version at the time
    *  the count was computed; a mismatch means the content changed and the
@@ -615,7 +615,7 @@ class LayerController implements LayerAPI {
       this.map,
     );
 
-    this.filterHost = createFilterHostPart({
+    this.filterHost = createFilterHost({
       layerRegistry: this.layerRegistry,
       filterStore: this.filterStore,
       events: this.events,
