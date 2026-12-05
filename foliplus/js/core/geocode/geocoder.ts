@@ -9,6 +9,14 @@
 // forwards its configured provider so cache keys stay consistent); components
 // that omit it fall back to the map-default provider (map.foliplus.geocodeProvider,
 // set by provider-aware controls) and finally to Nominatim.
+//
+// Singleton scope is intentional: foliplus.geocode / reverseGeocode /
+// cacheSuggestion are page-level. Every map shares one provider registry, one
+// bounded 24h FIFO cache (geoCache) and the per-provider throttle queues, so
+// several maps do not multiply upstream quota use. map.foliplus.geocodeProvider
+// only selects that map's default provider — it is NOT instance isolation, and
+// there is no per-map cache/queue escape hatch today. If isolation is ever
+// needed it must be added deliberately (tracked in core-modules-audit.md).
 import { fromProviderCoords, toProviderCoords, withMapCRS } from "./mapProvider.js";
 import { NOMINATIM, formatAddress } from "./nominatim.js";
 import { createThrottleQueue } from "./rateLimit.js";
