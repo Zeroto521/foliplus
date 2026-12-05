@@ -36,11 +36,19 @@ type CapTier = (typeof CAP_TIER)[keyof typeof CAP_TIER];
 /** The tier face of a slot that writes natively or not at all
  *  (`"native" | "none"`): fill / stroke / size / icon / iconColor /
  *  markerColor. Narrowed from `CapTier` rather than restated, so these slots
- *  keep their honest value set while staying one definition. */
+ *  keep their honest value set while staying one definition.
+ *
+ *  A fourth `CAP_TIER` value is deliberately admitted by this alias: `Exclude`
+ *  removes only PANE, so the alias widens with the vocabulary instead of
+ *  freezing a second hand-written list. Adding a tier is therefore a reviewed
+ *  vocabulary change at `const.ts` plus the consumer slots that accept it — not
+ *  a silent widening here. If a tier must stay out of these slots, narrow it
+ *  explicitly in this alias in the same change. */
 type NativeOrNoneTier = Exclude<CapTier, typeof CAP_TIER.PANE>;
 
 /** The tier face of the label slot — a pane or nothing (`"pane" | "none"`).
- *  Narrowed from `CapTier`; see `NativeOrNoneTier`. */
+ *  Narrowed from `CapTier`; see `NativeOrNoneTier` for why a new tier is
+ *  intentionally admitted until an explicit exclusion is needed. */
 type PaneOrNoneTier = Exclude<CapTier, typeof CAP_TIER.NATIVE>;
 
 /** What a layer's surface can actually be asked to do, resolved by
