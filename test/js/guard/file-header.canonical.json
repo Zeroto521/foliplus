@@ -161,6 +161,7 @@
   "core/layer/runtime/type",
   "core/layer/resolve/aggregate",
   "core/layer/resolve/dimension/icon",
+  "core/layer/resolve/dimension/label",
   "core/layer/resolve/dimension/opacity",
   "core/layer/resolve/dimension/visibility",
   "core/layer/resolve/folderView",

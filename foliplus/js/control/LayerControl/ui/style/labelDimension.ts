@@ -231,13 +231,13 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
   );
 };
 
-/** The Label section's registry entry. `value` hands back the resolved
- *  config (user's stored choice merged over the defaults) — what a future
- *  schema-style consumer reads without re-deriving it. */
-const LABEL_DIMENSION = registerDimension<LabelConfig>({
+/** The Label section's registry entry. `value` hands back the snapshot's
+ *  label block — the same read LayerAPI.getStyle publishes, resolved by the
+ *  core label seam, so a consumer never re-derives the merge. */
+const LABEL_DIMENSION = registerDimension<Partial<LabelConfig>>({
   key: DIM.LABEL,
   gate: layerCanLabel,
-  value: (ui, layerId) => ui.c.label.getConfig(layerId),
+  value: (ui, layerId) => ui.c.getStyle(layerId)?.label,
   row: buildLabelBlock,
   /** Content-change replay: labels rebuild from the tree the change just
    *  landed — the most expensive of the replays (full walk + canvas
