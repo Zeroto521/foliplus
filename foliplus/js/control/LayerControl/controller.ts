@@ -86,7 +86,6 @@ import {
   type VisibilityVerdict,
   applyLeafClass,
   borderPatch,
-  borderPatchFromProvider,
   buildFilterFeatures,
   countFeatureGeometry,
   createHiddenFilterQuery,
