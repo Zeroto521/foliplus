@@ -235,5 +235,8 @@
   "ui/sliderClassName",
   "ui/styleModeKey",
   "ui/type",
-  "control/LayerControl/fold/foldStore"
+  "control/LayerControl/bringToFrontGuard",
+  "control/LayerControl/env",
+  "control/LayerControl/fold/foldStore",
+  "control/LayerControl/folderRefusal"
 ]
