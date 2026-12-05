@@ -1,4 +1,4 @@
-// core/layer/command/command — command vocabulary and the single dispatch entry.
+// core/layer/command/dispatch — command vocabulary and the single dispatch entry.
 //
 // Control-side callers describe the intent with a Command and hand it to
 // dispatchCommand; the pure apply pipeline stays in apply.ts. Validation and the

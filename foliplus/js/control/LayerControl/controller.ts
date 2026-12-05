@@ -959,7 +959,7 @@ class LayerController implements LayerAPI {
   }
 
   /** Dispatch one validated command. applyOrder, the intent stamp and the
-   *  single order-doc write live in command/command.ts; this method only wires
+   *  single order-doc write live in command/dispatch.ts; this method only wires
    *  the controller's ports, so control-side callers cannot bypass validation
    *  or add a second apply funnel. */
   /** Public only as query/api.ts's forwardDispatch target: the one write
@@ -1640,7 +1640,7 @@ class LayerController implements LayerAPI {
       Boolean(this.ui),
     );
     // Runtime facts go in as one present command; its run step in
-    // command/command.ts uses the pure builder in command/present.ts. It seeds a declared folder idempotently and
+    // command/dispatch.ts uses the pure builder in command/present.ts. It seeds a declared folder idempotently and
     // restores a user-deleted tombstone in the same doc chain. The derived
     // mirror + registry still follow through the one apply funnel; persist:auto
     // writes only when the builder actually changed the doc.
