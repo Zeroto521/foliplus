@@ -187,3 +187,12 @@ describe("custom provider base URL normalization", () => {
     expect(provider.id).toBe("self-hosted@https://geo.example.com");
   });
 });
+
+describe("custom provider without a base URL", () => {
+  it("keeps an empty base URL and a total identity key", () => {
+    const provider = providerFromConfig({ id: "x" });
+
+    expect(provider.baseUrl).toBe("");
+    expect(provider.id).toBe("x@");
+  });
+});
