@@ -29,7 +29,8 @@ import { type CanvasLabelStyle } from "#ui/index.js";
 interface PointLayerInfo {
   id: string;
   name: string;
-  layer: L.Layer | null;
+  /** Source extent read as coordinates through LayerAPI, never a Leaflet handle. */
+  extent: Array<{ lat: number; lng: number }>;
   count: number;
 }
 
@@ -65,7 +66,8 @@ interface HeatmapHost {
   pointLayers: Array<{
     id: string;
     name: string;
-    layer: L.Layer | null;
+    /** Point coordinates read through the public API — the source extent, not a Leaflet handle. */
+    extent: Array<{ lat: number; lng: number }>;
     count: number;
   }>;
   declaredLayer: string | null;
@@ -108,6 +110,9 @@ interface HeatmapHost {
   onLayerChange: Debounced;
   onSourceContentChange: Debounced;
   removeLayerChangeListener: () => void;
+  /** Version of the last consumed public View; view-only changes are deduped against it. */
+  viewVersion: number | null;
+  removeViewChangeListener: () => void;
   removeLayerDeletedListener: () => void;
   removeContentChangeListener: () => void;
   removeExportListener: () => void;

@@ -133,9 +133,11 @@ const bindMapEvents = (m: HeatmapHost) => {
     // still flow through this content render. The lightweight LayerAPI stub
     // has no registry to consult (isLayerControl false), so it always
     // renders — the stub has no departure semantics to coordinate with.
+    // Membership is read from the published View, never from the registry.
     const api = map.foliplus!.LayerAPI!;
     const stillRegistered =
-      !api.isLayerControl || api.layers.some(info => info.id === m.selectedLayerId);
+      !api.isLayerControl ||
+      api.view?.().rows.some(row => row.id === m.selectedLayerId) === true;
     if (!stillRegistered) return;
     const operation = new SettledOperation(m.events);
     m.renderHexagons(operation, true);
@@ -156,6 +158,37 @@ const bindMapEvents = (m: HeatmapHost) => {
       m.cachedSnapshot = null;
       m.cachedSnapshotLayerId = null;
       m.onSourceContentChange();
+    },
+    "internal",
+  );
+  // View-only changes (order, visibility, folder placement) do not emit
+  // LAYER_CHANGE, but they do move the source list this manager scans. The
+  // payload version is the one dedupe key: a version already consumed by
+  // scanMapLayers needs no rescan, and a hint set naming only this manager's
+  // own canvas is self-noise from registration/repaint. The debounced
+  // onLayerChange coalesces repeats with the LAYER_CHANGE path.
+  m.removeViewChangeListener = m.events.on(
+    EVENTS.LAYER_VIEW_CHANGED,
+    payload => {
+      if (!payload || m.viewVersion === payload.version) return;
+      // Only a change that names another layer can alter the source list.
+      // The manager's own canvas (unregister/repaint) and view-only or
+      // aggregate churn are self-noise: rescanning there would rebuild the
+      // dropdown and re-render a canvas the user just cleared.
+      const sourceChange = payload.changes.some(
+        hint =>
+          hint.key &&
+          hint.key !== m.layerId &&
+          hint.kind !== "view" &&
+          hint.kind !== "aggregate",
+      );
+      m.viewVersion = payload.version;
+      // A cleared canvas has no content to refresh: rebuilding the dropdown
+      // would draw once more from the cached-null path and bring back the
+      // features the user just cleared. Membership changes still arrive on
+      // the LAYER_CHANGE path, so skipping here does not drop a departure.
+      if (!sourceChange || m.cachedFeatures === null) return;
+      m.onLayerChange();
     },
     "internal",
   );

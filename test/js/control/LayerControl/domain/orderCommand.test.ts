@@ -2,7 +2,7 @@
 import { initFixture } from "../ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COMMAND_TYPES, ORDER_KIND, folderDocKey } from "#core/layer/index.js";
-import { createOrderCommandsPart } from "#control/LayerControl/domain/orderCommand.js";
+import { createOrderCommands } from "#control/LayerControl/domain/orderCommand.js";
 
 type Internals = {
   orderDoc: { nodes: Record<string, unknown> };
@@ -11,7 +11,7 @@ type Internals = {
   applyCommand: (cmd: unknown) => void;
 };
 
-type Deps = Parameters<typeof createOrderCommandsPart>[0];
+type Deps = Parameters<typeof createOrderCommands>[0];
 
 const depsFor = (manager: unknown, applySpy = vi.fn()): Deps => {
   const i = manager as Internals;
@@ -42,7 +42,7 @@ const partFor = (
   overrides: Partial<Deps> = {},
 ) => ({
   applySpy,
-  part: createOrderCommandsPart({ ...depsFor(manager, applySpy), ...overrides }),
+  part: createOrderCommands({ ...depsFor(manager, applySpy), ...overrides }),
 });
 
 beforeEach(() => {
@@ -50,7 +50,7 @@ beforeEach(() => {
   window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
 });
 
-describe("createOrderCommandsPart", () => {
+describe("createOrderCommands", () => {
   it("refuses blank folder names and duplicates without a second doc write", () => {
     const { manager } = initFixture();
     const { part, applySpy } = partFor(manager);

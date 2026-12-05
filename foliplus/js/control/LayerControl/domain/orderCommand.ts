@@ -60,7 +60,7 @@ interface OrderCommandsDeps {
 }
 
 /** Zero-state part: every controller port is injected, lazily where needed. */
-const createOrderCommandsPart = (deps: OrderCommandsDeps) => {
+const createOrderCommands = (deps: OrderCommandsDeps) => {
   const {
     docOf,
     registryOf,
@@ -652,4 +652,4 @@ const createOrderCommandsPart = (deps: OrderCommandsDeps) => {
   };
 };
 
-export { createOrderCommandsPart };
+export { createOrderCommands };

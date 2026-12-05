@@ -184,6 +184,8 @@ class HeatmapManager {
    *  the fresh snapshot. */
   declare onSourceContentChange: Debounced;
   declare removeLayerChangeListener: () => void;
+  declare viewVersion: number | null;
+  declare removeViewChangeListener: () => void;
   declare removeLayerDeletedListener: () => void;
   declare removeContentChangeListener: () => void;
   declare removeExportListener: () => void;
