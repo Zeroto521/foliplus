@@ -112,7 +112,14 @@ export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
-export { labelOf, labelFromProvider, labelPatch } from "./resolve/dimension/label.js";
+export {
+  labelOf,
+  labelFromProvider,
+  labelPatch,
+  labelPatchFromProvider,
+} from "./resolve/dimension/label.js";
+export { borderPatch, borderPatchFromProvider } from "./resolve/dimension/border.js";
+export type { BorderPatch } from "./resolve/dimension/border.js";
 export type { LabelResolution } from "./resolve/dimension/label.js";
 // The build registry folds every #core/layer deep import into this barrel, so
 // ROLE_ORDER must be published here even though view.ts defines it as source.
@@ -243,6 +250,7 @@ export {
   compiledMatches,
   dropFilterForField,
   dropStaleFilter,
+  featuresToDimensions,
   filterKey,
   filterStep,
   filtersEqual,
@@ -281,6 +289,7 @@ export {
   buildFilterFeatures,
   filterLeafSet,
   invalidateFilterLeafSet,
+  isFilterableValue,
 } from "./filterFeature.js";
 export type { LayerFilterFeatures } from "./filterFeature.js";
 export type { Projection } from "./runtime/type.js";
@@ -308,7 +317,9 @@ export type {
   LayerCapabilities,
   LayerCarrier,
   LayerCarrierProbe,
+  DelegatedStylePatch,
   RegisterLayerOpts,
+  StyleApply,
 } from "./runtime/type.js";
 export type { LayerMutation } from "./runtime/presence.js";
 export type {
@@ -337,5 +348,13 @@ export { createHiddenFilterQuery } from "./query/hidden.js";
 
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
-export { COMMAND_TYPES, dispatchCommand } from "./command/command.js";
-export type { Command } from "./command/command.js";
+export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
+export type { Command } from "./command/dispatch.js";
+export {
+  clearLayerDocDomain,
+  flushLayerDoc,
+  layerDocKeyOf,
+  queueLayerDoc,
+  readLayerDoc,
+  saveLayerDoc,
+} from "./model/layerDoc.js";

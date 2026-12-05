@@ -11,7 +11,7 @@ import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const COMMAND = resolve(ROOT, "foliplus/js/core/layer/command/command.ts");
+const COMMAND = resolve(ROOT, "foliplus/js/core/layer/command/dispatch.ts");
 const CONTROLLER = resolve(ROOT, "foliplus/js/control/LayerControl/controller.ts");
 const ORDER_COMMANDS = resolve(
   ROOT,
@@ -60,7 +60,7 @@ const vocabularyOf = (src: string): string[] => {
 };
 
 describe("command type vocabulary", () => {
-  it("declares one ten-value vocabulary in command.ts", () => {
+  it("declares one ten-value vocabulary in dispatch.ts", () => {
     const src = readFileSync(COMMAND, "utf8");
     const values = vocabularyOf(src);
     expect(values).toEqual([
@@ -106,7 +106,7 @@ describe("command type vocabulary", () => {
     // reported, so the empty live table cannot turn this into a vacuous pass.
     expect(
       staleAllowlist({
-        [`${COMMAND}|this type is not present in command.ts`]: "retired exemption",
+        [`${COMMAND}|this type is not present in dispatch.ts`]: "retired exemption",
       }),
     ).toHaveLength(1);
   });

@@ -2,6 +2,7 @@
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BORDER_WEIGHT } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
@@ -12,6 +13,8 @@ import {
   renderDelegatedStylePanel,
 } from "#control/LayerControl/ui/style/delegated.js";
 
+let apply = vi.fn();
+
 describe("LayerUI style panel", () => {
   let manager: LayerController;
 
@@ -20,6 +23,7 @@ describe("LayerUI style panel", () => {
   let map: any;
 
   beforeEach(() => {
+    apply = vi.fn();
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
@@ -59,8 +63,7 @@ describe("LayerUI style panel", () => {
     (item.querySelector(`.${CONST.CLASSES.STYLE_PANEL}`) as HTMLElement | null) ??
     undefined;
   it("delegated panel renders a border section with color and weight inputs when both setters exist", () => {
-    const borderColorSetter = vi.fn();
-    const borderWeightSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
@@ -71,12 +74,7 @@ describe("LayerUI style panel", () => {
         borderWeight: 2,
         borderColor: "#ff0000",
       }),
-      styleSetters: {
-        labelShow: vi.fn(),
-        labelFormat: vi.fn(),
-        borderWeight: borderWeightSetter,
-        borderColor: borderColorSetter,
-      },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -93,14 +91,14 @@ describe("LayerUI style panel", () => {
     expect(weightInput.step).toBe("0.5");
   });
 
-  it("delegated border color input dispatches to styleSetters.borderColor on input", () => {
-    const borderColorSetter = vi.fn();
+  it("delegated border color input dispatches to styleApply.borderColor on input", () => {
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ borderColor: "#000000" }),
-      styleSetters: { borderColor: borderColorSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -111,17 +109,17 @@ describe("LayerUI style panel", () => {
     colorInput.value = "#abcdef";
     colorInput.dispatchEvent(new Event("input", { bubbles: true }));
 
-    expect(borderColorSetter).toHaveBeenCalledWith("#abcdef");
+    expect(apply).toHaveBeenCalledWith({ border: { color: "#abcdef" } });
   });
 
-  it("delegated border weight input commits to styleSetters.borderWeight on change", () => {
-    const borderWeightSetter = vi.fn();
+  it("delegated border weight input commits to styleApply.borderWeight on change", () => {
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ borderWeight: 1 }),
-      styleSetters: { borderWeight: borderWeightSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -132,7 +130,7 @@ describe("LayerUI style panel", () => {
     weightInput.value = "3";
     weightInput.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(borderWeightSetter).toHaveBeenCalledWith(3);
+    expect(apply).toHaveBeenCalledWith({ border: { weight: 3 } });
   });
 
   it("delegated panel returns null when a layer publishes only data setters", () => {
@@ -141,7 +139,7 @@ describe("LayerUI style panel", () => {
       name: "DataOnly",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({}),
-      styleSetters: { field: vi.fn() },
+      styleApply: apply,
     });
     expect(renderDelegatedStylePanel(ui, "dataOnly")).toBeNull();
   });
@@ -152,23 +150,106 @@ describe("LayerUI style panel", () => {
       name: "DataOnly",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({}),
-      styleSetters: { field: vi.fn() },
+      styleApply: apply,
     });
     expect(buildDelegatedBorderRow(ui, "dataOnly")).toBeNull();
   });
 
+  it("delegated border row falls back to the shared default when getStyle omits weight", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleProvider: () => ({ borderColor: "#abcdef", borderWeight: 1 }),
+      styleApply: apply,
+    });
+    // The row reads the public snapshot, not the raw provider: a snapshot
+    // without a weight must still show the one shared border default.
+    vi.spyOn(manager, "getStyle").mockReturnValue({
+      border: { color: "#abcdef" },
+    } as never);
+    const row = buildDelegatedBorderRow(ui, "heat1")!;
+    const weight = row.querySelector("input[type=number]") as HTMLInputElement;
+    expect(weight.value).toBe(String(BORDER_WEIGHT.DEFAULT));
+  });
+
+  it("LAYER_STYLE_CHANGE keeps border inputs when getStyle has no border snapshot", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleProvider: () => ({ borderColor: "#ff0000", borderWeight: 2 }),
+      styleApply: apply,
+    });
+    const item = findItem(ui, "heat1");
+    ui.openStylePanel("heat1");
+    const color = panelOf(item)!.querySelector("input[type=color]") as HTMLInputElement;
+    const weight = panelOf(item)!.querySelector(
+      "input[type=number]",
+    ) as HTMLInputElement;
+    vi.spyOn(manager, "getStyle").mockReturnValue({} as never);
+    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
+      "foliplus:layer:style-change",
+      { id: "heat1" },
+    );
+    // No snapshot means "nothing to refresh", not "reset the inputs".
+    expect(color.value).toBe("#ff0000");
+    expect(weight.value).toBe("2");
+  });
+
+  it("LAYER_STYLE_CHANGE ignores non-typed values from the public getStyle snapshot", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleProvider: () => ({ borderColor: "#00ff00", borderWeight: 3 }),
+      styleApply: apply,
+    });
+    const item = findItem(ui, "heat1");
+    ui.openStylePanel("heat1");
+    const color = panelOf(item)!.querySelector("input[type=color]") as HTMLInputElement;
+    const weight = panelOf(item)!.querySelector(
+      "input[type=number]",
+    ) as HTMLInputElement;
+    vi.spyOn(manager, "getStyle").mockReturnValue({
+      border: { color: 42, weight: "3" },
+    } as never);
+    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
+      "foliplus:layer:style-change",
+      { id: "heat1" },
+    );
+    expect(color.value).toBe("#00ff00");
+    expect(weight.value).toBe("3");
+  });
+
+  it("delegated Reset writes nothing when defaults declare no style keys", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleProvider: () => ({ labelShow: true }),
+      styleApply: apply,
+      styleDefaultsProvider: () => ({ field: "count" }),
+    });
+    const item = findItem(ui, "heat1");
+    ui.openStylePanel("heat1");
+    const resetBtn = panelOf(item)!.querySelector(
+      "button.foliplus-style-reset-btn",
+    ) as HTMLButtonElement;
+    expect(resetBtn).not.toBeNull();
+    resetBtn.click();
+    // An unrelated default key is not a style patch: no write at all.
+    expect(apply).not.toHaveBeenCalled();
+  });
+
   it("delegated Reset restores borderWeight and borderColor from styleDefaultsProvider", () => {
-    const borderColorSetter = vi.fn();
-    const borderWeightSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ borderWeight: 3, borderColor: "#000000" }),
-      styleSetters: {
-        borderWeight: borderWeightSetter,
-        borderColor: borderColorSetter,
-      },
+      styleApply: apply,
       styleDefaultsProvider: () => ({
         borderWeight: 1,
         borderColor: "#333333",
@@ -183,8 +264,10 @@ describe("LayerUI style panel", () => {
     expect(resetBtn).not.toBeNull();
     resetBtn.click();
 
-    expect(borderWeightSetter).toHaveBeenCalledWith(1);
-    expect(borderColorSetter).toHaveBeenCalledWith("#333333");
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledWith({
+      border: { weight: 1, color: "#333333" },
+    });
   });
 
   it("LAYER_STYLE_CHANGE refreshes border color and weight inputs from styleProvider", () => {
@@ -198,10 +281,7 @@ describe("LayerUI style panel", () => {
         borderColor: currentBorderColor,
         borderWeight: currentBorderWeight,
       }),
-      styleSetters: {
-        borderColor: vi.fn(),
-        borderWeight: vi.fn(),
-      },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -233,7 +313,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ borderColor: currentBorderColor }),
-      styleSetters: { borderColor: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -261,10 +341,7 @@ describe("LayerUI style panel", () => {
         borderColor: 42 as unknown as string,
         borderWeight: "3" as unknown as number,
       }),
-      styleSetters: {
-        borderColor: vi.fn(),
-        borderWeight: vi.fn(),
-      },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -293,7 +370,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => undefined as unknown as { borderColor?: string },
-      styleSetters: { borderColor: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -317,8 +394,16 @@ describe("LayerUI style panel", () => {
       name: "DataOnly",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({}),
-      styleSetters: { field: vi.fn() },
+      styleApply: apply,
     });
     expect(renderDelegatedStylePanel(ui, "dataOnly")).toBeNull();
+  });
+
+  it("openStylePanel is a no-op for an id with no row", () => {
+    const before = document.querySelectorAll(`.${CONST.CLASSES.STYLE_PANEL}`).length;
+    ui.openStylePanel("ghost-missing");
+    expect(document.querySelectorAll(`.${CONST.CLASSES.STYLE_PANEL}`).length).toBe(
+      before,
+    );
   });
 });

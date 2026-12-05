@@ -300,13 +300,13 @@ describe("styleCapability parity with the per-dimension gates", () => {
     expect(cap.geometry).toBeNull();
   });
 
-  it("styleDelegation reflects the styleSetters presence", () => {
+  it("styleDelegation reflects the styleApply presence", () => {
     const li = manager.layerRegistry.get("overlay1");
-    li!.styleSetters = undefined;
+    li!.styleApply = undefined;
     expect(styleCapability(ui, "overlay1").styleDelegation).toBe(false);
-    li!.styleSetters = { color: vi.fn() };
+    li!.styleApply = vi.fn();
     expect(styleCapability(ui, "overlay1").styleDelegation).toBe(true);
-    li!.styleSetters = {};
+    li!.styleApply = undefined;
     expect(styleCapability(ui, "overlay1").styleDelegation).toBe(false);
   });
 });
@@ -385,7 +385,7 @@ describe("menu canConfigure equivalence", () => {
     return (
       (caps && (caps.opacity !== CAP_TIER.NONE || caps.zoomRange !== CAP_TIER.NONE)) ||
       layerCanLabel(ui, id) ||
-      (!!layerInfo?.styleSetters && Object.keys(layerInfo.styleSetters).length > 0)
+      (!!layerInfo?.styleApply && Object.keys(layerInfo.styleApply).length > 0)
     );
   };
 
@@ -449,11 +449,11 @@ describe("menu canConfigure equivalence", () => {
   });
 
   it("turns red when the styleDelegation term is dropped", () => {
-    // A layer with only styleSetters and no opacity/zoomRange/label must still
+    // A layer with only styleApply and no opacity/zoomRange/label must still
     // enable the menu — this is exactly what the old primitive's delegation
     // probe guarded, and what the reader's styleDelegation bit now carries.
     const li = manager.layerRegistry.get("overlay1");
-    li!.styleSetters = { color: vi.fn() };
+    li!.styleApply = vi.fn();
     const surface = ui.c.surfaceFor(li!);
     (surface as unknown as { capabilities: Record<string, string> }).capabilities = {
       opacity: "none",

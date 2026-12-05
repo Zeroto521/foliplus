@@ -14,11 +14,11 @@ const controlSrc = readFileSync(resolve(ROOT, "controlState.ts"), "utf-8");
 
 const forbidden =
   /(hover|cursor|focus|drag|drop|openpanel|opensurface|surface|registry)/i;
-const layerWhitelist = ["version", "renamedNames", "layers"];
+const layerWhitelist = ["renamedNames", "layers"];
 // Persisted UI intent only: the fold opinions and the panel's open/closed
 // boolean. Everything transient (hover, cursor, focus, drag, surface) stays in
 // memory and is rejected by the forbidden scan below.
-const controlWhitelist = ["version", "foldedRoles", "foldedFolders", "panelOpen"];
+const controlWhitelist = ["foldedRoles", "foldedFolders", "panelOpen"];
 
 /** Names of the properties declared on one interface/type alias (AST, not prose). */
 const memberNames = (node: ts.TypeLiteralNode | ts.InterfaceDeclaration): string[] => {
@@ -105,7 +105,7 @@ describe("UI state is not persisted", () => {
     ).sort();
     expect(control).toEqual([...controlWhitelist].sort());
     expect(control.filter(key => forbidden.test(key))).toEqual([]);
-    expect(layer.filter(key => controlWhitelist.includes(key))).toEqual(["version"]);
+    expect(layer.filter(key => controlWhitelist.includes(key))).toEqual([]);
   });
 
   it("hover/cursor/open state exists only in the UI-local interaction state", () => {

@@ -81,7 +81,10 @@ describe("LayerController", () => {
         },
       },
     };
-    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    window.localStorage.setItem(
+      orderKeyOf(map),
+      JSON.stringify({ version: 1, order: stored }),
+    );
     const m = new LayerController(map, [
       { id: "late", name: "Late", role: "overlay", folder: "Reports" },
     ]);
@@ -104,7 +107,10 @@ describe("LayerController", () => {
         },
       },
     };
-    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    window.localStorage.setItem(
+      orderKeyOf(map),
+      JSON.stringify({ version: 1, order: stored }),
+    );
     const m = new LayerController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
     ]);
@@ -132,7 +138,10 @@ describe("LayerController", () => {
         },
       },
     };
-    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    window.localStorage.setItem(
+      orderKeyOf(map),
+      JSON.stringify({ version: 1, order: stored }),
+    );
     const m = new LayerController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
       { id: "fresh", name: "Fresh", role: "overlay", folder: "Reports" },
@@ -207,7 +216,10 @@ describe("LayerController", () => {
     it("ignores an invalid persisted doc", () => {
       // An unknown/incomplete shape fails isOrderDoc, loadOrderDoc returns
       // null, and the default (declaration) order is used.
-      window.localStorage.setItem(orderKeyOf(map), JSON.stringify({ nodes: "nope" }));
+      window.localStorage.setItem(
+        orderKeyOf(map),
+        JSON.stringify({ version: 1, order: { nodes: "nope" } }),
+      );
       const m = new LayerController(map, [
         { id: "overlay1", name: "O", role: "overlay" },
       ]);
@@ -338,7 +350,7 @@ describe("LayerController", () => {
       // the color basemap and further layers must leave the order slot
       // untouched — not even a snapshot that happens to match the registration
       // sequence is a user order.
-      seedStorage({});
+      seedStorage(map, {});
       const m = new LayerController(map, [
         { id: "fg", name: "FG", role: "overlay" },
         { id: "tile", name: "Tile", role: "base" },
@@ -352,10 +364,10 @@ describe("LayerController", () => {
       m.persistence.flushAll();
 
       const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as {
-        data?: { order?: string[] | null };
+        order?: string[] | null;
       };
-      // No order key at all — registration never touched the saved order.
-      expect(record.data?.order).toBeUndefined();
+      // No order domain at all — registration never touched the saved order.
+      expect(record.order).toBeUndefined();
     });
 
     it("snapshots every layer present at the user reorder, color basemap included", () => {
@@ -475,7 +487,7 @@ describe("LayerController", () => {
         applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
-        .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
+        .spyOn((manager as any).filterHost, "replay")
         .mockImplementation(() => {});
 
       const moved = manager.replayStoredState("overlay1");
@@ -497,7 +509,7 @@ describe("LayerController", () => {
         applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
-        .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
+        .spyOn((manager as any).filterHost, "replay")
         .mockImplementation(() => {});
 
       manager.replayStoredState("overlay1");
@@ -540,7 +552,7 @@ describe("LayerController", () => {
     it("tolerates a missing ui (pre-attach) and still replays the filter", () => {
       manager.ui = undefined as any;
       const filterSpy = vi
-        .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
+        .spyOn((manager as any).filterHost, "replay")
         .mockImplementation(() => {});
 
       const moved = manager.replayStoredState("overlay1");
@@ -556,7 +568,7 @@ describe("LayerController", () => {
         applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
-        .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
+        .spyOn((manager as any).filterHost, "replay")
         .mockImplementation(() => {});
       const ids = manager.layerRegistry.items.map(l => l.id);
 
@@ -614,14 +626,14 @@ describe("LayerController", () => {
       m.forgetSavedOrder("H");
       m.persistence.flushAll();
 
-      // The layer_order document no longer ranks H, so a reload builds the
+      // The layer_doc order domain no longer ranks H, so a reload builds the
       // default from the remaining declarations and H is not resurrected.
       const doc = JSON.parse(window.localStorage.getItem(orderKeyOf(map))!) as {
-        nodes: Record<string, unknown>;
+        order: { nodes: Record<string, unknown> };
       };
-      expect(doc.nodes["layer:H"]).toBeUndefined();
-      expect(doc.nodes["layer:A"]).toBeDefined();
-      expect(doc.nodes["layer:B"]).toBeDefined();
+      expect(doc.order.nodes["layer:H"]).toBeUndefined();
+      expect(doc.order.nodes["layer:A"]).toBeDefined();
+      expect(doc.order.nodes["layer:B"]).toBeDefined();
     });
 
     it("returns false for an id that is not in savedOrder", () => {
@@ -776,7 +788,7 @@ describe("LayerController", () => {
       // The probe that motivated this: the entry survived both clear paths, so
       // a redraw — or a plain reload — handed back the opacity and visibility
       // the user had arranged for the previous draw.
-      seedStorage({
+      seedStorage(map, {
         layers: {
           H: {
             visible: false,
@@ -803,7 +815,7 @@ describe("LayerController", () => {
       m.persistence.flushAll();
 
       const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)
-        .data as {
+        .intent as {
         layers?: Record<string, unknown>;
       };
       expect(record.layers?.H).toBeUndefined();

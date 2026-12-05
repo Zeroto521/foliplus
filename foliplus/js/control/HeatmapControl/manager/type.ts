@@ -9,6 +9,7 @@ import {
 import type { HeatmapControlUI } from "../ui/index.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
+  type DelegatedStylePatch,
   type FilterSourceHost,
   type FilterStore,
   type LayerFilter,
@@ -84,7 +85,7 @@ interface HeatmapHost {
   labelSize: number;
   labelFormat: NumberStyle;
   styleProvider: () => Record<string, unknown>;
-  styleSetters: Record<string, (v: unknown) => void>;
+  styleApply: (patch: DelegatedStylePatch) => void;
   valueFallbackWarned: boolean;
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;

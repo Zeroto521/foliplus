@@ -24,7 +24,7 @@
 //   - `isColorBasemap` cases ("solid color counts as fillable", "count
 //     as zoomRange-able") are capability declarations, not gate
 //     special-cases.
-//   - canvas / styleSetters exclusion is *already* covered: a canvas-only
+//   - canvas / style-delegation exclusion is *already* covered: a canvas-only
 //     surface declares `capabilities.{dim}: "none"`, so the gate rejects
 //     it naturally. Adding an extra `if (!canvas) return false` here
 //     would be duplicate work — and every extra check is another place
@@ -85,7 +85,7 @@ const log = createLogger("LayerControl");
  *  string on the surface's `LayerCapabilities` is the single source of
  *  truth for whether a row is honest — nothing else belongs in a gate
  *  (see the header comment: no carrier probes, no `isColorBasemap`
- *  special-cases, no canvas/styleSetters exclusion — a canvas-only
+ *  special-cases, no canvas/style-delegation exclusion — a canvas-only
  *  surface already declares "none" for the dimension it cannot carry).
  *  `relocatable` / `bounds` are booleans, not tiers, so they are not
  *  gate candidates. */

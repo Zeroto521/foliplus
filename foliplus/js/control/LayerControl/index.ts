@@ -63,9 +63,9 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       panelTitle: this.T("panel_title"),
       closeTitle: this.T("close_title"),
       collapseOnOutside: config.collapse_on_outside,
-      // The panel's open/closed intent is UI-local: restore it from the same
-      // map-scoped control_state record the fold opinions live in, and persist
-      // only the toggle callbacks (which fire on a real state change).
+      // The panel's open/closed intent is UI-local: restore it from the
+      // layer_doc `ui` domain the fold opinions live in, and persist only the
+      // toggle callbacks (which fire on a real state change).
       ...panelOpenOptions(this.mgr.controlState),
     });
 

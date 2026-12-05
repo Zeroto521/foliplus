@@ -5,7 +5,6 @@ import { DIM } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/panelClassName.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { DELEGATED_DIM_ORDER } from "#control/LayerControl/ui/style/delegated.js";
@@ -341,7 +340,7 @@ describe("commitSize", () => {
   it("persists under layers[id].size with its provenance marker", () => {
     commitSize(ui, "overlay1", 30);
     ui.c.persistence.flushAll();
-    const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+    const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
     expect(rec.layers.overlay1.size).toBe(30);
     expect(rec.layers.overlay1.overrides).toContain("size");
   });
@@ -349,7 +348,7 @@ describe("commitSize", () => {
   it("only writes the radius key", () => {
     commitSize(ui, "overlay1", 30);
     ui.c.persistence.flushAll();
-    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data
+    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent
       .layers.overlay1;
     expect(entry).toEqual({ size: 30, overrides: ["size"] });
   });
@@ -429,7 +428,7 @@ describe("resetLayerSize", () => {
     expect(layer.getRadius()).toBe(12);
     expect(getIntent(ui, "overlay1", "size")).toBeUndefined();
     expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(false);
-    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data
+    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent
       .layers?.overlay1;
     expect(entry?.size).toBeUndefined();
     expect(entry?.overrides ?? []).not.toContain("size");
@@ -634,8 +633,8 @@ describe("panel integration", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: { layers: { overlay1: { size: 30, overrides: ["size"] } } },
+        version: 1,
+        intent: { layers: { overlay1: { size: 30, overrides: ["size"] } } },
       }),
     );
     ({ manager, ui } = initFixture({

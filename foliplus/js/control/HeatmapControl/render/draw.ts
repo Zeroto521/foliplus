@@ -1,4 +1,4 @@
-// control/HeatmapControl/render/render — pure draw helpers for hexagon fill/stroke
+// control/HeatmapControl/render/draw — pure draw helpers for hexagon fill/stroke
 import { type HexFeature } from "../type.js";
 import { drawAlpha, getLayerAlpha, withCanvasLayerAlpha } from "#core/layer/index.js";
 import { SCHEME_FALLBACK_COLOR } from "#core/value/index.js";

@@ -38,7 +38,11 @@ import { styleCapability } from "./styleCapability.js";
 import { resetLayerZoomRange, syncZoomRangeRow } from "./zoomRange.js";
 import { EVENTS } from "#core/event/index.js";
 import { resolveSelectedField } from "#core/label/index.js";
-import { DIM } from "#core/layer/index.js";
+import {
+  DIM,
+  borderPatchFromProvider,
+  labelPatchFromProvider,
+} from "#core/layer/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import {
@@ -67,7 +71,7 @@ import {
  *  neither a capable Label dimension nor a capable Layer dimension. */
 const renderStylePanel = (ui: LayerUI, layerId: string): HTMLElement | null => {
   // Third-party canvas layers (heatmap, measure) declare their own controls
-  // via styleSetters — render those instead of the label panel.
+  // via styleApply — render those instead of the label panel.
   if (styleCapability(ui, layerId).styleDelegation) {
     return renderDelegatedStylePanel(ui, layerId);
   }
@@ -307,14 +311,20 @@ const bindStylePanel = (
           },
           () => {
             if (delegated) {
-              // Call each setter with its Python CONFIG default. The components
-              // own the values — never write localStorage or label config here.
+              // Hand the Python CONFIG defaults to the component's one style
+              // write hook. The component owns the values — never write
+              // localStorage or label config here.
               const layerInfo = ui.c.layerRegistry.get(layerId);
-              const setters = layerInfo?.styleSetters;
+              const apply = layerInfo?.styleApply;
               const defaults = layerInfo?.styleDefaultsProvider?.() ?? {};
-              if (setters) {
-                for (const [key, setter] of Object.entries(setters)) {
-                  if (key in defaults) setter(defaults[key]);
+              if (apply && Object.keys(defaults).length > 0) {
+                const label = labelPatchFromProvider(defaults);
+                const border = borderPatchFromProvider(defaults);
+                if (label || border) {
+                  apply({
+                    ...(label ? { label } : {}),
+                    ...(border ? { border } : {}),
+                  });
                 }
               }
             } else {

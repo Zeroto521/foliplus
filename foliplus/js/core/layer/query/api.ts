@@ -5,7 +5,7 @@
 // view, derive a doc, write a filter or dispatch a command. `forwardDispatch`
 // is the one write-side bridge and forwards verbatim to the controller's
 // existing applyCommand funnel.
-import type { Command } from "../command/command.js";
+import type { Command } from "../command/dispatch.js";
 import type { LayerAPI, LayerView } from "./type.js";
 
 type LayerQueryFacade = Pick<

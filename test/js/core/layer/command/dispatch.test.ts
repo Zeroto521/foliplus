@@ -1,4 +1,4 @@
-// test/js/core/layer/command/command.test.ts — the typed command dispatch funnel and its zero-behavior contract.
+// test/js/core/layer/command/dispatch.test.ts — the typed command dispatch funnel and its zero-behavior contract.
 import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,

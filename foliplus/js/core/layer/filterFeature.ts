@@ -81,6 +81,15 @@ const isGeometryLeaf = (leaf: L.Layer): boolean =>
  *  cannot match a filter on the field's domain). */
 type FieldKind = "numeric" | "string" | "boolean";
 
+/** One typed-presence rule shared by the bounded menu probe and the full
+ *  snapshot builder: finite number, non-empty string, or boolean. Field-name
+ *  policy (internal keys) stays with the builder, so this stays a pure value
+ *  predicate with no layer or DOM dependency. */
+const isFilterableValue = (raw: unknown): boolean =>
+  isFiniteNumber(raw) ||
+  (typeof raw === "string" && raw.length > 0) ||
+  typeof raw === "boolean";
+
 /** One pass over the layer's leaves produces the feature snapshot. Walk order
  *  is preserved, L.stamp dedupes, isLabel leaves are skipped, and only
  *  geometry leaves are kept (matching `countFeatureGeometry`). Numeric extents
@@ -107,12 +116,14 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
     if (props) {
       for (const [name, raw] of Object.entries(props)) {
         if (isInternalProperty(name)) continue;
+        if (!isFilterableValue(raw)) continue; // null / object / array / NaN / ±Inf / undefined
         let kind = fieldKind.get(name);
         if (kind === undefined) {
-          if (isFiniteNumber(raw)) kind = "numeric";
-          else if (typeof raw === "string" && raw.length > 0) kind = "string";
-          else if (typeof raw === "boolean") kind = "boolean";
-          else continue; // null / object / array / NaN / ±Inf / undefined
+          kind = isFiniteNumber(raw)
+            ? "numeric"
+            : typeof raw === "string"
+              ? "string"
+              : "boolean";
           fieldKind.set(name, kind);
         }
         if (kind === "numeric") {
@@ -223,5 +234,10 @@ const filterLeafSet = (
   return hidden;
 };
 
-export { buildFilterFeatures, filterLeafSet, invalidateFilterLeafSet };
+export {
+  buildFilterFeatures,
+  filterLeafSet,
+  invalidateFilterLeafSet,
+  isFilterableValue,
+};
 export type { LayerFilterFeatures };

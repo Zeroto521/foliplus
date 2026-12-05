@@ -110,7 +110,7 @@ import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
 
 /** Shared border-row shell. Two callers — the vector `buildBorderRow`
  *  (which supplies `setStyle` chrome + hooks) and the delegated drawer's
- *  `buildBorderRow` (which supplies plain chrome + `styleSetters` write
+ *  `buildBorderRow` (which supplies plain chrome + `setBorder` write
  *  target) — both need a color swatch plus a width number input wired to a
  *  live commit path. The shell owns the row DOM and the bind recipe; the
  *  caller supplies its own chrome and write callbacks.

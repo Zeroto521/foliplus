@@ -63,4 +63,14 @@ describe("label write funnel", () => {
     const offenders = stems.filter(stem => /\bconst applyPatch\b/.test(files[stem]!));
     expect(offenders).toEqual([]);
   });
+
+  // D3: the delegated write is now one styleApply(patch) hook reached through
+  // LayerAPI.setLabel / setBorder. A surviving styleSetters identifier would be
+  // a second, untyped write channel that bypasses both seams, so the whole
+  // production tree must be clean (comments included — a stale name invites
+  // the hook to come back).
+  it("no retired styleSetters channel survives anywhere in the production tree", () => {
+    const offenders = stems.filter(stem => files[stem]!.includes("styleSetters"));
+    expect(offenders).toEqual([]);
+  });
 });

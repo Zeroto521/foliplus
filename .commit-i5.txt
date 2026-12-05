@@ -1,8 +1,0 @@
-refactor(layer): move folder/order commands into a domain part
-
-Relocate the G10 reorder, G14 folder/order and row-step methods from
-LayerController into domain/orderCommands.ts behind
-createOrderCommandsPart(deps). Every write remains a Command through the
-controller's applyCommand funnel. Re-pin the order-write-funnel,
-order-source and command-type-vocabulary guards onto the new file and add
-the exact-mirror unit test.

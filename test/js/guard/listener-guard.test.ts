@@ -114,15 +114,15 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/layer/runtime/layerFactory.ts",
-    line: 737,
-    lines: [737, 740, 878, 881],
+    line: 738,
+    lines: [738, 741, 879, 882],
     reason: "runtime layer binding is torn down with the map runtime",
   },
 
   {
     file: "foliplus/js/ui/labelControl.ts",
-    line: 252,
-    lines: [252],
+    line: 254,
+    lines: [254],
     reason: "label control refresh listener is bound to its own element",
   },
   {
@@ -176,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 822,
-    lines: [822, 844],
+    line: 843,
+    lines: [843, 865],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -224,8 +224,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/index.ts",
-    line: 176,
-    lines: [176, 255],
+    line: 180,
+    lines: [180, 259],
     reason: "style panel owns its events.on subscription",
   },
   {
@@ -242,8 +242,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 480,
-    lines: [480, 511],
+    line: 481,
+    lines: [481, 512],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

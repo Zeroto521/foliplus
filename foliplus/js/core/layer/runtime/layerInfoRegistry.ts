@@ -240,7 +240,7 @@ class LayerInfoRegistry {
       featureCountProvider:
         opts.featureCountProvider ?? existingLi?.featureCountProvider ?? null,
       styleProvider: opts.styleProvider ?? existingLi?.styleProvider ?? null,
-      styleSetters: opts.styleSetters ?? existingLi?.styleSetters ?? null,
+      styleApply: opts.styleApply ?? existingLi?.styleApply ?? null,
       filterProvider: opts.filterProvider ?? existingLi?.filterProvider ?? null,
       filterSetter: opts.filterSetter ?? existingLi?.filterSetter ?? null,
       styleDefaultsProvider:

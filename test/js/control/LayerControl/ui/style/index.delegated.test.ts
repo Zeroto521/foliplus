@@ -10,6 +10,8 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import { styleCapability } from "#control/LayerControl/ui/style/index.js";
 
+let apply = vi.fn();
+
 describe("LayerUI style panel", () => {
   let manager: LayerController;
 
@@ -18,6 +20,7 @@ describe("LayerUI style panel", () => {
   let map: any;
 
   beforeEach(() => {
+    apply = vi.fn();
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
@@ -64,7 +67,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelFormat: "auto" }),
-      styleSetters: { labelShow: vi.fn(), labelFormat: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -82,7 +85,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelFormat: "auto" }),
-      styleSetters: { labelShow: vi.fn(), labelFormat: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     const realUnderscore = ui._;
@@ -106,13 +109,13 @@ describe("LayerUI style panel", () => {
   });
 
   it("delegated panel renders a format select when labelFormat setter is present", () => {
-    const labelFormatSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelFormat: "comma" }),
-      styleSetters: { labelShow: vi.fn(), labelFormat: labelFormatSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -129,8 +132,7 @@ describe("LayerUI style panel", () => {
   });
 
   it("delegated panel renders color and size inputs when those setters exist", () => {
-    const labelColorSetter = vi.fn();
-    const labelSizeSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
@@ -141,12 +143,7 @@ describe("LayerUI style panel", () => {
         labelSize: 14,
         labelFormat: "auto",
       }),
-      styleSetters: {
-        labelShow: vi.fn(),
-        labelColor: labelColorSetter,
-        labelSize: labelSizeSetter,
-        labelFormat: vi.fn(),
-      },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -164,21 +161,25 @@ describe("LayerUI style panel", () => {
 
     color.value = "#00ff00";
     color.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(labelColorSetter).toHaveBeenCalledWith("#00ff00");
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ color: "#00ff00" }) }),
+    );
 
     size.value = "18";
     size.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(labelSizeSetter).toHaveBeenCalledWith(18);
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ size: 18 }) }),
+    );
   });
 
   it("delegated size input clamps out-of-range values on commit, like the heatmap panel", () => {
-    const labelSizeSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelSize: 11 }),
-      styleSetters: { labelShow: vi.fn(), labelSize: labelSizeSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -189,11 +190,13 @@ describe("LayerUI style panel", () => {
 
     size.value = "99";
     size.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(labelSizeSetter).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
 
     size.dispatchEvent(new Event("change", { bubbles: true }));
     expect(size.value).toBe("32");
-    expect(labelSizeSetter).toHaveBeenCalledWith(32);
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ size: 32 }) }),
+    );
   });
 
   it("delegated panel falls back to defaults when provider returns non-typed color/size", () => {
@@ -202,7 +205,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelColor: 42, labelSize: "big" }),
-      styleSetters: { labelShow: vi.fn(), labelColor: vi.fn(), labelSize: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -225,7 +228,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ field: "count" }),
-      styleSetters: { field: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -246,7 +249,7 @@ describe("LayerUI style panel", () => {
         labelColor: color,
         labelSize: size,
       }),
-      styleSetters: { labelShow: vi.fn(), labelColor: vi.fn(), labelSize: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -283,7 +286,7 @@ describe("LayerUI style panel", () => {
         labelColor: color,
         labelSize: size,
       }),
-      styleSetters: { labelShow: vi.fn(), labelColor: vi.fn(), labelSize: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -314,7 +317,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelColor: "#ff0000" }),
-      styleSetters: { labelShow: vi.fn(), labelColor: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -331,7 +334,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelSize: 14 }),
-      styleSetters: { labelShow: vi.fn(), labelSize: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -354,7 +357,7 @@ describe("LayerUI style panel", () => {
         labelColor: color,
         labelSize: size,
       }),
-      styleSetters: { labelShow: vi.fn(), labelColor: vi.fn(), labelSize: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -386,7 +389,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -395,14 +398,14 @@ describe("LayerUI style panel", () => {
     expect(panelOf(item)!.querySelector(".foliplus-style-format-select")).toBeNull();
   });
 
-  it("delegated format select dispatches to styleSetters.labelFormat", () => {
-    const labelFormatSetter = vi.fn();
+  it("delegated format select dispatches to styleApply.labelFormat", () => {
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelFormat: "auto" }),
-      styleSetters: { labelShow: vi.fn(), labelFormat: labelFormatSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -413,7 +416,11 @@ describe("LayerUI style panel", () => {
     formatSelect.value = "percent";
     formatSelect.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(labelFormatSetter).toHaveBeenCalledWith("percent");
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: expect.objectContaining({ format: "percent" }),
+      }),
+    );
   });
 
   it("delegated panel refreshes format select on LAYER_STYLE_CHANGE", () => {
@@ -423,7 +430,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelFormat: currentFormat }),
-      styleSetters: { labelShow: vi.fn(), labelFormat: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -448,7 +455,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: false, labelFormat: "auto" }),
-      styleSetters: { labelShow: vi.fn(), labelFormat: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -461,14 +468,13 @@ describe("LayerUI style panel", () => {
   });
 
   it("delegated Reset includes labelFormat when published in styleDefaultsProvider", () => {
-    const labelShowSetter = vi.fn();
-    const labelFormatSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelFormat: "comma" }),
-      styleSetters: { labelShow: labelShowSetter, labelFormat: labelFormatSetter },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: false, labelFormat: "auto" }),
     });
     const item = findItem(ui, "heat1");
@@ -479,10 +485,12 @@ describe("LayerUI style panel", () => {
     ) as HTMLButtonElement;
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
-    expect(labelFormatSetter).toHaveBeenCalledWith("auto");
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ format: "auto" }) }),
+    );
   });
 
-  it("styleDelegation is true only for layers with styleSetters", () => {
+  it("styleDelegation is true only for layers with styleApply", () => {
     expect(styleCapability(ui, "overlay1").styleDelegation).toBe(false);
 
     manager.registerLayer({
@@ -490,20 +498,19 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
     });
     expect(styleCapability(ui, "heat1").styleDelegation).toBe(true);
   });
 
   it("delegated panel renders only the controls the component declared", () => {
-    const labelShowSetter = vi.fn();
-    const labelCollideSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelCollide: false }),
-      styleSetters: { labelShow: labelShowSetter, labelCollide: labelCollideSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -534,7 +541,7 @@ describe("LayerUI style panel", () => {
   });
 
   it("gives the Layer section to a delegated layer that publishes only border setters", () => {
-    // A styleSetters layer with neither an opacity carrier nor a zoom-range
+    // A styleApply layer with neither an opacity carrier nor a zoom-range
     // carrier: the border row is LayerControl-owned, so the Layer section must
     // open for it — otherwise it renders orphaned under the label heading.
     manager.registerLayer({
@@ -542,10 +549,7 @@ describe("LayerUI style panel", () => {
       name: "BorderOnly",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, borderColor: "#abcdef" }),
-      styleSetters: {
-        labelShow: vi.fn(),
-        borderColor: vi.fn(),
-      },
+      styleApply: apply,
     });
     // Each row answers to its own capability, and `detectCapabilities` never
     // emits a surface that is opacity-less yet zoom-range-carrying — a canvas
@@ -592,7 +596,7 @@ describe("LayerUI style panel", () => {
         })),
       } as never,
       styleProvider: () => ({ labelShow: true, labelCollide: false }),
-      styleSetters: { labelShow: vi.fn(), labelCollide: vi.fn() },
+      styleApply: apply,
     });
     ui.runtimeStore.setFields("measure1", [{ name: "count", numeric: true }]);
     const item = findItem(ui, "measure1");
@@ -620,7 +624,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, field: "count" }),
-      styleSetters: { labelShow: vi.fn(), field: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -629,14 +633,14 @@ describe("LayerUI style panel", () => {
     expect(panelOf(item)!.querySelector(".foliplus-style-field-select")).toBeNull();
   });
 
-  it("delegated change dispatches to styleSetters", () => {
-    const labelShowSetter = vi.fn();
+  it("delegated change dispatches to styleApply", () => {
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: labelShowSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -647,18 +651,20 @@ describe("LayerUI style panel", () => {
     toggle.checked = false;
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(labelShowSetter).toHaveBeenCalledWith(false);
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ show: false }) }),
+    );
   });
 
   it("delegated panel refreshes when LAYER_STYLE_CHANGE fires for its layer", () => {
-    const labelShowSetter = vi.fn();
+    const apply = vi.fn();
     let currentLabelShow = true;
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: currentLabelShow }),
-      styleSetters: { labelShow: labelShowSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -685,7 +691,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: currentLabelShow }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -712,7 +718,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
     });
     ui.openStylePanel("heat1");
     expect(ui.overlayPanel.styleUnsubscribe).not.toBeNull();
@@ -729,15 +735,41 @@ describe("LayerUI style panel", () => {
     expect(ui.overlayPanel.styleUnsubscribe).toBeNull();
   });
 
-  it("empty styleSetters does not enable the delegated panel", () => {
+  it("a styleApply hook enables the delegated panel before its provider publishes keys", () => {
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({}),
-      styleSetters: {},
+      styleApply: apply,
     });
-    expect(styleCapability(ui, "heat1").styleDelegation).toBe(false);
+    // The single hook replaced the per-key setter map: it is the declaration,
+    // so an empty provider cannot make delegation disappear.
+    expect(styleCapability(ui, "heat1").styleDelegation).toBe(true);
+  });
+
+  it("a styleApply layer without a provider keeps the full delegated vocabulary", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleApply: apply,
+    });
+    ui.openStylePanel("heat1");
+    const panel = panelOf(findItem(ui, "heat1"))!;
+    // An absent provider means "not ready", so the drawer declares every
+    // delegated control instead of collapsing to an empty panel.
+    expect(panel.querySelector(".foliplus-style-label-color-input")).not.toBeNull();
+    expect(panel.querySelector(".foliplus-style-label-size-input")).not.toBeNull();
+    expect(panel.querySelector(".foliplus-style-format-select")).not.toBeNull();
+    const color = panel.querySelector(
+      ".foliplus-style-label-color-input",
+    ) as HTMLInputElement;
+    color.value = "#00ff00";
+    color.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ color: "#00ff00" }) }),
+    );
   });
 
   it("delegated panel collapses body when label toggle is off", () => {
@@ -746,7 +778,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: false, labelCollide: true }),
-      styleSetters: { labelShow: vi.fn(), labelCollide: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -756,13 +788,13 @@ describe("LayerUI style panel", () => {
   });
 
   it("delegated panel expands body when label toggle is flipped on", () => {
-    const labelShowSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: false, labelCollide: true }),
-      styleSetters: { labelShow: labelShowSetter, labelCollide: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -775,17 +807,19 @@ describe("LayerUI style panel", () => {
 
     const body = panelOf(item)!.querySelector(".foliplus-style-body") as HTMLElement;
     expect(body.classList.contains("foliplus-hidden")).toBe(false);
-    expect(labelShowSetter).toHaveBeenCalledWith(true);
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ show: true }) }),
+    );
   });
 
-  it("delegated change dispatches labelCollide to styleSetters", () => {
-    const labelCollideSetter = vi.fn();
+  it("delegated change dispatches labelCollide to styleApply", () => {
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelCollide: true }),
-      styleSetters: { labelShow: vi.fn(), labelCollide: labelCollideSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -796,6 +830,8 @@ describe("LayerUI style panel", () => {
     collideToggle.checked = false;
     collideToggle.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(labelCollideSetter).toHaveBeenCalledWith(false);
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ collide: false }) }),
+    );
   });
 });
