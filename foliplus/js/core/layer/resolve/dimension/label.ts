@@ -106,5 +106,39 @@ const labelFromProvider = (
   };
 };
 
-export { labelOf, labelFromProvider };
+/** The write-side counterpart of labelOf: merge one user patch over the
+ *  resolved value and return the complete record the config manager stores.
+ *  Only the six known keys are accepted, each keeping its type contract, so a
+ *  wrong-typed or unknown key is dropped instead of entering persistence. The
+ *  result is a complete record, not a sparse patch: the manager stores whole
+ *  records, and a partial write must not shadow the author's declaration for
+ *  the keys it never touched. `changed` is false when the patch supplied no
+ *  valid field, so a caller can refuse to record an empty intent. */
+const labelPatch = (
+  base: LabelConfig,
+  patch: Partial<LabelConfig>,
+): { value: LabelConfig; changed: boolean } => {
+  let value = base;
+  if (typeof patch.show === "boolean") {
+    value = { ...value, show: patch.show };
+  }
+  if (typeof patch.field === "string") {
+    value = { ...value, field: patch.field };
+  }
+  if (typeof patch.color === "string") {
+    value = { ...value, color: patch.color };
+  }
+  if (typeof patch.size === "number" && Number.isFinite(patch.size)) {
+    value = { ...value, size: patch.size };
+  }
+  if (isNumberStyle(patch.format)) {
+    value = { ...value, format: patch.format };
+  }
+  if (typeof patch.collide === "boolean") {
+    value = { ...value, collide: patch.collide };
+  }
+  return { value, changed: value !== base };
+};
+
+export { labelOf, labelFromProvider, labelPatch };
 export type { LabelResolution };

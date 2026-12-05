@@ -39,16 +39,17 @@
 // the setStyle landing (commitStyleDim / restoreStyleDim / scheduleStyleDimApply);
 // descriptor write/reset call it.
 //
-// `label` is a *content* dimension, not a style-value dimension, and it is
-// mid-migration to that model. Its read side is already single-sourced: the
-// precedence (defaults -> declaration -> intent), the provenance and the
-// delegated provider-key translation live in
+// `label` is a *content* dimension, not a style-value dimension. Its read side
+// is single-sourced: the precedence (defaults -> declaration -> intent), the
+// provenance and the delegated provider-key translation live in
 // core/layer/resolve/dimension/label, which getStyle and this descriptor's
-// `value` both read. Its write side still lives in the label config manager
-// (`ui.c.label.setConfig` / `clearConfig`), not in LayerIntentStore keys, so
-// the intent-key slots (`write` / `reset` / `valueSource`) stay omitted until
-// the D2 write funnel lands; `reset` deletes the config entry (back to "never
-// configured") rather than clearing an intent key. See the slot model below;
+// `value` both read. Its write side is single-sourced too (D2): every user
+// write goes through LayerAPI.setLabel, which merges the patch in the same core
+// seam and lands intent + repaint + persistence in one place. The intent-key
+// slots (`write` / `reset` / `valueSource`) still stay omitted: label keeps its
+// own config manager, not LayerIntentStore keys, and `reset` deletes the config
+// entry (back to "never configured") rather than clearing an intent key. See
+// the slot model below;
 // the guard test (registry.test.ts) locks the CURRENT slot shape, so a change
 // either completes the migration or stops bolting style slots onto a content
 // dimension by mistake.

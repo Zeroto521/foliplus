@@ -72,7 +72,7 @@ describe("label read funnel", () => {
 
   it("the core seam owns both merges and every provider key", () => {
     const src = files[ADAPTER]!;
-    expect(src).toContain("export { labelOf, labelFromProvider };");
+    expect(src).toContain("export { labelOf, labelFromProvider, labelPatch };");
     for (const key of [
       "labelShow",
       "labelColor",
