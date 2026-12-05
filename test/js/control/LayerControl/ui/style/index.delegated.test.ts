@@ -748,6 +748,30 @@ describe("LayerUI style panel", () => {
     expect(styleCapability(ui, "heat1").styleDelegation).toBe(true);
   });
 
+  it("a styleApply layer without a provider keeps the full delegated vocabulary", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleApply: apply,
+    });
+    ui.openStylePanel("heat1");
+    const panel = panelOf(findItem(ui, "heat1"))!;
+    // An absent provider means "not ready", so the drawer declares every
+    // delegated control instead of collapsing to an empty panel.
+    expect(panel.querySelector(".foliplus-style-label-color-input")).not.toBeNull();
+    expect(panel.querySelector(".foliplus-style-label-size-input")).not.toBeNull();
+    expect(panel.querySelector(".foliplus-style-format-select")).not.toBeNull();
+    const color = panel.querySelector(
+      ".foliplus-style-label-color-input",
+    ) as HTMLInputElement;
+    color.value = "#00ff00";
+    color.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ color: "#00ff00" }) }),
+    );
+  });
+
   it("delegated panel collapses body when label toggle is off", () => {
     manager.registerLayer({
       id: "heat1",

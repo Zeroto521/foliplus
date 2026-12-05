@@ -515,6 +515,24 @@ describe("MeasureManager — label cleanup", () => {
     expect(spy).toHaveBeenCalledWith(false);
   });
 
+  it("styleApply ignores a patch without typed label fields", () => {
+    const { manager, map } = makeLabelManager();
+    const createLayers = (
+      map.foliplus!.LayerAPI as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    ).createLayers;
+    const opts = createLayers.mock.calls[0][0] as {
+      styleApply: (patch: { label?: Record<string, unknown> }) => void;
+    };
+    const visible = vi.spyOn(manager, "setLabelsVisible");
+    const collide = vi.spyOn(manager, "setLabelCollide");
+
+    opts.styleApply({});
+    opts.styleApply({ label: {} });
+
+    expect(visible).not.toHaveBeenCalled();
+    expect(collide).not.toHaveBeenCalled();
+  });
+
   it("labelShow reflects the live value set by setLabelsVisible", () => {
     const { manager } = makeLabelManager();
     expect(manager.labelShow).toBe(true);
