@@ -41,6 +41,11 @@ CONTROL_STATE_READY_JS = (
 # the record null after FIRST_FRAME_WAIT_MS (10 s): the wait is bounded.
 FIRST_FRAME_WAIT_MS = 10000
 
+# The prelude owns the frame budget above; _first_frame below polls for
+# 100 x 50 ms (5 s) and returns None early when the prelude gave up. The two
+# budgets are intentionally different (collection vs test-side wait), so a dead
+# prelude fails fast instead of waiting the full 10 s. Change both together.
+
 MOUNT_PRELUDE = """
 (() => {
   window.__controlStateWrites = [];

@@ -11,7 +11,13 @@
 // are tokenized first: prose names the tiers naturally, and a union written
 // inside one string (data such as 'expected "native" | "none"') is a single
 // token, not a type. Regex literals are not tokenized — a quote inside /.../
-// can confuse the scanner, so no guard may rely on that shape.
+// can confuse the scanner, so no guard may rely on that shape. Two consequences
+// of the normalization are known and accepted: a template literal is skipped
+// whole, so a real union inside `${...}` (for example
+// `${value as "native" | "none"}`) is invisible; and a quote inside a regex
+// literal (`/"/`) starts a string token that swallows the rest of that line.
+// Neither shape exists in the production tree today; add a RED fixture before
+// narrowing the scanner.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";

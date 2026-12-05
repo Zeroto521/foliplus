@@ -6,6 +6,12 @@
 // use PLACEMENT_SOURCE.* and only eight pinned write sites may emit one.
 // order-write-funnel owns the doc-write funnel, not this value vocabulary.
 // These guards are complementary and are not merged.
+//
+// The shared walker intentionally skips the `runtime/` and `type/` trees
+// (test/js/guard/shared/source-scan.ts): they carry physical/derived runtime
+// state and declaration shapes, not placement writes. Keeping them out of this
+// value scan avoids pinning generated barrels without leaving a write face
+// unguarded.
 import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
