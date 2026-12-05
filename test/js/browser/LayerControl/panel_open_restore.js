@@ -15,5 +15,9 @@
     panelZ: getComputedStyle(panel).zIndex,
     barZ: bar ? getComputedStyle(bar).zIndex : null,
     cornerZ: corner ? getComputedStyle(corner).zIndex : null,
+    // Populated by the add_init_script prelude: the first painted frame and
+    // every control_state write since this document loaded.
+    firstFrame: window.__firstFrame,
+    mountWrites: window.__controlStateWrites,
   };
 };

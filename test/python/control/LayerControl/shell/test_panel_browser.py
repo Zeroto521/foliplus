@@ -13,7 +13,12 @@ shape and the reload probes in `test/js/browser/LayerControl/panel_open_*.js`.
 
 from __future__ import annotations
 
-from conftest import _js, use_page
+import re
+
+import folium
+from conftest import _js, make_browser_page, use_page
+
+from foliplus import LayerControl
 
 from ..helper_browser import LayerControlBrowserBase
 
@@ -29,6 +34,41 @@ CONTROL_STATE_READY_JS = (
     "}"
 )
 
+# Installed before the page's own scripts on every navigation (add_init_script),
+# so a reload restarts both counters. It answers the two P2 questions a class
+# assertion cannot: (1) did the mount write the record back (Storage.setItem
+# count), and (2) was the restored state already on the FIRST animation frame
+# (a delayed restore would flash the collapsed frame).
+MOUNT_PRELUDE = """
+(() => {
+  window.__controlStateWrites = [];
+  window.__firstFrame = null;
+  const original = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (
+      typeof key === "string" &&
+      key.indexOf("foliplus_control_state_") === 0
+    ) {
+      window.__controlStateWrites.push(key);
+    }
+    return original.call(this, key, value);
+  };
+  requestAnimationFrame(() => {
+    const panel = document.querySelector(".foliplus-layer-ctrl");
+    window.__firstFrame = panel
+      ? {
+          open: panel.classList.contains("foliplus-is-expanded"),
+          collapsed: panel.classList.contains("foliplus-is-collapsed"),
+        }
+      : null;
+  });
+})();
+"""
+
+# Long enough for the control_state debounce (SAVE_DEBOUNCE_MS = 100) to fire:
+# a mount that notified its hooks would land a write inside this window.
+DEBOUNCE_SETTLE_MS = 300
+
 
 def _state(page):
     """Flushed control_state record for the map, or None before the control."""
@@ -39,8 +79,29 @@ class LayerControlPanelOpenBase(LayerControlBrowserBase):
     """Page assembly + reload helpers shared by both panel-open scenarios."""
 
     @staticmethod
+    def _make_page(browser, tmp_path, slug="panel_open"):
+        """LayerControl page with the mount-write/first-frame prelude installed."""
+        m = folium.Map(location=[26.08, 119.30], zoom_start=12)
+        LayerControl().add_to(m)
+        html = m.get_root().render()
+        html, n = re.subn(
+            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
+            r"window.__layerCtrl = \1",
+            html,
+            count=1,
+        )
+        assert n == 1, "LayerControl instantiation not found in rendered HTML"
+        page, errors = make_browser_page(
+            browser, tmp_path, html, slug, prelude=MOUNT_PRELUDE
+        )
+        page.wait_for_selector(PANEL, state="attached", timeout=15000)
+        return page, errors
+
+    @staticmethod
     def _open_page(browser, tmp_path, slug):
-        page, errors = LayerControlBrowserBase._make_page(browser, tmp_path, slug=slug)
+        page, errors = LayerControlPanelOpenBase._make_page(
+            browser, tmp_path, slug=slug
+        )
         page.wait_for_function(CONTROL_STATE_READY_JS, timeout=15000)
         return page, errors
 
@@ -51,6 +112,16 @@ class LayerControlPanelOpenBase(LayerControlBrowserBase):
         page.wait_for_selector(PANEL, state="attached", timeout=15000)
         page.wait_for_function(CONTROL_STATE_READY_JS, timeout=15000)
         return page.evaluate(_js("LayerControl/panel_open_restore"))
+
+    @staticmethod
+    def _first_frame(page):
+        """Wait for the prelude's first-frame record, then return it."""
+        for _ in range(100):
+            first = page.evaluate(_js("LayerControl/panel_open_restore"))["firstFrame"]
+            if first is not None:
+                return first
+            page.wait_for_timeout(50)
+        return None
 
     @staticmethod
     def _stored(page):
@@ -82,6 +153,14 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             assert restore["collapsed"] is False, (
                 "restored panel still carries the collapsed class"
             )
+            # First animation frame, recorded by the prelude: a restore that ran
+            # after paint would flash the collapsed frame first.
+            first = self._first_frame(page)
+            assert first is not None, "prelude recorded no first frame"
+            assert first["open"] is True, f"first frame flashed collapsed: {first}"
+            assert first["collapsed"] is False, (
+                f"first frame carries the collapsed class: {first}"
+            )
             # The corner re-price runs in a microtask after mount; a restored
             # panel must stack in the control band on the first readable frame.
             # Read the token so the expected offsets stay single-sourced.
@@ -112,8 +191,15 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             assert before["panelOpen"] is True
 
             self._reload(page)
-            after = self._stored(page)
+            # Read the write counter BEFORE the persist probe: the probe's
+            # flushAll is itself a write. A mount that notified its hooks
+            # schedules one inside the debounce window.
+            page.wait_for_timeout(DEBOUNCE_SETTLE_MS)
+            later = page.evaluate(_js("LayerControl/panel_open_restore"))
+            writes = later["mountWrites"]
+            assert writes == [], f"mount rewrote the restored intent: {writes}"
 
+            after = self._stored(page)
             assert after["panelOpen"] is True, (
                 f"mount rewrote a restored intent: {after}"
             )
