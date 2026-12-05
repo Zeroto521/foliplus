@@ -31,7 +31,8 @@ const scanMapLayers = (m: HeatmapManager) => {
     if (row.kind !== ORDER_KIND.LAYER || !row.id || seenIds.has(row.id)) continue;
     seenIds.add(row.id);
     const info = api.getLayer?.(row.id) ?? null;
-    if (info?.kind !== LAYER_KIND.VECTOR) continue;
+    if (!info) continue;
+    if (info.kind !== LAYER_KIND.VECTOR) continue;
     if (api.visibilityOf?.(row.id)?.visible === false) continue;
 
     const pts = api.extractPoints(row.id);
