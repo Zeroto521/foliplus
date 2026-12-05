@@ -528,6 +528,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "ARIA state contracts have one writer; consumers cannot set their own",
   "effect-handler-table":
     "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
+  "finite-predicate-single-source":
+    "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding, every consumer imports it",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":

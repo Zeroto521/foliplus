@@ -7,7 +7,6 @@ import {
   inferFieldKind,
   isCategoryValue,
   isInternalProperty,
-  isNumericValue,
   numericPropertiesKeys,
   resolveField,
 } from "#core/value/index.js";
@@ -22,28 +21,6 @@ const makeGroup = (children: L.Layer[]) =>
   ({
     eachLayer: (fn: (layer: L.Layer) => void) => children.forEach(fn),
   }) as unknown as L.Layer;
-
-describe("isNumericValue", () => {
-  it("accepts finite numbers", () => {
-    expect(isNumericValue(0)).toBe(true);
-    expect(isNumericValue(1.5)).toBe(true);
-    expect(isNumericValue(-1e10)).toBe(true);
-  });
-
-  it("rejects NaN and infinities", () => {
-    expect(isNumericValue(NaN)).toBe(false);
-    expect(isNumericValue(Infinity)).toBe(false);
-    expect(isNumericValue(-Infinity)).toBe(false);
-  });
-
-  it("rejects numeric strings and other types", () => {
-    expect(isNumericValue("10")).toBe(false);
-    expect(isNumericValue(null)).toBe(false);
-    expect(isNumericValue(undefined)).toBe(false);
-    expect(isNumericValue(true)).toBe(false);
-    expect(isNumericValue({})).toBe(false);
-  });
-});
 
 describe("numericPropertiesKeys", () => {
   it("collects distinct numeric keys in first-seen order", () => {

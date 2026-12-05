@@ -175,6 +175,7 @@
   "core/sanitize",
   "core/value/classify",
   "core/value/field",
+  "core/value/finite",
   "core/value/palette",
   "core/value/ramp",
   "core/value/valueKind",

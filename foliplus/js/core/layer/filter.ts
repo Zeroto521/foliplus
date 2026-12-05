@@ -11,6 +11,7 @@
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
 import type { LayerSnapshot, SnapshotPoint } from "./query/type.js";
+import { isFiniteNumber } from "#core/value/index.js";
 
 /** The three leaf/dimension kinds persisted in filters and offered to panels.
  *  Only this table spells the strings; consumers use the named constants. */
@@ -114,15 +115,6 @@ type FilterEnumDimension = {
 
 type FilterDimension = FilterRangeDimension | FilterEnumDimension;
 
-/** The strict numeric predicate shared across the data layer. The
- *  builder (`core/layer/snapshot`) excludes non-finite values at
- *  record time, so a normal snapshot never carries them — but the
- *  evaluator is defensive too: a hand-built snapshot or a legacy
- *  record can still carry NaN / ±Infinity, and a predicate should
- *  not silently match on a sentinel value. */
-const isNumeric = (v: unknown): v is number =>
-  typeof v === "number" && Number.isFinite(v);
-
 /** Decide one record over its flat field bag. Recurses `and`
  *  (short-circuit on first false) and `or` (short-circuit on first true).
  *  Empty `and` → true, empty `or` → false — stated once here and pinned by
@@ -156,7 +148,7 @@ const matchesValues = (
     }
     case "atom": {
       const v = fields[expr.field];
-      if (!isNumeric(v)) return false;
+      if (!isFiniteNumber(v)) return false;
       switch (expr.op) {
         case FILTER_OP.BETWEEN: {
           const [lo, hi] = expr.range ?? [0, 0];
@@ -215,21 +207,21 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
           const [lo, hi] = expr.range ?? [0, 0];
           return fields => {
             const v = fields[field];
-            return isNumeric(v) && v >= lo && v <= hi;
+            return isFiniteNumber(v) && v >= lo && v <= hi;
           };
         }
         case FILTER_OP.EQ: {
           const value = expr.value;
           return fields => {
             const v = fields[field];
-            return isNumeric(v) && v === value;
+            return isFiniteNumber(v) && v === value;
           };
         }
         case FILTER_OP.NE: {
           const value = expr.value;
           return fields => {
             const v = fields[field];
-            return isNumeric(v) && v !== value;
+            return isFiniteNumber(v) && v !== value;
           };
         }
         case FILTER_OP.IN: {
@@ -237,7 +229,7 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
           const set = new Set(values);
           return fields => {
             const v = fields[field];
-            return isNumeric(v) && set.has(v);
+            return isFiniteNumber(v) && set.has(v);
           };
         }
       }
@@ -372,7 +364,7 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
     if (
       !Array.isArray(values) ||
       values.length === 0 ||
-      !values.every(v => typeof v === "number" && Number.isFinite(v))
+      !values.every(isFiniteNumber)
     ) {
       return undefined;
     }
