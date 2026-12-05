@@ -73,7 +73,7 @@ export type { FolderView } from "./resolve/folderView.js";
 export { LayerSurface } from "./runtime/layerSurface.js";
 export { PaneLedger } from "./runtime/paneLedger.js";
 export { PaneManager } from "./runtime/pane.js";
-export { SurfaceIndex } from "./runtime/SurfaceIndex.js";
+export { SurfaceIndex } from "./runtime/surfaceIndex.js";
 export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";
 export { setInteractive } from "./hitTarget.js";
