@@ -86,12 +86,7 @@ const parseFillMode = (data: Record<string, unknown>): unknown | null => {
 
 const parseBorderMode = (data: Record<string, unknown>): unknown | null => {
   const mode = data.borderStyleMode;
-  return mode === STYLE_MODE.SOLID ||
-    mode === STYLE_MODE.VALUE ||
-    mode === STYLE_MODE.ORIGINAL ||
-    mode === STYLE_MODE.FOLLOW_FILL
-    ? mode
-    : null;
+  return Object.values(STYLE_MODE).includes(mode as StyleMode) ? mode : null;
 };
 
 /** Icon overrides are validated per kind: a glyph is an FA6 name, a url is a
@@ -114,7 +109,7 @@ const parseIcon = (data: Record<string, unknown>): unknown | null => {
 
 /** Tolerant label config parser: object shape + color normalization only;
  *  field-level coercion belongs to the reader that applies the config. */
-const parseLabelConfig = (raw: unknown): LabelConfig | null => {
+const parseLabel = (raw: unknown): LabelConfig | null => {
   const cfg = asObject(raw);
   if (!cfg) return null;
   const out = { ...cfg };
@@ -144,7 +139,7 @@ const LIVE_BY: Record<LiveRule, (value: unknown) => boolean> = {
 
 /** Typed-presence rules, derived: one entry per INTENT key. */
 const LIVE: Record<IntentKey, (value: unknown) => boolean> = Object.fromEntries(
-  INTENT_SPECS.map(spec => [spec.key, LIVE_BY[spec.live]]),
+  INTENT_SPECS.map(({ key, live }) => [key, LIVE_BY[live]]),
 ) as Record<IntentKey, (value: unknown) => boolean>;
 
 /** Disk parsers, one per provenance key. */
@@ -189,4 +184,4 @@ const STYLE_KEYS = Object.fromEntries(OVERRIDE_VALUES.map(key => [key, key])) as
   IntentKey
 >;
 
-export { LIVE, OVERRIDE_VALUES, PARSE_OVERRIDE, STYLE_KEYS, parseLabelConfig };
+export { LIVE, OVERRIDE_VALUES, PARSE_OVERRIDE, STYLE_KEYS, parseLabel };

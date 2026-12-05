@@ -70,5 +70,9 @@
   {
     "file": "foliplus/js/core/layer/intent.ts",
     "reason": "Main #1730 folded the finite gate into LIVE's numeric rows and imported isFiniteNumber/isHexColor here; this PR moves the whole LIVE/STYLE_KEYS derivation out of core into control/LayerControl/domain/dimensionVocabulary.ts, where the same LIVE rules (including isFiniteNumber and the style-mode literals) are preserved row for row. The remaining diff is the reviewed relocation plus comments pointing at DIMENSION_REGISTRY, not a reverted main hunk."
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/persistence.ts",
+    "reason": "This PR moves the whole PARSE_OVERRIDE parser block out of persistence.ts into domain/dimensionVocabulary.ts (the table is in core; the projections live control-side). Main #1736's removal of the legacy fillMode alias is carried over: the control-side parseFillMode now reads only fillStyleMode and the fillMode literal is gone from production. The 14/38 fidelity delta is the reviewed relocation plus that removal, not a reverted main hunk."
   }
 ]

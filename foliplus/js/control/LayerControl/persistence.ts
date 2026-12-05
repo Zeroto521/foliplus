@@ -3,7 +3,7 @@ import * as CONST from "./const.js";
 import {
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
-  parseLabelConfig,
+  parseLabel,
 } from "./domain/dimensionVocabulary.js";
 import type {
   LayerOverride,
@@ -112,7 +112,7 @@ const parseLayerState = (raw: unknown): PersistedLayerState | null => {
       out.overrides.push(override);
     }
   }
-  const label = parseLabelConfig(data.label);
+  const label = parseLabel(data.label);
   if (label) out.label = label;
   return out.overrides.length > 0 || out.label ? out : null;
 };
