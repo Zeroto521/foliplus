@@ -10,7 +10,7 @@ import {
   emptyOrderDoc,
   isOrderDoc,
 } from "../model/doc.js";
-import { ORDER_KIND } from "../model/kind.js";
+import { ORDER_KIND, ORDER_KIND_DESCRIPTOR, isBranchKind } from "../model/kind.js";
 import { rankBetween, rankFirst } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "#core/layer/index.js";
@@ -151,12 +151,11 @@ const createBranch = (
   name: string,
   role?: LayerRole,
 ): OrderDoc => {
-  if (kind !== ORDER_KIND.FOLDER && kind !== ORDER_KIND.GROUP) return doc;
+  if (!isBranchKind(kind)) return doc;
   if (doc.nodes[key] !== undefined) return doc;
-  // A folder branch owns a role (its members'); a group's role derives from the
-  // container layer, so it is never stored.
-  if (kind === ORDER_KIND.FOLDER && role === undefined) return doc;
-  if (kind !== ORDER_KIND.FOLDER && role !== undefined) return doc;
+  // roleScoped branches own a role (their members'); groups derive it from the
+  // container layer, so they never store one. The descriptor owns the split.
+  if (ORDER_KIND_DESCRIPTOR[kind].roleScoped !== (role !== undefined)) return doc;
   const siblings = childrenOf(doc, null);
   const prev =
     siblings.length > 0 ? doc.nodes[siblings[siblings.length - 1]].rank : null;
@@ -171,10 +170,7 @@ const createBranch = (
  *  subtree intact. */
 const renameBranch = (doc: OrderDoc, key: string, name: string): OrderDoc => {
   const node = doc.nodes[key];
-  if (
-    node === undefined ||
-    (node.kind !== ORDER_KIND.FOLDER && node.kind !== ORDER_KIND.GROUP)
-  ) {
+  if (node === undefined || !isBranchKind(node.kind)) {
     return doc;
   }
   const next = clone(doc);
@@ -187,10 +183,7 @@ const renameBranch = (doc: OrderDoc, key: string, name: string): OrderDoc => {
  *  PROMOTES every member to root before removing the branch. */
 const deleteEmptyBranch = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
-  if (
-    node === undefined ||
-    (node.kind !== ORDER_KIND.FOLDER && node.kind !== ORDER_KIND.GROUP)
-  ) {
+  if (node === undefined || !isBranchKind(node.kind)) {
     return doc;
   }
   const members = childrenOf(doc, key);
@@ -219,7 +212,7 @@ const moveBranch = (
   const node = doc.nodes[key];
   const target = doc.nodes[targetKey];
   if (node === undefined || target === undefined) return doc;
-  if (node.kind !== ORDER_KIND.FOLDER && node.kind !== ORDER_KIND.GROUP) return doc;
+  if (!isBranchKind(node.kind)) return doc;
   if (key === targetKey) return doc;
   const siblings = childrenOf(doc, null).filter(s => s !== key);
   const tIdx = siblings.indexOf(targetKey);
