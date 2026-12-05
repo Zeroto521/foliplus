@@ -1,20 +1,20 @@
 // core/overlay/overlayRegistry — one dispatcher for the floating surfaces.
 //
-// Why this is split from core/overlay.ts: that module is the stable leaf
-// predicate ("is this press inside my panel plus my portals") and already
-// shared by every panel and the scheme picker. This module owns the mutable
-// half — which surfaces exist, which are open, the two press phases and the
-// document capture Escape dispatcher. Keeping them apart means a panel
+// Two modules share this directory, split by mutability. pressInside.ts is
+// the stable leaf predicate ("is this press inside my panel plus my portals")
+// and is already shared by every panel and the scheme picker. This module owns
+// the mutable half — which surfaces exist, which are open, the two press phases
+// and the document capture Escape dispatcher. Keeping them apart means a panel
 // migration cannot accidentally change the containment rule, and the leaf
 // predicate stays importable without pulling in listener lifetime, ordering
-// tables or per-map singletons.
+// tables or per-map singletons. (The old core/overlay.ts single file is gone;
+// core/overlay/index.ts is the barrel, so there is no duplicate namespace.)
 //
-// A sibling file rather than a core/overlay/ subdirectory: the shared-registry
-// generator derives the published namespace from the top-level core name, so a
-// directory called "overlay" next to core/overlay.ts would emit the same
-// coreoverlay symbol twice and fail the common bundle. Keeping the registry as
-// core/overlayRegistry.ts preserves the split without touching the build's
-// namespace model.
+// Not the same lock as core/lifecycle/mode.ts: this registry owns
+// mutually-exclusive *overlays* (same exclusiveGroup = single-open, ordered by
+// ESC_PRIORITY, the highest surface wins the Escape), while the mode manager
+// owns mutually-exclusive *tool modes* across components (one active mode per
+// map plus the interaction lock). Different layers — do not merge them.
 //
 // Ownership is per-entry, never global: a press inside panel B still dismisses
 // panel A, because A only knows its own DOM. The one ordered table here is

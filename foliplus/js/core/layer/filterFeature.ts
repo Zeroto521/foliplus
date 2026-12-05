@@ -30,7 +30,7 @@
 import { type LayerFilter, compiledMatches, filterKey } from "./filter.js";
 import type { LabelAwareLayer } from "./model/layer.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
-import { isInternalProperty } from "#core/value/index.js";
+import { isFiniteNumber, isInternalProperty } from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean
  *  (boolean is stored raw — never stringified, so bool true and string
@@ -66,10 +66,6 @@ type LayerFilterFeatures = {
 
 /** Feature leaf carrying GeoJSON properties (Path or Marker). */
 type FeatureLeaf = L.Layer & { feature?: { properties?: Record<string, unknown> } };
-
-/** Strict finite-number gate — the same gate snapshot.ts uses. */
-const isFiniteNumber = (v: unknown): v is number =>
-  typeof v === "number" && Number.isFinite(v);
 
 /** A geometry leaf per `countFeatureGeometry` (core/layer/geometry.ts): Polygon /
  *  Polyline / CircleMarker / Marker. A plain L.Marker without .feature still

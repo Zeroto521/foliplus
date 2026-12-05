@@ -9,7 +9,14 @@ import {
   type StyleDefaults,
 } from "../type.js";
 import { type HeatmapControlUI } from "../ui/index.js";
-import { createHeatmapInit, createHeatmapLifecycle } from "./composition.js";
+import {
+  createHeatmapCanvas,
+  createHeatmapExtract,
+  createHeatmapFilter,
+  createHeatmapInit,
+  createHeatmapLifecycle,
+  createHeatmapState,
+} from "./composition.js";
 import { resolveClassifyMethod } from "./persistence.js";
 import { type HeatmapManagerEnv, NO_OP_ENV, type PointLayerInfo } from "./type.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
@@ -31,9 +38,9 @@ import { type Persisted } from "#platform/storage.js";
 import { type Logger } from "#platform/type.js";
 import { type CanvasLabelStyle, clampLabelSize } from "#ui/index.js";
 
-// bodies live in their own modules as arrow functions taking the manager, and the
-// prototype methods below delegate to them so method names and this.x() call-through
-// stay identical to the pre-split surface.
+// Bodies live in their own modules as arrow functions taking the manager; the
+// part factories in composition.ts bind the host once and the explicit class
+// methods below delegate to them. One source per behavior, no prototype table.
 //
 // Fields marked internal below are read by the mixin modules in this directory;
 // they are not part of the control public surface.
@@ -142,9 +149,6 @@ class HeatmapManager {
    *  sourceId) key — its normalize/apply read the current selection at
    *  call time, so one instance serves every source. */
   declare filterHost: FilterSourceHost;
-  declare queueFilter: (filter: LayerFilter | undefined) => void;
-  declare flushFilterFrame: () => void;
-  declare disposeFilterFrame: () => void;
   /** One pending filter per source, flushed once per frame. */
   readonly filterFrame: ReturnType<
     typeof createFrameBatch<string, LayerFilter | undefined>
@@ -194,8 +198,12 @@ class HeatmapManager {
 
   /** Explicit collaborators, assembled once in the constructor. */
   readonly parts: {
+    canvas: ReturnType<typeof createHeatmapCanvas>;
+    extract: ReturnType<typeof createHeatmapExtract>;
+    filter: ReturnType<typeof createHeatmapFilter>;
     init: ReturnType<typeof createHeatmapInit>;
     lifecycle: ReturnType<typeof createHeatmapLifecycle>;
+    state: ReturnType<typeof createHeatmapState>;
   };
   initPersistence(): void {
     return this.parts.init.initPersistence();
@@ -224,62 +232,136 @@ class HeatmapManager {
   onAfterExport(): void {
     return this.parts.lifecycle.onAfterExport();
   }
-  declare redrawHeatmap: () => void;
-  declare drawHexagon: (ctx: CanvasRenderingContext2D, feat: HexFeature) => void;
-  declare resolveLabelStyle: () => CanvasLabelStyle;
-  declare drawHexLabel: (
+  redrawHeatmap(): void {
+    return this.parts.canvas.redrawHeatmap();
+  }
+  drawHexagon(ctx: CanvasRenderingContext2D, feat: HexFeature): void {
+    return this.parts.canvas.drawHexagon(ctx, feat);
+  }
+  resolveLabelStyle(): CanvasLabelStyle {
+    return this.parts.canvas.resolveLabelStyle();
+  }
+  drawHexLabel(
     ctx: CanvasRenderingContext2D,
     feat: HexFeature,
     style: CanvasLabelStyle,
-  ) => void;
-  declare computeBounds: () => L.LatLngBounds | null;
-  declare scanMapLayers: () => void;
-  declare resolveDeclaredLayer: () => string | null;
-  declare resolveEffectiveField: (fields: readonly string[]) => string;
-  declare effectiveField: () => string;
-  declare setAvailableFields: (fields: readonly string[]) => string;
-  declare invalidateEffectiveField: () => void;
-  declare warnDeclaration: (kind: "layer" | "field", name: string) => void;
-  declare collectFields: (layers: Array<{ id: string }>) => string[];
-  declare getPointValue: (marker: L.Marker | L.CircleMarker) => number;
-  declare getSelectedPoints: () => SelectedPoint[];
-  declare ensureFilterHost: (sourceId: string) => void;
-  declare unregisterFilterHosts: () => void;
-  declare syncFilterField: () => void;
-  declare getFilterModel: () => LayerFilterModel | null;
-  declare setFilter: (filter: LayerFilter | undefined) => void;
-  declare warnDeclaredFilter: (reason: string) => void;
-  declare seedDeclaredFilter: () => void;
-  declare revalidateFilter: () => boolean;
-  declare renderHexagons: (
-    operation?: SettledOperation,
-    contentChanged?: boolean,
-  ) => void;
-  declare aggregateData: (
+  ): void {
+    return this.parts.canvas.drawHexLabel(ctx, feat, style);
+  }
+  computeBounds(): L.LatLngBounds | null {
+    return this.parts.extract.computeBounds();
+  }
+  scanMapLayers(): void {
+    return this.parts.extract.scanMapLayers();
+  }
+  resolveDeclaredLayer(): string | null {
+    return this.parts.extract.resolveDeclaredLayer();
+  }
+  resolveEffectiveField(fields: readonly string[]): string {
+    return this.parts.extract.resolveEffectiveField(fields);
+  }
+  effectiveField(): string {
+    return this.parts.extract.effectiveField();
+  }
+  setAvailableFields(fields: readonly string[]): string {
+    return this.parts.extract.setAvailableFields(fields);
+  }
+  invalidateEffectiveField(): void {
+    return this.parts.extract.invalidateEffectiveField();
+  }
+  warnDeclaration(kind: "layer" | "field", name: string): void {
+    return this.parts.extract.warnDeclaration(kind, name);
+  }
+  collectFields(layers: Array<{ id: string }>): string[] {
+    return this.parts.extract.collectFields(layers);
+  }
+  getPointValue(marker: L.Marker | L.CircleMarker): number {
+    return this.parts.extract.getPointValue(marker);
+  }
+  getSelectedPoints(): SelectedPoint[] {
+    return this.parts.extract.getSelectedPoints();
+  }
+  ensureFilterHost(sourceId: string): void {
+    return this.parts.filter.ensureFilterHost(sourceId);
+  }
+  unregisterFilterHosts(): void {
+    return this.parts.filter.unregisterFilterHosts();
+  }
+  syncFilterField(): void {
+    return this.parts.filter.syncFilterField();
+  }
+  getFilterModel(): LayerFilterModel | null {
+    return this.parts.filter.getFilterModel();
+  }
+  setFilter(filter: LayerFilter | undefined): void {
+    return this.parts.filter.setFilter(filter);
+  }
+  warnDeclaredFilter(reason: string): void {
+    return this.parts.filter.warnDeclaredFilter(reason);
+  }
+  seedDeclaredFilter(): void {
+    return this.parts.filter.seedDeclaredFilter();
+  }
+  revalidateFilter(): boolean {
+    return this.parts.filter.revalidateFilter();
+  }
+  queueFilter(filter: LayerFilter | undefined): void {
+    return this.parts.filter.queueFilter(filter);
+  }
+  flushFilterFrame(): void {
+    return this.parts.filter.flushFilterFrame();
+  }
+  disposeFilterFrame(): void {
+    return this.parts.filter.disposeFilterFrame();
+  }
+  renderHexagons(operation?: SettledOperation, contentChanged?: boolean): void {
+    return this.parts.canvas.renderHexagons(operation, contentChanged);
+  }
+  aggregateData(
     pts: SelectedPoint[],
     res: number,
     include?: Set<number>,
     precomputedBins?: Map<string, number[]>,
     onEmpty?: () => void,
-  ) => AggregatedData | null;
-  declare buildFeatures: (agg: AggregatedData) => HexFeature[];
-  declare renderFeatures: (
-    features: HexFeature[],
-    operation?: SettledOperation,
-  ) => void;
-  declare clearHeatmapCanvas: (
-    operation?: SettledOperation,
-    keepBins?: boolean,
-  ) => void;
-  declare publishCount: (operation?: SettledOperation) => void;
-  declare resetState: (config: ConfigHeatmap) => void;
-  declare loadSavedConfig: () => SavedConfig | null;
-  declare saveConfig: () => void;
-  declare flush: () => void;
-  declare clearSavedConfig: () => void;
-  declare clearLayerState: () => void;
-  declare syncSourceMeta: () => void;
-  declare applySavedConfig: (saved: SavedConfig) => void;
+  ): AggregatedData | null {
+    return this.parts.canvas.aggregateData(pts, res, include, precomputedBins, onEmpty);
+  }
+  buildFeatures(agg: AggregatedData): HexFeature[] {
+    return this.parts.canvas.buildFeatures(agg);
+  }
+  renderFeatures(features: HexFeature[], operation?: SettledOperation): void {
+    return this.parts.canvas.renderFeatures(features, operation);
+  }
+  clearHeatmapCanvas(operation?: SettledOperation, keepBins?: boolean): void {
+    return this.parts.canvas.clearHeatmapCanvas(operation, keepBins);
+  }
+  publishCount(operation?: SettledOperation): void {
+    return this.parts.canvas.publishCount(operation);
+  }
+  resetState(config: ConfigHeatmap): void {
+    return this.parts.state.resetState(config);
+  }
+  loadSavedConfig(): SavedConfig | null {
+    return this.parts.state.loadSavedConfig();
+  }
+  saveConfig(): void {
+    return this.parts.state.saveConfig();
+  }
+  flush(): void {
+    return this.parts.state.flush();
+  }
+  clearSavedConfig(): void {
+    return this.parts.state.clearSavedConfig();
+  }
+  clearLayerState(): void {
+    return this.parts.state.clearLayerState();
+  }
+  syncSourceMeta(): void {
+    return this.parts.state.syncSourceMeta();
+  }
+  applySavedConfig(saved: SavedConfig): void {
+    return this.parts.state.applySavedConfig(saved);
+  }
 
   /**
    * @param mapInstance - Leaflet map instance.
@@ -345,8 +427,12 @@ class HeatmapManager {
       env.filterFrame,
     );
     this.parts = {
+      canvas: createHeatmapCanvas(this),
+      extract: createHeatmapExtract(this),
+      filter: createHeatmapFilter(this),
       init: createHeatmapInit(this),
       lifecycle: createHeatmapLifecycle(this),
+      state: createHeatmapState(this),
     };
   }
 

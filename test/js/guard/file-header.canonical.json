@@ -9,7 +9,6 @@
   "control/HeatmapControl/manager/index",
   "control/HeatmapControl/manager/persistence",
   "control/HeatmapControl/manager/state",
-  "control/HeatmapControl/manager/surface",
   "control/HeatmapControl/manager/type",
   "control/HeatmapControl/render/canvas",
   "control/HeatmapControl/render/index",
@@ -175,6 +174,7 @@
   "core/sanitize",
   "core/value/classify",
   "core/value/field",
+  "core/value/finite",
   "core/value/palette",
   "core/value/ramp",
   "core/value/valueKind",
@@ -232,7 +232,6 @@
   "ui/schemePickerColorBar",
   "ui/scrollbarLane",
   "ui/scrollIntoView",
-  "ui/slider",
   "ui/sliderClassName",
   "ui/styleModeKey",
   "ui/type"

@@ -203,7 +203,11 @@ def _issue_status(
                 return resp.status, None
         except urllib.error.HTTPError as e:
             if e.code < 500:
-                # 404 (gone) and 403/429 (rate limit) are definitive answers.
+                # 404 is a definitive "does not exist". 403/429 are rate
+                # limits, not evidence about existence: they are deliberately
+                # not retried here (the caller turns them into a partial-results
+                # warning), so return them as the definitive answer for the
+                # retry decision rather than treating them as "missing".
                 return e.code, None
             last_error = e
         except TRANSIENT_ERRORS as e:

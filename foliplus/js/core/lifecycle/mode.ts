@@ -2,6 +2,11 @@
 // Tracks the active mode of each participating component and emits
 // EVENTS.MODE_CHANGE on the per-map EventBus whenever a mode changes.
 // No DOM / CONFIG dependency.
+//
+// Sibling of core/overlay/overlayRegistry.ts, not a duplicate: the registry
+// owns mutually-exclusive *overlays* (exclusiveGroup single-open, ESC-ranked);
+// this module owns mutually-exclusive *tool modes* (one active mode per map,
+// plus the suspendMapInteractions lock). Different layers — do not merge.
 import {
   EVENTS,
   type EventBus,
@@ -161,11 +166,11 @@ const instances = new WeakMap<L.Map, ModeManager>();
 /**
  * Ensure `map.foliplus.modes` has a per-map ModeManager. Idempotent.
  *
- * First-call side effect: registers `map.on('unload', ...)` (see line below).
- * WeakMap dedupes the manager instance but does NOT skip that registration,
- * so callers that only need to *read* state should go through
- * `map.foliplus?.modes` rather than `ensureModes`. Teardown paths that call
- * this without an active mode will install the unload listener for nothing.
+ * The unload listener is installed on the FIRST call only: an existing
+ * instance is returned early, so repeated calls never stack listeners and a
+ * caller cannot re-run the teardown wiring. Callers that only need to *read*
+ * state should go through `map.foliplus?.modes` rather than creating an
+ * instance they will not use.
  */
 const ensureModes = (map: L.Map): ModeManager => {
   const existing = instances.get(map);
