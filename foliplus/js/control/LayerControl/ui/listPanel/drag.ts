@@ -18,9 +18,10 @@ import {
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
-  effectiveFolderFolded,
-  effectiveRoleFolded,
-  folderFoldKey,
+  readFolderFold,
+  readRoleFold,
+  writeFolderFold,
+  writeRoleFold,
 } from "#control/LayerControl/fold/index.js";
 
 /** Fold or unfold one role. Shared by the pointer (row click) and the
@@ -28,12 +29,8 @@ import {
 const toggleFold = (ui: LayerUI, role: string): void => {
   // Flip the EFFECTIVE state and write it as an explicit user opinion (both
   // directions — a manual expand of an author-folded role records false).
-  const current = effectiveRoleFolded(
-    ui.listPanel.foldedRoles,
-    ui.listPanel.authorDefaultFoldedRoles,
-    role,
-  );
-  ui.listPanel.foldedRoles[role] = !current;
+  const current = readRoleFold(ui.listPanel, role);
+  writeRoleFold(ui.listPanel, role, !current);
   // Fold is a fact on the leaf mask, not a leaf class: only the panel row
   // projects it. The fact write never bumps panelVersion or repaints leaves.
   ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !current);
@@ -47,10 +44,9 @@ const toggleFold = (ui: LayerUI, role: string): void => {
  *  chevron) and the keyboard (Enter / Space), exactly as toggleFold is for a
  *  role — no second fold implementation. */
 const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
-  const key = folderFoldKey(role, name);
   // Record the flip as an explicit opinion in BOTH directions: an expand over
   // an author default fold has to be distinguishable from "never touched".
-  ui.listPanel.foldedFolders[key] = !isFolderFolded(ui, role, name);
+  writeFolderFold(ui.listPanel, role, name, !isFolderFolded(ui, role, name));
   ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !isFolderFolded(ui, role, name));
   rebuildList(ui, { replay: false });
   saveFoldState(ui);
@@ -62,12 +58,7 @@ const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
  *  user's manual fold always wins; Reset clears the user override and the
  *  folder falls back to the author default. */
 const isFolderFolded = (ui: LayerUI, role: string, name: string): boolean =>
-  effectiveFolderFolded(
-    ui.listPanel.authorFoldedFolders,
-    ui.listPanel.foldedFolders,
-    role,
-    name,
-  );
+  readFolderFold(ui.listPanel, role, name);
 
 /** Translate a row's data-layer-id into its registry index. The row carries
  *  the identity in data-layer-id while reorder takes registry indices — not

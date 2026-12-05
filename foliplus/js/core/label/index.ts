@@ -3,7 +3,6 @@
 export { HIDE_OVERLAP, planVisible, withinRect } from "./labelCollision.js";
 export type { Box } from "./labelCollision.js";
 export {
-  bareFieldName,
   collectLabelFields,
   defaultLabelField,
   hasLabelField,

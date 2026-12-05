@@ -8,10 +8,7 @@ import { ROW_KIND } from "./railVocabulary.js";
 import { ListCursor } from "#core/interaction/index.js";
 import { type LayerRole, ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import {
-  effectiveFolderFolded,
-  effectiveRoleFolded,
-} from "#control/LayerControl/fold/index.js";
+import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 
 /** Ensure the shared ListCursor and re-apply ARIA / roving tabindex.
  *  setIndex, not adopt: callers that already painted FOCUSED (keyboard /
@@ -98,11 +95,7 @@ const foldedAwayOf = (ui: LayerUI, el: HTMLElement): boolean => {
     el.getAttribute(CONST.DATA.ROLE)) as LayerRole | null;
   if (!role) return false;
   const isHeader = el.classList.contains(CONST.CLASSES.TOGGLE_ALL);
-  const roleFolded = effectiveRoleFolded(
-    ui.listPanel.foldedRoles ?? {},
-    ui.listPanel.authorDefaultFoldedRoles ?? {},
-    role,
-  );
+  const roleFolded = readRoleFold(ui.listPanel, role);
   if (!isHeader && roleFolded) return true;
   if (isHeader) return false;
   const id = el.getAttribute(CONST.DATA.LAYER_ID);
@@ -112,12 +105,7 @@ const foldedAwayOf = (ui: LayerUI, el: HTMLElement): boolean => {
       entry.kind === ORDER_KIND.FOLDER &&
       entry.members.some(member => member.id === id)
     ) {
-      return effectiveFolderFolded(
-        ui.listPanel.authorFoldedFolders ?? new Set(),
-        ui.listPanel.foldedFolders ?? {},
-        role,
-        entry.key,
-      );
+      return readFolderFold(ui.listPanel, role, entry.key);
     }
   }
   return false;

@@ -14,6 +14,7 @@ import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { effectiveRoleFolded } from "#control/LayerControl/fold/index.js";
+import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   getIntent,
@@ -376,13 +377,16 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        order: null,
-        renamedNames: {},
-        layers: {
-          overlay1: {
-            opacity: 0.35,
-            zoomRange: [3, 12],
-            overrides: ["opacity", "zoomRange"],
+        version: RECORD_VERSION,
+        data: {
+          order: null,
+          renamedNames: {},
+          layers: {
+            overlay1: {
+              opacity: 0.35,
+              zoomRange: [3, 12],
+              overrides: ["opacity", "zoomRange"],
+            },
           },
         },
       }),
@@ -404,14 +408,17 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        order: null,
-        foldedRoles: {},
-        renamedNames: {},
-        layers: {
-          overlay1: {
-            borderColor: "#0000ff",
-            borderWeight: 4.5,
-            overrides: ["borderColor", "borderWeight"],
+        version: RECORD_VERSION,
+        data: {
+          order: null,
+          foldedRoles: {},
+          renamedNames: {},
+          layers: {
+            overlay1: {
+              borderColor: "#0000ff",
+              borderWeight: 4.5,
+              overrides: ["borderColor", "borderWeight"],
+            },
           },
         },
       }),

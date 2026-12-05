@@ -1,8 +1,9 @@
 // control/LayerControl/ui/reveal — turn a reveal UI intent into expanded ancestors, a scrolled row and a brief row highlight.
 import {
-  effectiveFolderFolded,
-  effectiveRoleFolded,
-  folderFoldKey,
+  readFolderFold,
+  readRoleFold,
+  writeFolderFold,
+  writeRoleFold,
 } from "../fold/index.js";
 import { rebuildList } from "./listPanel/list.js";
 import { saveFoldState } from "./state.js";
@@ -24,10 +25,9 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
   const layer = ui.c.getLayer(id);
   if (!layer) return false;
 
-  const { foldedRoles, authorDefaultFoldedRoles, foldedFolders } = ui.listPanel;
   let changed = false;
-  if (effectiveRoleFolded(foldedRoles, authorDefaultFoldedRoles, layer.role)) {
-    foldedRoles[layer.role] = false;
+  if (readRoleFold(ui.listPanel, layer.role)) {
+    writeRoleFold(ui.listPanel, layer.role, false);
     changed = true;
   }
   // The public view path drops folded rows, so walk the persisted order doc
@@ -41,19 +41,12 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
     if (node?.kind === ORDER_KIND.FOLDER) {
       const role = node.role ?? layer.role;
       const name = node.name ?? cursor;
-      if (effectiveRoleFolded(foldedRoles, authorDefaultFoldedRoles, role)) {
-        foldedRoles[role] = false;
+      if (readRoleFold(ui.listPanel, role)) {
+        writeRoleFold(ui.listPanel, role, false);
         changed = true;
       }
-      if (
-        effectiveFolderFolded(
-          ui.listPanel.authorFoldedFolders,
-          foldedFolders,
-          role,
-          name,
-        )
-      ) {
-        foldedFolders[folderFoldKey(role, name)] = false;
+      if (readFolderFold(ui.listPanel, role, name)) {
+        writeFolderFold(ui.listPanel, role, name, false);
         changed = true;
       }
     }
