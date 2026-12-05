@@ -25,6 +25,7 @@
 import type { LabelAwareLayer } from "./model/layer.js";
 import type { LayerSnapshot, SnapshotPoint } from "./query/type.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import type { Logger } from "#platform/type.js";
 
 /** Extended marker carrying the folium data contract. Mirrors
@@ -35,12 +36,6 @@ type ExtendedMarker = (L.Marker | L.CircleMarker) & {
   options?: { value?: number };
   feature?: { properties?: Record<string, unknown> };
 };
-
-/** Numeric values are strict and shared across the whole data layer: a
- *  predicate that reads the record never sees a sentinel value, so a
- *  NaN or ±Infinity in a source field never gets in. */
-const isNumeric = (v: unknown): v is number =>
-  typeof v === "number" && Number.isFinite(v);
 
 /** Flat normalised numeric fields for one marker. Keys arrive in first-
  *  seen order across `value` → `options.value` → `feature.properties`.
@@ -54,13 +49,15 @@ const normalizeFields = (
   log: Logger,
 ): Record<string, number> => {
   const fields: Record<string, number> = {};
-  if (isNumeric(marker.value)) fields["value"] = marker.value;
-  else if (isNumeric(marker.options?.value)) fields["value"] = marker.options!.value;
+  if (isFiniteNumber(marker.value)) fields["value"] = marker.value;
+  else if (isFiniteNumber(marker.options?.value)) {
+    fields["value"] = marker.options!.value;
+  }
 
   const props = marker.feature?.properties;
   if (!props) return fields;
   for (const [name, raw] of Object.entries(props)) {
-    if (!isNumeric(raw)) continue;
+    if (!isFiniteNumber(raw)) continue;
     if (name in fields) {
       if (fields[name] !== raw && !collisions.has(name)) {
         collisions.add(name);

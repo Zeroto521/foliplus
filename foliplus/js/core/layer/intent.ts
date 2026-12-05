@@ -10,6 +10,7 @@ import {
   type ClassifyMethod,
   VALUE_KIND,
   isClassifyMethod,
+  isFiniteNumber,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { isHexColor } from "#platform/color.js";
@@ -430,7 +431,7 @@ const LIVE: Record<IntentKey, (value: unknown) => boolean> = {
   // A finite number only: Infinity cannot reach the leaf, and a non-finite
   // stored value would make the row fall back to the author's radius while
   // still advertising provenance.
-  [INTENT.SIZE]: value => typeof value === "number" && Number.isFinite(value),
+  [INTENT.SIZE]: value => isFiniteNumber(value),
   [INTENT.ICON]: isIconIntent,
   // A display-ready hex only: the color lands in an inline style, so any
   // non-hex would paint an invalid `color:` that the browser ignores.

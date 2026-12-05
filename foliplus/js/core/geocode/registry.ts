@@ -57,12 +57,14 @@ const applyConfig = (
  * - object → a declarative custom provider via `providerFromConfig`.
  * - `config` overrides `base_url`/`throttle_ms`/`headers` on a string provider.
  *
- * Rate limiting is shared **per provider id, page-globally**: all callers of
- * the same id (across maps and across the geocoder / suggestion paths) go
- * through one throttle queue and one request-timestamp clock. The queue
- * honors the largest `throttle_ms` ever declared for the id, so configuring
- * the same id with different values is safe but should not be relied on —
- * give each distinct API instance (different `base_url`/throttle) its own id.
+ * Identity is `kind@normalizedBaseUrl` (`providerIdentity` in util.ts): a
+ * `base_url` override is a *different instance* and therefore gets its own
+ * cache and throttle bucket automatically, while the same kind on the same
+ * base URL shares them page-globally. The queue honors the largest
+ * `throttle_ms` ever declared for an identity, so configuring the same
+ * identity with different values is safe but should not be relied on. Two
+ * separate accounts/quotas on one endpoint still collide by design — model
+ * those as a declarative custom provider with distinct `id`s.
  */
 const resolveProvider = (
   provider?: string | ProviderConfig,

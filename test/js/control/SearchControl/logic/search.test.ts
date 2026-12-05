@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { markRequest } from "#core/geocode/index.js";
+import { lastRequestAt, markRequest, resolveProvider } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { Cache } from "#foliplus/platform/cache.js";
 import { createTimers } from "#platform/timer.js";
@@ -17,9 +17,9 @@ import {
 // `vi.clearAllMocks()` runs globally from setup.ts (resetState) — no need
 // to repeat here.
 beforeEach(() => {
-  // Reset the provider-wide request clock (shared module state) so a prior
-  // test's suggestion/geocoder request never throttles this one.
-  markRequest("nominatim", 0);
+  // Reset the resolved identity's request clock (shared module state) so a
+  // prior test's suggestion/geocoder request never throttles this one.
+  markRequest(resolveProvider().id, 0);
 });
 
 // A stub that records the URL of every fetch and holds each response until
@@ -525,9 +525,9 @@ describe("fetchSuggestions", () => {
     expect(ctrl.panelWrap).toBeNull(); // never rendered
   });
 
-  it("defers a suggestion when the provider-wide window is still cooling down", () => {
+  it("defers a suggestion when the identity window is still cooling down", () => {
     globalThis.fetch = vi.fn();
-    markRequest("nominatim", Date.now()); // a geocoder request just landed
+    markRequest(resolveProvider().id, Date.now()); // a geocoder request just landed
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -544,6 +544,36 @@ describe("fetchSuggestions", () => {
     fetchSuggestions(ctrl, "abc");
     expect(globalThis.fetch).not.toHaveBeenCalled(); // deferred, not issued
     expect(ctrl.timers.names()).toContain("suggest-retry");
+  });
+
+  it("keys the suggestion clock by provider identity, not by the family kind", () => {
+    // A second instance of the same kind (a self-hosted Nominatim) has its own
+    // throttle bucket: its clock must not defer this control's suggestion, and
+    // this suggestion must write only its own identity's clock.
+    globalThis.fetch = vi.fn(() => new Promise<never>(() => {}));
+    const other = "nominatim@https://self-hosted.example";
+    const otherClock = Date.now();
+    markRequest(other, otherClock);
+    const ctrl: any = {
+      ...ctx(),
+      mode: "addr",
+      cachedSuggestions: new Cache<string, object>(50),
+      panelWrap: null,
+      timers: createTimers(),
+      selectedIdx: -1,
+      lastSuggestFetch: 0,
+      ctrl: {
+        getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
+      },
+      inp: { value: "abc" },
+    };
+
+    fetchSuggestions(ctrl, "abc");
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(lastRequestAt(resolveProvider().id)).toBeGreaterThan(0);
+    // The other instance's clock is untouched by our request.
+    expect(lastRequestAt(other)).toBe(otherClock);
   });
 });
 
@@ -744,9 +774,9 @@ describe("fetchSuggestions: throttle and abort", () => {
     const prev = ctrl.suggestAbortController;
     expect(prev).toBeInstanceOf(AbortController);
     // Move both clocks back so the second call passes the throttle window
-    // (the first call also marked the provider-wide clock).
+    // (the first call also marked the identity clock).
     ctrl.lastSuggestFetch = Date.now() - 2000;
-    markRequest("nominatim", Date.now() - 2000);
+    markRequest(resolveProvider().id, Date.now() - 2000);
     fetchSuggestions(ctrl, "def");
     expect(prev.signal.aborted).toBe(true);
   });
