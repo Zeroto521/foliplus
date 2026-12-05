@@ -11,8 +11,8 @@
 // finishSlidersIn() resolve a slider by host element and share the bubble
 // teardown path's lifetime.
 import { placeSurface } from "../placementAdapter.js";
-import type { Slider } from "./index.js";
 import { SLIDER_CLASS } from "../sliderClassName.js";
+import type { Slider } from "./index.js";
 import { dom } from "#platform/dom.js";
 import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
 

@@ -13,6 +13,8 @@
 // Consumers place the root in a form row and drive map/style state from the
 // callbacks; the barrel's sliderOf() gives a later pass (a reset, an external
 // commit) access to the instance without re-rendering the row.
+import { SLIDER_CLASS } from "../sliderClassName.js";
+import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import {
   deregisterSlider,
   dropParkedBubble,
@@ -23,8 +25,6 @@ import {
   registerSlider,
   showAnchor,
 } from "./bubble.js";
-import { SLIDER_CLASS } from "../sliderClassName.js";
-import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { onGestureRetire } from "#platform/gesture.js";
