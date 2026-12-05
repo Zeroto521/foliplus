@@ -9,12 +9,12 @@ import { makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, Z_INDEX } from "#core/layer/index.js";
 import * as coreLayer from "#core/layer/index.js";
-import * as CONST from "#control/LayerControl/const.js";
 import {
-  LayerController,
   installBringToFrontPatch,
   uninstallBringToFrontPatch,
-} from "#control/LayerControl/controller.js";
+} from "#control/LayerControl/bringToFrontGuard.js";
+import * as CONST from "#control/LayerControl/const.js";
+import { LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { saveState } from "#control/LayerControl/ui/state.js";
 
