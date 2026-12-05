@@ -13,7 +13,8 @@ import { runEffects } from "./effect.js";
 import type { ViewChangeHint } from "#core/event/index.js";
 
 interface ApplyOpts {
-  persist: boolean;
+  /** `auto` persists only when the run step actually changed the doc. */
+  persist: boolean | "auto";
   force?: boolean;
 }
 
@@ -56,5 +57,5 @@ const applyOrder = (
   return { doc: next, view };
 };
 
-export type { ApplyPorts };
+export type { ApplyOpts, ApplyPorts };
 export { applyOrder };
