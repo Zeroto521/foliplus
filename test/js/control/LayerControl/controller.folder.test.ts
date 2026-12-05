@@ -361,7 +361,7 @@ describe("cleanEmptyFolders", () => {
     // The hidden-class carrier is the single place a committed filter touches
     // the DOM leaves. If setLayerFilter re-applied the class directly (bypassing
     // the store's host.apply), this spy would count a second call.
-    const applySpy = vi.spyOn(manager as any, "applyFilterClass");
+    const applySpy = vi.spyOn((manager as any).filterHost, "applyClass");
     manager.setLayerFilter("overlay1", {
       kind: "atom",
       field: "mag",
