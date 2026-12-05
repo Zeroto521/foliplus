@@ -1,6 +1,6 @@
 // control/MeasureControl/manager/index — MeasureControl manager facade for persistence, mode switching and layer management.
 import * as CONST from "../const.js";
-import * as ExportClick from "../exportClick.js";
+import * as ExportClick from "../export/click.js";
 import * as SVGs from "../icon.js";
 import { registerActiveEscape, registerInteractions } from "../interaction.js";
 import { MODE_MAP, type MeasureMode } from "../mode/index.js";

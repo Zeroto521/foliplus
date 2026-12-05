@@ -1,4 +1,4 @@
-// MeasureControl export module — convert measurements to GeoJSON and CSV.
+// control/MeasureControl/export/index — convert measurements to GeoJSON and CSV.
 //
 // Units of exported numeric fields:
 //   - totalDistance, segments[].distance  -> meters (m)
@@ -8,10 +8,10 @@
 //   - coordinates ([lng, lat])             -> longitude/latitude in degrees
 // The measurement type label (properties.name / CSV name column) is i18n-
 // translated via each mode's getNameLabel(), falling back to English.
-import * as CONST from "./const.js";
-import type { MeasureManager } from "./manager/index.js";
-import { MODE_MAP } from "./mode/index.js";
-import type { ExportDataFormat } from "./type.js";
+import * as CONST from "../const.js";
+import type { MeasureManager } from "../manager/index.js";
+import { MODE_MAP } from "../mode/index.js";
+import type { ExportDataFormat } from "../type.js";
 import { type ControlEnv } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { download } from "#platform/download.js";
