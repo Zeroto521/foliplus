@@ -137,14 +137,14 @@ class LayerInfoRegistry {
   byId: Map<string, LayerInfo>;
   /** id → live array position. Maintained by every structural mutator so the
    *  drag hot path resolves a row without an O(N) scan per event. */
-  private indexById: Map<string, number>;
+  private positionById: Map<string, number>;
   private baseIndex: number;
   view: LayerInfo[];
 
   constructor(data: LayerInfo[] = [], map?: L.Map) {
     this.items = data.map(l => this.createLayerInfo(l, undefined, map));
     this.byId = new Map(this.items.map(l => [l.id, l]));
-    this.indexById = new Map();
+    this.positionById = new Map();
     this.reindex();
     this.baseIndex = -1;
     this.refreshFirstBaseIdx();
@@ -351,14 +351,14 @@ class LayerInfoRegistry {
    *  an id that now names a replacement resolves to a position, not to the
    *  entry a gesture started with. */
   indexOfId(id: string): number {
-    return this.indexById.get(id) ?? -1;
+    return this.positionById.get(id) ?? -1;
   }
 
   /** Rebuild the id → position map after a mutation that shifted indices. */
   private reindex(): void {
-    this.indexById = new Map();
+    this.positionById = new Map();
     for (let i = 0; i < this.items.length; i++) {
-      this.indexById.set(this.items[i].id, i);
+      this.positionById.set(this.items[i].id, i);
     }
   }
 
@@ -522,7 +522,7 @@ class LayerInfoRegistry {
   clear() {
     this.items.splice(0, this.items.length);
     this.byId.clear();
-    this.indexById.clear();
+    this.positionById.clear();
     this.refreshFirstBaseIdx();
   }
 
