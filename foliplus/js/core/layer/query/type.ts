@@ -1,6 +1,6 @@
 // core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
-import type { STYLE_PROVENANCE, UI_INTENT } from "../const.js";
+import type { LAYER_API_CAPABILITIES, STYLE_PROVENANCE, UI_INTENT } from "../const.js";
 import type { StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -11,6 +11,7 @@ import type {
   CreateLayersOpts,
   RegisterLayerOpts,
 } from "../runtime/type.js";
+import type { VisibilityQuery, VisibilityReason } from "../visibility.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's
@@ -59,6 +60,18 @@ interface LayerVisibilityCommand {
   readonly source?: string;
 }
 
+/** The published API capability table, derived from LAYER_API_CAPABILITIES
+ *  (const.ts) so the advertised shape and the runtime value cannot drift. */
+type LayerApiCapabilities = typeof LAYER_API_CAPABILITIES;
+
+/** The published visibility answer: the effective verdict plus the first
+ *  failing factor's name. `visible` stays tied to VisibilityQuery; `reason`
+ *  names the VisibilityReason union so callers can branch on it without
+ *  re-deriving the six factors (those stay internal to the composition). */
+type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
+  readonly reason: VisibilityReason | null;
+};
+
 /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
  *
  * Two implementations must satisfy this contract:
@@ -95,6 +108,16 @@ interface LayerAPI {
    * has.  Kept for ad-hoc logging / debugging convenience.
    */
   isLayerControl: boolean;
+  /** API shape capabilities: structural version plus unimplemented-bit flags.
+   *  The stub and LayerController hand out the SAME frozen object by reference,
+   *  so feature detection cannot depend on which implementation is mounted. */
+  readonly capabilities: LayerApiCapabilities;
+  /** One effective visibility verdict for `id`: null when the id is not
+   *  registered (or no panel can answer). `reason` names the first failing
+   *  factor in the fixed order declared -> container -> zoom -> opacity ->
+   *  filter -> ancestor; `visible` is true only when all six hold. The six
+   *  factors stay internal - do not re-derive them from this projection. */
+  visibilityOf: (id: string) => VisibilityVerdict | null;
   /** Ordered array of layers (frozen read-only snapshot of the registry). */
   layers: readonly LayerInfo[];
   /** Register a layer; returns its row element (or null on failure). */
@@ -395,6 +418,7 @@ interface LayerSnapshot {
 
 export type {
   LayerAPI,
+  LayerApiCapabilities,
   LayerView,
   LayerViewLayer,
   LayerViewRow,
@@ -403,4 +427,5 @@ export type {
   LayerStyleSnapshot,
   SnapshotPoint,
   LayerSnapshot,
+  VisibilityVerdict,
 };
