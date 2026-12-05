@@ -2,6 +2,7 @@
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BORDER_WEIGHT } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
@@ -152,6 +153,93 @@ describe("LayerUI style panel", () => {
       styleApply: apply,
     });
     expect(buildDelegatedBorderRow(ui, "dataOnly")).toBeNull();
+  });
+
+  it("delegated border row falls back to the shared default when getStyle omits weight", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleProvider: () => ({ borderColor: "#abcdef", borderWeight: 1 }),
+      styleApply: apply,
+    });
+    // The row reads the public snapshot, not the raw provider: a snapshot
+    // without a weight must still show the one shared border default.
+    vi.spyOn(manager, "getStyle").mockReturnValue({
+      border: { color: "#abcdef" },
+    } as never);
+    const row = buildDelegatedBorderRow(ui, "heat1")!;
+    const weight = row.querySelector("input[type=number]") as HTMLInputElement;
+    expect(weight.value).toBe(String(BORDER_WEIGHT.DEFAULT));
+  });
+
+  it("LAYER_STYLE_CHANGE keeps border inputs when getStyle has no border snapshot", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleProvider: () => ({ borderColor: "#ff0000", borderWeight: 2 }),
+      styleApply: apply,
+    });
+    const item = findItem(ui, "heat1");
+    ui.openStylePanel("heat1");
+    const color = panelOf(item)!.querySelector("input[type=color]") as HTMLInputElement;
+    const weight = panelOf(item)!.querySelector(
+      "input[type=number]",
+    ) as HTMLInputElement;
+    vi.spyOn(manager, "getStyle").mockReturnValue({} as never);
+    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
+      "foliplus:layer:style-change",
+      { id: "heat1" },
+    );
+    // No snapshot means "nothing to refresh", not "reset the inputs".
+    expect(color.value).toBe("#ff0000");
+    expect(weight.value).toBe("2");
+  });
+
+  it("LAYER_STYLE_CHANGE ignores non-typed values from the public getStyle snapshot", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleProvider: () => ({ borderColor: "#00ff00", borderWeight: 3 }),
+      styleApply: apply,
+    });
+    const item = findItem(ui, "heat1");
+    ui.openStylePanel("heat1");
+    const color = panelOf(item)!.querySelector("input[type=color]") as HTMLInputElement;
+    const weight = panelOf(item)!.querySelector(
+      "input[type=number]",
+    ) as HTMLInputElement;
+    vi.spyOn(manager, "getStyle").mockReturnValue({
+      border: { color: 42, weight: "3" },
+    } as never);
+    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
+      "foliplus:layer:style-change",
+      { id: "heat1" },
+    );
+    expect(color.value).toBe("#00ff00");
+    expect(weight.value).toBe("3");
+  });
+
+  it("delegated Reset writes nothing when defaults declare no style keys", () => {
+    manager.registerLayer({
+      id: "heat1",
+      name: "Heat",
+      canvas: document.createElement("canvas"),
+      styleProvider: () => ({ labelShow: true }),
+      styleApply: apply,
+      styleDefaultsProvider: () => ({ field: "count" }),
+    });
+    const item = findItem(ui, "heat1");
+    ui.openStylePanel("heat1");
+    const resetBtn = panelOf(item)!.querySelector(
+      "button.foliplus-style-reset-btn",
+    ) as HTMLButtonElement;
+    expect(resetBtn).not.toBeNull();
+    resetBtn.click();
+    // An unrelated default key is not a style patch: no write at all.
+    expect(apply).not.toHaveBeenCalled();
   });
 
   it("delegated Reset restores borderWeight and borderColor from styleDefaultsProvider", () => {
@@ -309,5 +397,13 @@ describe("LayerUI style panel", () => {
       styleApply: apply,
     });
     expect(renderDelegatedStylePanel(ui, "dataOnly")).toBeNull();
+  });
+
+  it("openStylePanel is a no-op for an id with no row", () => {
+    const before = document.querySelectorAll(`.${CONST.CLASSES.STYLE_PANEL}`).length;
+    ui.openStylePanel("ghost-missing");
+    expect(document.querySelectorAll(`.${CONST.CLASSES.STYLE_PANEL}`).length).toBe(
+      before,
+    );
   });
 });
