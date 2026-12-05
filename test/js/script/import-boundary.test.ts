@@ -128,13 +128,14 @@ const sourceOf = (file: string): string => {
   return src;
 };
 
-// The three spellings of an import edge: `from "..."` (static imports and
-// re-exports), `import("...")` (dynamic, resolved at call time) and
-// `import x = require("...")` (import-equals). The last two used to be
+// The four spellings of an import edge: `from "..."` (static imports and
+// re-exports), `import "..."` (side-effect, no binding), `import("...")`
+// (dynamic, resolved at call time, possibly across lines) and
+// `import x = require("...")` (import-equals). The last three used to be
 // invisible here, so a deep core/layer import written that way bypassed the
-// boundary matrix; §14.3 pins all three.
+// boundary matrix; the section 14.3 barrel rule pins them all.
 const IMPORT_RE =
-  /(?:from[ ]*["'][^"']+["']|import[ ]*\([ ]*["'][^"']+["'][ ]*\)|import[ ]+[\w$]+[ ]*=[ ]*require[ ]*\([ ]*["'][^"']+["'][ ]*\))/g;
+  /(?:from[ ]*["'][^"']+["']|import\s*\(\s*["'][^"']+["']\s*\)|import\s+[\w$]+\s*=\s*require\s*\(\s*["'][^"']+["']\s*\)|import\s+["'][^"']+["'])/g;
 // A relative specifier ("./x.js", "../y.js") is the second spelling of an
 // import edge. It is kept here, not dropped: the tier rules must judge it the
 // same way they judge a "#" alias, or a relative import silently bypasses the
@@ -697,7 +698,7 @@ const collect = (): Array<[string, string, string]> => {
 };
 
 /** Test seam: judge synthetic sources with the same production rules (the
- *  §14.3 RED controls), so the teeth exercise the real rule path. */
+ *  section 14.3 RED controls), so the teeth exercise the real rule path. */
 const collectFrom = (
   sources: Record<string, string>,
 ): Array<[string, string, string]> =>
@@ -965,10 +966,10 @@ describe("relative specifiers are judged by the same matrix", () => {
   });
 });
 
-// §14.3: control/ui reach core/layer through its barrel only. These synthetic
+// section 14.3: control/ui reach core/layer through its barrel only. These synthetic
 // sources run the same judgeFile path as the real scan, so each RED control
 // exercises the production rules rather than a second copy of them.
-describe("§14.3 core/layer internal boundary", () => {
+describe("section 14.3 core/layer internal boundary", () => {
   const CONTROL = "foliplus/js/control/HeatmapControl/manager/core.ts";
 
   it("a control deep-importing a core/layer internal is RED", () => {
@@ -993,6 +994,28 @@ describe("§14.3 core/layer internal boundary", () => {
     ).toBe(true);
   });
 
+  it("a static side-effect deep import is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'import "#core/layer/model/doc.js";',
+    });
+    expect(
+      violations.some(
+        v => v[2] === "cross-tier core import must go through #core/layer/index.js",
+      ),
+    ).toBe(true);
+  });
+
+  it("a cross-line dynamic deep import is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'const p = import(\n  "#core/layer/model/doc.js"\n);',
+    });
+    expect(
+      violations.some(
+        v => v[2] === "cross-tier core import must go through #core/layer/index.js",
+      ),
+    ).toBe(true);
+  });
+
   it("a dynamic import() of a core/layer internal is RED", () => {
     const violations = collectFrom({
       [CONTROL]: 'const loadDoc = () => import("#core/layer/model/doc.js");',
@@ -1002,6 +1025,15 @@ describe("§14.3 core/layer internal boundary", () => {
         v => v[2] === "cross-tier core import must go through #core/layer/index.js",
       ),
     ).toBe(true);
+  });
+
+  it("readImports sees side-effect imports and cross-line dynamic imports", () => {
+    expect([...readImports('import "#core/layer/model/doc.js";')]).toEqual([
+      "#core/layer/model/doc.js",
+    ]);
+    expect([
+      ...readImports('const p = import(\n  "#core/layer/model/doc.js"\n);'),
+    ]).toEqual(["#core/layer/model/doc.js"]);
   });
 
   it("readImports sees dynamic import() and import-equals", () => {
@@ -1017,6 +1049,16 @@ describe("§14.3 core/layer internal boundary", () => {
 // a real violation still reports the real line. The synthetic teeth above inject
 // line numbers, so they cannot see this drift.
 describe("readRealImports line numbers", () => {
+  it("sees side-effect imports and cross-line dynamic imports", () => {
+    expect(readRealImports('import "#core/layer/model/doc.js";')).toEqual([
+      { spec: "#core/layer/model/doc.js", line: 1 },
+    ]);
+    const crossLine = 'const p = import(\n  "#core/layer/model/doc.js"\n);';
+    expect(readRealImports(crossLine)).toEqual([
+      { spec: "#core/layer/model/doc.js", line: 1 },
+    ]);
+  });
+
   it("sees dynamic import() and import-equals specifiers", () => {
     const src = [
       'const a = await import("#core/layer/model/doc.js");',
