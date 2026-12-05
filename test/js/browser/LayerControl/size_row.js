@@ -154,12 +154,9 @@ async ([layerName, size, reset] = []) => {
   // The storage key carries the map's own suffix, so the test never has to
   // know it. The entry is keyed by the row's data-layer-id, with a fallback to
   // the id folium's own registry assigned to the name.
-  const key = Object.keys(localStorage).find(k =>
-    k.startsWith("foliplus_layer_state_"),
-  );
-  const stored = key ? JSON.parse(localStorage.getItem(key) || "null") : null;
-  const record = stored && stored.data ? stored.data : stored;
-  const layers = record && record.layers ? record.layers : {};
+  const key = Object.keys(localStorage).find(k => k.startsWith("foliplus_layer_doc_"));
+  const record = key ? JSON.parse(localStorage.getItem(key) || "null") : null;
+  const layers = record?.intent?.layers ? record.intent.layers : {};
   const rowId = row.getAttribute("data-layer-id");
   const entry = layers[rowId] ?? (byName && byName.id ? layers[byName.id] : null);
 

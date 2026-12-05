@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, seedIntentMap } from "#control/LayerControl/ui/intent.js";
 
@@ -549,8 +548,8 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: { renamedNames: { [CONST.SOLID_BASEMAP_ID]: "Custom Color" } },
+          version: 1,
+          intent: { renamedNames: { [CONST.SOLID_BASEMAP_ID]: "Custom Color" } },
         }),
       );
       ui.loadPersistedState();
@@ -608,8 +607,8 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: { renamedNames: { overlay1: "Over1", base1: "Over2" } },
+          version: 1,
+          intent: { renamedNames: { overlay1: "Over1", base1: "Over2" } },
         }),
       );
 
@@ -625,8 +624,8 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: { renamedNames: { overlay1: "Persisted Name" } },
+          version: 1,
+          intent: { renamedNames: { overlay1: "Persisted Name" } },
         }),
       );
 
@@ -648,8 +647,8 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: { renamedNames: { overlay1: "Persisted Name" } },
+          version: 1,
+          intent: { renamedNames: { overlay1: "Persisted Name" } },
         }),
       );
       ui.loadPersistedState();
@@ -682,10 +681,7 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: {
-            renamedNames: { overlay1: "Renamed", base1: "Also Renamed" },
-          },
+          renamedNames: { overlay1: "Renamed", base1: "Also Renamed" },
         }),
       );
       ui.loadPersistedState();
@@ -759,7 +755,7 @@ describe("LayerUI rename", () => {
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       vi.useRealTimers();
 
-      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
       expect(stored.renamedNames).toEqual({ overlay1: "Persisted" });
     });
 
@@ -800,13 +796,13 @@ describe("LayerUI rename", () => {
 
       const namesCall = setItem.mock.calls.find((c: any) => {
         try {
-          return "overlay1" in (JSON.parse(c[1]).data.renamedNames ?? {});
+          return "overlay1" in (JSON.parse(c[1]).intent.renamedNames ?? {});
         } catch {
           return false;
         }
       });
       expect(namesCall).toBeDefined();
-      expect(JSON.parse(namesCall![1]).data.renamedNames).toEqual({
+      expect(JSON.parse(namesCall![1]).intent.renamedNames).toEqual({
         overlay1: "Third",
       });
 

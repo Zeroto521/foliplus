@@ -76,8 +76,7 @@
       .reduce((a, k) => {
         const raw = localStorage.getItem(k);
         try {
-          const parsed = JSON.parse(raw);
-          a[k] = JSON.stringify(parsed && parsed.data ? parsed.data : parsed);
+          a[k] = JSON.stringify(JSON.parse(raw));
         } catch {
           a[k] = raw;
         }

@@ -3,8 +3,8 @@
 // panel order / map z / panel blocks in production code. Three legacy
 // representations must not return: the v2 folder layout (layer_layout /
 // FOLDER_LAYOUT_VERSION / roleBlocks), the saved flat id list
-// (layer_state.order / LayerOrder / savedOrder), and the one-way delete set
-// (layer_state.removed / removedIds). No code may mutate the registry to
+// (the pre-aggregation layer_state order / LayerOrder / savedOrder), and the
+// one-way delete set (layer_state.removed / removedIds). No code may mutate the registry to
 // change order (LayerInfoRegistry.reorder is deleted), a projection must not
 // drop nested children with a kind==="layer" filter, and the move/drag path
 // must route through the single applyCommand entry, never a legacy apply. The
@@ -16,7 +16,7 @@
 // localStorage key (a string literal), so it is scanned on raw source -
 // stripping strings would hide it. Names that merely resemble the legacy
 // tokens are deliberately NOT forbidden: forgetSavedOrder (kept public API,
-// section 13), RECORD_VERSION (layer_state, unrelated to layout), jsonv2 (nominatim
+// section 13), RECORD_VERSION (the control's own record, unrelated to layout), jsonv2 (nominatim
 // format string) and SVG path v instructions are not version numbers.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -323,7 +323,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   it("keeps the first-rank literal and the order storage suffix single-sourced", () => {
     const files = [...walk(JS_ROOT)];
     const allowRank = "core/layer/model/order.ts";
-    const allowStorage = "core/layer/model/persist.ts";
+    const allowStorage = "core/layer/model/layerDoc.ts";
     const hits: string[] = [];
     for (const file of files) {
       const rel = relative(JS_ROOT, file).replaceAll("\\", "/");
@@ -332,9 +332,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       if (ranks > 0 && rel !== allowRank) {
         hits.push(`${rel}: first-rank literal x${ranks} (rankStart owns it)`);
       }
-      const keys = (code.match(/["'`]layer_order["'`]/g) ?? []).length;
+      const keys = (code.match(/["'`](?:layer_order|layer_doc)["'`]/g) ?? []).length;
       if (keys > 0 && rel !== allowStorage) {
-        hits.push(`${rel}: layer_order literal x${keys} (persist.ts owns the key)`);
+        hits.push(`${rel}: LayerDoc key literal x${keys} (layerDoc.ts owns the keys)`);
       }
     }
     expect(

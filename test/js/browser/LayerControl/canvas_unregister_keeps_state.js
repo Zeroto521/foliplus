@@ -21,12 +21,11 @@ async () => {
   // every read rather than before any of this has happened.
   const stored = () => {
     const key = Object.keys(localStorage).find(k =>
-      k.startsWith("foliplus_layer_state_"),
+      k.startsWith("foliplus_layer_doc_"),
     );
     if (!key) return null;
-    const stored = JSON.parse(localStorage.getItem(key));
-    const record = stored && stored.data ? stored.data : stored;
-    const entry = record && record.layers ? record.layers[id] : null;
+    const record = JSON.parse(localStorage.getItem(key));
+    const entry = record?.intent?.layers ? record.intent.layers[id] : null;
     return entry ? { opacity: entry.opacity, overrides: entry.overrides } : null;
   };
   const registered = () => api.layers.some(l => l.id === id);

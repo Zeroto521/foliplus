@@ -348,7 +348,7 @@ describe("LayerUI style panel", () => {
     // configEntries is the record's only source for the label key, so an
     // empty result is what keeps a reload from re-seeding the shadow.
     expect(manager.label.configEntries()).toHaveLength(0);
-    const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+    const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
     expect(rec.layers.overlay1?.label).toBeUndefined();
   });
 

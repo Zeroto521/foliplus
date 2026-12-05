@@ -16,12 +16,9 @@
   // Read before touching the panel: an untouched visit writes no zoom-range
   // record at all, so the row's absence is storage-clean rather than a
   // storage entry holding an author default.
-  const key = Object.keys(localStorage).find(k =>
-    k.startsWith("foliplus_layer_state_"),
-  );
-  const stored = key ? JSON.parse(localStorage.getItem(key) || "null") : null;
-  const record = stored && stored.data ? stored.data : stored;
-  const entry = record && record.layers ? record.layers[li.id] : null;
+  const key = Object.keys(localStorage).find(k => k.startsWith("foliplus_layer_doc_"));
+  const record = key ? JSON.parse(localStorage.getItem(key) || "null") : null;
+  const entry = record?.intent?.layers ? record.intent.layers[li.id] : null;
 
   const pane = map.getPane(`foliplus-canvas-${li.id}`);
   const canvas = pane ? pane.querySelector("canvas.foliplus-canvas-layer") : null;
@@ -122,12 +119,10 @@
   const rowOutOfRange = zoomRow.classList.contains("foliplus-zoom-range-out-of-range");
   const storedRange = JSON.parse(
     localStorage.getItem(
-      Object.keys(localStorage).find(k => k.startsWith("foliplus_layer_state_")) || "",
+      Object.keys(localStorage).find(k => k.startsWith("foliplus_layer_doc_")) || "",
     ) || "{}",
   );
-  const rangeMap = storedRange && storedRange.data ? storedRange.data : storedRange;
-  const rangeAfterInput =
-    rangeMap.layers && rangeMap.layers[li.id] ? rangeMap.layers[li.id].zoomRange : null;
+  const rangeAfterInput = storedRange?.intent?.layers?.[li.id]?.zoomRange ?? null;
 
   // Dragging the bound back is reversible.
   driveThumb(mapMin);

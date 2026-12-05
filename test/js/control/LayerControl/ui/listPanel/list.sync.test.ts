@@ -30,8 +30,8 @@ import {
 const orderDocRoots = (map: any): string[] => {
   const raw = window.localStorage.getItem(orderKeyOf(map));
   if (!raw) return [];
-  const doc = JSON.parse(raw) as { nodes?: Record<string, any> };
-  return Object.entries(doc.nodes ?? {})
+  const record = JSON.parse(raw) as { order?: { nodes?: Record<string, any> } };
+  return Object.entries(record.order?.nodes ?? {})
     .filter(([, n]) => n.parent === null && n.kind === "layer")
     .sort((a, b) =>
       (a[1].rank as string) < (b[1].rank as string)
