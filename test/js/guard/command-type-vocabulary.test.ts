@@ -13,6 +13,10 @@ import { describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 const COMMAND = resolve(ROOT, "foliplus/js/core/layer/command/dispatch.ts");
 const CONTROLLER = resolve(ROOT, "foliplus/js/control/LayerControl/controller.ts");
+const ORDER_COMMANDS = resolve(
+  ROOT,
+  "foliplus/js/control/LayerControl/domain/orderCommand.ts",
+);
 
 /** Exact file|source-line exemptions; test fixtures are excluded by scope. */
 const ALLOWED_RAW_TYPES: Record<string, string> = {};
@@ -22,7 +26,7 @@ const commandDirFiles = (): string[] => {
   return globSync({ cwd: dir, patterns: ["*.ts"], absolute: true }).sort();
 };
 
-const scanned = (): string[] => [...commandDirFiles(), CONTROLLER];
+const scanned = (): string[] => [...commandDirFiles(), CONTROLLER, ORDER_COMMANDS];
 
 const staleAllowlist = (entries: Record<string, string>): string[] =>
   Object.keys(entries).filter(key => {
