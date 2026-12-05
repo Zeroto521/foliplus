@@ -189,7 +189,7 @@ interface StyleQueryDeps {
 }
 
 /** Zero-state part: one snapshot function over injected controller accessors. */
-const createStyleQueryPart = (deps: StyleQueryDeps) => {
+const createStyleQuery = (deps: StyleQueryDeps) => {
   const { uiOf, registryOf, labelOf, warn } = deps;
   return {
     /** Read one layer's current effective style through the dimension
@@ -210,7 +210,7 @@ const createStyleQueryPart = (deps: StyleQueryDeps) => {
      *  this returns null — callers that need a snapshot before the panel
      *  is ready should wait for the control's attach.
      *
-     *  @internal Part read surface; controller.getStyle is the public LayerAPI. */
+     *  @internal read surface; controller.getStyle is the public LayerAPI. */
     snapshot(id: string): LayerStyleSnapshot | null {
       const ui = uiOf();
       if (!ui) return null;
@@ -284,4 +284,4 @@ const createStyleQueryPart = (deps: StyleQueryDeps) => {
   };
 };
 
-export { createStyleQueryPart };
+export { createStyleQuery };
