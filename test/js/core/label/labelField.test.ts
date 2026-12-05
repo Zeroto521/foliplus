@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  bareFieldName,
   collectLabelFields,
   defaultLabelField,
   hasLabelField,
@@ -191,17 +190,5 @@ describe("resolveSelectedField", () => {
     // Nothing to render — the caller treats "" as "no labels".
     expect(resolveSelectedField("", [])).toBe("");
     expect(resolveSelectedField("retired", [])).toBe("");
-  });
-});
-
-describe("bareFieldName", () => {
-  it("keeps a bare key unchanged", () => {
-    expect(bareFieldName("price")).toBe("price");
-    expect(bareFieldName("")).toBe("");
-  });
-
-  it("strips a legacy properties. prefix once", () => {
-    expect(bareFieldName("properties.price")).toBe("price");
-    expect(bareFieldName("properties.properties.x")).toBe("properties.x");
   });
 });

@@ -171,18 +171,6 @@ const parseSize = (raw: unknown): number | null => {
  *  `Record<LayerOverride, …>` is the extension pin — a new dimension without
  *  a parser is a compile error, and {@link OVERRIDE_VALUES} derives from this
  *  table so the vocabulary cannot drift. */
-/**
- * The ONE legacy read point for the pre-rename key. The fill style mode
- * key moved fillMode → fillStyleMode (INTENT.FILL_MODE spells the new key);
- * a record written before the rename still carries the old key. Only this
- * helper may read it — the guard script/check/style-mode-usage.mjs
- * (--check-legacy-alias) asserts the literal appears nowhere else in
- * production, so a second copy or a dropped mapping is a build failure.
- */
-const LEGACY_FILL_MODE_KEY = "fillMode";
-const readLegacyFillMode = (data: Record<string, unknown>): unknown =>
-  data[LEGACY_FILL_MODE_KEY];
-
 const PARSE_OVERRIDE: Record<
   LayerOverride,
   (data: Record<string, unknown>) => unknown | null
@@ -193,12 +181,8 @@ const PARSE_OVERRIDE: Record<
   fillOpacity: data => (isUnitInterval(data.fillOpacity) ? data.fillOpacity : null),
   fillValue: data => parseFillValue(data.fillValue),
   fillStyleMode: data => {
-    // One-way key migration (fillMode → fillStyleMode): read the NEW key
-    // when present, else adopt the OLD key value — a record written
-    // before the rename still reads as the active style mode. The new key
-    // wins when both exist (a record mid-migration is already on the new
-    // shape). The value vocabulary is unchanged, so no literal remap.
-    const mode = data.fillStyleMode ?? readLegacyFillMode(data);
+    // One key, one spelling: a pre-rename record's old key is not read.
+    const mode = data.fillStyleMode;
     return mode === STYLE_MODE.SOLID ||
       mode === STYLE_MODE.VALUE ||
       mode === STYLE_MODE.ORIGINAL
@@ -306,17 +290,9 @@ const parseLayerState = (raw: unknown): PersistedLayerState | null => {
   const data = asObject(raw);
   if (!data) return null;
   const persistedOverridesRaw = data.overrides;
-  // One-way key migration: an old record's provenance marker spells the old
-  // key ("fillMode"); the vocabulary now spells it "fillStyleMode", so the
-  // marker is re-mapped before the declared-override filter (marker follows
-  // key). The migration is version-agnostic — it applies whenever the old
-  // marker is present, old version or not.
+  // The provenance marker spells the same key as the value: no alias map.
   const declared = Array.isArray(persistedOverridesRaw)
-    ? OVERRIDE_VALUES.filter(override =>
-        persistedOverridesRaw
-          .map((m: unknown) => (m === LEGACY_FILL_MODE_KEY ? "fillStyleMode" : m))
-          .includes(override),
-      )
+    ? OVERRIDE_VALUES.filter(override => persistedOverridesRaw.includes(override))
     : [];
   const out: PersistedLayerState = { overrides: [] };
   for (const override of declared) {
@@ -432,16 +408,16 @@ class LayerPersistence {
    * registry, so a stored id never stops being written back.
    */
   load(): LayerPersistedRecord {
-    // One versioned read: the envelope is current, and a flat record (the
-    // pre-envelope shape, its own `version` field) goes through parseRecord,
-    // which owns the per-version field handling.
-    return (
-      Storage.loadVersionedObject<LayerPersistedRecord>(CONST.STORAGE.KEY, {
-        version: RECORD_VERSION,
-        migrate: raw => parseRecord(raw),
-        name: this.persistName,
-      }) ?? emptyRecord()
-    );
+    // One versioned read: only the current envelope version is a record. A
+    // pre-envelope or older-version record is discarded (the upgrade drops old
+    // preferences once) rather than migrated. The payload still goes through
+    // parseRecord — a hand-edited or partial current record carries whatever it
+    // likes, and the read schema is the authority for it.
+    const loaded = Storage.loadVersionedObject<unknown>(CONST.STORAGE.KEY, {
+      version: RECORD_VERSION,
+      name: this.persistName,
+    });
+    return loaded === null ? emptyRecord() : parseRecord(loaded);
   }
 
   // ── Write ──────────────────────────────────────────────────────────

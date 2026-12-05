@@ -8,7 +8,6 @@ import {
   resolveClassifyMethod,
 } from "./persistence.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
-import { bareFieldName } from "#core/label/index.js";
 import { type ConfigHeatmap } from "#foliplus/config-schema.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
@@ -106,7 +105,7 @@ const syncSourceMeta = (m: HeatmapManager) => {
   let fieldLabel = "";
   if (m.selectedLayerId && m.agg !== CONST.AGG.COUNT) {
     const key = m.effectiveField();
-    if (key) fieldLabel = bareFieldName(key);
+    if (key) fieldLabel = key;
   }
 
   const sourceKey = m.T("meta_source_layer");

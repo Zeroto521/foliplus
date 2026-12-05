@@ -1124,10 +1124,6 @@ class LayerController implements LayerAPI {
           this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
         rebuild: version => this.rebuildPublicView(version),
         publish: (version, hints) => {
-          publish(this.events, EVENTS.LAYER_VIEW_CHANGE, {
-            kind: ORIGIN_KIND.PROGRAMMATIC,
-            via: PROGRAMMATIC_VIA.SELF,
-          });
           if (this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED)) {
             publish(
               this.events,

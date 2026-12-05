@@ -19,7 +19,7 @@ type FilterNamespace = string;
 type FilterValue = NonNullable<LayerFilter> | null;
 
 /** One user-owned slot. `touched` stays `true` for every stored entry: the
- *  old `{touched, value}` shape migrates verbatim and `touched:false` never
+ *  `{touched, value}` shape is read verbatim, and `touched:false` never
  *  becomes a second source of truth. */
 interface FilterIntent {
   readonly touched: true;

@@ -22,6 +22,7 @@ from conftest import (
     panel_ready,
     point_feature,
     render,
+    seed_layer_state,
     snippet,
     snippet_fn,
     touch_drag,
@@ -526,11 +527,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
         _write_html(m, html_path)
 
         with use_raw_page(browser.new_page) as page:
-            page.add_init_script(
-                _js("LayerControl/seed_layer_state")
-                .replace("__KEY__", match.group(1))
-                .replace("__SEED__", json.dumps(json.dumps(seed)))
-            )
+            page.add_init_script(seed_layer_state(seed, match.group(1)))
             page.goto(f"file://{html_path}", wait_until="domcontentloaded")
             page.wait_for_selector(
                 ".foliplus-layer-ctrl", state="attached", timeout=10000
