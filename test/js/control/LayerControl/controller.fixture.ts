@@ -51,7 +51,9 @@ export const orderStorageKey = (map: any): string =>
 
 export const readOrderTreeStorage = (map: any): OrderDoc | null => {
   const raw = window.localStorage.getItem(orderKeyOf(map));
-  return raw ? (JSON.parse(raw) as OrderDoc) : null;
+  if (!raw) return null;
+  const record = JSON.parse(raw) as { order?: OrderDoc };
+  return record.order ?? null;
 };
 
 /** Seed the persisted layer_order {nodes} document from a flat layer-id order
@@ -65,15 +67,18 @@ export const seedOrderDoc = (map: any, order: readonly string[]): void => {
     nodes[`layer:${id}`] = { kind: "layer", parent: null, rank };
     prev = rank;
   }
-  window.localStorage.setItem(orderKeyOf(map), JSON.stringify({ nodes }));
+  window.localStorage.setItem(
+    orderKeyOf(map),
+    JSON.stringify({ version: 1, order: { nodes } }),
+  );
 };
 
-/** Read the persisted layer_order document for a map (null when never written). */
+/** Read the persisted order document for a map (null when never written). */
 export const readLayoutStorage = (map: any): Record<string, unknown> | null => {
-  const stored = JSON.parse(
-    window.localStorage.getItem(orderKeyOf(map)) ?? "null",
-  ) as Record<string, unknown> | null;
-  return stored;
+  const stored = JSON.parse(window.localStorage.getItem(orderKeyOf(map)) ?? "null") as {
+    order?: Record<string, unknown>;
+  } | null;
+  return stored?.order ?? null;
 };
 
 export const ENFORCE_ORDER_DEBOUNCE_MS = 50;
@@ -91,7 +96,10 @@ export const makeStore = (
 
 /** Seed the persisted record so a constructor or a replay reads it. */
 export const seedStorage = (record: Record<string, unknown>) => {
-  window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify(record));
+  window.localStorage.setItem(
+    CONST.STORAGE.KEY,
+    JSON.stringify({ version: 1, intent: record }),
+  );
 };
 
 // Leaflet models a TileLayer as a GridLayer subclass, and the manager relies on

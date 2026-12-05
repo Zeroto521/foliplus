@@ -857,8 +857,11 @@ describe("replayFillState", () => {
       CONST.STORAGE.KEY,
 
       JSON.stringify({
-        layers: {
-          overlay1: { fillColor: "#123456", overrides: ["fillColor"] },
+        version: 1,
+        intent: {
+          layers: {
+            overlay1: { fillColor: "#123456", overrides: ["fillColor"] },
+          },
         },
       }),
     );
@@ -903,23 +906,26 @@ describe("replayFillState", () => {
       CONST.STORAGE.KEY,
 
       JSON.stringify({
-        layers: {
-          overlay1: {
-            fillMode: "value",
+        version: 1,
+        intent: {
+          layers: {
+            overlay1: {
+              fillMode: "value",
 
-            fillValue: {
-              kind: "numeric",
+              fillValue: {
+                kind: "numeric",
 
-              field: "count",
+                field: "count",
 
-              method: "equal",
+                method: "equal",
 
-              classes: 3,
+                classes: 3,
 
-              scheme: "Reds",
+                scheme: "Reds",
+              },
+
+              overrides: ["fillStyleMode", "fillValue"],
             },
-
-            overrides: ["fillStyleMode", "fillValue"],
           },
         },
       }),

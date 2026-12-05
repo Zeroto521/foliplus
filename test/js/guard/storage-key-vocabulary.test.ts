@@ -17,11 +17,9 @@ const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 const HISTORICAL_SUFFIXES = [
   "export_rect",
   "heatmap",
-  "layer_state",
+  "layer_doc",
   "measure",
   "search",
-  "layer_order",
-  "control_state",
 ];
 
 /** Find a scopedStorageKey call whose suffix arg is a bare string literal. */
@@ -96,10 +94,10 @@ describe("storage-key suffixes stay local to their module", () => {
       localSuffixesIn('const STORAGE_SUFFIX = "control_state_typo" as const;'),
     ).toEqual(["control_state_typo"]);
     expect(HISTORICAL_SUFFIXES).not.toContain("control_state_typo");
-    expect(localSuffixesIn('const STORAGE_SUFFIX = "control_state" as const;')).toEqual(
-      ["control_state"],
-    );
-    expect(HISTORICAL_SUFFIXES).toContain("control_state");
+    expect(localSuffixesIn('const STORAGE_SUFFIX = "layer_doc" as const;')).toEqual([
+      "layer_doc",
+    ]);
+    expect(HISTORICAL_SUFFIXES).toContain("layer_doc");
   });
 
   it("rejects a synthetic bare suffix call (RED proof)", () => {

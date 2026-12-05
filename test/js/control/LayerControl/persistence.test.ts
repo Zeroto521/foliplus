@@ -17,16 +17,18 @@ const emptyRecord = (): LayerPersistedRecord => ({
 /** Seed localStorage with a raw record, so load() is exercised against corrupt
  *  shapes as well as well-formed ones. */
 const seedStorage = (record: unknown) => {
-  window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify(record));
+  window.localStorage.setItem(
+    CONST.STORAGE.KEY,
+    JSON.stringify({ version: 1, intent: record }),
+  );
 };
 
 /** Spy `Storage.saveVersionedObject` so a test can count writes without touching
  *  localStorage -- the record under assertion is the payload the spy received. */
-const spySave = () =>
-  vi.spyOn(Storage, "saveVersionedObject").mockImplementation(() => true);
+const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
 
 const lastRecord = (save: ReturnType<typeof spySave>): LayerPersistedRecord =>
-  (save.mock.calls.at(-1)![1] as { data: LayerPersistedRecord }).data;
+  (save.mock.calls.at(-1)![1] as { intent: LayerPersistedRecord }).intent;
 
 const REPO_ROOT = process.cwd();
 
@@ -1383,11 +1385,14 @@ describe("LayerPersistence", () => {
 
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
 
-      expect(save).toHaveBeenCalledWith(CONST.STORAGE.KEY, {
-        version: RECORD_VERSION,
-        data: expect.anything(),
-        name: "LayerControl",
-      });
+      expect(save).toHaveBeenCalledWith(
+        CONST.STORAGE.KEY,
+        expect.objectContaining({
+          version: 1,
+          intent: expect.objectContaining({ version: RECORD_VERSION }),
+        }),
+        "LayerControl",
+      );
       save.mockRestore();
       vi.useRealTimers();
     });

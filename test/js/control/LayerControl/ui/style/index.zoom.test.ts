@@ -152,7 +152,7 @@ describe("LayerUI style panel — zoom range", () => {
     vi.advanceTimersByTime(400);
     const stored = JSON.parse(
       window.localStorage.getItem(CONST.STORAGE.KEY) ?? "{}",
-    ).data;
+    ).intent;
     expect(stored.layers?.overlay1?.overrides).toContain("zoomRange");
     expect(stored.layers?.overlay1?.zoomRange).toEqual([5, 18]);
     vi.useRealTimers();

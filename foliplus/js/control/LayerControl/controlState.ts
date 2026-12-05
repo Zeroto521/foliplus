@@ -1,8 +1,11 @@
 // control/LayerControl/controlState — map-scoped UI-local fold + panel-open state, split from the layer intent record.
-import * as CONST from "./const.js";
 import type { ControlStateRecord } from "./type.js";
-import { type Debounced, debounce } from "#platform/debounce.js";
-import * as Storage from "#platform/storage.js";
+import {
+  flushLayerDoc,
+  layerDocKeyOf,
+  queueLayerDoc,
+  readLayerDoc,
+} from "#core/layer/index.js";
 
 /** Shape marker of the control-local record. It is written into every record
  *  but never used to dispatch a compatibility path: the user decided that an
@@ -10,9 +13,6 @@ import * as Storage from "#platform/storage.js";
  *  `panelOpen`; a v1 record reads it as the default (closed) because the field
  *  parser owns the fallback, not a version branch. */
 const CONTROL_RECORD_VERSION = 2;
-
-/** One suffix per persisted record; the map scope is owned by Storage. */
-const STORAGE_SUFFIX = "control_state" as const;
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
@@ -75,13 +75,6 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
   };
 };
 
-/** Unwrap the versioned envelope before field validation. No version dispatch:
- *  an unknown or missing marker is still parsed by the current field rules. */
-const parseEnvelope = (raw: unknown): ControlStateRecord => {
-  const envelope = asObject(raw);
-  return parseRecord(envelope && "data" in envelope ? envelope.data : raw);
-};
-
 const mergeFields = (
   record: ControlStateRecord,
   fields: ControlLiveState,
@@ -105,50 +98,27 @@ class ControlStatePersistence {
    *  happened to be current when this module was first imported. No top-level
    *  export (or dead-export baseline entry) is needed. */
   static get storageKey(): string {
-    return Storage.scopedStorageKey(map, STORAGE_SUFFIX);
+    return layerDocKeyOf(map);
   }
   static readonly recordVersion = CONTROL_RECORD_VERSION;
 
-  private readonly persistName: string;
-
-  private timer: Debounced | undefined;
-
   private fields: ControlLiveState = {};
 
-  constructor() {
-    this.persistName = CONFIG.name;
-  }
-
   load(): ControlStateRecord {
-    return parseEnvelope(
-      Storage.loadRecord<unknown>(
-        Storage.scopedStorageKey(map, STORAGE_SUFFIX),
-        this.persistName,
-      ),
-    );
+    return parseRecord(readLayerDoc(map)?.ui);
   }
 
   schedule(fields: ControlLiveState): void {
     Object.assign(this.fields, fields);
-    this.timer ??= debounce(() => {
-      const record = this.load();
-      Storage.saveVersionedObject(Storage.scopedStorageKey(map, STORAGE_SUFFIX), {
-        version: CONTROL_RECORD_VERSION,
-        data: mergeFields(record, this.fields),
-        name: this.persistName,
-      });
-    }, CONST.SAVE_DEBOUNCE_MS);
-    this.timer();
+    queueLayerDoc(map, { ui: () => mergeFields(this.load(), this.fields) });
   }
 
   flushAll(): void {
-    this.timer?.flush();
+    flushLayerDoc(map);
   }
 
   destroy(): void {
     this.flushAll();
-    this.timer?.cancel();
-    this.timer = undefined;
   }
 }
 

@@ -10,8 +10,11 @@ import {
   ICON_KIND,
   STYLE_MODE,
   type ValueConfig,
+  flushLayerDoc,
   isIconIntent,
   isValueConfig,
+  queueLayerDoc,
+  readLayerDoc,
 } from "#core/layer/index.js";
 import {
   divIconClassNameOf,
@@ -20,8 +23,6 @@ import {
 } from "#core/leaflet/index.js";
 import { VALUE_KIND, isCategoryKind } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
-import { type Debounced, debounce } from "#platform/debounce.js";
-import * as Storage from "#platform/storage.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
@@ -392,18 +393,11 @@ const mergeFields = (
  * importing this module.
  */
 class LayerPersistence {
-  private readonly persistName: string;
-
-  private timer: Debounced | undefined;
   /** Live sources registered so far, merged across calls and never cleared.
    *  Every write therefore re-reads every dimension ever scheduled, which is
    *  what stops one caller from writing a record the other caller's dimension
    *  is missing from — a saved value cannot regress to an older one. */
   private fields: LiveState = {};
-
-  constructor() {
-    this.persistName = CONFIG.name;
-  }
 
   // ── Read ───────────────────────────────────────────────────────────
 
@@ -432,16 +426,9 @@ class LayerPersistence {
    * registry, so a stored id never stops being written back.
    */
   load(): LayerPersistedRecord {
-    // One versioned read: the envelope is current, and a flat record (the
-    // pre-envelope shape, its own `version` field) goes through parseRecord,
-    // which owns the per-version field handling.
-    return (
-      Storage.loadVersionedObject<LayerPersistedRecord>(CONST.STORAGE.KEY, {
-        version: RECORD_VERSION,
-        migrate: raw => parseRecord(raw),
-        name: this.persistName,
-      }) ?? emptyRecord()
-    );
+    // The intent domain of the one map record; parseRecord owns every
+    // per-field fallback, so an invalid sub-object reads as its default.
+    return parseRecord(readLayerDoc(map)?.intent);
   }
 
   // ── Write ──────────────────────────────────────────────────────────
@@ -459,15 +446,11 @@ class LayerPersistence {
    */
   schedule(fields: LiveState): void {
     Object.assign(this.fields, fields);
-    this.timer ??= debounce(() => {
-      const record = this.load();
-      Storage.saveVersionedObject(CONST.STORAGE.KEY, {
-        version: RECORD_VERSION,
-        data: mergeFields(record, this.fields),
-        name: this.persistName,
-      });
-    }, CONST.SAVE_DEBOUNCE_MS);
-    this.timer();
+    // One shared debounce for the whole record; the live dimensions are read
+    // at flush time, so a batch collapses to its final state.
+    queueLayerDoc(map, {
+      intent: () => mergeFields(this.load(), this.fields),
+    });
   }
 
   /**
@@ -477,15 +460,13 @@ class LayerPersistence {
    * reorder, or rename is dropped.
    */
   flushAll() {
-    this.timer?.flush();
+    flushLayerDoc(map);
   }
 
   destroy() {
-    // Flush first: cancel() clears the timer and would make a later flush a
-    // no-op, so the write is never order-dependent on the caller.
+    // The timer lives in the shared record writer; flushing is enough here
+    // (control_state flushes after this step in the teardown order).
     this.flushAll();
-    this.timer?.cancel();
-    this.timer = undefined;
   }
 }
 

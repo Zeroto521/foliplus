@@ -152,7 +152,7 @@ describe("LayerController user-assigned names", () => {
     fresh.ui = new LayerUI(fresh, TEST_ENV);
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ renamedNames: { ext: "My Layer" } }),
+      JSON.stringify({ version: 1, intent: { renamedNames: { ext: "My Layer" } } }),
     );
     fresh.attachUI(document.createElement("div"));
 
@@ -175,7 +175,10 @@ describe("LayerController user-assigned names", () => {
     fresh.ui = new LayerUI(fresh, TEST_ENV);
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ renamedNames: { heatmap1: "POI Density" } }),
+      JSON.stringify({
+        version: 1,
+        intent: { renamedNames: { heatmap1: "POI Density" } },
+      }),
     );
     fresh.attachUI(document.createElement("div"));
 
@@ -203,7 +206,10 @@ describe("LayerController user-assigned names", () => {
     // prunes a rename, since only it knows the layer is gone for good.
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ renamedNames: { "no-such-id": "Ghost" } }),
+      JSON.stringify({
+        version: 1,
+        intent: { renamedNames: { "no-such-id": "Ghost" } },
+      }),
     );
     manager.ui!.loadPersistedState();
 

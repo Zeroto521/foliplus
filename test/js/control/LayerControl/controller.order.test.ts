@@ -81,7 +81,10 @@ describe("LayerController", () => {
         },
       },
     };
-    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    window.localStorage.setItem(
+      orderKeyOf(map),
+      JSON.stringify({ version: 1, order: stored }),
+    );
     const m = new LayerController(map, [
       { id: "late", name: "Late", role: "overlay", folder: "Reports" },
     ]);
@@ -104,7 +107,10 @@ describe("LayerController", () => {
         },
       },
     };
-    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    window.localStorage.setItem(
+      orderKeyOf(map),
+      JSON.stringify({ version: 1, order: stored }),
+    );
     const m = new LayerController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
     ]);
@@ -132,7 +138,10 @@ describe("LayerController", () => {
         },
       },
     };
-    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(stored));
+    window.localStorage.setItem(
+      orderKeyOf(map),
+      JSON.stringify({ version: 1, order: stored }),
+    );
     const m = new LayerController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
       { id: "fresh", name: "Fresh", role: "overlay", folder: "Reports" },
@@ -207,7 +216,10 @@ describe("LayerController", () => {
     it("ignores an invalid persisted doc", () => {
       // An unknown/incomplete shape fails isOrderDoc, loadOrderDoc returns
       // null, and the default (declaration) order is used.
-      window.localStorage.setItem(orderKeyOf(map), JSON.stringify({ nodes: "nope" }));
+      window.localStorage.setItem(
+        orderKeyOf(map),
+        JSON.stringify({ version: 1, order: { nodes: "nope" } }),
+      );
       const m = new LayerController(map, [
         { id: "overlay1", name: "O", role: "overlay" },
       ]);
@@ -617,11 +629,11 @@ describe("LayerController", () => {
       // The layer_order document no longer ranks H, so a reload builds the
       // default from the remaining declarations and H is not resurrected.
       const doc = JSON.parse(window.localStorage.getItem(orderKeyOf(map))!) as {
-        nodes: Record<string, unknown>;
+        order: { nodes: Record<string, unknown> };
       };
-      expect(doc.nodes["layer:H"]).toBeUndefined();
-      expect(doc.nodes["layer:A"]).toBeDefined();
-      expect(doc.nodes["layer:B"]).toBeDefined();
+      expect(doc.order.nodes["layer:H"]).toBeUndefined();
+      expect(doc.order.nodes["layer:A"]).toBeDefined();
+      expect(doc.order.nodes["layer:B"]).toBeDefined();
     });
 
     it("returns false for an id that is not in savedOrder", () => {
@@ -803,7 +815,7 @@ describe("LayerController", () => {
       m.persistence.flushAll();
 
       const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)
-        .data as {
+        .intent as {
         layers?: Record<string, unknown>;
       };
       expect(record.layers?.H).toBeUndefined();

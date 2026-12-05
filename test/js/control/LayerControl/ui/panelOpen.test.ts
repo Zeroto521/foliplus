@@ -9,16 +9,24 @@ const STORAGE_KEY = ControlStatePersistence.storageKey;
 const seedRecord = (data: Record<string, unknown>) => {
   window.localStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify({ version: ControlStatePersistence.recordVersion, data }),
+    JSON.stringify({
+      version: 1,
+      ui: {
+        version: ControlStatePersistence.recordVersion,
+        foldedRoles: (data.foldedRoles as Record<string, boolean>) ?? {},
+        foldedFolders: (data.foldedFolders as Record<string, boolean>) ?? {},
+        panelOpen: (data.panelOpen as boolean) ?? false,
+      },
+    }),
   );
 };
 
 const storedData = (): Record<string, unknown> =>
-  (
+  ((
     JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") as {
-      data: Record<string, unknown>;
+      ui?: Record<string, unknown>;
     }
-  ).data;
+  ).ui ?? {}) as Record<string, unknown>;
 
 /** Mount the LayerControl panel exactly as the entry does: the persistence
  *  binding spread into the shared panel factory. `collapseOnOutside` mirrors

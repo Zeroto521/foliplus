@@ -43,8 +43,12 @@ export const seedControlFold = (
   window.localStorage.setItem(
     ControlStatePersistence.storageKey,
     JSON.stringify({
-      version: ControlStatePersistence.recordVersion,
-      data: { foldedRoles, foldedFolders },
+      version: 1,
+      ui: {
+        version: ControlStatePersistence.recordVersion,
+        foldedRoles,
+        foldedFolders,
+      },
     }),
   );
 };
@@ -488,7 +492,10 @@ const initFixture = (
   const container = document.createElement("div");
   document.body.appendChild(container);
   if (options.seed) {
-    window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify(options.seed));
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify({ version: 1, intent: options.seed }),
+    );
   }
   // The OLD order seeds ({blocks,roles} tree, layout mirror, or flat order)
   // translate into the NEW layer_order document so tests seed the same
@@ -613,7 +620,7 @@ const initFixture = (
     if (docSeed) {
       window.localStorage.setItem(
         orderKeyOf({ getContainer: () => container }),
-        JSON.stringify(docSeed),
+        JSON.stringify({ version: 1, order: docSeed }),
       );
     }
   }

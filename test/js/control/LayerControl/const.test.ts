@@ -28,7 +28,7 @@ describe("RECURSION", () => {
 describe("STORAGE", () => {
   it("exposes exactly one key derived from the map container id", () => {
     expect(Object.keys(CONST.STORAGE)).toEqual(["KEY"]);
-    expect(CONST.STORAGE.KEY).toMatch(/^foliplus_layer_state_/);
+    expect(CONST.STORAGE.KEY).toMatch(/^foliplus_layer_doc_/);
   });
 });
 

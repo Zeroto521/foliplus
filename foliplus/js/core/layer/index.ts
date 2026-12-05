@@ -337,3 +337,11 @@ export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/command.js";
 export type { Command } from "./command/command.js";
+export {
+  clearLayerDocDomain,
+  flushLayerDoc,
+  layerDocKeyOf,
+  queueLayerDoc,
+  readLayerDoc,
+  saveLayerDoc,
+} from "./model/layerDoc.js";

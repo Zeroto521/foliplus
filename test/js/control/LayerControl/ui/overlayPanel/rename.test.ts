@@ -547,7 +547,10 @@ describe("LayerUI rename", () => {
     it("applying a persisted rename restores the color-layer label text", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-        JSON.stringify({ renamedNames: { [CONST.SOLID_BASEMAP_ID]: "Custom Color" } }),
+        JSON.stringify({
+          version: 1,
+          intent: { renamedNames: { [CONST.SOLID_BASEMAP_ID]: "Custom Color" } },
+        }),
       );
       ui.loadPersistedState();
       ui.applyIntentState();
@@ -603,7 +606,10 @@ describe("LayerUI rename", () => {
     it("loadPersistedState reads renamed names from localStorage", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-        JSON.stringify({ renamedNames: { overlay1: "Over1", base1: "Over2" } }),
+        JSON.stringify({
+          version: 1,
+          intent: { renamedNames: { overlay1: "Over1", base1: "Over2" } },
+        }),
       );
 
       ui.loadPersistedState();
@@ -617,7 +623,10 @@ describe("LayerUI rename", () => {
     it("applyIntentState overwrites the registry name and the label text", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-        JSON.stringify({ renamedNames: { overlay1: "Persisted Name" } }),
+        JSON.stringify({
+          version: 1,
+          intent: { renamedNames: { overlay1: "Persisted Name" } },
+        }),
       );
 
       ui.loadPersistedState();
@@ -637,7 +646,10 @@ describe("LayerUI rename", () => {
     it("does not re-write a row that already holds the stored name", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-        JSON.stringify({ renamedNames: { overlay1: "Persisted Name" } }),
+        JSON.stringify({
+          version: 1,
+          intent: { renamedNames: { overlay1: "Persisted Name" } },
+        }),
       );
       ui.loadPersistedState();
       ui.applyIntentState();
@@ -743,7 +755,7 @@ describe("LayerUI rename", () => {
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       vi.useRealTimers();
 
-      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
       expect(stored.renamedNames).toEqual({ overlay1: "Persisted" });
     });
 
@@ -784,13 +796,13 @@ describe("LayerUI rename", () => {
 
       const namesCall = setItem.mock.calls.find((c: any) => {
         try {
-          return "overlay1" in (JSON.parse(c[1]).data.renamedNames ?? {});
+          return "overlay1" in (JSON.parse(c[1]).intent.renamedNames ?? {});
         } catch {
           return false;
         }
       });
       expect(namesCall).toBeDefined();
-      expect(JSON.parse(namesCall![1]).data.renamedNames).toEqual({
+      expect(JSON.parse(namesCall![1]).intent.renamedNames).toEqual({
         overlay1: "Third",
       });
 

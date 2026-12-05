@@ -244,7 +244,8 @@ describe("LayerController", () => {
     // reload never rebuilds the layer; the base layer's slot is untouched.
     expect(node?.hidden).toBe(true);
     expect(stored.nodes["layer:base1"]?.hidden).toBeUndefined();
-    const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data as {
+    const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)
+      .intent as {
       renamedNames: Record<string, string>;
       layers: Record<string, unknown>;
     };
@@ -273,7 +274,7 @@ describe("LayerController", () => {
       "LayerControl",
     );
     const doc = save.mock.calls.find(c => c[0] === orderKeyOf(map))?.[1] as any;
-    expect(doc.nodes["layer:overlay1"].hidden).toBe(true);
+    expect(doc.order.nodes["layer:overlay1"].hidden).toBe(true);
     save.mockRestore();
     vi.useRealTimers();
   });
@@ -339,9 +340,12 @@ describe("LayerController", () => {
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        nodes: {
-          "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
-          "layer:kept": { kind: "layer", parent: null, rank: "a1" },
+        version: 1,
+        order: {
+          nodes: {
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+            "layer:kept": { kind: "layer", parent: null, rank: "a1" },
+          },
         },
       }),
     );
@@ -362,9 +366,12 @@ describe("LayerController", () => {
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        nodes: {
-          "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
-          "layer:kept": { kind: "layer", parent: null, rank: "a1" },
+        version: 1,
+        order: {
+          nodes: {
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+            "layer:kept": { kind: "layer", parent: null, rank: "a1" },
+          },
         },
       }),
     );
@@ -390,8 +397,11 @@ describe("LayerController", () => {
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        nodes: {
-          "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+        version: 1,
+        order: {
+          nodes: {
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+          },
         },
       }),
     );
@@ -411,8 +421,11 @@ describe("LayerController", () => {
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        nodes: {
-          "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+        version: 1,
+        order: {
+          nodes: {
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+          },
         },
       }),
     );

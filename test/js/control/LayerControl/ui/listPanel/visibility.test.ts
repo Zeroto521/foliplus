@@ -191,7 +191,10 @@ describe("applyVisibility", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        layers: { overlay1: { visible: false, overrides: ["visible"] } },
+        version: 1,
+        intent: {
+          layers: { overlay1: { visible: false, overrides: ["visible"] } },
+        },
       }),
     );
     const seeded = makeUi(map, [
@@ -301,7 +304,7 @@ describe("applyVisibility", () => {
     manager.persistence.flushAll();
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
     expect(stored).not.toBeNull();
-    expect(JSON.parse(stored!).data.layers.overlay1).toEqual({
+    expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
       visible: false,
       overrides: ["visible"],
     });
@@ -329,7 +332,7 @@ describe("applyVisibility", () => {
     // undone on reload, which is exactly the point. The value records the
     // choice instead.
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
-    expect(JSON.parse(stored!).data.layers.overlay1).toEqual({
+    expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
       visible: true,
       overrides: ["visible"],
     });

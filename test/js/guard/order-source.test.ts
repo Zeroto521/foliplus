@@ -323,7 +323,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   it("keeps the first-rank literal and the order storage suffix single-sourced", () => {
     const files = [...walk(JS_ROOT)];
     const allowRank = "core/layer/model/order.ts";
-    const allowStorage = "core/layer/model/persist.ts";
+    const allowStorage = "core/layer/model/layerDoc.ts";
     const hits: string[] = [];
     for (const file of files) {
       const rel = relative(JS_ROOT, file).replaceAll("\\", "/");
@@ -332,9 +332,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       if (ranks > 0 && rel !== allowRank) {
         hits.push(`${rel}: first-rank literal x${ranks} (rankStart owns it)`);
       }
-      const keys = (code.match(/["'`]layer_order["'`]/g) ?? []).length;
+      const keys = (code.match(/["'`](?:layer_order|layer_doc)["'`]/g) ?? []).length;
       if (keys > 0 && rel !== allowStorage) {
-        hits.push(`${rel}: layer_order literal x${keys} (persist.ts owns the key)`);
+        hits.push(`${rel}: LayerDoc key literal x${keys} (layerDoc.ts owns the keys)`);
       }
     }
     expect(

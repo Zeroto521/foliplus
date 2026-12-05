@@ -373,16 +373,23 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // The record keeps the value and the provenance side by side, so a restore
     // must move them to the matching live maps. Reading the value without the
     // provenance would persist an author default as if the user had chosen it.
+    seedControlFold({ Overlay: true });
+    const seeded = JSON.parse(
+      window.localStorage.getItem(CONST.STORAGE.KEY)!,
+    ) as Record<string, unknown>;
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        order: null,
-        renamedNames: {},
-        layers: {
-          overlay1: {
-            opacity: 0.35,
-            zoomRange: [3, 12],
-            overrides: ["opacity", "zoomRange"],
+        ...seeded,
+        intent: {
+          order: null,
+          renamedNames: {},
+          layers: {
+            overlay1: {
+              opacity: 0.35,
+              zoomRange: [3, 12],
+              overrides: ["opacity", "zoomRange"],
+            },
           },
         },
       }),
@@ -404,14 +411,17 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        order: null,
-        foldedRoles: {},
-        renamedNames: {},
-        layers: {
-          overlay1: {
-            borderColor: "#0000ff",
-            borderWeight: 4.5,
-            overrides: ["borderColor", "borderWeight"],
+        version: 1,
+        intent: {
+          order: null,
+          foldedRoles: {},
+          renamedNames: {},
+          layers: {
+            overlay1: {
+              borderColor: "#0000ff",
+              borderWeight: 4.5,
+              overrides: ["borderColor", "borderWeight"],
+            },
           },
         },
       }),
@@ -715,7 +725,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     expect(ui.intentStore.dumpIntents()).toEqual({ overlay1: { visible: false } });
     expect(ui.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
 
-    const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+    const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
     expect(stored.layers.overlay1).toEqual({
       visible: false,
       overrides: ["visible"],

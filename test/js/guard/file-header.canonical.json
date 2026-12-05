@@ -144,6 +144,7 @@
   "core/layer/command/operation",
   "core/layer/model/default",
   "core/layer/model/doc",
+  "core/layer/model/layerDoc",
   "core/layer/model/kind",
   "core/layer/model/childKey",
   "core/layer/model/merge",

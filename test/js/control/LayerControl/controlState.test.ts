@@ -14,15 +14,22 @@ const makePersistence = () => new ControlStatePersistence();
 const seedControl = (data: unknown) => {
   window.localStorage.setItem(
     CONTROL_STORAGE.KEY,
-    JSON.stringify({ version: CONTROL_RECORD_VERSION, data }),
+    JSON.stringify({
+      version: 1,
+      ui: {
+        version: CONTROL_RECORD_VERSION,
+        foldedRoles: (data as any).foldedRoles ?? {},
+        foldedFolders: (data as any).foldedFolders ?? {},
+        panelOpen: (data as any).panelOpen ?? false,
+      },
+    }),
   );
 };
 
-const spySave = () =>
-  vi.spyOn(Storage, "saveVersionedObject").mockImplementation(() => true);
+const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
 
 const lastData = (save: ReturnType<typeof spySave>) =>
-  (save.mock.calls.at(-1)![1] as { data: unknown }).data;
+  (save.mock.calls.at(-1)![1] as { ui?: unknown }).ui;
 
 describe("ControlStatePersistence", () => {
   beforeEach(() => {
@@ -87,7 +94,10 @@ describe("ControlStatePersistence", () => {
       // not a dispatch branch, so the folds are not discarded.
       window.localStorage.setItem(
         CONTROL_STORAGE.KEY,
-        JSON.stringify({ version: 1, data: { foldedRoles: { overlay: true } } }),
+        JSON.stringify({
+          version: 1,
+          ui: { version: 1, foldedRoles: { overlay: true } },
+        }),
       );
       expect(makePersistence().load()).toEqual({
         version: CONTROL_RECORD_VERSION,

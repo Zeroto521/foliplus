@@ -258,10 +258,13 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          layers: {
-            overlay1: { visible: false, overrides: ["visible"] },
-            ghost: { visible: false, overrides: ["visible"] },
-            gone: { visible: false, overrides: ["visible"] },
+          version: 1,
+          intent: {
+            layers: {
+              overlay1: { visible: false, overrides: ["visible"] },
+              ghost: { visible: false, overrides: ["visible"] },
+              gone: { visible: false, overrides: ["visible"] },
+            },
           },
         }),
       );
@@ -289,9 +292,13 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       // The test seeds a pre-envelope record and schedules no write, so the
       // flat shot is still what storage holds.
       const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as {
-        layers: Record<string, unknown>;
+        intent: { layers: Record<string, unknown> };
       };
-      expect(Object.keys(stored.layers).sort()).toEqual(["ghost", "gone", "overlay1"]);
+      expect(Object.keys(stored.intent.layers).sort()).toEqual([
+        "ghost",
+        "gone",
+        "overlay1",
+      ]);
     });
 
     it("writes the canvas HIDDEN class for canvas-only layers (canvas/heatmap)", () => {
@@ -318,9 +325,12 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          layers: {
-            overlay1: { visible: false, overrides: ["visible"] },
-            base1: { visible: false, overrides: ["visible"] },
+          version: 1,
+          intent: {
+            layers: {
+              overlay1: { visible: false, overrides: ["visible"] },
+              base1: { visible: false, overrides: ["visible"] },
+            },
           },
         }),
       );
@@ -343,11 +353,14 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          layers: {
-            overlay1: {
-              fillColor: "#ff8800",
-              fillOpacity: 0.35,
-              overrides: ["fillColor", "fillOpacity"],
+          version: 1,
+          intent: {
+            layers: {
+              overlay1: {
+                fillColor: "#ff8800",
+                fillOpacity: 0.35,
+                overrides: ["fillColor", "fillOpacity"],
+              },
             },
           },
         }),
@@ -372,11 +385,14 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          layers: {
-            a: { overrides: ["fillColor"] },
-            b: { fillColor: "", overrides: ["fillColor"] },
-            c: { fillOpacity: "high", overrides: ["fillOpacity"] },
-            d: { fillColor: "#00ff00", overrides: ["fillColor"] },
+          version: 1,
+          intent: {
+            layers: {
+              a: { overrides: ["fillColor"] },
+              b: { fillColor: "", overrides: ["fillColor"] },
+              c: { fillOpacity: "high", overrides: ["fillOpacity"] },
+              d: { fillColor: "#00ff00", overrides: ["fillColor"] },
+            },
           },
         }),
       );
@@ -463,7 +479,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
 
       // The record carries both the value and the provenance: a hidden layer
       // shows up under `layers` with `visible: false` and a `visible` override.
-      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
       expect(stored.layers.overlay1.visible).toBe(false);
       expect(stored.layers.overlay1.overrides).toContain("visible");
     });
@@ -491,7 +507,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       vi.useRealTimers();
 
-      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
       expect(stored.layers.overlay1.visible).toBe(true);
       expect(stored.layers.overlay1.overrides).toContain("visible");
     });
@@ -649,9 +665,12 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          layers: {
-            base1: { visible: false, overrides: ["visible"] },
-            base2: { visible: false, overrides: ["visible"] },
+          version: 1,
+          intent: {
+            layers: {
+              base1: { visible: false, overrides: ["visible"] },
+              base2: { visible: false, overrides: ["visible"] },
+            },
           },
         }),
       );
@@ -720,7 +739,10 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          layers: { base1: { visible: false, overrides: ["visible"] } },
+          version: 1,
+          intent: {
+            layers: { base1: { visible: false, overrides: ["visible"] } },
+          },
         }),
       );
       const { ui, map } = attachFixture([
@@ -827,20 +849,23 @@ describe("label config seed — read order (write-new / read-old)", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: 3,
-        annotations: {
-          legacyOnly: { show: true, field: "l", format: "int" },
-          both: { show: false, field: "old" },
-        },
-        layers: {
-          both: {
-            overrides: [],
-            label: { show: true, field: "new", format: "comma" },
+        version: 1,
+        intent: {
+          version: 3,
+          annotations: {
+            legacyOnly: { show: true, field: "l", format: "int" },
+            both: { show: false, field: "old" },
           },
-          withOverride: {
-            overrides: ["opacity"],
-            opacity: 0.5,
-            label: { show: true, field: "p" },
+          layers: {
+            both: {
+              overrides: [],
+              label: { show: true, field: "new", format: "comma" },
+            },
+            withOverride: {
+              overrides: ["opacity"],
+              opacity: 0.5,
+              label: { show: true, field: "p" },
+            },
           },
         },
       }),

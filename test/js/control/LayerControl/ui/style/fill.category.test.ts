@@ -446,30 +446,25 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-
         JSON.stringify({
-          layers: {
-            overlay1: {
-              fillMode: "value",
-
-              fillValue: {
-                kind: "category",
-
-                field: "cat",
-
-                method: "jenks",
-
-                classes: 6,
-
-                scheme: "Set3",
+          version: 1,
+          intent: {
+            layers: {
+              overlay1: {
+                fillMode: "value",
+                fillValue: {
+                  kind: "category",
+                  field: "cat",
+                  method: "jenks",
+                  classes: 6,
+                  scheme: "Set3",
+                },
+                overrides: ["fillStyleMode", "fillValue"],
               },
-
-              overrides: ["fillStyleMode", "fillValue"],
             },
           },
         }),
       );
-
       const reloaded = categoryFixture(["forest", "water", "urban"], {
         kind: "category",
 
