@@ -2,7 +2,7 @@
 import { initFixture } from "../ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerInfoRegistry } from "#core/layer/index.js";
-import { createStyleQueryPart } from "#control/LayerControl/domain/styleQuery.js";
+import { createStyleQuery } from "#control/LayerControl/domain/styleQuery.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
@@ -16,7 +16,7 @@ const partFor = (manager: unknown, warn = vi.fn()) => {
   const i = manager as Internals;
   return {
     warn,
-    part: createStyleQueryPart({
+    part: createStyleQuery({
       uiOf: () => i.ui,
       registryOf: () => i.layerRegistry,
       labelOf: () => i.label,
@@ -30,9 +30,9 @@ beforeEach(() => {
   window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
 });
 
-describe("createStyleQueryPart", () => {
+describe("createStyleQuery", () => {
   it("returns null before the panel is attached", () => {
-    const part = createStyleQueryPart({
+    const part = createStyleQuery({
       uiOf: () => null,
       registryOf: () => ({}) as LayerInfoRegistry,
       labelOf: () => ({}) as LabelManager,
@@ -44,7 +44,7 @@ describe("createStyleQueryPart", () => {
   it("returns null for an id the registry does not hold", () => {
     const { manager } = initFixture();
     const i = manager as Internals;
-    const part = createStyleQueryPart({
+    const part = createStyleQuery({
       uiOf: () => i.ui,
       registryOf: () => ({ get: () => undefined }) as unknown as LayerInfoRegistry,
       labelOf: () => i.label,

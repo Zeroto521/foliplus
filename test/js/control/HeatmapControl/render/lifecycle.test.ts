@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/lifecycle — the lifecycle mixin methods.
-import { makeConfig, makeCtrl, makeManager } from "../fixture.js";
+import { makeConfig, makeCtrl, makeManager, stubPointLayers } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
@@ -9,6 +9,81 @@ import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 afterEach(() => {
   delete globalThis.h3;
   delete globalThis.chroma;
+});
+
+describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => {
+  const publishView = (
+    m: HeatmapManager,
+    version: number,
+    changes: Array<{
+      kind: "row" | "membership" | "order" | "view" | "aggregate";
+      key: string;
+    }>,
+  ) => ensureEvents(m.map).publish(EVENTS.LAYER_VIEW_CHANGED, { version, changes });
+
+  it("rescans on a new view version", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "pts", name: "Points" }]);
+    m.scanMapLayers();
+    m.cachedFeatures = []; // a rendered canvas may refresh
+    const rescan = vi.spyOn(m, "onLayerChange");
+
+    publishView(m, 2, [{ kind: "membership", key: "late" }]);
+
+    expect(rescan).toHaveBeenCalledTimes(1);
+    expect(m.viewVersion).toBe(2);
+  });
+
+  it("ignores a version already consumed by the scan", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "pts", name: "Points" }]);
+    m.scanMapLayers();
+    const rescan = vi.spyOn(m, "onLayerChange");
+
+    publishView(m, 1, [{ kind: "membership", key: "late" }]);
+
+    expect(rescan).not.toHaveBeenCalled();
+  });
+
+  it("drops self-only changes without getting stuck on that version", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "pts", name: "Points" }]);
+    m.scanMapLayers();
+    m.cachedFeatures = [];
+    const rescan = vi.spyOn(m, "onLayerChange");
+
+    publishView(m, 2, [{ kind: "row", key: m.layerId }]);
+    expect(rescan).not.toHaveBeenCalled();
+    expect(m.viewVersion).toBe(2);
+
+    publishView(m, 3, [{ kind: "order", key: "pts" }]);
+    expect(rescan).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not redraw a cleared canvas on a source-keyed view change", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "pts", name: "Points" }]);
+    m.scanMapLayers();
+    m.cachedFeatures = null; // clearHeatmapCanvas's committed state
+    const rescan = vi.spyOn(m, "onLayerChange");
+
+    publishView(m, 2, [{ kind: "row", key: "pts" }]);
+
+    expect(rescan).not.toHaveBeenCalled();
+    expect(m.cachedFeatures).toBeNull();
+  });
+
+  it("ignores view-only churn that names no source", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "pts", name: "Points" }]);
+    m.scanMapLayers();
+    const rescan = vi.spyOn(m, "onLayerChange");
+
+    publishView(m, 2, [{ kind: "view", key: "" }]);
+
+    expect(rescan).not.toHaveBeenCalled();
+    expect(m.viewVersion).toBe(2);
+  });
 });
 
 describe("HeatmapManager — export event subscriptions", () => {
@@ -226,9 +301,7 @@ describe("event-bus bindings", () => {
     // clear once something re-aggregates. Regression pin for the stale canvas.
     const m = makeManager();
     m.ui = makeCtrl(m);
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
-      { id: "pts", name: "Points", layer: {}, count: 2 },
-    ]);
+    stubPointLayers([{ id: "pts", name: "Points", extent: [], count: 2 }]);
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { lat: 26, lng: 119, marker: {} },
       { lat: 26.1, lng: 119.1, marker: {} },
@@ -238,7 +311,7 @@ describe("event-bus bindings", () => {
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");
 
     // The source leaves the registry; LayerControl then emits LAYER_CHANGE.
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => []);
+    stubPointLayers([]);
     vi.useFakeTimers();
     ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
     await vi.runOnlyPendingTimersAsync();
@@ -252,9 +325,7 @@ describe("event-bus bindings", () => {
     // The canvas is map state: a map can lose a source layer before (or
     // without) a panel. The clear must not sit behind `if (this.ui)`.
     const m = makeManager();
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
-      { id: "pts", name: "Points", layer: {}, count: 1 },
-    ]);
+    stubPointLayers([{ id: "pts", name: "Points", extent: [], count: 1 }]);
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { lat: 26, lng: 119, marker: {} },
     ]);
@@ -262,7 +333,7 @@ describe("event-bus bindings", () => {
     m.selectedLayerId = "pts";
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");
 
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => []);
+    stubPointLayers([]);
     vi.useFakeTimers();
     ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
     await vi.runOnlyPendingTimersAsync();
@@ -278,9 +349,9 @@ describe("event-bus bindings", () => {
     // selection there would blank a perfectly good heatmap.
     const m = makeManager();
     m.ui = makeCtrl(m);
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
-      { id: "pts", name: "Points", layer: {}, count: 1 },
-      { id: "other", name: "Other", layer: {}, count: 1 },
+    stubPointLayers([
+      { id: "pts", name: "Points", extent: [], count: 1 },
+      { id: "other", name: "Other", extent: [], count: 1 },
     ]);
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { lat: 26, lng: 119, marker: {} },
