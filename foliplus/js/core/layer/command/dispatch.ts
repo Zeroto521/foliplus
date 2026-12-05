@@ -4,9 +4,11 @@
 // dispatchCommand; the pure apply pipeline stays in apply.ts. Validation and the
 // intent stamp live here so no caller can skip either, and the order doc has
 // exactly one assignment site outside the controller's boot seed.
+import { type JsonValue, clearExtension, setExtension } from "../extension.js";
 import { layerKeyOf } from "../model/default.js";
 import { type OrderDoc, isOrderDoc } from "../model/doc.js";
 import { type ApplyPorts, applyOrder } from "./apply.js";
+import { extensionRejectionOf } from "./extension.js";
 import { restore, suppress } from "./operation.js";
 import { markIntentPlacement, presentDeclared } from "./present.js";
 import type { LayerRole } from "#core/layer/index.js";
@@ -24,6 +26,8 @@ const COMMAND_TYPES = {
   PRESENT: "present",
   ABSENT: "absent",
   REQUEST_DELETE: "request-delete",
+  EXTENSION: "extension",
+  EXTENSION_CLEAR: "extension-clear",
 } as const;
 
 type CommandType = (typeof COMMAND_TYPES)[keyof typeof COMMAND_TYPES];
@@ -35,6 +39,8 @@ type DocCommand = {
     | typeof COMMAND_TYPES.PRESENT
     | typeof COMMAND_TYPES.ABSENT
     | typeof COMMAND_TYPES.REQUEST_DELETE
+    | typeof COMMAND_TYPES.EXTENSION
+    | typeof COMMAND_TYPES.EXTENSION_CLEAR
   >;
   doc: OrderDoc;
   opts: CommandOpts;
@@ -61,7 +67,18 @@ type PresenceCommand =
       opts: CommandOpts;
     };
 
-type Command = DocCommand | PresenceCommand;
+/** Plugin namespace writes never carry a doc: core derives the next doc from
+ *  the current one, so a caller cannot overwrite sibling state by rebuilding it. */
+type ExtensionCommand =
+  | {
+      type: typeof COMMAND_TYPES.EXTENSION;
+      plugin: string;
+      value: JsonValue;
+      opts: CommandOpts;
+    }
+  | { type: typeof COMMAND_TYPES.EXTENSION_CLEAR; plugin: string; opts: CommandOpts };
+
+type Command = DocCommand | PresenceCommand | ExtensionCommand;
 
 const validateCommand = (cmd: Command): string | null => {
   if (!Object.values(COMMAND_TYPES).includes(cmd.type)) {
@@ -69,6 +86,12 @@ const validateCommand = (cmd: Command): string | null => {
   }
   if ("doc" in cmd && !isOrderDoc(cmd.doc)) {
     return "command carries an invalid order doc";
+  }
+  if (cmd.type === COMMAND_TYPES.EXTENSION) {
+    return extensionRejectionOf("set", cmd.plugin, cmd.value);
+  }
+  if (cmd.type === COMMAND_TYPES.EXTENSION_CLEAR) {
+    return extensionRejectionOf("clear", cmd.plugin);
   }
   if (typeof cmd.opts?.persist !== "boolean" && cmd.opts?.persist !== "auto") {
     return "opts.persist must be boolean or auto";
@@ -94,6 +117,12 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
     return placed.nodes[key]?.hidden ? restore(placed, key) : placed;
   }
   if (cmd.type === COMMAND_TYPES.ABSENT) return current;
+  if (cmd.type === COMMAND_TYPES.EXTENSION) {
+    return setExtension(current, cmd.plugin, cmd.value);
+  }
+  if (cmd.type === COMMAND_TYPES.EXTENSION_CLEAR) {
+    return clearExtension(current, cmd.plugin);
+  }
   if (cmd.type === COMMAND_TYPES.REQUEST_DELETE) {
     return suppress(current, layerKeyOf(cmd.input.id));
   }
@@ -109,6 +138,15 @@ const dispatchCommand = (cmd: Command, ports: ApplyPorts): void => {
   // a minimal stub doc. Keep zero behavior change by observing the result
   // without rejecting a command here.
   const validation = validateCommand(cmd);
+  // Extension writes must never reach apply on a bad id/value, even with force:
+  // the API reports the same reason to the third party and starts no funnel.
+  if (
+    validation !== null &&
+    (cmd.type === COMMAND_TYPES.EXTENSION || cmd.type === COMMAND_TYPES.EXTENSION_CLEAR)
+  ) {
+    console.warn(`[layer-order] rejected ${cmd.type}: ${validation}`);
+    return;
+  }
   void validation;
   const next = runCommand(cmd, ports.current);
   const stamped =
