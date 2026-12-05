@@ -91,8 +91,9 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The Heatmap B2 composition removed three more (HeatmapManagerSurface x2,
 # surfaceMethods) so the reviewed ledger is 271; the finite-predicate merge then
 # retired the isNumericValue define + re-export entries, leaving 269.
+# Removing the projectFolderViewOf define + re-export entries leaves 266.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 268
+BASELINE_MAX_EXPORTS = 266
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
