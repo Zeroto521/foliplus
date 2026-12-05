@@ -118,7 +118,11 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
 
   window.map.foliplus = {
     LayerAPI: {
-      getLayersByType: vi.fn(() => []),
+      // Public View reads: the scan consumes rows + narrow lookups, never a
+      // registry/DOM read-back. Stub defaults mirror the lightweight API.
+      view: vi.fn(() => ({ rows: [], version: 0 })),
+      getLayer: vi.fn(() => null),
+      visibilityOf: vi.fn(() => null),
       extractPoints: vi.fn(() => []),
       touchLayer: vi.fn(() => true),
       createCanvas: vi.fn(() => {
@@ -135,6 +139,51 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
     },
   };
 }
+
+/** Publish a point-source set through the same public View reads the
+ *  production scan uses: ordered rows, narrow kind lookup and visibility. */
+export const stubPointLayers = (
+  infos: Array<{
+    id: string;
+    name: string;
+    kind?: string;
+    visible?: boolean;
+    extent?: unknown;
+    count?: unknown;
+  }>,
+): void => {
+  const api = window.map.foliplus!.LayerAPI as any;
+  api.view = vi.fn(() => ({
+    rows: infos.map((info, i) => ({
+      key: info.id,
+      id: info.id,
+      kind: "layer",
+      name: info.name,
+      role: "overlay",
+      parentKey: null,
+      path: [],
+      order: i,
+    })),
+    version: 1,
+  }));
+  api.getLayer = vi.fn((id: string) => {
+    const info = infos.find(entry => entry.id === id);
+    return info
+      ? {
+          id,
+          name: info.name,
+          kind: info.kind ?? "vector",
+          role: "overlay",
+          parentKey: null,
+          path: [],
+        }
+      : null;
+  });
+  api.visibilityOf = vi.fn((id: string) => ({
+    visible: infos.find(info => info.id === id)?.visible !== false,
+    reason: null,
+  }));
+};
 
 /** Build a real HeatmapManager with all external deps stubbed out. */
 function makeManager(
@@ -372,7 +421,7 @@ export function setupWithPoints(
     setVisible: vi.fn(),
     hooks: { before: [], after: [] },
   } as any;
-  m.pointLayers = [{ id: layerId, name: "P", layer: {}, count: points.length }];
+  m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
   const markers = points.map(
     (p, i) =>
       ({

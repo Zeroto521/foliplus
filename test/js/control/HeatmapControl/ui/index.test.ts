@@ -130,7 +130,7 @@ describe("bindControls — template render and initial values", () => {
     // bindControls' pre-scan pass must not downgrade the declared agg.
     expect(m.agg).toBe(CONST.AGG.SUM);
 
-    m.pointLayers = [{ id: "p1", name: "Points 1", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Points 1", extent: [], count: 1 }];
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { lat: 1, lng: 2, marker: { feature: { properties: { score: 5 } } } },
     ]);
@@ -220,7 +220,7 @@ describe("bindControls — change handlers", () => {
   it("agg change updates the manager, reveals the field selector and persists", () => {
     const { ctrl, m } = setup();
     // The row only exists while there is a field to pick.
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 2 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 2 }];
     m.selectedLayerId = "p1";
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { lat: 1, lng: 2, marker: { feature: { properties: { sales: 5 } } } },
@@ -241,7 +241,7 @@ describe("bindControls — change handlers", () => {
 
   it("field change stores the resolved field and persists", () => {
     const { ctrl, m } = setup();
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 2 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 2 }];
     m.selectedLayerId = "p1";
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       {
@@ -269,7 +269,7 @@ describe("bindControls — change handlers", () => {
 
   it("field change repaints from the new column, not the cached one", () => {
     const { ctrl, m } = setup();
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     m.selectedLayerId = "p1";
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       {
@@ -773,7 +773,7 @@ describe("layer dropdown change handler", () => {
 
   it("selecting a layer reveals the extra body, renders and persists", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 2 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 2 }];
     const ctrl = makeCtrl(m, makeConfig());
     rebuildLayerDropdown(ctrl);
 
@@ -790,7 +790,7 @@ describe("layer dropdown change handler", () => {
 
   it("clearing the selection hides the extra body and clears the canvas", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 2 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 2 }];
     m.selectedLayerId = "p1";
     const ctrl = makeCtrl(m, makeConfig());
     rebuildLayerDropdown(ctrl);
@@ -814,7 +814,7 @@ describe("layer dropdown — source meta publish", () => {
 
   it("publishes source layer + field when a layer is selected", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "Stores", layer: {}, count: 2 }];
+    m.pointLayers = [{ id: "p1", name: "Stores", extent: [], count: 2 }];
     const ctrl = makeCtrl(m, makeConfig());
     const panel = document.createElement("div");
     bindControls(ctrl, panel);
@@ -847,7 +847,7 @@ describe("layer dropdown — source meta publish", () => {
 
   it("clears the published rows when the selection is cleared", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "Stores", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Stores", extent: [], count: 1 }];
     m.selectedLayerId = "p1";
     m.sourceMeta["HeatmapControl.meta_source_layer"] = "Stores";
     m.sourceMeta["HeatmapControl.meta_agg_field"] = "sales";
@@ -864,7 +864,7 @@ describe("layer dropdown — source meta publish", () => {
   it("resolves the field for display on a restored selection, without a record write", () => {
     const m = makeManager();
     // Restored from localStorage: layer already selected, field not yet set.
-    m.pointLayers = [{ id: "p1", name: "Stores", layer: {}, count: 2 }];
+    m.pointLayers = [{ id: "p1", name: "Stores", extent: [], count: 2 }];
     m.selectedLayerId = "p1";
     m.agg = "avg";
     m.field = "";
@@ -891,7 +891,7 @@ describe("layer dropdown — source meta publish", () => {
 
   it("keeps a stale stored field and displays the fallback", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "Stores", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Stores", extent: [], count: 1 }];
     m.selectedLayerId = "p1";
     m.agg = "sum";
     m.field = "old_field";
@@ -915,7 +915,7 @@ describe("layer dropdown — source meta publish", () => {
 
   it("preserves a field that is still in the layer's fields", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "Stores", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Stores", extent: [], count: 1 }];
     m.selectedLayerId = "p1";
     m.agg = "sum";
     m.field = "sales";
@@ -1127,7 +1127,7 @@ describe("buildLayerListItems — null extraBody tolerance", () => {
   });
   it("auto-select path tolerates a null extraBody", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     m.hasScanned = false;
     m.selectedLayerId = null;
     const ctrl = makeCtrl(m, makeConfig());
@@ -1138,7 +1138,7 @@ describe("buildLayerListItems — null extraBody tolerance", () => {
 
   it("layer-select change tolerates a null extraBody", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     const ctrl = makeCtrl(m, makeConfig());
     rebuildLayerDropdown(ctrl);
     ctrl.extraBody = null as any;
@@ -1149,7 +1149,7 @@ describe("buildLayerListItems — null extraBody tolerance", () => {
 
   it("buildLayerListItems tail tolerates a null extraBody", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     const ctrl = makeCtrl(m, makeConfig());
     ctrl.extraBody = null as any;
     rebuildLayerDropdown(ctrl);
@@ -1169,7 +1169,7 @@ describe("rebuildLayerDropdown — null layerSelect", () => {
 describe("updateFieldSelector — concrete field resolution", () => {
   const seed = (fields: Record<string, string | number>) => {
     const { ctrl, m } = setup();
-    m.pointLayers = [{ id: "p1", name: "P1", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     m.selectedLayerId = "p1";
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { lat: 1, lng: 2, marker: { feature: { properties: { ...fields } } } },
@@ -1350,8 +1350,8 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
   it("selects the Python-declared point layer on the first rebuild", () => {
     const m = makeManager({ layer: "Points 2" });
     m.pointLayers = [
-      { id: "p1", name: "Points 1", layer: null, count: 1 },
-      { id: "p2", name: "Points 2", layer: null, count: 1 },
+      { id: "p1", name: "Points 1", extent: [], count: 1 },
+      { id: "p2", name: "Points 2", extent: [], count: 1 },
     ];
     const ctrl = makeCtrl(m, makeConfig({ layer: "Points 2" }));
     rebuildLayerDropdown(ctrl);
@@ -1363,7 +1363,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
 
   it("keeps the single-layer auto-select when the declared name misses", () => {
     const m = makeManager({ layer: "Nope" });
-    m.pointLayers = [{ id: "p1", name: "Only", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Only", extent: [], count: 1 }];
     const ctrl = makeCtrl(m, makeConfig({ layer: "Nope" }));
     rebuildLayerDropdown(ctrl);
 
@@ -1372,7 +1372,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
 
   it("shows the declared aggregation field on the first rebuild", () => {
     const m = makeManager({ layer: "Points 1", field: "score", agg: "sum" });
-    m.pointLayers = [{ id: "p1", name: "Points 1", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Points 1", extent: [], count: 1 }];
     const ctrl = makeCtrl(
       m,
       makeConfig({ layer: "Points 1", field: "score", agg: "sum" }),
@@ -1395,7 +1395,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     // behaviour a persisted declaration could not have (it would have been
     // consumed by the record's hasScanned guard).
     const m = makeManager({ layer: "Points 1", field: "score", agg: "sum" });
-    m.pointLayers = [{ id: "p1", name: "Points 1", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Points 1", extent: [], count: 1 }];
     const ctrl = makeCtrl(
       m,
       makeConfig({ layer: "Points 1", field: "score", agg: "sum" }),

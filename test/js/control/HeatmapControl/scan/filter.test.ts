@@ -12,6 +12,7 @@ import {
   reload,
   seedable,
   snapshot,
+  stubPointLayers,
   userWrite,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -251,9 +252,9 @@ describe("HeatmapManager — declared filter guards", () => {
       range: [1, 2],
     } as LayerFilter;
     const manager = makeManager({ filter: declared as Record<string, unknown> });
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
-      { id: "first", name: "First", layer: {} },
-      { id: "second", name: "Second", layer: {} },
+    stubPointLayers([
+      { id: "first", name: "First", extent: [] },
+      { id: "second", name: "Second", extent: [] },
     ]);
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { lat: 1, lng: 1, marker: { feature: { properties: { val: 1 } } } },
@@ -583,7 +584,7 @@ function setupWithPoints(
     setVisible: vi.fn(),
     hooks: { before: [], after: [] },
   } as any;
-  m.pointLayers = [{ id: layerId, name: "P", layer: {}, count: points.length }];
+  m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
 
   const markers = points.map((p, i) => {
     const marker = {
@@ -879,7 +880,7 @@ describe("HeatmapControl filter owner", () => {
 
     // Switch to source B (different extent, different count). Both source
     // infos stay registered — a switch changes the selection, not the list.
-    m.pointLayers.push({ id: "layer2", name: "Q", layer: {}, count: ptsB.length });
+    m.pointLayers.push({ id: "layer2", name: "Q", extent: [], count: ptsB.length });
     m.selectedLayerId = "layer2";
     extract.mockImplementation(() =>
       ptsB.map(p => ({

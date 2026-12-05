@@ -27,7 +27,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
 
   it("writes source layer name and aggregation field on sync", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "pts", name: "Stores", layer: null, count: 2 }];
+    m.pointLayers = [{ id: "pts", name: "Stores", extent: [], count: 2 }];
     m.selectedLayerId = "pts";
     m.agg = "sum";
     m.field = "sales";
@@ -47,7 +47,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
 
   it("omits the field row under count aggregation", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "pts", name: "Stores", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "pts", name: "Stores", extent: [], count: 1 }];
     m.selectedLayerId = "pts";
     m.agg = "count";
     m.field = "sales";
@@ -60,7 +60,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
 
   it("omits the aggregation field when the stored field is empty", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "pts", name: "Stores", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "pts", name: "Stores", extent: [], count: 1 }];
     m.selectedLayerId = "pts";
     m.agg = "avg";
     m.field = "";
@@ -84,7 +84,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
 
   it("publishes the stored field verbatim (no legacy prefix rewrite)", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "pts", name: "Stores", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "pts", name: "Stores", extent: [], count: 1 }];
     m.selectedLayerId = "pts";
     m.agg = "max";
     m.field = "properties.value";
@@ -97,7 +97,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
 
   it("clears the name when the selected id is no longer in pointLayers", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "other", name: "Other", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "other", name: "Other", extent: [], count: 1 }];
     m.selectedLayerId = "gone";
     m.sourceMeta["HeatmapControl.meta_source_layer"] = "Stores";
 
@@ -108,7 +108,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
 
   it("does not stamp Updated when the published values are unchanged", () => {
     const m = makeManager();
-    m.pointLayers = [{ id: "pts", name: "Stores", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "pts", name: "Stores", extent: [], count: 1 }];
     m.selectedLayerId = "pts";
     m.agg = "count";
 

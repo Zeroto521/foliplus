@@ -505,9 +505,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     markers.forEach(marker => src.addLayer(marker as unknown as L.Layer));
     flushScans();
     mgr.selectedLayerId = "src";
-    mgr.pointLayers = [
-      { id: "src", name: "Source", layer: src.mainLayer, count: values.length },
-    ];
+    mgr.pointLayers = [{ id: "src", name: "Source", extent: [], count: values.length }];
     return markers;
   };
 
