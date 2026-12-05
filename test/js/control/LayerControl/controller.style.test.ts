@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller.style — LayerAPI.getStyle and style readout.
 import { initFixture, makeAuthorIcon, makePlainDivIconAuthor } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LabelConfig } from "#core/layer/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
 
@@ -842,5 +843,56 @@ describe("label write side (D2)", () => {
     expect(manager.setLabel("w3", {})).toBe(false);
     expect(manager.setLabel("w3", { field: 42 as unknown as string })).toBe(false);
     expect(manager.getStyle("w3")!.provenance.label).toBe("author");
+  });
+
+  it("applies the known keys of a mixed patch and never stores the unknown one", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "w5", name: "W5", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w5", name: "W5", role: "overlay", layer });
+    declareLabelCapability(manager, "w5");
+    silenceLabelSideEffects(ui);
+    // A host may pass a wider object (JSON payload, spread of defaults): the
+    // known key lands, the unknown key is dropped rather than persisted.
+    const mixed = { show: true, bogus: "x" } as unknown as Partial<LabelConfig>;
+    expect(manager.setLabel("w5", mixed)).toBe(true);
+    expect(manager.getStyle("w5")!.label?.show).toBe(true);
+    expect(manager.getStyle("w5")!.provenance.label).toBe("intent");
+    const stored = ui.c.label.getConfig("w5");
+    expect(Object.keys(stored).sort()).toEqual([
+      "collide",
+      "color",
+      "field",
+      "format",
+      "show",
+      "size",
+    ]);
+    expect(stored).not.toHaveProperty("bogus");
+  });
+
+  it("refuses a delegated layer whose provider owns the label state", () => {
+    const { manager, ui } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({
+      id: "w6",
+      name: "W6",
+      role: "overlay",
+      layer: { options: {} },
+      styleProvider: () => ({ labelShow: true, labelColor: "#abcdef" }),
+    } as never);
+    // Force the capability slot the write gate reads, so the refusal below is
+    // the delegation check and not the capability gate: the provider would
+    // shadow an intent write on the read side, so setLabel must not store it.
+    const surface = manager.surfaceFor(manager.layerRegistry.get("w6")!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, label: "pane" };
+    expect(manager.setLabel("w6", { show: false })).toBe(false);
+    expect(ui.c.label.hasConfig("w6")).toBe(false);
+    const snap = manager.getStyle("w6")!;
+    expect(snap.label?.show).toBe(true);
+    expect(snap.provenance.label).toBe("declared");
   });
 });
