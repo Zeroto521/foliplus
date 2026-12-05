@@ -115,7 +115,7 @@ const ROLE = { OVERLAY: "overlay", BASE: "base" } as const;
  *  | "solid" | "cluster" | "custom"). Owned by core so the factory, registry,
  *  and surface probe stamp and compare against one definition; `LayerKind` in
  *  type.ts derives from it, so the vocabulary cannot drift. */
-const KIND = {
+const LAYER_KIND = {
   TILE: "tile",
   VECTOR: "vector",
   CANVAS: "canvas",
@@ -130,7 +130,11 @@ const KIND = {
  *  three exposes individual features. Defined here so a kind gate elsewhere
  *  reads one triple instead of restating it (HeatmapControl's point scan,
  *  LabelManager's label repaint). */
-const NO_FEATURE_TREE_KINDS = new Set<LayerKind>([KIND.TILE, KIND.SOLID, KIND.CANVAS]);
+const NO_FEATURE_TREE_KINDS = new Set<LayerKind>([
+  LAYER_KIND.TILE,
+  LAYER_KIND.SOLID,
+  LAYER_KIND.CANVAS,
+]);
 
 /** Dimension-key names — the shared word face of `LayerDimension.key`,
  *  `DIM_ORDER`, and the capability slots ("opacity" | "fill" | "size" |
@@ -272,7 +276,7 @@ export {
   FALLBACK_PANE_PREFIX,
   GEOM_TYPE,
   HIDDEN,
-  KIND,
+  LAYER_KIND,
   NO_FEATURE_TREE_KINDS,
   PANE_NAME_PATTERN,
   PANE_OWNER,

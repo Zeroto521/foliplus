@@ -15,7 +15,7 @@ import { hasLabelField } from "#core/label/index.js";
 import {
   HIDDEN,
   INTENT,
-  KIND,
+  LAYER_KIND,
   type LayerFactory,
   type LayerInfo,
   type LayerInfoRegistry,
@@ -128,7 +128,11 @@ class LayerOrchestration {
     for (const layerInfo of this.layers) {
       if (layerInfo.layer) continue;
       const kind = layerInfo.kind;
-      if (kind === KIND.CANVAS || kind === KIND.SOLID || kind === KIND.CUSTOM) {
+      if (
+        kind === LAYER_KIND.CANVAS ||
+        kind === LAYER_KIND.SOLID ||
+        kind === LAYER_KIND.CUSTOM
+      ) {
         continue;
       }
       return true;
