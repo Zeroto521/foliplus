@@ -441,10 +441,14 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
   "filter-op-vocabulary":
     "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
+  "dimension-registry":
+    "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
   "provider-kind-vocab":
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
+  "presence-command":
+    "registration, retirement and delete docs are built by core presence commands; the controller only sends runtime facts through one apply funnel",
   "option-row-a11y":
     "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
   "aggregate-funnel-writes":
@@ -476,7 +480,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "author-name-single-write":
     "the captured layer author name has exactly one write site at registry creation",
   "declared-present-options":
-    "presentDeclared takes named registryRole/base options; controller calls it directly with no forwarding wrapper",
+    "presentDeclared takes named registryRole/base options; the core command run step is its only direct caller",
   "filter-doc-boundary":
     "filter intents live in OrderDoc.filters with one shape; no second mirror, raw namespace or revision write",
   "bare-timer":

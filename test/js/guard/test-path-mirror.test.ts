@@ -100,6 +100,8 @@ const NON_MIRRORED_DIR: Record<string, string> = {
 
 /** Executable modules with no same-named test, keyed by stem under foliplus/js/. */
 const INTENTIONAL_NO_TEST: Record<string, string> = {
+  "core/layer/command/dimensionRegistry":
+    "declarative table; its projections are pinned by the dimension-registry guard, persistence.test and the style registry suite",
   "core/geo/geodesic":
     "turf geodesic wrapper exercised through MeasureControl's unit and browser suites",
   "core/interaction/interactionManager":

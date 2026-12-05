@@ -15,9 +15,11 @@ export {
   NO_FEATURE_TREE_KINDS,
   PANE_OWNER,
   PANE_ROLE,
+  BORDER_WEIGHT,
   CACHE,
   RECURSION,
   ROLE,
+  SIZE,
   STYLE_PROVENANCE,
   UI_INTENT,
   Z_INDEX,
@@ -265,9 +267,9 @@ export {
   INTENT,
   isValueConfig,
   isIconIntent,
-  LIVE,
-  STYLE_KEYS,
 } from "./intent.js";
+export { DIMENSION_REGISTRY } from "./command/dimensionRegistry.js";
+export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
 export type { IconKind } from "./intent.js";
 // The store imports its model helpers through this barrel so their re-exports
 // stay live; the backward edge is the deliberate live-root seam.

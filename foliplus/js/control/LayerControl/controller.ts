@@ -129,11 +129,8 @@ import {
   moveToIndex as orderMoveToIndex,
   pruneEmptyFolders as orderPruneEmptyFolders,
   renameBranch as orderRenameBranch,
-  restore as orderRestore,
   stepNode as orderStepNode,
-  suppress as orderSuppress,
   paintsAtZoom,
-  presentDeclared,
   resolvePaintOpacity,
   resolveVisibility,
   revisionStore,
@@ -1862,35 +1859,20 @@ class LayerController implements LayerAPI {
       opts,
       Boolean(this.ui),
     );
-    // A layer registered after init can still declare a folder. Reconcile the
-    // doc so the row joins that folder (or the role root): the insert is
-    // idempotent — a re-registration already in the doc is a no-op, and a
-    // late layer's declared folder is materialised on first insert. The
-    // derived mirror + registry follow via applyCommand.
-    let nextDoc = presentDeclared(
-      this.orderDoc,
-      layerInfo.id,
-      layerInfo.role,
-      layerInfo.folder ?? null,
-      { base: opts.baseInsert ?? "top" },
-    );
-    // A re-registration of a user-deleted layer restores the hidden tombstone:
-    // the node stays in the tree with hidden:true, and re-registering the same
-    // id un-hides it so the layer returns to its original slot.
-    // presentDeclared is idempotent (a node already present returns
-    // unchanged), so the restore is the explicit step.
-    const regKey = layerKeyOf(layerInfo.id);
-    if (nextDoc.nodes[regKey]?.hidden) {
-      nextDoc = orderRestore(nextDoc, regKey);
-    }
-    // Re-derive the registry order whenever a layer becomes present: the doc
-    // may already hold its slot (a re-registration), and the view z changes
-    // with presence. persist only on a real doc mutation; force re-applies
-    // the (unchanged) doc so the registry follows the new presence.
+    // Runtime facts go in as one present command; its run step in
+    // command/command.ts uses the pure builder in command/present.ts. It seeds a declared folder idempotently and
+    // restores a user-deleted tombstone in the same doc chain. The derived
+    // mirror + registry still follow through the one apply funnel; persist:auto
+    // writes only when the builder actually changed the doc.
     this.applyCommand({
-      type: COMMAND_TYPES.DECLARE,
-      doc: nextDoc,
-      opts: { persist: nextDoc !== this.orderDoc, force: true },
+      type: COMMAND_TYPES.PRESENT,
+      input: {
+        id: layerInfo.id,
+        role: layerInfo.role,
+        folder: layerInfo.folder ?? null,
+        baseInsert: opts.baseInsert ?? "top",
+      },
+      opts: { persist: "auto", force: true },
     });
     // The commit token reaches the factory inside `registerEntry`, at the
     // registry write point — the only place that knows the entry exists before
@@ -2487,10 +2469,10 @@ class LayerController implements LayerAPI {
     const operation = this.beginOperation();
     // Presence changed (registry dropped the id) but the doc node stays as a
     // tombstone: re-derive the projection so the folder mirror/rows drop the
-    // retired member. The doc is unchanged, so persist:false + force:true.
+    // retired member. The absent command carries no doc; force re-applies the
+    // unchanged doc so the registry follows the new presence.
     this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
+      type: COMMAND_TYPES.ABSENT,
       opts: { persist: false, force: true },
     });
     // Flush before any fan-out: the registry is already updated, and a
@@ -2792,15 +2774,15 @@ class LayerController implements LayerAPI {
     // stays put for the clean button. The hidden marker IS the deleted id
     // record (no separate removedIds set / removed persistence).
     const key = layerKeyOf(id);
-    const nextDoc = orderSuppress(this.orderDoc, key);
-    const orderDropped = nextDoc !== this.orderDoc;
-    if (nextDoc !== this.orderDoc) {
-      this.applyCommand({
-        type: COMMAND_TYPES.SUPPRESS,
-        doc: nextDoc,
-        opts: { persist: true },
-      });
-    }
+    const node = this.orderDoc.nodes[key];
+    const orderDropped = node?.kind === ORDER_KIND.LAYER && node.hidden !== true;
+    // The hidden marker is written by the request-delete command's pure run
+    // step, not by a caller-built doc; auto-persist only on a real mutation.
+    this.applyCommand({
+      type: COMMAND_TYPES.REQUEST_DELETE,
+      input: { id },
+      opts: { persist: "auto" },
+    });
 
     // User delete commits every persistent effect before the public fan-out:
     // once the registry entry is gone a retry cannot re-run the prune, so a

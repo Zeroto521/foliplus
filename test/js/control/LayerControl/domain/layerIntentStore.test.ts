@@ -4,7 +4,8 @@
 // loadFromPersisted vs parseLayerState + PARSE_OVERRIDE, overrides array ↔
 // Set round-trip. Values and behavior must match the pre-store twin.
 import { describe, expect, it } from "vitest";
-import { ICON_KIND, STYLE_KEYS, STYLE_MODE } from "#core/layer/index.js";
+import { ICON_KIND, STYLE_MODE } from "#core/layer/index.js";
+import { STYLE_KEYS } from "#control/LayerControl/domain/dimensionVocabulary.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import { LayerPersistence } from "#control/LayerControl/persistence.js";
 import type { LayerOverride, PersistedLayerState } from "#control/LayerControl/type.js";
