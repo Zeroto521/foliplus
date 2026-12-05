@@ -250,7 +250,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 184,
+    nearLine: 185,
     lineAnchor: 'm.warnDeclaration("layer", m.declaredLayer);',
     contextAnchor:
       'if (!hit) { m.warnDeclaration("layer", m.declaredLayer); return null;',
@@ -259,7 +259,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 238,
+    nearLine: 239,
     lineAnchor:
       'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
     contextAnchor:
