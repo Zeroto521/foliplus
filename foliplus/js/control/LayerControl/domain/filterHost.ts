@@ -1,0 +1,241 @@
+// control/LayerControl/domain/filterHost — one generic filter host: registration, committed writes and hidden-class projection.
+//
+// The value domain and the snapshot-to-dimension mapping are core facts
+// (isFilterableValue / featuresToDimensions); everything stateful here is a
+// single injected owner from the controller: the filter store, the hidden
+// index, the leaf element cache, the frame batch and the two per-id caches.
+// No second cache, no second write point, no chrome vocabulary in core.
+import type { LayerUI } from "../ui/index.js";
+import {
+  EVENTS,
+  type EventBus,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  publish,
+} from "#core/event/index.js";
+import {
+  FILTER_SOURCE,
+  type FilterDimension,
+  type FilterStore,
+  type LabelAwareLayer,
+  type LayerFilter,
+  type LayerFilterFeatures,
+  type LayerInfoRegistry,
+  RECURSION,
+  type createLeafElementCache,
+  type createLeafHiddenIndex,
+  featuresToDimensions,
+  filterLeafSet,
+  invalidateFilterLeafSet,
+  isFilterableValue,
+} from "#core/layer/index.js";
+import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
+import type { FrameBatch } from "#platform/frameBatch.js";
+
+type ProbeCache = Map<string, { revision: number; has: boolean }>;
+
+type FilterHostDeps = {
+  readonly layerRegistry: LayerInfoRegistry;
+  readonly filterStore: FilterStore;
+  readonly events: EventBus;
+  /** The UI is attached after construction; never captured as a stale value. */
+  readonly getUI: () => LayerUI | undefined;
+  readonly getLayer: (id: string) => L.Layer | undefined;
+  readonly getFeatures: (id: string) => LayerFilterFeatures | null;
+  readonly getRevision: (id: string) => number;
+  readonly hiddenIndex: ReturnType<typeof createLeafHiddenIndex>;
+  readonly leafClassCache: ReturnType<typeof createLeafElementCache>;
+  readonly probeCache: ProbeCache;
+  readonly frame: Pick<FrameBatch<string, LayerFilter | undefined>, "flushNow">;
+  /** Panel class token, injected: core never learns chrome vocabulary. */
+  readonly filterClass: string;
+  readonly probeK: number;
+  readonly enumOptionLimit: number;
+};
+
+type FilterHostPart = {
+  ensureHost(id: string): void;
+  hasFields(id: string): boolean;
+  dimensions(id: string): FilterDimension[];
+  counts(id: string): { kept: number; total: number };
+  commit(id: string, filter: LayerFilter | undefined): void;
+  applyClass(id: string, filter: LayerFilter | undefined, forceAll?: boolean): void;
+  replay(id: string): void;
+};
+
+const createFilterHostPart = (deps: FilterHostDeps): FilterHostPart => {
+  /** Bounded presence scan over a layer's geometry leaves. A private recursion
+   *  (not walkLeaf / someLeaf): the probe must keep scanning up to probeK
+   *  leaves even after a non-matching leaf, so a 50k layer is never walked in
+   *  full for a menu row render. */
+  const scanGenericFields = (layer: L.Layer): boolean => {
+    let seen = 0;
+    let has = false;
+    const walk = (node: L.Layer, depth: number): boolean => {
+      if (depth > RECURSION.LAYER_DEPTH) return false;
+      if (isGroupLike(node as Parameters<typeof isGroupLike>[0])) {
+        let kids: L.Layer[] = [];
+        try {
+          const tn = node as Parameters<typeof internalLayers>[0];
+          if (typeof tn.eachLayer === "function") {
+            tn.eachLayer(k => kids.push(k));
+          } else {
+            kids = Object.values(internalLayers(tn)!);
+          }
+        } catch {
+          kids = [];
+        }
+        for (const kid of kids) {
+          if (walk(kid, depth + 1)) return true;
+          if (seen >= deps.probeK) return false;
+        }
+        return false;
+      }
+      seen++;
+      if ((node as LabelAwareLayer).isLabel) return false;
+      const props = (node as { feature?: { properties?: Record<string, unknown> } })
+        .feature?.properties;
+      if (!props) return false;
+      for (const raw of Object.values(props)) {
+        if (isFilterableValue(raw)) {
+          has = true;
+          return true;
+        }
+      }
+      return false;
+    };
+    walk(layer, 0);
+    return has;
+  };
+
+  /** Tier1 presence probe: a cached filterFeatures row is authoritative at
+   *  its revision, otherwise the bounded scan decides. */
+  const hasFields = (id: string): boolean => {
+    const layer = deps.getLayer(id);
+    if (!layer) return false;
+    const revision = deps.getUI()!.runtimeStore.getDataRevision(id);
+    const cached = deps.probeCache.get(id);
+    if (cached?.revision === revision) return cached.has;
+    const features = deps.getUI()?.runtimeStore.getFilterFeatures(id);
+    if (
+      features &&
+      (features.numericFields.length > 0 || features.enumFields.length > 0)
+    ) {
+      deps.probeCache.set(id, { revision, has: true });
+      return true;
+    }
+    const has = scanGenericFields(layer);
+    deps.probeCache.set(id, { revision, has });
+    return has;
+  };
+
+  /** Tier2 dimensions: the shared cached snapshot, never a second walk. */
+  const dimensions = (id: string): FilterDimension[] => {
+    const features = deps.getFeatures(id);
+    return features
+      ? featuresToDimensions(features, { enumOptionLimit: deps.enumOptionLimit })
+      : [];
+  };
+
+  /** Tier2 kept/total from the same snapshot and the same leaf-set memo. */
+  const counts = (id: string): { kept: number; total: number } => {
+    const features = deps.getFeatures(id);
+    if (!features) return { kept: 0, total: 0 };
+    const filter = deps.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+    const hidden = filterLeafSet(features.features, filter, {
+      revision: deps.getRevision(id),
+    });
+    let kept = features.total;
+    for (const feature of features.features) {
+      if (hidden.has(feature.leaf)) kept--;
+    }
+    return { kept, total: features.total };
+  };
+
+  const clearClass = (id: string): void => {
+    deps.hiddenIndex.clearFilter(id);
+    deps.hiddenIndex.project(id, [], deps.filterClass, deps.leafClassCache);
+  };
+
+  /** Replace only the Filter bit, preserving Fold/Visibility/Marker facts;
+   *  the class diff stays O(changed leaves). */
+  const applyClass = (
+    id: string,
+    filter: LayerFilter | undefined,
+    forceAll = false,
+  ): void => {
+    // Before attach there is no snapshot and no builder: the constructor's
+    // declared-filter replay is intentionally a no-op until layeradd.
+    if (!deps.getUI()) {
+      clearClass(id);
+      return;
+    }
+    const features = deps.getFeatures(id);
+    if (!features) {
+      clearClass(id);
+      return;
+    }
+    const hidden = filterLeafSet(features.features, filter, {
+      revision: deps.getRevision(id),
+    });
+    deps.hiddenIndex.replaceFilter(id, features.features, hidden);
+    deps.hiddenIndex.project(
+      id,
+      features.features,
+      deps.filterClass,
+      deps.leafClassCache,
+      forceAll,
+    );
+  };
+
+  /** Register on first write; repeated registration is idempotent in the
+   *  filter store. The host supplies the carrier and the publish callback. */
+  const ensureHost = (id: string): void => {
+    deps.filterStore.registerHost(id, FILTER_SOURCE.GENERIC, {
+      normalize: (filter: LayerFilter) => filter,
+      apply: (filter: LayerFilter) => applyClass(id, filter),
+      publish: () =>
+        publish(
+          deps.events,
+          EVENTS.LAYER_FILTER_CHANGE,
+          { id },
+          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+        ),
+      hasFields: () => hasFields(id),
+      dimensions: () => dimensions(id),
+      counts: () => counts(id),
+    });
+  };
+
+  /** The one write funnel: store_normalize/persist/apply/publish plus the
+   *  committed-value mirror on the registry row. Reset deletes intent. */
+  // Named declaration, not an arrow: the derived-write guard pins the funnel
+  // by the enclosing function name, so an anonymous site can never masquerade
+  // as the one mirror write point.
+  const commit = function commit(id: string, filter: LayerFilter | undefined): void {
+    ensureHost(id);
+    invalidateFilterLeafSet(
+      deps.getUI()?.runtimeStore?.getFilterFeatures(id)?.features,
+    );
+    if (filter === undefined) {
+      deps.filterStore.reset(id, FILTER_SOURCE.GENERIC);
+    } else {
+      deps.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
+    }
+    const li = deps.layerRegistry.get(id);
+    if (li) li.filter = deps.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+  };
+
+  /** Re-apply after DOM elements were recreated; an unfiltered layer is
+   *  skipped, a cleared filter re-applies no-hidden. */
+  const replay = (id: string): void => {
+    deps.frame.flushNow();
+    const filter = deps.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+    if (filter === undefined) return;
+    applyClass(id, filter, true);
+  };
+
+  return { ensureHost, hasFields, dimensions, counts, commit, applyClass, replay };
+};
+
+export { createFilterHostPart };

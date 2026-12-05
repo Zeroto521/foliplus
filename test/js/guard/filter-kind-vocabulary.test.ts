@@ -67,7 +67,9 @@ describe("filter kind vocabulary", () => {
   });
 
   it("detects an injected raw kind in a consumer", () => {
-    const file = "foliplus/js/control/LayerControl/controller.ts";
+    // A surviving consumer, not the vocabulary file: the raw literal must be
+    // caught at a read site after the controller's dimensions moved to core.
+    const file = "foliplus/js/control/LayerControl/ui/overlayPanel/filterBody.ts";
     const src = readFileSync(resolve(ROOT, file), "utf8");
     const injected = src.replace(/kind:\s*FILTER_KIND\.[A-Z]+/, 'kind: "enum"');
     expect(injected).not.toBe(src);

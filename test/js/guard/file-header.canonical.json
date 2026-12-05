@@ -37,6 +37,7 @@
   "control/LayerControl/declared/marker",
   "control/LayerControl/declared/parse",
   "control/LayerControl/declared/trim",
+  "control/LayerControl/domain/filterHost",
   "control/LayerControl/fold/folder",
   "control/LayerControl/fold/role",
   "control/LayerControl/icon",

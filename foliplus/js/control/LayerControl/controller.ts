@@ -1,7 +1,16 @@
 import * as CONST from "./const.js";
 import { ControlStatePersistence } from "./controlState.js";
-import { readDeclaredFilter, readDeclaredOpacity } from "./declared/index.js";
-import { LayerIntentStore, LayerOrchestration } from "./domain/index.js";
+import {
+  readDeclaredFilter,
+  readDeclaredIconColorOpacity,
+  readDeclaredMarkerColorOpacity,
+  readDeclaredOpacity,
+} from "./declared/index.js";
+import {
+  LayerIntentStore,
+  LayerOrchestration,
+  createFilterHostPart,
+} from "./domain/index.js";
 import { createStyleQueryPart } from "./domain/styleQuery.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
@@ -38,12 +47,8 @@ import {
   type CreateLayersAPI,
   type CreateLayersOpts,
   DIM,
-  FILTER_KIND,
   FILTER_SOURCE,
   FOLDER_NAME_MAX,
-  type FilterDimension,
-  type FilterEnumDimension,
-  type FilterRangeDimension,
   type FilterRecord,
   type FilterStore,
   type FolderView,
@@ -76,7 +81,6 @@ import {
   type OrderDoc,
   type OrderView,
   PaneManager,
-  RECURSION,
   ROLE,
   type RegisterLayerOpts,
   type StyleApply,
@@ -96,7 +100,6 @@ import {
   ensureFilterStore,
   ensureLayerAPI,
   filterLeafSet,
-  filterStep,
   findLayer,
   folderDocKey,
   folderNameLength,
@@ -129,7 +132,7 @@ import {
   zFor,
 } from "#core/layer/index.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
-import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
+import { isGroupLike } from "#core/leafletAdapter.js";
 import { mountMapApi } from "#core/mapApi.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
@@ -348,6 +351,8 @@ class LayerController implements LayerAPI {
   private readonly filterFeaturesRev = new Map<string, number>();
   /** Filter writes are coalesced to one store commit per frame. */
   private readonly filterFrame: FrameBatch<string, LayerFilter | undefined>;
+  /** Generic filter host: all stateful filter work is delegated here. */
+  private filterHost!: ReturnType<typeof createFilterHostPart>;
   /** Count cache for the row's feature-count column: layerId -> {count,
    *  dataVersion}. `dataVersion` is the layer's content version at the time
    *  the count was computed; a mismatch means the content changed and the
@@ -455,6 +460,23 @@ class LayerController implements LayerAPI {
       this.map,
     );
 
+    this.filterHost = createFilterHostPart({
+      layerRegistry: this.layerRegistry,
+      filterStore: this.filterStore,
+      events: this.events,
+      getUI: () => this.ui ?? undefined,
+      getLayer: id => this.layerRegistry.get(id)?.layer ?? undefined,
+      getFeatures: id => this.ensureFilterFeatures(id),
+      getRevision: id => this.ui!.runtimeStore.getDataRevision(id),
+      hiddenIndex: this.hiddenIndex,
+      leafClassCache: this.leafClassCache,
+      probeCache: this.filterProbe,
+      frame: this.filterFrame,
+      filterClass: CONST.CLASSES.FILTER_HIDDEN,
+      probeK: PROBE_K,
+      enumOptionLimit: ENUM_OPTION_LIMIT,
+    });
+
     // The derived folder layout is projected from the order doc on boot and
     // re-derived on every applyCommand (see applyCommand); no seed or per-map manager
     // is needed. The default doc already materialises every declared folder.
@@ -514,14 +536,14 @@ class LayerController implements LayerAPI {
         // slot (`layerInfo.filter`) and the hidden-class pass stay exactly as
         // the original write-through did — the only change is where the
         // declaration is recorded.
-        this.ensureGenericHost(layerInfo.id);
+        this.filterHost.ensureHost(layerInfo.id);
         this.filterStore.setDeclaration(layerInfo.id, FILTER_SOURCE.GENERIC, declared);
         // `layerInfo` IS the registry entry being iterated (the loop walks
         // registry.items and `get(id)` returns the same object), so the
         // registry slot is updated directly — a defensive `get`/null-check here
         // would be a dead branch (no id on `items` can miss the id map).
         layerInfo.filter = declared;
-        this.applyFilterClass(layerInfo.id, declared);
+        this.filterHost.applyClass(layerInfo.id, declared);
         publish(
           this.events,
           EVENTS.LAYER_FILTER_CHANGE,
@@ -1189,7 +1211,7 @@ class LayerController implements LayerAPI {
    *  applyIntentState. */
   replayStoredState(id: string): ProjectionBatch {
     const moved = this.ui?.applyIntentState(id) ?? [];
-    this.replayFilter(id);
+    this.filterHost.replay(id);
     return moved;
   }
 
@@ -1207,7 +1229,7 @@ class LayerController implements LayerAPI {
     /* v8 ignore next */
     const moved = this.ui?.applyIntentState() ?? [];
     for (const layerInfo of this.layerRegistry.items) {
-      this.replayFilter(layerInfo.id);
+      this.filterHost.replay(layerInfo.id);
     }
     return moved;
   }
@@ -1569,7 +1591,7 @@ class LayerController implements LayerAPI {
       // without opening the panel, so the host exists before first render.
       // The registration itself is a pure map write — no leaf walk, no
       // field scan (lead constraint: eager = zero traversal).
-      this.ensureGenericHost(id);
+      this.filterHost.ensureHost(id);
     }
   }
   registerLayer(opts: RegisterLayerOpts): HTMLElement | null {
@@ -1684,7 +1706,7 @@ class LayerController implements LayerAPI {
       // layer/canvas object (no-op when the user never changed it).
       // The single replay entry (replay convergence): stored projection + name + order
       // + style dims + filter, in fixed order. Replaces the old two-site
-      // applyIntentState(id)+replayFilter(id) pair so a new dimension cannot
+      // applyIntentState(id)+filterHost.replay(id) pair so a new dimension cannot
       // be added to only one path.
       const moved = this.replayStoredState(opts.id);
       // Incremental: refresh only the new/updated row's cells instead of
@@ -3066,7 +3088,7 @@ class LayerController implements LayerAPI {
     // filterStore.filterModel routes the read through the host. The host
     // was registered eagerly (injectGenericFilterCapability) so this read
     // never falls back to a missing-host empty model.
-    this.ensureGenericHost(id);
+    this.filterHost.ensureHost(id);
     const model = this.filterStore.filterModel(id, FILTER_SOURCE.GENERIC);
     // No dimension = no filterable field (empty state), not a null host.
     if (model.dimensions.length === 0) return null;
@@ -3102,121 +3124,7 @@ class LayerController implements LayerAPI {
   }
 
   /** Register (or re-register) the generic filter host on the shared per-map
-   *  store for one layer. The store owns normalize / compare / persist /
-   *  apply / publish; the host supplies the carrier (the hidden-class write)
-   *  and the publish callback. Registered on first write so a layer
-   *  never touched by the filter still costs nothing; the store treats a
-   *  repeated (layerId, source) registration as an idempotent overwrite. */
-  private ensureGenericHost(id: string): void {
-    this.filterStore.registerHost(id, FILTER_SOURCE.GENERIC, {
-      normalize: (filter: LayerFilter) => filter,
-      apply: (filter: LayerFilter) => this.applyFilterClass(id, filter),
-      publish: () =>
-        publish(
-          this.events,
-          EVENTS.LAYER_FILTER_CHANGE,
-          { id },
-          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
-        ),
-      // Tier1: cheap presence probe — O(K) bounded scan, first hit stops.
-      hasFields: () => this.hasGenericFields(id),
-      // Tier2: full model — built once on first call, cached until
-      // dataRevision moves; the cache is shared with genericFilterModel.
-      dimensions: () => this.genericDimensions(id),
-      counts: () => this.genericCounts(id),
-    });
-  }
 
-  /** Tier1 presence probe: does this layer expose at least one filterable
-   *  field? Scans the first PROBE_K geometry leaves only (O(K), first hit
-   *  stops), so a 50k layer costs the same as a 10-leaf one. Cached per
-   *  (layerId, dataRevision): the menu renders this per row, so a stale row
-   *  must not re-scan. A layer with no geometry leaf (or whose first
-   *  PROBE_K leaves carry no property value) reads false — the conservative
-   *  probe semantics. */
-  private hasGenericFields(id: string): boolean {
-    const layer = this.layerRegistry.get(id)?.layer;
-    if (!layer) return false;
-    const revision = this.ui!.runtimeStore.getDataRevision(id);
-    const cached = this.filterProbe.get(id);
-    if (cached?.revision === revision) return cached.has;
-    // A cached filterFeatures row is an authoritative presence answer: it was
-    // built by a full walk (Tier2) and is valid at this revision, so the
-    // bounded probe never needs to re-scan what a full build already knows.
-    const features = this.ui?.runtimeStore.getFilterFeatures(id);
-    if (
-      features &&
-      (features.numericFields.length > 0 || features.enumFields.length > 0)
-    ) {
-      this.filterProbe.set(id, { revision, has: true });
-      return true;
-    }
-    const has = this.scanGenericFields(layer);
-    this.filterProbe.set(id, { revision, has });
-    return has;
-  }
-
-  /** Bounded presence scan over a layer's geometry leaves. A private
-   *  recursion — not walkLeaf (no short-circuit) nor someLeaf (whose
-   *  pred-true short-circuit would conflate "matched" with "visited": the
-   *  probe must keep scanning up to PROBE_K leaves even after a non-matching
-   *  leaf, and someLeaf stops at the first pred-true, which here would
-   *  report a match at the first property-bearing leaf — correct only when
-   *  that is also the first leaf). The bounded visit is the point: stop
-   *  descending after PROBE_K leaves, so a 50k layer is never walked in
-   *  full for a menu row render. Depth guard mirrors walkLeaf's
-   *  RECURSION.LAYER_DEPTH. */
-  private scanGenericFields(layer: L.Layer): boolean {
-    let seen = 0;
-    let has = false;
-    const walk = (node: L.Layer, depth: number): boolean => {
-      if (depth > RECURSION.LAYER_DEPTH) return false; // same cap as walkLeaf
-      if (isGroupLike(node as Parameters<typeof isGroupLike>[0])) {
-        // Enumerate children: eachLayer when present (Leaflet containers),
-        // else the _layers registry (window globals / wrappers). Reaching
-        // through the adapter keeps the walk inside the adapter's boundary.
-        let kids: L.Layer[] = [];
-        try {
-          const tn = node as Parameters<typeof internalLayers>[0];
-          if (typeof tn.eachLayer === "function") {
-            tn.eachLayer(k => kids.push(k));
-          } else {
-            // isGroupLike(tn) guarantees internalLayers returns a non-null _layers record.
-            const reg = internalLayers(tn)!;
-            kids = Object.values(reg);
-          }
-        } catch {
-          kids = [];
-        }
-        for (const kid of kids) {
-          if (walk(kid, depth + 1)) return true;
-          if (seen >= PROBE_K) return false;
-        }
-        return false;
-      }
-      seen++;
-      if ((node as LabelAwareLayer).isLabel) return false;
-      const props = (
-        node as {
-          feature?: { properties?: Record<string, unknown> };
-        }
-      ).feature?.properties;
-      if (!props) return false;
-      for (const raw of Object.values(props)) {
-        if (
-          (typeof raw === "number" && Number.isFinite(raw)) ||
-          (typeof raw === "string" && raw.length > 0) ||
-          typeof raw === "boolean"
-        ) {
-          has = true;
-          return true;
-        }
-      }
-      return false;
-    };
-    walk(layer, 0);
-    return has;
-  }
 
   /** The layer object for a registry entry, falling back to the map's own
    *  membership: a constructor-seeded layer's `layer` field stays unset until
@@ -3258,44 +3166,6 @@ class LayerController implements LayerAPI {
     return features;
   }
 
-  /** Tier2 dimensions for the host: the cached filterFeatures row projected
-   *  into range/enum dimensions (same mapping genericFilterModel used to do
-   *  inline). Reads the shared cache, never a second walk. */
-  private genericDimensions(id: string): FilterDimension[] {
-    const features = this.ensureFilterFeatures(id);
-    if (!features) return [];
-    const range: FilterRangeDimension[] = features.numericFields.map(field => ({
-      kind: FILTER_KIND.RANGE,
-      field,
-      range: features.ranges[field],
-      step: filterStep(features.ranges[field]),
-    }));
-    const enums: FilterEnumDimension[] = features.enumFields.map(field => {
-      const all = features.enumValues[field] ?? [];
-      const truncated = all.length > ENUM_OPTION_LIMIT;
-      const options = (truncated ? all.slice(0, ENUM_OPTION_LIMIT) : all).map(
-        value => ({ value, label: value }),
-      );
-      return { kind: FILTER_KIND.ENUM, field, options, multi: true, truncated };
-    });
-    return [...range, ...enums];
-  }
-
-  /** Tier2 kept/total for the host, read from the same cached snapshot. */
-  private genericCounts(id: string): { kept: number; total: number } {
-    const features = this.ensureFilterFeatures(id);
-    if (!features) return { kept: 0, total: 0 };
-    const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
-    const hidden = filterLeafSet(features.features, filter, {
-      revision: this.ui!.runtimeStore.getDataRevision(id),
-    });
-    let kept = features.total;
-    for (const feature of features.features) {
-      if (hidden.has(feature.leaf)) kept--;
-    }
-    return { kept, total: features.total };
-  }
-
   /** Public presence probe for the menu: does this layer expose at least
    *  one filterable field? Never opens the panel / never builds the full
    *  model — an O(K) bounded scan, first hit stops. The author-declaration
@@ -3310,7 +3180,7 @@ class LayerController implements LayerAPI {
     // knows exists, even when the probe's bounded window missed it.
     const declared = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
     if (declared !== undefined) return true;
-    return this.hasGenericFields(id);
+    return this.filterHost.hasFields(id);
   }
 
   /** The generic filter's write-through: store the filter, compute the hidden
@@ -3326,33 +3196,11 @@ class LayerController implements LayerAPI {
     this.filterFrame.add(id, filter);
   }
 
+  /** Public, synchronous write: flush any queued frame value, then commit
+   *  through the host's single filterStore funnel. */
   setLayerFilter(id: string, filter: LayerFilter | undefined): void {
     this.filterFrame.flushNow();
-    this.commitFilter(id, filter);
-  }
-
-  /** The committed half of setLayerFilter, called once per frame by the
-   *  filter batch. filterStore remains the only write funnel. */
-  private commitFilter(id: string, filter: LayerFilter | undefined): void {
-    // Route the write through the shared per-map filter store (the generic
-    // surface is the third host after Measure / Heatmap). The store normalizes,
-    // compares, persists, applies through the registered host and publishes;
-    // the store's host.apply is the single carrier; the mirror write belongs to
-    // the setLayerFilter funnel, which calls this helper synchronously.
-    this.ensureGenericHost(id);
-    invalidateFilterLeafSet(this.ui?.runtimeStore?.getFilterFeatures(id)?.features);
-    if (filter === undefined) {
-      // Panel Reset deletes the user intent (it is NOT a tombstone): the
-      // declaration/author default seeds again and the host repaints it.
-      this.filterStore.reset(id, FILTER_SOURCE.GENERIC);
-    } else {
-      this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
-    }
-    // Keep the per-layer mirror slot in sync with the settled read side,
-    // whether the write was a value or a reset. Batched writes land here
-    // directly, so the mirror must be updated in the committed half too.
-    const li = this.layerRegistry.get(id);
-    if (li) li.filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+    this.filterHost.commit(id, filter);
   }
 
   /** Compute the filter's hidden set and toggle the hidden class on every
@@ -3406,55 +3254,6 @@ class LayerController implements LayerAPI {
     return out;
   }
 
-  private applyFilterClass(
-    id: string,
-    filter: LayerFilter | undefined,
-    forceAll = false,
-  ): void {
-    // The snapshot builder reads the runtime store, so it is attach-time
-    // only. Before attach there is no snapshot and no builder: the
-    // constructor's declared-filter replay is intentionally a no-op (the
-    // feature-build slice has not run) — the class pass happens later, on
-    // layeradd, once the layer's geometry is on the map.
-    if (!this.ui) {
-      this.clearHiddenClass(id);
-      return;
-    }
-    const features = this.ensureFilterFeatures(id);
-    if (!features) {
-      this.clearHiddenClass(id);
-      return;
-    }
-    const hidden = filterLeafSet(features.features, filter, {
-      revision: this.ui!.runtimeStore.getDataRevision(id),
-    });
-    // One fact mask: replace only the Filter bit, preserving Fold/Visibility/
-    // Marker facts on the same leaves. The predicate scan stays the only
-    // per-frame walk; the projection below is still O(diff).
-    this.hiddenIndex.replaceFilter(id, features.features, hidden);
-    this.hiddenIndex.project(
-      id,
-      features.features,
-      CONST.CLASSES.FILTER_HIDDEN,
-      this.leafClassCache,
-      forceAll,
-    );
-  }
-  /** Clear a hidden set that has no live snapshot: diff against the previous
-   *  set so its leaves lose the class too, instead of stranding stale DOM. */
-  private clearHiddenClass(id: string): void {
-    this.hiddenIndex.clearFilter(id);
-    this.hiddenIndex.project(id, [], CONST.CLASSES.FILTER_HIDDEN, this.leafClassCache);
-  }
-  /** Re-apply a committed filter's hidden class after a layer's DOM elements
-   *  were recreated (layeradd late-binding, LAYER_ITEM_REFRESHED). A layer that
-   *  was never filtered is skipped; a cleared filter re-applies no-hidden. */
-  private replayFilter(id: string): void {
-    this.filterFrame.flushNow();
-    const filter = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
-    if (filter === undefined) return;
-    this.applyFilterClass(id, filter, true);
-  }
   private notifyCapabilityChanges(): void {
     const next = new Map<string, string>();
     const changed: string[] = [];

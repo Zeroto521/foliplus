@@ -361,7 +361,13 @@ describe("cleanEmptyFolders", () => {
     // The hidden-class carrier is the single place a committed filter touches
     // the DOM leaves. If setLayerFilter re-applied the class directly (bypassing
     // the store's host.apply), this spy would count a second call.
-    const applySpy = vi.spyOn(manager as any, "applyFilterClass");
+    // The host closure calls its internal applier, so the observable single
+    // carrier is the hidden index's one class projection per committed write.
+    const applySpy = vi.spyOn((manager as any).hiddenIndex, "project");
+    // A seeded/owned equal filter is a no-op in the store; clear it first so
+    // the committed write under test actually changes the slot.
+    manager.setLayerFilter("overlay1", undefined);
+    applySpy.mockClear();
     manager.setLayerFilter("overlay1", {
       kind: "atom",
       field: "mag",
@@ -370,7 +376,7 @@ describe("cleanEmptyFolders", () => {
     } as any);
 
     expect(applySpy).toHaveBeenCalledTimes(1);
-    expect(applySpy).toHaveBeenCalledWith("overlay1", {
+    expect(manager.layerRegistry.get("overlay1")!.filter).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",

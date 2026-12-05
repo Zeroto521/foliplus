@@ -11,8 +11,9 @@
 // are not. Scope limit: destructuring targets, computed keys and writes through
 // a non-const alias are NOT covered — assert only what the scan actually sees.
 //
-// Allowed funnels (all inside control/LayerControl/controller.ts):
-//   filter — init (author declaration seed) and commitFilter (committed write-through)
+// Allowed funnels:
+//   filter — init in controller.ts (author declaration seed) and commit in
+//            domain/filterHost.ts (committed write-through)
 //   type   — getLayerType (lazy cache) and invalidateType (snapshot refresh)
 import { walkFiles } from "./shared/source-scan.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -23,11 +24,16 @@ import { describe, expect, it } from "vitest";
 
 const REPO = process.cwd();
 const OWNER = "foliplus/js/control/LayerControl/controller.ts";
+const HOST = "foliplus/js/control/LayerControl/domain/filterHost.ts";
 const MIRRORS = ["filter", "type"] as const;
 type Mirror = (typeof MIRRORS)[number];
-const ALLOWED: Record<Mirror, { file: string; funnels: string[] }> = {
-  filter: { file: OWNER, funnels: ["init", "commitFilter"] },
-  type: { file: OWNER, funnels: ["getLayerType", "invalidateType"] },
+type Funnels = { file: string; funnels: string[] };
+const ALLOWED: Record<Mirror, Funnels[]> = {
+  filter: [
+    { file: OWNER, funnels: ["init"] },
+    { file: HOST, funnels: ["commit"] },
+  ],
+  type: [{ file: OWNER, funnels: ["getLayerType", "invalidateType"] }],
 };
 
 const sourceFile = (src: string, file: string): ts.SourceFile =>
@@ -135,20 +141,22 @@ describe("derived filter/type write funnels", () => {
     it(`routes every ${prop} write through its named funnel`, () => {
       const sites = productionHits(REPO).filter(site => site.prop === prop);
       const allowed = ALLOWED[prop];
-      const stray = sites.filter(
-        site => site.file !== allowed.file || !allowed.funnels.includes(site.enclosing),
-      );
+      const isAllowed = (site: Site): boolean =>
+        allowed.some(a => a.file === site.file && a.funnels.includes(site.enclosing));
+      const stray = sites.filter(site => !isAllowed(site));
       expect(
         stray,
         `a bare ${prop} mirror write diverged from the funnel:\n${format(stray)}`,
       ).toEqual([]);
       // Every declared funnel must still exist: deleting one must not make the
       // guard silently vacuous (the write could move elsewhere unnoticed).
-      for (const funnel of allowed.funnels) {
-        expect(
-          sites.some(site => site.file === allowed.file && site.enclosing === funnel),
-          `${prop} funnel ${funnel} no longer writes the mirror`,
-        ).toBe(true);
+      for (const owner of allowed) {
+        for (const funnel of owner.funnels) {
+          expect(
+            sites.some(site => site.file === owner.file && site.enclosing === funnel),
+            `${prop} funnel ${funnel} in ${owner.file} no longer writes the mirror`,
+          ).toBe(true);
+        }
       }
     });
   }

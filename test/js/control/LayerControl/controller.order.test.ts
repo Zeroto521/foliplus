@@ -487,7 +487,7 @@ describe("LayerController", () => {
         applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
-        .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
+        .spyOn((manager as any).filterHost, "replay")
         .mockImplementation(() => {});
 
       const moved = manager.replayStoredState("overlay1");
@@ -509,7 +509,7 @@ describe("LayerController", () => {
         applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
-        .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
+        .spyOn((manager as any).filterHost, "replay")
         .mockImplementation(() => {});
 
       manager.replayStoredState("overlay1");
@@ -552,7 +552,7 @@ describe("LayerController", () => {
     it("tolerates a missing ui (pre-attach) and still replays the filter", () => {
       manager.ui = undefined as any;
       const filterSpy = vi
-        .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
+        .spyOn((manager as any).filterHost, "replay")
         .mockImplementation(() => {});
 
       const moved = manager.replayStoredState("overlay1");
@@ -568,7 +568,7 @@ describe("LayerController", () => {
         applyIntentState: vi.fn(() => []),
       }) as any;
       const filterSpy = vi
-        .spyOn(manager as unknown as { replayFilter(id: string): void }, "replayFilter")
+        .spyOn((manager as any).filterHost, "replay")
         .mockImplementation(() => {});
       const ids = manager.layerRegistry.items.map(l => l.id);
 
