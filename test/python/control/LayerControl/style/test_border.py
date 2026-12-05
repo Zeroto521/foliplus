@@ -128,11 +128,12 @@ class TestStyleBrowser(LayerControlBrowserBase):
                     f"reload dropped the border width\n{after}"
                 )
 
-            key = next(k for k in after["storage"] if "layer_state" in k)
+            key = next(k for k in after["storage"] if "layer_doc" in k)
             record = json.loads(after["storage"][key])
+            intent = record.get("intent", {})
             # The record is keyed by folium's generated id, not the label the
             # row displays.
-            entry = record["layers"].get(after["id"])
+            entry = intent.get("layers", {}).get(after["id"])
             assert entry, f"border state never persisted: {record}"
             assert entry["borderColor"] == "#ff0000", f"stored the wrong color: {entry}"
             assert entry["borderWeight"] == 6, f"stored the wrong width: {entry}"

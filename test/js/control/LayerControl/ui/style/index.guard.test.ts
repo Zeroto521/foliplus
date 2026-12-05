@@ -30,15 +30,15 @@ describe("style utility guards", () => {
     expect(clampPct(105)).toBe(100);
   });
 
-  it("renderDelegatedStylePanel returns null when the layer has no styleSetters", () => {
+  it("renderDelegatedStylePanel returns null when the layer has no styleApply", () => {
     // Covers the `!setters` branch of the early return: a layer that never
     // declared a setter has no delegation, so the drawer is not built.
     const { ui } = initFixture();
-    // A plain overlay1 in the fixture has no styleSetters.
+    // A plain overlay1 in the fixture has no styleApply.
     expect(renderDelegatedStylePanel(ui, "overlay1")).toBeNull();
   });
 
-  it("renderDelegatedStylePanel returns null when styleSetters is empty", () => {
+  it("renderDelegatedStylePanel returns null when styleApply is empty", () => {
     // Covers the `Object.keys(setters).length === 0` branch: a registry entry
     // that declares an empty setter map still falls through to the label
     // panel rather than opening an empty drawer.
@@ -48,13 +48,13 @@ describe("style utility guards", () => {
       name: "Empty",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({}),
-      styleSetters: {},
+      styleApply: vi.fn(),
     });
     expect(renderDelegatedStylePanel(ui, "emptySetters")).toBeNull();
   });
 
   it("renderDelegatedStylePanel returns null when the layer is not registered", () => {
-    // Covers the `li?.styleSetters` undefined access on a missing layer.
+    // Covers the `li?.styleApply` undefined access on a missing layer.
     const { ui } = initFixture();
     expect(renderDelegatedStylePanel(ui, "not-a-real-layer")).toBeNull();
   });

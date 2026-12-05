@@ -32,22 +32,21 @@ describe("HeatmapManager — style delegation", () => {
     ).createCanvas;
     return createCanvas.mock.calls[0][0] as {
       styleProvider?: () => Record<string, unknown>;
-      styleSetters?: Record<string, (v: unknown) => void>;
+      styleApply?: (patch: {
+        label?: Record<string, unknown>;
+        border?: Record<string, unknown>;
+      }) => void;
       styleDefaultsProvider?: () => Record<string, unknown>;
       folder?: string | null;
     };
   }
 
-  it("createCanvas receives styleProvider and styleSetters (no field)", () => {
+  it("createCanvas receives styleProvider and styleApply (no field)", () => {
     makeManager();
     const opts = getCanvasOpts();
     expect(typeof opts.styleProvider).toBe("function");
-    expect(typeof opts.styleSetters?.labelShow).toBe("function");
-    expect(typeof opts.styleSetters?.labelColor).toBe("function");
-    expect(typeof opts.styleSetters?.labelSize).toBe("function");
-    expect(typeof opts.styleSetters?.labelFormat).toBe("function");
+    expect(typeof opts.styleApply).toBe("function");
     // Aggregation field is data config — not delegated into the style drawer.
-    expect(opts.styleSetters?.field).toBeUndefined();
     expect((opts as any).fieldOptions).toBeUndefined();
   });
 
@@ -83,29 +82,29 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.field).toBe("");
   });
 
-  it("labelShow setter flips state, re-renders and persists", () => {
+  it("labelShow styleApply patch flips state, re-renders and persists", () => {
     const m = makeManager();
     const renderSpy = vi.spyOn(m, "renderHexagons");
     const saveSpy = vi.spyOn(m, "saveConfig");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelShow!(false);
+    opts.styleApply!({ label: { show: false } });
 
     expect(m.labelShow).toBe(false);
     expect(renderSpy).toHaveBeenCalled();
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it("labelShow setter touches the layer and emits LAYER_STYLE_CHANGE", () => {
+  it("labelShow styleApply patch touches the layer and emits LAYER_STYLE_CHANGE", () => {
     const m = makeManager();
-    // makeManager builds a bare map stub; the setter reaches LayerAPI through
+    // makeManager builds a bare map stub; the styleApply patch reaches LayerAPI through
     // this.map.foliplus (makeCtrl wires the same object).
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
     const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelShow!(true);
+    opts.styleApply!({ label: { show: true } });
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).toHaveBeenCalledWith(
@@ -117,14 +116,14 @@ describe("HeatmapManager — style delegation", () => {
     );
   });
 
-  it("labelFormat setter touches the layer and emits LAYER_STYLE_CHANGE", () => {
+  it("labelFormat styleApply patch touches the layer and emits LAYER_STYLE_CHANGE", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
     const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelFormat!("comma");
+    opts.styleApply!({ label: { format: "comma" } });
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).toHaveBeenCalledWith(
@@ -172,46 +171,46 @@ describe("HeatmapManager — style delegation", () => {
     const saveSpy = vi.spyOn(m, "saveConfig");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelColor!("#00ff00");
+    opts.styleApply!({ label: { color: "#00ff00" } });
     expect(m.labelColor).toBe("#00ff00");
     expect(m.cachedLabelStyle).toBeNull();
 
-    opts.styleSetters!.labelSize!(18);
+    opts.styleApply!({ label: { size: 18 } });
     expect(m.labelSize).toBe(18);
     expect(redrawSpy).toHaveBeenCalled();
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it("labelSize setter clamps out-of-range values", () => {
+  it("labelSize styleApply patch clamps out-of-range values", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelSize!(99);
+    opts.styleApply!({ label: { size: 99 } });
     expect(m.labelSize).toBe(CONST.LABEL.SIZE_MAX);
 
-    opts.styleSetters!.labelSize!(1);
+    opts.styleApply!({ label: { size: 1 } });
     expect(m.labelSize).toBe(CONST.LABEL.SIZE_MIN);
   });
 
-  it("labelColor setter ignores non-string values and normalizes #rgb", () => {
+  it("labelColor styleApply patch ignores non-string values and normalizes #rgb", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelColor!(42);
+    opts.styleApply!({ label: { color: 42 } });
     expect(m.labelColor).toBe("#ffffff");
 
-    opts.styleSetters!.labelColor!("#abc");
+    opts.styleApply!({ label: { color: "#abc" } });
     expect(m.labelColor).toBe("#aabbcc");
   });
 
-  it("labelSize setter ignores NaN and non-number values", () => {
+  it("labelSize styleApply patch ignores NaN and non-number values", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelSize!(Number.NaN);
+    opts.styleApply!({ label: { size: Number.NaN } });
     expect(m.labelSize).toBe(11);
 
-    opts.styleSetters!.labelSize!("18" as unknown as number);
+    opts.styleApply!({ label: { size: "18" as unknown as number } });
     expect(m.labelSize).toBe(11);
   });
 
@@ -220,31 +219,31 @@ describe("HeatmapManager — style delegation", () => {
     // ui is null — the setters own state only; panels refresh via
     // LAYER_STYLE_CHANGE, so no panel sync happens here.
     expect(() => {
-      getCanvasOpts().styleSetters!.labelColor!("#00ff00");
-      getCanvasOpts().styleSetters!.labelSize!(20);
+      getCanvasOpts().styleApply!({ label: { color: "#00ff00" } });
+      getCanvasOpts().styleApply!({ label: { size: 20 } });
     }).not.toThrow();
     expect(m.labelColor).toBe("#00ff00");
     expect(m.labelSize).toBe(20);
   });
 
-  it("labelFormat setter updates state, redraws labels and persists", () => {
+  it("labelFormat styleApply patch updates state, redraws labels and persists", () => {
     const m = makeManager();
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     const saveSpy = vi.spyOn(m, "saveConfig");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelFormat!("comma");
+    opts.styleApply!({ label: { format: "comma" } });
 
     expect(m.labelFormat).toBe("comma");
     expect(redrawSpy).toHaveBeenCalled();
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it("labelFormat setter falls back to auto for non-string values", () => {
+  it("labelFormat styleApply patch falls back to auto for non-string values", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.labelFormat!(42);
+    opts.styleApply!({ label: { format: 42 } });
 
     expect(m.labelFormat).toBe("auto");
   });
@@ -276,49 +275,49 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.borderWeight).toBe(2.5);
   });
 
-  it("borderWeight setter updates state, re-renders and persists", () => {
+  it("borderWeight styleApply patch updates state, re-renders and persists", () => {
     const m = makeManager();
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     const saveSpy = vi.spyOn(m, "saveConfig");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.borderWeight!(3);
+    opts.styleApply!({ border: { weight: 3 } });
 
     expect(m.borderWeight).toBe(3);
     expect(redrawSpy).toHaveBeenCalled();
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it("borderWeight setter clamps out-of-range values", () => {
+  it("borderWeight styleApply patch clamps out-of-range values", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.borderWeight!(99);
+    opts.styleApply!({ border: { weight: 99 } });
     expect(m.borderWeight).toBe(BORDER_WEIGHT.MAX);
 
-    opts.styleSetters!.borderWeight!(-5);
+    opts.styleApply!({ border: { weight: -5 } });
     expect(m.borderWeight).toBe(BORDER_WEIGHT.MIN);
   });
 
-  it("borderWeight setter ignores NaN and non-number values", () => {
+  it("borderWeight styleApply patch ignores NaN and non-number values", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.borderWeight!(Number.NaN);
+    opts.styleApply!({ border: { weight: Number.NaN } });
     expect(m.borderWeight).toBe(1.5);
 
-    opts.styleSetters!.borderWeight!("3" as unknown as number);
+    opts.styleApply!({ border: { weight: "3" as unknown as number } });
     expect(m.borderWeight).toBe(1.5);
   });
 
-  it("borderWeight setter touches the layer and emits LAYER_STYLE_CHANGE", () => {
+  it("borderWeight styleApply patch touches the layer and emits LAYER_STYLE_CHANGE", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
     const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.borderWeight!(2.5);
+    opts.styleApply!({ border: { weight: 2.5 } });
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).toHaveBeenCalledWith(
@@ -330,38 +329,38 @@ describe("HeatmapManager — style delegation", () => {
     );
   });
 
-  it("borderColor setter updates state, re-renders and persists", () => {
+  it("borderColor styleApply patch updates state, re-renders and persists", () => {
     const m = makeManager();
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     const saveSpy = vi.spyOn(m, "saveConfig");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.borderColor!("#abcdef");
+    opts.styleApply!({ border: { color: "#abcdef" } });
 
     expect(m.borderColor).toBe("#abcdef");
     expect(redrawSpy).toHaveBeenCalled();
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it("borderColor setter ignores non-string values and normalizes #rgb", () => {
+  it("borderColor styleApply patch ignores non-string values and normalizes #rgb", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.borderColor!(42);
+    opts.styleApply!({ border: { color: 42 } });
     expect(m.borderColor).toBe("#333333");
 
-    opts.styleSetters!.borderColor!("#abc");
+    opts.styleApply!({ border: { color: "#abc" } });
     expect(m.borderColor).toBe("#aabbcc");
   });
 
-  it("borderColor setter touches the layer and emits LAYER_STYLE_CHANGE", () => {
+  it("borderColor styleApply patch touches the layer and emits LAYER_STYLE_CHANGE", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
     const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    opts.styleSetters!.borderColor!("#00ff00");
+    opts.styleApply!({ border: { color: "#00ff00" } });
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).toHaveBeenCalledWith(

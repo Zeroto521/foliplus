@@ -109,23 +109,28 @@ describe("retireEntry finalization", () => {
     const entry = manager.layerRegistry.get("overlay1")!;
     ui.listPanel.dragEntry = entry;
     const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
-    const container = attachedPanel(ui);
-    const original = container.querySelectorAll.bind(container);
+    // The drag cancel resolves rows through the committed frame, so inject
+    // the throw there: a DOM querySelectorAll is no longer part of this step.
+    const frame = ui.listPanel.rowFrame!;
+    const original = frame.nodeOf;
     let armed = true;
-    container.querySelectorAll = ((selector: string) => {
-      if (armed && String(selector).includes(CONST.SEL.LAYER_ITEM)) {
-        armed = false;
-        throw new Error("drag boom");
-      }
-      return original(selector);
-    }) as typeof container.querySelectorAll;
+    ui.listPanel.rowFrame = {
+      ...frame,
+      nodeOf: (key: string) => {
+        if (armed) {
+          armed = false;
+          throw new Error("drag boom");
+        }
+        return original(key);
+      },
+    };
 
     try {
       // The drag step fails first, but the row, map and cursor convergence
       // behind it still runs and its failure is reported.
       expect(() => manager.unregisterLayer("overlay1")).toThrow("drag boom");
     } finally {
-      Reflect.deleteProperty(container, "querySelectorAll");
+      ui.listPanel.rowFrame = frame;
     }
 
     expect(manager.layerRegistry.has("overlay1")).toBe(false);
@@ -458,7 +463,7 @@ describe("LayerController", () => {
       expect.anything(),
       "LayerControl",
     );
-    const doc = save.mock.calls[0]![1] as any;
+    const doc = (save.mock.calls[0]![1] as any).order;
     const rootIds = Object.entries(doc.nodes as Record<string, any>)
       .filter(([, n]) => n.parent === null && n.kind === "layer")
       .sort((a, b) =>
@@ -477,18 +482,21 @@ describe("LayerController", () => {
     // survive a reload, which is the whole point of the flush.
     const m = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
     m.persistence = new LayerPersistence();
-    const save = vi.spyOn(Storage, "saveVersionedObject");
+    const save = vi.spyOn(Storage, "saveRecord");
     m.persistence.schedule({
       layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
     });
     save.mockClear();
     m.destroy();
-    expect(save).toHaveBeenCalledWith(CONST.STORAGE.KEY, {
-      version: expect.any(Number),
-      data: expect.objectContaining({
-        layers: { a: { visible: false, overrides: ["visible"] } },
+    expect(save).toHaveBeenCalledWith(
+      CONST.STORAGE.KEY,
+      expect.objectContaining({
+        version: 1,
+        intent: expect.objectContaining({
+          layers: { a: { visible: false, overrides: ["visible"] } },
+        }),
       }),
-      name: expect.any(String),
-    });
+      "LayerControl",
+    );
   });
 });

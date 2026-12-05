@@ -153,7 +153,7 @@ describe("LayerUI style panel — fill color", () => {
     expect(layerCanFill(ui, "canvas1")).toBe(false);
   });
 
-  it("layerCanFill returns false for a delegated (styleSetters) layer", () => {
+  it("layerCanFill returns false for a delegated (styleApply) layer", () => {
     manager.registerLayer({
       id: "deleg1",
 
@@ -161,7 +161,7 @@ describe("LayerUI style panel — fill color", () => {
 
       layer: { options: {}, eachLayer: vi.fn() } as never,
 
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     });
 
     expect(layerCanFill(ui, "deleg1")).toBe(false);
@@ -454,7 +454,7 @@ describe("LayerUI style panel — fill color", () => {
   });
 
   it("the fill row is absent for a delegated drawer", () => {
-    // Canvas + styleSetters → delegated drawer; even though the drawer has
+    // Canvas + styleApply → delegated drawer; even though the drawer has
 
     // its own Layer section, it excludes fill because LayerControl does not
 
@@ -467,7 +467,7 @@ describe("LayerUI style panel — fill color", () => {
 
       canvas: document.createElement("canvas"),
 
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     });
 
     const item = findItem(ui, "heat1");

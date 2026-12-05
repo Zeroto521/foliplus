@@ -75,8 +75,11 @@ describe("LayerController", () => {
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        nodes: {
-          "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+        version: 1,
+        order: {
+          nodes: {
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+          },
         },
       }),
     );

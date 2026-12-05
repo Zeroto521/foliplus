@@ -67,8 +67,8 @@ describe("LayerAPI.getStyle", () => {
         labelColor: "#abcdef",
         borderWeight: 3,
       }),
-      styleSetters: { labelColor: () => {}, borderWeight: () => {} },
-    } as any);
+      styleApply: vi.fn(),
+    });
     const snap = manager.getStyle("hm1");
     expect(snap).not.toBeNull();
     // Provider values ride through even when the paint gates are closed.
@@ -877,24 +877,26 @@ describe("label write side (D2)", () => {
     expect(stored).not.toHaveProperty("bogus");
   });
 
-  it("refuses a delegated layer whose provider owns the label state", () => {
+  it("routes a delegated label write through styleApply without storing intent", () => {
     const { manager, ui } = initFixture();
     manager.map.hasLayer.mockReturnValue(true);
+    const apply = vi.fn();
     manager.registerLayer({
       id: "w6",
       name: "W6",
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ labelShow: true, labelColor: "#abcdef" }),
+      styleApply: apply,
     } as never);
-    // Force the capability slot the write gate reads, so the refusal below is
-    // the delegation check and not the capability gate: the provider would
-    // shadow an intent write on the read side, so setLabel must not store it.
+    // Force the capability slot a vector write would read: the delegated path
+    // must land on the component instead of the label intent store.
     const surface = manager.surfaceFor(manager.layerRegistry.get("w6")!) as unknown as {
       capabilities: Record<string, unknown>;
     };
     surface.capabilities = { ...surface.capabilities, label: "pane" };
-    expect(manager.setLabel("w6", { show: false })).toBe(false);
+    expect(manager.setLabel("w6", { show: false })).toBe(true);
+    expect(apply).toHaveBeenCalledWith({ label: { show: false } });
     expect(ui.c.label.hasConfig("w6")).toBe(false);
     const snap = manager.getStyle("w6")!;
     expect(snap.label?.show).toBe(true);

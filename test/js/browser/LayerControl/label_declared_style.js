@@ -71,7 +71,7 @@
         const raw = localStorage.getItem(key);
         try {
           const parsed = JSON.parse(raw);
-          storage[key] = JSON.stringify(parsed && parsed.data ? parsed.data : parsed);
+          storage[key] = JSON.stringify(parsed);
         } catch {
           storage[key] = raw;
         }

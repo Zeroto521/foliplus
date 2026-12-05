@@ -636,9 +636,9 @@ describe("drag — entry order across root layers", () => {
     expect(move).toHaveBeenCalledWith("b1", null);
   });
 
-  it("drops after a folder row that carries no role", () => {
-    // A folder row without its role cannot be placed relative to its entry
-    // order, so the drop falls back to the tail of the role's order.
+  it("drops after a folder row whose DOM role attribute is missing", () => {
+    // The row's role comes from the committed model, so a row missing the DOM
+    // attribute is still placed relative to its entry order.
     const { ui } = folderFixture(["a", "b"]);
     const row = folderRowOf(ui, "b");
     row.removeAttribute(CONST.DATA.ROLE);
@@ -735,14 +735,13 @@ describe("drag — entry resolution at the role edges", () => {
     expect(move).toHaveBeenCalledWith("R2", "layer:R1");
   });
 
-  it("joins a folder row that lost its role", () => {
-    // The role is read defensively: a folder row without it still takes the
-    // layer in its middle zone, and the cross-role guard skips it rather than
-    // refusing a same-role move it cannot classify.
+  it("joins a folder row whose DOM role attribute is stale", () => {
+    // The model owns the role: a row carrying a wrong DOM attribute must still
+    // join in its own role rather than be classified by the attribute.
     const { manager, ui } = folderFixture(["a", "b"]);
     manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
     const row = folderRowOf(ui, "b");
-    row.removeAttribute(CONST.DATA.ROLE);
+    row.setAttribute(CONST.DATA.ROLE, "base");
     withRect(row, 100, 36);
     const dataTransfer = { dropEffect: "" };
     handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));

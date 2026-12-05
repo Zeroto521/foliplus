@@ -471,6 +471,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
     "DOM rows item-by-item equal View.rows per role; DOM is an id read face, not an order or ownership oracle",
+  "drag-row-source":
+    "the drag path resolves row identity, ownership and order from the committed row frame; drag.ts reads no DOM attribute and scans no DOM rows",
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
   "underscore-prefix":
@@ -602,7 +604,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "export-prototype-assembly":
     "ExportManager has exactly one sanctioned Object.assign prototype build at manager.ts; a new, second or missing site is RED",
   "order-source":
-    "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
+    "the layer_doc order domain is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
   "role-words-sync": "the layer-role vocabulary is the same on the Python and JS sides",

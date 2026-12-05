@@ -31,19 +31,16 @@ export type {
   Projection,
 } from "#core/layer/index.js";
 
-/** Everything LayerControl persists, in one record per map. Intent only:
- *  declarations and derived state (what is actually on the map, z-indexes) are
- *  recomputed on every load and never written -- a zoom range is a declaration
- *  until the user moves the handles, which turns it into intent.
+/** Everything LayerControl persists, in the layer_doc record's `intent`
+ *  domain. Intent only: declarations and derived state (what is actually on the
+ *  map, z-indexes) are recomputed on every load and never written -- a zoom
+ *  range is a declaration until the user moves the handles, which turns it into
+ *  intent.
  *
- *  `version` is present on every write (stamped by `mergeFields`), and the
- *  only place a reader distinguishes shape: `parseRecord` copies a stored
- *  `version` through only when it matches `RECORD_VERSION`, otherwise the
- *  segment is dropped and the next write re-stamps it. Older records, which
- *  have no `version` at all, fall through the same branch and are stamped on
- *  the next write — no migration, no data loss on read. */
+ *  The domain carries no version of its own: the layer_doc record version is the
+ *  one shape gate, so an older-generation record is discarded before this
+ *  parser runs and no reader needs a migration branch. */
 type LayerPersistedRecord = {
-  version: number;
   /** Layer id → user-assigned display name. */
   renamedNames: Record<string, string>;
   /** Layer id → the user's per-layer intent. Empty means the user changed
@@ -112,7 +109,7 @@ type LayerDimension<D = unknown> = {
    *     declared capability is the single source of truth for whether this
    *     row is honest to render.
    *  Nothing else: no carrier probes, no `isColorBasemap` special-cases,
-   *  no canvas/styleSetters exclusion (a canvas-only surface already
+   *  no canvas/style-delegation exclusion (a canvas-only surface already
    *     declares `"none"` for the dimension it can't carry, so the gate
    *  rejects it naturally). See the registry file header for the full
    *  invariant. */
@@ -167,17 +164,16 @@ type LayerDimension<D = unknown> = {
 /** Cross-session UI-local state owned by LayerControl, not by the layer doc.
  *  The two fold opinion maps moved here from `LayerPersistedRecord` so a panel
  *  presentation choice never shares a record with layer intent; the panel's
- *  open intent joins them in the same record rather than a second storage key.
- *  The record is map-scoped through `foliplus_control_state_<mapId>`. */
+ *  open intent joins them in the layer_doc record's `ui` domain rather than a
+ *  second storage key. */
 type ControlStateRecord = {
-  version: number;
   /** Per-role user fold opinion. Key = role ("base" | "overlay"), value =
    *  true (fold) or false (explicit expand). Absent key = no user opinion. */
   foldedRoles: Record<string, boolean>;
   /** Folded folder identities the user collapsed: `role::normalizedFolderName`. */
   foldedFolders: Record<string, boolean>;
-  /** The user's open/closed intent for the LayerControl panel. Missing in a
-   *  v1 record, which reads as `false` (closed, the built default). */
+  /** The user's open/closed intent for the LayerControl panel. Missing reads
+   *  as `false` (closed, the built default). */
   panelOpen: boolean;
 };
 

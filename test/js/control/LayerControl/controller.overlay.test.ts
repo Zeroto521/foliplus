@@ -70,7 +70,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
       layer: { options: {}, eachLayer: vi.fn() },
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     } as any);
   };
 
@@ -122,7 +122,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
         total: 10,
       })),
       filterSetter: vi.fn(),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     } as any);
     const item = findItem(ui, "compFilter");
     ui.openFilterPanel(item);
@@ -174,14 +174,14 @@ describe("cross-panel contract: external actions × open overlays", () => {
   });
 
   it("style panel stays open and refreshes on LAYER_STYLE_CHANGE", () => {
-    // A delegated-style layer (styleSetters) renders through the delegated
+    // A delegated-style layer (styleApply) renders through the delegated
     // path, which sets styleRefresh; the plain label path has no such hook.
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     });
     ui.openStylePanel("heat1");
     expect(ui.overlayPanel.stylePanelEl).not.toBeNull();

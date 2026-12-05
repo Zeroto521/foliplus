@@ -36,6 +36,17 @@ const staleAllowlist = (entries: Record<string, string>): string[] =>
       .some(actual => actual.trim() === line);
   });
 
+/** Presence run steps actually present in the dispatcher body. */
+const presenceStepsOf = (src: string): string[] => {
+  const body =
+    src.match(
+      /const runCommand = \(cmd: Command, current: OrderDoc\): OrderDoc => \{([\s\S]*?)\n\};/,
+    )?.[1] ?? "";
+  return ["PRESENT", "ABSENT", "REQUEST_DELETE"].filter(type =>
+    body.includes(`COMMAND_TYPES.${type}`),
+  );
+};
+
 const violationsOf = (
   file: string,
   src: string,
@@ -97,14 +108,14 @@ describe("presence command funnel", () => {
 
   it("detects a removed presence run step (red proof)", () => {
     const src = readFileSync(resolve(ROOT, COMMAND), "utf8");
+    expect(presenceStepsOf(src)).toEqual(["PRESENT", "ABSENT", "REQUEST_DELETE"]);
     const removed = src.replace(
       "if (cmd.type === COMMAND_TYPES.ABSENT) return current;",
       "",
     );
     expect(removed).not.toBe(src);
-    expect(removed).not.toContain(
-      "if (cmd.type === COMMAND_TYPES.ABSENT) return current;",
-    );
+    // The same predicate that scans the real source must go red on injection.
+    expect(presenceStepsOf(removed)).toEqual(["PRESENT", "REQUEST_DELETE"]);
   });
 
   it("keeps every allowlist entry live (no vacuous pass)", () => {

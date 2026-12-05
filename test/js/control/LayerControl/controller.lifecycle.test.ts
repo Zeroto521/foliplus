@@ -567,7 +567,7 @@ describe("LayerController", () => {
         id: "measure1",
         name: "Measure",
         layer: { options: {} },
-        styleSetters: { color: vi.fn() },
+        styleApply: vi.fn(),
       } as any);
       const owner = vi.fn();
       const deleteEntrySpy = vi.spyOn((manager as any).domain, "deleteEntry");

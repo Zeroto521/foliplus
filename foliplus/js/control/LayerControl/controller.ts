@@ -28,6 +28,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import {
+  type BorderPatch,
   COMMAND_TYPES,
   type Command,
   type CreateCanvasAPI,
@@ -78,11 +79,14 @@ import {
   RECURSION,
   ROLE,
   type RegisterLayerOpts,
+  type StyleApply,
   SurfaceIndex,
   UI_INTENT,
   type VisibilityQuery,
   type VisibilityVerdict,
   applyLeafClass,
+  borderPatch,
+  borderPatchFromProvider,
   buildFilterFeatures,
   countFeatureGeometry,
   createHiddenFilterQuery,
@@ -1547,7 +1551,7 @@ class LayerController implements LayerAPI {
       filterProvider?: (() => LayerFilterModel | null) | null;
       filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
       canvas?: HTMLCanvasElement | null;
-      styleSetters?: Record<string, (value: unknown) => void> | null;
+      styleApply?: StyleApply | null;
       role?: LayerRole;
     },
     id: string,
@@ -1556,7 +1560,7 @@ class LayerController implements LayerAPI {
       !target.filterProvider &&
       !target.filterSetter &&
       !target.canvas &&
-      !target.styleSetters &&
+      !target.styleApply &&
       target.role !== ROLE.BASE
     ) {
       target.filterProvider = () => this.genericFilterModel(id);
@@ -1962,12 +1966,14 @@ class LayerController implements LayerAPI {
    * never has to synthesize a change event against a panel row it does not
    * own.
    *
-   * Only an owned label surface accepts the write. An unregistered id, a
-   * detached panel, a surface whose capability slot declares no label
-   * dimension, and a patch naming no known field all return false. Delegated
-   * layers (Heatmap/Measure) own their label state through their component
-   * hooks, so a write here is refused rather than stored and silently
-   * shadowed by their style provider.
+   * Two owners are served behind this one entry. An owned label surface
+   * merges the patch, stores it as intent, repaints and persists. A delegated
+   * layer (Heatmap/Measure) hands the validated patch to its single
+   * styleApply hook, which owns the value, the repaint and its own storage;
+   * the read side still reports the component's value through getStyle.
+   * An unregistered id, a detached panel, a surface whose capability slot
+   * declares no label dimension, and a patch naming no known field all
+   * return false.
    *
    * @param {string} id - Layer id previously passed to registerLayer().
    * @param {object} patch - Partial label config (show / field / color / size /
@@ -1977,9 +1983,16 @@ class LayerController implements LayerAPI {
   setLabel(id: string, patch: Partial<LabelConfig>): boolean {
     const layerInfo = this.layerRegistry.get(id);
     if (!layerInfo) return false;
-    // A delegated layer's provider overrides LayerControl intent on the read
-    // side, so storing a write here would be invisible the moment it landed.
-    if (typeof layerInfo.styleProvider === "function") return false;
+    // A delegated layer owns its own value store: validate the patch against
+    // the same core seam and hand it to the component's one write hook.
+    // Persisting it here would be invisible (the provider wins on read).
+    const apply = layerInfo.styleApply;
+    if (typeof apply === "function") {
+      const patchOf = labelPatch({} as LabelConfig, patch);
+      if (!patchOf.changed) return false;
+      apply({ label: patchOf.value });
+      return true;
+    }
     if (!this.ui) {
       this.log.warn("setLabel called before the panel is attached; no-op");
       return false;
@@ -1994,6 +2007,48 @@ class LayerController implements LayerAPI {
     this.label.setConfig(id, next.value);
     this.label.renderLabels(id);
     this.ui.saveState();
+    return true;
+  }
+
+  /**
+   * Programmatically set a layer's border (stroke) — the public write entry
+   * for the border dimension, and the delegated counterpart of the vector
+   * border row. The patch is validated by the core border seam; an owned
+   * vector layer records it as intent and repaints through the border
+   * dimension, while a delegated layer (HeatmapControl) hands it to the
+   * component's styleApply hook so the canvas repaint and the component's own
+   * persistence stay in one place.
+   *
+   * An unregistered id, a detached panel (owned path only), a surface whose
+   * capability slot declares no stroke dimension, and a patch naming no known
+   * field all return false.
+   *
+   * Downstream-consumer note: this is a write surface for host pages, not a read channel —
+   * the read contract stays LayerAPI.getStyle(id), which merges the same
+   * provider. Heatmap/Measure keep reading View/labels only.
+   *
+   * @param {string} id - Layer id previously passed to registerLayer().
+   * @param {object} patch - Partial border (color / weight); unknown or
+   *   wrong-typed keys are dropped.
+   * @returns {boolean} true if a border field was written.
+   */
+  setBorder(id: string, patch: BorderPatch): boolean {
+    const layerInfo = this.layerRegistry.get(id);
+    if (!layerInfo) return false;
+    const next = borderPatch({}, patch);
+    if (!next.changed) return false;
+    const apply = layerInfo.styleApply;
+    if (typeof apply === "function") {
+      apply({ border: next.value });
+      return true;
+    }
+    if (!this.ui) {
+      this.log.warn("setBorder called before the panel is attached; no-op");
+      return false;
+    }
+    const dim = getDimension(DIM.BORDER);
+    if (!dim?.write || !dim.gate(this.ui, id)) return false;
+    dim.write(this.ui, id, next.value);
     return true;
   }
 
@@ -2414,7 +2469,7 @@ class LayerController implements LayerAPI {
     // Component-owned layers clear their data instead of being retired —
     // MeasureControl and HeatmapControl still own a live handle and need the
     // id to stay registerable for the next draw.
-    if (layerInfo.styleSetters) {
+    if (layerInfo.styleApply) {
       const operation = this.beginOperation();
       // The component's LAYER_DELETED handler wipes its own canvas and its own
       // saved config, and LayerControl prunes what it owns below. Both halves
@@ -2479,6 +2534,9 @@ class LayerController implements LayerAPI {
     // record (no separate removedIds set / removed persistence).
     const key = layerKeyOf(id);
     const node = this.orderDoc.nodes[key];
+    // A repeat delete sees the hidden node, so orderDropped stays false and
+    // saveState is skipped — unchanged by this refactor; order persistence is
+    // driven separately by persist:auto on the command.
     const orderDropped = node?.kind === ORDER_KIND.LAYER && node.hidden !== true;
     // The hidden marker is written by the request-delete command's pure run
     // step, not by a caller-built doc; auto-persist only on a real mutation.

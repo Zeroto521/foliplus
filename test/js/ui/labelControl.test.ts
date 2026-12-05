@@ -20,43 +20,41 @@ interface Values {
   labelCollide?: boolean;
 }
 
-type Setters = Record<string, (v: never) => void>;
+/** The provider keys the component publishes — the renderer's capability set. */
+type Available = Set<string>;
 
 const fire = (el: HTMLElement, type: string): void => {
   el.dispatchEvent(new Event(type, { bubbles: true }));
 };
 
-const ALL_SETTERS = (): Setters => ({
-  labelShow: vi.fn(),
-  labelColor: vi.fn(),
-  labelSize: vi.fn(),
-  labelFormat: vi.fn(),
-  labelCollide: vi.fn(),
-});
+const ALL_KEYS = (): Available =>
+  new Set(["labelShow", "labelColor", "labelSize", "labelFormat", "labelCollide"]);
 
-/** Render the controls into the document; the provider/setters stay mutable so
- *  a test can play a remote write or a layer teardown. */
+/** Render the controls into the document; the value reader and the apply
+ *  callback stay mutable so a test can play a remote write or a teardown. */
 const render = (
   init: {
     values?: Values;
-    setters?: Setters;
+    available?: Available;
     T?: (key: string) => string;
   } = {},
 ) => {
   let values: Values | undefined = init.values ?? {};
-  // A passed map is the exact declaration — that is what the "renders only the
+  // A passed set is the exact declaration — that is what the "renders only the
   // declared rows" cases exercise; omitting it means the full vocabulary.
-  const setters: Setters = init.setters ? { ...init.setters } : ALL_SETTERS();
+  const available = init.available ? new Set(init.available) : ALL_KEYS();
+  const apply = vi.fn();
   const result = renderLabelControls({
-    styleProvider: () => values,
-    getSetters: () => setters,
+    values: () => values,
+    available,
+    apply,
     T: init.T ?? ((key: string) => key),
     overlay: STUB_OVERLAY,
   });
   document.body.appendChild(result.root);
   return {
     ...result,
-    setters,
+    apply,
     setValues: (next: Values | undefined) => {
       values = next;
     },
@@ -79,7 +77,7 @@ afterEach(() => {
 });
 
 describe("renderLabelControls — which rows render", () => {
-  it("renders the whole vocabulary when every setter is declared", () => {
+  it("renders the whole vocabulary when every provider key is declared", () => {
     const { root } = render({ values: { labelShow: true, labelCollide: true } });
 
     expect(inRoot(root, ".foliplus-style-toggle-input")).not.toBeNull();
@@ -89,11 +87,11 @@ describe("renderLabelControls — which rows render", () => {
     expect(inRoot(root, ".foliplus-style-collide-input")).not.toBeNull();
   });
 
-  it("renders only the rows whose setter the component declared", () => {
+  it("renders only the rows whose provider key the component declared", () => {
     // The heatmap panel delegates no collide, so that row must not appear.
     const { root } = render({
       values: { labelShow: true },
-      setters: { labelShow: vi.fn(), labelFormat: vi.fn() },
+      available: new Set(["labelShow", "labelFormat"]),
     });
 
     expect(inRoot(root, ".foliplus-style-toggle-input")).not.toBeNull();
@@ -103,8 +101,8 @@ describe("renderLabelControls — which rows render", () => {
     expect(inRoot(root, ".foliplus-style-collide-input")).toBeNull();
   });
 
-  it("renders the size slot alone when only the size setter is declared", () => {
-    const { root } = render({ setters: { labelShow: vi.fn(), labelSize: vi.fn() } });
+  it("renders the size slot alone when only the size key is declared", () => {
+    const { root } = render({ available: new Set(["labelShow", "labelSize"]) });
 
     expect(inRoot(root, ".foliplus-style-label-color-input")).toBeNull();
     expect(inRoot(root, ".foliplus-style-label-size-input")).not.toBeNull();
@@ -113,7 +111,7 @@ describe("renderLabelControls — which rows render", () => {
 
 describe("renderLabelControls — body collapse", () => {
   it("hides the body when labels are off and reveals it on flip", () => {
-    const { root, setters } = render({ values: { labelShow: false } });
+    const { root, apply } = render({ values: { labelShow: false } });
     const toggle = inRoot<HTMLInputElement>(root, ".foliplus-style-toggle-input");
     expect(bodyOf(root).classList.contains("foliplus-hidden")).toBe(true);
 
@@ -121,7 +119,7 @@ describe("renderLabelControls — body collapse", () => {
     fire(toggle, "change");
 
     expect(bodyOf(root).classList.contains("foliplus-hidden")).toBe(false);
-    expect(setters.labelShow).toHaveBeenCalledWith(true);
+    expect(apply).toHaveBeenCalledWith({ show: true });
   });
 
   it("collapses again when the toggle goes back off", () => {
@@ -136,58 +134,42 @@ describe("renderLabelControls — body collapse", () => {
 });
 
 describe("renderLabelControls — change dispatch", () => {
-  it("dispatches the format select and the collide switch to their setters", () => {
-    const { root, setters } = render({
+  it("dispatches the format select and the collide switch as one patch each", () => {
+    const { root, apply } = render({
       values: { labelShow: true, labelCollide: true },
     });
 
     const format = inRoot<HTMLSelectElement>(root, ".foliplus-style-format-select");
     format.value = "comma";
     fire(format, "change");
-    expect(setters.labelFormat).toHaveBeenCalledWith("comma");
+    expect(apply).toHaveBeenCalledWith({ format: "comma" });
 
     const collide = inRoot<HTMLInputElement>(root, ".foliplus-style-collide-input");
     collide.checked = false;
     fire(collide, "change");
-    expect(setters.labelCollide).toHaveBeenCalledWith(false);
+    expect(apply).toHaveBeenCalledWith({ collide: false });
   });
 
   it("binds color and size live and clamps the size on commit", () => {
-    const { root, setters } = render({ values: { labelShow: true, labelSize: 11 } });
+    const { root, apply } = render({ values: { labelShow: true, labelSize: 11 } });
 
     const color = inRoot<HTMLInputElement>(root, ".foliplus-style-label-color-input");
     color.value = "#00ff00";
     fire(color, "input");
-    expect(setters.labelColor).toHaveBeenCalledWith("#00ff00");
+    expect(apply).toHaveBeenCalledWith({ color: "#00ff00" });
 
     const size = inRoot<HTMLInputElement>(root, ".foliplus-style-label-size-input");
     size.value = "18";
     fire(size, "input");
-    expect(setters.labelSize).toHaveBeenCalledWith(18);
+    expect(apply).toHaveBeenCalledWith({ size: 18 });
 
     // Out of range is left alone on input and rewritten to the bound on commit.
     size.value = "99";
     fire(size, "input");
-    expect(setters.labelSize).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledTimes(2);
     fire(size, "change");
     expect(size.value).toBe("32");
-    expect(setters.labelSize).toHaveBeenLastCalledWith(32);
-  });
-
-  it("re-reads the setters at event time, so a cleared layer no-ops", () => {
-    const labelShow = vi.fn();
-    const { root, setters } = render({
-      values: { labelShow: true },
-      setters: { labelShow },
-    });
-    // The layer is torn down while its panel is still open.
-    delete setters.labelShow;
-
-    const toggle = inRoot<HTMLInputElement>(root, ".foliplus-style-toggle-input");
-    toggle.checked = false;
-    fire(toggle, "change");
-
-    expect(labelShow).not.toHaveBeenCalled();
+    expect(apply).toHaveBeenLastCalledWith({ size: 32 });
   });
 
   it("leaves an unrecognised change alone so a panel-level handler still sees it", () => {

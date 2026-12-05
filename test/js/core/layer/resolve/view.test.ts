@@ -321,17 +321,14 @@ describe("persist", () => {
     const d = defaultDoc([decl("a", "overlay")]);
     expect(saveOrderDoc(map, d)).toBe(true);
     expect(loadOrderDoc(map)).toEqual(d);
-    expect(orderKeyOf(map)).toContain("layer_order");
+    expect(orderKeyOf(map)).toContain("layer_doc");
     clearOrderDoc(map);
     expect(loadOrderDoc(map)).toBeNull();
   });
 
   it("returns null for an invalid shape (no migration)", () => {
     const map = mapLike();
-    window.localStorage.setItem(
-      orderKeyOf(map),
-      JSON.stringify({ version: 2, nodes: { x: 1 } }),
-    );
+    saveOrderDoc(map, { version: 2, nodes: { x: 1 } } as unknown as OrderDoc);
     expect(loadOrderDoc(map)).toBeNull();
     window.localStorage.removeItem(orderKeyOf(map));
   });
@@ -371,7 +368,7 @@ describe("persist", () => {
         "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:d", rank: "a0" },
       },
     };
-    window.localStorage.setItem(orderKeyOf(map), JSON.stringify(over));
+    saveOrderDoc(map, over);
     const loaded = loadOrderDoc(map);
     expect(loaded).not.toBeNull();
     // x is preserved and re-hung on the nearest legal container (b); the

@@ -23,6 +23,7 @@ import {
   type StyleMode,
   type StyleProvenance,
   type ValueConfig,
+  borderPatchFromProvider,
   labelFromProvider,
 } from "#core/layer/index.js";
 
@@ -254,37 +255,14 @@ const createStyleQueryPart = (deps: StyleQueryDeps) => {
       const provider = layerInfo.styleProvider;
       if (typeof provider === "function") {
         try {
-          const values = provider() as Record<string, unknown>;
-          // Table-driven provider merge (replay convergence on the read side):
-          // each entry maps one provider key to its snapshot path and a type
-          // guard. A provider adding a key updates this table, not a new if.
-          // Border stays a local table until D3 migrates it as its own
-          // dimension; the label keys are translated by the core seam below,
-          // so this file no longer maps them at all.
-          const PROVIDER_KEYS: ReadonlyArray<{
-            key: string;
-            target: "border";
-            field: string;
-            is: (v: unknown) => boolean;
-          }> = [
-            {
-              key: "borderColor",
-              target: "border",
-              field: "color",
-              is: (v): v is string => typeof v === "string",
-            },
-            {
-              key: "borderWeight",
-              target: "border",
-              field: "weight",
-              is: (v): v is number => typeof v === "number",
-            },
-          ];
-          for (const spec of PROVIDER_KEYS) {
-            const v = values[spec.key];
-            if (!spec.is(v)) continue;
-            const cur = snapshot[spec.target] ?? {};
-            snapshot[spec.target] = { ...cur, [spec.field]: v } as typeof cur;
+          const values = (provider() ?? {}) as Record<string, unknown>;
+          // Border provider merge goes through the core seam's provider-key
+          // translator, so the read value and a later write-back share one key
+          // table. The label keys are translated by the core label seam below,
+          // so this file maps neither vendor vocabulary itself.
+          const borderValues = borderPatchFromProvider(values);
+          if (borderValues) {
+            snapshot.border = { ...(snapshot.border ?? {}), ...borderValues };
           }
           const mergedLabel = labelFromProvider(labelRes, values);
           snapshot.label = { ...mergedLabel.value };

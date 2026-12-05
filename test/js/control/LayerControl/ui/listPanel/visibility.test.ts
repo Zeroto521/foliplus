@@ -11,7 +11,6 @@ import { EVENTS } from "#foliplus/core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
@@ -192,8 +191,8 @@ describe("applyVisibility", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: {
+        version: 1,
+        intent: {
           layers: { overlay1: { visible: false, overrides: ["visible"] } },
         },
       }),
@@ -305,7 +304,7 @@ describe("applyVisibility", () => {
     manager.persistence.flushAll();
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
     expect(stored).not.toBeNull();
-    expect(JSON.parse(stored!).data.layers.overlay1).toEqual({
+    expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
       visible: false,
       overrides: ["visible"],
     });
@@ -333,7 +332,7 @@ describe("applyVisibility", () => {
     // undone on reload, which is exactly the point. The value records the
     // choice instead.
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
-    expect(JSON.parse(stored!).data.layers.overlay1).toEqual({
+    expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
       visible: true,
       overrides: ["visible"],
     });

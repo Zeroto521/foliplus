@@ -51,14 +51,14 @@
   // The record is scoped to its map container: find the one key this map wrote
   // rather than assuming a global name.
   const persistedKey = Object.keys(localStorage).find(key =>
-    key.startsWith("foliplus_layer_order_"),
+    key.startsWith("foliplus_layer_doc_"),
   );
   const persistedRaw = persistedKey ? localStorage.getItem(persistedKey) : null;
   let persisted = persistedRaw;
   if (persistedRaw) {
     try {
       const parsed = JSON.parse(persistedRaw);
-      persisted = JSON.stringify(parsed && parsed.filters ? parsed.filters : parsed);
+      persisted = JSON.stringify(parsed?.order?.filters ?? null);
     } catch {
       persisted = persistedRaw;
     }

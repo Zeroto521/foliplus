@@ -41,7 +41,7 @@ const paintsPerFeatureFill = (ui: LayerUI, layerId: string): boolean =>
  *  to route the color basemap's fill to `showSolidBasemap` instead of walking
  *  leaves. The gate (`layerCanFill`) reads the capability, not this. */
 const isColorBasemap = (layerInfo: LayerInfo | undefined): boolean => {
-  if (!layerInfo || layerInfo.styleSetters) return false;
+  if (!layerInfo || typeof layerInfo.styleApply === "function") return false;
   return Boolean(layerInfo.color) && layerInfo.role === ROLE.BASE;
 };
 

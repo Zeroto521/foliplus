@@ -15,7 +15,6 @@ import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 import { LayerController } from "#control/LayerControl/controller.js";
-import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 
 // LayerControl reads its required author fields directly from CONFIG; seed the
@@ -36,7 +35,7 @@ const SYNC_FILTER_FRAME: FrameScheduler = {
   cancel: () => {},
 };
 
-/** Fold opinions live in the map-scoped control record, not layer_state. */
+/** Fold opinions live in the layer_doc `ui` domain. */
 export const seedControlFold = (
   foldedRoles: Record<string, boolean>,
   foldedFolders: Record<string, boolean> = {},
@@ -44,8 +43,8 @@ export const seedControlFold = (
   window.localStorage.setItem(
     ControlStatePersistence.storageKey,
     JSON.stringify({
-      version: ControlStatePersistence.recordVersion,
-      data: { foldedRoles, foldedFolders },
+      version: 1,
+      ui: { foldedRoles, foldedFolders },
     }),
   );
 };
@@ -359,7 +358,7 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   return { blocks, roles };
 };
 
-/** Translate an OLD order seed into the NEW layer_order document {nodes}.
+/** Translate an OLD order seed into the NEW layer_doc `order` domain {nodes}.
  *  Accepts the array-model {blocks,roles} tree (from seedOrderTree/seedLayout)
  *  or a flat order array (from seed.order). Ranks are built sequentially so the
  *  row order equals the seed order. A flat array is projected as overlay rows. */
@@ -489,15 +488,13 @@ const initFixture = (
   const container = document.createElement("div");
   document.body.appendChild(container);
   if (options.seed) {
-    // Seed the current storage envelope — the loader reads only the current
-    // version and drops anything else (no compatibility read).
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ version: RECORD_VERSION, data: options.seed }),
+      JSON.stringify({ version: 1, intent: options.seed }),
     );
   }
   // The OLD order seeds ({blocks,roles} tree, layout mirror, or flat order)
-  // translate into the NEW layer_order document so tests seed the same
+  // translate into the NEW layer_doc order domain so tests seed the same
   // registry order the controller now derives from the doc.
   if (
     options.seedOrderTree ||
@@ -619,7 +616,7 @@ const initFixture = (
     if (docSeed) {
       window.localStorage.setItem(
         orderKeyOf({ getContainer: () => container }),
-        JSON.stringify(docSeed),
+        JSON.stringify({ version: 1, order: docSeed }),
       );
     }
   }

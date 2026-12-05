@@ -497,13 +497,13 @@ describe("LayerUI menu", () => {
       expect(item.querySelectorAll(".foliplus-layer-more-menu").length).toBe(1);
     });
 
-    it("enables the Style entry for a layer with styleSetters but no label fields", () => {
+    it("enables the Style entry for a layer with styleApply but no label fields", () => {
       manager.registerLayer({
         id: "delegated1",
         name: "Heatmap",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-        styleSetters: { labelShow: vi.fn() },
+        styleApply: vi.fn(),
       } as any);
       const item = findItem(ui, "delegated1");
       ui.openMoreMenu(item);
@@ -593,11 +593,11 @@ describe("LayerUI menu", () => {
       ui.closeMoreMenu(false);
     });
 
-    it("does not disable the style entry when the layer has styleSetters but no label fields", () => {
-      // Set styleSetters on the layer info in the registry — styleDelegation
+    it("does not disable the style entry when the layer has styleApply but no label fields", () => {
+      // Set styleApply on the layer info in the registry — styleDelegation
       // reads from ui.c.layerRegistry, not window.foliplus.styleDelegation.
       const li = manager.layerRegistry.get("overlay1");
-      li!.styleSetters = { color: vi.fn() };
+      li!.styleApply = vi.fn();
 
       const item = findItem(ui, "overlay1");
       ui.openMoreMenu(item);
@@ -614,7 +614,7 @@ describe("LayerUI menu", () => {
       // and whose label probe found nothing (capability "none") — no style
       // delegation either — canConfigure is false.
       const li = manager.layerRegistry.get("overlay1");
-      li!.styleSetters = undefined;
+      li!.styleApply = undefined;
       // Force the surface to report "none" capabilities
       const surface = ui.c.surfaceFor(li!);
       (surface as unknown as { capabilities: Record<string, string> }).capabilities = {
@@ -706,7 +706,7 @@ describe("LayerUI menu", () => {
       markerColor: { markerColor: "native" },
     };
     const li = manager.layerRegistry.get("overlay1")!;
-    li.styleSetters = undefined;
+    li.styleApply = undefined;
     const surface = ui.c.surfaceFor(li);
     const base: Record<string, unknown> = {
       fill: "none",

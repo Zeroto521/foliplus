@@ -387,7 +387,7 @@ describe("LayerUI filter panel", () => {
     });
 
     it("deleting a component-owned layer closes its open filter panel (LAYER_DELETED regression lock)", () => {
-      // Heatmap/Measure rows are component-owned (styleSetters): deleteLayer
+      // Heatmap/Measure rows are component-owned (styleApply): deleteLayer
       // emits LAYER_DELETED, not LAYER_REMOVED. The filter panel's existing
       // LAYER_DELETED subscription must stay — this is the regression lock.
       const owner = makeOwner([10, 20, 30]);
@@ -396,7 +396,7 @@ describe("LayerUI filter panel", () => {
         name: "Heat",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-        styleSetters: { color: vi.fn() },
+        styleApply: vi.fn(),
         filterProvider: owner.filterProvider,
         filterSetter: owner.filterSetter,
       } as any);

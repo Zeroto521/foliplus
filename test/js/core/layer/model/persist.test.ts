@@ -19,7 +19,11 @@ describe("loadOrderDoc", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("repairs an illegal saved assignment instead of discarding the layout", () => {
-    saveRecord(orderKeyOf(map), savedNode("userCustom"), "LayerControl");
+    saveRecord(
+      orderKeyOf(map),
+      { version: 1, order: savedNode("userCustom") },
+      "LayerControl",
+    );
     const doc = loadOrderDoc(map);
     expect(doc).not.toBeNull();
     expect(doc!.nodes["layer:a"].rank).toBe("a0");
@@ -28,7 +32,11 @@ describe("loadOrderDoc", () => {
   });
 
   it("keeps a legal saved assignment intact", () => {
-    saveRecord(orderKeyOf(map), savedNode("declared"), "LayerControl");
+    saveRecord(
+      orderKeyOf(map),
+      { version: 1, order: savedNode("declared") },
+      "LayerControl",
+    );
     const doc = loadOrderDoc(map);
     expect(doc!.nodes["layer:a"].assignment).toBe("declared");
   });
@@ -36,7 +44,10 @@ describe("loadOrderDoc", () => {
   it("still drops a structurally invalid document", () => {
     saveRecord(
       orderKeyOf(map),
-      { nodes: { "layer:a": { kind: "folder", parent: null, rank: "a0" } } },
+      {
+        version: 1,
+        order: { nodes: { "layer:a": { kind: "folder", parent: null, rank: "a0" } } },
+      },
       "LayerControl",
     );
     expect(loadOrderDoc(map)).toBeNull();
