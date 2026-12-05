@@ -35,10 +35,10 @@ const clearFilterCondition = (
 /** Whole-layer reset (a layer delete): drop every owned slot at once.
  *  Still the one command seam; the store only ports the result. */
 const clearFilterConditions = (
-  filters: FilterRecord | undefined,
+  filters: FilterRecord,
   layerId: string,
-): FilterRecord | undefined => {
-  if (filters?.[layerId] === undefined) return filters;
+): FilterRecord => {
+  if (filters[layerId] === undefined) return filters;
   const next = { ...filters };
   delete next[layerId];
   return next;

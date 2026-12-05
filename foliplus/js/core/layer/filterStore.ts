@@ -185,9 +185,7 @@ const createFilterStore = (
       if (source === undefined) {
         // Whole-layer reset: a layer delete. Every surface on this layer goes.
         if (!filters?.[layerId]) return;
-        const next = clearFilterConditions(filters, layerId);
-        if (next === undefined) return;
-        persistence.write(next, layerId);
+        persistence.write(clearFilterConditions(filters, layerId), layerId);
         declarations.delete(layerId);
         return;
       }

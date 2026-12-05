@@ -23,7 +23,6 @@ describe("filter condition commands", () => {
     expect(after).toEqual({ b: before.b });
     expect(before.a).toEqual({ generic: { touched: true, value: atom } });
     expect(clearFilterConditions(before, "missing")).toBe(before);
-    expect(clearFilterConditions(undefined, "a")).toBeUndefined();
   });
 
   it("writes one owned slot immutably, without touching other layers or sources", () => {
