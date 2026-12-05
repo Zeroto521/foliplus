@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const COMMAND = "foliplus/js/core/layer/command/command.ts";
+const COMMAND = "foliplus/js/core/layer/command/dispatch.ts";
 const PRESENT = "foliplus/js/core/layer/command/present.ts";
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
 const SCANNED = [COMMAND, PRESENT, CONTROLLER] as const;
