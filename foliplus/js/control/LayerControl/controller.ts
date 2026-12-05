@@ -1214,9 +1214,9 @@ class LayerController implements LayerAPI {
       });
     };
     forwardDispatch(cmd, { applyCommand: apply });
-    // Only a real apply allocates a version (applyOrder gates the no-op case),
-    // so this condition is the no-op test: a no-op must not overwrite the
-    // record of the last apply that did something.
+    // Only a real apply allocates a version (the apply pipeline gates the
+    // no-op case), so this condition is the no-op test: a no-op must not
+    // overwrite the record of the last apply that did something.
     if (this.viewVersion !== versionBefore) {
       this.lastApply = Object.freeze({
         command: cmd.type,

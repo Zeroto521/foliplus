@@ -1,6 +1,11 @@
 // test/js/core/layer/query/debug — the read-only debug surface bound to its sources.
 import { describe, expect, it } from "vitest";
-import { type OrderDoc, createLayerDebug } from "#core/layer/index.js";
+import {
+  COMMAND_TYPES,
+  type LayerApplyRecord,
+  type OrderDoc,
+  createLayerDebug,
+} from "#core/layer/index.js";
 
 const emptyDoc = (): OrderDoc => ({ nodes: {} });
 
@@ -17,9 +22,9 @@ describe("layer debug surface", () => {
 
   it("forwards every key to its source instead of copying a snapshot", () => {
     const doc = emptyDoc();
-    const record = {
-      command: "move",
-      effects: ["assign"] as readonly string[],
+    const record: LayerApplyRecord = {
+      command: COMMAND_TYPES.MOVE,
+      effects: ["assign"],
       revision: 7,
       ms: 2,
     };

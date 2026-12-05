@@ -59,6 +59,13 @@ describe("map.foliplus.debug", () => {
     expect(record.revision).toBe(debug.viewVersion());
     expect(record.ms).toBeGreaterThanOrEqual(0);
     expect(versions).toEqual([debug.viewVersion()]);
+    // The record is frozen: the surface reports, a reader cannot rewrite history.
+    expect(Object.isFrozen(record)).toBe(true);
+    expect(() => {
+      (record as unknown as { revision: number }).revision = 0;
+    }).toThrow(TypeError);
+    // The effect plan is the shared frozen vocabulary, not a per-call copy.
+    expect(Object.isFrozen(record.effects)).toBe(true);
   });
 
   it("reads the live doc and keeps the last real apply across a no-op", () => {
