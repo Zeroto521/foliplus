@@ -447,7 +447,7 @@ describe("LayerController", () => {
         id: "measure1",
         name: "Measure",
         layer: { options: {} },
-        styleSetters: { color: vi.fn() },
+        styleApply: vi.fn(),
       } as any);
       const bus = map.foliplus!.events;
       const handler = vi.fn();
@@ -495,7 +495,7 @@ describe("LayerController", () => {
         id: "measure1",
         name: "Measure",
         layer: { options: {} },
-        styleSetters: { color: vi.fn() },
+        styleApply: vi.fn(),
       } as any);
 
       expect(manager.deleteLayer("measure1")).toBe(true);

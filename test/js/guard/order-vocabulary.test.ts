@@ -203,7 +203,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/index.ts",
-    nearLine: 454,
+    nearLine: 464,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag, not the order kind',
@@ -265,10 +265,10 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 272,
+    nearLine: 273,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor:
-      '} warnDeclaration(kind: "layer" | "field", name: string): void { return this.parts.extract.warnDeclaration(kind, name);',
+      'warnDeclaration(kind: "layer" | "field", name: string): void { return this.parts.extract.warnDeclaration(kind, name);',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },

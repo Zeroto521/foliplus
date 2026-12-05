@@ -56,30 +56,22 @@ const isNumberStyle = (value: unknown): value is NumberStyle =>
  *  is dropped rather than written into the snapshot. */
 type LabelProviderSpec = {
   key: string;
-  merge: (config: LabelConfig, value: unknown) => LabelConfig | null;
+  field: keyof LabelConfig;
+  accept: (value: unknown) => boolean;
 };
 
+const isBool = (v: unknown): boolean => typeof v === "boolean";
+const isStr = (v: unknown): boolean => typeof v === "string";
+
+/** One table for both directions: the provider key, the config field it owns
+ *  and that field's type gate. The read merge and the write-back translation
+ *  cannot drift because neither keeps a second key list. */
 const LABEL_PROVIDER_KEYS: readonly LabelProviderSpec[] = [
-  {
-    key: "labelShow",
-    merge: (config, v) => (typeof v === "boolean" ? { ...config, show: v } : null),
-  },
-  {
-    key: "labelColor",
-    merge: (config, v) => (typeof v === "string" ? { ...config, color: v } : null),
-  },
-  {
-    key: "labelSize",
-    merge: (config, v) => (typeof v === "number" ? { ...config, size: v } : null),
-  },
-  {
-    key: "labelFormat",
-    merge: (config, v) => (isNumberStyle(v) ? { ...config, format: v } : null),
-  },
-  {
-    key: "labelCollide",
-    merge: (config, v) => (typeof v === "boolean" ? { ...config, collide: v } : null),
-  },
+  { key: "labelShow", field: "show", accept: isBool },
+  { key: "labelColor", field: "color", accept: isStr },
+  { key: "labelSize", field: "size", accept: v => typeof v === "number" },
+  { key: "labelFormat", field: "format", accept: isNumberStyle },
+  { key: "labelCollide", field: "collide", accept: isBool },
 ];
 
 /** Overlay a delegated provider's label keys on a resolved label value. A
@@ -95,9 +87,9 @@ const labelFromProvider = (
   let value = base.value;
   let supplied = false;
   for (const spec of LABEL_PROVIDER_KEYS) {
-    const next = spec.merge(value, values[spec.key]);
-    if (next === null) continue;
-    value = next;
+    const next = values[spec.key];
+    if (!spec.accept(next)) continue;
+    value = { ...value, [spec.field]: next };
     supplied = true;
   }
   return {
@@ -141,5 +133,19 @@ const labelPatch = (
   return { value, changed: value !== base };
 };
 
-export { labelOf, labelFromProvider, labelPatch };
+/** Translate a component's delegated style-provider values into a label
+ *  patch, reusing the one provider-key table above so the read merge and the
+ *  write-back cannot diverge. Null when the provider publishes no label key. */
+const labelPatchFromProvider = (
+  values: Readonly<Record<string, unknown>>,
+): Partial<LabelConfig> | null => {
+  const patch: Record<string, unknown> = {};
+  for (const spec of LABEL_PROVIDER_KEYS) {
+    const value = values[spec.key];
+    if (spec.accept(value)) patch[spec.field] = value;
+  }
+  return Object.keys(patch).length > 0 ? (patch as Partial<LabelConfig>) : null;
+};
+
+export { labelOf, labelFromProvider, labelPatch, labelPatchFromProvider };
 export type { LabelResolution };

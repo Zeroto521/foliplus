@@ -388,9 +388,10 @@ class MeasureManager {
         labelShow: this.labelShow,
         labelCollide: this.labelCollide,
       }),
-      styleSetters: {
-        labelShow: v => this.setLabelsVisible(v === true),
-        labelCollide: v => this.setLabelCollide(v === true),
+      styleApply: patch => {
+        const label = patch.label ?? {};
+        if (typeof label.show === "boolean") this.setLabelsVisible(label.show);
+        if (typeof label.collide === "boolean") this.setLabelCollide(label.collide);
       },
       // Snapshot taken at construction — Reset restores these, never the
       // live runtime toggles.

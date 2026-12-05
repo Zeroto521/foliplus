@@ -3,7 +3,7 @@
 import type { DIM, KIND } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LayerRole } from "../role.js";
-import type { LayerCarrier, PaneSpec } from "../runtime/type.js";
+import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
 
 /** What a registered layer *is* — the target discriminator, not how it paints.
  *
@@ -153,8 +153,8 @@ interface LayerInfo {
    *  public read API. Hosts read `LayerAPI.getStyle(id)`; the snapshot merges
    *  this provider's values for component-owned layers. */
   styleProvider?: (() => Record<string, unknown>) | null;
-  /** Canonical style setters shared by the component panel and the drawer. */
-  styleSetters?: Record<string, (value: unknown) => void> | null;
+  /** The component's single delegated-style write. See RegisterLayerOpts.styleApply. */
+  styleApply?: StyleApply | null;
   /** Python CONFIG defaults for the delegated style fields. See RegisterLayerOpts. */
   styleDefaultsProvider?: (() => Record<string, unknown>) | null;
   /** See {@link RegisterLayerOpts.filterProvider}. */

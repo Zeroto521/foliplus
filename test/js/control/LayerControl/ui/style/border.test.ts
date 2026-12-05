@@ -71,20 +71,20 @@ describe("layerCanBorder", () => {
       id: "del1",
       name: "D",
       canvas: document.createElement("canvas"),
-      styleSetters: { borderColor: vi.fn(), borderWeight: vi.fn() },
+      styleApply: vi.fn(),
     });
     expect(layerCanBorder(ui, "del1")).toBe(false);
   });
 
-  it("declines a delegated layer through the styleSetters axis alone", () => {
+  it("declines a delegated layer through the styleApply axis alone", () => {
     // A delegated layer owns its style write through setters and need not have
-    // a canvas, so this must be refused by the styleSetters check rather than
+    // a canvas, so this must be refused by the styleApply check rather than
     // by the canvas check that comes first: a refusal for the wrong reason
     // would leave the second axis untested.
     manager.registerLayer({
       id: "del2",
       name: "D",
-      styleSetters: { borderColor: vi.fn(), borderWeight: vi.fn() },
+      styleApply: vi.fn(),
     });
     expect(layerCanBorder(ui, "del2")).toBe(false);
   });

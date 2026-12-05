@@ -279,7 +279,7 @@ describe("LayerUI style panel — zoom range", () => {
       name: "Canvas",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     });
     const panel = renderDelegatedStylePanel(ui, "canvas1");
     expect(panel).not.toBeNull();
@@ -293,7 +293,7 @@ describe("LayerUI style panel — zoom range", () => {
       name: "Canvas",
       canvas,
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     });
     const item = findItem(ui, "canvas1");
     ui.openStylePanel("canvas1");
@@ -320,7 +320,7 @@ describe("LayerUI style panel — zoom range", () => {
       name: "Measure",
       layer: measureLayer,
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     });
     const item = findItem(ui, "measure1");
     ui.openStylePanel("measure1");
@@ -514,7 +514,7 @@ describe("LayerUI style panel — zoom range", () => {
       name: "Cluster3",
       layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
       styleProvider: () => ({ labelShow: true, labelSize: 14, labelColor: "#ff0000" }),
-      styleSetters: { labelShow: vi.fn(), labelSize: vi.fn(), labelColor: vi.fn() },
+      styleApply: vi.fn(),
     });
     const item = findItem(ui, "cluster3");
     ui.openStylePanel("cluster3");
@@ -590,7 +590,7 @@ describe("LayerUI style panel — zoom range", () => {
       name: "RangeOnly",
       layer: { options: {}, eachLayer: vi.fn() },
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: vi.fn(),
     });
     // `detectCapabilities` never returns an opacity-less surface that can still
     // carry a zoom range, so the two gates' independence is pinned by hand: each

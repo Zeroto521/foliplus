@@ -244,7 +244,7 @@ describe("LayerUI style panel", () => {
       name: "Cluster",
       layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
       styleProvider: () => ({ labelShow: true, labelSize: 14, labelColor: "#ff0000" }),
-      styleSetters: { labelShow: vi.fn(), labelSize: vi.fn(), labelColor: vi.fn() },
+      styleApply: vi.fn(),
     });
     const item = findItem(ui, "cluster1");
     ui.openStylePanel("cluster1");

@@ -123,7 +123,7 @@ fixtures => {
       { name: "op-probe-node" },
       { name: "op-probe-label", isLabel: true },
     ],
-    styleSetters: { labelShow: () => {} },
+    styleApply: () => {},
     styleProvider: () => ({ labelShow: true }),
   });
   managed.register();

@@ -9,6 +9,8 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
 
+let apply = vi.fn();
+
 describe("LayerUI style panel", () => {
   let manager: LayerController;
 
@@ -17,6 +19,7 @@ describe("LayerUI style panel", () => {
   let map: any;
 
   beforeEach(() => {
+    apply = vi.fn();
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
@@ -62,7 +65,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelCollide: currentCollide }),
-      styleSetters: { labelShow: vi.fn(), labelCollide: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -82,13 +85,13 @@ describe("LayerUI style panel", () => {
   });
 
   it("delegated change handler ignores unrecognized controls", () => {
-    const labelShowSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: labelShowSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -99,18 +102,17 @@ describe("LayerUI style panel", () => {
     panelOf(item)!.appendChild(bogus);
     bogus.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(labelShowSetter).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
   });
 
   it("delegated change handler ignores a stray field select", () => {
-    const labelShowSetter = vi.fn();
-    const fieldSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, field: "count" }),
-      styleSetters: { labelShow: labelShowSetter, field: fieldSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -123,7 +125,7 @@ describe("LayerUI style panel", () => {
     stray.value = "sum";
     stray.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(fieldSetter).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
   });
 
   // ─────────────────── delegated reset (Python CONFIG defaults) ───────────────────
@@ -134,7 +136,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -149,7 +151,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: false }),
     });
     const item = findItem(ui, "heat1");
@@ -169,7 +171,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
     const item = findItem(ui, "heat1");
@@ -189,7 +191,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: false }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
     const item = findItem(ui, "heat1");
@@ -209,7 +211,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, zoom: [1, 9], opts: { a: 1 } }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true, zoom: [1, 9], opts: { a: 1 } }),
     });
     const item = findItem(ui, "heat1");
@@ -228,7 +230,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, opts: { a: 2 } }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true, opts: { a: 1 } }),
     });
     const item = findItem(ui, "heat1");
@@ -247,7 +249,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, opts: { a: 1, b: 2 } }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true, opts: { a: 1 } }),
     });
     const item = findItem(ui, "heat1");
@@ -265,7 +267,7 @@ describe("LayerUI style panel", () => {
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
     const item = findItem(ui, "heat1");
@@ -284,7 +286,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: (() => undefined) as unknown as () => Record<string, unknown>,
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
     const item = findItem(ui, "heat1");
@@ -320,7 +322,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, zoom: [1, 9] }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true, zoom: [1] }),
     });
     const short = findItem(ui, "heat1");
@@ -337,7 +339,7 @@ describe("LayerUI style panel", () => {
       name: "Heat 2",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, zoom: [1, 9] }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
       styleDefaultsProvider: () => ({
         labelShow: true,
         zoom: 1 as unknown as number[],
@@ -353,14 +355,13 @@ describe("LayerUI style panel", () => {
   });
 
   it("delegated Reset calls each setter and keeps the panel open", () => {
-    const labelShowSetter = vi.fn();
-    const labelCollideSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelCollide: false }),
-      styleSetters: { labelShow: labelShowSetter, labelCollide: labelCollideSetter },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: false, labelCollide: true }),
     });
     const item = findItem(ui, "heat1");
@@ -374,21 +375,24 @@ describe("LayerUI style panel", () => {
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
     // Python CONFIG defaults — never the live / persisted values.
-    expect(labelShowSetter).toHaveBeenCalledWith(false);
-    expect(labelCollideSetter).toHaveBeenCalledWith(true);
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ show: false }) }),
+    );
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ label: expect.objectContaining({ collide: true }) }),
+    );
     expect(panelOf(item)).toBeDefined();
     expect(focusSpy).not.toHaveBeenCalled();
   });
 
   it("delegated Reset skips setters with no matching default", () => {
-    const labelShowSetter = vi.fn();
-    const labelCollideSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelCollide: true }),
-      styleSetters: { labelShow: labelShowSetter, labelCollide: labelCollideSetter },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: false }),
     });
     const item = findItem(ui, "heat1");
@@ -399,8 +403,8 @@ describe("LayerUI style panel", () => {
     ) as HTMLButtonElement;
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
-    expect(labelShowSetter).toHaveBeenCalledWith(false);
-    expect(labelCollideSetter).not.toHaveBeenCalled();
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledWith({ label: { show: false } });
   });
 
   it("delegated panel tolerates a missing styleProvider (empty values)", () => {
@@ -408,7 +412,7 @@ describe("LayerUI style panel", () => {
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
-      styleSetters: { labelShow: vi.fn(), labelCollide: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -431,7 +435,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelCollide: true }),
-      styleSetters: { labelCollide: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -444,13 +448,13 @@ describe("LayerUI style panel", () => {
   });
 
   it("delegated Reset closes cleanly when styleDefaultsProvider returns undefined", () => {
-    const labelShowSetter = vi.fn();
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: labelShowSetter },
+      styleApply: apply,
       styleDefaultsProvider: () => undefined as unknown as Record<string, unknown>,
     });
     const item = findItem(ui, "heat1");
@@ -462,7 +466,7 @@ describe("LayerUI style panel", () => {
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
     // No default keys → no setter call, but the panel stays open.
-    expect(labelShowSetter).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
     expect(panelOf(item)).toBeDefined();
   });
 
@@ -473,7 +477,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: currentLabelShow }),
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -501,7 +505,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: (() => provide()) as any,
-      styleSetters: { labelShow: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -519,14 +523,14 @@ describe("LayerUI style panel", () => {
     expect(toggle.checked).toBe(true);
   });
 
-  it("delegated Reset no-ops when styleSetters is cleared after open", () => {
-    const labelShowSetter = vi.fn();
+  it("delegated Reset no-ops when styleApply is cleared after open", () => {
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: labelShowSetter },
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: false }),
     });
     const item = findItem(ui, "heat1");
@@ -534,31 +538,31 @@ describe("LayerUI style panel", () => {
 
     // Simulate the layer being torn down between open and Reset.
     const li = manager.layerRegistry.get("heat1")!;
-    (li as { styleSetters: unknown }).styleSetters = null;
+    (li as { styleApply: unknown }).styleApply = null;
 
     const btn = panelOf(item)!.querySelector(
       ".foliplus-style-reset-btn",
     ) as HTMLButtonElement;
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
-    expect(labelShowSetter).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
     expect(panelOf(item)).toBeDefined();
   });
 
-  it("delegated change no-ops when styleSetters is cleared after open", () => {
-    const labelShowSetter = vi.fn();
+  it("delegated change no-ops when styleApply is cleared after open", () => {
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: labelShowSetter },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
 
     const li = manager.layerRegistry.get("heat1")!;
-    (li as { styleSetters: unknown }).styleSetters = null;
+    (li as { styleApply: unknown }).styleApply = null;
 
     const toggle = panelOf(item)!.querySelector(
       ".foliplus-style-toggle-input",
@@ -566,17 +570,17 @@ describe("LayerUI style panel", () => {
     toggle.checked = false;
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(labelShowSetter).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
   });
 
   it("dispatches into a layer re-registered while its drawer is open", () => {
-    const firstSetter = vi.fn();
+    const firstApply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleSetters: { labelShow: firstSetter },
+      styleApply: firstApply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -585,11 +589,11 @@ describe("LayerUI style panel", () => {
     // The drawer must resolve through the registry rather than the entry it
     // captured at render time — a captured entry would keep driving a layer
     // that is no longer registered.
-    const secondSetter = vi.fn();
     const current = manager.layerRegistry.get("heat1")!;
+    const secondApply = vi.fn();
     manager.layerRegistry.upsert({
       ...current,
-      styleSetters: { labelShow: secondSetter },
+      styleApply: secondApply,
     } as never);
 
     const toggle = panelOf(item)!.querySelector(
@@ -598,8 +602,8 @@ describe("LayerUI style panel", () => {
     toggle.checked = false;
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(secondSetter).toHaveBeenCalledWith(false);
-    expect(firstSetter).not.toHaveBeenCalled();
+    expect(secondApply).toHaveBeenCalledWith({ label: { show: false } });
+    expect(firstApply).not.toHaveBeenCalled();
   });
 
   it("delegated format select falls back to auto for a non-string provider value", () => {
@@ -608,7 +612,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelFormat: 42 }),
-      styleSetters: { labelShow: vi.fn(), labelFormat: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
 
@@ -627,7 +631,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true, labelFormat: currentFormat }),
-      styleSetters: { labelShow: vi.fn(), labelFormat: vi.fn() },
+      styleApply: apply,
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");

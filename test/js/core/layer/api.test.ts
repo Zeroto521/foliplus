@@ -124,6 +124,11 @@ describe("ensureLayerAPI", () => {
     expect(typeof layers.addLayer).toBe("function");
   });
 
+  it("lightweight setBorder is a no-op with a false result", () => {
+    const api = ensureLayerAPI(map);
+    expect(api.setBorder?.("ghost", { color: "#ffffff" })).toBe(false);
+  });
+
   it("createCanvas returns a valid CreateCanvasAPI", () => {
     const api = ensureLayerAPI(map);
     const canvas = api.createCanvas({ id: "test", name: "Canvas" });
