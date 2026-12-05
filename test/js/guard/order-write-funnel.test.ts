@@ -100,8 +100,8 @@ const sources = (): Record<string, string> => {
   return out;
 };
 
-const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
-const ANCHOR = "  private commitFolderMove(next: OrderDoc, persist = true): void {";
+const ORDER_COMMANDS = "foliplus/js/control/LayerControl/domain/orderCommand.ts";
+const ANCHOR = "  commitFolderMove(next: OrderDoc, persist = true): void {";
 
 describe("order write funnel", () => {
   it("keeps every order doc write inside the funnel", () => {
@@ -110,8 +110,8 @@ describe("order write funnel", () => {
 
   it("a direct doc write outside the funnel is RED (negative control)", () => {
     const map = sources();
-    expect(map[CONTROLLER]).toContain(ANCHOR);
-    map[CONTROLLER] = map[CONTROLLER].replace(
+    expect(map[ORDER_COMMANDS]).toContain(ANCHOR);
+    map[ORDER_COMMANDS] = map[ORDER_COMMANDS].replace(
       ANCHOR,
       `${ANCHOR}\n    this.orderDoc = { nodes: {} };`,
     );
@@ -122,7 +122,7 @@ describe("order write funnel", () => {
 
   it("a registry reorder bypass is RED (negative control)", () => {
     const map = sources();
-    map[CONTROLLER] = map[CONTROLLER].replace(
+    map[ORDER_COMMANDS] = map[ORDER_COMMANDS].replace(
       ANCHOR,
       `${ANCHOR}\n    this.layerRegistry.moveToFront(id);`,
     );

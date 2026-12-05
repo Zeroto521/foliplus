@@ -405,11 +405,16 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("keeps legacy order-apply out of the move/drag path", () => {
-    const controller = readFileSync(
-      join(JS_ROOT, "control", "LayerControl", "controller.ts"),
-      "utf-8",
+    // The move/drag methods now live in domain/orderCommand.ts; scan both
+    // surfaces so a relocation cannot turn this guard into an empty pass.
+    const orderSources = [
+      "control/LayerControl/controller.ts",
+      "control/LayerControl/domain/orderCommand.ts",
+    ].map(rel => strip(readFileSync(join(JS_ROOT, rel), "utf-8")));
+    const partCode = orderSources[1];
+    expect(partCode, "orderCommand must not write this.orderDoc directly").not.toMatch(
+      /this\.orderDoc\s*=/,
     );
-    const code = strip(controller);
     const moveDragFns = [
       "commitReorder",
       "reorderLayer",
@@ -421,9 +426,14 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       "moveLayerToRootAt",
     ];
     const hits: string[] = [];
+    let found = 0;
     for (const fn of moveDragFns) {
-      const body = functionBody(code, fn);
+      const body =
+        orderSources
+          .map(src => functionBody(src, fn))
+          .find(candidate => candidate.length > 0) ?? "";
       if (body.length === 0) continue;
+      found += 1;
       for (const token of [
         "applySavedOrder",
         "orderApplySavedOrder",
@@ -434,6 +444,10 @@ describe("order-source guard: one document model for order/z/blocks", () => {
         }
       }
     }
+    expect(
+      found,
+      "move/drag methods must exist in one scanned file",
+    ).toBeGreaterThanOrEqual(6);
     expect(
       hits,
       `move/drag must go through the single applyCommand entry:\n  ${hits.join("\n  ")}`,
