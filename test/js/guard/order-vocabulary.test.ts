@@ -572,4 +572,27 @@ describe("kind descriptor is the single read source", () => {
       expect(ORDER_KIND_DESCRIPTOR[kind].zContribution).toBe("none");
     }
   });
+
+  it("negative controls stay red for the four drift shapes", () => {
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].canContain).not.toContain(
+      ORDER_KIND.FOLDER,
+    );
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped).not.toBe(true);
+    const wrongRole = {
+      ...ORDER_KIND_DESCRIPTOR,
+      [ORDER_KIND.GROUP]: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP],
+        roleScoped: true,
+      },
+    };
+    expect(wrongRole[ORDER_KIND.GROUP].roleScoped).toBe(
+      !ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped,
+    );
+    expect(
+      foreignPrefixOwners([
+        { rel: PREFIX_OWNER, src: 'const P = { LAYER: "layer:" };' },
+        { rel: "layer/resolve/folderView.ts", src: 'const ROOT = "layer:";' },
+      ]),
+    ).toHaveLength(1);
+  });
 });

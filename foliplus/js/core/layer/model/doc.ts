@@ -65,8 +65,6 @@ interface OrderDoc {
  *  produces role → layer or role → container → layer. */
 const ORDER_MAX_DEPTH = 3;
 
-const KINDS = ORDER_KINDS;
-
 /** An empty document (merge with defaults yields the default order). */
 const emptyOrderDoc = (): OrderDoc => ({ nodes: {} });
 
@@ -102,7 +100,8 @@ const keyKindOf = (key: string): OrderKind | null => kindOfKey(key);
 const isOrderNode = (value: unknown): value is OrderNode => {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  if (typeof v.kind !== "string" || !KINDS.includes(v.kind as OrderKind)) return false;
+  if (typeof v.kind !== "string" || !ORDER_KINDS.includes(v.kind as OrderKind))
+    return false;
   if (v.parent !== null && typeof v.parent !== "string") return false;
   if (typeof v.rank !== "string" || v.rank.length === 0) return false;
   if (v.name !== undefined && typeof v.name !== "string") return false;

@@ -76,7 +76,7 @@ const kindOfKey = (key: string): OrderKind | null =>
 
 /** A branch is a kind whose descriptor accepts at least one child kind. */
 const isBranchKind = (kind: OrderKind): kind is BranchKind =>
-  ORDER_KIND_DESCRIPTOR[kind].canContain.length > 0;
+  ORDER_KIND_DESCRIPTOR[kind]?.canContain.length > 0;
 
 export {
   ORDER_KIND,
