@@ -33,6 +33,7 @@ import {
   PROGRAMMATIC_VIA,
   SYSTEM_VIA,
   SettledOperation,
+  VIEW_CHANGE_HINT_KIND,
   type ViewChangeHint,
   ensureEvents,
   publish,
@@ -424,6 +425,12 @@ class LayerController implements LayerAPI {
    *  publication seam below never emits twice for a version, whether the
    *  version came from runEffects or from a panel-only bump. */
   private lastPublishedViewVersion = -1;
+  /** Hints/origin/operation for a projection-only apply. The ABSENT command
+   *  below changes no doc but still goes through the one apply funnel, so the
+   *  view version has exactly one allocation site (runEffects). */
+  private pendingViewHints: readonly ViewChangeHint[] | null = null;
+  private pendingViewOperation: SettledOperation | null = null;
+  private pendingViewOrigin: EventOrigin | null = null;
   /** Ids re-registered during an in-flight retirement fan-out. Registration
    *  marks this directly; the old row-event listeners are gone with the
    *  collapsed event table. */
@@ -1151,8 +1158,8 @@ class LayerController implements LayerAPI {
         hasViewChangedListeners: () =>
           this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
         rebuild: version => this.rebuildPublicView(version),
-        publish: (version, hints) => {
-          this.publishViewChange(hints);
+        publish: (_version, hints) => {
+          this.publishViewChange(this.pendingViewHints ?? hints);
         },
       });
     };
@@ -1170,30 +1177,48 @@ class LayerController implements LayerAPI {
   private publishViewChange(
     hints: readonly ViewChangeHint[],
     operation?: SettledOperation,
-    origin: EventOrigin = {
-      kind: ORIGIN_KIND.PROGRAMMATIC,
-      via: PROGRAMMATIC_VIA.SELF,
-    },
+    origin?: EventOrigin,
   ): void {
     if (this.lastPublishedViewVersion === this.viewVersion) return;
     this.lastPublishedViewVersion = this.viewVersion;
     if (!this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED)) return;
     const payload = { version: this.viewVersion, changes: hints };
-    if (operation) operation.emit(EVENTS.LAYER_VIEW_CHANGED, payload, origin);
-    else publish(this.events, EVENTS.LAYER_VIEW_CHANGED, payload, origin);
+    const target = operation ?? this.pendingViewOperation ?? undefined;
+    const source = origin ??
+      this.pendingViewOrigin ?? {
+        kind: ORIGIN_KIND.PROGRAMMATIC,
+        via: PROGRAMMATIC_VIA.SELF,
+      };
+    if (target) target.emit(EVENTS.LAYER_VIEW_CHANGED, payload, source);
+    else publish(this.events, EVENTS.LAYER_VIEW_CHANGED, payload, source);
   }
 
-  /** Bump the same public view version for a projection with no doc apply behind
-   *  it (row insert/refresh, capability recovery, delete/basemap hints). The
-   *  versioned payload goes through the same one channel as every doc write. */
+  /** Announce a projection with no doc write behind it (row insert/refresh,
+   *  capability recovery, delete/basemap hints). A forced ABSENT command runs
+   *  the normal apply funnel with an unchanged doc: runEffects allocates the
+   *  one view version, rebuilds the public projection and publishes through
+   *  the single view channel. No second bump site exists. */
   private announceViewChange(
     hints: readonly ViewChangeHint[],
     operation: SettledOperation,
     origin: EventOrigin,
   ): void {
-    const version = ++this.viewVersion;
-    this.publicView = { rows: this.publicView.rows, version };
-    this.publishViewChange(hints, operation, origin);
+    const priorHints = this.pendingViewHints;
+    const priorOperation = this.pendingViewOperation;
+    const priorOrigin = this.pendingViewOrigin;
+    this.pendingViewHints = hints;
+    this.pendingViewOperation = operation;
+    this.pendingViewOrigin = origin;
+    try {
+      this.applyCommand({
+        type: COMMAND_TYPES.ABSENT,
+        opts: { persist: false, force: true },
+      });
+    } finally {
+      this.pendingViewHints = priorHints;
+      this.pendingViewOperation = priorOperation;
+      this.pendingViewOrigin = priorOrigin;
+    }
   }
 
   /** Build the one public projection from the facade result already stored in
@@ -1946,24 +1971,32 @@ class LayerController implements LayerAPI {
       this.markRetirementReplacement(opts.id);
       if (mutation.kind === "insert") {
         // New row: the row is inserted by the membership view hint; the
-        // stored-state projection is left to the single applyIntentState below,
-        // so the registration entry holds the delta and can announce it after
-        // the row, the count and the order are all settled.
-        this.announceViewChange([{ kind: "membership", key: opts.id }], operation, {
-          kind: ORIGIN_KIND.PROGRAMMATIC,
-          via: PROGRAMMATIC_VIA.INIT,
-        });
+        // stored-state projection is left to the single applyIntentState below.
+        this.announceViewChange(
+          [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: opts.id }],
+          operation,
+          {
+            kind: ORIGIN_KIND.PROGRAMMATIC,
+            via: PROGRAMMATIC_VIA.INIT,
+          },
+        );
       } else {
         // Re-registration is how the API says "this layer's content changed",
         // so the row's cached field list and resolved field are both stale.
-        this.announceViewChange([{ kind: "row", key: opts.id }], operation, {
-          kind: ORIGIN_KIND.PROGRAMMATIC,
-          via: PROGRAMMATIC_VIA.REFRESH,
-        });
+        // It is not a membership change: the entry swap and the post-replay
+        // refresh are two row hints, never a second insert.
+        this.announceViewChange(
+          [{ kind: VIEW_CHANGE_HINT_KIND.ROW, key: opts.id }],
+          operation,
+          {
+            kind: ORIGIN_KIND.PROGRAMMATIC,
+            via: PROGRAMMATIC_VIA.REFRESH,
+          },
+        );
       }
-      // The row insert/update above is this registration's first fan-out: a
-      // throw there dooms it, so stop before projecting state or announcing a
-      // layer that is about to be rolled back.
+      // That view fan-out is this registration's first side effect: a throw
+      // there dooms it, so stop before projecting state or announcing a layer
+      // that is about to be rolled back.
       this.stopOnFailure(operation);
       // A stored dimension must be replayed on first registration too. Heatmap
       // and Measure register after LayerControl has attached, so this is the only
@@ -1977,12 +2010,16 @@ class LayerController implements LayerAPI {
       const moved = this.replayStoredState(opts.id);
       // Incremental: refresh only the new/updated row's cells instead of
       // re-scanning every row (initTypesAndVisibility is a full pass used on
-      // attach/fold). Fires after applyIntentState so the row reflects the fresh
-      // map state.
-      this.announceViewChange([{ kind: "row", key: opts.id }], operation, {
-        kind: ORIGIN_KIND.PROGRAMMATIC,
-        via: PROGRAMMATIC_VIA.REFRESH,
-      });
+      // attach/fold). Fires after applyIntentState so the row reflects the
+      // fresh map state.
+      this.announceViewChange(
+        [{ kind: VIEW_CHANGE_HINT_KIND.ROW, key: opts.id }],
+        operation,
+        {
+          kind: ORIGIN_KIND.PROGRAMMATIC,
+          via: PROGRAMMATIC_VIA.REFRESH,
+        },
+      );
       // The registration changed row structure: the derived state (role
       // count / tri-state / tree connectors) is re-derived through the
       // barrier after the membership hint, so every view subscriber reads a
@@ -2670,10 +2707,14 @@ class LayerController implements LayerAPI {
       // No gate before the first event: retireEntry just removed the entry and
       // nothing has had a chance to re-register it yet. Every subsequent event
       // is gated.
-      this.announceViewChange([{ kind: "membership", key: id }], operation, {
-        kind: ORIGIN_KIND.SYSTEM,
-        via: SYSTEM_VIA.TEARDOWN,
-      });
+      this.announceViewChange(
+        [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: id }],
+        operation,
+        {
+          kind: ORIGIN_KIND.SYSTEM,
+          via: SYSTEM_VIA.TEARDOWN,
+        },
+      );
       if (!gate()) return false;
       // The row was just removed: rescan the role's count so the toggle-all
       // checkbox reflects the removal in the same frame. The barrier owns the
@@ -2767,7 +2808,7 @@ class LayerController implements LayerAPI {
         // lets every subscriber read the re-derived state.
         this.invalidateDerived();
         this.announceViewChange(
-          [{ kind: "membership", key: CONST.SOLID_BASEMAP_ID }],
+          [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: CONST.SOLID_BASEMAP_ID }],
           operation,
           { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
         );
@@ -2852,7 +2893,7 @@ class LayerController implements LayerAPI {
       // the derived state and the membership view hint below carries it.
       this.invalidateDerived();
       this.announceViewChange(
-        [{ kind: "membership", key: CONST.SOLID_BASEMAP_ID }],
+        [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: CONST.SOLID_BASEMAP_ID }],
         operation,
         { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
       );
@@ -3505,7 +3546,7 @@ class LayerController implements LayerAPI {
     if (changed.length > 0) {
       const operation = this.beginOperation();
       this.announceViewChange(
-        changed.map(id => ({ kind: "view" as const, key: id })),
+        changed.map(id => ({ kind: VIEW_CHANGE_HINT_KIND.VIEW, key: id })),
         operation,
         { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
       );

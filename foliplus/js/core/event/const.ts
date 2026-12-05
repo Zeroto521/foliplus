@@ -181,8 +181,19 @@ const PROGRAMMATIC_VIA = {
   INIT: "init",
 } as const;
 const SYSTEM_VIA = { TEARDOWN: "teardown", RESET: "reset" } as const;
+/** Public LAYER_VIEW_CHANGED hint categories. They are compared at runtime by
+ *  third-party subscribers, so the union is derived from this table, not the
+ *  other way around. */
+const VIEW_CHANGE_HINT_KIND = {
+  ROW: "row",
+  MEMBERSHIP: "membership",
+  ORDER: "order",
+  VIEW: "view",
+  AGGREGATE: "aggregate",
+} as const;
 
 export {
+  VIEW_CHANGE_HINT_KIND,
   EVENTS,
   EVENT_POLICY,
   EVENT_POLICY_KIND,

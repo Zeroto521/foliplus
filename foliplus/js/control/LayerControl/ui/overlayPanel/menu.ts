@@ -9,7 +9,7 @@ import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { filterCapabilityOf, isFilterCapable } from "./filter.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { finishRename } from "./rename.js";
-import { EVENTS } from "#core/event/index.js";
+import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
   type LayerRole,
   folderKeysOfRole,
@@ -157,9 +157,9 @@ const scheduleMoreMenu = (ui: LayerUI): (() => void) => {
     if (
       payload.changes.some(
         hint =>
-          hint.kind === "order" ||
-          hint.kind === "membership" ||
-          hint.kind === "aggregate",
+          hint.kind === VIEW_CHANGE_HINT_KIND.ORDER ||
+          hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP ||
+          hint.kind === VIEW_CHANGE_HINT_KIND.AGGREGATE,
       )
     ) {
       run();

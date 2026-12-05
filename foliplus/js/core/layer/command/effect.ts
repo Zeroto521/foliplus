@@ -8,7 +8,7 @@
 import type { OrderDoc } from "../model/doc.js";
 import type { OrderView } from "../resolve/view.js";
 import type { ApplyOpts, ApplyPorts } from "./apply.js";
-import type { ViewChangeHint } from "#core/event/index.js";
+import { VIEW_CHANGE_HINT_KIND, type ViewChangeHint } from "#core/event/index.js";
 
 const VIEW_CHANGE_HINT_LIMIT = 16;
 const EMPTY_VIEW_CHANGE_HINTS: readonly ViewChangeHint[] = Object.freeze([]);
@@ -19,10 +19,14 @@ const hintKindOf = (
   before: OrderNode | undefined,
   after: OrderNode | undefined,
 ): ViewChangeHint["kind"] => {
-  if (before === undefined || after === undefined) return "row";
-  if (before.hidden !== after.hidden) return "membership";
-  if (before.parent !== after.parent || before.rank !== after.rank) return "order";
-  return "view";
+  if (before === undefined || after === undefined) {
+    return VIEW_CHANGE_HINT_KIND.ROW;
+  }
+  if (before.hidden !== after.hidden) return VIEW_CHANGE_HINT_KIND.MEMBERSHIP;
+  if (before.parent !== after.parent || before.rank !== after.rank) {
+    return VIEW_CHANGE_HINT_KIND.ORDER;
+  }
+  return VIEW_CHANGE_HINT_KIND.VIEW;
 };
 
 /** Bounded category+key hints derived from the two documents. More than the
@@ -49,9 +53,11 @@ const viewChangeHintsOf = (
     if (next.nodes[key] === undefined) changed.add(key);
   }
   if (current.filters !== next.filters) changed.add("filters");
-  if (changed.size === 0) return [{ kind: "view", key: "*" }];
+  if (changed.size === 0) {
+    return [{ kind: VIEW_CHANGE_HINT_KIND.VIEW, key: "*" }];
+  }
   if (changed.size > VIEW_CHANGE_HINT_LIMIT) {
-    return [{ kind: "aggregate", key: "*" }];
+    return [{ kind: VIEW_CHANGE_HINT_KIND.AGGREGATE, key: "*" }];
   }
   return [...changed].sort().map(key => ({
     kind: hintKindOf(current.nodes[key], next.nodes[key]),

@@ -8,6 +8,7 @@ import {
   type ORIGIN_KIND,
   type PROGRAMMATIC_VIA,
   type SYSTEM_VIA,
+  type VIEW_CHANGE_HINT_KIND,
 } from "./const.js";
 import type { LayerKind } from "#core/layer/index.js";
 
@@ -43,7 +44,8 @@ interface LayerFilterChangePayload {
 /** A bounded category+key signal about one part of the view that moved.
  *  Hints are advisory: subscribers pull the authoritative rows from
  *  LayerAPI.view(). More than the cap collapses to one aggregate hint. */
-type ViewChangeHintKind = "row" | "membership" | "order" | "view" | "aggregate";
+type ViewChangeHintKind =
+  (typeof VIEW_CHANGE_HINT_KIND)[keyof typeof VIEW_CHANGE_HINT_KIND];
 
 interface ViewChangeHint {
   readonly kind: ViewChangeHintKind;
@@ -110,4 +112,9 @@ interface EventMeta {
   readonly origin?: EventOrigin;
 }
 
-export type { EventPayloadMap, EventOrigin, EventMeta, ViewChangeHint };
+export type {
+  EventPayloadMap,
+  EventOrigin,
+  EventMeta,
+  ViewChangeHint,
+};

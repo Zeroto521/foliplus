@@ -74,7 +74,12 @@ import {
 } from "./style/styleBag.js";
 import { forgetDegradedHint } from "./style/valuePaint.js";
 import type { LayerUI } from "./surface.js";
-import { EVENTS, type EventPayloadMap, ensureEvents } from "#core/event/index.js";
+import {
+  EVENTS,
+  type EventPayloadMap,
+  VIEW_CHANGE_HINT_KIND,
+  ensureEvents,
+} from "#core/event/index.js";
 import { NODE_KEY_PREFIX, ROLE } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 
@@ -428,7 +433,11 @@ const bindLayerEvents = (ui: LayerUI): void => {
     key.startsWith(NODE_KEY_PREFIX.LAYER)
       ? key.slice(NODE_KEY_PREFIX.LAYER.length)
       : key;
-  const applyRowEffects = (id: string): void => {
+  const applyRowEffects = (
+    id: string,
+    membershipHint: boolean,
+    rowHint: boolean,
+  ): void => {
     const layerInfo = registry.get(id);
     if (!layerInfo) {
       // A retired id: the label/canvas teardown already happened; only the
@@ -438,38 +447,57 @@ const bindLayerEvents = (ui: LayerUI): void => {
       forgetDegradedHint(ui.c.map, id);
       return;
     }
-    const item = ui.uiContainer?.querySelector<HTMLElement>(
+    let item = ui.uiContainer?.querySelector<HTMLElement>(
       `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
     );
+    const inserted = !item;
     if (!item) {
       insertLayerItem(ui, layerInfo);
-      return;
+      item = ui.uiContainer?.querySelector<HTMLElement>(
+        `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
+      );
     }
-    updateLayerItemLabel(ui, layerInfo);
-    invalidateFields(ui, id);
-    // Rebuild the row cells from the settled projection: a re-registration
-    // changes the field list and the state written by the replay pass.
-    initLayerItem(ui, layerInfo);
+    // The two hint kinds keep the old fan-out order: membership (insert,
+    // label + field-cache invalidation) precedes the row refresh. A row that
+    // was just inserted is already keyed/painted by insertLayerItem — a
+    // second initLayerItem in the same pass re-walks the layer and writes the
+    // filter cache twice (measured by the cost pins).
+    if (membershipHint && item && !inserted) {
+      updateLayerItemLabel(ui, layerInfo);
+      invalidateFields(ui, id);
+    }
+    if (rowHint && item && !inserted) {
+      updateLayerItemLabel(ui, layerInfo);
+      initLayerItem(ui, layerInfo);
+    }
   };
   const signalHandlers: ScopeSubscription[] = [];
   signalHandlers.push(
     subscribe(EVENTS.LAYER_VIEW_CHANGED, payload => {
       if (payload.version <= appliedViewVersion) return;
       appliedViewVersion = payload.version;
-      const ids = new Set<string>();
+      const rowHints = new Map<string, { membership: boolean; row: boolean }>();
       let membership = false;
       let order = false;
       let aggregate = false;
       for (const hint of payload.changes) {
-        if (hint.kind === "row" || hint.kind === "membership") {
-          ids.add(viewIdOf(hint.key));
-          if (hint.kind === "membership") membership = true;
-        } else if (hint.kind === "order") {
+        if (
+          hint.kind === VIEW_CHANGE_HINT_KIND.ROW ||
+          hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP
+        ) {
+          const id = viewIdOf(hint.key);
+          const effects = rowHints.get(id) ?? { membership: false, row: false };
+          if (hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP) {
+            effects.membership = true;
+            membership = true;
+          } else effects.row = true;
+          rowHints.set(id, effects);
+        } else if (hint.kind === VIEW_CHANGE_HINT_KIND.ORDER) {
           order = true;
-        } else if (hint.kind === "aggregate") {
+        } else if (hint.kind === VIEW_CHANGE_HINT_KIND.AGGREGATE) {
           aggregate = true;
         } else if (
-          hint.kind === "view" &&
+          hint.kind === VIEW_CHANGE_HINT_KIND.VIEW &&
           ui.overlayPanel.stylePanelLayerId === hint.key
         ) {
           // A recovered capability must reach an already-open style panel.
@@ -477,12 +505,16 @@ const bindLayerEvents = (ui: LayerUI): void => {
         }
       }
       if (aggregate) {
-        for (const layerInfo of registry.items) applyRowEffects(layerInfo.id);
+        for (const layerInfo of registry.items) {
+          applyRowEffects(layerInfo.id, true, true);
+        }
         syncRowOrder(ui);
         syncNoBasemap(ui);
         return;
       }
-      for (const id of ids) applyRowEffects(id);
+      for (const [id, effects] of rowHints) {
+        applyRowEffects(id, effects.membership, effects.row);
+      }
       if (order) syncRowOrder(ui);
       if (membership) syncNoBasemap(ui);
     }),

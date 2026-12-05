@@ -32,7 +32,7 @@ import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
-import { EVENTS } from "#core/event/index.js";
+import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
   FILTER_KIND,
   type FilterDimension,
@@ -408,7 +408,8 @@ const subscribeFilterSignals = (
         lastViewVersion = payload.version;
         const touched = payload.changes.some(
           hint =>
-            (hint.kind === "row" || hint.kind === "membership") &&
+            (hint.kind === VIEW_CHANGE_HINT_KIND.ROW ||
+              hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP) &&
             (hint.key === state.layerId ||
               hint.key === NODE_KEY_PREFIX.LAYER + state.layerId ||
               hint.key === "*"),
