@@ -709,7 +709,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     const panel = () => item.querySelector(`.${CONST.CLASSES.FILTER_PANEL}`);
 
     // Same entry + same id: a non-identity signal keeps the panel open.
-    ui.events.publish(EVENTS.LAYER_ITEM_UPDATED, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_VIEW_CHANGED, {
+      version: manager.view().version + 1,
+      changes: [{ kind: "row", key: "pnt" }],
+    });
     expect(panel()).not.toBeNull();
 
     // Re-registration replaces the entry object: the panel must close.
@@ -719,7 +722,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       role: "overlay",
       layer: { options: {}, eachLayer: vi.fn() } as unknown as L.Layer,
     });
-    ui.events.publish(EVENTS.LAYER_ITEM_REFRESHED, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_VIEW_CHANGED, {
+      version: manager.view().version + 1,
+      changes: [{ kind: "row", key: "pnt" }],
+    });
     expect(panel()).toBeNull();
     expect(ui.overlayPanel.activeFilterPanel).toBeNull();
   });
@@ -915,7 +921,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     const item = findItem(ui, "pnt");
     ui.openFilterPanel(item);
 
-    ui.events.publish(EVENTS.LAYER_ITEM_UPDATED, { id: "other" });
+    ui.events.publish(EVENTS.LAYER_VIEW_CHANGED, {
+      version: manager.view().version + 1,
+      changes: [{ kind: "row", key: "other" }],
+    });
     ui.events.publish(EVENTS.LAYER_DELETED, { id: "other" });
     ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "other" });
 

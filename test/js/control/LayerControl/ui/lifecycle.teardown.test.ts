@@ -71,18 +71,12 @@ describe("LayerUI teardown — the ordered scope", () => {
     // A dropped unsubscribe used to be invisible; pinning the subscription
     // list makes a missing one show up here as a gap instead of a leak.
     expect(ui.unsubscribeLayerSignals.map(subscription => subscription.name)).toEqual([
-      "layer-item-added",
-      "layer-item-updated",
-      "layer-item-refreshed",
-      "layer-capability-changed",
+      // The eight row/role/order/capability/basemap signals are now one
+      // versioned view subscription; filter and overlay-clear keep their own
+      // contracts. Two clears, not one per surface: the state machine closes
+      // whichever surface is open and the focus spotlight is its own map state.
+      "layer-view-changed",
       "layer-filter-change",
-      "layer-item-removed",
-      "layer-role-count-changed",
-      "layer-list-rebuild",
-      "layer-no-basemap-changed",
-      // Two, not one per surface: the state machine closes whichever surface is
-      // open (openSurface.ts), and the focus spotlight is still its own map
-      // state. Adding a surface adds no subscriber here.
       "layer-overlay-clear",
       "layer-overlay-clear",
     ]);

@@ -48,7 +48,7 @@ const invalidateFieldCache = (ui: LayerUI, layerId: string): void => {
   // drop the Tier2 filterFeatures row and bump the dataRevision so the
   // Tier1 presence probe knows its cached answer is stale too. The two
   // invalidations live here because this is the single confluence point
-  // for LAYER_ITEM_REMOVED / LAYER_ITEM_COUNT_CHANGE / LAYER_ITEM_UPDATED.
+  // for membership/row view hints and LAYER_ITEM_COUNT_CHANGE.
   const cachedFeatures = ui.runtimeStore?.getFilterFeatures?.(layerId);
   if (cachedFeatures) invalidateFilterLeafSet(cachedFeatures.features);
   ui.runtimeStore.deleteFilterFeatures(layerId);
@@ -67,7 +67,7 @@ const replayLabelState = (ui: LayerUI, layerId: string): void => {
 };
 
 /** Cache drop + label replay in one call — the composite the rare one-shot
- *  paths keep (LAYER_ITEM_UPDATED: a re-registration changes the labelable
+ *  paths keep (row view hint: a re-registration changes the labelable
  *  field set AND the drawn text in the same step). The replay matters: the
  *  drawn labels carry text baked from the *old* fields, and the picker would
  *  resolve a different default field, so without it the map and the panel

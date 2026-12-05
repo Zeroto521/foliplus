@@ -8,6 +8,7 @@ import {
   type ORIGIN_KIND,
   type PROGRAMMATIC_VIA,
   type SYSTEM_VIA,
+  type VIEW_CHANGE_HINT_KIND,
 } from "./const.js";
 import type { LayerKind } from "#core/layer/index.js";
 
@@ -43,7 +44,8 @@ interface LayerFilterChangePayload {
 /** A bounded category+key signal about one part of the view that moved.
  *  Hints are advisory: subscribers pull the authoritative rows from
  *  LayerAPI.view(). More than the cap collapses to one aggregate hint. */
-type ViewChangeHintKind = "row" | "membership" | "order" | "view" | "aggregate";
+type ViewChangeHintKind =
+  (typeof VIEW_CHANGE_HINT_KIND)[keyof typeof VIEW_CHANGE_HINT_KIND];
 
 interface ViewChangeHint {
   readonly kind: ViewChangeHintKind;
@@ -67,15 +69,7 @@ interface EventPayloadMap {
   [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { id: string };
   [EVENTS.LAYER_STYLE_CHANGE]: { id: string };
   [EVENTS.CONTROL_ATTACHED]: { component: string };
-  [EVENTS.LAYER_ITEM_ADDED]: { id: string };
-  [EVENTS.LAYER_ITEM_UPDATED]: { id: string };
-  [EVENTS.LAYER_ITEM_REFRESHED]: { id: string };
-  [EVENTS.LAYER_CAPABILITY_CHANGED]: { id: string };
-  [EVENTS.LAYER_ITEM_REMOVED]: { id: string };
-  [EVENTS.LAYER_ROLE_COUNT_CHANGED]: { role: string };
-  [EVENTS.LAYER_LIST_REBUILD]: void;
   [EVENTS.LAYER_VIEW_CHANGED]: ViewChangedPayload;
-  [EVENTS.LAYER_NO_BASEMAP_CHANGED]: void;
   [EVENTS.OVERLAY_CLEAR]: void;
   [EVENTS.LAYER_FILTER_CHANGE]: LayerFilterChangePayload;
 }
@@ -118,4 +112,9 @@ interface EventMeta {
   readonly origin?: EventOrigin;
 }
 
-export type { EventPayloadMap, EventOrigin, EventMeta, ViewChangeHint };
+export type {
+  EventPayloadMap,
+  EventOrigin,
+  EventMeta,
+  ViewChangeHint,
+};
