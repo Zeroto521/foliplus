@@ -5,7 +5,7 @@
 // "folder" / "group" literal or concatenate a "layer:"-style prefix by hand
 // (guarded by test/js/guard/order-vocabulary.test.ts).
 //
-// ORDER_KIND_DESCRIPTOR is the §5.1 kind registry: the declarative facts every
+// ORDER_KIND_DESCRIPTOR is the kind registry: the declarative facts every
 // read path shares (key prefix, parent-to-child permission, role ownership, depth
 // and z contribution). Projection functions (projectRow/projectBranch) stay in
 // resolve/tree.ts — a model module must not import the view tier. A physical

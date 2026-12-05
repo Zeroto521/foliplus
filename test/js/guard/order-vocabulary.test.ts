@@ -563,7 +563,7 @@ describe("kind descriptor is the single read source", () => {
     ]);
   });
 
-  it("roleScoped, depthCost and zContribution match the §5.1 contract", () => {
+  it("roleScoped, depthCost and zContribution match the design contract", () => {
     expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].roleScoped).toBe(true);
     expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].roleScoped).toBe(false);
     expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped).toBe(false);
