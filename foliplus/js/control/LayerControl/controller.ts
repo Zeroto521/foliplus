@@ -1,11 +1,6 @@
 import * as CONST from "./const.js";
 import { ControlStatePersistence } from "./controlState.js";
-import {
-  readDeclaredFilter,
-  readDeclaredIconColorOpacity,
-  readDeclaredMarkerColorOpacity,
-  readDeclaredOpacity,
-} from "./declared/index.js";
+import { readDeclaredFilter, readDeclaredOpacity } from "./declared/index.js";
 import {
   LayerIntentStore,
   LayerOrchestration,
