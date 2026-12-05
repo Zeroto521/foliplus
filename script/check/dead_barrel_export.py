@@ -89,9 +89,10 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # moveBefore, resetOrder) whose live symbols are now published from
 # command/operation.ts, so the reviewed ledger shrank from 277 to 274.
 # The Heatmap B2 composition removed three more (HeatmapManagerSurface x2,
-# surfaceMethods) so the reviewed ledger is 271 and the cap follows it down.
+# surfaceMethods) so the reviewed ledger is 271; the finite-predicate merge then
+# retired the isNumericValue define + re-export entries, leaving 269.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 271
+BASELINE_MAX_EXPORTS = 269
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

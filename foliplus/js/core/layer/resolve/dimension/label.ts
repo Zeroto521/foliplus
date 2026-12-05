@@ -9,6 +9,7 @@
 import { STYLE_PROVENANCE } from "#core/layer/const.js";
 import type { LabelConfig } from "#core/layer/intent.js";
 import type { StyleProvenance } from "#core/layer/query/type.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 
@@ -128,7 +129,7 @@ const labelPatch = (
   if (typeof patch.color === "string") {
     value = { ...value, color: patch.color };
   }
-  if (typeof patch.size === "number" && Number.isFinite(patch.size)) {
+  if (isFiniteNumber(patch.size)) {
     value = { ...value, size: patch.size };
   }
   if (isNumberStyle(patch.format)) {

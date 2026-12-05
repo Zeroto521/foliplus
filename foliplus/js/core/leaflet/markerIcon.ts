@@ -41,6 +41,7 @@ import {
 } from "./markerColorPreset.js";
 import { walkLeaf } from "#core/layer/runtime/walkLeaf.js";
 import { detachMarkerIcons, mountedIconElement } from "#core/leafletAdapter.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";
 import { GLYPH_CLASS } from "#ui/index.js";
@@ -288,11 +289,7 @@ const scaleBox = (
   baseHeight: number,
   declaredSize: number | undefined,
 ): { size: [number, number]; anchor: [number, number] } => {
-  if (
-    typeof declaredSize !== "number" ||
-    !Number.isFinite(declaredSize) ||
-    declaredSize <= 0
-  ) {
+  if (!isFiniteNumber(declaredSize) || declaredSize <= 0) {
     return {
       size: [baseWidth, baseHeight],
       anchor: [Math.floor(baseWidth / 2), baseHeight],
@@ -483,11 +480,7 @@ const buildMarkerIcon = (opts: {
   // (defect: a hard-coded BASE_WIDTH mis-scaled the sprite path).
   const spriteBase = spriteBaseOf(author);
   const declaredSize =
-    typeof opts.iconSize === "number" &&
-    Number.isFinite(opts.iconSize) &&
-    opts.iconSize > 0
-      ? opts.iconSize
-      : undefined;
+    isFiniteNumber(opts.iconSize) && opts.iconSize > 0 ? opts.iconSize : undefined;
   const spriteScale = declaredSize === undefined ? 1 : declaredSize / spriteBase.width;
   const scaledSize: [number, number] = [
     Math.round(spriteBase.width * spriteScale),
