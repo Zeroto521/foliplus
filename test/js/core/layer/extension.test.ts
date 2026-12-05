@@ -54,6 +54,26 @@ describe("extension namespace", () => {
     expect(clearExtension(cleared, "absent")).toBe(cleared);
   });
 
+  it("refuses a non-object extension map without touching siblings", () => {
+    const warn = vi.fn();
+    expect(sanitizeExtensionMap(undefined, warn)).toBeUndefined();
+    expect(sanitizeExtensionMap([], warn)).toBeUndefined();
+    expect(sanitizeExtensionMap(42, warn)).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("writes a fresh slot and no-ops on an unserialisable value", () => {
+    const fresh = doc();
+    expect(setExtension(fresh, "acme.x", { moment: 2 }).extensions).toEqual({
+      "acme.x": { moment: 2 },
+    });
+    expect(fresh.extensions).toBeUndefined();
+    const withSibling = doc({ "acme.other": { keep: true } });
+    expect(setExtension(withSibling, "acme.x", undefined as unknown as JsonValue)).toBe(
+      withSibling,
+    );
+  });
+
   it("drops one poisoned entry without losing its siblings", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const clean = { moment: 1 };

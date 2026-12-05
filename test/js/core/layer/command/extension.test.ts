@@ -20,4 +20,12 @@ describe("extensionRejectionOf", () => {
     expect(extensionRejectionOf("set", "acme.x", { anything: [1, "two"] })).toBeNull();
     expect(extensionRejectionOf("clear", "acme.x")).toBeNull();
   });
+
+  it("re-normalises once before accepting a value", () => {
+    // The first stringify passes; the same rule in the doc normaliser rejects
+    // a changing toJSON, so a rejected value can never reach apply.
+    let calls = 0;
+    const value = { toJSON: () => (++calls === 1 ? { ok: true } : undefined) };
+    expect(extensionRejectionOf("set", "acme.x", value)).toBe("invalid_value");
+  });
 });
