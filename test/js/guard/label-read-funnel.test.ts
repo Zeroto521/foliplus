@@ -121,9 +121,9 @@ describe("label read funnel", () => {
   });
 
   it("getStyle reads the label seam instead of assembling label fields by hand", () => {
-    const controller = files["control/LayerControl/controller.ts"]!;
-    expect(controller).toContain("labelFromProvider(labelRes, values)");
+    const styleQuery = files["control/LayerControl/domain/styleQuery.ts"]!;
+    expect(styleQuery).toContain("labelFromProvider(labelRes, values)");
     // The old hand-written field list would silently re-derive the merge.
-    expect(controller).not.toContain("const label = this.label.getConfig(id);");
+    expect(styleQuery).not.toContain("const label = this.label.getConfig(id);");
   });
 });

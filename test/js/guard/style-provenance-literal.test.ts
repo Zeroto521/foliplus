@@ -1,7 +1,7 @@
 // test/js/guard/style-provenance-literal — StyleProvenance is one vocabulary in STYLE_PROVENANCE.
 //
 // Three value emit sites speak this vocabulary: registry.ts is where a
-// dimension source is DECIDED (none / intent / author), controller.ts prov()
+// dimension source is DECIDED (none / intent / author), styleQuery.ts prov()
 // maps that source onto the host-facing snapshot (adding declared), and
 // paintObservation.ts supplies the fallback when a channel is absent. Both
 // types derive from the constant: StyleProvenance in query/type.ts, and
@@ -22,7 +22,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(".");
 const CONST = "foliplus/js/core/layer/const.ts";
 const QUERY_TYPE = "foliplus/js/core/layer/query/type.ts";
-const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
+const STYLE_QUERY = "foliplus/js/control/LayerControl/domain/styleQuery.ts";
 const PAINT = "foliplus/js/core/layer/paintObservation.ts";
 const REGISTRY = "foliplus/js/control/LayerControl/ui/style/registry.ts";
 const CONTROL_TYPE = "foliplus/js/control/LayerControl/type.ts";
@@ -53,7 +53,11 @@ const emitText = (): string =>
       "valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {",
       "          },",
     ),
-    between(read(CONTROLLER), "const prov = (key: string): StyleProvenance => {", "};"),
+    between(
+      read(STYLE_QUERY),
+      "const prov = (key: string): StyleProvenance => {",
+      "};",
+    ),
     between(
       read(PAINT),
       "const NO_SOURCE: Record<PaintChannel, StyleProvenance> = {",
