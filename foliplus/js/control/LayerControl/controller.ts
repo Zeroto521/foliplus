@@ -39,6 +39,7 @@ import {
   type CreateLayersAPI,
   type CreateLayersOpts,
   DIM,
+  EFFECT_ORDER,
   FILTER_KIND,
   FILTER_SOURCE,
   FOLDER_NAME_MAX,
@@ -57,7 +58,9 @@ import {
   type LabelAwareLayer,
   type LayerAPI,
   type LayerApiCapabilities,
+  type LayerApplyRecord,
   type LayerCapabilities,
+  type LayerDebug,
   type LayerDeclaration,
   LayerFactory,
   type LayerFilter,
@@ -92,6 +95,7 @@ import {
   buildFilterFeatures,
   countFeatureGeometry,
   createHiddenFilterQuery,
+  createLayerDebug,
   createLeafElementCache,
   createLeafHiddenIndex,
   defaultDoc,
@@ -136,7 +140,7 @@ import {
 } from "#core/layer/index.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
-import { mountMapApi } from "#core/mapApi.js";
+import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
@@ -476,6 +480,16 @@ class LayerController implements LayerAPI {
   });
   /** Only the nextViewVersion apply port increments this counter. */
   private viewVersion = 0;
+  /** The last real apply, in the shape `map.foliplus.debug.lastApply` reports;
+   *  null until an apply actually changes the view. */
+  private lastApply: LayerApplyRecord | null = null;
+  /** Read-only observability surface, mounted as `map.foliplus.debug`. Each key
+   *  forwards to its single source, so a reader can never see a stale copy. */
+  private readonly layerDebug: LayerDebug = createLayerDebug({
+    doc: () => this.orderDoc,
+    lastApply: () => this.lastApply,
+    viewVersion: () => this.viewVersion,
+  });
   private layerRowById = new Map<string, LayerViewRow>();
   declare layerRegistry: LayerInfoRegistry;
   declare pendingRegistrations: LayerInfo[];
@@ -966,6 +980,7 @@ class LayerController implements LayerAPI {
     // LayerController itself implements LayerAPI, so it becomes the map's API.
     ensureLayerAPI(this.map);
     mountMapApi(this.map, "LayerAPI", this);
+    mountMapApi(this.map, "debug", this.layerDebug);
   }
 
   /** Mark every live surface whose tree owns `layer`.
@@ -1159,6 +1174,8 @@ class LayerController implements LayerAPI {
   /** Public only as query/api.ts's forwardDispatch target: the one write
    *  funnel stays here, no caller gains a second apply path. */
   applyCommand(cmd: Command): void {
+    const startedAt = Date.now();
+    const versionBefore = this.viewVersion;
     const apply = (next: Command): void => {
       dispatchCommand(next, {
         current: this.orderDoc,
@@ -1197,6 +1214,17 @@ class LayerController implements LayerAPI {
       });
     };
     forwardDispatch(cmd, { applyCommand: apply });
+    // Only a real apply allocates a version (applyOrder gates the no-op case),
+    // so this condition is the no-op test: a no-op must not overwrite the
+    // record of the last apply that did something.
+    if (this.viewVersion !== versionBefore) {
+      this.lastApply = Object.freeze({
+        command: cmd.type,
+        effects: EFFECT_ORDER,
+        revision: this.viewVersion,
+        ms: Date.now() - startedAt,
+      });
+    }
   }
 
   /** Build the one public projection from the facade result already stored in
@@ -3870,6 +3898,7 @@ class LayerController implements LayerAPI {
         // above failed, or consumers keep holding this destroyed manager.
         // `force` is required: without it the existing (destroyed) manager
         // would short-circuit the stub replacement and stay live on the map.
+        ["unmount-debug", () => unmountMapApi(this.map, "debug")],
         ["install-stub-api", () => ensureLayerAPI(this.map, true)],
       ],
       failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),

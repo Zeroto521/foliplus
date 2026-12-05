@@ -154,6 +154,7 @@
   "core/layer/model/folderName",
   "core/layer/model/layer",
   "core/layer/query/api",
+  "core/layer/query/debug",
   "core/layer/query/hidden",
   "core/layer/query/type",
   "core/layer/runtime/presence",

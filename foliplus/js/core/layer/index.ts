@@ -331,9 +331,12 @@ export type {
   StyleProvenance,
   VisibilityVerdict,
 } from "./query/type.js";
+export { createLayerDebug } from "./query/debug.js";
+export type { LayerApplyRecord, LayerDebug } from "./query/debug.js";
 export { createHiddenFilterQuery } from "./query/hidden.js";
 
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/command.js";
+export { EFFECT_ORDER } from "./command/effect.js";
 export type { Command } from "./command/command.js";

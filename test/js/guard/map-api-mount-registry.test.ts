@@ -58,6 +58,7 @@ describe("mapApi mount registry", () => {
       { field: "interaction", owners: ["core/interaction/interactionManager.ts"] },
       { field: "filterStore", owners: ["core/layer/filterStore.ts"] },
       { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
+      { field: "debug", owners: ["control/LayerControl/controller.ts"] },
     ]);
   });
 

@@ -138,4 +138,4 @@ const runEffects = (ctx: EffectContext): OrderView => {
   return view;
 };
 
-export { runEffects };
+export { EFFECT_ORDER, runEffects };
