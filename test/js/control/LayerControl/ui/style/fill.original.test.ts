@@ -171,11 +171,11 @@ describe("fill row — original colors", () => {
       true,
     );
 
-    // The semantic class is supplied by the shared primitive (ui/panelField.ts) via
+    // The semantic class is supplied by the local primitive (style/panelField.ts) via
 
     // readOnlyBox; if fill.ts dropped either class, this real-panel DOM check
 
-    // fails — the primitive-only test in ui/panelField.test.ts cannot see the
+    // fails — the primitive-only test in style/panelField.test.ts cannot see the
 
     // fill.ts delegation.
 

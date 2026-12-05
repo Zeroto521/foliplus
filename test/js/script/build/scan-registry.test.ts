@@ -462,7 +462,7 @@ describe("generateRegistry", () => {
     // published name, so each namespace resolves to its module's OWN value.
     const [jsDir, buildDir] = buildFakeTree({
       "core/layer/index.ts": `export const STYLE_MODE = { ORIGINAL: "original", SOLID: "solid" } as const;`,
-      "ui/styleModeKey.ts": `export const STYLE_MODE = { ORIGINAL: "style_mode_original", SINGLE: "style_mode_single" } as const;`,
+      "control/LayerControl/ui/style/styleModeKey.ts": `export const STYLE_MODE = { ORIGINAL: "style_mode_original", SINGLE: "style_mode_single" } as const;`,
       "ui/index.ts": `export { STYLE_MODE } from "./styleModeKey.js";`,
       "platform/dom.ts": `export const dom = {};`,
       "runtime/index.ts": ``,

@@ -1,20 +1,17 @@
-// ui/panelField — shared read-only field primitive for panel UIs.
+// control/LayerControl/ui/style/panelField — read-only value box for the
+// style detail panel's original-colours mode.
 //
-// The style panel's original-colors mode and the filter panel's field row both
-// show a value the panel cannot edit: a readout box with the form-control
-// frame, no chevron, no focus ring and no pointer affordance. This builder is
-// the one home for that box; each caller keeps the CSS hook class that carries
-// its frame (the read-only frame is component-styled) and the accessible name
-// of the value (a caption, a method label, a class-count label) stays at the
-// call site because it names the specific readout.
+// The original-colours readout shows a value the panel cannot edit: a box
+// with the form-control frame, no chevron, no focus ring and no pointer
+// affordance. This module is the one home for that box, owned by its sole
+// consumer (originalDetail.ts); the accessible name stays at the call site
+// because it names the specific readout.
 //
-// The form row / label / control builders are NOT here: `ui/rampForm` (the
-// Heatmap + LayerControl shared field/classes/scheme rows) depends on the
-// `platform/form.ts` ones, so those stay in platform and ui/ only adds what a
-// panel needs and core never imports.
-import { FORM_CLASS } from "./formClassName.js";
-import { PANEL_CLASS } from "./panelClassName.js";
+// The shared form row / panel class names are NOT restated here: this module
+// reads the ui-tier single sources `ui/formClassName` and `ui/panelClassName`
+// so one class spelling remains in one place.
 import { dom } from "#platform/dom.js";
+import { FORM_CLASS, PANEL_CLASS } from "#ui/index.js";
 
 /** One read-only value box: the form-control frame with no interaction.
  *  `aria-disabled` defaults to true — the box cannot be opened, toggled or

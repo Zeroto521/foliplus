@@ -1,4 +1,4 @@
-// ui/styleModeKey — single source of the style-mode locale keys.
+// control/LayerControl/ui/style/styleModeKey — single source of the style-mode locale keys.
 //
 // Panels that express a coloring source must reference the key constants here;
 // no inline strings. The zh/en text lives only in foliplus/locale/<component>/<lang>.json.
