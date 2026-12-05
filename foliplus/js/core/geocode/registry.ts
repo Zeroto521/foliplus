@@ -1,6 +1,7 @@
 // core/geocode/registry — Geocode provider registry: resolves a provider spec (built-in id, built-in
 // id + overrides, or a declarative custom provider) to a concrete
 // `GeocodeProvider`. Pure lookup — no mutable global state.
+import { PROVIDER_KIND, type ProviderKind, isProviderKind } from "./kind.js";
 import { createNominatim } from "./nominatim.js";
 import { createPelias } from "./pelias.js";
 import { createPhoton } from "./photon.js";
@@ -13,16 +14,16 @@ const log = createLogger("foliplus");
 
 type ProviderFactory = (baseUrl: string) => GeocodeProvider;
 
-const BUILTIN_FACTORIES: Record<string, ProviderFactory> = {
-  nominatim: createNominatim,
-  photon: createPhoton,
-  pelias: createPelias,
+const BUILTIN_FACTORIES: Record<ProviderKind, ProviderFactory> = {
+  [PROVIDER_KIND.NOMINATIM]: createNominatim,
+  [PROVIDER_KIND.PHOTON]: createPhoton,
+  [PROVIDER_KIND.PELIAS]: createPelias,
 };
 
-const BUILTIN_PROVIDERS: Record<string, GeocodeProvider> = {
-  nominatim: createNominatim(),
-  photon: createPhoton(),
-  pelias: createPelias(),
+const BUILTIN_PROVIDERS: Record<ProviderKind, GeocodeProvider> = {
+  [PROVIDER_KIND.NOMINATIM]: createNominatim(),
+  [PROVIDER_KIND.PHOTON]: createPhoton(),
+  [PROVIDER_KIND.PELIAS]: createPelias(),
 };
 
 /** Overrides a built-in provider's `base_url`/`throttle_ms`/`headers` from config. */
@@ -71,16 +72,16 @@ const resolveProvider = (
   config?: Record<string, unknown> | null,
 ): GeocodeProvider => {
   if (typeof provider === "string") {
-    const factory = BUILTIN_FACTORIES[provider];
-    if (!factory) {
+    if (!isProviderKind(provider)) {
       throw new Error(log.msg(`unknown geocode provider: ${provider}`));
     }
+    const factory = BUILTIN_FACTORIES[provider];
     return config && Object.keys(config).length
       ? applyConfig(BUILTIN_PROVIDERS[provider], factory, config)
       : BUILTIN_PROVIDERS[provider];
   }
   if (provider && typeof provider === "object") return providerFromConfig(provider);
-  return BUILTIN_PROVIDERS.nominatim;
+  return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];
 };
 
 export { BUILTIN_PROVIDERS, resolveProvider };

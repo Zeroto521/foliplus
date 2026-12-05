@@ -67,6 +67,7 @@
   "core/geo/locationMarker",
   "core/geo/type",
   "core/geocode/geocoder",
+  "core/geocode/kind",
   "core/geocode/mapProvider",
   "core/geocode/nominatim",
   "core/geocode/pelias",
