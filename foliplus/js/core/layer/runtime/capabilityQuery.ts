@@ -101,19 +101,19 @@ const deriveLayerKind = (opts: {
   layer?: L.Layer | null;
 }): LayerKind => {
   if (opts.kind) return opts.kind;
-  if (opts.color != null) return CONST.KIND.SOLID;
-  if (opts.custom !== undefined) return CONST.KIND.CUSTOM;
-  if (opts.canvas && !opts.layer) return CONST.KIND.CANVAS;
+  if (opts.color != null) return CONST.LAYER_KIND.SOLID;
+  if (opts.custom !== undefined) return CONST.LAYER_KIND.CUSTOM;
+  if (opts.canvas && !opts.layer) return CONST.LAYER_KIND.CANVAS;
   const layer = opts.layer;
-  if (layer && isMarkerCluster(layer)) return CONST.KIND.CLUSTER;
-  if (layer && isTileFamily(layer)) return CONST.KIND.TILE;
-  if (layer && isVectorFamily(layer)) return CONST.KIND.VECTOR;
-  if (layer) return CONST.KIND.VECTOR;
+  if (layer && isMarkerCluster(layer)) return CONST.LAYER_KIND.CLUSTER;
+  if (layer && isTileFamily(layer)) return CONST.LAYER_KIND.TILE;
+  if (layer && isVectorFamily(layer)) return CONST.LAYER_KIND.VECTOR;
+  if (layer) return CONST.LAYER_KIND.VECTOR;
   // No layer and no explicit non-layer carrier: a pending Leaflet-layer
   // registration (folium script-stream). NOT "custom" — that kind means an
   // explicit no-carrier third-party payload and would hide the entry from
   // `hasUnresolvedLayers`.
-  return CONST.KIND.VECTOR;
+  return CONST.LAYER_KIND.VECTOR;
 };
 
 export { findLayer, isLayerInPanes, paintsAtZoom, deriveLayerKind };

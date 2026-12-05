@@ -27,7 +27,7 @@
 import {
   CAP_TIER,
   FALLBACK_PANE_PREFIX,
-  KIND,
+  LAYER_KIND,
   PANE_NAME_PATTERN,
   PANE_ROLE,
 } from "../const.js";
@@ -1084,7 +1084,7 @@ const detectCapabilities = (
   // undeclared MarkerCluster still resolves to `kind: "cluster"` through
   // `kindOf`, and a declared `kind: "cluster"` reaches this branch without
   // needing the plugin's group to still look like a MarkerCluster.
-  if (kindOf(opts) === KIND.CLUSTER) {
+  if (kindOf(opts) === LAYER_KIND.CLUSTER) {
     return {
       capabilities: { ...CLUSTER_CAPABILITIES, label },
       treeDerived: false,
