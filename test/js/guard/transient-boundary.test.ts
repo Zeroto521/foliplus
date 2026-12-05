@@ -12,6 +12,7 @@ import {
 } from "../control/LayerControl/controller.fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -42,32 +43,97 @@ const methodBody = (source: string, name: string): string => {
   throw new Error(`controller method ${name} body is unbalanced`);
 };
 
-/** Every `this.layerRegistry.get()` read in the controller, attributed to the
- *  class member whose body holds it. A method that reads the registry directly
- *  can see a transient entry; each such method must be listed in
- *  ALLOWED_DIRECT_READS with the reason its read cannot leak one. */
+/** Every direct registry read in the controller, attributed to the class member
+ *  whose body holds it. A method that reads the registry directly can see a
+ *  transient entry; each such method must be listed in ALLOWED_DIRECT_READS
+ *  with the reason its read cannot leak one.
+ *
+ *  Parsed through the TypeScript AST, not lines: a read wrapped across lines
+ *  (`this.layerRegistry\n  .get(id)`) or reached through a local alias
+ *  (`const reg = this.layerRegistry; reg.get(id)`) is the same read and must
+ *  not slip past a line scanner. */
 const directRegistryReads = (
   source: string,
 ): Array<{ method: string; line: number }> => {
-  const lines = source.split("\n");
+  const file = ts.createSourceFile(
+    "controller.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
   const reads: Array<{ method: string; line: number }> = [];
-  // A member declaration at class-body indentation; a line that is exactly the
-  // class-member closing brace marks the boundary between two members.
-  const declaration =
-    /^  (?:(?:private|protected|public|readonly|static|async|get|set)\s+)*([A-Za-z_$][\w$]*)\s*[(:<]/;
-  for (let i = 0; i < lines.length; i++) {
-    if (!lines[i].includes("this.layerRegistry.get(")) continue;
-    let method = "";
-    for (let j = i; j >= 0; j--) {
-      if (/^  \}/.test(lines[j])) break;
-      const found = declaration.exec(lines[j]);
-      if (found) {
-        method = found[1];
-        break;
-      }
+
+  const isRegistryExpression = (node: ts.Expression): boolean => {
+    if (ts.isPropertyAccessExpression(node)) {
+      return (
+        node.name.text === "layerRegistry" &&
+        node.expression.kind === ts.SyntaxKind.ThisKeyword
+      );
     }
-    reads.push({ method, line: i + 1 });
-  }
+    return false;
+  };
+
+  const aliasNames = (body: ts.Node): Set<string> => {
+    const aliases = new Set<string>();
+    const walk = (node: ts.Node): void => {
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.initializer &&
+        isRegistryExpression(node.initializer)
+      ) {
+        aliases.add(node.name.text);
+      }
+      ts.forEachChild(node, walk);
+    };
+    walk(body);
+    return aliases;
+  };
+
+  const readNames = (node: ts.Expression, aliases: Set<string>): boolean => {
+    if (isRegistryExpression(node)) return true;
+    return ts.isIdentifier(node) && aliases.has(node.text);
+  };
+
+  const isRegistryGet = (call: ts.CallExpression, aliases: Set<string>): boolean => {
+    const callee = call.expression;
+    if (!ts.isPropertyAccessExpression(callee)) return false;
+    if (callee.name.text !== "get") return false;
+    return readNames(callee.expression, aliases);
+  };
+
+  const scanMember = (member: ts.ClassElement): void => {
+    const named = "name" in member ? (member.name as ts.Node | undefined) : undefined;
+    const method =
+      named && ts.isIdentifier(named)
+        ? named.text
+        : ts.isConstructorDeclaration(member)
+          ? "constructor"
+          : "<anonymous>";
+    const body = (member as ts.FunctionLikeDeclaration).body;
+    if (!body) return;
+    const aliases = aliasNames(body);
+    const walk = (node: ts.Node): void => {
+      if (ts.isCallExpression(node) && isRegistryGet(node, aliases)) {
+        reads.push({
+          method,
+          line: file.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+        });
+      }
+      ts.forEachChild(node, walk);
+    };
+    walk(body);
+  };
+
+  const walkClass = (node: ts.Node): void => {
+    if (ts.isClassDeclaration(node)) {
+      for (const member of node.members) scanMember(member);
+      return;
+    }
+    ts.forEachChild(node, walkClass);
+  };
+  ts.forEachChild(file, walkClass);
   return reads;
 };
 
@@ -230,6 +296,21 @@ describe("a transient layer never crosses into the member surface", () => {
       unlisted,
       "add the method to ALLOWED_DIRECT_READS with the reason its read cannot leak a transient",
     ).toEqual([]);
+  });
+
+  it("catches a read wrapped across lines and one through a local alias", () => {
+    // Both bypass a line scanner: the AST scan must attribute them to their
+    // member, so neither can hide behind formatting or a one-hop alias.
+    const injected = CONTROLLER_SOURCE.replace(
+      "  private queryEntry(",
+      "  private wrappedRead(id: string) {\n    return this.layerRegistry\n      .get(id);\n  }\n\n  private aliasRead(id: string) {\n    const registry = this.layerRegistry;\n    return registry.get(id);\n  }\n\n  private queryEntry(",
+    );
+    expect(injected).not.toBe(CONTROLLER_SOURCE);
+    const flagged = directRegistryReads(injected)
+      .filter(read => !(read.method in ALLOWED_DIRECT_READS))
+      .map(read => read.method)
+      .sort();
+    expect(flagged).toEqual(["aliasRead", "wrappedRead"]);
   });
 
   it("the direct-read allowlist is neither stale nor decorative", () => {
