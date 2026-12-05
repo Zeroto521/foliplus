@@ -79,7 +79,8 @@ export { applyPlacement, placeSurface, viewportBounds } from "./placementAdapter
 export { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 export { createSchemePicker } from "./schemePicker.js";
 export { readOnlyValue } from "./panelField.js";
-export { Slider, finishSlidersIn, sliderOf } from "./slider.js";
+export { finishSlidersIn, sliderOf } from "./sliderBubble.js";
+export { Slider } from "./slider.js";
 export { SLIDER_CLASS } from "./sliderClassName.js";
 export { CHECKBOX_CLASS } from "./checkboxClassName.js";
 export { createCheckbox, setCheckboxState, triStateOf } from "./checkbox.js";

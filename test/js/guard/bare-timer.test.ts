@@ -95,7 +95,7 @@ const ALLOWED: AllowedSite[] = [
       "rate-limit sleep must resolve: a disposable sleep would leave the queue waiting forever (the classification keeps this one)",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/sliderBubble.ts",
     code: "timer = window.setTimeout(detach, 150);",
     reason:
       "pendingHide is a parked reusable node, not scheduled work: the detach delay is part of the slider's state machine",
