@@ -393,6 +393,24 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
     ),
   );
 
+  // Reset Placement releases this layer's user placement through the one
+  // `resetAssignments([id])` funnel. It stays enabled and is a no-op when the
+  // layer has no user-placed node; `resetAssignments` owns that decision. It
+  // never touches style/filter intent, which their own panel Reset buttons own.
+  menu.appendChild(
+    dom.el(
+      "button",
+      {
+        type: "button",
+        [CONST.DATA.ACTION]: CONST.ACTION.RESET_ASSIGNMENT,
+        role: "menuitem",
+        title: ui.T("reset_assignment_tooltip"),
+      },
+      { html: SVGs.ICON_EXPAND_ALL },
+      menuLabel(ui.T("reset_assignment")),
+    ),
+  );
+
   // Attributes is display-only, so it is never disabled — a hidden layer
   // still has name / source / visibility to show.
   menu.appendChild(
@@ -767,6 +785,10 @@ const MENU_ACTIONS: Record<
   },
   [CONST.ACTION.FOCUS_LAYER]: ui => {
     ui.focusLayer(menuLayerId(ui));
+    return { closeMenu: true, restoreRowFocus: true };
+  },
+  [CONST.ACTION.RESET_ASSIGNMENT]: ui => {
+    ui.c.resetAssignments([menuLayerId(ui)]);
     return { closeMenu: true, restoreRowFocus: true };
   },
   [CONST.ACTION.RENAME_LAYER]: ui => {
