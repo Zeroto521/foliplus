@@ -96,14 +96,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 354,
-    lines: [354],
+    line: 355,
+    lines: [355],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
     file: "foliplus/js/core/lifecycle/mode.ts",
-    line: 179,
-    lines: [179],
+    line: 184,
+    lines: [184],
     reason: "mode manager owns map unload cleanup for its shortcuts",
   },
   {
@@ -430,7 +430,11 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
     const violations = collectViolations(full)
       .filter(v => !isWhitelisted(file, v.line, shifted))
       .map(v => `${file}:${v.line}`);
-    expect(violations).toContain(`${file}:179`);
+    // Pin the expectation to the whitelist row instead of a literal line: the
+    // +1 shift above is what makes the pin stale, so any real line move shows
+    // up here as a follow-the-file failure rather than a silent pass.
+    const pinned = FILE_WHITELIST.find(entry => entry.file === file)!.line;
+    expect(violations).toContain(`${file}:${pinned}`);
   });
 
   it("stale whitelist entry is detected (self-test)", () => {
