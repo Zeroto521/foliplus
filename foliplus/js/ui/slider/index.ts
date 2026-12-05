@@ -1,11 +1,11 @@
-// ui/slider — horizontal slider primitive: one thumb or two, foliplus chrome, no deps.
+// ui/slider/index — horizontal slider primitive: one thumb or two, foliplus chrome, no deps.
 //
 // The widget owns the interaction model that native <input type=range> cannot
 // express: a single control with two thumbs that never cross. Everything
 // geometric is CSS (foliplus/css/slider.css); this module owns values, pointer and
 // keyboard handling, and the ARIA contract.
 //
-// The value readout lives in ui/sliderBubble: the bubble is a page-level node
+// The value readout lives in ui/slider/bubble: the bubble is a page-level node
 // portaled out of the panel (a bubble inside the row gets clipped by the panel
 // body the moment the row sits near its top edge), so the slider only asks that
 // module to show, refresh and hide it.
@@ -22,9 +22,9 @@ import {
   placeBubble,
   registerSlider,
   showAnchor,
-} from "./sliderBubble.js";
-import { SLIDER_CLASS } from "./sliderClassName.js";
-import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "./type.js";
+} from "./bubble.js";
+import { SLIDER_CLASS } from "../sliderClassName.js";
+import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { onGestureRetire } from "#platform/gesture.js";

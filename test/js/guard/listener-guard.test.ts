@@ -144,13 +144,13 @@ const FILE_WHITELIST: readonly {
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
-    file: "foliplus/js/ui/sliderBubble.ts",
+    file: "foliplus/js/ui/slider/bubble.ts",
     line: 129,
     lines: [129],
     reason: "the page-level scroll listener dismisses every live bubble",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/slider/index.ts",
     line: 615,
     lines: [615, 616, 617, 618, 619, 624, 626, 627, 628, 629],
     reason: "pointer/key listeners are bound to the slider's own track",

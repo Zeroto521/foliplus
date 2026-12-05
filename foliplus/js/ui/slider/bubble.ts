@@ -1,4 +1,4 @@
-// ui/sliderBubble — page-level value bubbles for the slider primitive.
+// ui/slider/bubble — page-level value bubbles for the slider primitive.
 //
 // A bubble is keyed by its anchor (the thumb element) rather than by slider, so
 // a re-rendered row reuses the node and one drag shows one bubble while a pan
@@ -10,9 +10,9 @@
 // The module also owns the slider instance index, because sliderOf() and
 // finishSlidersIn() resolve a slider by host element and share the bubble
 // teardown path's lifetime.
-import { placeSurface } from "./placementAdapter.js";
-import type { Slider } from "./slider.js";
-import { SLIDER_CLASS } from "./sliderClassName.js";
+import { placeSurface } from "../placementAdapter.js";
+import type { Slider } from "./index.js";
+import { SLIDER_CLASS } from "../sliderClassName.js";
 import { dom } from "#platform/dom.js";
 import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
 

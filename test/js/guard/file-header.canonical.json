@@ -232,8 +232,6 @@
   "ui/schemePickerColorBar",
   "ui/scrollbarLane",
   "ui/scrollIntoView",
-  "ui/slider",
-  "ui/sliderBubble",
   "ui/sliderClassName",
   "ui/styleModeKey",
   "ui/type"
