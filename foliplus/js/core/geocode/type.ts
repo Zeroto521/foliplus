@@ -20,8 +20,8 @@ interface SuggestItem {
  * with the caller, URL shape and response mapping stay per-provider.
  */
 interface GeocodeProvider {
-  /** The provider family as authored: a built-in kind (`nominatim` / `photon` /
-   *  `pelias`) or a custom provider's config `id`. Stable across a base-URL
+  /** The provider family as authored: a built-in kind (see PROVIDER_KIND in
+   *  kind.ts) or a custom provider's config `id`. Stable across a base-URL
    *  override — it names the API *shape*, not the instance. */
   kind: string;
   /** The absolute API base URL this instance talks to (`""` when every
