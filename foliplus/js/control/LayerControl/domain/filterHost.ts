@@ -53,7 +53,7 @@ type FilterHostDeps = {
   readonly enumOptionLimit: number;
 };
 
-type FilterHostPart = {
+type FilterHost = {
   ensureHost(id: string): void;
   hasFields(id: string): boolean;
   dimensions(id: string): FilterDimension[];
@@ -63,7 +63,7 @@ type FilterHostPart = {
   replay(id: string): void;
 };
 
-const createFilterHostPart = (deps: FilterHostDeps): FilterHostPart => {
+const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   /** Bounded presence scan over a layer's geometry leaves. A private recursion
    *  (not walkLeaf / someLeaf): the probe must keep scanning up to probeK
    *  leaves even after a non-matching leaf, so a 50k layer is never walked in
@@ -238,4 +238,4 @@ const createFilterHostPart = (deps: FilterHostDeps): FilterHostPart => {
   return { ensureHost, hasFields, dimensions, counts, commit, applyClass, replay };
 };
 
-export { createFilterHostPart };
+export { createFilterHost };
