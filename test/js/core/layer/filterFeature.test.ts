@@ -16,6 +16,7 @@ import {
   buildFilterFeatures,
   filterLeafSet,
   invalidateFilterLeafSet,
+  isFilterableValue,
 } from "#core/layer/index.js";
 
 // Minimal Leaflet classes for the `instanceof` checks in the builder. The
@@ -306,6 +307,24 @@ describe("internal keys (__-prefixed)", () => {
     expect(feat.features[0].fields).toEqual({});
   });
 });
+
+describe("isFilterableValue — one value domain for the probe and the full builder", () => {
+  it("accepts exactly finite numbers, non-empty strings and booleans", () => {
+    for (const raw of [0, -1.5, Number.MAX_SAFE_INTEGER, "", "x", false, true]) {
+      expect(isFilterableValue(raw), String(raw)).toBe(raw !== "");
+    }
+    for (const raw of [NaN, Infinity, -Infinity, null, undefined, {}, [], () => 0]) {
+      expect(isFilterableValue(raw)).toBe(false);
+    }
+  });
+
+  it("leaves field-name policy to the caller (an internal key is still a value)", () => {
+    expect(isFilterableValue("__folium_color")).toBe(true);
+    const internal = makeLeaf("polygon", { __folium_color: "#22a06b" });
+    expect(buildFilterFeatures(group(internal)).features[0].fields).toEqual({});
+  });
+});
+
 describe("filterLeafSet memo", () => {
   const filter: LayerFilter = {
     kind: "atom",

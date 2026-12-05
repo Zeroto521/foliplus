@@ -14,12 +14,14 @@
 import { describe, expect, it } from "vitest";
 import {
   type LayerFilter,
+  type LayerFilterFeatures,
   type LayerSnapshot,
   type SnapshotPoint,
   buildFilterModel,
   compiledMatches,
   dropFilterForField,
   dropStaleFilter,
+  featuresToDimensions,
   filterKey,
   filterStep,
   filtersEqual,
@@ -31,6 +33,69 @@ import {
   revalidateStoredFilter,
   selectIndices,
 } from "#core/layer/index.js";
+
+describe("featuresToDimensions — generic feature snapshot to panel dimensions", () => {
+  const features: LayerFilterFeatures = {
+    features: [],
+    total: 0,
+    numericFields: ["score"],
+    ranges: { score: [10, 20.25] },
+    enumFields: ["kind", "flag"],
+    enumValues: { kind: ["park", "lake", "road"], flag: ["true", "false"] },
+  };
+
+  it("derives one stepped range and one enum per field in field order", () => {
+    const dims = featuresToDimensions(features, { enumOptionLimit: 10 });
+    expect(dims).toEqual([
+      { kind: "range", field: "score", range: [10, 20.25], step: 0.01 },
+      {
+        kind: "enum",
+        field: "kind",
+        options: [
+          { value: "park", label: "park" },
+          { value: "lake", label: "lake" },
+          { value: "road", label: "road" },
+        ],
+        multi: true,
+        truncated: false,
+      },
+      {
+        kind: "enum",
+        field: "flag",
+        options: [
+          { value: "true", label: "true" },
+          { value: "false", label: "false" },
+        ],
+        multi: true,
+        truncated: false,
+      },
+    ]);
+  });
+
+  it("caps only the displayed options, parameterized by the host", () => {
+    const dims = featuresToDimensions(features, { enumOptionLimit: 2 });
+    expect(dims[1]).toEqual({
+      kind: "enum",
+      field: "kind",
+      options: [
+        { value: "park", label: "park" },
+        { value: "lake", label: "lake" },
+      ],
+      multi: true,
+      truncated: true,
+    });
+    expect(features.enumValues.kind).toHaveLength(3); // no mutation
+  });
+
+  it("an empty snapshot has no dimensions", () => {
+    expect(
+      featuresToDimensions(
+        { ...features, numericFields: [], enumFields: [] },
+        { enumOptionLimit: 2 },
+      ),
+    ).toEqual([]);
+  });
+});
 
 const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({
   lat: 0,
