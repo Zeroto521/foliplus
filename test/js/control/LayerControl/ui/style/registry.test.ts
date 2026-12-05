@@ -60,15 +60,19 @@ describe("LayerControl style-panel dimension registry", () => {
   it("getDimension returns the label descriptor", () => {
     // The Label section's dimension: registered like every other built-in,
     // its `gate` IS `layerCanLabel` (what the ⋮ menu imports), and its
-    // `value` hands back the resolved per-layer config.
+    // `value` hands back the public snapshot's label block (D1: one read
+    // seam — the descriptor and LayerAPI.getStyle cannot disagree).
     expect(getDimension("label")).toBe(LABEL_DIMENSION);
     expect(LABEL_DIMENSION.key).toBe("label");
     expect(
       LABEL_DIMENSION.value(
-        { c: { label: { getConfig: () => ({ show: true }) } } } as never,
+        { c: { getStyle: () => ({ label: { show: true } }) } } as never,
         "x",
       ),
     ).toEqual({ show: true });
+    expect(
+      LABEL_DIMENSION.value({ c: { getStyle: () => null } } as never, "x"),
+    ).toBeUndefined();
   });
 
   it("getDimension returns undefined for an unregistered key", () => {
@@ -1112,12 +1116,14 @@ describe("panel calls descriptor bind with the exact row it built", () => {
   });
 });
 describe("content dimension slot omission (label)", () => {
-  // label is a *content* dimension, not a style-value dimension: its state
-  // lives in the label config manager, not LayerIntentStore keys. The
-  // intent-key slots (write/reset/valueSource) therefore do not apply, and
-  // this locks that decision so a future change cannot bolt the style slots
-  // onto a content dimension by mistake. See registry.ts header +
-  // the slot model in registry.ts.
+  // label is a *content* dimension, not a style-value dimension. Its read
+  // side is single-sourced in core/layer/resolve/dimension/label (D1) while
+  // its write side still lives in the label config manager, not
+  // LayerIntentStore keys. The intent-key slots (write/reset/valueSource)
+  // therefore stay omitted until the D2 write funnel; this locks the current
+  // shape so a change either completes the migration or bolts style slots
+  // onto a content dimension by mistake. See registry.ts header + the slot
+  // model in registry.ts.
   it("omits the intent-key slots a style-value dimension carries", () => {
     expect(LABEL_DIMENSION.write).toBeUndefined();
     expect(LABEL_DIMENSION.reset).toBeUndefined();

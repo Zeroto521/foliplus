@@ -100,9 +100,9 @@ export {
   findNode,
   countChildLayers,
 } from "./runtime/walkLeaf.js";
-// The plain childrenOf name belongs to the ORDER engine (re-exported above via
-// ./order/index.js). The leaf-tree variant is aliased so tests reach it through
-// the barrel without shadowing the document query.
+// The plain childrenOf name comes from the order resolve engine (re-exported
+// below from ./resolve/tree.js). The leaf-tree variant is aliased so tests reach
+// it through the barrel without shadowing the document query.
 export { childrenOf as childrenOfTree } from "./runtime/walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
@@ -111,6 +111,8 @@ export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
+export { labelOf, labelFromProvider } from "./resolve/dimension/label.js";
+export type { LabelResolution } from "./resolve/dimension/label.js";
 // The build registry folds every #core/layer deep import into this barrel, so
 // ROLE_ORDER must be published here even though view.ts defines it as source.
 export { ROLE_ORDER } from "./resolve/view.js";
@@ -165,7 +167,26 @@ export {
   orderKeyOf,
   saveOrderDoc,
 } from "./model/persist.js";
-export * from "./order/index.js";
+// The order command library is published from its one implementation module:
+// the old pure `order/` barrel was folded into this barrel. An explicit list,
+// not `export *`, keeps the public surface exactly the 14 commands operation.ts
+// declares (a future internal export there must not leak by accident).
+export {
+  createBranch,
+  deleteEmptyBranch,
+  deleteBranch,
+  dropNode,
+  moveBefore,
+  moveBranch,
+  moveInto,
+  moveToIndex,
+  pruneEmptyFolders,
+  renameBranch,
+  resetOrder,
+  restore,
+  stepNode,
+  suppress,
+} from "./command/operation.js";
 export { childrenOf, leafKeysOf, resolveView, subtreeLeaves } from "./resolve/tree.js";
 export type { Present } from "./resolve/tree.js";
 // The public surface is preserved: model/ owns these implementations now.
