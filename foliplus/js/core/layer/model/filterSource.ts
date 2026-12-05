@@ -1,0 +1,121 @@
+// core/layer/model/filterSource — the filter store's port contracts (types only).
+//
+// One declaration seam (host variant bits), one persistence seam (the order
+// document's filters record via injected closures) and the store facade.
+// No runtime state lives here: filterStore.ts owns the per-map registry.
+import {
+  type FilterDimension,
+  type LayerFilter,
+  type LayerFilterModel,
+} from "../filter.js";
+import type { FilterRecord } from "./filterIntent.js";
+
+/** The single persistence seam. The controller owns OrderDoc.filters and
+ *  hands the store a pair of closures: `read` is a pure lookup, `write`
+ *  creates a new doc and funnels it through applyDoc (persist + dataChanged).
+ *  No other filter module may call localStorage. */
+interface FilterStoreAdapter {
+  read(): FilterRecord | undefined;
+  write(next: FilterRecord | undefined, layerId: string): void;
+}
+
+/** The variant bits a surface supplies. The store owns the orchestration
+ *  (normalize -> compare -> store -> apply -> publish); the surface owns its
+ *  domain. None of these callbacks may read or write storage or perform a
+ *  reset — that is the adapter's job alone, and letting a callback do it is
+ *  how the per-surface teardown channel this module removes would grow back. */
+interface FilterSourceHost {
+  /** Clamp a candidate into the surface's domain. `undefined` means "no
+   *  filter" — never a partially-applied condition. */
+  normalize(filter: LayerFilter): LayerFilter;
+  /** Write the committed filter to the surface's carrier. */
+  apply(filter: LayerFilter): void;
+  /** Announce the change. Absent = no notification. */
+  publish?(filter: LayerFilter): void;
+  /** The surface's filterable dimensions, in display order. */
+  dimensions?(): ReadonlyArray<FilterDimension>;
+  /** kept / total in the surface's own unit — a feature leaf, a hex cell or a
+   *  measurement item are all valid, so the unit is never inferred here. */
+  counts?(): { kept: number; total: number };
+  /** Cheap presence probe: does this surface expose at least one filterable
+   *  field? O(K) constant (bounded leaf scan), never builds the full model.
+   *  Absent = the surface is assumed filterable when it reports a dimension
+   *  (Heatmap/Measure keep their existing dimension-driven semantics). */
+  hasFields?(): boolean;
+}
+
+/** A filter store bound to one map. Register a surface, then read and write
+ *  its filter through the store; reset clears one source or the whole layer. */
+interface FilterStore {
+  /** Swap the persistence adapter. A second controller instance on the same
+   *  map gets the cached store but owns a different order doc — rebinding is
+   *  what keeps multi-instance pages from reading the first controller's doc. */
+  setAdapter(adapter: FilterStoreAdapter): void;
+  /** Register (or re-register) a surface's variant bits for one layer. Keyed
+   *  by (layerId, name), so two surfaces sharing a name on different layers
+   *  never collide; re-registering the same (layerId, name) replaces the host
+   *  idempotently (a control rebuild) and keeps the stored value. */
+  registerHost(layerId: string, name: string, host: FilterSourceHost): void;
+  /** Remove a control's host entry without touching the stored value or
+   *  declaration. The map-level store outlives a control; leaving the host in
+   *  place would retain the destroyed manager (and its scan caches) and let a
+   *  stale closure answer probes for a reused layer id. Pairs with
+   *  `registerHost` on control teardown; a later re-register sees the same
+   *  saved filter. No-op when the host is absent (idempotent teardown). */
+  unregisterHost(layerId: string, name: string): void;
+  /** The registered source names for one layer, in registration order,
+   *  followed by record-only names (a restored intent before host setup). */
+  sources(layerId: string): readonly string[];
+  /** Panel write path: normalize -> compare -> store -> apply -> publish.
+   *  Returns whether the write was applied (false = a no-op the caller may
+   *  skip its own side effects for). */
+  setFilter(layerId: string, name: string, filter: LayerFilter | undefined): boolean;
+  /** The committed filter for one source (`undefined` = none). A value
+   *  query, not an existence query: an explicit tombstone reads as undefined
+   *  while ownership stays true. */
+  getFilter(layerId: string, name: string): LayerFilter | undefined;
+  /** Whether the user owns the slot (the declaration may not re-seed). */
+  isOwned(layerId: string, name: string): boolean;
+  /** Recover a persisted filter without normalising or applying it — the draw
+   *  is the render path's job. Distinct from `setFilter` (a user operation:
+   *  normalize + apply + ownership); `restore` writes value + owned and
+   *  nothing else. */
+  restore(layerId: string, name: string, filter: LayerFilter): void;
+  /** Read one source: the user's committed value when they took the slot,
+   *  else `declared`. Read-only — never writes, never touches the record. */
+  resolve(layerId: string, name: string, declared: LayerFilter): LayerFilter;
+  /** Capture a surface's Python-declared starting filter. Not persisted — a
+   *  declaration is a construction-time constant, and persisting it would let
+   *  a stale one win over a newer control config. `reset(layerId, name)`
+   *  returns the surface to this value. */
+  setDeclaration(layerId: string, name: string, declared: LayerFilter): void;
+  /** Factory reset. With `source`: drop that one namespace (an explicit
+   *  Reset), leaving every other surface on the layer intact. Without
+   *  `source`: drop the whole layer's intents (a layer delete, not a panel
+   *  Reset — never call this from a Reset button). Repaint-free for a whole
+   *  layer; the caller owns carrier teardown via its own `apply`. */
+  reset(layerId: string, source?: string): void;
+  /** Drop one source's persisted value AND its declaration without applying
+   *  or publishing — the source (a data layer) is gone, and the caller owns
+   *  the repaint (it clears the canvas itself). Distinct from `reset(layerId,
+   *  source)`, which repaints the declaration; a departed source must not
+   *  re-render the heatmap. No-op when the source has no record. */
+  drop(layerId: string, source: string): void;
+  /** The model a filter panel renders for one source. */
+  filterModel(layerId: string, name: string): LayerFilterModel;
+  /** Re-validate a source's filter against a snapshot-derived transform.
+   *  Reads the current committed-or-declared value, applies `transform`, and
+   *  if the result differs, updates the source (an owned slot keeps its
+   *  ownership — a cleared-owned slot stays owned; a declaration-only slot
+   *  follows the declaration, and a transform that empties it drops the
+   *  declaration so the next seed re-establishes it). Returns whether the
+   *  value changed. Never applies or publishes — the render path owns the
+   *  repaint and the notification. */
+  revalidate(
+    layerId: string,
+    name: string,
+    transform: (current: LayerFilter | undefined) => LayerFilter | undefined,
+  ): boolean;
+}
+
+export type { FilterSourceHost, FilterStore, FilterStoreAdapter };
