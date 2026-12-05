@@ -39,7 +39,6 @@ const LIMIT = 1200;
 /** Today's oversized files, keyed repo-relative under test/js/. Each entry names
  *  the split card that removes it. A split deletes its entry in the same PR. */
 const OVERSIZED = {
-  "ui/slider.test.ts": "split pending",
   "control/ExportControl/renderer/index.test.ts": "split pending",
   "control/LayerControl/persistence.test.ts": "split pending — blocked by #1284",
   "core/layer/runtime/layerFactory.test.ts": "split pending",

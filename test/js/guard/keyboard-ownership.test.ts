@@ -28,7 +28,7 @@ const EXEMPT: string[] = [
   "core/interaction/listCursor.ts",
   "core/overlay/overlayRegistry.ts",
   "ui/listbox.ts",
-  "ui/slider.ts",
+  "ui/slider/index.ts",
   "control/ExportControl/crop.ts",
 ];
 const SOURCE_EXT = new Set([".ts", ".tsx"]);

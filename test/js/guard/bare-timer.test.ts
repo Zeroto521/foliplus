@@ -95,19 +95,19 @@ const ALLOWED: AllowedSite[] = [
       "rate-limit sleep must resolve: a disposable sleep would leave the queue waiting forever (the classification keeps this one)",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/slider/bubble.ts",
     code: "timer = window.setTimeout(detach, 150);",
     reason:
       "pendingHide is a parked reusable node, not scheduled work: the detach delay is part of the slider's state machine",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/slider/index.ts",
     code: "requestAnimationFrame(() => {",
     reason:
       "post-paint measure of a parked node: the frame reads layout once and nothing survives it to cancel",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/slider/index.ts",
     code: "this.bubbleFrame = requestAnimationFrame(() => {",
     reason:
       "coalesced bubble repaint frame, keyed by bubbleFrame and superseded on every pointer move",
