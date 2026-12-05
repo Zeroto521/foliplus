@@ -515,7 +515,7 @@ describe("LayerAPI.getStyle", () => {
   });
 
   it("SNAPSHOT_READERS keys == STYLE_DIM_TABLE keys (P2-2 source-scan guard)", async () => {
-    // Table-driven assembly guard: SNAPSHOT_READERS in controller.ts must
+    // Table-driven assembly guard: SNAPSHOT_READERS in domain/styleQuery.ts must
     // have an entry for every paint dimension in STYLE_DIM_TABLE. A new
     // dimension that adds a descriptor but forgets a reader row would
     // silently produce no snapshot field — this source-scan guard catches
@@ -526,15 +526,20 @@ describe("LayerAPI.getStyle", () => {
     // 4-level `../` chain that the deep-relative-path guard would reject.
     const repoRoot = process.cwd();
     const read = (rel: string) => readFileSync(join(repoRoot, rel), "utf8");
-    const controllerSrc = read("foliplus/js/control/LayerControl/controller.ts");
+    const styleQuerySrc = read("foliplus/js/control/LayerControl/domain/styleQuery.ts");
     const dimTableSrc = read("foliplus/js/control/LayerControl/ui/style/dimTable.ts");
     // Scan SNAPSHOT_READERS body for `[DIM.X]:` keys
-    const readersStart = controllerSrc.indexOf("const SNAPSHOT_READERS");
-    const readersEnd = controllerSrc.indexOf("\n};", readersStart);
-    const readersBody = controllerSrc.slice(readersStart, readersEnd);
+    const readersStart = styleQuerySrc.indexOf("const SNAPSHOT_READERS");
+    expect(
+      readersStart,
+      "SNAPSHOT_READERS table missing in styleQuery.ts",
+    ).toBeGreaterThanOrEqual(0);
+    const readersEnd = styleQuerySrc.indexOf("\n};", readersStart);
+    const readersBody = styleQuerySrc.slice(readersStart, readersEnd);
     const readerKeys = new Set(
       [...readersBody.matchAll(/\[DIM\.(\w+)\]/g)].map(m => m[1]),
     );
+    expect(readerKeys.size).toBeGreaterThan(0);
     // Scan STYLE_DIM_TABLE body for `key: DIM.X` entries
     const tableStart = dimTableSrc.indexOf("const STYLE_DIM_TABLE");
     const tableEnd = dimTableSrc.indexOf("\n];", tableStart);
