@@ -1,5 +1,4 @@
 // control/LayerControl/persistence — the layer_doc intent domain: read/parse every persisted layer dimension at load and write them behind one debounced save.
-import * as CONST from "./const.js";
 import {
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
@@ -11,23 +10,10 @@ import type {
   PersistedLayerState,
 } from "./type.js";
 import {
-  ICON_KIND,
-  STYLE_MODE,
-  type ValueConfig,
   flushLayerDoc,
-  isIconIntent,
-  isValueConfig,
   queueLayerDoc,
   readLayerDoc,
 } from "#core/layer/index.js";
-import {
-  divIconClassNameOf,
-  isAllowedIconUrl,
-  isGlyphSyntax,
-} from "#core/leaflet/index.js";
-import { VALUE_KIND, isCategoryKind } from "#core/value/index.js";
-import { isHexColor, normalizeHexColor } from "#platform/color.js";
-import { BORDER_WEIGHT } from "#ui/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
  *  dimension you omit is left exactly as it stands in storage, so a caller that

@@ -134,5 +134,9 @@
   {
     "file": "foliplus/js/control/LayerControl/persistence.ts",
     "reason": "This PR moves the whole PARSE_OVERRIDE parser block out of persistence.ts into domain/dimensionVocabulary.ts (the table is in core; the projections live control-side). Main #1736's removal of the legacy fillMode alias is carried over: the control-side parseFillMode now reads only fillStyleMode and the fillMode literal is gone from production. The 14/38 fidelity delta is the reviewed relocation plus that removal, not a reverted main hunk."
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/const.ts",
+    "reason": "Main #1735 adds SIZE to the core import; B1 keeps that import verbatim and only replaces the legacy scopedStorageKey('layer_state') constant with layerDocKeyOf(map), the single map-scoped LayerDoc key. All CSS/pane/debounce constants from main are preserved; the 1/16 delta is the reviewed storage-key aggregation, not a reverted main change."
   }
 ]
