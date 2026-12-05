@@ -7,6 +7,7 @@
 // no version field and no migrator: an unknown or incomplete shape fails isOrderDoc
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
+import { type JsonValue, isExtensionMap, sanitizeExtensionMap } from "../extension.js";
 import { type FilterRecord, sanitizeFilterRecord } from "./filterIntent.js";
 import {
   NODE_KEY_PREFIX,
@@ -57,6 +58,10 @@ type PlacementSource = (typeof PLACEMENT_SOURCE)[keyof typeof PLACEMENT_SOURCE];
 interface OrderDoc {
   nodes: Record<string, OrderNode>;
   filters?: FilterRecord;
+  /** Plugin-private state, keyed by reverse-domain plugin id. Core never
+   *  interprets a value; one bad entry is dropped on load without losing the
+   *  rest of the document (the only entry-level repair in this model). */
+  extensions?: Record<string, JsonValue>;
 }
 
 /** Maximum persisted nesting depth: role → container → container → leaf.
@@ -144,6 +149,7 @@ const isOrderDoc = (value: unknown): value is OrderDoc => {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
   if (typeof v.nodes !== "object" || v.nodes === null) return false;
+  if (v.extensions !== undefined && !isExtensionMap(v.extensions)) return false;
   const nodes = v.nodes as Record<string, unknown>;
   const keys = Object.keys(nodes);
   if (keys.length === 0) return true;
@@ -204,7 +210,7 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
   // An unknown assignment provenance is repaired, not fatal: drop the field so
   // assignmentOf reads the legacy default (intent) and the rest of the saved
   // arrangement survives. isOrderDoc itself stays strict for direct callers.
-  const raw = value as { nodes?: Record<string, unknown> } | null;
+  const raw = value as { nodes?: Record<string, unknown>; extensions?: unknown } | null;
   let normalized = value;
   if (
     raw !== null &&
@@ -231,6 +237,12 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
   const doc: OrderDoc = { nodes: { ...normalized.nodes } };
   const filters = sanitizeFilterRecord(normalized.filters);
   if (filters !== undefined) doc.filters = filters;
+  // Only this namespace is repaired entry by entry: a poisoned plugin slot is
+  // dropped with a warning while every sibling and the whole order survive.
+  const extensions = sanitizeExtensionMap(raw?.extensions, (message, ...args) =>
+    console.warn(message, ...args),
+  );
+  if (extensions !== undefined) doc.extensions = extensions;
   const overDeep = Object.keys(doc.nodes)
     .filter(k => orderDepth(doc, k) > ORDER_MAX_DEPTH)
     .sort((a, b) => orderDepth(doc, b) - orderDepth(doc, a));

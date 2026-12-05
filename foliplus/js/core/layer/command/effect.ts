@@ -49,12 +49,16 @@ const viewChangeHintsOf = (
     if (next.nodes[key] === undefined) changed.add(key);
   }
   if (current.filters !== next.filters) changed.add("filters");
+  if (current.extensions !== next.extensions) changed.add("extensions");
   if (changed.size === 0) return [{ kind: "view", key: "*" }];
   if (changed.size > VIEW_CHANGE_HINT_LIMIT) {
     return [{ kind: "aggregate", key: "*" }];
   }
   return [...changed].sort().map(key => ({
-    kind: hintKindOf(current.nodes[key], next.nodes[key]),
+    // A plugin namespace change is a view change, not a row/order change: no
+    // node moved, but consumers must re-read the versioned view.
+    kind:
+      key === "extensions" ? "view" : hintKindOf(current.nodes[key], next.nodes[key]),
     key,
   }));
 };

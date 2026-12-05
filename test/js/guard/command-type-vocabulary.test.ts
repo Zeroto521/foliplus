@@ -60,7 +60,7 @@ const vocabularyOf = (src: string): string[] => {
 };
 
 describe("command type vocabulary", () => {
-  it("declares one ten-value vocabulary in dispatch.ts", () => {
+  it("declares one twelve-value vocabulary in dispatch.ts", () => {
     const src = readFileSync(COMMAND, "utf8");
     const values = vocabularyOf(src);
     expect(values).toEqual([
@@ -74,6 +74,8 @@ describe("command type vocabulary", () => {
       "present",
       "absent",
       "request-delete",
+      "extension",
+      "extension-clear",
     ]);
     expect(src).toMatch(
       /type CommandType = \(typeof COMMAND_TYPES\)\[keyof typeof COMMAND_TYPES\]/,

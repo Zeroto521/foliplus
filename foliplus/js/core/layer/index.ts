@@ -25,6 +25,16 @@ export {
   Z_INDEX,
 } from "./const.js";
 export { readFeatureFillColors } from "./authorFill.js";
+export type { JsonValue } from "./extension.js";
+export {
+  EXTENSION_MAX_BYTES,
+  clearExtension,
+  isExtensionId,
+  isExtensionMap,
+  normalizeExtensionValue,
+  sanitizeExtensionMap,
+  setExtension,
+} from "./extension.js";
 export {
   assertInsideOwnedPanes,
   carrierTargetOf,
@@ -350,6 +360,7 @@ export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command } from "./command/dispatch.js";
+export { extensionRejectionOf } from "./command/extension.js";
 export {
   clearLayerDocDomain,
   flushLayerDoc,
