@@ -123,7 +123,8 @@ fixtures => {
       { name: "op-probe-node" },
       { name: "op-probe-label", isLabel: true },
     ],
-    styleApply: vi.fn(),
+    styleApply: () => {},
+    styleProvider: () => ({ labelShow: true }),
   });
   managed.register();
   managed.addLayer(L.polyline(fixtures.managedLine), "op-probe-graph");
