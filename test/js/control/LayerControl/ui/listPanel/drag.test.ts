@@ -469,6 +469,21 @@ describe("ui/drag", () => {
       expect(ui.listPanel.lastDragOverItem).toBeNull();
     });
 
+    it("handleDragOver paints no marker over a target with no layer identity", () => {
+      const { ui } = initFixture({ data: overlays(3) });
+      const row = rowOf(ui, "L0");
+      handleDragStart(ui, dragEvent(rowOf(ui, "L2")));
+      const frame = ui.listPanel.rowFrame!;
+      const header = frame.rows.find(r => r.key.startsWith("role:"))!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => header };
+
+      handleDragOver(ui, dragEvent(row));
+
+      expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
+      expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(false);
+      expect(ui.listPanel.lastDragOverItem).toBeNull();
+    });
+
     it("handleDragOver is a no-op when the hover lands outside any row", () => {
       const { ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
@@ -478,6 +493,20 @@ describe("ui/drag", () => {
       handleDragOver(ui, dragEvent(shell));
 
       expect(ui.listPanel.lastDragOverItem).toBeNull();
+    });
+
+    it("handleDrop retires the gesture on a target with no layer identity", () => {
+      const { ui, manager } = initFixture({ data: overlays(3) });
+      handleDragStart(ui, dragEvent(rowOf(ui, "L2")));
+      const frame = ui.listPanel.rowFrame!;
+      const header = frame.rows.find(r => r.key.startsWith("role:"))!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => header };
+      const before = orderOf(manager);
+
+      handleDrop(ui, dragEvent(rowOf(ui, "L0"), {}, 10));
+
+      expect(ui.listPanel.dragEntry).toBeNull();
+      expect(orderOf(manager)).toEqual(before);
     });
 
     it("handleDragOver paints the top marker and moves it between rows", () => {
