@@ -437,6 +437,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel filter writes are coalesced per source per frame; public setFilter and teardown flush, dispose drops",
   "filter-predicate-cache":
     "compiled filter predicates and the leaf-set memo key by filter content, never layer identity, with one invalidation funnel",
+  "layer-kind-vocabulary":
+    "tile/vector/canvas/solid/cluster/custom live in LAYER_KIND and LayerKind derives from it; no bare KIND token reaches core or tests",
   "filter-kind-vocabulary":
     "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
   "filter-op-vocabulary":
@@ -576,8 +578,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the public layer view derives from one facade resolve and is never re-resolved or re-sorted",
   "listener-guard":
     "raw listener registrations carry an adjacent // listener-exempt: comment",
-  "search-layer-boundary":
-    "layer search consumes only public LayerAPI/event symbols, never panel DOM or core internals",
+  "layer-consumer-boundary":
+    "first-party layer consumers read only public LayerAPI/event projections, never panel DOM, core internals, registry read-back or raw map walks",
   "marker-color-preset":
     "MARKER_COLOR_PRESET_HEX stays self-consistent in both directions",
   "marker-icon-set-icon-guard":

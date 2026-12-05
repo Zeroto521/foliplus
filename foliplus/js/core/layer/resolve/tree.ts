@@ -8,11 +8,16 @@
 // leaves by DFS position, and a hidden leaf keeps its slot while leaving the
 // visible row list. Group/folder rows are panel grouping, not a z authority.
 import { ORDER_MAX_DEPTH, type OrderDoc, orderDepth } from "../model/doc.js";
-import { ORDER_KIND, type OrderKind } from "../model/kind.js";
+import {
+  type BranchKind,
+  ORDER_KIND,
+  type OrderKind,
+  isBranchKind,
+} from "../model/kind.js";
 
 /** A branch row: a folder or group header with its subtree leaves. */
 interface BranchRow {
-  kind: Exclude<OrderKind, typeof ORDER_KIND.LAYER>;
+  kind: BranchKind;
   key: string;
   name: string;
   depth: number;
@@ -162,12 +167,12 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
           });
           leaves.push(child);
         }
-      } else {
+      } else if (isBranchKind(node.kind)) {
         const blockLeaves = subtreeLeaves(doc, child).filter(
           k => orderDepth(doc, k) <= ORDER_MAX_DEPTH,
         );
         rows.push({
-          kind: node.kind as Exclude<OrderKind, typeof ORDER_KIND.LAYER>,
+          kind: node.kind,
           key: child,
           depth,
           parentKey,
@@ -176,7 +181,7 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
           name: node.name,
         });
         branches.push({
-          kind: node.kind as Exclude<OrderKind, typeof ORDER_KIND.LAYER>,
+          kind: node.kind,
           key: child,
           name: node.name ?? "",
           depth,

@@ -80,6 +80,14 @@ describe("order doc: filter intents ride on the same document", () => {
     expect(clean?.filters).toEqual(doc.filters);
   });
 
+  it("sanitize rejects a node key with no descriptor prefix", () => {
+    const raw = {
+      nodes: { bare: { kind: ORDER_KIND.LAYER, parent: null, rank: rankFirst() } },
+      filters: {},
+    };
+    expect(sanitizeOrderDoc(raw)).toBeNull();
+  });
+
   it("sanitize drops an invalid filter entry without dropping the nodes", () => {
     const raw = {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: rankFirst() } },

@@ -168,6 +168,7 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
             mgr.removeLayerChangeListener();
           },
         ],
+        ["detach-view-change", () => this.manager?.removeViewChangeListener?.()],
         ["detach-layer-deleted", () => this.manager?.removeLayerDeletedListener()],
         ["detach-export", () => this.manager?.removeExportListener()],
         // The filter store is map-level and outlives this control; its host

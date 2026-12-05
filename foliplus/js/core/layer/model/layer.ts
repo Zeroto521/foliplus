@@ -1,6 +1,6 @@
 // core/layer/model/layer — layer identity, authoring and carrier type contracts.
 // Transient type home; no logic. Final ownership follows the runtime split.
-import type { DIM, KIND } from "../const.js";
+import type { DIM, LAYER_KIND } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LayerRole } from "../role.js";
 import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
@@ -15,17 +15,17 @@ import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
  *  basemap (surface `content.kind === "color"`); `canvas` is createCanvas;
  *  `custom` is a third-party carrier (`carrier.custom`).
  *
- *  Derived from `KIND` (const.ts) so the runtime vocabulary and the type are
+ *  Derived from `LAYER_KIND` (const.ts) so the runtime vocabulary and the type are
  *  one definition — changing a kind name updates both or neither.
  *
  *  Shape first, door later: `registerDimension` / third-party docs stay
  *  closed. */
-type LayerKind = (typeof KIND)[keyof typeof KIND];
+type LayerKind = (typeof LAYER_KIND)[keyof typeof LAYER_KIND];
 
 /** Dimension-key names — the shared word face of `LayerDimension.key`,
  *  `DIM_ORDER`, and the capability slots. Derived from `DIM` (const.ts) so the
  *  runtime vocabulary and the type are one definition — same rule as
- *  `LayerKind`/`KIND`. */
+ *  `LayerKind`/`LAYER_KIND`. */
 type LayerDimKey = (typeof DIM)[keyof typeof DIM];
 
 /** The color scale geopandas mounted on the map for an explore layer.
