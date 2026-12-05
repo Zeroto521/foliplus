@@ -25,6 +25,7 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
     m.scanMapLayers();
+    m.cachedFeatures = []; // a rendered canvas may refresh
     const rescan = vi.spyOn(m, "onLayerChange");
 
     publishView(m, 2, [{ kind: "membership", key: "late" }]);
@@ -48,6 +49,7 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
     m.scanMapLayers();
+    m.cachedFeatures = [];
     const rescan = vi.spyOn(m, "onLayerChange");
 
     publishView(m, 2, [{ kind: "row", key: m.layerId }]);
@@ -56,6 +58,19 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
 
     publishView(m, 3, [{ kind: "order", key: "pts" }]);
     expect(rescan).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not redraw a cleared canvas on a source-keyed view change", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "pts", name: "Points" }]);
+    m.scanMapLayers();
+    m.cachedFeatures = null; // clearHeatmapCanvas's committed state
+    const rescan = vi.spyOn(m, "onLayerChange");
+
+    publishView(m, 2, [{ kind: "row", key: "pts" }]);
+
+    expect(rescan).not.toHaveBeenCalled();
+    expect(m.cachedFeatures).toBeNull();
   });
 
   it("ignores view-only churn that names no source", () => {

@@ -183,7 +183,11 @@ const bindMapEvents = (m: HeatmapHost) => {
           hint.kind !== "aggregate",
       );
       m.viewVersion = payload.version;
-      if (!sourceChange) return;
+      // A cleared canvas has no content to refresh: rebuilding the dropdown
+      // would draw once more from the cached-null path and bring back the
+      // features the user just cleared. Membership changes still arrive on
+      // the LAYER_CHANGE path, so skipping here does not drop a departure.
+      if (!sourceChange || m.cachedFeatures === null) return;
       m.onLayerChange();
     },
     "internal",
