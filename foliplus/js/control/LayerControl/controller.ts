@@ -2282,7 +2282,7 @@ class LayerController implements LayerAPI {
    * capability slot declares no stroke dimension, and a patch naming no known
    * field all return false.
    *
-   * §14.1 note: this is a write surface for host pages, not a read channel —
+   * Downstream-consumer note: this is a write surface for host pages, not a read channel —
    * the read contract stays LayerAPI.getStyle(id), which merges the same
    * provider. Heatmap/Measure keep reading View/labels only.
    *

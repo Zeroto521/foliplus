@@ -197,6 +197,7 @@ describe("LayerUI style panel", () => {
 
   it("canvas layers with opacityBake 'redraw' keep CSS on the slider commit", () => {
     // Heatmap mode (default): CSS live feedback, bake deferred to redraw.
+    const apply = vi.fn();
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
@@ -322,7 +323,7 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
-      styleApply: vi.fn(),
+      styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
     const li = manager.layerRegistry.get("heat1")!;

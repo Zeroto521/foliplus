@@ -1,7 +1,9 @@
 // Delegated style panel — for layers that own their style via the styleApply
-// hook (third-party canvas layers: heatmap, measure). Both columns read from
-// LayerAPI.getStyle and write through LayerAPI.setLabel / setBorder, so this
-// drawer neither holds a second value nor calls a per-key setter. Moved verbatim from
+// hook (third-party canvas layers: heatmap, measure). Writes go through
+// LayerAPI.setLabel / setBorder; live values still come from the component's
+// styleProvider read seam (the deprecated boundary: read-only, never a write
+// channel), while the border swatch reads the public getStyle snapshot. This
+// drawer holds no second value and calls no per-key setter. Moved verbatim from
 // ui/style.ts. Owns the delegation probe used by the ⋮ menu, and the
 // "Label" drawer that layers their own setters alongside LayerControl's
 // opacity / zoom-range rows.
@@ -26,6 +28,35 @@ import {
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 
+/** The vocabulary the old per-key setter map declared. A provider that is
+ *  absent or not ready yet still owns these controls, so it declares the full
+ *  set rather than silently erasing the drawer. */
+const DELEGATED_KEYS: readonly string[] = [
+  "labelShow",
+  "labelColor",
+  "labelSize",
+  "labelFormat",
+  "labelCollide",
+  "borderColor",
+  "borderWeight",
+];
+
+/** Read the component's retained provider seam. An object (even empty) is the
+ *  declaration of which controls exist; undefined means "not ready", which
+ *  falls back to the whole delegated vocabulary instead of a phantom empty
+ *  panel. */
+const providerValues = (
+  ui: LayerUI,
+  layerId: string,
+): Record<string, unknown> | null => {
+  const provider = ui.c.layerRegistry.get(layerId)?.styleProvider;
+  if (typeof provider !== "function") return null;
+  return (provider() ?? null) as Record<string, unknown> | null;
+};
+
+const declaredKeys = (values: Record<string, unknown> | null): Set<string> =>
+  new Set(values ? Object.keys(values) : DELEGATED_KEYS);
+
 /** Build the border-style row for a delegated layer (only HeatmapControl
  *  publishes border provisioning today). The row reads the effective values
  *  through LayerAPI.getStyle and writes through LayerAPI.setBorder — the same
@@ -33,9 +64,7 @@ import * as SVGs from "#control/LayerControl/icon.js";
  *  Returns null when the layer publishes no delegated border. */
 const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
   const values = ui.c.getStyle?.(layerId)?.border;
-  const providerKeys = new Set(
-    Object.keys(ui.c.layerRegistry.get(layerId)?.styleProvider?.() ?? {}),
-  );
+  const providerKeys = declaredKeys(providerValues(ui, layerId));
   const hasColor = providerKeys.has("borderColor");
   const hasWeight = providerKeys.has("borderWeight");
   if (!hasColor && !hasWeight) return null;
@@ -80,23 +109,16 @@ const renderDelegatedStylePanel = (
   // above: re-registering a layer swaps in a fresh LayerInfo object, so a
   // drawer left open across that swap must follow the new entry — and no-op
   // once its setters are gone.
-  const entry = () => ui.c.layerRegistry.get(layerId);
-  const providerKeys = () =>
-    new Set(Object.keys(entry()?.styleProvider?.() ?? {}));
+  // The read side stays on the component's provider seam: it reports the
+  // component's own live value, and undefined means "nothing to refresh"
+  // rather than "reset every control to the resolved fallback".
   const labelValues = (): LabelStyleValues | undefined => {
-    const label = ui.c.getStyle?.(layerId)?.label;
-    if (!label) return undefined;
-    return {
-      labelShow: label.show,
-      labelColor: label.color,
-      labelSize: label.size,
-      labelFormat: label.format,
-      labelCollide: label.collide,
-    };
+    const values = providerValues(ui, layerId);
+    return values ? (values as LabelStyleValues) : undefined;
   };
   const { root, refresh: baseRefresh } = renderLabelControls({
     values: labelValues,
-    available: providerKeys(),
+    available: declaredKeys(providerValues(ui, layerId)),
     apply: patch => ui.c.setLabel(layerId, patch as Partial<LabelConfig>),
     T: ui._,
     // The format list portals out of the drawer; it must follow the surface

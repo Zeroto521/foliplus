@@ -733,7 +733,7 @@ describe("LayerUI style panel", () => {
     expect(ui.overlayPanel.styleUnsubscribe).toBeNull();
   });
 
-  it("empty styleApply does not enable the delegated panel", () => {
+  it("a styleApply hook enables the delegated panel before its provider publishes keys", () => {
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
@@ -741,7 +741,9 @@ describe("LayerUI style panel", () => {
       styleProvider: () => ({}),
       styleApply: apply,
     });
-    expect(styleCapability(ui, "heat1").styleDelegation).toBe(false);
+    // The single hook replaced the per-key setter map: it is the declaration,
+    // so an empty provider cannot make delegation disappear.
+    expect(styleCapability(ui, "heat1").styleDelegation).toBe(true);
   });
 
   it("delegated panel collapses body when label toggle is off", () => {

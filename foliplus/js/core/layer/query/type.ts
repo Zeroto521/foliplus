@@ -199,7 +199,7 @@ interface LayerAPI {
    *  repaint through the border dimension; a delegated layer (Heatmap) hands
    *  the validated patch to its styleApply hook. Read back via getStyle(id).
    *
-   *  §14.1: a write surface only — Heatmap/Measure keep reading View/labels;
+   *  Downstream-consumer rule: a write surface only — Heatmap/Measure keep reading View/labels;
    *  this never becomes a read channel.
    *
    * @returns true if a border field was written.
