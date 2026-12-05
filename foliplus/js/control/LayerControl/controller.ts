@@ -53,9 +53,11 @@ import {
   HIDDEN_BIT,
   type HiddenBit,
   type IconIntent,
+  LAYER_API_CAPABILITIES,
   type LabelAwareLayer,
   type LabelConfig,
   type LayerAPI,
+  type LayerApiCapabilities,
   type LayerCapabilities,
   type LayerDeclaration,
   LayerFactory,
@@ -86,6 +88,7 @@ import {
   UI_INTENT,
   type ValueConfig,
   type VisibilityQuery,
+  type VisibilityVerdict,
   applyLeafClass,
   buildFilterFeatures,
   countFeatureGeometry,
@@ -459,6 +462,10 @@ class LayerController implements LayerAPI {
    * by flag tampering — but this flag is convenient for ad-hoc logging.
    */
   isLayerControl = true;
+  /** Published API shape capabilities: the SAME frozen table the lightweight
+   *  stub hands out, by reference, so feature detection is implementation-
+   *  independent. */
+  readonly capabilities: LayerApiCapabilities = LAYER_API_CAPABILITIES;
   map: L.Map;
   /** Per-map event bus — bound once in the constructor (ensure-style getters
    *  return the cached instance, so hold it like the logger does). */
@@ -2469,6 +2476,15 @@ class LayerController implements LayerAPI {
       filter: filterOk,
       ancestor,
     });
+  }
+
+  /** Public projection of visibilityQueryOf: `visible` plus the first failing
+   *  reason, with the six factors kept internal. Null when the id is not
+   *  registered or no panel can answer - the same null convention as the other
+   *  id lookups, and exactly what the lightweight stub returns for every id. */
+  visibilityOf(id: string): VisibilityVerdict | null {
+    const query = this.visibilityQueryOf(id);
+    return query ? { visible: query.visible, reason: query.reason } : null;
   }
 
   /**

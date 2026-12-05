@@ -1,6 +1,7 @@
 // core/layer/api — LayerAPI facade management.
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
+import { LAYER_API_CAPABILITIES } from "./const.js";
 import { layerQueryOf } from "./query/api.js";
 import type { LayerAPI } from "./query/type.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
@@ -58,6 +59,12 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   const query = layerQueryOf({});
   mountMapApi(map, "LayerAPI", {
     isLayerControl: false,
+    // Same frozen object LayerController publishes, by reference: feature
+    // detection must not depend on which implementation is mounted.
+    capabilities: LAYER_API_CAPABILITIES,
+    // No registry, so no verdict to report: null = unregistered, never a
+    // fabricated visible layer.
+    visibilityOf: () => null,
     layers: Object.freeze([]),
     registerLayer: () => null,
     unregisterLayer: () => false,

@@ -170,8 +170,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 870,
-    lines: [870, 892],
+    line: 879,
+    lines: [879, 901],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {

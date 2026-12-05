@@ -1,0 +1,372 @@
+// test/js/guard/layerapi-contract — the LayerAPI capability table is one frozen
+// object, referenced (never copied) by both implementations, and it advertises
+// only bits the code can honour today.
+//
+// Third parties feature-detect against capabilities instead of sniffing the
+// mounted implementation, so two rules must hold:
+//   1. one value, one owner - the table is declared once in core/layer/const.ts
+//      and every LayerAPI implementation references that binding. A same-value
+//      copy would let the lightweight stub and LayerController drift apart.
+//   2. no aspirational bits - register.* true means the entry point exists. A
+//      true bit without an implementation is a lie the consumer cannot detect.
+// The frozen shape is checked structurally (AST over const.ts), so a spread, a
+// reassignment or a nested mutable sub-object fails here, not at runtime.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { globSync } from "tinyglobby";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
+
+const ROOT = resolve(".");
+const CONST = "foliplus/js/core/layer/const.ts";
+const API = "foliplus/js/core/layer/api.ts";
+const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
+const QTYPE = "foliplus/js/core/layer/query/type.ts";
+const BARREL = "foliplus/js/core/layer/index.ts";
+const VAR = "LAYER_API_CAPABILITIES";
+
+/** Files allowed to mention the table: declaration, barrel, derived type, and
+ *  the two implementations. A new consumer must be added here deliberately. */
+const OWNER_FILES: readonly string[] = [CONST, BARREL, QTYPE, API, CONTROLLER].sort();
+
+/** Bits the runtime can honour today. Every entry names the PR that landed the
+ *  implementation; a listed bit that is false is stale and fails. Empty in S1:
+ *  transient registration (PR B), layer types and row actions land later. */
+const IMPLEMENTED: ReadonlyArray<readonly [string, string]> = [];
+
+const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
+
+const productionSources = (): Map<string, string> => {
+  const out = new Map<string, string>();
+  const files = globSync({ cwd: ROOT, patterns: ["foliplus/js/**/*.ts"] });
+  for (const file of files) {
+    const rel = file.replaceAll("\\", "/");
+    out.set(rel, read(rel));
+  }
+  return out;
+};
+
+const parse = (file: string, src: string): ts.SourceFile =>
+  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+/** Files that reference the binding as an identifier (comments and strings are
+ *  invisible to the parser), i.e. the real ownership set. */
+const referencingFiles = (sources: Map<string, string>): string[] => {
+  const hits: string[] = [];
+  for (const [file, src] of sources) {
+    let found = false;
+    const visit = (node: ts.Node): void => {
+      if (found) return;
+      if (ts.isIdentifier(node) && node.text === VAR) {
+        found = true;
+        return;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(parse(file, src));
+    if (found) hits.push(file);
+  }
+  return hits.sort();
+};
+
+/** Files that declare the table (textual: a declaration is unique, and this
+ *  check is about count, not shape). */
+const declarationFiles = (sources: Map<string, string>): string[] => {
+  const pattern = new RegExp(`\\bconst\\s+${VAR}\\s*=`);
+  return [...sources].filter(([, src]) => pattern.test(src)).map(([file]) => file);
+};
+
+/** Copy spellings: an object spread, structuredClone or Object.assign of the
+ *  binding produces a second, driftable table. */
+const copyViolations = (file: string, src: string): string[] => {
+  const hits: string[] = [];
+  const visit = (node: ts.Node): void => {
+    const spread =
+      (ts.isSpreadElement(node) || ts.isSpreadAssignment(node)) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === VAR;
+    if (spread) {
+      hits.push(`${file}: copy of ${VAR} (spread) - reference it instead`);
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = ts.isIdentifier(node.expression)
+        ? node.expression.text
+        : ts.isPropertyAccessExpression(node.expression)
+          ? node.expression.name.text
+          : "";
+      const copiesArg = node.arguments.some(
+        arg => ts.isIdentifier(arg) && arg.text === VAR,
+      );
+      if (copiesArg && (callee === "structuredClone" || callee === "assign")) {
+        hits.push(`${file}: copy of ${VAR} (${callee}) - reference it instead`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(file, src));
+  return hits;
+};
+
+/** An implementation slot named `capabilities` must be the shared binding. */
+const slotViolations = (file: string, src: string): string[] => {
+  const hits: string[] = [];
+  let found = 0;
+  const visit = (node: ts.Node): void => {
+    const named =
+      (ts.isPropertyAssignment(node) || ts.isPropertyDeclaration(node)) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "capabilities";
+    if (named && "initializer" in node && node.initializer) {
+      found += 1;
+      const init = node.initializer;
+      if (!(ts.isIdentifier(init) && init.text === VAR)) {
+        hits.push(`${file}: capabilities is not the shared ${VAR} binding`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(file, src));
+  if (found === 0) {
+    hits.push(`${file}: no capabilities slot found (guard must not pass vacuously)`);
+  }
+  return hits;
+};
+
+/** Strip the type-only wrappers a const assertion adds (as const, satisfies). */
+const unwrap = (expr: ts.Expression): ts.Expression => {
+  let node = expr;
+  while (
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isTypeAssertionExpression(node) ||
+    ts.isParenthesizedExpression(node)
+  ) {
+    node = node.expression;
+  }
+  return node;
+};
+
+const isFrozenCall = (expr: ts.Node): expr is ts.CallExpression =>
+  ts.isCallExpression(expr) &&
+  ts.isPropertyAccessExpression(expr.expression) &&
+  ts.isIdentifier(expr.expression.expression) &&
+  expr.expression.expression.text === "Object" &&
+  expr.expression.name.text === "freeze";
+
+/** The declared table must be Object.freeze at top level and on every nested
+ *  object, hold version 1, and spell register bits as literal booleans. */
+const structuralViolations = (src: string): string[] => {
+  const hits: string[] = [];
+  let table: ts.Expression | undefined;
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === VAR
+    ) {
+      table = node.initializer ? unwrap(node.initializer) : undefined;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(CONST, src));
+  const payload = table && isFrozenCall(table) ? unwrap(table.arguments[0]) : undefined;
+  if (!payload || !ts.isObjectLiteralExpression(payload)) {
+    return [`${CONST}: ${VAR} must be Object.freeze({...}) at the top level`];
+  }
+  const props = new Map<string, ts.ObjectLiteralElementLike>();
+  for (const prop of payload.properties) {
+    if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name)) {
+      props.set(prop.name.text, prop);
+    }
+  }
+  const version = props.get("version");
+  if (
+    !version ||
+    !ts.isPropertyAssignment(version) ||
+    !ts.isNumericLiteral(version.initializer) ||
+    version.initializer.text !== "1"
+  ) {
+    hits.push(`${CONST}: capabilities.version must be the literal 1`);
+  }
+  const extensions = props.get("extensions");
+  if (
+    !extensions ||
+    !ts.isPropertyAssignment(extensions) ||
+    extensions.initializer.kind !== ts.SyntaxKind.NullKeyword
+  ) {
+    hits.push(`${CONST}: capabilities.extensions must be null until S3 lands`);
+  }
+  const frozenObject = (name: string): Map<string, ts.Node> | undefined => {
+    const prop = props.get(name);
+    if (!prop || !ts.isPropertyAssignment(prop)) return undefined;
+    const init = prop.initializer;
+    const inner = isFrozenCall(init) ? unwrap(init.arguments[0]) : undefined;
+    if (!inner || !ts.isObjectLiteralExpression(inner)) {
+      hits.push(`${CONST}: capabilities.${name} must be Object.freeze({...})`);
+      return undefined;
+    }
+    const entries = new Map<string, ts.Node>();
+    for (const entry of inner.properties) {
+      if (ts.isPropertyAssignment(entry) && ts.isIdentifier(entry.name)) {
+        entries.set(entry.name.text, entry.initializer);
+      }
+    }
+    return entries;
+  };
+  const register = frozenObject("register");
+  if (register) {
+    for (const bit of ["transient", "layerType", "rowAction"]) {
+      const value = register.get(bit);
+      if (
+        !value ||
+        (value.kind !== ts.SyntaxKind.FalseKeyword &&
+          value.kind !== ts.SyntaxKind.TrueKeyword)
+      ) {
+        hits.push(`${CONST}: register.${bit} must be a literal boolean`);
+      }
+    }
+  }
+  const filter = frozenObject("filter");
+  if (filter) {
+    const hosts = filter.get("hosts");
+    if (!hosts || hosts.kind !== ts.SyntaxKind.TrueKeyword) {
+      hits.push(`${CONST}: filter.hosts must be true (the host is implemented)`);
+    }
+  }
+  return hits;
+};
+
+/** Advertised-but-unimplemented register bits. */
+const advertisedButUnimplemented = (
+  register: Readonly<Record<string, boolean>>,
+  implemented: ReadonlyArray<readonly [string, string]>,
+): string[] => {
+  const allowed = new Set(implemented.map(([bit]) => bit));
+  return Object.keys(register)
+    .filter(bit => register[bit] === true && !allowed.has(`register.${bit}`))
+    .map(bit => `register.${bit}`);
+};
+
+/** Allowed bits that are not actually advertised (stale allowlist). */
+const staleImplemented = (
+  register: Readonly<Record<string, boolean>>,
+  implemented: ReadonlyArray<readonly [string, string]>,
+): string[] =>
+  implemented
+    .map(([bit]) => bit)
+    .filter(bit => register[bit.replace("register.", "")] !== true);
+
+describe("LayerAPI capability contract", () => {
+  const sources = productionSources();
+
+  it("publishes one frozen table whose advertised bits are implemented", () => {
+    expect(LAYER_API_CAPABILITIES.version).toBe(1);
+    expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
+    expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
+    expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);
+    expect(LAYER_API_CAPABILITIES.extensions).toBeNull();
+    expect(LAYER_API_CAPABILITIES.filter.hosts).toBe(true);
+    expect(
+      advertisedButUnimplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),
+      "a true register bit needs an implementation entry",
+    ).toEqual([]);
+    expect(
+      staleImplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),
+      "stale IMPLEMENTED entry: the bit is not advertised true",
+    ).toEqual([]);
+  });
+
+  it("declares the table exactly once, in const.ts", () => {
+    expect(declarationFiles(sources)).toEqual([CONST]);
+  });
+
+  it("keeps the ownership set exact, so a new consumer is deliberate", () => {
+    expect(referencingFiles(sources)).toEqual(OWNER_FILES);
+    expect(sources.size).toBeGreaterThan(300);
+  });
+
+  it("fails on a copy of the table anywhere in production", () => {
+    const hits = [...sources].flatMap(([file, src]) => copyViolations(file, src));
+    expect(hits, "reference the binding instead of copying it").toEqual([]);
+  });
+
+  it("freezes the declared shape at every level", () => {
+    expect(structuralViolations(read(CONST))).toEqual([]);
+  });
+
+  it("both implementations reference the shared binding", () => {
+    expect(slotViolations(API, read(API))).toEqual([]);
+    expect(slotViolations(CONTROLLER, read(CONTROLLER))).toEqual([]);
+  });
+
+  it("publishes the derived type and the verdict through the barrel", () => {
+    expect(read(QTYPE)).toContain(`type LayerApiCapabilities = typeof ${VAR};`);
+    expect(read(QTYPE)).toContain("type VisibilityVerdict");
+    expect(read(BARREL)).toContain(`${VAR},`);
+    expect(read(BARREL)).toContain("VisibilityReason");
+  });
+
+  it("turns RED on an injected spread copy in an implementation slot", () => {
+    const injected = read(API).replace(
+      `capabilities: ${VAR},`,
+      `capabilities: { ...${VAR} },`,
+    );
+    expect(injected).not.toBe(read(API));
+    expect(slotViolations(API, injected).length).toBeGreaterThan(0);
+    expect(copyViolations(API, injected).length).toBeGreaterThan(0);
+    expect(read(CONST)).toBe(read(CONST));
+    expect(slotViolations(API, read(API))).toEqual([]);
+  });
+
+  it("turns RED on a copy assigned to the controller field", () => {
+    const injected = read(CONTROLLER).replace(`= ${VAR};`, `= { ...${VAR} };`);
+    expect(injected).not.toBe(read(CONTROLLER));
+    expect(slotViolations(CONTROLLER, injected).length).toBeGreaterThan(0);
+    expect(slotViolations(CONTROLLER, read(CONTROLLER))).toEqual([]);
+  });
+
+  it("turns RED on a second declaration or a structuredClone copy", () => {
+    const duplicated = new Map(sources);
+    duplicated.set("foliplus/js/core/layer/fake.ts", `const ${VAR} = {};`);
+    expect(declarationFiles(duplicated)).toHaveLength(2);
+    expect(
+      copyViolations("fake.ts", `const x = structuredClone(${VAR});`),
+    ).toHaveLength(1);
+    expect(declarationFiles(sources)).toEqual([CONST]);
+  });
+
+  it("turns RED on an advertised bit without an implementation", () => {
+    expect(
+      advertisedButUnimplemented(
+        { transient: true, layerType: false, rowAction: false },
+        IMPLEMENTED,
+      ),
+    ).toEqual(["register.transient"]);
+    expect(
+      advertisedButUnimplemented(
+        { transient: true, layerType: false, rowAction: false },
+        [["register.transient", "PR B"]],
+      ),
+    ).toEqual([]);
+    expect(
+      staleImplemented({ transient: false, layerType: false, rowAction: false }, [
+        ["register.transient", "PR B"],
+      ]),
+    ).toEqual(["register.transient"]);
+  });
+
+  it("rejects a mutable or hand-spelled table shape", () => {
+    const mutable = read(CONST).replace(
+      `const ${VAR} = Object.freeze({`,
+      `const ${VAR} = ({`,
+    );
+    expect(structuralViolations(mutable).length).toBeGreaterThan(0);
+    const unfrozenRegister = read(CONST).replace(
+      "register: Object.freeze({",
+      "register: ({",
+    );
+    expect(structuralViolations(unfrozenRegister).length).toBeGreaterThan(0);
+    expect(structuralViolations(read(CONST))).toEqual([]);
+  });
+});
