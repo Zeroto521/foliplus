@@ -122,15 +122,13 @@ it("hasGenericFields caches the probe answer per dataRevision (one scan, repeate
     feature: { properties: { value: 1 } },
     getElement: () => document.createElement("path"),
   };
-  const layer = {
-    options: {},
-    eachLayer: vi.fn((fn: (l: unknown) => void) => fn(leaf)),
-  };
+  const spy = vi.fn((fn: (l: unknown) => void) => fn(leaf));
+  const layer = { options: {}, eachLayer: spy };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager: m, ui } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
-  const spy = vi.spyOn(m as any, "scanGenericFields");
+  spy.mockClear();
   expect(m.hasFilterableFields("p1")).toBe(true);
   expect(m.hasFilterableFields("p1")).toBe(true);
   expect(spy).toHaveBeenCalledTimes(1);
@@ -621,7 +619,7 @@ it("genericCounts decrements kept for a leaf hidden by the active filter (A)", (
     op: "between",
     range: [9, 10],
   } as any);
-  const counts = (manager as any).genericCounts("kc1");
+  const counts = (manager as any).filterHost.counts("kc1");
   expect(counts).toEqual({ kept: 0, total: 1 });
 });
 
@@ -792,7 +790,7 @@ describe("generic data-layer filter (controller wiring)", () => {
     it("replayFilter is a no-op for a layer with no committed filter", () => {
       // The layeradd late-binding replay must skip a layer that was never
       // filtered — the early return must not touch the hidden set.
-      (manager as unknown as { replayFilter(id: string): void }).replayFilter("flt1");
+      (manager as any).filterHost.replay("flt1");
       expect(manager.hiddenFilterQuery.filterSetOf("flt1")).toBeUndefined();
     });
 
@@ -807,7 +805,7 @@ describe("generic data-layer filter (controller wiring)", () => {
           .classList.contains(CONST.CLASSES.FILTER_HIDDEN);
       expect(path(a.leaf)).toBe(true);
       // A layeradd that arrives after the filter is committed replays it.
-      (manager as unknown as { replayFilter(id: string): void }).replayFilter("flt1");
+      (manager as any).filterHost.replay("flt1");
       expect(path(a.leaf)).toBe(true);
     });
 
@@ -839,7 +837,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       el.classList.remove(CONST.CLASSES.FILTER_HIDDEN);
       expect(hidden()).toBe(false);
       // The layeradd replay must rebuild the snapshot and re-apply.
-      (manager as unknown as { replayFilter(id: string): void }).replayFilter("reload");
+      (manager as any).filterHost.replay("reload");
       expect(hidden()).toBe(true);
     });
 
@@ -917,7 +915,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
   describe("diff-based hidden class application", () => {
     const apply = (filter: unknown, forceAll = false): void => {
-      (manager as any).applyFilterClass("flt1", filter, forceAll);
+      (manager as any).filterHost.applyClass("flt1", filter, forceAll);
     };
     const spyToggles = (features: LayerFilterFeatures) =>
       features.features.map(feature => {
@@ -977,7 +975,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       }
       const spies = spyToggles(features);
 
-      (manager as any).replayFilter("flt1");
+      (manager as any).filterHost.replay("flt1");
 
       for (const spy of spies) expect(spy).toHaveBeenCalled();
       expect(hiddenClass(features.features[0])).toBe(true);

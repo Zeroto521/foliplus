@@ -241,6 +241,7 @@ export {
   compiledMatches,
   dropFilterForField,
   dropStaleFilter,
+  featuresToDimensions,
   filterKey,
   filterStep,
   filtersEqual,
@@ -279,6 +280,7 @@ export {
   buildFilterFeatures,
   filterLeafSet,
   invalidateFilterLeafSet,
+  isFilterableValue,
 } from "./filterFeature.js";
 export type { LayerFilterFeatures } from "./filterFeature.js";
 export type { Projection } from "./runtime/type.js";

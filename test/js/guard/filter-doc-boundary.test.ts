@@ -58,6 +58,7 @@ const violations = (files: Record<string, string>): string[] => {
     }
     if (
       (file === "control/LayerControl/controller.ts" ||
+        file === "control/LayerControl/domain/filterHost.ts" ||
         file === "control/MeasureControl/manager/filter.ts" ||
         file === "control/HeatmapControl/scan/filter.ts") &&
       /filter\s*===\s*undefined/.test(code) &&
@@ -142,14 +143,39 @@ describe("filter document boundary (T4)", () => {
 
   it("rejects a clear path that writes a tombstone instead of resetting (death control)", () => {
     const src = sources();
-    const controller = (src["control/LayerControl/controller.ts"] ?? "").replace(
+    const hostFile = "control/LayerControl/domain/filterHost.ts";
+    const host = (src[hostFile] ?? "").replace(
       /filterStore\.reset\(/g,
       "filterStore.__probeReset(",
     );
-    src["control/LayerControl/controller.ts"] = `${controller}
+    expect(host).not.toBe(src[hostFile]); // the injection actually changed the source
+    src[hostFile] = `${host}
 const probe = (filter: LayerFilter | undefined) => { if (filter === undefined) this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter); };`;
     expect(violations(src)).toContain(
-      "control/LayerControl/controller.ts: clear must delete the intent via reset",
+      `${hostFile}: clear must delete the intent via reset`,
     );
+  });
+});
+
+describe("one value predicate for the probe and the full builder", () => {
+  const HOST_FILE = "control/LayerControl/domain/filterHost.ts";
+  const BUILDER_FILE = "core/layer/filterFeature.ts";
+
+  it("both production call sites use the core predicate", () => {
+    const files = sources();
+    expect(files[HOST_FILE], HOST_FILE).toContain("isFilterableValue(");
+    expect(files[BUILDER_FILE], BUILDER_FILE).toContain("isFilterableValue(");
+  });
+
+  it("RED: an inline probe predicate no longer matches the one-source pin", () => {
+    const files = sources();
+    const original = files[HOST_FILE];
+    const injected = original.replace(
+      "if (isFilterableValue(raw)) {",
+      "if ((typeof raw === 'number' && Number.isFinite(raw)) || (typeof raw === 'string' && raw.length > 0) || typeof raw === 'boolean') {",
+    );
+    expect(injected).not.toBe(original); // injection actually landed
+    expect(injected).not.toContain("if (isFilterableValue(raw)) {");
+    expect(original).toContain("if (isFilterableValue(raw)) {"); // source is green
   });
 });
