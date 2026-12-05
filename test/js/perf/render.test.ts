@@ -1,4 +1,4 @@
-// Wall-clock gate for HeatmapControl/render.ts — drawHexagon × 5k.
+// Wall-clock gate for HeatmapControl/draw.ts — drawHexagon × 5k.
 // Named for the logic script it exercises, same as collision.test.ts.
 //
 // Decision rule (pre-set): slider interaction must not regress. If a full

@@ -14,7 +14,7 @@
   "control/HeatmapControl/render/index",
   "control/HeatmapControl/render/init",
   "control/HeatmapControl/render/lifecycle",
-  "control/HeatmapControl/render/render",
+  "control/HeatmapControl/render/draw",
   "control/HeatmapControl/scan/data",
   "control/HeatmapControl/scan/extract",
   "control/HeatmapControl/scan/filter",
