@@ -219,16 +219,26 @@ describe("LayerInfoRegistry transient ledger", () => {
     ).toBe(false);
   });
 
-  it("remove tolerates a ledger whose list lost the entry", () => {
+  it("remove never evicts a different entry when its ledger disagrees", () => {
     const registry = makeRegistry();
     registry.insertAt(ordinary(registry, "a"), 0);
     registry.insertTransient(transient(registry, "t"));
-    // A desynced byId/list pair is the documented repair path: drop the list
-    // membership behind the map's back, then remove through the public door.
-    registry.items.splice(0);
-    registry.transientItems.splice(0);
+    // The id map still knows a/t, but each list lost its entry and holds a
+    // bystander instead. An unguarded splice(-1, 1) would evict the bystander,
+    // so the assertion below only passes through the index guard.
+    const ordinaryBystander = ordinary(registry, "bystander-ordinary");
+    const transientBystander = transient(registry, "bystander-transient");
+    registry.items.splice(0, registry.items.length, ordinaryBystander);
+    registry.transientItems.splice(
+      0,
+      registry.transientItems.length,
+      transientBystander,
+    );
+
     expect(registry.remove("a")?.id).toBe("a");
     expect(registry.remove("t")?.id).toBe("t");
+    expect(registry.items).toContain(ordinaryBystander);
+    expect(registry.transientItems).toContain(transientBystander);
     expect(registry.get("a")).toBeUndefined();
     expect(registry.get("t")).toBeUndefined();
   });
