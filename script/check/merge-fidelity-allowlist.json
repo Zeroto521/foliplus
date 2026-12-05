@@ -66,5 +66,77 @@
   {
     "file": "test/python/control/LayerControl/shell/test_panel_browser.py",
     "reason": "Main #1718 added the delayed-mount prelude, its _make_page(prelude=...) signature and the _state helper; this PR's #1715-3 hardening replaces the scenario's duplicated page assembly with a delegation to helper_browser._make_page(prelude=...). The merge keeps every main addition (MOUNT_PRELUDE loop, DELAY_* constants, delayed-mount case, _state) and only drops the 14-line hand-copied assembly that now lives in the helper, so the fidelity diff is PR-owned, not a reverted main change."
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/persistence.ts",
+    "reason": "Main still owns the versioned layer_state envelope with its RECORD_VERSION and the fillMode compat read point. B1 routes this module through the layer_doc record intent slot, strips the domain version (the record version is the only shape gate) and drops the fillMode alias per the user no-compat ruling (#1736). All dimension parsers and mergeFields behavior from main are preserved verbatim."
+  },
+  {
+    "file": "test/js/browser/LayerControl/seed_zroffreload_storage.js",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id]). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.fixture.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.name.test.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.renamedNames). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/persistence.test.ts",
+    "reason": "Main asserts the layer_state envelope, RECORD_VERSION and the fillMode compat read point; B1 rewrites the seed to a layer_doc intent slot with version 1 and replaces the migration tests with main #1736 no-compat assertions. Every dimension parser assertion from main is preserved."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/fixture.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/listPanel/visibility.test.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id].visible). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/overlayPanel/rename.test.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.renamedNames). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/state.persist.test.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.ui.foldedRoles / foldedFolders / panelOpen). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/state.test.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.ui). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/fill.category.test.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id] fill override). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/fill.test.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id] fillStyleMode override). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/size.test.ts",
+    "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id] size override). The scenario and its assertions are preserved; no main test intent was reverted."
+  },
+  {
+    "file": "test/python/control/LayerControl/shell/test_persist.py",
+    "reason": "Main's browser reload scenarios seed the layer_state envelope; B1 switches them to LayerControl/seed_layer_doc with the version-1 layer_doc record and reads record.order / record.intent. All reload assertions are preserved."
+  },
+  {
+    "file": "test/python/control/LayerControl/style/test_fill.py",
+    "reason": "Main's browser style scenarios seed the layer_state envelope; B1 switches them to LayerControl/seed_layer_doc with the version-1 layer_doc record and reads record.intent. All style assertions are preserved."
+  },
+  {
+    "file": "foliplus/js/core/layer/intent.ts",
+    "reason": "Main #1730 folded the finite gate into LIVE's numeric rows and imported isFiniteNumber/isHexColor here; this PR moves the whole LIVE/STYLE_KEYS derivation out of core into control/LayerControl/domain/dimensionVocabulary.ts, where the same LIVE rules (including isFiniteNumber and the style-mode literals) are preserved row for row. The remaining diff is the reviewed relocation plus comments pointing at DIMENSION_REGISTRY, not a reverted main hunk."
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/persistence.ts",
+    "reason": "This PR moves the whole PARSE_OVERRIDE parser block out of persistence.ts into domain/dimensionVocabulary.ts (the table is in core; the projections live control-side). Main #1736's removal of the legacy fillMode alias is carried over: the control-side parseFillMode now reads only fillStyleMode and the fillMode literal is gone from production. The 14/38 fidelity delta is the reviewed relocation plus that removal, not a reverted main hunk."
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/const.ts",
+    "reason": "Main #1735 adds SIZE to the core import; B1 keeps that import verbatim and only replaces the legacy scopedStorageKey('layer_state') constant with layerDocKeyOf(map), the single map-scoped LayerDoc key. All CSS/pane/debounce constants from main are preserved; the 1/16 delta is the reviewed storage-key aggregation, not a reverted main change."
   }
 ]

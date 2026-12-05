@@ -41,16 +41,20 @@ describe("declared present options", () => {
     }
   });
 
-  it("calls presentDeclared directly with named options in the controller", () => {
-    const src = readFileSync(
+  it("calls presentDeclared with named options in the core run step", () => {
+    const controller = readFileSync(
       join(ROOT, "foliplus/js/control/LayerControl/controller.ts"),
       "utf8",
     );
-    // One direct call, no wrapper: late registration keeps its options named
-    // (named base) so a positional argument cannot silently flip the insert
-    // edge. The removed reset funnel was the second call site.
+    // The controller now sends runtime facts through the present command; the
+    // one direct builder call lives in the command run step, with named base.
+    expect(controller).not.toMatch(/\bpresentDeclared\s*\(/);
+    const src = readFileSync(
+      join(ROOT, "foliplus/js/core/layer/command/command.ts"),
+      "utf8",
+    );
     const calls = src.match(/\bpresentDeclared\s*\(/g) ?? [];
     expect(calls).toHaveLength(1);
-    expect(src).toMatch(/let nextDoc = presentDeclared\([\s\S]{0,300}?\{\s*base:/);
+    expect(src).toMatch(/presentDeclared\([\s\S]{0,300}?base: cmd\.input\.baseInsert/);
   });
 });

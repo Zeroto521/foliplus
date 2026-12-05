@@ -22,7 +22,6 @@ from conftest import (
     panel_ready,
     point_feature,
     render,
-    seed_layer_state,
     snippet,
     snippet_fn,
     touch_drag,
@@ -452,8 +451,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
             assert rows["rows"][0]["checked"] is False
             assert rows["rows"][0]["visible"] is False
             assert rows["rows"][0]["onMap"] is False
-            key = next(k for k in rows["storage"] if "layer_state" in k)
-            layers = json.loads(rows["storage"][key]).get("layers", {})
+            key = next(k for k in rows["storage"] if "layer_doc" in k)
+            record = json.loads(rows["storage"][key])
+            layers = record.get("intent", {}).get("layers", {})
             assert {lid for lid in layers if lid.startswith("__probe")} == {
                 "__probeA__",
                 "__probeB__",
@@ -517,17 +517,19 @@ class TestPanelBrowser(LayerControlBrowserBase):
         # row is renamed to "My Heat" by the user. Id is the stable component id,
         # not a per-map suffix.
         seed = {
-            "order": None,
-            "foldedRoles": [],
-            "renamedNames": {"foliplus_heatmap": "My Heat"},
-            "annotations": {},
-            "layers": {},
+            "version": 1,
+            "intent": {"renamedNames": {"foliplus_heatmap": "My Heat"}, "layers": {}},
+            "ui": {"foldedRoles": {}, "foldedFolders": {}},
         }
         html_path = tmp_path / "test_third_party_rename_reload.html"
         _write_html(m, html_path)
 
         with use_raw_page(browser.new_page) as page:
-            page.add_init_script(seed_layer_state(seed, match.group(1)))
+            page.add_init_script(
+                _js("LayerControl/seed_layer_doc")
+                .replace("__KEY__", match.group(1))
+                .replace("__SEED__", json.dumps(json.dumps(seed)))
+            )
             page.goto(f"file://{html_path}", wait_until="domcontentloaded")
             page.wait_for_selector(
                 ".foliplus-layer-ctrl", state="attached", timeout=10000

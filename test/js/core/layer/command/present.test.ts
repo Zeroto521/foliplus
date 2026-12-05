@@ -17,14 +17,14 @@ import {
   loadOrderDoc,
   markIntentPlacement,
   mergeOrderDocs,
-  orderKeyOf,
   presentDeclared,
   reconcileOf,
+  saveOrderDoc,
 } from "#core/layer/index.js";
 
 const mapWithOrder = (doc: OrderDoc) => {
   const map = { getContainer: () => ({ id: "assignment-test" }) };
-  window.localStorage.setItem(orderKeyOf(map), JSON.stringify(doc));
+  saveOrderDoc(map, doc);
   return map;
 };
 

@@ -59,7 +59,7 @@ doFlip => {
         if (!raw || !raw.includes("collide")) continue;
         try {
           const parsed = JSON.parse(raw);
-          stored = JSON.stringify(parsed && parsed.data ? parsed.data : parsed);
+          stored = JSON.stringify(parsed);
         } catch {
           stored = raw;
         }

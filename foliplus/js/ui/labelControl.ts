@@ -1,8 +1,9 @@
 // ui/labelControl — Shared label-style controls: one renderer for the heatmap panel's label
 // section and LayerControl's delegated style drawer. Both render the same
-// toggle + color/size + format + collide vocabulary, dispatch changes to the
-// same styleSetters, and refresh from the same styleProvider on
-// LAYER_STYLE_CHANGE; this module is the single home for that logic.
+// toggle + color/size + format + collide vocabulary, dispatch one validated
+// label patch through the caller's apply callback, and refresh from the same
+// value reader on LAYER_STYLE_CHANGE; this module is the single home for that
+// logic.
 //
 // Its wording is shared too: every string resolves from the common table
 // (`foliplus.label*`), which is why `T` here must be an *unscoped* translator
@@ -30,7 +31,7 @@ import { NUMBER_FORMAT } from "#platform/format.js";
  *  delegated drawer use. Single-sourced in ui/labelClassName so the shared
  *  runtime renderer and the LayerControl panel cannot drift again. */
 
-/** Style value shape read from a component's styleProvider. */
+/** Style value shape read through LayerAPI.getStyle (the provider's vocabulary). */
 interface LabelStyleValues {
   labelShow?: boolean;
   labelColor?: string;
@@ -39,22 +40,24 @@ interface LabelStyleValues {
   labelCollide?: boolean;
 }
 
-/** Style setter shape — each function applies one style change. */
-type StyleSetters = Partial<{
-  labelShow: (v: boolean) => void;
-  labelColor: (v: string) => void;
-  labelSize: (v: number) => void;
-  labelFormat: (v: string) => void;
-  labelCollide: (v: boolean) => void;
-}>;
-
 interface RenderLabelControlsOptions {
-  /** Live style values. Returning undefined means "no values to publish" —
+  /** Live style values, keyed by the provider vocabulary (labelShow,
+   *  labelColor, …). Returning undefined means "no values to publish" —
    *  refresh leaves every control untouched rather than resetting to defaults. */
-  styleProvider: () => LabelStyleValues | undefined;
-  /** Live setter lookup — read at event time so a layer torn down between
-   *  open and interaction no-ops (the setter map is gone). */
-  getSetters: () => StyleSetters;
+  values: () => LabelStyleValues | undefined;
+  /** The provider keys this component publishes. This set is the one
+   *  declaration of which controls are honest to render — a component that
+   *  does not own collide simply omits it, the same rule the old setter map
+   *  encoded. */
+  available: ReadonlySet<string>;
+  /** Submit one validated label patch through the public write path. */
+  apply: (patch: {
+    show?: boolean;
+    color?: string;
+    size?: number;
+    format?: string;
+    collide?: boolean;
+  }) => void;
   T: (key: string) => string;
   /** Popup host contract for the format dropdown (platform/fullscreen's
    *  `dropdownSurface(map.getContainer())`). */
@@ -66,7 +69,7 @@ interface RenderLabelControlsOptions {
 interface LabelControlsResult {
   /** Root element wrapping the toggle row + body. Append this into the panel. */
   root: HTMLElement;
-  /** Read styleProvider() and write every control, skipping the one under
+  /** Read values() and write every control, skipping the one under
    *  activeElement. Call on LAYER_STYLE_CHANGE so a remote change (the other
    *  panel, or the component's own setter emitting back) is mirrored here. */
   refresh: () => void;
@@ -83,17 +86,16 @@ const numberFormatOptions = (fmtLabel: (f: string) => string): HTMLElement[] =>
  *  component declared, so the heatmap panel (no collide) and a generic
  *  delegated layer (all five) both get exactly what they publish. */
 const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsResult => {
-  const { styleProvider, getSetters, T } = opts;
-  const styleSetters = getSetters();
-  const values = styleProvider() ?? {};
+  const { values: readValues, available, apply, T } = opts;
+  const values = readValues() ?? {};
   const showChecked = !!values.labelShow;
 
   const bodyRows: HTMLElement[] = [];
 
   // Color + size share one row (same recipe as the heatmap border row).
   // Order under the toggle: appearance, then number format, then collide.
-  if (styleSetters.labelColor || styleSetters.labelSize) {
-    const colorInput = styleSetters.labelColor
+  if (available.has("labelColor") || available.has("labelSize")) {
+    const colorInput = available.has("labelColor")
       ? formColorInput({
           value:
             typeof values.labelColor === "string"
@@ -103,7 +105,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
           ariaLabel: T("foliplus.label_color"),
         })
       : null;
-    const sizeInput = styleSetters.labelSize
+    const sizeInput = available.has("labelSize")
       ? formNumberInput({
           value:
             typeof values.labelSize === "number"
@@ -121,7 +123,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
     // heatmap panel so out-of-range sizes rewrite the field to the bound.
     if (colorInput) {
       bindLiveColor(colorInput as HTMLInputElement, value => {
-        getSetters().labelColor?.(value);
+        apply({ color: value });
       });
     }
     if (sizeInput) {
@@ -130,7 +132,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
         min: LABEL_SIZE.SIZE_MIN,
         max: LABEL_SIZE.SIZE_MAX,
         fallback: LABEL_SIZE.SIZE_DEFAULT,
-        onCommit: value => getSetters().labelSize?.(value),
+        onCommit: value => apply({ size: value }),
       });
     }
     const inline = inlineControls(
@@ -148,7 +150,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
   }
 
   // Number format lives under the label toggle — collapses with the body.
-  if (styleSetters.labelFormat) {
+  if (available.has("labelFormat")) {
     const fmtLabel = (f: string) => T(`foliplus.label_format_${f}`) || f;
     const formatSelect = dom.el(
       "select",
@@ -180,7 +182,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
     );
   }
 
-  if (styleSetters.labelCollide) {
+  if (available.has("labelCollide")) {
     const toggle = dom.el("input", {
       type: "checkbox",
       class: LABEL_CLASS.STYLE_COLLIDE_INPUT,
@@ -209,7 +211,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
   const rows: HTMLElement[] = [];
 
   // The show toggle sits above the body; it collapses everything below.
-  if (styleSetters.labelShow) {
+  if (available.has("labelShow")) {
     const toggle = dom.el("input", {
       type: "checkbox",
       class: LABEL_CLASS.STYLE_TOGGLE_INPUT,
@@ -251,32 +253,31 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
   // (LayerControl's container reads changes as visibility toggles).
   root.addEventListener("change", (event: Event) => {
     const t = event.target as HTMLElement;
-    // Re-read at event time: a layer torn down while the panel is open has
-    // its setter map cleared, and the change must no-op rather than dispatch
-    // into a dead component.
-    const setters = getSetters();
+    // The apply callback re-resolves the layer at event time, so a layer torn
+    // down while the panel is open no-ops instead of dispatching into a dead
+    // component.
     if (
       t instanceof HTMLInputElement &&
       t.classList.contains(LABEL_CLASS.STYLE_TOGGLE_INPUT) &&
-      setters.labelShow
+      available.has("labelShow")
     ) {
       const body = root.querySelector(
         `.${LABEL_CLASS.STYLE_BODY}`,
       ) as HTMLElement | null;
       if (body) body.classList.toggle(PANEL_CLASS.HIDDEN, !t.checked);
-      setters.labelShow(t.checked);
+      apply({ show: t.checked });
     } else if (
       t instanceof HTMLInputElement &&
       t.classList.contains(LABEL_CLASS.STYLE_COLLIDE_INPUT) &&
-      setters.labelCollide
+      available.has("labelCollide")
     ) {
-      setters.labelCollide(t.checked);
+      apply({ collide: t.checked });
     } else if (
       t instanceof HTMLSelectElement &&
       t.classList.contains(LABEL_CLASS.STYLE_FORMAT_SELECT) &&
-      setters.labelFormat
+      available.has("labelFormat")
     ) {
-      setters.labelFormat(t.value);
+      apply({ format: t.value });
     } else {
       return;
     }
@@ -284,7 +285,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
   });
 
   const refresh = (): void => {
-    const v = styleProvider();
+    const v = readValues();
     if (!v) return;
     const showInput = root.querySelector(
       `.${LABEL_CLASS.STYLE_TOGGLE_INPUT}`,

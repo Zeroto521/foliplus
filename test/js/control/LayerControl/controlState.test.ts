@@ -1,28 +1,33 @@
-// test/js/control/LayerControl/controlState — map-scoped control-local fold + panel-open record.
+// test/js/control/LayerControl/controlState — the layer_doc ui domain: map-scoped control-local fold + panel-open state.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 
-// The owner exposes its single-source key and shape version as class members:
-// tests read the same values production uses without new top-level exports.
+// The owner exposes its single-source key as a class member: tests read the
+// same value production uses without a top-level export.
 const CONTROL_STORAGE = { KEY: ControlStatePersistence.storageKey };
-const CONTROL_RECORD_VERSION = ControlStatePersistence.recordVersion;
 
 const makePersistence = () => new ControlStatePersistence();
 
 const seedControl = (data: unknown) => {
   window.localStorage.setItem(
     CONTROL_STORAGE.KEY,
-    JSON.stringify({ version: CONTROL_RECORD_VERSION, data }),
+    JSON.stringify({
+      version: 1,
+      ui: {
+        foldedRoles: (data as any).foldedRoles ?? {},
+        foldedFolders: (data as any).foldedFolders ?? {},
+        panelOpen: (data as any).panelOpen ?? false,
+      },
+    }),
   );
 };
 
-const spySave = () =>
-  vi.spyOn(Storage, "saveVersionedObject").mockImplementation(() => true);
+const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
 
 const lastData = (save: ReturnType<typeof spySave>) =>
-  (save.mock.calls.at(-1)![1] as { data: unknown }).data;
+  (save.mock.calls.at(-1)![1] as { ui?: unknown }).ui;
 
 describe("ControlStatePersistence", () => {
   beforeEach(() => {
@@ -44,7 +49,6 @@ describe("ControlStatePersistence", () => {
         foldedFolders: { "overlay::roads": true, "overlay::water": "yes" },
       });
       expect(makePersistence().load()).toEqual({
-        version: CONTROL_RECORD_VERSION,
         foldedRoles: { overlay: true, base: false },
         foldedFolders: { "overlay::roads": true },
         panelOpen: false,
@@ -54,7 +58,6 @@ describe("ControlStatePersistence", () => {
     it("drops array-shaped and scalar opinion maps", () => {
       seedControl({ foldedRoles: ["overlay"], foldedFolders: "roads" });
       expect(makePersistence().load()).toEqual({
-        version: CONTROL_RECORD_VERSION,
         foldedRoles: {},
         foldedFolders: {},
         panelOpen: false,
@@ -64,7 +67,6 @@ describe("ControlStatePersistence", () => {
     it("treats a corrupt control record as empty", () => {
       window.localStorage.setItem(CONTROL_STORAGE.KEY, "{not json");
       expect(makePersistence().load()).toEqual({
-        version: CONTROL_RECORD_VERSION,
         foldedRoles: {},
         foldedFolders: {},
         panelOpen: false,
@@ -81,30 +83,15 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load().panelOpen).toBe(false);
     });
 
-    it("reads a v1 record as closed and keeps its fold opinions", () => {
-      // The record written before panelOpen existed: version 1, fold maps only.
-      // The missing scalar takes the default; the version is a shape marker,
-      // not a dispatch branch, so the folds are not discarded.
+    it("reads a record without panelOpen as closed and keeps its fold opinions", () => {
+      // The field parser owns the fallback, not a version branch: an absent
+      // scalar takes the default and the stored folds survive.
       window.localStorage.setItem(
         CONTROL_STORAGE.KEY,
-        JSON.stringify({ version: 1, data: { foldedRoles: { overlay: true } } }),
+        JSON.stringify({ version: 1, ui: { foldedRoles: { overlay: true } } }),
       );
       expect(makePersistence().load()).toEqual({
-        version: CONTROL_RECORD_VERSION,
         foldedRoles: { overlay: true },
-        foldedFolders: {},
-        panelOpen: false,
-      });
-    });
-
-    it("ignores fold opinions left in the old layer_state key", () => {
-      window.localStorage.setItem(
-        CONST.STORAGE.KEY,
-        JSON.stringify({ foldedRoles: { overlay: true } }),
-      );
-      expect(makePersistence().load()).toEqual({
-        version: CONTROL_RECORD_VERSION,
-        foldedRoles: {},
         foldedFolders: {},
         panelOpen: false,
       });
@@ -122,7 +109,6 @@ describe("ControlStatePersistence", () => {
       expect(save).toHaveBeenCalledTimes(1);
       expect(save.mock.calls[0][0]).toBe(CONTROL_STORAGE.KEY);
       expect(lastData(save)).toEqual({
-        version: CONTROL_RECORD_VERSION,
         foldedRoles: { base: false },
         foldedFolders: { a: true },
         panelOpen: false,
@@ -140,7 +126,6 @@ describe("ControlStatePersistence", () => {
       p.flushAll();
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastData(save)).toEqual({
-        version: CONTROL_RECORD_VERSION,
         foldedRoles: { overlay: true },
         foldedFolders: { b: false },
         panelOpen: false,
@@ -157,7 +142,6 @@ describe("ControlStatePersistence", () => {
       p.schedule({ panelOpen: () => true });
       p.flushAll();
       expect(lastData(save)).toEqual({
-        version: CONTROL_RECORD_VERSION,
         foldedRoles: { overlay: true },
         foldedFolders: { a: true },
         panelOpen: true,
@@ -191,7 +175,6 @@ describe("ControlStatePersistence", () => {
       p.flushAll();
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastData(save)).toEqual({
-        version: CONTROL_RECORD_VERSION,
         foldedRoles: { overlay: true },
         foldedFolders: { a: false },
         panelOpen: false,

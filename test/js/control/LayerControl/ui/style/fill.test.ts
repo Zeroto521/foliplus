@@ -15,7 +15,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PANEL_CLASS } from "#ui/panelClassName.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
-import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
@@ -856,9 +855,10 @@ describe("replayFillState", () => {
 
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
+
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: {
+        version: 1,
+        intent: {
           layers: {
             overlay1: { fillColor: "#123456", overrides: ["fillColor"] },
           },
@@ -904,9 +904,10 @@ describe("replayFillState", () => {
 
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
+
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: {
+        version: 1,
+        intent: {
           layers: {
             overlay1: {
               fillStyleMode: "value",

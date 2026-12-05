@@ -14,6 +14,10 @@ import * as CONST from "#control/MeasureControl/const.js";
 
 afterEach(resetMeasureControlState);
 
+/** Seed an order-domain payload inside the map-scoped layer_doc record. */
+const asLayerDoc = (order: object): string =>
+  JSON.stringify({ version: 1, order: { nodes: {}, ...order } });
+
 describe("MeasureManager — type filter", () => {
   it("exposes one enum dimension over the measurement types present, counting items", () => {
     const { manager, map } = makeManager();
@@ -333,7 +337,7 @@ describe("MeasureManager — type filter", () => {
     // read as "no filter": an expired condition may never hide every row.
     window.localStorage.setItem(
       key,
-      JSON.stringify({
+      asLayerDoc({
         filters: {
           [manager.layerId]: {
             measure: { touched: true, value: filter(["bogus"]) },
@@ -394,7 +398,9 @@ describe("MeasureManager — type filter", () => {
     // AND the record is removed, so a reload re-applies the declaration.
     expect(createLayersOpts(map).filterProvider().filter).toBeUndefined();
     const key = filterStorageKey(manager);
-    expect(window.localStorage.getItem(key)).toBeNull();
+    expect(
+      JSON.parse(window.localStorage.getItem(key)!).order?.filters,
+    ).toBeUndefined();
   });
 
   // ── Python-declared starting filter (CONFIG.filter) ──
@@ -426,7 +432,7 @@ describe("MeasureManager — type filter", () => {
     // not the record's presence — is what keeps the declaration out.
     window.localStorage.setItem(
       key,
-      JSON.stringify({
+      asLayerDoc({
         filters: {
           [manager.layerId]: {
             measure: { touched: true, value: null },
@@ -453,7 +459,7 @@ describe("MeasureManager — type filter", () => {
     const key = filterStorageKey(manager);
     window.localStorage.setItem(
       key,
-      JSON.stringify({
+      asLayerDoc({
         filters: {
           [manager.layerId]: {
             measure: { touched: true, value: filter([CONST.MEASURE_MODE.MARKER]) },
@@ -479,7 +485,7 @@ describe("MeasureManager — type filter", () => {
     const key = filterStorageKey(manager);
     window.localStorage.setItem(
       key,
-      JSON.stringify({
+      asLayerDoc({
         filters: {
           [manager.layerId]: {
             measure: { touched: true, value: filter([CONST.MEASURE_MODE.MARKER]) },

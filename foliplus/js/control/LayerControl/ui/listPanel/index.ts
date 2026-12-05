@@ -49,6 +49,7 @@ import {
   syncRowOrder,
   updateLayerItemLabel,
 } from "./list.js";
+import type { RowFrameView } from "./rowFrame.js";
 import {
   type RowCell,
   type RowLabels,
@@ -107,6 +108,10 @@ class ListPanel {
   activeIdx: number | null = null;
   /** Shared ARIA roving-tabindex controller on the panel's row set. */
   listCursor: ListCursor | null = null;
+  /** The committed row frame: the pure model sequence plus the element index
+   *  the drag path resolves rows through. Republished by every commit and by
+   *  the full rebuild; null before the first render. */
+  rowFrame: RowFrameView | null = null;
   /** The registry entry the in-flight drag started with, or null. Identity,
    *  not position: the gesture spans events and timers, and reordering in
    *  between would re-point a saved index at a neighbor — the entry is

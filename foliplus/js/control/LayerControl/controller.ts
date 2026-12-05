@@ -36,6 +36,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import {
+  type BorderPatch,
   COMMAND_TYPES,
   type Command,
   type CreateCanvasAPI,
@@ -83,6 +84,7 @@ import {
   ROLE,
   type RegisterLayerOpts,
   STYLE_PROVENANCE,
+  type StyleApply,
   type StyleMode,
   type StyleProvenance,
   SurfaceIndex,
@@ -91,6 +93,8 @@ import {
   type VisibilityQuery,
   type VisibilityVerdict,
   applyLeafClass,
+  borderPatch,
+  borderPatchFromProvider,
   buildFilterFeatures,
   countFeatureGeometry,
   createHiddenFilterQuery,
@@ -123,11 +127,8 @@ import {
   moveToIndex as orderMoveToIndex,
   pruneEmptyFolders as orderPruneEmptyFolders,
   renameBranch as orderRenameBranch,
-  restore as orderRestore,
   stepNode as orderStepNode,
-  suppress as orderSuppress,
   paintsAtZoom,
-  presentDeclared,
   resolvePaintOpacity,
   resolveVisibility,
   revisionStore,
@@ -1715,37 +1716,14 @@ class LayerController implements LayerAPI {
     const provider = layerInfo.styleProvider;
     if (typeof provider === "function") {
       try {
-        const values = provider() as Record<string, unknown>;
-        // Table-driven provider merge (replay convergence on the read side):
-        // each entry maps one provider key to its snapshot path and a type
-        // guard. A provider adding a key updates this table, not a new if.
-        // Border stays a local table until D3 migrates it as its own
-        // dimension; the label keys are translated by the core seam below,
-        // so this file no longer maps them at all.
-        const PROVIDER_KEYS: ReadonlyArray<{
-          key: string;
-          target: "border";
-          field: string;
-          is: (v: unknown) => boolean;
-        }> = [
-          {
-            key: "borderColor",
-            target: "border",
-            field: "color",
-            is: (v): v is string => typeof v === "string",
-          },
-          {
-            key: "borderWeight",
-            target: "border",
-            field: "weight",
-            is: (v): v is number => typeof v === "number",
-          },
-        ];
-        for (const spec of PROVIDER_KEYS) {
-          const v = values[spec.key];
-          if (!spec.is(v)) continue;
-          const cur = snapshot[spec.target] ?? {};
-          snapshot[spec.target] = { ...cur, [spec.field]: v } as typeof cur;
+        const values = (provider() ?? {}) as Record<string, unknown>;
+        // Border provider merge goes through the core seam's provider-key
+        // translator, so the read value and a later write-back share one key
+        // table. The label keys are translated by the core label seam below,
+        // so this file maps neither vendor vocabulary itself.
+        const borderValues = borderPatchFromProvider(values);
+        if (borderValues) {
+          snapshot.border = { ...(snapshot.border ?? {}), ...borderValues };
         }
         const mergedLabel = labelFromProvider(labelRes, values);
         snapshot.label = { ...mergedLabel.value };
@@ -1831,7 +1809,7 @@ class LayerController implements LayerAPI {
       filterProvider?: (() => LayerFilterModel | null) | null;
       filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
       canvas?: HTMLCanvasElement | null;
-      styleSetters?: Record<string, (value: unknown) => void> | null;
+      styleApply?: StyleApply | null;
       role?: LayerRole;
     },
     id: string,
@@ -1840,7 +1818,7 @@ class LayerController implements LayerAPI {
       !target.filterProvider &&
       !target.filterSetter &&
       !target.canvas &&
-      !target.styleSetters &&
+      !target.styleApply &&
       target.role !== ROLE.BASE
     ) {
       target.filterProvider = () => this.genericFilterModel(id);
@@ -1898,35 +1876,20 @@ class LayerController implements LayerAPI {
       opts,
       Boolean(this.ui),
     );
-    // A layer registered after init can still declare a folder. Reconcile the
-    // doc so the row joins that folder (or the role root): the insert is
-    // idempotent — a re-registration already in the doc is a no-op, and a
-    // late layer's declared folder is materialised on first insert. The
-    // derived mirror + registry follow via applyCommand.
-    let nextDoc = presentDeclared(
-      this.orderDoc,
-      layerInfo.id,
-      layerInfo.role,
-      layerInfo.folder ?? null,
-      { base: opts.baseInsert ?? "top" },
-    );
-    // A re-registration of a user-deleted layer restores the hidden tombstone:
-    // the node stays in the tree with hidden:true, and re-registering the same
-    // id un-hides it so the layer returns to its original slot.
-    // presentDeclared is idempotent (a node already present returns
-    // unchanged), so the restore is the explicit step.
-    const regKey = layerKeyOf(layerInfo.id);
-    if (nextDoc.nodes[regKey]?.hidden) {
-      nextDoc = orderRestore(nextDoc, regKey);
-    }
-    // Re-derive the registry order whenever a layer becomes present: the doc
-    // may already hold its slot (a re-registration), and the view z changes
-    // with presence. persist only on a real doc mutation; force re-applies
-    // the (unchanged) doc so the registry follows the new presence.
+    // Runtime facts go in as one present command; its run step in
+    // command/command.ts uses the pure builder in command/present.ts. It seeds a declared folder idempotently and
+    // restores a user-deleted tombstone in the same doc chain. The derived
+    // mirror + registry still follow through the one apply funnel; persist:auto
+    // writes only when the builder actually changed the doc.
     this.applyCommand({
-      type: COMMAND_TYPES.DECLARE,
-      doc: nextDoc,
-      opts: { persist: nextDoc !== this.orderDoc, force: true },
+      type: COMMAND_TYPES.PRESENT,
+      input: {
+        id: layerInfo.id,
+        role: layerInfo.role,
+        folder: layerInfo.folder ?? null,
+        baseInsert: opts.baseInsert ?? "top",
+      },
+      opts: { persist: "auto", force: true },
     });
     // The commit token reaches the factory inside `registerEntry`, at the
     // registry write point — the only place that knows the entry exists before
@@ -2261,12 +2224,14 @@ class LayerController implements LayerAPI {
    * never has to synthesize a change event against a panel row it does not
    * own.
    *
-   * Only an owned label surface accepts the write. An unregistered id, a
-   * detached panel, a surface whose capability slot declares no label
-   * dimension, and a patch naming no known field all return false. Delegated
-   * layers (Heatmap/Measure) own their label state through their component
-   * hooks, so a write here is refused rather than stored and silently
-   * shadowed by their style provider.
+   * Two owners are served behind this one entry. An owned label surface
+   * merges the patch, stores it as intent, repaints and persists. A delegated
+   * layer (Heatmap/Measure) hands the validated patch to its single
+   * styleApply hook, which owns the value, the repaint and its own storage;
+   * the read side still reports the component's value through getStyle.
+   * An unregistered id, a detached panel, a surface whose capability slot
+   * declares no label dimension, and a patch naming no known field all
+   * return false.
    *
    * @param {string} id - Layer id previously passed to registerLayer().
    * @param {object} patch - Partial label config (show / field / color / size /
@@ -2276,9 +2241,16 @@ class LayerController implements LayerAPI {
   setLabel(id: string, patch: Partial<LabelConfig>): boolean {
     const layerInfo = this.layerRegistry.get(id);
     if (!layerInfo) return false;
-    // A delegated layer's provider overrides LayerControl intent on the read
-    // side, so storing a write here would be invisible the moment it landed.
-    if (typeof layerInfo.styleProvider === "function") return false;
+    // A delegated layer owns its own value store: validate the patch against
+    // the same core seam and hand it to the component's one write hook.
+    // Persisting it here would be invisible (the provider wins on read).
+    const apply = layerInfo.styleApply;
+    if (typeof apply === "function") {
+      const patchOf = labelPatch({} as LabelConfig, patch);
+      if (!patchOf.changed) return false;
+      apply({ label: patchOf.value });
+      return true;
+    }
     if (!this.ui) {
       this.log.warn("setLabel called before the panel is attached; no-op");
       return false;
@@ -2293,6 +2265,48 @@ class LayerController implements LayerAPI {
     this.label.setConfig(id, next.value);
     this.label.renderLabels(id);
     this.ui.saveState();
+    return true;
+  }
+
+  /**
+   * Programmatically set a layer's border (stroke) — the public write entry
+   * for the border dimension, and the delegated counterpart of the vector
+   * border row. The patch is validated by the core border seam; an owned
+   * vector layer records it as intent and repaints through the border
+   * dimension, while a delegated layer (HeatmapControl) hands it to the
+   * component's styleApply hook so the canvas repaint and the component's own
+   * persistence stay in one place.
+   *
+   * An unregistered id, a detached panel (owned path only), a surface whose
+   * capability slot declares no stroke dimension, and a patch naming no known
+   * field all return false.
+   *
+   * Downstream-consumer note: this is a write surface for host pages, not a read channel —
+   * the read contract stays LayerAPI.getStyle(id), which merges the same
+   * provider. Heatmap/Measure keep reading View/labels only.
+   *
+   * @param {string} id - Layer id previously passed to registerLayer().
+   * @param {object} patch - Partial border (color / weight); unknown or
+   *   wrong-typed keys are dropped.
+   * @returns {boolean} true if a border field was written.
+   */
+  setBorder(id: string, patch: BorderPatch): boolean {
+    const layerInfo = this.layerRegistry.get(id);
+    if (!layerInfo) return false;
+    const next = borderPatch({}, patch);
+    if (!next.changed) return false;
+    const apply = layerInfo.styleApply;
+    if (typeof apply === "function") {
+      apply({ border: next.value });
+      return true;
+    }
+    if (!this.ui) {
+      this.log.warn("setBorder called before the panel is attached; no-op");
+      return false;
+    }
+    const dim = getDimension(DIM.BORDER);
+    if (!dim?.write || !dim.gate(this.ui, id)) return false;
+    dim.write(this.ui, id, next.value);
     return true;
   }
 
@@ -2472,10 +2486,10 @@ class LayerController implements LayerAPI {
     const operation = this.beginOperation();
     // Presence changed (registry dropped the id) but the doc node stays as a
     // tombstone: re-derive the projection so the folder mirror/rows drop the
-    // retired member. The doc is unchanged, so persist:false + force:true.
+    // retired member. The absent command carries no doc; force re-applies the
+    // unchanged doc so the registry follows the new presence.
     this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
+      type: COMMAND_TYPES.ABSENT,
       opts: { persist: false, force: true },
     });
     // Flush before any fan-out: the registry is already updated, and a
@@ -2713,7 +2727,7 @@ class LayerController implements LayerAPI {
     // Component-owned layers clear their data instead of being retired —
     // MeasureControl and HeatmapControl still own a live handle and need the
     // id to stay registerable for the next draw.
-    if (layerInfo.styleSetters) {
+    if (layerInfo.styleApply) {
       const operation = this.beginOperation();
       // The component's LAYER_DELETED handler wipes its own canvas and its own
       // saved config, and LayerControl prunes what it owns below. Both halves
@@ -2777,15 +2791,18 @@ class LayerController implements LayerAPI {
     // stays put for the clean button. The hidden marker IS the deleted id
     // record (no separate removedIds set / removed persistence).
     const key = layerKeyOf(id);
-    const nextDoc = orderSuppress(this.orderDoc, key);
-    const orderDropped = nextDoc !== this.orderDoc;
-    if (nextDoc !== this.orderDoc) {
-      this.applyCommand({
-        type: COMMAND_TYPES.SUPPRESS,
-        doc: nextDoc,
-        opts: { persist: true },
-      });
-    }
+    const node = this.orderDoc.nodes[key];
+    // A repeat delete sees the hidden node, so orderDropped stays false and
+    // saveState is skipped — unchanged by this refactor; order persistence is
+    // driven separately by persist:auto on the command.
+    const orderDropped = node?.kind === ORDER_KIND.LAYER && node.hidden !== true;
+    // The hidden marker is written by the request-delete command's pure run
+    // step, not by a caller-built doc; auto-persist only on a real mutation.
+    this.applyCommand({
+      type: COMMAND_TYPES.REQUEST_DELETE,
+      input: { id },
+      opts: { persist: "auto" },
+    });
 
     // User delete commits every persistent effect before the public fan-out:
     // once the registry entry is gone a retry cannot re-run the prune, so a

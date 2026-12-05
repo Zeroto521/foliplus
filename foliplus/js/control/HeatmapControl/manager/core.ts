@@ -21,6 +21,7 @@ import { resolveClassifyMethod } from "./persistence.js";
 import { type HeatmapManagerEnv, NO_OP_ENV, type PointLayerInfo } from "./type.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
+  type DelegatedStylePatch,
   type FilterSourceHost,
   type FilterStore,
   type LayerFilter,
@@ -102,10 +103,10 @@ class HeatmapManager {
    *  label controls (ui/labelControl). Reads live state; the drawer refreshes on
    *  LAYER_STYLE_CHANGE. */
   declare styleProvider: () => Record<string, unknown>;
-  /** Style setters — shared by the layer drawer and the heatmap panel's
-   *  label controls. Each setter updates state, renders, persists, and emits
-   *  LAYER_STYLE_CHANGE so the other panel's refresh fires. */
-  declare styleSetters: Record<string, (v: unknown) => void>;
+  /** The one delegated-style write — LayerAPI.setLabel/setBorder validate the
+   *  patch and hand it here. It updates state, renders, persists, and emits
+   *  LAYER_STYLE_CHANGE once so the other panel's refresh fires. */
+  declare styleApply: (patch: DelegatedStylePatch) => void;
   valueFallbackWarned: boolean;
   declare overlay: CreateCanvasAPI;
   /**

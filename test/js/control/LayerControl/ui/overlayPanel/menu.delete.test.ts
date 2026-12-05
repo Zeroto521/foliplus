@@ -335,8 +335,8 @@ describe("LayerUI menu", () => {
       expect(item.querySelector(".foliplus-layer-more-menu-divider")).toBeNull();
     });
 
-    it("renders a delete item for a component layer with styleSetters, with the component tooltip", () => {
-      // Measure/Heatmap own a live handle and register styleSetters, so
+    it("renders a delete item for a component layer with styleApply, with the component tooltip", () => {
+      // Measure/Heatmap own a live handle and register styleApply, so
       // deleteModeFor treats them as "clear" — the tooltip distinguishes the
       // "clear data" branch from the user-layer "retire the id" branch.
       manager.registerLayer({
@@ -344,7 +344,7 @@ describe("LayerUI menu", () => {
         name: "Measure",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-        styleSetters: { labelShow: vi.fn() },
+        styleApply: vi.fn(),
       } as never);
 
       const item = attachedPanel(ui).querySelector(
@@ -431,7 +431,7 @@ describe("LayerUI menu", () => {
         name: "Measure",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-        styleSetters: {},
+        styleApply: vi.fn(),
       } as never);
       const item = attachedPanel(ui).querySelector(
         `[${CONST.DATA.LAYER_ID}="measure1"]`,

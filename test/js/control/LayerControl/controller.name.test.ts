@@ -4,7 +4,6 @@ import { TEST_ENV } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
-import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { dropPersistedLayerState } from "#control/LayerControl/ui/state.js";
@@ -153,10 +152,7 @@ describe("LayerController user-assigned names", () => {
     fresh.ui = new LayerUI(fresh, TEST_ENV);
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({
-        version: RECORD_VERSION,
-        data: { renamedNames: { ext: "My Layer" } },
-      }),
+      JSON.stringify({ version: 1, intent: { renamedNames: { ext: "My Layer" } } }),
     );
     fresh.attachUI(document.createElement("div"));
 
@@ -180,8 +176,8 @@ describe("LayerController user-assigned names", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: { renamedNames: { heatmap1: "POI Density" } },
+        version: 1,
+        intent: { renamedNames: { heatmap1: "POI Density" } },
       }),
     );
     fresh.attachUI(document.createElement("div"));
@@ -211,8 +207,8 @@ describe("LayerController user-assigned names", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: { renamedNames: { "no-such-id": "Ghost" } },
+        version: 1,
+        intent: { renamedNames: { "no-such-id": "Ghost" } },
       }),
     );
     manager.ui!.loadPersistedState();

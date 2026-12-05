@@ -390,7 +390,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       const storeRecord = JSON.parse(
         window.localStorage.getItem(orderKeyOf(manager.map))!,
       );
-      expect(storeRecord.filters[manager.layerId]["heatmap:pts"]).toEqual({
+      expect(storeRecord.order?.filters[manager.layerId]["heatmap:pts"]).toEqual({
         touched: true,
         value: USER_RANGE,
       });

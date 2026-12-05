@@ -9,7 +9,6 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
-import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   getIntent,
@@ -259,8 +258,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: {
+          version: 1,
+          intent: {
             layers: {
               overlay1: { visible: false, overrides: ["visible"] },
               ghost: { visible: false, overrides: ["visible"] },
@@ -290,12 +289,12 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         ghost: { visible: false },
         gone: { visible: false },
       });
-      // The test seeds the record and schedules no write, so the seeded
-      // envelope is still what storage holds.
+      // The test seeds a pre-envelope record and schedules no write, so the
+      // flat shot is still what storage holds.
       const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as {
-        data: { layers: Record<string, unknown> };
+        intent: { layers: Record<string, unknown> };
       };
-      expect(Object.keys(stored.data.layers).sort()).toEqual([
+      expect(Object.keys(stored.intent.layers).sort()).toEqual([
         "ghost",
         "gone",
         "overlay1",
@@ -326,8 +325,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: {
+          version: 1,
+          intent: {
             layers: {
               overlay1: { visible: false, overrides: ["visible"] },
               base1: { visible: false, overrides: ["visible"] },
@@ -354,8 +353,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: {
+          version: 1,
+          intent: {
             layers: {
               overlay1: {
                 fillColor: "#ff8800",
@@ -386,8 +385,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: {
+          version: 1,
+          intent: {
             layers: {
               a: { overrides: ["fillColor"] },
               b: { fillColor: "", overrides: ["fillColor"] },
@@ -480,7 +479,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
 
       // The record carries both the value and the provenance: a hidden layer
       // shows up under `layers` with `visible: false` and a `visible` override.
-      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
       expect(stored.layers.overlay1.visible).toBe(false);
       expect(stored.layers.overlay1.overrides).toContain("visible");
     });
@@ -508,7 +507,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       vi.useRealTimers();
 
-      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).data;
+      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
       expect(stored.layers.overlay1.visible).toBe(true);
       expect(stored.layers.overlay1.overrides).toContain("visible");
     });
@@ -666,8 +665,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: {
+          version: 1,
+          intent: {
             layers: {
               base1: { visible: false, overrides: ["visible"] },
               base2: { visible: false, overrides: ["visible"] },
@@ -740,8 +739,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: RECORD_VERSION,
-          data: {
+          version: 1,
+          intent: {
             layers: { base1: { visible: false, overrides: ["visible"] } },
           },
         }),
@@ -850,8 +849,8 @@ describe("label config seed — read order (write-new / read-old)", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: RECORD_VERSION,
-        data: {
+        version: 1,
+        intent: {
           version: 3,
           annotations: {
             legacyOnly: { show: true, field: "l", format: "int" },

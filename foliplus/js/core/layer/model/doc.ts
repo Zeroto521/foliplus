@@ -2,7 +2,7 @@
 // Transient home; no new logic here.
 //
 // A document is a sparse tree of nodes (layers, folders, groups) keyed by a stable
-// node key. It is the single persisted intent record (localStorage: layer_order);
+// node key. It is the single persisted order domain (layer_doc.order);
 // default order, user moves, grouping and hiding are all projections of it. There is
 // no version field and no migrator: an unknown or incomplete shape fails isOrderDoc
 // and the caller falls back to the default document.

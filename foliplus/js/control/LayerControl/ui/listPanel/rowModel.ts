@@ -22,6 +22,7 @@ import {
   type OrderView,
   type ProjectedEntry,
   ROLE,
+  rootLayerEntry,
 } from "#core/layer/index.js";
 import {
   effectiveFolderFolded,
@@ -60,6 +61,11 @@ interface RowModel extends Pick<RailRow, "depth" | "parentKey" | "isLastSibling"
   readonly hiddenByAncestor: boolean;
   /** aria-expanded for fold-bearing rows, null for leaf rows. */
   readonly ariaExpanded: boolean | null;
+  /** The layout entry this row BELONGS to: a branch's own key, its members'
+   *  branch key, or a root layer's "layer:<id>" entry key. Null for role
+   *  headers, which own no order entry. The drag path reads ownership here,
+   *  never from a DOM attribute. */
+  readonly entryKey: string | null;
   readonly entry?: ProjectedEntry;
   readonly layer?: LayerInfo;
 }
@@ -89,6 +95,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
       folded: roleFolded,
       hiddenByAncestor: false,
       ariaExpanded: !roleFolded,
+      entryKey: null,
     });
     const entries = input.entries[role] ?? [];
     entries.forEach((entry, entryIndex) => {
@@ -105,6 +112,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
           folded: false,
           hiddenByAncestor: roleFolded,
           ariaExpanded: null,
+          entryKey: rootLayerEntry(entry.layer.id),
         });
         return;
       }
@@ -132,6 +140,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         folded: branchFolded,
         hiddenByAncestor: roleFolded,
         ariaExpanded: !branchFolded,
+        entryKey: entry.key,
       });
       entry.members.forEach((member, memberIndex) => {
         out.push({
@@ -145,6 +154,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
           folded: false,
           hiddenByAncestor: roleFolded || branchFolded,
           ariaExpanded: null,
+          entryKey: entry.key,
         });
       });
     });

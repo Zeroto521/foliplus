@@ -86,8 +86,8 @@ describe("LayerUI filter panel", () => {
       ]);
     });
 
-    it("does not infer the capability from styleSetters (the Measure case)", () => {
-      // MeasureControl rows carry styleProvider/styleSetters for the style
+    it("does not infer the capability from styleApply (the Measure case)", () => {
+      // MeasureControl rows carry styleProvider/styleApply for the style
       // drawer — that is not a filter capability.
       manager.registerLayer({
         id: "measureRow",
@@ -95,7 +95,7 @@ describe("LayerUI filter panel", () => {
         role: "overlay",
         layer: undefined as unknown as L.Layer,
         styleProvider: () => ({}),
-        styleSetters: {},
+        styleApply: vi.fn(),
       });
       const item = findItem(ui, "measureRow");
       ui.openMoreMenu(item);

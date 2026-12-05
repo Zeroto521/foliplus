@@ -25,6 +25,7 @@ import type {
   CreateLayersOpts,
   PaneSpec,
   RegisterLayerOpts,
+  StyleApply,
 } from "./type.js";
 import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
@@ -77,7 +78,7 @@ interface CreateSurfaceOpts {
   content: SurfaceContentOpts;
   featureCountProvider?: (() => number) | null;
   styleProvider?: (() => Record<string, unknown>) | null;
-  styleSetters?: Record<string, (value: unknown) => void> | null;
+  styleApply?: StyleApply | null;
   styleDefaultsProvider?: (() => Record<string, unknown>) | null;
   filterProvider?: (() => LayerFilterModel | null) | null;
   filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
@@ -238,7 +239,7 @@ class LayerFactory {
       iconSvg: opts.iconSvg,
       featureCountProvider: opts.featureCountProvider,
       styleProvider: opts.styleProvider,
-      styleSetters: opts.styleSetters,
+      styleApply: opts.styleApply,
       styleDefaultsProvider: opts.styleDefaultsProvider,
       filterProvider: opts.filterProvider,
       filterSetter: opts.filterSetter,
@@ -265,7 +266,7 @@ class LayerFactory {
       iconSvg: opts.iconSvg,
       featureCountProvider: opts.featureCountProvider,
       styleProvider: opts.styleProvider,
-      styleSetters: opts.styleSetters,
+      styleApply: opts.styleApply,
       styleDefaultsProvider: opts.styleDefaultsProvider,
       filterProvider: opts.filterProvider,
       filterSetter: opts.filterSetter,
@@ -353,7 +354,7 @@ class LayerFactory {
       iconSvg: opts.iconSvg ?? null,
       featureCountProvider: opts.featureCountProvider ?? null,
       styleProvider: opts.styleProvider ?? null,
-      styleSetters: opts.styleSetters ?? null,
+      styleApply: opts.styleApply ?? null,
       styleDefaultsProvider: opts.styleDefaultsProvider ?? null,
       filterProvider: opts.filterProvider ?? null,
       filterSetter: opts.filterSetter ?? null,

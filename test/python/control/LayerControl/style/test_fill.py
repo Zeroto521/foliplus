@@ -21,7 +21,6 @@ from conftest import (
     panel_ready,
     point_feature,
     render,
-    seed_layer_state,
     snippet,
     use_page,
     use_raw_page,
@@ -293,7 +292,8 @@ class TestStyleBrowser(LayerControlBrowserBase):
             # attach sweep nothing to re-apply even while the panes look right.
             stored_after = page.evaluate(_js("LayerControl/read_persisted_record"))
             assert stored_after, "the persisted record vanished across the reload"
-            assert len(stored_after.get("layers") or {}) >= 2, (
+            intent = stored_after.get("intent", {})
+            assert len(intent.get("layers") or {}) >= 2, (
                 f"a layer dropped out of the persisted record: {stored_after}"
             )
             assert not errors, f"JS errors: {errors}"
@@ -397,23 +397,28 @@ class TestStyleBrowser(LayerControlBrowserBase):
         # visit would have written (heatmap at 35%), then re-read it. The
         # heatmap id is the stable component id, not a per-map suffix.
         seed = {
-            "order": None,
-            "foldedRoles": [],
-            "renamedNames": {},
-            "annotations": {},
-            "layers": {
-                "foliplus_heatmap": {
-                    "opacity": 0.35,
-                    "overrides": ["opacity"],
-                }
+            "version": 1,
+            "intent": {
+                "renamedNames": {},
+                "layers": {
+                    "foliplus_heatmap": {
+                        "opacity": 0.35,
+                        "overrides": ["opacity"],
+                    }
+                },
             },
+            "ui": {"foldedRoles": {}, "foldedFolders": {}},
         }
 
         html_path = tmp_path / "test_late_layer_opacity_reload.html"
         _write_html(m, html_path)
 
         with use_raw_page(browser.new_page) as page:
-            page.add_init_script(seed_layer_state(seed, match.group(1)))
+            page.add_init_script(
+                _js("LayerControl/seed_layer_doc")
+                .replace("__KEY__", match.group(1))
+                .replace("__SEED__", json.dumps(json.dumps(seed)))
+            )
             page.goto(f"file://{html_path}", wait_until="domcontentloaded")
             page.wait_for_selector(
                 ".foliplus-layer-ctrl", state="attached", timeout=10000

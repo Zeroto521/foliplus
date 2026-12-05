@@ -18,7 +18,7 @@ import {
   normalizeFilter,
   pickFilterField,
 } from "#core/layer/index.js";
-import { type NumberStyle } from "#foliplus/config-schema.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import { createPersisted } from "#platform/storage.js";
@@ -56,89 +56,54 @@ const initStyleDelegation = (m: HeatmapHost) => {
     borderWeight: m.borderWeight,
     borderColor: m.borderColor,
   });
-  m.styleSetters = {
-    labelShow: v => {
-      m.labelShow = v === true;
-      m.renderHexagons();
-      m.saveConfig();
-      m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
-      publish(
-        m.events,
-        EVENTS.LAYER_STYLE_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
-    },
-    // Size/color only rewrite label paint — drop the cached style and
-    // redraw from the feature cache.
-    labelColor: v => {
-      m.labelColor = typeof v === "string" ? normalizeHexColor(v) : m.labelColor;
+  m.styleApply = patch => {
+    const label = patch.label ?? {};
+    const border = patch.border ?? {};
+    let showChanged = false;
+    let painted = false;
+    if (typeof label.show === "boolean") {
+      m.labelShow = label.show;
+      showChanged = true;
+      painted = true;
+    }
+    if (typeof label.color === "string") {
+      m.labelColor = normalizeHexColor(label.color);
       m.cachedLabelStyle = null;
-      m.redrawHeatmap();
-      m.saveConfig();
-      m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
-      publish(
-        m.events,
-        EVENTS.LAYER_STYLE_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
-    },
-    labelSize: v => {
-      const nextSize = typeof v === "number" && !Number.isNaN(v) ? v : m.labelSize;
-      m.labelSize = clampLabelSize(nextSize);
+      painted = true;
+    }
+    if (isFiniteNumber(label.size)) {
+      m.labelSize = clampLabelSize(label.size);
       m.cachedLabelStyle = null;
-      m.redrawHeatmap();
-      m.saveConfig();
-      m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
-      publish(
-        m.events,
-        EVENTS.LAYER_STYLE_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
-    },
-    // Format only rewrites the label text — redraw from cache, skip the
-    // H3 re-aggregation that labelShow triggers.
-    labelFormat: v => {
-      m.labelFormat = (typeof v === "string" ? v : NUMBER_FORMAT.AUTO) as NumberStyle;
-      m.redrawHeatmap();
-      m.saveConfig();
-      m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
-      publish(
-        m.events,
-        EVENTS.LAYER_STYLE_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
-    },
-    // Border weight only redraws the hexagon strokes — the H3 aggregation
-    // result is unaffected.
-    borderWeight: v => {
-      const nextWeight = typeof v === "number" && !Number.isNaN(v) ? v : m.borderWeight;
-      m.borderWeight = clampBorderWeight(nextWeight);
-      m.redrawHeatmap();
-      m.saveConfig();
-      m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
-      publish(
-        m.events,
-        EVENTS.LAYER_STYLE_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
-    },
-    borderColor: v => {
-      m.borderColor = typeof v === "string" ? normalizeHexColor(v) : m.borderColor;
-      m.redrawHeatmap();
-      m.saveConfig();
-      m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
-      publish(
-        m.events,
-        EVENTS.LAYER_STYLE_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
-    },
+      painted = true;
+    }
+    if (label.format !== undefined) {
+      // A hand-built patch may still carry a stray value; keep the old setter's
+      // fallback instead of persisting a non-format string on the component.
+      m.labelFormat =
+        typeof label.format === "string" ? label.format : NUMBER_FORMAT.AUTO;
+      painted = true;
+    }
+    if (isFiniteNumber(border.weight)) {
+      m.borderWeight = clampBorderWeight(border.weight);
+      painted = true;
+    }
+    if (typeof border.color === "string") {
+      m.borderColor = normalizeHexColor(border.color);
+      painted = true;
+    }
+    if (!painted) return;
+    // A show toggle re-aggregates the H3 grid; every other field only repaints
+    // from that cached aggregation.
+    if (showChanged) m.renderHexagons();
+    else m.redrawHeatmap();
+    m.saveConfig();
+    m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
+    publish(
+      m.events,
+      EVENTS.LAYER_STYLE_CHANGE,
+      { id: m.layerId },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
+    );
   };
   const styleDefaults = {
     labelShow: defaultLabelShow,
@@ -162,7 +127,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
     // attrs panel always reads the latest source layer / field.
     meta: m.sourceMeta,
     styleProvider: m.styleProvider,
-    styleSetters: m.styleSetters,
+    styleApply: m.styleApply,
     // Filter capability: this manager is the filter's
     // owner; the LayerControl panel reads and writes through these.
     // Bound methods: the capability functions are the manager methods

@@ -441,10 +441,14 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
   "filter-op-vocabulary":
     "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
+  "dimension-registry":
+    "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
   "provider-kind-vocab":
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
+  "presence-command":
+    "registration, retirement and delete docs are built by core presence commands; the controller only sends runtime facts through one apply funnel",
   "option-row-a11y":
     "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
   "aggregate-funnel-writes":
@@ -467,6 +471,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
     "DOM rows item-by-item equal View.rows per role; DOM is an id read face, not an order or ownership oracle",
+  "drag-row-source":
+    "the drag path resolves row identity, ownership and order from the committed row frame; drag.ts reads no DOM attribute and scans no DOM rows",
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
   "underscore-prefix":
@@ -476,7 +482,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "author-name-single-write":
     "the captured layer author name has exactly one write site at registry creation",
   "declared-present-options":
-    "presentDeclared takes named registryRole/base options; controller calls it directly with no forwarding wrapper",
+    "presentDeclared takes named registryRole/base options; the core command run step is its only direct caller",
   "filter-doc-boundary":
     "filter intents live in OrderDoc.filters with one shape; no second mirror, raw namespace or revision write",
   "bare-timer":
@@ -598,7 +604,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "export-prototype-assembly":
     "ExportManager has exactly one sanctioned Object.assign prototype build at manager.ts; a new, second or missing site is RED",
   "order-source":
-    "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
+    "the layer_doc order domain is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
   "role-words-sync": "the layer-role vocabulary is the same on the Python and JS sides",
