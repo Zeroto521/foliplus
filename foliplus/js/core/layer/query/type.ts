@@ -1,7 +1,7 @@
 // core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
 import type { LAYER_API_CAPABILITIES, STYLE_PROVENANCE, UI_INTENT } from "../const.js";
-import type { StyleMode, ValueConfig } from "../intent.js";
+import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 import type {
@@ -83,7 +83,7 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
  * third-party code interact with. It exposes registry queries (layers,
  * intentVisible, getLayerPanes, getLayersByType, extractPoints), layer
  * mutation (registerLayer, unregisterLayer, deleteLayer, setVisible,
- * bringLayerToFront, moveLayerUp/Down), and content creation
+ * setLabel, bringLayerToFront, moveLayerUp/Down), and content creation
  * (createLayers, createCanvas). It deliberately does not expose any UI
  * state — no panel visibility, no row positions, no toggle-all state, no
  * focus rectangles. Those live inside LayerUI and are reached via the
@@ -177,6 +177,25 @@ interface LayerAPI {
    * @returns true if the layer was found and its visibility was set.
    */
   setVisible: (id: string, visible: boolean) => boolean;
+  /**
+   * Programmatically set a layer's label config — the same write the panel's
+   * Label rows perform: the patch is merged in the core label seam over the
+   * layer's resolved value, stored as user intent, the labels are repainted
+   * and the choice is persisted so it survives a reload. This closes the
+   * write side of the label dimension: a host that wants labels on a layer
+   * never has to synthesize a change event against a panel row it does not
+   * own.
+   *
+   * Only an owned label surface accepts the write. An unregistered id, a
+   * detached panel, a surface whose capability slot declares no label
+   * dimension, and a patch naming no known field all return false. Delegated
+   * layers (Heatmap/Measure) own their label state through their component
+   * hooks, so a write here is refused rather than stored and silently
+   * shadowed by their provider.
+   *
+   * @returns true if a label field was written.
+   */
+  setLabel: (id: string, patch: Partial<LabelConfig>) => boolean;
   /** One read-only projection derived from the same resolveOrderViewOf facade
    *  as the panel rows. Absent on older runtimes and the lightweight stub. */
   view?(): LayerView;

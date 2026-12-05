@@ -50,7 +50,7 @@ export {
   zFor,
 } from "./z.js";
 export { LayerFactory } from "./runtime/layerFactory.js";
-export { LayerInfoRegistry } from "./LayerInfoRegistry.js";
+export { LayerInfoRegistry } from "./runtime/layerInfoRegistry.js";
 export {
   folderEntries,
   folderKeysOfRole,
@@ -71,9 +71,9 @@ export type { FolderView } from "./resolve/folderView.js";
 // is the `implements` target those members are checked against). Exporting both
 // from this barrel would need one of them renamed for no gain.
 export { LayerSurface } from "./runtime/layerSurface.js";
-export { PaneLedger } from "./runtime/PaneLedger.js";
-export { PaneManager } from "./runtime/paneManager.js";
-export { SurfaceIndex } from "./runtime/SurfaceIndex.js";
+export { PaneLedger } from "./runtime/paneLedger.js";
+export { PaneManager } from "./runtime/pane.js";
+export { SurfaceIndex } from "./runtime/surfaceIndex.js";
 export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";
 export { setInteractive } from "./hitTarget.js";
@@ -110,7 +110,7 @@ export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
-export { labelOf, labelFromProvider } from "./resolve/dimension/label.js";
+export { labelOf, labelFromProvider, labelPatch } from "./resolve/dimension/label.js";
 export type { LabelResolution } from "./resolve/dimension/label.js";
 // The build registry folds every #core/layer deep import into this barrel, so
 // ROLE_ORDER must be published here even though view.ts defines it as source.

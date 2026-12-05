@@ -455,6 +455,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives; uiIntent words are UI_INTENT members with one REVEAL write in public reveal()",
   "label-read-funnel":
     "the label merge and delegated provider-key translation live only in core/layer/resolve/dimension/label; no second table or hand-written label field list",
+  "label-write-funnel":
+    "every user label write goes through LayerAPI.setLabel and the core intent seam; only the controller write and the load-time seed touch the config manager",
   "layerapi-contract":
     "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
   "hidden-filter-read-source":
@@ -587,6 +589,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
   "prototype-assembly":
     "no Object.assign prototype build in foliplus/js outside the ExportManager allowlist and the controlled defineControl assembly",
+  "export-prototype-assembly":
+    "ExportManager has exactly one sanctioned Object.assign prototype build at manager.ts; a new, second or missing site is RED",
   "order-source":
     "the layer_order document is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":

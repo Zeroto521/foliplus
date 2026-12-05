@@ -76,7 +76,9 @@ const NON_MIRRORED_TEST: Record<string, string> = {
 
 /** Test directories that are categories, not mirrors (each file still names the
  *  module it exercises). */
-/** Paths abandoned when the order engine moved into model/ and resolve/tree.
+/** Paths abandoned when modules were renamed or moved (order engine → model/ + resolve/tree;
+ *  registry → runtime/layerInfoRegistry; pane host/PaneLedger → pane/paneLedger;
+ *  SurfaceIndex → surfaceIndex).
  *  A file resurfacing at one of these stems means a rename was reverted or a
  *  new test followed an obsolete example; neither should pass the mirror. */
 const LEGACY_TEST_PATHS: readonly string[] = [
@@ -85,6 +87,10 @@ const LEGACY_TEST_PATHS: readonly string[] = [
   "core/layer/order/resolve",
   "core/layer/resolve/resolve",
   "core/layer/order/persist",
+  "core/layer/LayerInfoRegistry",
+  "core/layer/runtime/PaneLedger",
+  "core/layer/runtime/paneManager",
+  "core/layer/runtime/SurfaceIndex",
 ];
 
 const NON_MIRRORED_DIR: Record<string, string> = {

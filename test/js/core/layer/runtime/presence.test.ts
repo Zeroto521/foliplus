@@ -1,6 +1,11 @@
 // test/js/core/layer/runtime/presence.test.ts — registry-derived presence index.
 import { describe, expect, it } from "vitest";
-import { type LayerInfo, derivePresenceIndex, presentOf } from "#core/layer/index.js";
+import {
+  KIND,
+  type LayerInfo,
+  derivePresenceIndex,
+  presentOf,
+} from "#core/layer/index.js";
 
 const info = (id: string, role: "base" | "overlay"): LayerInfo =>
   ({
@@ -8,7 +13,7 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
     name: id,
     authorName: id,
     layer: null,
-    kind: "tile",
+    kind: KIND.TILE,
     carrier: { layer: null },
     role,
     show: true,

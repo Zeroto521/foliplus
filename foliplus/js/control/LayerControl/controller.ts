@@ -55,6 +55,7 @@ import {
   type IconIntent,
   LAYER_API_CAPABILITIES,
   type LabelAwareLayer,
+  type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
   type LayerCapabilities,
@@ -108,6 +109,7 @@ import {
   forwardDispatch,
   invalidateFilterLeafSet,
   labelFromProvider,
+  labelPatch,
   layerKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -2294,6 +2296,50 @@ class LayerController implements LayerAPI {
       return false;
     }
     return this.ui.applyVisibility(id, visible);
+  }
+
+  /**
+   * Programmatically set a layer's label config — the same write the panel's
+   * Label rows perform: the patch is merged in the core label seam over the
+   * layer's resolved value, stored as user intent, the labels are repainted
+   * and the preference is persisted, so it survives a reload. This is the one
+   * write entry for the label dimension; a host that wants labels on a layer
+   * never has to synthesize a change event against a panel row it does not
+   * own.
+   *
+   * Only an owned label surface accepts the write. An unregistered id, a
+   * detached panel, a surface whose capability slot declares no label
+   * dimension, and a patch naming no known field all return false. Delegated
+   * layers (Heatmap/Measure) own their label state through their component
+   * hooks, so a write here is refused rather than stored and silently
+   * shadowed by their style provider.
+   *
+   * @param {string} id - Layer id previously passed to registerLayer().
+   * @param {object} patch - Partial label config (show / field / color / size /
+   *   format / collide); unknown or wrong-typed keys are dropped.
+   * @returns {boolean} true if a label field was written.
+   */
+  setLabel(id: string, patch: Partial<LabelConfig>): boolean {
+    const layerInfo = this.layerRegistry.get(id);
+    if (!layerInfo) return false;
+    // A delegated layer's provider overrides LayerControl intent on the read
+    // side, so storing a write here would be invisible the moment it landed.
+    if (typeof layerInfo.styleProvider === "function") return false;
+    if (!this.ui) {
+      this.log.warn("setLabel called before the panel is attached; no-op");
+      return false;
+    }
+    // Same two-layer gate the panel row and getStyle use: a surface that
+    // cannot carry labels must not accept a write it can never paint.
+    if (!(getDimension(DIM.LABEL)?.gate(this.ui, id) ?? false)) return false;
+    const next = labelPatch(this.label.getConfig(id), patch);
+    // An empty or wholly wrong-typed patch is not a choice: refuse it instead
+    // of stamping an intent record that only repeats the resolved value.
+    if (!next.changed) return false;
+    this.label.setConfig(id, next.value);
+    this.label.renderLabels(id);
+    this.ui.saveState();
+    return true;
   }
 
   /**
