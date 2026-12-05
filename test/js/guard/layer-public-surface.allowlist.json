@@ -164,7 +164,7 @@
     }
   },
   "foliplus/js/control/HeatmapControl/scan/extract.ts": {
-    "KIND": {
+    "LAYER_KIND": {
       "reason": "order-kind and snapshot constructors are scan internals; admitted until a public point snapshot covers them (task-139 registration)",
       "card": "task-139"
     },
