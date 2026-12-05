@@ -24,25 +24,25 @@ type Rule = { file: string; fn: string; expected: number; why: string };
 // shared scanner so a prose mention never counts.
 const RULES: Rule[] = [
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/slider/index.ts",
     fn: "measureValuesFit",
     expected: 3,
     why: "one clientWidth plus two label rects per render pass",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/slider/index.ts",
     fn: "showBubble",
     expected: 1,
     why: "one anchor rect per bubble show",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/slider/index.ts",
     fn: "measureCurrentFit",
     expected: 5,
     why: "one row rect, one computed gap, two end rects and one scrollWidth per render",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
+    file: "foliplus/js/ui/slider/index.ts",
     fn: "updateBubbles",
     expected: 1,
     why: "one coalesced rect read per frame",
@@ -158,9 +158,9 @@ describe("listed geometry-read sites", () => {
 
   it("goes RED when a width probe hides the extra layout read", () => {
     const sources = load();
-    const code = sources["foliplus/js/ui/slider.ts"];
+    const code = sources["foliplus/js/ui/slider/index.ts"];
     const range = functionRange(code, "measureValuesFit")!;
-    sources["foliplus/js/ui/slider.ts"] =
+    sources["foliplus/js/ui/slider/index.ts"] =
       `${code.slice(0, range.end)} void (0).clientWidth;${code.slice(range.end)}`;
     expect(
       violations(sources).some(hit => hit.includes("measureValuesFit: ")),

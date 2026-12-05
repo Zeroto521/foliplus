@@ -1495,7 +1495,7 @@ describe("borderValue parse", () => {
   });
 });
 
-describe("styleMode key migration (step 3 acceptance)", () => {
+describe("no legacy fillMode alias (compat surface removed)", () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.useRealTimers();
@@ -1508,83 +1508,41 @@ describe("styleMode key migration (step 3 acceptance)", () => {
     window.localStorage.clear();
   });
 
-  it("reads the old fillMode key as the active style mode", () => {
+  it("ignores a record that carries only the old fillMode key", () => {
     seedStorage({
       layers: {
-        a: {
-          fillMode: STYLE_MODE.VALUE,
-          overrides: ["fillMode"],
-        },
-      },
-    });
-    const loaded = makePersistence().load().layers.a;
-    expect(loaded).toEqual({
-      fillStyleMode: STYLE_MODE.VALUE,
-      overrides: ["fillStyleMode"],
-    });
-  });
-
-  it("writes only the new fillStyleMode key after reading an old record", () => {
-    seedStorage({
-      layers: {
-        a: {
-          fillMode: STYLE_MODE.VALUE,
-          overrides: ["fillMode"],
-        },
+        a: { fillMode: STYLE_MODE.VALUE, overrides: ["fillMode"] },
       },
     });
     const loaded = makePersistence().load();
-    expect(loaded.layers.a?.fillStyleMode).toBe(STYLE_MODE.VALUE);
-
-    vi.useFakeTimers();
-    const save = spySave();
-    const p = makePersistence();
-    p.schedule({ layers: () => loaded.layers });
-    p.flushAll();
-
-    const written = lastRecord(save) as LayerPersistedRecord;
-    const layer = written.layers.a as Record<string, unknown> | undefined;
-    expect(layer?.fillStyleMode).toBe(STYLE_MODE.VALUE);
-    expect(layer?.fillMode).toBeUndefined();
-    expect(written.layers.a?.overrides).toContain("fillStyleMode");
-    expect(written.layers.a?.overrides).not.toContain("fillMode");
-    save.mockRestore();
-    vi.useRealTimers();
+    // No compat read: one key, one spelling. The legacy key is dropped and
+    // the layer entry loses all its dimensions with it.
+    expect(loaded.layers.a).toBeUndefined();
   });
 
-  it("the old key survives only in the single legacy read point (guard)", () => {
-    // Source-level assertion: the bare "fillMode" literal is allowed only in
-    // the LEGACY_FILL_MODE_KEY definition (persistence.ts) and in comments.
-    // A second code copy or a dropped mapping is a build failure — the
-    // --check-legacy-alias rule of script/check/style-mode-usage.mjs.
-    // This replaces the old todo: deleting the compat branch is caught by
-    // case 1 (old key reads as the active style mode); duplicating or
-    // relocating the literal is caught here.
+  it("drops a record without the layer_doc version marker (no migration)", () => {
+    // A raw shape without the record's {version: 1} marker is discarded whole
+    // by readLayerDoc before the intent parser runs: no version dispatch,
+    // no field migration, no second read path.
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify({
+        layers: {
+          a: { fillStyleMode: STYLE_MODE.VALUE, overrides: ["fillStyleMode"] },
+        },
+      }),
+    );
+    const loaded = makePersistence().load();
+    expect(loaded.layers).toEqual({});
+    expect(loaded.renamedNames).toEqual({});
+  });
+
+  it("the old key is gone from production code (guard)", () => {
+    // --check-legacy-alias asserts the literal appears nowhere in code: the
+    // compat definition itself must not come back.
     const { failing, sites } = legacyAliasCheck(REPO_ROOT);
     expect(failing).toBe(false);
-    // Exactly one code site: the LEGACY_FILL_MODE_KEY definition.
-    // The single code site is the LEGACY_FILL_MODE_KEY definition; all
-    // other mentions are comments (the guard already reported them non-fatal).
-    const codeSites = sites.filter(s => /LEGACY_FILL_MODE_KEY\s*=/.test(s.text));
-    expect(codeSites).toHaveLength(1);
-    expect(codeSites[0].file).toBe("foliplus/js/control/LayerControl/persistence.ts");
-    expect(codeSites[0].fatal).toBe(false);
-  });
-
-  it("reads an old record that carries no version field", () => {
-    seedStorage({
-      layers: {
-        a: {
-          fillMode: STYLE_MODE.VALUE,
-          overrides: ["fillMode"],
-        },
-      },
-    });
-    const loaded = makePersistence().load().layers.a;
-    expect(loaded).toEqual({
-      fillStyleMode: STYLE_MODE.VALUE,
-      overrides: ["fillStyleMode"],
-    });
+    expect(sites.filter(s => s.fatal)).toHaveLength(0);
   });
 
   it("drops an unknown-kind icon intent (not glyph/url/divicon-class)", () => {

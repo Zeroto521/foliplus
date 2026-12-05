@@ -348,8 +348,8 @@ class LabelManager {
    *
    *  The *walk* runs through core/labelField's collector; what stays local is
    *  the leaf traversal. HeatmapControl keeps its own collection (fed from
-   *  extractPoints, numeric only) but shares the bare-name field contract,
-   *  the default pick, and `bareFieldName` for legacy configs. */
+   *  extractPoints, numeric only) but shares the bare-name field contract
+   *  and the default pick. */
   collectFields(id: string): LabelField[] {
     const layer = this.layerFind(id);
     if (!layer) return [];

@@ -1,9 +1,9 @@
-import * as CONST from "./const.js";
 import {
-  LayerController,
   installBringToFrontPatch,
   uninstallBringToFrontPatch,
-} from "./controller.js";
+} from "./bringToFrontGuard.js";
+import * as CONST from "./const.js";
+import { LayerController } from "./controller.js";
 import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
 import { panelOpenOptions } from "./ui/panelOpen.js";

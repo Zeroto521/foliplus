@@ -128,19 +128,34 @@ const sourceOf = (file: string): string => {
   return src;
 };
 
-const IMPORT_RE = /from[ ]*["'][^"']+["']/g;
+// The four spellings of an import edge: `from "..."` (static imports and
+// re-exports), `import "..."` (side-effect, no binding), `import("...")`
+// (dynamic, resolved at call time, possibly across lines) and
+// `import x = require("...")` (import-equals). The last three used to be
+// invisible here, so a deep core/layer import written that way bypassed the
+// boundary matrix; the section 14.3 barrel rule pins them all.
+const IMPORT_RE =
+  /(?:from[ ]*["'][^"']+["']|import\s*\(\s*["'][^"']+["']\s*\)|import\s+[\w$]+\s*=\s*require\s*\(\s*["'][^"']+["']\s*\)|import\s+["'][^"']+["'])/g;
 // A relative specifier ("./x.js", "../y.js") is the second spelling of an
 // import edge. It is kept here, not dropped: the tier rules must judge it the
 // same way they judge a "#" alias, or a relative import silently bypasses the
 // boundary matrix (the pre-tightening behaviour).
 const RELATIVE_RE = /^\.{1,2}\//;
+/** The quoted specifier inside one IMPORT_RE match, whatever its wrapper. */
+const specifierOf = (raw: string): string | null => {
+  const open = raw.search(/["']/);
+  if (open < 0) return null;
+  const quote = raw[open];
+  const close = raw.indexOf(quote, open + 1);
+  return close < 0 ? null : raw.slice(open + 1, close);
+};
 const readImports = (src: string): Set<string> => {
   const out = new Set<string>();
   let m: RegExpExecArray | null;
   IMPORT_RE.lastIndex = 0;
   while ((m = IMPORT_RE.exec(src))) {
-    const spec = m[0].replace(/^from[ ]*["']/, "").replace(/["']$/, "");
-    if (spec.startsWith("#") || RELATIVE_RE.test(spec)) out.add(spec);
+    const spec = specifierOf(m[0]);
+    if (spec && (spec.startsWith("#") || RELATIVE_RE.test(spec))) out.add(spec);
   }
   return out;
 };
@@ -215,6 +230,50 @@ const readRealImports = (src: string): Array<{ spec: string; line: number }> => 
         if (spec.startsWith("#")) out.push({ spec, line });
         i = k2 + 1;
         continue;
+      }
+      // `import("...")` — dynamic import, resolved at call time.
+      if (src[k] === "(") {
+        let d = k + 1;
+        while (d < n && /\s/.test(src[d])) d++;
+        if (src[d] === '"' || src[d] === "'") {
+          const qd = src[d];
+          let d2 = d + 1;
+          while (d2 < n && src[d2] !== qd) d2++;
+          const spec = src.slice(d + 1, d2);
+          const line = lineOf(newlines, i);
+          if (spec.startsWith("#")) out.push({ spec, line });
+          i = d2 + 1;
+          continue;
+        }
+      }
+      // `import x = require("...")` — import-equals.
+      {
+        let e = k;
+        while (e < n && /[\w$]/.test(src[e])) e++;
+        let eq = e;
+        while (eq < n && /\s/.test(src[eq])) eq++;
+        if (e > k && src[eq] === "=") {
+          let rq = eq + 1;
+          while (rq < n && /\s/.test(src[rq])) rq++;
+          if (src.startsWith("require", rq)) {
+            let p = rq + "require".length;
+            while (p < n && /\s/.test(src[p])) p++;
+            if (src[p] === "(") {
+              p++;
+              while (p < n && /\s/.test(src[p])) p++;
+              if (src[p] === '"' || src[p] === "'") {
+                const qe = src[p];
+                let p2 = p + 1;
+                while (p2 < n && src[p2] !== qe) p2++;
+                const spec = src.slice(p + 1, p2);
+                const line = lineOf(newlines, i);
+                if (spec.startsWith("#")) out.push({ spec, line });
+                i = p2 + 1;
+                continue;
+              }
+            }
+          }
+        }
       }
       // `import { ... } from "..."` or `import * as X from "..."`.
       let f = k;
@@ -525,114 +584,125 @@ const barrelFor = (fromRel: string, canonicalSpec: string): string | null => {
 
 // ── The rules ─────────────────────────────────────────────────
 // Each violation is [file, spec, rule]. The test asserts none exist.
+const judgeFile = (rel: string, src: string): Array<[string, string, string]> => {
+  const problems: Array<[string, string, string]> = [];
+  const layer = layerOf(rel);
+  const comp = componentOf(rel);
+  const imports = readImports(src);
+  for (const rawSpec of imports) {
+    let spec = rawSpec;
+    if (!spec.startsWith("#")) {
+      // A relative import is the other spelling of the same edge: resolve it
+      // to the alias the matrix judges, so it cannot bypass a tier rule.
+      const target = resolveRelative(rel, spec);
+      const alias = target ? aliasForTarget(target) : null;
+      if (!alias) {
+        problems.push([
+          rel.replace("foliplus/js/", ""),
+          rawSpec,
+          "relative import escapes foliplus/js",
+        ]);
+        continue;
+      }
+      spec = alias;
+    }
+    const allowed = allowedFor(rel);
+    const reason = allowed.get(spec);
+    if (reason) continue;
+
+    const canonicalSpec = canonical(spec);
+
+    // ── Rule 1: non-control layers must not reach into #control/* ──
+    if (layer !== "control" && canonicalSpec.startsWith("#control/")) {
+      problems.push([
+        rel.replace("foliplus/js/", ""),
+        spec,
+        "non-control layer imports #control/*",
+      ]);
+      continue;
+    }
+
+    // ── Rule 2: a component imports only its own namespace ──
+    if (layer === "control" && comp) {
+      const target = canonicalSpec.match(/^#control\/([A-Za-z0-9]+)/);
+      if (target && target[1] !== comp) {
+        problems.push([
+          rel.replace("foliplus/js/", ""),
+          spec,
+          `cross-component import (${comp} → ${target[1]})`,
+        ]);
+        continue;
+      }
+    }
+
+    // ── Rule 3: layer direction — a tier imports itself and below only ──
+    if (layer === "platform" || layer === "ui" || layer === "core") {
+      const deps = TIER_DEPS[layer];
+      if (!deps.some(prefix => canonicalSpec.startsWith(prefix))) {
+        problems.push([
+          rel.replace("foliplus/js/", ""),
+          spec,
+          `${layer} imports outside ${deps.join(" | ")}`,
+        ]);
+      }
+    }
+
+    // ── Rule 4: a same-directory import must be relative ("./x.js"), not an alias ──
+    // Two files in the same directory must use a relative specifier: an alias
+    // (e.g. #control/LayerControl/ui/focus/marqueeShape.js) that resolves to the
+    // same directory adds a layer of indirection with no benefit, and lets the
+    // directory be renamed without the call sites following.
+    // Rule 4 judges the SPELLING, so it runs on genuinely "#" imports only:
+    // a relative import translated above would otherwise be told to become
+    // relative.
+    if (rawSpec.startsWith("#")) {
+      const fileDir = dirname(rel);
+      const target = resolveTarget(rel, spec);
+      if (target && dirname(target) === fileDir) {
+        problems.push([
+          rel.replace("foliplus/js/", ""),
+          spec,
+          "same-directory import must use a relative specifier",
+        ]);
+        continue;
+      }
+    }
+
+    // ── Rule 5: a cross-tier import must go through the tier barrel ──
+    // ui and core/layer each have an index.ts barrel. A file outside the
+    // barrel's directory importing a module inside it must use the barrel
+    // (e.g. #ui/index.js, #core/layer/index.js) — never the module path
+    // directly — so the barrel owns the namespace shape and a module rename
+    // does not ripple through call sites.
+    const barrelRule = barrelFor(rel, canonicalSpec);
+    if (barrelRule) {
+      problems.push([rel.replace("foliplus/js/", ""), spec, barrelRule]);
+      continue;
+    }
+  }
+  return problems;
+};
+
 const collect = (): Array<[string, string, string]> => {
   const problems: Array<[string, string, string]> = [];
-  const files = walkOnce(JS_ROOT);
-  for (const file of files) {
+  for (const file of walkOnce(JS_ROOT)) {
     // Repo-relative path, /-separated. layerOf/componentOf/allowedFor all
     // key off this shape (e.g. "foliplus/js/control/LayerControl/ui/index.ts").
     const rel = file
       .slice(REPO_ROOT.length + 1)
       .split("\\")
       .join("/");
-    const layer = layerOf(rel);
-    const comp = componentOf(rel);
-    const src = sourceOf(file);
-    const imports = readImports(src);
-    for (const rawSpec of imports) {
-      let spec = rawSpec;
-      if (!spec.startsWith("#")) {
-        // A relative import is the other spelling of the same edge: resolve it
-        // to the alias the matrix judges, so it cannot bypass a tier rule.
-        const target = resolveRelative(rel, spec);
-        const alias = target ? aliasForTarget(target) : null;
-        if (!alias) {
-          problems.push([
-            rel.replace("foliplus/js/", ""),
-            rawSpec,
-            "relative import escapes foliplus/js",
-          ]);
-          continue;
-        }
-        spec = alias;
-      }
-      const allowed = allowedFor(rel);
-      const reason = allowed.get(spec);
-      if (reason) continue;
-
-      const canonicalSpec = canonical(spec);
-
-      // ── Rule 1: non-control layers must not reach into #control/* ──
-      if (layer !== "control" && canonicalSpec.startsWith("#control/")) {
-        problems.push([
-          rel.replace("foliplus/js/", ""),
-          spec,
-          "non-control layer imports #control/*",
-        ]);
-        continue;
-      }
-
-      // ── Rule 2: a component imports only its own namespace ──
-      if (layer === "control" && comp) {
-        const target = canonicalSpec.match(/^#control\/([A-Za-z0-9]+)/);
-        if (target && target[1] !== comp) {
-          problems.push([
-            rel.replace("foliplus/js/", ""),
-            spec,
-            `cross-component import (${comp} → ${target[1]})`,
-          ]);
-          continue;
-        }
-      }
-
-      // ── Rule 3: layer direction — a tier imports itself and below only ──
-      if (layer === "platform" || layer === "ui" || layer === "core") {
-        const deps = TIER_DEPS[layer];
-        if (!deps.some(prefix => canonicalSpec.startsWith(prefix))) {
-          problems.push([
-            rel.replace("foliplus/js/", ""),
-            spec,
-            `${layer} imports outside ${deps.join(" | ")}`,
-          ]);
-        }
-      }
-
-      // ── Rule 4: a same-directory import must be relative ("./x.js"), not an alias ──
-      // Two files in the same directory must use a relative specifier: an alias
-      // (e.g. #control/LayerControl/ui/focus/marqueeShape.js) that resolves to the
-      // same directory adds a layer of indirection with no benefit, and lets the
-      // directory be renamed without the call sites following.
-      // Rule 4 judges the SPELLING, so it runs on genuinely "#" imports only:
-      // a relative import translated above would otherwise be told to become
-      // relative.
-      if (rawSpec.startsWith("#")) {
-        const fileDir = dirname(rel);
-        const target = resolveTarget(rel, spec);
-        if (target && dirname(target) === fileDir) {
-          problems.push([
-            rel.replace("foliplus/js/", ""),
-            spec,
-            "same-directory import must use a relative specifier",
-          ]);
-          continue;
-        }
-      }
-
-      // ── Rule 5: a cross-tier import must go through the tier barrel ──
-      // ui and core/layer each have an index.ts barrel. A file outside the
-      // barrel's directory importing a module inside it must use the barrel
-      // (e.g. #ui/index.js, #core/layer/index.js) — never the module path
-      // directly — so the barrel owns the namespace shape and a module rename
-      // does not ripple through call sites.
-      const barrelRule = barrelFor(rel, canonicalSpec);
-      if (barrelRule) {
-        problems.push([rel.replace("foliplus/js/", ""), spec, barrelRule]);
-        continue;
-      }
-    }
+    problems.push(...judgeFile(rel, sourceOf(file)));
   }
   return problems;
 };
+
+/** Test seam: judge synthetic sources with the same production rules (the
+ *  section 14.3 RED controls), so the teeth exercise the real rule path. */
+const collectFrom = (
+  sources: Record<string, string>,
+): Array<[string, string, string]> =>
+  Object.entries(sources).flatMap(([rel, src]) => judgeFile(rel, src));
 
 /** Five assertions below filter the same production-tree scan; run it once. */
 let collectedOnce: Array<[string, string, string]> | null = null;
@@ -896,10 +966,111 @@ describe("relative specifiers are judged by the same matrix", () => {
   });
 });
 
+// section 14.3: control/ui reach core/layer through its barrel only. These synthetic
+// sources run the same judgeFile path as the real scan, so each RED control
+// exercises the production rules rather than a second copy of them.
+describe("section 14.3 core/layer internal boundary", () => {
+  const CONTROL = "foliplus/js/control/HeatmapControl/manager/core.ts";
+
+  it("a control deep-importing a core/layer internal is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'import type { OrderDoc } from "#core/layer/model/doc.js";',
+    });
+    expect(violations).toEqual([
+      [
+        "control/HeatmapControl/manager/core.ts",
+        "#core/layer/model/doc.js",
+        "cross-tier core import must go through #core/layer/index.js",
+      ],
+    ]);
+  });
+
+  it("a ui relative escape into a core/layer internal is RED", () => {
+    const violations = collectFrom({
+      "foliplus/js/ui/aria.ts": 'import { ROLE } from "../core/layer/model/kind.js";',
+    });
+    expect(
+      violations.some(v => v[2].includes("must go through #core/layer/index.js")),
+    ).toBe(true);
+  });
+
+  it("a static side-effect deep import is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'import "#core/layer/model/doc.js";',
+    });
+    expect(
+      violations.some(
+        v => v[2] === "cross-tier core import must go through #core/layer/index.js",
+      ),
+    ).toBe(true);
+  });
+
+  it("a cross-line dynamic deep import is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'const p = import(\n  "#core/layer/model/doc.js"\n);',
+    });
+    expect(
+      violations.some(
+        v => v[2] === "cross-tier core import must go through #core/layer/index.js",
+      ),
+    ).toBe(true);
+  });
+
+  it("a dynamic import() of a core/layer internal is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'const loadDoc = () => import("#core/layer/model/doc.js");',
+    });
+    expect(
+      violations.some(
+        v => v[2] === "cross-tier core import must go through #core/layer/index.js",
+      ),
+    ).toBe(true);
+  });
+
+  it("readImports sees side-effect imports and cross-line dynamic imports", () => {
+    expect([...readImports('import "#core/layer/model/doc.js";')]).toEqual([
+      "#core/layer/model/doc.js",
+    ]);
+    expect([
+      ...readImports('const p = import(\n  "#core/layer/model/doc.js"\n);'),
+    ]).toEqual(["#core/layer/model/doc.js"]);
+  });
+
+  it("readImports sees dynamic import() and import-equals", () => {
+    expect([...readImports('const p = import("#core/layer/model/doc.js");')]).toEqual([
+      "#core/layer/model/doc.js",
+    ]);
+    expect([...readImports('import x = require("#core/layer/model/doc.js");')]).toEqual(
+      ["#core/layer/model/doc.js"],
+    );
+  });
+});
 // The line index replaced a per-import \`src.slice(0, i).split("\n")\`: pin that
 // a real violation still reports the real line. The synthetic teeth above inject
 // line numbers, so they cannot see this drift.
 describe("readRealImports line numbers", () => {
+  it("sees side-effect imports and cross-line dynamic imports", () => {
+    expect(readRealImports('import "#core/layer/model/doc.js";')).toEqual([
+      { spec: "#core/layer/model/doc.js", line: 1 },
+    ]);
+    const crossLine = 'const p = import(\n  "#core/layer/model/doc.js"\n);';
+    expect(readRealImports(crossLine)).toEqual([
+      { spec: "#core/layer/model/doc.js", line: 1 },
+    ]);
+  });
+
+  it("sees dynamic import() and import-equals specifiers", () => {
+    const src = [
+      'const a = await import("#core/layer/model/doc.js");',
+      'import x = require("#core/layer/command/apply.js");',
+      '// const b = import("#core/nope/comment.js");',
+    ].join("\n");
+    expect(readRealImports(src)).toEqual([
+      { spec: "#core/layer/model/doc.js", line: 1 },
+      { spec: "#core/layer/command/apply.js", line: 2 },
+    ]);
+  });
+
   it("counts lines from the newline index, ignoring comments and strings", () => {
     const src = [
       '// import { hidden } from "#core/nope/comment.js";',

@@ -224,7 +224,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/menu.ts",
-    nearLine: 187,
+    nearLine: 184,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
@@ -265,39 +265,19 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 242,
-    lineAnchor:
-      'declare warnDeclaration: (kind: "layer" | "field", name: string) => void;',
+    nearLine: 272,
+    lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor:
-      'declare invalidateEffectiveField: () => void; declare warnDeclaration: (kind: "layer" | "field", name: string) => void; declare collectFields:',
+      '} warnDeclaration(kind: "layer" | "field", name: string): void { return this.parts.extract.warnDeclaration(kind, name);',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },
   {
-    rel: "HeatmapControl/manager/surface.ts",
-    nearLine: 47,
-    lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void;',
+    rel: "HeatmapControl/manager/composition.ts",
+    nearLine: 84,
+    lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
-      'invalidateEffectiveField(): void; warnDeclaration(kind: "layer" | "field", name: string): void;',
-    reason:
-      'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
-  },
-  {
-    rel: "HeatmapControl/manager/surface.ts",
-    nearLine: 155,
-    lineAnchor:
-      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void {',
-    contextAnchor:
-      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void { return extractMethods.warnDeclaration(this, kind, name);',
-    reason:
-      'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
-  },
-  {
-    rel: "HeatmapControl/manager/surface.ts",
-    nearLine: 156,
-    lineAnchor: "return extractMethods.warnDeclaration(this, kind, name);",
-    contextAnchor:
-      'warnDeclaration(this: HeatmapManager, kind: "layer" | "field", name: string): void { return extractMethods.warnDeclaration(this, kind, name);',
+      'invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => extractMethods.warnDeclaration(host, kind, name),',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },

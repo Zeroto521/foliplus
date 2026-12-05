@@ -189,8 +189,7 @@ describe("CLASSES.FOCUS_ACTIVE / FOCUS_PANE / FOCUS_GLOW / FOCUS_BASEMAP", () =>
 
 describe("annotation to label vocabulary guard", () => {
   it("DIM.LABEL and INTENT.LABEL are the literal 'label'", async () => {
-    const { DIM } = await import("#foliplus/core/layer/const.js");
-    const { INTENT } = await import("#foliplus/core/layer/intent.js");
+    const { DIM, INTENT } = await import("#core/layer/index.js");
     expect(DIM.LABEL).toBe("label");
     expect(INTENT.LABEL).toBe("label");
   });

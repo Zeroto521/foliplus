@@ -457,6 +457,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the label merge and delegated provider-key translation live only in core/layer/resolve/dimension/label; no second table or hand-written label field list",
   "label-write-funnel":
     "every user label write goes through LayerAPI.setLabel and the core intent seam; only the controller write and the load-time seed touch the config manager",
+  "fold-store-accessor":
+    "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
   "layerapi-contract":
     "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
   "hidden-filter-read-source":
@@ -528,6 +530,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "ARIA state contracts have one writer; consumers cannot set their own",
   "effect-handler-table":
     "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
+  "finite-predicate-single-source":
+    "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding, every consumer imports it",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":
@@ -587,10 +591,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "placement-provenance":
     "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
+  "prototype-assembly":
+    "no Object.assign prototype build in foliplus/js outside the ExportManager allowlist and the controlled defineControl assembly",
   "export-prototype-assembly":
     "ExportManager has exactly one sanctioned Object.assign prototype build at manager.ts; a new, second or missing site is RED",
-  "heatmap-prototype-assembly":
-    "HeatmapManager.prototype has no new Object.assign assembly or declare placeholder outside the two frozen Batch A sites",
   "order-source":
     "the layer_doc order domain is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":

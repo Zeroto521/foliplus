@@ -129,18 +129,6 @@ const parseSize = (raw: unknown): number | null => {
  *  `Record<LayerOverride, …>` is the extension pin — a new dimension without
  *  a parser is a compile error, and {@link OVERRIDE_VALUES} derives from this
  *  table so the vocabulary cannot drift. */
-/**
- * The ONE legacy read point for the pre-rename key. The fill style mode
- * key moved fillMode → fillStyleMode (INTENT.FILL_MODE spells the new key);
- * a record written before the rename still carries the old key. Only this
- * helper may read it — the guard script/check/style-mode-usage.mjs
- * (--check-legacy-alias) asserts the literal appears nowhere else in
- * production, so a second copy or a dropped mapping is a build failure.
- */
-const LEGACY_FILL_MODE_KEY = "fillMode";
-const readLegacyFillMode = (data: Record<string, unknown>): unknown =>
-  data[LEGACY_FILL_MODE_KEY];
-
 const PARSE_OVERRIDE: Record<
   LayerOverride,
   (data: Record<string, unknown>) => unknown | null
@@ -151,12 +139,8 @@ const PARSE_OVERRIDE: Record<
   fillOpacity: data => (isUnitInterval(data.fillOpacity) ? data.fillOpacity : null),
   fillValue: data => parseFillValue(data.fillValue),
   fillStyleMode: data => {
-    // One-way key migration (fillMode → fillStyleMode): read the NEW key
-    // when present, else adopt the OLD key value — a record written
-    // before the rename still reads as the active style mode. The new key
-    // wins when both exist (a record mid-migration is already on the new
-    // shape). The value vocabulary is unchanged, so no literal remap.
-    const mode = data.fillStyleMode ?? readLegacyFillMode(data);
+    // One key, one spelling: a pre-rename record's old key is not read.
+    const mode = data.fillStyleMode;
     return mode === STYLE_MODE.SOLID ||
       mode === STYLE_MODE.VALUE ||
       mode === STYLE_MODE.ORIGINAL
@@ -264,17 +248,9 @@ const parseLayerState = (raw: unknown): PersistedLayerState | null => {
   const data = asObject(raw);
   if (!data) return null;
   const persistedOverridesRaw = data.overrides;
-  // One-way key migration: an old record's provenance marker spells the old
-  // key ("fillMode"); the vocabulary now spells it "fillStyleMode", so the
-  // marker is re-mapped before the declared-override filter (marker follows
-  // key). The migration is version-agnostic — it applies whenever the old
-  // marker is present, old version or not.
+  // The provenance marker spells the same key as the value: no alias map.
   const declared = Array.isArray(persistedOverridesRaw)
-    ? OVERRIDE_VALUES.filter(override =>
-        persistedOverridesRaw
-          .map((m: unknown) => (m === LEGACY_FILL_MODE_KEY ? "fillStyleMode" : m))
-          .includes(override),
-      )
+    ? OVERRIDE_VALUES.filter(override => persistedOverridesRaw.includes(override))
     : [];
   const out: PersistedLayerState = { overrides: [] };
   for (const override of declared) {
@@ -380,8 +356,9 @@ class LayerPersistence {
    * registry, so a stored id never stops being written back.
    */
   load(): LayerPersistedRecord {
-    // The intent domain of the one map record; parseRecord owns every
-    // per-field fallback, so an invalid sub-object reads as its default.
+    // The intent domain of the one map record; the record version is the shape
+    // gate (an older record never reaches this parser) and parseRecord owns
+    // every per-field fallback, so an invalid sub-object reads as its default.
     return parseRecord(readLayerDoc(map)?.intent);
   }
 

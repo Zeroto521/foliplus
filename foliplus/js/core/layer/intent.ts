@@ -10,6 +10,7 @@ import {
   type ClassifyMethod,
   VALUE_KIND,
   isClassifyMethod,
+  isFiniteNumber,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { isHexColor } from "#platform/color.js";
@@ -102,9 +103,9 @@ type IconKind = (typeof ICON_KIND)[keyof typeof ICON_KIND];
  *  goes through `isClassifyMethod` and a name outside the four (including
  *  one with padding or the wrong case) drops the record whole. On the
  *  category mode `kind` must be exactly "category"; a `method` / `classes`
- *  that are present are not re-validated (a migrated numeric record may carry
- *  them, and a category does not classify so they cannot be wrong in a way
- *  that affects the ramp). A `kind` outside the two drops the record whole
+ *  that are present are not re-validated (a record switched from numeric mode
+ *  may carry them, and a category does not classify so they cannot be wrong in
+ *  a way that affects the ramp). A `kind` outside the two drops the record whole
  *  rather than misapplying it as a numeric ramp. */
 const isValueConfig = (value: unknown): value is ValueConfig => {
   if (value == null || typeof value !== "object" || Array.isArray(value)) return false;
@@ -430,7 +431,7 @@ const LIVE: Record<IntentKey, (value: unknown) => boolean> = {
   // A finite number only: Infinity cannot reach the leaf, and a non-finite
   // stored value would make the row fall back to the author's radius while
   // still advertising provenance.
-  [INTENT.SIZE]: value => typeof value === "number" && Number.isFinite(value),
+  [INTENT.SIZE]: value => isFiniteNumber(value),
   [INTENT.ICON]: isIconIntent,
   // A display-ready hex only: the color lands in an inline style, so any
   // non-hex would paint an invalid `color:` that the browser ignores.

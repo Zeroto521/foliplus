@@ -14,14 +14,10 @@ import { nextFrame } from "#platform/throttle.js";
 const T = createScopedTranslator(CONFIG);
 
 const loadSavedBounds = function (this: ExportManager) {
-  // Pre-envelope records wrote the bounds flat; the migrator accepts that shape
-  // and the versioned reader returns the same object either way.
+  // Only the current envelope version is a record; a pre-envelope flat record
+  // is discarded (the upgrade drops old preferences once) instead of migrated.
   const data = Storage.loadVersionedObject<SavedBounds | null>(CONST.STORAGE.KEY, {
     version: CONST.STORAGE.VERSION,
-    migrate: raw => {
-      const o = raw as Partial<SavedBounds> | null;
-      return o?.nw && o?.se ? (o as SavedBounds) : null;
-    },
     name: CONFIG.name,
   });
   if (!data?.nw || !data.se) return;

@@ -18,6 +18,7 @@ import {
 } from "./runtime/capabilityProbe.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
 import { markerColorHexOf, resolveChassisPaint } from "#core/leaflet/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 
 /** Which geometry face one leaf paints. */
@@ -54,9 +55,7 @@ const hexOf = (value: unknown): string =>
 
 /** A 0..1 opacity, falling back when the leaf does not declare a usable one. */
 const opacityOf = (value: unknown, fallback: number): number =>
-  typeof value === "number" && Number.isFinite(value)
-    ? Math.min(1, Math.max(0, value))
-    : fallback;
+  isFiniteNumber(value) ? Math.min(1, Math.max(0, value)) : fallback;
 
 /** The areal face: the fill is primary and is paired with `fillOpacity`. A
  *  fully transparent fill leaves the stroke as the only paint, so the stroke
@@ -104,8 +103,7 @@ const markerPaintOf = (leaf: unknown): LeafPaint => {
     markerColorHexOf(options.markerColor ?? options.marker_color) ??
     resolveChassisPaint(leaf as L.Layer);
   const percent = options.markerColorOpacity ?? options.marker_color_opacity;
-  const opacity =
-    typeof percent === "number" && Number.isFinite(percent) ? percent / 100 : 1;
+  const opacity = isFiniteNumber(percent) ? percent / 100 : 1;
   return { kind: "marker", color, border: "", opacity: opacityOf(opacity, 1) };
 };
 

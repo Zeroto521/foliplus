@@ -250,25 +250,39 @@ const RULES: Rule[] = [
     why: "order doc writes happen only in init/applyCommand",
   },
   {
-    key: "raw:listPanel.foldedRoles[",
+    key: "raw:writeRoleFold(",
     file: "control/LayerControl/ui/listPanel/drag.ts",
     funnels: ["toggleFold"],
     versioned: false,
     why: "role folds stay version-free",
   },
   {
-    key: "raw:listPanel.foldedFolders[",
+    key: "raw:writeFolderFold(",
     file: "control/LayerControl/ui/listPanel/drag.ts",
     funnels: ["toggleFolderFold"],
     versioned: false,
     why: "folder folds stay version-free",
   },
   {
-    key: "raw:listPanel.foldedFolders[",
+    key: "raw:writeFolderFold(",
     file: "control/LayerControl/ui/overlayPanel/menu.ts",
     funnels: ["setAllFoldersFolded"],
     versioned: false,
     why: "expand-all stays version-free",
+  },
+  {
+    key: "raw:writeRoleFold(",
+    file: "control/LayerControl/ui/reveal.ts",
+    funnels: ["revealLayer"],
+    versioned: false,
+    why: "a reveal's unfold stays version-free",
+  },
+  {
+    key: "raw:writeFolderFold(",
+    file: "control/LayerControl/ui/reveal.ts",
+    funnels: ["revealLayer"],
+    versioned: false,
+    why: "a reveal's folder unfold stays version-free",
   },
 ];
 
@@ -483,7 +497,7 @@ describe("role-aggregate version write channels", () => {
   it("goes RED when a fold funnel bumps the version", () => {
     const sources = realSources();
     const file = "control/LayerControl/ui/listPanel/drag.ts";
-    const anchor = "  ui.listPanel.foldedRoles[role] = !current;";
+    const anchor = "  writeRoleFold(ui.listPanel, role, !current);";
     inject(sources, file, anchor, "ui.bumpPanelVersion();");
     expect(
       violations(sources).some(h =>

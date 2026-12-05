@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { markRequest } from "#core/geocode/index.js";
+import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { createTimers } from "#platform/timer.js";
 import { HISTORY, MODE, RECORD_VERSION } from "#control/SearchControl/const.js";
@@ -24,7 +24,7 @@ import type { SearchHistoryEntry } from "#control/SearchControl/type.js";
 // Module-level code captured window.foliplus and window.map from setup.js.
 // Use vi.spyOn to track calls on those already-setup mocks.
 beforeEach(() => {
-  markRequest("nominatim", 0);
+  markRequest(resolveProvider().id, 0);
 });
 
 // Control context for logic functions that now receive ctrl.

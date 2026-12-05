@@ -22,6 +22,11 @@ const HISTORICAL_SUFFIXES = [
   "search",
 ];
 
+// Pre-aggregation layer suffixes: the single layer_doc record replaced them,
+// and no module may reclaim one (the closed-set check above enforces this,
+// the explicit list documents the intent for the B2 guard hand-off).
+const FORBIDDEN_SUFFIXES = ["layer_order", "layer_state", "control_state"] as const;
+
 /** Find a scopedStorageKey call whose suffix arg is a bare string literal. */
 const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] => {
   const out: { line: number; suffix: string }[] = [];
@@ -87,6 +92,11 @@ describe("storage-key suffixes stay local to their module", () => {
     expect([...new Set(values)].sort()).toEqual([...HISTORICAL_SUFFIXES].sort());
     // Exactly as many modules as retained suffixes define one.
     expect(local.length).toBe(HISTORICAL_SUFFIXES.length);
+    // Pre-aggregation layer suffixes may never be reclaimed by any module.
+    for (const forbidden of FORBIDDEN_SUFFIXES) {
+      expect(HISTORICAL_SUFFIXES).not.toContain(forbidden);
+      expect(values).not.toContain(forbidden);
+    }
   });
 
   it("rejects a synthetic unsanctioned suffix (RED proof)", () => {
@@ -98,6 +108,15 @@ describe("storage-key suffixes stay local to their module", () => {
       "layer_doc",
     ]);
     expect(HISTORICAL_SUFFIXES).toContain("layer_doc");
+  });
+
+  it("rejects a synthetic pre-aggregation suffix (RED proof)", () => {
+    for (const suffix of FORBIDDEN_SUFFIXES) {
+      expect(localSuffixesIn(`const STORAGE_SUFFIX = "${suffix}" as const;`)).toEqual([
+        suffix,
+      ]);
+      expect(HISTORICAL_SUFFIXES).not.toContain(suffix);
+    }
   });
 
   it("rejects a synthetic bare suffix call (RED proof)", () => {

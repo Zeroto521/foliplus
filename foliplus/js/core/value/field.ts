@@ -9,16 +9,8 @@
 // (the breaks algorithm sorts, and non-finite values break the sort), so
 // it is not offered to the picker at all.
 import { walkLeaf } from "../layer/runtime/walkLeaf.js";
+import { isFiniteNumber } from "./finite.js";
 import { VALUE_KIND, type ValueKind } from "./valueKind.js";
-
-/** Whether a property value can drive a numeric classification.
- *
- *  `typeof number && Number.isFinite` — NaN / ±Infinity are excluded (the
- *  classify algorithm's sort would put them at an undefined position), and
- *  numeric strings are excluded (a field that is sometimes "10" and
- *  sometimes "ten" is a string column, not a number column). */
-const isNumericValue = (value: unknown): boolean =>
-  typeof value === "number" && Number.isFinite(value);
 
 /** A leaf's `feature.properties`, when it has any. */
 const leafProperties = (leaf: L.Layer): Record<string, unknown> | null =>
@@ -43,7 +35,7 @@ const numericPropertiesKeys = (layer: L.Layer): string[] => {
     for (const [name, value] of Object.entries(props)) {
       if (seen.has(name)) continue;
       if (isInternalProperty(name)) continue;
-      if (!isNumericValue(value)) continue;
+      if (!isFiniteNumber(value)) continue;
       seen.add(name);
       keys.push(name);
     }
@@ -161,7 +153,7 @@ const INFER_SAMPLE_CAP = 64;
  *  the value is not a usable number or label (NaN / Infinity / an empty string
  *  / an object — the same non-values the numeric and category predicates skip). */
 const valueKindOf = (value: unknown): ValueKind | undefined => {
-  if (typeof value === "number" && Number.isFinite(value)) return VALUE_KIND.NUMERIC;
+  if (isFiniteNumber(value)) return VALUE_KIND.NUMERIC;
   if (typeof value === "boolean") return VALUE_KIND.CATEGORY;
   if (typeof value === "string" && value.length > 0) return VALUE_KIND.CATEGORY;
   return undefined;
@@ -234,7 +226,6 @@ export {
   inferFieldKind,
   isCategoryValue,
   isInternalProperty,
-  isNumericValue,
   numericPropertiesKeys,
   resolveField,
 };

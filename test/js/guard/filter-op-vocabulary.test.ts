@@ -4,6 +4,13 @@
 // persisted-record validator both derive from that table. An op value is
 // compared and persisted across a runtime boundary, so a raw literal anywhere
 // else is a drift risk (a renamed op would silently drop stored filters).
+//
+// RAW_OP is deliberately context-free: it matches an op-looking word inside any
+// quoted string, including comments and unrelated data. That is stricter than
+// today's production tree needs (no legitimate occurrence exists outside
+// FILTER_OP) and is a deliberate trade: a false positive is visible and cheap
+// to allowlist with a reason, while a narrower pattern risks missing a real op
+// spelling. Narrow it only when a legitimate non-op string appears.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";

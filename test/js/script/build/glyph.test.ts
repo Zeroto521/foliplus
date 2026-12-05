@@ -119,17 +119,17 @@ describe("marker table matches the status vocabulary", () => {
    * threshold if it moves.
    *
    * `base` is a multiple of the absolute floor rather than a literal, and it
-   * has to land between two limits or a status becomes unreachable and this
-   * test goes red for a reason that has nothing to do with glyph.mjs: large
-   * enough that a step just inside the low-margin band still means more bytes
-   * than the floor, else `low` is never emitted; small enough that a 1% step
-   * stays under the floor, else `trivial` is not. Those limits are 20x and
-   * 100x the floor. The step is half a percent because at whole percents the
-   * first step inside the low-margin band lands exactly on its edge and float
-   * rounding, not the code under test, decides between `up` and `low`. */
+   * has to stay small enough that a percent inside the low-margin band still
+   * means at most the byte floor, else the byte bar turns it into `over` and
+   * `low` is never emitted. Ten times the floor is exactly that limit at a
+   * 10% threshold: 10% of 1,280 B is the 128 B floor. The half-percent step
+   * keeps the first percent above the threshold off its edge, so float
+   * rounding, not the code under test, does not decide the verdict. `up` only
+   * survives for a zero-size baseline (no percentage exists), so one such row
+   * is added explicitly rather than left unreachable. */
   const statuses = (): Set<string> => {
     const { threshold } = GlyphArgs([]);
-    const base = MIN_GROWTH_BYTES * 40;
+    const base = MIN_GROWTH_BYTES * 10;
     const seen = new Set<string>();
     for (let pct = -3 * threshold; pct <= 3 * threshold; pct += 0.5) {
       const curr = Math.max(0, Math.round(base * (1 + pct / 100)));
@@ -140,6 +140,15 @@ describe("marker table matches the status vocabulary", () => {
       )) {
         seen.add(r.status);
       }
+    }
+    // A zero baseline has no percentage, so its small growth is the only
+    // remaining `up` row (a material growth would be `over` on the byte bar).
+    for (const r of buildRows(
+      { "zero.min.js": MIN_GROWTH_BYTES },
+      { files: { "zero.min.js": 0 } },
+      threshold,
+    )) {
+      seen.add(r.status);
     }
     return seen;
   };

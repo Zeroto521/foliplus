@@ -96,14 +96,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 354,
-    lines: [354],
+    line: 355,
+    lines: [355],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
     file: "foliplus/js/core/lifecycle/mode.ts",
-    line: 179,
-    lines: [179],
+    line: 184,
+    lines: [184],
     reason: "mode manager owns map unload cleanup for its shortcuts",
   },
   {
@@ -144,9 +144,15 @@ const FILE_WHITELIST: readonly {
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
-    file: "foliplus/js/ui/slider.ts",
-    line: 130,
-    lines: [130, 803, 804, 805, 806, 807, 812, 814, 815, 816, 817],
+    file: "foliplus/js/ui/slider/bubble.ts",
+    line: 129,
+    lines: [129],
+    reason: "the page-level scroll listener dismisses every live bubble",
+  },
+  {
+    file: "foliplus/js/ui/slider/index.ts",
+    line: 615,
+    lines: [615, 616, 617, 618, 619, 624, 626, 627, 628, 629],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.
@@ -170,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 879,
-    lines: [879, 901],
+    line: 820,
+    lines: [820, 842],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -206,8 +212,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
-    line: 151,
-    lines: [151, 152, 159, 160, 215, 222],
+    line: 148,
+    lines: [148, 149, 156, 157, 212, 219],
     reason: "menu owns window scroll/resize plus events.on subscriptions",
   },
   {
@@ -430,7 +436,11 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
     const violations = collectViolations(full)
       .filter(v => !isWhitelisted(file, v.line, shifted))
       .map(v => `${file}:${v.line}`);
-    expect(violations).toContain(`${file}:179`);
+    // Pin the expectation to the whitelist row instead of a literal line: the
+    // +1 shift above is what makes the pin stale, so any real line move shows
+    // up here as a follow-the-file failure rather than a silent pass.
+    const pinned = FILE_WHITELIST.find(entry => entry.file === file)!.line;
+    expect(violations).toContain(`${file}:${pinned}`);
   });
 
   it("stale whitelist entry is detected (self-test)", () => {

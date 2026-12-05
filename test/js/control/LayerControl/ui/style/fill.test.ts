@@ -910,7 +910,7 @@ describe("replayFillState", () => {
         intent: {
           layers: {
             overlay1: {
-              fillMode: "value",
+              fillStyleMode: "value",
 
               fillValue: {
                 kind: "numeric",
