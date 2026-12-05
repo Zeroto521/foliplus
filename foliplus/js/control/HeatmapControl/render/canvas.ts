@@ -11,7 +11,7 @@ import {
   drawHexLabel as drawHexLabelFn,
   drawHexagon as drawHexagonFn,
   resolveLabelStyle as resolveLabelStyleFn,
-} from "./render.js";
+} from "./draw.js";
 import {
   EVENTS,
   INTENT_VIA,
