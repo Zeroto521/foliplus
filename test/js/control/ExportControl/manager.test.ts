@@ -3,8 +3,11 @@ import { readFileSync } from "fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureHint } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
+import { cropMethods } from "#control/ExportControl/crop.js";
 import { ExportManager } from "#control/ExportControl/manager.js";
+import { persistenceMethods } from "#control/ExportControl/persistence.js";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
+import { sessionMethods } from "#control/ExportControl/session.js";
 
 // Hoistable mock for guardBlocked — allows per-test override to exercise the
 // blocked-path in doExport() without affecting the real ensureModes/ModeManager
@@ -963,5 +966,88 @@ describe("ExportControl — the blocker policy has one source", () => {
       session.indexOf("EXPORT_BLOCKERS") !== -1,
       "session.ts imports the shared table",
     ).toBe(true);
+  });
+});
+
+// B0 freeze: the prototype surface is the migration contract for the Export
+// de-Object.assign work. It must stay exactly this set (38 names) while the
+// explicit-composition batches (B1+) replace the Object.assign table.
+const CLASS_METHODS = [
+  "attachUI",
+  "registerShortcuts",
+  "setExportPhase",
+  "unregisterShortcuts",
+] as const;
+const EXPORT_MANAGER_SURFACE = [
+  "abortExport",
+  "applyRect",
+  "attachUI",
+  "checkPixelLimit",
+  "claimDownload",
+  "defaultRect",
+  "doExport",
+  "doRender",
+  "downloadGeoTiff",
+  "endExport",
+  "enlargeAndRender",
+  "finishExport",
+  "isEditing",
+  "loadSavedBounds",
+  "lockMap",
+  "mountExportBlocker",
+  "nudgeCropBox",
+  "nudgeCropBoxDelta",
+  "nudgeStart",
+  "nudgeStop",
+  "onKeyDown",
+  "onKeyUp",
+  "onMapChange",
+  "onPointerCancel",
+  "onPointerDown",
+  "onPointerMove",
+  "onPointerUp",
+  "onRenderError",
+  "onRenderSuccess",
+  "registerShortcuts",
+  "removeExportOverlay",
+  "resetCropBox",
+  "restoreFromSavedBounds",
+  "saveBounds",
+  "setExportPhase",
+  "showPreview",
+  "unlockMap",
+  "unregisterShortcuts",
+].sort((a, b) => a.localeCompare(b));
+const prototypeNames = (proto: object): string[] =>
+  Object.getOwnPropertyNames(proto)
+    .filter(name => name !== "constructor")
+    .sort((a, b) => a.localeCompare(b));
+
+describe("ExportManager prototype surface (B0 freeze)", () => {
+  it("B0: the prototype contract equals the 38-name snapshot (both directions)", () => {
+    expect(prototypeNames(ExportManager.prototype)).toEqual(EXPORT_MANAGER_SURFACE);
+  });
+
+  it("B0: the three delegation tables equal the contract minus class methods", () => {
+    const tableNames = [
+      ...Object.keys(cropMethods),
+      ...Object.keys(persistenceMethods),
+      ...Object.keys(sessionMethods),
+    ].sort((a, b) => a.localeCompare(b));
+    const expected = EXPORT_MANAGER_SURFACE.filter(
+      name => !(CLASS_METHODS as readonly string[]).includes(name),
+    );
+    expect(tableNames).toEqual(expected);
+  });
+
+  it("B0: a prototype spy still intercepts a delegated call-through", () => {
+    const spy = vi.spyOn(ExportManager.prototype, "loadSavedBounds");
+    try {
+      const mgr = makeManager();
+      mgr.loadSavedBounds();
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

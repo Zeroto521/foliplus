@@ -585,6 +585,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "placement-provenance":
     "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
+  "export-prototype-assembly":
+    "ExportManager has exactly one sanctioned Object.assign prototype build at manager.ts; a new, second or missing site is RED",
   "heatmap-prototype-assembly":
     "HeatmapManager.prototype has no new Object.assign assembly or declare placeholder outside the two frozen Batch A sites",
   "order-source":
