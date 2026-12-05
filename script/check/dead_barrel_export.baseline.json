@@ -1099,7 +1099,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "CarrierDecl",
-      "line": 32,
+      "line": 33,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1107,7 +1107,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "LABEL_Z_OFFSET",
-      "line": 34,
+      "line": 43,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1115,7 +1115,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "folderDisplayName",
-      "line": 52,
+      "line": 60,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1123,7 +1123,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "withLayerAlpha",
-      "line": 77,
+      "line": 85,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1131,7 +1131,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "findNode",
-      "line": 84,
+      "line": 92,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1139,7 +1139,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "FILL_OPT_IN",
-      "line": 122,
+      "line": 121,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1147,7 +1147,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "hasFillLeaf",
-      "line": 122,
+      "line": 121,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1155,7 +1155,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "hasRadiusLeaf",
-      "line": 122,
+      "line": 121,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1163,7 +1163,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "hasSetStyleLeaf",
-      "line": 122,
+      "line": 121,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1171,7 +1171,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "readLeafPaints",
-      "line": 133,
+      "line": 131,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1195,7 +1195,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "childrenOfView",
-      "line": 143,
+      "line": 150,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1203,7 +1203,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "presentOf",
-      "line": 143,
+      "line": 149,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1211,7 +1211,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "projectBlocks",
-      "line": 143,
+      "line": 150,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1219,7 +1219,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "projectFolderViewOf",
-      "line": 143,
+      "line": 150,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1227,7 +1227,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "projectRows",
-      "line": 143,
+      "line": 150,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1235,7 +1235,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "projectView",
-      "line": 143,
+      "line": 150,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1243,7 +1243,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "projectZ",
-      "line": 143,
+      "line": 150,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1251,7 +1251,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "RoleOf",
-      "line": 154,
+      "line": 159,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1259,7 +1259,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "clearOrderDoc",
-      "line": 155,
+      "line": 160,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1267,7 +1267,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "orderKeyOf",
-      "line": 155,
+      "line": 160,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1275,7 +1275,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "deleteEmptyBranch",
-      "line": 168,
+      "line": 170,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1283,7 +1283,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "moveBefore",
-      "line": 168,
+      "line": 170,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1291,7 +1291,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "resetOrder",
-      "line": 168,
+      "line": 170,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1299,7 +1299,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "leafKeysOf",
-      "line": 162,
+      "line": 186,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1307,7 +1307,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "subtreeLeaves",
-      "line": 162,
+      "line": 186,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1315,7 +1315,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "childLayerKey",
-      "line": 173,
+      "line": 190,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1323,7 +1323,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "parseChildLayerKey",
-      "line": 173,
+      "line": 190,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1331,7 +1331,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "ChildLayerKey",
-      "line": 174,
+      "line": 191,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1339,7 +1339,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "ALPHABET",
-      "line": 175,
+      "line": 192,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1347,7 +1347,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "buildLayerSnapshot",
-      "line": 193,
+      "line": 225,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1355,7 +1355,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "extractMarkerFields",
-      "line": 193,
+      "line": 225,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1363,7 +1363,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "buildFilterModel",
-      "line": 198,
+      "line": 230,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1371,7 +1371,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "dropFilterForField",
-      "line": 198,
+      "line": 230,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1379,7 +1379,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "normalizeEnumValues",
-      "line": 198,
+      "line": 230,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1387,7 +1387,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "revalidateStoredFilter",
-      "line": 198,
+      "line": 230,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1395,7 +1395,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "createFilterStore",
-      "line": 229,
+      "line": 261,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1403,7 +1403,7 @@
     {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "AppliedProjection",
-      "line": 236,
+      "line": 263,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
