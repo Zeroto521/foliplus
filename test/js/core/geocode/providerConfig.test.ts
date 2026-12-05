@@ -175,3 +175,15 @@ describe("providerFromConfig", () => {
     expect(provider.normalizeReverse({ code: 42 })).toBe("");
   });
 });
+
+describe("custom provider base URL normalization", () => {
+  it("publishes the same normalized base URL the identity key uses", () => {
+    const provider = providerFromConfig({
+      id: "self-hosted",
+      base_url: "  https://geo.example.com///  ",
+    });
+
+    expect(provider.baseUrl).toBe("https://geo.example.com");
+    expect(provider.id).toBe("self-hosted@https://geo.example.com");
+  });
+});

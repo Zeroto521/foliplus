@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { markRequest } from "#core/geocode/index.js";
+import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import { Cache } from "#foliplus/platform/cache.js";
 import { createTimers } from "#platform/timer.js";
 import { MODE } from "#control/SearchControl/const.js";
@@ -65,7 +65,7 @@ const makeControl = (extra: Record<string, unknown> = {}) => {
 };
 
 beforeEach(() => {
-  markRequest("nominatim", 0);
+  markRequest(resolveProvider().id, 0);
 });
 
 afterEach(() => {
@@ -79,7 +79,7 @@ describe("destroyControl — owned resources", () => {
     try {
       const ctrl = makeControl({ inp: { value: "Beij", focus: vi.fn() } });
       // Inside the provider's throttle window: the retry is parked as a timer.
-      markRequest("nominatim", Date.now());
+      markRequest(resolveProvider().id, Date.now());
       fetchSuggestions(ctrl, "Beij");
       expect(ctrl.timers.names()).toContain("suggest-retry");
 

@@ -3,6 +3,7 @@ import type { GeocodeProvider } from "./type.js";
 import {
   interpolate,
   joinUrl,
+  normalizeBaseUrl,
   providerIdentity,
   safeEval,
   toItems,
@@ -30,13 +31,13 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
     vars?: Record<string, string | number>,
   ): string => {
     if (!op?.url) return "";
-    const template = joinUrl(config.base_url, op.url);
+    const template = joinUrl(baseUrl, op.url);
     // An empty vars table leaves placeholders untouched → same as the template.
     const interpolated = interpolate(template, vars ?? {});
     return withParams(interpolated, op.params);
   };
 
-  const baseUrl = config.base_url ?? "";
+  const baseUrl = normalizeBaseUrl(config.base_url ?? "");
 
   return {
     kind: config.id,

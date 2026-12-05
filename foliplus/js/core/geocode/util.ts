@@ -116,6 +116,7 @@ export {
   featuresToItems,
   interpolate,
   joinUrl,
+  normalizeBaseUrl,
   providerIdentity,
   safeEval,
   toItems,

@@ -25,7 +25,8 @@ interface GeocodeProvider {
    *  override — it names the API *shape*, not the instance. */
   kind: string;
   /** The absolute API base URL this instance talks to (`""` when every
-   *  operation URL in the config is already absolute). */
+   *  operation URL in the config is already absolute). Normalized exactly as
+   *  the identity key sees it: trimmed, trailing slashes removed, case kept. */
   baseUrl: string;
   /** Identity key for the two page-global buckets: `kind@normalizedBaseUrl`.
    *  The address cache and the rate-limit queue are keyed by it, so the same

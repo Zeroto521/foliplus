@@ -54,7 +54,6 @@
 
 ### Fixed
 
-- `SearchControl` / JS runtime: a custom `base_url` for a built-in geocode provider is a distinct identity, so a self-hosted instance no longer reuses the public instance's cached addresses or its rate-limit clock
 - `EventBus`: policy-declared per-event entries — terminal events raise the first failure, notifications record it, owner listeners run first, and unload clears the bus ([#716](https://github.com/Zeroto521/foliplus/pull/716), [#719](https://github.com/Zeroto521/foliplus/pull/719), [#720](https://github.com/Zeroto521/foliplus/pull/720), [#723](https://github.com/Zeroto521/foliplus/pull/723), [#728](https://github.com/Zeroto521/foliplus/pull/728), [#1112](https://github.com/Zeroto521/foliplus/pull/1112), [#1278](https://github.com/Zeroto521/foliplus/pull/1278), [#1324](https://github.com/Zeroto521/foliplus/pull/1324))
 - `LayerControl`: a row panel (style/attrs) measures the space above and below its anchor row and flips upward when the space below is tight, so a tall panel on a low row is no longer clipped by the map's edge ([#725](https://github.com/Zeroto521/foliplus/pull/725), [#846](https://github.com/Zeroto521/foliplus/pull/846), [#859](https://github.com/Zeroto521/foliplus/pull/859), [#917](https://github.com/Zeroto521/foliplus/pull/917))
 - `LayerControl`: value-based fill follows the layer's real geometry, and features added after a fill was set are repainted instead of keeping the declared colour ([#727](https://github.com/Zeroto521/foliplus/pull/727), [#1050](https://github.com/Zeroto521/foliplus/pull/1050), [#1092](https://github.com/Zeroto521/foliplus/pull/1092), [#1639](https://github.com/Zeroto521/foliplus/pull/1639))
@@ -89,6 +88,7 @@
 - `ExportControl`: a DivIcon's HTML pin and an awesome-marker shadow sprite now reach the exported image, and an image the canvas cannot read back is reported and counted instead of silently leaving a hole ([#1333](https://github.com/Zeroto521/foliplus/pull/1333))
 - `MeasureControl`: stored and exported coordinates keep full precision instead of being rounded to 6 decimals on placement/drag — display (popup, live readout, labels) still rounds, and a legacy rounded record round-trips unchanged ([#1370](https://github.com/Zeroto521/foliplus/pull/1370))
 - `ExportControl`: an opened export preview now mounts on the covering fullscreen surface, so it stays visible in native and pseudo fullscreen instead of being hidden behind the fullscreen element ([#1455](https://github.com/Zeroto521/foliplus/pull/1455), [#1468](https://github.com/Zeroto521/foliplus/pull/1468))
+- `SearchControl` / JS runtime: a custom `base_url` for a built-in geocode provider is a distinct identity, so a self-hosted instance no longer reuses the public instance's cached addresses or its rate-limit clock ([#1731](https://github.com/Zeroto521/foliplus/pull/1731))
 
 ## [v0.4.1] (2026-10-18)
 
