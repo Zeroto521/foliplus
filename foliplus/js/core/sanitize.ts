@@ -57,10 +57,14 @@ const ALLOWED_ATTRS = new Set(
 );
 
 /** Namespace declarations are metadata, not content, so they never join
- *  `ALLOWED_ATTRS`. They are re-admitted on their own — with the value still
- *  URL-checked — because they carry no security risk of their own: what makes
- *  `<script>` and `<foreignObject>` inert is the tag blacklist below, not the
- *  namespace. */
+ *  `ALLOWED_ATTRS`. This set exists only to make the drop explicit: isUrlValue
+ *  treats any real namespace URI (e.g. `http://www.w3.org/…`) as a URL, so
+ *  isAllowedAttr rejects these declarations and they are removed like any other
+ *  disallowed attribute. A root `<svg xmlns=…>` still survives — not by a rule
+ *  here, but because the SVG parser normalises it to the element's default
+ *  namespace and the serialiser re-emits it (see sanitize.test.ts round-trip
+ *  case). What makes `<script>`/`<foreignObject>` inert is the tag blacklist
+ *  below, not the namespace. */
 const XMLNS_ATTRS = new Set(["xmlns", "xmlns:xlink"]);
 
 /** Elements inside an SVG that can execute code or escape the SVG subtree.

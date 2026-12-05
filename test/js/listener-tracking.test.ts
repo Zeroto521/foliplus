@@ -185,11 +185,18 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "style-panel input / dropdown bindings; its document dismiss moved to core/overlay/overlayRegistry in M2-C1",
   },
   {
-    f: "ui/slider.ts",
-    n: 11,
+    f: "ui/slider/index.ts",
+    n: 10,
     pairedOff: 0,
     reason:
-      "slider primitive binds pointer / keyboard / focus on the track and the thumbs it owns; every node is created by the instance and dropped with destroy(), and the module is a free-standing primitive with no mounting signal to route through `this.on`. The page-wide scroll listener is bound once; surface changes arrive through platform/fullscreen's shared subscription",
+      "slider primitive binds pointer / keyboard / focus on the track and the thumbs it owns; every node is created by the instance and dropped with destroy(), and the module is a free-standing primitive with no mounting signal to route through `this.on`",
+  },
+  {
+    f: "ui/slider/bubble.ts",
+    n: 1,
+    pairedOff: 0,
+    reason:
+      "the page-level scroll listener dismisses every live bubble; a bubble is a page-level node with no BaseControl instance in scope, and surface changes arrive through platform/fullscreen's shared subscription",
   },
   {
     f: "platform/gesture.ts",

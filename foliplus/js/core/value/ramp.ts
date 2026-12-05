@@ -154,10 +154,6 @@ const leafPropertyValue = (leaf: unknown, key: string): unknown => {
   }
 };
 
-/** Whether a property value can drive a numeric classification. */
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-
 /** A value that can be a categorical label. A non-empty string is a label
  *  as-is; a boolean too (the fill kind inference types booleans as category),
  *  stringified for the palette lookup ("true" / "false"). Anything else (a
@@ -167,11 +163,4 @@ const categoryLabel = (value: unknown): string | undefined => {
   return isCategoryValue(value) ? value : undefined;
 };
 
-export {
-  buildCategoryRamp,
-  buildRamp,
-  categoryLabel,
-  colorFor,
-  isFiniteNumber,
-  leafPropertyValue,
-};
+export { buildCategoryRamp, buildRamp, categoryLabel, colorFor, leafPropertyValue };

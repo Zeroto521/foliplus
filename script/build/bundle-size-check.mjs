@@ -22,14 +22,14 @@
  * --enforce is the opt-in hard gate used by npm run bundle-size:strict and
  * by CI's explicit invocation; it is not a required-check semantic locally.
  *
- * A bundle is gated only when **both** bars are crossed: its growth exceeds
- * `--threshold` in percent *and* `MIN_GROWTH_BYTES` in absolute bytes. The
- * percentage alone inflates on a tiny bundle — 33 bytes on a 371 B bundle
- * reads "+8.9%" — which parks an immaterial growth in the low-margin advisory
- * band ("8.9% growth (1.1% margin left)") and the reader answers it by
- * shortening identifiers or raising the budget instead of looking at the
- * change. The absolute bar is inert where it matters: above 1,280 B, 10%
- * growth already means more than 128 B, so the verdict there is unchanged.
+ * A bundle is gated when **either** bar is crossed: its growth exceeds
+ * `--threshold` in percent *or* `MIN_GROWTH_BYTES` in absolute bytes. The two
+ * bars catch different regressions. The percentage catches a small bundle
+ * growing by half its size; the absolute bar catches a large bundle drifting
+ * by 200 B that reads as "+0.3%" — the same amount of new logic, diluted by
+ * the bundle's own weight. Requiring both let the second class through: with
+ * AND, a 64 KB bundle could grow by 127 B every PR and never be named, because
+ * its percentage never reached the threshold.
  *
  * When GITHUB_STEP_SUMMARY is set, also writes a Markdown summary.
  */
@@ -62,28 +62,23 @@ import { pathToFileURL } from "url";
 const DEFAULT_THRESHOLD = 10;
 const LOW_MARGIN_PCT = 5;
 
-// Absolute floor on the growth that can gate a bundle, in brotli bytes.
+// Absolute bar on the growth that gates a bundle, in brotli bytes. It fires
+// on its own: a bundle that grows more than this is named even when its
+// percentage stays inside `--threshold`, which is the large-bundle case the
+// percentage cannot see.
 //
 // Sized from the repo's own history, not guessed. The twelve adjacent-commit
 // pairs on main leading up to this change (53405660..2a58f2bb) produced 20
-// non-zero per-bundle deltas and none of them crossed ±10%. On a bundle small
-// enough for this bar to reach (a baseline under 1,280 B) the widest swing was
-// 33 B — #389's ScaleControl field rename, 371 -> 404 B, +8.9% — and the
+// non-zero per-bundle deltas and none of them crossed ±10%. The widest swing
+// was 33 B — #389's ScaleControl field rename, 371 -> 404 B, +8.9% — and the
 // next-largest were 11 B and 10 B. Doubling 33 B for toolchain and minifier
 // wobble gives 66, and the next power of two above that is 128, so the widest
 // swing ever observed sits almost four times inside the bar.
 //
 // It is deliberately not larger. At the 2.0-3.9:1 brotli ratio of this repo's
 // minified JS, 128 B is about 260-500 bytes of source — a small clause of real
-// logic, not an identifier rename. Above the floor a bundle small enough for
-// it to bite can still be gated on genuine bloat; below it a percentage
-// breach is not evidence of anything. At 256 B the same 404 B bundle could
-// absorb 255 B — 63% — before the gate noticed, which is a new module rather
-// than a rename.
-//
-// Where the bar is inert: above 1,280 B, 10% growth already means more than
-// 128 B, so those bundles are judged exactly as before. That is 8 of the 18
-// bundles and 93% of the total brotli weight.
+// logic, not an identifier rename. At 256 B a 64 KB bundle could absorb 255 B
+// of a genuine module before the bar noticed.
 const MIN_GROWTH_BYTES = 128;
 
 // Build tooling that rewrites the emitted bytes. `esbuild` owns the minifier
@@ -145,7 +140,7 @@ const SPEC = {
   threshold: {
     type: "number",
     default: DEFAULT_THRESHOLD,
-    desc: `Max growth before failing, in % — growth must also exceed the ${MIN_GROWTH_BYTES} B floor`,
+    desc: `Max growth before failing, in % — either this or the ${MIN_GROWTH_BYTES} B floor fails`,
   },
   enforce: {
     type: "bool",
@@ -191,7 +186,7 @@ const fmtPct = (curr, prev) => {
  *  incalculable (zero-size baseline), where the raw byte delta decides.
  *
  *  `trivial` sits between `low` and `up`: growth that is positive and visible
- *  but under `MIN_GROWTH_BYTES`, so it can neither gate the build nor draw the
+ *  but crosses neither bar, so it can neither gate the build nor draw the
  *  low-margin warning. A shrink is never `trivial` — a decrease is news at any
  *  size, and it cannot gate regardless. It also needs a computable percentage,
  *  so a growth off a zero-size baseline falls through to `up`. With `pct ==
@@ -239,12 +234,13 @@ const buildRows = (current, baseline, threshold) => {
     if (!Number.isFinite(prev)) return absent(f, curr, null, "new");
     const delta = curr - prev;
     const pct = prev > 0 ? (delta / prev) * 100 : null;
-    // Both bars must be crossed for the gate to fire. `material` also guards
-    // the low-margin advisory, so a sub-floor growth never reads as "1.1%
-    // margin left".
+    // Either bar gates on its own: the percentage catches a small bundle, the
+    // byte floor catches a large one whose percentage stays diluted (a 64 KB
+    // bundle growing 200 B reads "+0.3%"). `material` records the absolute
+    // bar; `low` warns only when the percent bar is close and nothing gated.
     const material = delta > MIN_GROWTH_BYTES;
-    const over = material && pct != null && pct > threshold;
-    const low = material && !over && pct != null && pct > threshold - LOW_MARGIN_PCT;
+    const over = material || (pct != null && pct > threshold);
+    const low = !over && pct != null && pct > threshold - LOW_MARGIN_PCT;
     return {
       file: f,
       curr,
@@ -323,7 +319,7 @@ const renderTable = (rows, threshold, base, head) => {
     "",
     ...rangeLine(base, head),
     "",
-    `A bundle gates only when its growth crosses **both** bars: more than ${threshold}% and more than ${MIN_GROWTH_BYTES} B. Growth below the floor is shown as "trivial" and does not gate.`,
+    `A bundle gates when its growth crosses **either** bar: more than ${threshold}% or more than ${MIN_GROWTH_BYTES} B. Growth under both is shown as "trivial" and does not gate; a percentage inside the low-margin band is flagged, not gated.`,
     "",
     `**Total:** ${curr} · **Δ** ${delta} (${pct}) · ${changed} of ${rows.length} bundles changed`,
     "",
@@ -515,7 +511,7 @@ const check = (args, root = ROOT, deps = {}) => {
   // the reader of the next run has to be able to tell that from "not checked".
   if (underFloor.length > 0) {
     console.log(
-      `\n${OK}  ${underFloor.length} bundle(s) grew by less than the ${MIN_GROWTH_BYTES} B floor — below the absolute bar, so the percentage alone is not evidence and the gate does not fire:`,
+      `\n${OK}  ${underFloor.length} bundle(s) grew under both bars (at most ${MIN_GROWTH_BYTES} B and at most ${threshold}%) — neither bar is crossed, so the gate does not fire:`,
     );
     for (const u of underFloor) {
       console.log(
