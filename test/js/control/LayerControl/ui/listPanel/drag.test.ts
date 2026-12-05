@@ -218,6 +218,17 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(row, { effectAllowed: "" }));
       expect(ui.listPanel.dragFolder).toBeNull();
     });
+
+    it("ignores a known frame row that owns no layer", () => {
+      const { ui } = folderFixture(["a", "b"]);
+      const row = folderRowOf(ui, "a");
+      const frame = ui.listPanel.rowFrame!;
+      const header = frame.rows.find(r => r.key.startsWith("role:"))!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => header };
+      handleDragStart(ui, dragEvent(row, { effectAllowed: "" }));
+      expect(ui.listPanel.dragFolder).toBeNull();
+      expect(ui.listPanel.dragEntry).toBeNull();
+    });
   });
 
   describe("arming — the gesture keys the entry, not the position", () => {

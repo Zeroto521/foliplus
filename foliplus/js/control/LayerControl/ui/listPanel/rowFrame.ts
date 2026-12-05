@@ -307,7 +307,9 @@ const publishRowFrame = (ui: LayerUI): void => {
   if (!container) return;
   ui.listPanel.rowFrame = createRowFrameView(
     buildRowFrame(ui),
-    scanIndex(ui, { needsMove: () => false }),
+    // scanIndex only reads the optional identity callbacks; needsMove is a
+    // commit-only channel, so this publish pass has none to supply.
+    scanIndex(ui, {} as RowFrameCallbacks),
   );
 };
 
