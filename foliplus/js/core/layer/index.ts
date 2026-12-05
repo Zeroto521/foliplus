@@ -233,7 +233,6 @@ export {
   setFilterIntent,
 } from "./model/filterIntent.js";
 export type {
-  FilterIntent,
   FilterNamespace,
   FilterRecord,
   FilterValue,
@@ -276,7 +275,7 @@ export type { IconKind } from "./intent.js";
 // stay live; the backward edge is the deliberate live-root seam.
 // eslint-disable-next-line import-x/no-cycle
 export { createFilterStore, ensureFilterStore } from "./filterStore.js";
-export type { FilterSourceHost, FilterStore } from "./filterStore.js";
+export type { FilterSourceHost, FilterStore } from "./model/filterSource.js";
 export type { AppliedProjection } from "./runtime/presence.js";
 export type {
   FilterDimension,

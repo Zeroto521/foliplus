@@ -114,6 +114,8 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "order-kind/key-prefix constants pinned by the order-vocabulary guard + the order engine tests",
   "core/layer/model/layer":
     "type-only declarations; behaviour is pinned by the resolve/view and LayerFactory suites",
+  "core/layer/model/filterSource":
+    "type-only filter store port contracts; behaviour is pinned by filterStore.test and the filter guards",
   "core/layer/model/util":
     "covered by the aggregate test/js/core/layer/command/operation.aggregate.test.ts",
 
