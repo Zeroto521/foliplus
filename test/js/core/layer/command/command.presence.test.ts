@@ -185,4 +185,45 @@ describe("presence commands", () => {
     expect(calls[0]).toBe("assign:layer:a");
     expect(calls.filter(c => c === "persist")).toHaveLength(1);
   });
+
+  it("observes an unknown type without rejecting the command", () => {
+    const current = layer();
+    const { ports, calls } = portsFor(current);
+    dispatchCommand(
+      {
+        type: "legacy-unknown",
+        doc: current,
+        opts: { persist: false, force: true },
+      } as unknown as Command,
+      ports,
+    );
+    expect(calls[0]).toBe("assign:layer:a");
+  });
+
+  it("observes an invalid doc without rejecting the command", () => {
+    const current = layer();
+    const { ports, calls } = portsFor(current);
+    dispatchCommand(
+      {
+        type: COMMAND_TYPES.MOVE,
+        doc: { nodes: { bad: 1 } } as unknown as OrderDoc,
+        opts: { persist: false },
+      },
+      ports,
+    );
+    expect(calls[1]).toBe("commit");
+  });
+
+  it("observes an invalid persist option without rejecting the command", () => {
+    const current = layer();
+    const { ports, calls } = portsFor(current);
+    dispatchCommand(
+      {
+        type: COMMAND_TYPES.ABSENT,
+        opts: { persist: "bad", force: true },
+      } as unknown as Command,
+      ports,
+    );
+    expect(calls).toContain("publish");
+  });
 });
