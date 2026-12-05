@@ -99,6 +99,7 @@ export const makeUi = (
   }
   const rowFrame = {
     rows,
+    byKey: new Map(rows.map(row => [row.key, row])),
     rowAt: (element: Element | null): RowModel | null =>
       element ? (rowOfElement.get(element) ?? null) : null,
     nodeOf: (rowKey: string): HTMLElement | null => nodeOfKey.get(rowKey) ?? null,

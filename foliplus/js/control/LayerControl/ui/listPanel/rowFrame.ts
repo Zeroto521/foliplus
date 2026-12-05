@@ -31,39 +31,29 @@ interface RowFrameDomIndex {
   keys: string[];
 }
 
-/** One committed row frame: the pure model sequence plus the element index
- *  the interaction paths resolve rows through. Rows are found by model
- *  identity (a WeakMap filled at commit time), never by re-reading DOM
- *  attributes — a second read face is how ownership drifts. */
+/** One committed row frame: the pure model sequence plus the identity-only
+ *  DOM index scanIndex already builds. Drag never reads attributes; this is
+ *  the panel's one identity read face, reused instead of a second index. */
 interface RowFrameView {
   readonly rows: readonly RowModel[];
   readonly rowAt: (element: Element | null) => RowModel | null;
   readonly nodeOf: (rowKey: string) => HTMLElement | null;
-}
-
-interface MountedRow {
-  readonly key: string;
-  readonly node: HTMLElement;
+  readonly byKey: Map<string, RowModel>;
 }
 
 const createRowFrameView = (
   rows: readonly RowModel[],
-  mounted: readonly MountedRow[],
+  index: RowFrameDomIndex,
 ): RowFrameView => {
   const byKey = new Map(rows.map(row => [row.key, row]));
-  const elements = new Map<string, HTMLElement>();
-  const rowOfElement = new WeakMap<Element, RowModel>();
-  for (const { key, node } of mounted) {
-    const row = byKey.get(key);
-    /* istanbul ignore next -- commit only mounts keys the desired frame names. */
-    if (!row) continue;
-    elements.set(key, node);
-    rowOfElement.set(node, row);
-  }
   return {
     rows,
-    rowAt: element => (element ? (rowOfElement.get(element) ?? null) : null),
-    nodeOf: rowKey => elements.get(rowKey) ?? null,
+    byKey,
+    rowAt: element => {
+      const key = element?.getAttribute(CONST.DATA.ORDER_KEY);
+      return key ? byKey.get(key) ?? null : null;
+    },
+    nodeOf: rowKey => nodeByKey(rowKey, index),
   };
 };
 
@@ -247,9 +237,9 @@ const applyRowPatch = (
   plan: PatchPlan,
   index: RowFrameDomIndex,
   cb: RowFrameCallbacks,
-): { targets: HTMLElement[]; mounted: MountedRow[] } => {
+): HTMLElement[] => {
   const container = ui.uiContainer;
-  if (!container) return { targets: [], mounted: [] };
+  if (!container) return [];
   const created = new Map<string, HTMLElement>();
   for (const row of plan.creates) {
     if (!cb.createNode || cb.shouldCreate?.(row) === false) continue;
@@ -272,12 +262,9 @@ const applyRowPatch = (
     paintRow(ui, row, created.get(row.key) ?? nodeOf(row, index));
   }
   const targets: HTMLElement[] = [];
-  const mounted: MountedRow[] = [];
   for (const key of plan.order) {
     const node = created.get(key) ?? nodeByKey(key, index);
-    if (!node) continue;
-    targets.push(node);
-    mounted.push({ key, node });
+    if (node) targets.push(node);
   }
   let settled: HTMLElement | null = null;
   for (const node of targets) {
@@ -289,7 +276,7 @@ const applyRowPatch = (
     }
     settled = node;
   }
-  return { targets, mounted };
+  return targets;
 };
 
 /** One commit for every render/insert/fold/sync path. */
@@ -300,13 +287,13 @@ const commitRowFrame = (
 ): HTMLElement[] => {
   const index = scanIndex(ui, cb);
   const plan = computeRowPatch(index.keys, desired);
-  const { targets, mounted } = applyRowPatch(ui, plan, index, cb);
+  const targets = applyRowPatch(ui, plan, index, cb);
   // Publish after the commit, never before: a frame that names nodes the
   // commit has not placed would let a gesture resolve a stale row. A surface
   // with no container (teardown, stubs) mounts nothing, so it has no frame to
   // publish and may not even carry the panel record.
   if (ui.uiContainer) {
-    ui.listPanel.rowFrame = createRowFrameView(desired, mounted);
+    ui.listPanel.rowFrame = createRowFrameView(desired, index);
   }
   return targets;
 };
@@ -318,15 +305,10 @@ const commitRowFrame = (
 const publishRowFrame = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
-  const desired = buildRowFrame(ui);
-  const byKey = new Map(desired.map(row => [row.key, row]));
-  const mounted: MountedRow[] = [];
-  for (const child of Array.from(container.children)) {
-    const node = child as HTMLElement;
-    const key = keyOfNode(node);
-    if (key && byKey.has(key)) mounted.push({ key, node });
-  }
-  ui.listPanel.rowFrame = createRowFrameView(desired, mounted);
+  ui.listPanel.rowFrame = createRowFrameView(
+    buildRowFrame(ui),
+    scanIndex(ui, { needsMove: () => false }),
+  );
 };
 
 /** The committed model rows, visual order. Empty before the first commit. */
