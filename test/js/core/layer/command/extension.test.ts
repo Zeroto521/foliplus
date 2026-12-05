@@ -1,7 +1,6 @@
 // test/js/core/layer/command/extension — rejection codes are one vocabulary.
 import { describe, expect, it } from "vitest";
-import { extensionRejectionOf } from "#core/layer/command/extension.js";
-import { EXTENSION_MAX_BYTES } from "#core/layer/index.js";
+import { EXTENSION_MAX_BYTES, extensionRejectionOf } from "#core/layer/index.js";
 
 describe("extensionRejectionOf", () => {
   it("checks the plugin id for both writes", () => {

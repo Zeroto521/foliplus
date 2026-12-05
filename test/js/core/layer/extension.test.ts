@@ -5,11 +5,12 @@ import {
   type JsonValue,
   clearExtension,
   isExtensionId,
+  isOrderDoc,
   normalizeExtensionValue,
   sanitizeExtensionMap,
+  sanitizeOrderDoc,
   setExtension,
 } from "#core/layer/index.js";
-import { isOrderDoc, sanitizeOrderDoc } from "#core/layer/model/doc.js";
 
 type TestDoc = { nodes: object; extensions?: Record<string, JsonValue> };
 
