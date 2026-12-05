@@ -192,21 +192,42 @@ describe("ui/drag", () => {
       handleDragOver(ui, own);
       expect(own.dataTransfer!.dropEffect).toBe("none");
       expect(ui.listPanel.lastDragOverItem).toBeNull();
-      // A folder row of the other role is not a branch target either.
+      // A folder row of the other role is not a branch target either. The
+      // role comes from the committed model, so republish the frame; the DOM
+      // attribute is not an input.
       const b = folderRowOf(ui, "b");
-      b.setAttribute(CONST.DATA.ROLE, "base");
+      const frame = ui.listPanel.rowFrame!;
+      ui.listPanel.rowFrame = {
+        ...frame,
+        rowAt: element => {
+          const row = frame.rowAt(element);
+          return row?.key === "folder:overlay:b" ? { ...row, role: ROLE.BASE } : row;
+        },
+      };
       const otherRole = dragEvent(b, { dropEffect: "" }, 10);
       handleDragOver(ui, otherRole);
       expect(otherRole.dataTransfer!.dropEffect).toBe("none");
       expect(ui.listPanel.lastDragOverItem).toBeNull();
     });
 
-    it("ignores a folder row that carries no role", () => {
+    it("ignores a row the committed frame does not know", () => {
       const { ui } = folderFixture(["a", "b"]);
       const row = folderRowOf(ui, "a");
-      row.removeAttribute(CONST.DATA.ROLE);
+      const frame = ui.listPanel.rowFrame!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => null };
       handleDragStart(ui, dragEvent(row, { effectAllowed: "" }));
       expect(ui.listPanel.dragFolder).toBeNull();
+    });
+
+    it("ignores a known frame row that owns no layer", () => {
+      const { ui } = folderFixture(["a", "b"]);
+      const row = folderRowOf(ui, "a");
+      const frame = ui.listPanel.rowFrame!;
+      const header = frame.rows.find(r => r.key.startsWith("role:"))!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => header };
+      handleDragStart(ui, dragEvent(row, { effectAllowed: "" }));
+      expect(ui.listPanel.dragFolder).toBeNull();
+      expect(ui.listPanel.dragEntry).toBeNull();
     });
   });
 
@@ -641,7 +662,7 @@ describe("ui/drag", () => {
       expect(ui.listPanel.lastDragOverItem).toBeNull();
     });
 
-    it("handleDragOver and handleDrop ignore a row carrying no identity", () => {
+    it("handleDragOver and handleDrop ignore a row the frame does not know", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const orphan = document.createElement("div");
@@ -651,7 +672,7 @@ describe("ui/drag", () => {
       handleDragOver(ui, dragEvent(orphan));
       handleDrop(ui, dragEvent(orphan));
 
-      // The row names no layer and no folder, so neither handler acts on it.
+      // The row names no model row, so neither handler acts on it.
       expect(orphan.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
       expect(orphan.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(false);
       expect(orphan.classList.contains(CONST.CLASSES.DRAG_OVER_INTO)).toBe(false);

@@ -109,23 +109,28 @@ describe("retireEntry finalization", () => {
     const entry = manager.layerRegistry.get("overlay1")!;
     ui.listPanel.dragEntry = entry;
     const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
-    const container = attachedPanel(ui);
-    const original = container.querySelectorAll.bind(container);
+    // The drag cancel resolves rows through the committed frame, so inject
+    // the throw there: a DOM querySelectorAll is no longer part of this step.
+    const frame = ui.listPanel.rowFrame!;
+    const original = frame.nodeOf;
     let armed = true;
-    container.querySelectorAll = ((selector: string) => {
-      if (armed && String(selector).includes(CONST.SEL.LAYER_ITEM)) {
-        armed = false;
-        throw new Error("drag boom");
-      }
-      return original(selector);
-    }) as typeof container.querySelectorAll;
+    ui.listPanel.rowFrame = {
+      ...frame,
+      nodeOf: (key: string) => {
+        if (armed) {
+          armed = false;
+          throw new Error("drag boom");
+        }
+        return original(key);
+      },
+    };
 
     try {
       // The drag step fails first, but the row, map and cursor convergence
       // behind it still runs and its failure is reported.
       expect(() => manager.unregisterLayer("overlay1")).toThrow("drag boom");
     } finally {
-      Reflect.deleteProperty(container, "querySelectorAll");
+      ui.listPanel.rowFrame = frame;
     }
 
     expect(manager.layerRegistry.has("overlay1")).toBe(false);

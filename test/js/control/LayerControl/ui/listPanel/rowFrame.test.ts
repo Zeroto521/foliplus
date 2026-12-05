@@ -8,6 +8,10 @@ import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import {
   buildRowFrame,
   commitRowFrame,
+  frameRows,
+  publishRowFrame,
+  rowAt,
+  rowNode,
 } from "#control/LayerControl/ui/listPanel/rowFrame.js";
 import { computeRowPatch } from "#control/LayerControl/ui/listPanel/rowPatch.js";
 
@@ -472,5 +476,39 @@ describe("commitRowFrame", () => {
       [],
     );
     expect(insertBefore).not.toHaveBeenCalled();
+  });
+});
+
+describe("published frame read seams", () => {
+  it("publishRowFrame is a no-op with no container", () => {
+    const { ui } = folderFixture(["a"]);
+    const noContainer = { uiContainer: null } as unknown as FixtureUI;
+    const saved = ui.listPanel.rowFrame;
+    publishRowFrame(noContainer);
+    expect(ui.listPanel.rowFrame).toBe(saved);
+  });
+
+  it("frameRows and rowAt resolve nothing before the first frame", () => {
+    const { ui } = folderFixture(["a"]);
+    const saved = ui.listPanel.rowFrame;
+    ui.listPanel.rowFrame = null;
+    try {
+      expect(frameRows(ui)).toEqual([]);
+      expect(rowAt(ui, attachedPanel(ui).firstElementChild)).toBeNull();
+      expect(rowAt(ui, null)).toBeNull();
+      expect(rowNode(ui, "layer:a1")).toBeNull();
+    } finally {
+      ui.listPanel.rowFrame = saved;
+    }
+  });
+
+  it("publishRowFrame indexes the direct-painted rebuild by order key", () => {
+    const { ui } = folderFixture(["a"]);
+    publishRowFrame(ui);
+    const rows = frameRows(ui);
+    const first = rows.find(row => row.layer !== undefined)!;
+    const node = rowNode(ui, first.key);
+    expect(node).not.toBeNull();
+    expect(rowAt(ui, node)).toEqual(first);
   });
 });

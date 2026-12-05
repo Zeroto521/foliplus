@@ -31,6 +31,32 @@ interface RowFrameDomIndex {
   keys: string[];
 }
 
+/** One committed row frame: the pure model sequence plus the identity-only
+ *  DOM index scanIndex already builds. Drag never reads attributes; this is
+ *  the panel's one identity read face, reused instead of a second index. */
+interface RowFrameView {
+  readonly rows: readonly RowModel[];
+  readonly rowAt: (element: Element | null) => RowModel | null;
+  readonly nodeOf: (rowKey: string) => HTMLElement | null;
+  readonly byKey: Map<string, RowModel>;
+}
+
+const createRowFrameView = (
+  rows: readonly RowModel[],
+  index: RowFrameDomIndex,
+): RowFrameView => {
+  const byKey = new Map(rows.map(row => [row.key, row]));
+  return {
+    rows,
+    byKey,
+    rowAt: element => {
+      const key = element?.getAttribute(CONST.DATA.ORDER_KEY);
+      return key ? (byKey.get(key) ?? null) : null;
+    },
+    nodeOf: rowKey => nodeByKey(rowKey, index),
+  };
+};
+
 interface RowFrameCallbacks {
   readonly createNode?: (row: RowModel) => HTMLElement | null;
   readonly shouldCreate?: (row: RowModel) => boolean;
@@ -261,7 +287,44 @@ const commitRowFrame = (
 ): HTMLElement[] => {
   const index = scanIndex(ui, cb);
   const plan = computeRowPatch(index.keys, desired);
-  return applyRowPatch(ui, plan, index, cb);
+  const targets = applyRowPatch(ui, plan, index, cb);
+  // Publish after the commit, never before: a frame that names nodes the
+  // commit has not placed would let a gesture resolve a stale row. A surface
+  // with no container (teardown, stubs) mounts nothing, so it has no frame to
+  // publish and may not even carry the panel record.
+  if (ui.uiContainer) {
+    ui.listPanel.rowFrame = createRowFrameView(desired, index);
+  }
+  return targets;
 };
 
-export { buildRowFrame, commitRowFrame };
+/** Publish the frame for a pass that rendered rows directly (the full rebuild
+ *  paints a fragment before appending). The model still owns identity and
+ *  order; this read only fills the element index, so the section is a passive
+ *  projector, not a second row source. */
+const publishRowFrame = (ui: LayerUI): void => {
+  const container = ui.uiContainer;
+  if (!container) return;
+  ui.listPanel.rowFrame = createRowFrameView(
+    buildRowFrame(ui),
+    // scanIndex only reads the optional identity callbacks; needsMove is a
+    // commit-only channel, so this publish pass has none to supply.
+    scanIndex(ui, {} as RowFrameCallbacks),
+  );
+};
+
+/** The committed model rows, visual order. Empty before the first commit. */
+const frameRows = (ui: LayerUI): readonly RowModel[] =>
+  ui.listPanel.rowFrame?.rows ?? [];
+
+/** The model row a mounted element carries, or null when it is not a row of
+ *  the committed frame. */
+const rowAt = (ui: LayerUI, element: Element | null): RowModel | null =>
+  element ? (ui.listPanel.rowFrame?.rowAt(element) ?? null) : null;
+
+/** The mounted element for one model row key, or null when it is not mounted. */
+const rowNode = (ui: LayerUI, rowKey: string): HTMLElement | null =>
+  ui.listPanel.rowFrame?.nodeOf(rowKey) ?? null;
+
+export { buildRowFrame, commitRowFrame, frameRows, publishRowFrame, rowAt, rowNode };
+export type { RowFrameView };

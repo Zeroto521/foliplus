@@ -18,7 +18,7 @@ import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.
 import { ROW_KIND } from "./railVocabulary.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
 /* istanbul ignore next -- import line, not an executable statement. */
-import { buildRowFrame, commitRowFrame } from "./rowFrame.js";
+import { buildRowFrame, commitRowFrame, publishRowFrame } from "./rowFrame.js";
 /* istanbul ignore next -- type-only import, not an executable statement. */
 import type { RowModel } from "./rowModel.js";
 import {
@@ -634,6 +634,10 @@ const renderInitialList = (ui: LayerUI) => {
   // dom-exempt: clear before rebuilt row fragment is appended
   container.innerHTML = "";
   container.appendChild(frag);
+  // The rebuild painted rows directly, so the committed frame index is stale
+  // until it is refreshed here: the drag path resolves rows through it and a
+  // fold could otherwise leave every gesture reading the previous frame.
+  publishRowFrame(ui);
 
   // ARIA + roving tabindex on the rebuilt rows. setIndex follows activeIdx
   // without painting the cursor class — restoreCursor() owns that visual.
