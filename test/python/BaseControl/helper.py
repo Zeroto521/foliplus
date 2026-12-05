@@ -24,3 +24,7 @@ PS = chr(0x2029)
 LINE_TERMINATORS = f"A{LS}B{PS}C"
 LS_ESCAPED = chr(92) + "u2028"
 PS_ESCAPED = chr(92) + "u2029"
+# Escape bodies without the backslash, derived from the same terminator code
+# points so a spelling check never duplicates the literal digits.
+LS_ESCAPE_BODY = f"u{ord(LS):04x}"
+PS_ESCAPE_BODY = f"u{ord(PS):04x}"
