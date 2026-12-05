@@ -455,7 +455,7 @@ describe("renderHexagons", () => {
     const m = makeManager();
     m.selectedLayerId = "layer1";
     m.map = { _container: {}, getZoom: () => 5 };
-    m.pointLayers = [{ id: "layer1", name: "P", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "layer1", name: "P", extent: [], count: 1 }];
     m.cachedAgg = {
       key: "layer1|2|count||jenks|Reds|6|",
       data: {

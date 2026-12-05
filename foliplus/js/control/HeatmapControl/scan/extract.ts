@@ -3,27 +3,46 @@ import * as CONST from "../const.js";
 import type { HeatmapManager } from "../manager/index.js";
 import { type HeatmapPointMarker, type SelectedPoint } from "../type.js";
 import { readMarkerField } from "./data.js";
-import { snapshotFromPoints } from "#core/layer/index.js";
+import { KIND, snapshotFromPoints } from "#core/layer/index.js";
 import { isInternalProperty } from "#core/value/index.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
+const finitePoint = (pt: {
+  lat?: number;
+  lng?: number;
+}): pt is { lat: number; lng: number } =>
+  typeof pt.lat === "number" &&
+  typeof pt.lng === "number" &&
+  Number.isFinite(pt.lat) &&
+  Number.isFinite(pt.lng);
+
 const scanMapLayers = (m: HeatmapManager) => {
   m.pointLayers = [];
-  const pointLayersInfo = map.foliplus!.LayerAPI!.getLayersByType("point");
-  if (!pointLayersInfo.length) return;
+  const api = map.foliplus!.LayerAPI!;
+  // The published View is the only order/role source. Geometry kind comes
+  // from the narrow public layer lookup, not from a second registry scan;
+  // visibility from the one public verdict. A lightweight/stub API has no
+  // view, so it keeps the historical empty-source behaviour.
+  const view = api.view?.() ?? { rows: [], version: 0 };
+  m.viewVersion = view.version;
+  const seenIds = new Set<string>();
+  for (const row of view.rows) {
+    if (row.kind !== "layer" || !row.id || seenIds.has(row.id)) continue;
+    seenIds.add(row.id);
+    const info = api.getLayer?.(row.id) ?? null;
+    if (info?.kind !== KIND.VECTOR) continue;
+    if (api.visibilityOf?.(row.id)?.visible === false) continue;
 
-  const seenIds: Record<string, boolean> = {};
-  for (const info of pointLayersInfo) {
-    if (seenIds[info.id]) continue;
-    seenIds[info.id] = true;
-
-    const pts = map.foliplus!.LayerAPI!.extractPoints(info.id);
+    const pts = api.extractPoints(row.id);
     if (pts.length === 0) continue;
     m.pointLayers.push({
-      id: info.id,
-      name: info.name,
-      layer: info.layer,
+      id: row.id,
+      name: info.name ?? row.name,
+      // Coordinates come from the same public point read; no Leaflet layer
+      // handle is retained, so a source cannot be read back from its DOM/map
+      // carrier later.
+      extent: pts.filter(finitePoint).map(pt => ({ lat: pt.lat, lng: pt.lng })),
       count: pts.length,
     });
   }
@@ -143,9 +162,9 @@ const computeBounds = (m: HeatmapManager) => {
     }
   } else {
     for (const info of m.pointLayers) {
-      const layer = info.layer as L.Layer & { getBounds?: () => L.LatLngBounds };
-      const b = layer?.getBounds?.();
-      if (b?.isValid()) acc.extend(b);
+      for (const pt of info.extent) {
+        if (finitePoint(pt)) acc.extend([pt.lat, pt.lng]);
+      }
     }
   }
   return acc.isValid() ? acc : null;

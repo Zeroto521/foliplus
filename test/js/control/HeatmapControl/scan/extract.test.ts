@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/extract — the extract mixin methods.
-import { loadGeometry, makeManager } from "../fixture.js";
+import { loadGeometry, makeManager, stubPointLayers } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { extractMarkerFields } from "#core/layer/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
@@ -67,8 +67,8 @@ describe("getPointValue — additional gaps", () => {
 describe("scanMapLayers", () => {
   it("extracts point layers from LayerAPI", () => {
     const m = makeManager();
-    const info = { id: "layer1", name: "Points", layer: {} };
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [info]);
+    const info = { id: "layer1", name: "Points", extent: [] };
+    stubPointLayers([info]);
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { id: "p1", marker: { feature: { properties: { price: 1 } } } },
     ]);
@@ -79,9 +79,9 @@ describe("scanMapLayers", () => {
 
   it("deduplicates point layers by id", () => {
     const m = makeManager();
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
-      { id: "dup", name: "A", layer: {} },
-      { id: "dup", name: "B", layer: {} },
+    stubPointLayers([
+      { id: "dup", name: "A", extent: [] },
+      { id: "dup", name: "B", extent: [] },
     ]);
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [{ marker: {} }]);
     m.scanMapLayers();
@@ -90,12 +90,62 @@ describe("scanMapLayers", () => {
 
   it("skips layers with no extractable points", () => {
     const m = makeManager();
-    window.map.foliplus.LayerAPI.getLayersByType = vi.fn(() => [
-      { id: "empty", name: "Empty", layer: {} },
-    ]);
+    stubPointLayers([{ id: "empty", name: "Empty", extent: [] }]);
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => []);
     m.scanMapLayers();
     expect(m.pointLayers).toHaveLength(0);
+  });
+
+  it("skips a source the public visibility verdict hides", () => {
+    const m = makeManager();
+    stubPointLayers([
+      { id: "hidden", name: "Hidden", visible: false },
+      { id: "shown", name: "Shown" },
+    ]);
+    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
+      { lat: 1, lng: 2, marker: {} },
+    ]);
+    m.scanMapLayers();
+    expect(m.pointLayers.map(info => info.id)).toEqual(["shown"]);
+  });
+
+  it("skips a source kind that has no feature tree", () => {
+    const m = makeManager();
+    stubPointLayers([
+      { id: "tile", name: "Tile", kind: "tile" },
+      { id: "vector", name: "Points" },
+    ]);
+    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
+      { lat: 1, lng: 2, marker: {} },
+    ]);
+    m.scanMapLayers();
+    expect(m.pointLayers.map(info => info.id)).toEqual(["vector"]);
+  });
+
+  it("keeps the published View order and seeds the view version", () => {
+    const m = makeManager();
+    stubPointLayers([
+      { id: "b", name: "B" },
+      { id: "a", name: "A" },
+    ]);
+    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
+      { lat: 1, lng: 2, marker: {} },
+    ]);
+    m.scanMapLayers();
+    expect(m.pointLayers.map(info => info.id)).toEqual(["b", "a"]);
+    expect(m.viewVersion).toBe(1);
+  });
+
+  it("retains point coordinates, not a Leaflet layer handle", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "pts", name: "Points" }]);
+    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
+      { lat: 26.08, lng: 119.3, marker: {} },
+      { lat: Number.NaN, lng: 119.4, marker: {} },
+    ]);
+    m.scanMapLayers();
+    expect(m.pointLayers[0].extent).toEqual([{ lat: 26.08, lng: 119.3 }]);
+    expect(m.pointLayers[0]).not.toHaveProperty("layer");
   });
 });
 
@@ -117,14 +167,14 @@ describe("getSelectedPoints", () => {
   it("returns empty when layer not found in pointLayers", () => {
     const m = makeManager();
     m.selectedLayerId = "missing";
-    m.pointLayers = [{ id: "other", name: "O", layer: {}, count: 1 }];
+    m.pointLayers = [{ id: "other", name: "O", extent: [], count: 1 }];
     expect(m.getSelectedPoints()).toEqual([]);
   });
 
   it("extracts points from LayerAPI and caches them", () => {
     const m = makeManager();
     m.selectedLayerId = "layer1";
-    m.pointLayers = [{ id: "layer1", name: "P", layer: {}, count: 2 }];
+    m.pointLayers = [{ id: "layer1", name: "P", extent: [], count: 2 }];
     m.agg = CONST.AGG.COUNT;
     window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
       { lat: 1, lng: 2, marker: {} },
@@ -157,12 +207,7 @@ describe("computeBounds", () => {
       {
         id: "p1",
         name: "P1",
-        layer: {
-          getBounds: vi.fn(() => ({
-            isValid: () => true,
-            extend: vi.fn(),
-          })),
-        } as never,
+        extent: [{ lat: 26.08, lng: 119.3 }],
         count: 1,
       },
     ];
@@ -205,33 +250,28 @@ describe("computeBounds", () => {
     m.computeBounds();
   });
 
-  it("skips a pointLayer without getBounds", () => {
+  it("skips a pointLayer without source coordinates", () => {
     const m = makeManager();
     m.cachedFeatures = null;
     m.pointLayers = [
       {
         id: "p1",
         name: "P1",
-        layer: {} as never,
+        extent: [] as never,
         count: 1,
       },
     ];
     m.computeBounds();
   });
 
-  it("skips a pointLayer whose bounds are invalid", () => {
+  it("skips non-finite source coordinates", () => {
     const m = makeManager();
     m.cachedFeatures = null;
     m.pointLayers = [
       {
         id: "p1",
         name: "P1",
-        layer: {
-          getBounds: vi.fn(() => ({
-            isValid: () => false,
-            extend: vi.fn(),
-          })),
-        } as never,
+        extent: [{ lat: Number.NaN, lng: 119.3 }],
         count: 1,
       },
     ];
@@ -286,13 +326,13 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
 
   it("resolves the declared layer name against the scanned point layers", () => {
     const m = makeManager({ layer: "Facility Points" });
-    m.pointLayers = [{ id: "p1", name: "Facility Points", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     expect(m.resolveDeclaredLayer()).toBe("p1");
   });
 
   it("ignores the declaration once a persisted record consumed the guard", () => {
     const m = makeManager({ layer: "Facility Points" });
-    m.pointLayers = [{ id: "p1", name: "Facility Points", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     // applySavedConfig sets this for ANY stored record — including one where
     // the user explicitly cleared the selection.
     m.hasScanned = true;
@@ -302,7 +342,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
   it("warns once when the declared layer is not a point layer", () => {
     const m = makeManager({ layer: "Missing" });
     const warn = spyWarn(m);
-    m.pointLayers = [{ id: "p1", name: "Other", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Other", extent: [], count: 1 }];
     expect(m.resolveDeclaredLayer()).toBeNull();
     expect(m.resolveDeclaredLayer()).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
@@ -330,7 +370,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
 
   it("re-opens the guard on Reset so the declaration applies again", () => {
     const m = makeManager({ layer: "Facility Points" });
-    m.pointLayers = [{ id: "p1", name: "Facility Points", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     // A record consumed the guard...
     m.hasScanned = true;
     expect(m.resolveDeclaredLayer()).toBeNull();
@@ -345,7 +385,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     // CONFIG is a JSON bridge, but a hand-written CONFIG (or an older bundle)
     // must not make the scan compare against a non-string name.
     const m = makeManager({ layer: 3, field: {} });
-    m.pointLayers = [{ id: "p1", name: "3", layer: null, count: 1 }];
+    m.pointLayers = [{ id: "p1", name: "3", extent: [], count: 1 }];
     expect(m.resolveDeclaredLayer()).toBeNull();
     // No declaration to match: the resolver answers with the offered field.
     expect(m.setAvailableFields(["3"])).toBe("3");

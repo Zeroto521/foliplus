@@ -133,9 +133,11 @@ const bindMapEvents = (m: HeatmapHost) => {
     // still flow through this content render. The lightweight LayerAPI stub
     // has no registry to consult (isLayerControl false), so it always
     // renders — the stub has no departure semantics to coordinate with.
+    // Membership is read from the published View, never from the registry.
     const api = map.foliplus!.LayerAPI!;
     const stillRegistered =
-      !api.isLayerControl || api.layers.some(info => info.id === m.selectedLayerId);
+      !api.isLayerControl ||
+      api.view?.().rows.some(row => row.id === m.selectedLayerId) === true;
     if (!stillRegistered) return;
     const operation = new SettledOperation(m.events);
     m.renderHexagons(operation, true);
@@ -156,6 +158,25 @@ const bindMapEvents = (m: HeatmapHost) => {
       m.cachedSnapshot = null;
       m.cachedSnapshotLayerId = null;
       m.onSourceContentChange();
+    },
+    "internal",
+  );
+  // View-only changes (order, visibility, folder placement) do not emit
+  // LAYER_CHANGE, but they do move the source list this manager scans. The
+  // payload version is the one dedupe key: a version already consumed by
+  // scanMapLayers needs no rescan, and a hint set naming only this manager's
+  // own canvas is self-noise from registration/repaint. The debounced
+  // onLayerChange coalesces repeats with the LAYER_CHANGE path.
+  m.removeViewChangeListener = m.events.on(
+    EVENTS.LAYER_VIEW_CHANGED,
+    payload => {
+      if (!payload || m.viewVersion === payload.version) return;
+      const selfOnly =
+        payload.changes.length > 0 &&
+        payload.changes.every(hint => hint.key === m.layerId);
+      m.viewVersion = payload.version;
+      if (selfOnly) return;
+      m.onLayerChange();
     },
     "internal",
   );
