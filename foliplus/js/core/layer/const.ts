@@ -137,6 +137,18 @@ const NO_FEATURE_TREE_KINDS = new Set<LayerKind>([KIND.TILE, KIND.SOLID, KIND.CA
  *  "border" | "zoomRange" | "label"). Owned by core so the style
  *  registry and the capability contract read one definition; `LayerDimKey`
  *  in type.ts derives from it, so the vocabulary cannot drift. */
+const DIM = {
+  OPACITY: "opacity",
+  FILL: "fill",
+  SIZE: "size",
+  ICON: "icon",
+  ICON_COLOR: "iconColor",
+  MARKER_COLOR: "markerColor",
+  BORDER: "border",
+  ZOOM_RANGE: "zoomRange",
+  LABEL: "label",
+} as const;
+
 /** Shared bounds for a layer's fixed pixel radius (CircleMarker only). One
  *  home so the number field, the persistence parser and the write path cannot
  *  drift apart. Moved here from LayerControl/const so the dimension registry
@@ -151,18 +163,6 @@ const SIZE = {
    *  un-declared marker sits. Only reachable through the invalid-input branch
    *  and the no-leaf fallback — never a bound. */
   DEFAULT: 10,
-} as const;
-
-const DIM = {
-  OPACITY: "opacity",
-  FILL: "fill",
-  SIZE: "size",
-  ICON: "icon",
-  ICON_COLOR: "iconColor",
-  MARKER_COLOR: "markerColor",
-  BORDER: "border",
-  ZOOM_RANGE: "zoomRange",
-  LABEL: "label",
 } as const;
 
 /** Capability-tier names — how a surface honestly carries a write

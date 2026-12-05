@@ -1,7 +1,7 @@
 // test/js/guard/dimension-registry — one table owns what a dimension is.
 //
 // DIMENSION_REGISTRY (core/layer/command/dimensionRegistry.ts) is the single source
-// for dimension keys, panel facts, intent keys and their live/parse rules.
+// for dimension keys, intent keys and their live/parse rules.
 // LIVE, STYLE_KEYS, PARSE_OVERRIDE and OVERRIDE_VALUES are derived from it; the
 // control-side STYLE_DIM_TABLE and the runtime LayerDimension registry must
 // agree with it. This guard pins the derived projections, the persisted
@@ -135,9 +135,9 @@ describe("single source", () => {
     const files = walkProductionTs(resolve(ROOT, "foliplus/js"));
     expect(files.length, "the production walk must not be empty").toBeGreaterThan(300);
     const relOf = (file: string) => relative(ROOT, file).split("\\").join("/");
-    expect(files.some(file => relOf(file).endsWith("command/dimensionRegistry.ts"))).toBe(
-      true,
-    );
+    expect(
+      files.some(file => relOf(file).endsWith("command/dimensionRegistry.ts")),
+    ).toBe(true);
     const forbidden = /\bconst\s+(?:LIVE|STYLE_KEYS|PARSE_OVERRIDE)\b/;
     const hits = files
       .filter(file => !relOf(file).endsWith("command/dimensionRegistry.ts"))

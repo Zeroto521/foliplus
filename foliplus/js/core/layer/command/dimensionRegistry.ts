@@ -1,4 +1,4 @@
-// core/layer/command/dimensionRegistry — the one dimension registry: what dimensions exist, which intent keys they own, how each stored value is validated and parsed, and which panel role/capability slot each one reads.
+// core/layer/command/dimensionRegistry — the one dimension registry: what dimensions exist, which intent keys they own, and how each stored value is validated and parsed.
 //
 // Before this table the same facts lived in four places: intent.ts (INTENT /
 // LIVE / STYLE_KEYS / LayerOverride), persistence.ts (PARSE_OVERRIDE plus its
@@ -26,13 +26,12 @@ import {
   isIconIntent,
   isValueConfig,
 } from "../intent.js";
-import type { LayerCapabilities } from "../runtime/type.js";
 import {
   divIconClassNameOf,
   isAllowedIconUrl,
   isGlyphSyntax,
 } from "#core/leaflet/index.js";
-import { VALUE_KIND, isCategoryKind } from "#core/value/index.js";
+import { VALUE_KIND, isCategoryKind, isFiniteNumber } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 
 /** One intent key owned by a dimension, with the two rules that key needs. */
@@ -47,19 +46,11 @@ interface IntentSpec {
   parse?: (data: Record<string, unknown>) => unknown | null;
 }
 
-/** A dimension's declarative facts. Panel is null for non-panel dimensions
- *  (visibility, name) that still own intent keys / persistence. */
+/** A dimension's declarative facts: its key and the intent specs it owns.
+ *  Visibility and name are non-panel dimensions that still own intent keys. */
 interface DimensionSpec {
   key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
-  panel: {
-    role: "layer" | "label";
-    tier: "native" | "not-none";
-    capSlot: keyof LayerCapabilities;
-    delegatedOwned: boolean;
-  } | null;
   intent: readonly IntentSpec[];
-  /** Content dimensions (label) own a nested config instead of intent keys. */
-  content?: { parse: (raw: unknown) => LabelConfig | null };
 }
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
@@ -68,7 +59,7 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
     : null;
 
 const isUnitInterval = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+  isFiniteNumber(value) && value >= 0 && value <= 1;
 
 const isStyleMode = (value: unknown): value is StyleMode =>
   value === STYLE_MODE.SOLID ||
@@ -81,13 +72,7 @@ const isPercent = (value: unknown): value is number =>
 const parseZoomRange = (raw: unknown): [number, number] | null => {
   if (!Array.isArray(raw) || raw.length !== 2) return null;
   const [min, max] = raw as [unknown, unknown];
-  return typeof min === "number" &&
-    typeof max === "number" &&
-    Number.isFinite(min) &&
-    Number.isFinite(max) &&
-    min <= max
-    ? [min, max]
-    : null;
+  return isFiniteNumber(min) && isFiniteNumber(max) && min <= max ? [min, max] : null;
 };
 
 /** A stored value-based fill config. kind accepts absence / numeric /
@@ -105,15 +90,12 @@ const parseFillValue = (raw: unknown): ValueConfig | null => {
 };
 
 const isBorderWeight = (value: unknown): value is number =>
-  typeof value === "number" &&
-  Number.isFinite(value) &&
-  value >= BORDER_WEIGHT.MIN &&
-  value <= BORDER_WEIGHT.MAX;
+  isFiniteNumber(value) && value >= BORDER_WEIGHT.MIN && value <= BORDER_WEIGHT.MAX;
 
 /** A stored size: rounded first (the field steps by one), then confined to the
  *  shared bounds; outside them the value is dropped rather than clamped. */
 const parseSize = (raw: unknown): number | null => {
-  if (typeof raw !== "number" || !Number.isFinite(raw)) return null;
+  if (!isFiniteNumber(raw)) return null;
   const rounded = Math.round(raw);
   return rounded >= SIZE.MIN && rounded <= SIZE.MAX ? rounded : null;
 };
@@ -174,7 +156,6 @@ const parseLabelConfig = (raw: unknown): LabelConfig | null => {
 const DIMENSION_REGISTRY = [
   {
     key: "visible",
-    panel: null,
     intent: [
       {
         key: INTENT.VISIBLE,
@@ -186,7 +167,6 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.FILL,
-    panel: { role: "layer", tier: "native", capSlot: "fill", delegatedOwned: true },
     intent: [
       {
         key: INTENT.FILL_COLOR,
@@ -216,7 +196,6 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.BORDER,
-    panel: { role: "layer", tier: "native", capSlot: "stroke", delegatedOwned: true },
     intent: [
       {
         key: INTENT.BORDER_COLOR,
@@ -246,12 +225,6 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.OPACITY,
-    panel: {
-      role: "layer",
-      tier: "not-none",
-      capSlot: "opacity",
-      delegatedOwned: false,
-    },
     intent: [
       {
         key: INTENT.OPACITY,
@@ -263,12 +236,6 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.ZOOM_RANGE,
-    panel: {
-      role: "layer",
-      tier: "not-none",
-      capSlot: "zoomRange",
-      delegatedOwned: false,
-    },
     intent: [
       {
         key: INTENT.ZOOM_RANGE,
@@ -280,31 +247,23 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.SIZE,
-    panel: { role: "layer", tier: "native", capSlot: "size", delegatedOwned: true },
     intent: [
       {
         key: INTENT.SIZE,
         provenance: true,
-        live: value => typeof value === "number" && Number.isFinite(value),
+        live: isFiniteNumber,
         parse: data => parseSize(data.size),
       },
     ],
   },
   {
     key: DIM.ICON,
-    panel: { role: "layer", tier: "native", capSlot: "icon", delegatedOwned: true },
     intent: [
       { key: INTENT.ICON, provenance: true, live: isIconIntent, parse: parseIcon },
     ],
   },
   {
     key: DIM.ICON_COLOR,
-    panel: {
-      role: "layer",
-      tier: "native",
-      capSlot: "iconColor",
-      delegatedOwned: true,
-    },
     intent: [
       {
         key: INTENT.ICON_COLOR,
@@ -323,12 +282,6 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.MARKER_COLOR,
-    panel: {
-      role: "layer",
-      tier: "native",
-      capSlot: "markerColor",
-      delegatedOwned: true,
-    },
     intent: [
       {
         key: INTENT.MARKER_COLOR,
@@ -347,18 +300,10 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.LABEL,
-    panel: {
-      role: "label",
-      tier: "not-none",
-      capSlot: "label",
-      delegatedOwned: false,
-    },
     intent: [{ key: INTENT.LABEL, provenance: false, live: value => value != null }],
-    content: { parse: parseLabelConfig },
   },
   {
     key: "name",
-    panel: null,
     intent: [
       {
         key: INTENT.NAME,

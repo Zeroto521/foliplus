@@ -14,7 +14,6 @@ import {
   type ClassifyMethod,
   VALUE_KIND,
   isClassifyMethod,
-  isFiniteNumber,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
@@ -415,12 +414,10 @@ const INTENT = {
 
 type IntentKey = keyof LayerIntent;
 
-
 /** LIVE / STYLE_KEYS used to be typed-presence and provenance maps written
  *  here, one entry per key. They now live in command/dimensionRegistry.ts as
  *  projections of DIMENSION_REGISTRY, so adding a dimension means editing the
  *  table, not this file. */
-
 
 export { STYLE_MODE, ICON_KIND, INTENT, isValueConfig, isIconIntent };
 export type {
