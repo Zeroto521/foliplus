@@ -487,6 +487,37 @@ describe("LayerUI lifecycle — defensive rails", () => {
       ).toBeGreaterThanOrEqual(1);
     });
 
+    it("an aggregate hint repaints every registered row and then stops", () => {
+      // The aggregate branch is the honest full-repaint path: both row effects
+      // apply to every registry item, order/basemap sync once, then it returns
+      // before the per-hint fan-out (which would skip unhinted rows).
+      const rows = Array.from(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM));
+      expect(rows.length).toBeGreaterThan(1);
+      for (const row of rows) {
+        const label = row.querySelector(`.${CONST.CLASSES.LAYER_LABEL}`) as HTMLElement;
+        label.textContent = "stale";
+        label.title = "stale";
+      }
+      const firstId = rows[0].getAttribute(CONST.DATA.LAYER_ID)!;
+      manager.layerRegistry.get(firstId)!.name = "Aggregated Name";
+
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "aggregate", key: "*" }],
+      });
+
+      const after = attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM);
+      expect(after.length).toBe(rows.length);
+      for (const row of after) {
+        const label = row.querySelector(`.${CONST.CLASSES.LAYER_LABEL}`) as HTMLElement;
+        expect(label.title).not.toBe("stale");
+      }
+      expect(
+        findItem(ui, firstId).querySelector(`.${CONST.CLASSES.LAYER_LABEL}`)
+          ?.textContent,
+      ).toBe("Aggregated Name");
+    });
+
     it("unbindEvents tears down every layer-signal subscription", () => {
       // After unbindEvents, another view hint must be a no-op:
       // renderInitialList would otherwise rebuild the whole panel.
