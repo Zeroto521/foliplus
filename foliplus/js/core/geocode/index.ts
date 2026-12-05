@@ -1,5 +1,7 @@
 // core/geocode — pluggable geocode provider layer (pure) + the stateful
-// geocoder singleton (cache + per-provider throttle queues).
+// geocoder singleton (cache + per-provider throttle queues). The singleton is
+// page-wide by design; map.foliplus.geocodeProvider only picks a default, so
+// see geocoder.ts head for the sharing/escape-hatch contract.
 export type * from "./type.js";
 export * from "./util.js";
 export { withMapCRS } from "./mapProvider.js";

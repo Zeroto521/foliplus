@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 
 /** Guards that scan the whole production TS tree; each must share the walker
- *  instead of re-implementing its own readdir recursion. */
+ *  instead of re-implementing its own readdir recursion. This is a regression
+ *  pin for the three existing users, not a claim that every repo-wide guard
+ *  walks the same tree — narrower guards may legitimately walk their own scope. */
 const SHARED_WALK_GUARDS = [
   "test/js/guard/assignment-schema.test.ts",
   "test/js/guard/storage-key-scope.test.ts",
@@ -26,7 +28,7 @@ describe("shared production tree walk", () => {
     }
   });
 
-  it("is the only production tree walk in the repo-wide guards", () => {
+  it("keeps the three production-tree guards on the shared walker", () => {
     for (const rel of SHARED_WALK_GUARDS) {
       const src = readFileSync(resolve(ROOT, rel), "utf8");
       expect(src, `${rel} must import walkProductionTs`).toContain("walkProductionTs");
