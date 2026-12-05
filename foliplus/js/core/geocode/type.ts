@@ -20,10 +20,22 @@ interface SuggestItem {
  * with the caller, URL shape and response mapping stay per-provider.
  */
 interface GeocodeProvider {
+  /** The provider family as authored: a built-in kind (`nominatim` / `photon` /
+   *  `pelias`) or a custom provider's config `id`. Stable across a base-URL
+   *  override — it names the API *shape*, not the instance. */
+  kind: string;
+  /** The absolute API base URL this instance talks to (`""` when every
+   *  operation URL in the config is already absolute). */
+  baseUrl: string;
+  /** Identity key for the two page-global buckets: `kind@normalizedBaseUrl`.
+   *  The address cache and the rate-limit queue are keyed by it, so the same
+   *  kind on two base URLs gets two caches and two throttle clocks, while the
+   *  same kind + base URL shares one bucket across maps and call paths. */
   id: string;
   /** Minimum ms between requests to this provider — enforced **globally**
-   *  (same id across maps and across the geocoder / suggestion paths share
-   *  one clock and queue). The strictest declaration for an id wins. */
+   *  (same identity across maps and across the geocoder / suggestion paths
+   *  share one clock and queue). The strictest declaration for an identity
+   *  wins. */
   throttleMs: number;
   /** Extra request headers sent with every call (e.g. Photon's X-User-Agent). */
   headers: Record<string, string>;

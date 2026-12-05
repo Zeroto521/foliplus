@@ -99,8 +99,8 @@ describe("Python schema default parity for live JS constants", () => {
     assertLabelColor(committedFixture(), DEFAULT_LABEL_COLOR);
   });
 
-  it("keeps resolveProvider()'s built-in id equal to the generated Search provider default", () => {
-    assertGeocodeProvider(committedFixture(), resolveProvider().id);
+  it("keeps resolveProvider()'s built-in kind equal to the generated Search provider default", () => {
+    assertGeocodeProvider(committedFixture(), resolveProvider().kind);
   });
 
   it("keeps LocateControl free of a second zoom default", () => {

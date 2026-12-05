@@ -1,6 +1,12 @@
 import { loadGeoJSON } from "../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cacheSuggestion, geocode, reverseGeocode } from "#core/geocode/index.js";
+import {
+  cacheSuggestion,
+  geocode,
+  lastRequestAt,
+  resolveProvider,
+  reverseGeocode,
+} from "#core/geocode/index.js";
 
 // A minimal WGS84 map — toWgs84 passes coordinates through unchanged.
 const mockMap = {
@@ -353,6 +359,47 @@ describe("map-default provider", () => {
     expect(r).toEqual({ lng: 119.3, lat: 26.08, display_name: "Fuzhou" });
     const [url] = (globalThis.fetch as any).mock.calls[0];
     expect(url).toContain("nominatim.openstreetmap.org");
+  });
+});
+
+describe("provider identity buckets", () => {
+  const A = { base_url: "https://geo-a.example.com" };
+  const B = { base_url: "https://geo-b.example.com" };
+  // Never used before the throttle-clock test: its clock must start untouched.
+  const C = { base_url: "https://geo-c.example.com" };
+
+  it("does not share the address cache between two base URLs of one kind", async () => {
+    (globalThis.fetch as any).mockImplementation((url: string) =>
+      Promise.resolve(
+        jsonResponse({ display_name: url.includes("geo-a") ? "A City" : "B City" }),
+      ),
+    );
+    const a = await reverseGeocode(mockMap, 130.11, 40.11, "en", "nominatim", A);
+    const b = await reverseGeocode(mockMap, 130.11, 40.11, "en", "nominatim", B);
+    expect(a).toBe("A City");
+    expect(b).toBe("B City");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares the cache for the same kind and base URL", async () => {
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ display_name: "Cached City" }),
+    );
+    await reverseGeocode(mockMap, 130.12, 40.12, "en", "nominatim", A);
+    await reverseGeocode(mockMap, 130.12, 40.12, "en", "nominatim", A);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives each identity its own throttle clock", async () => {
+    const idA = resolveProvider("nominatim", A).id;
+    const idC = resolveProvider("nominatim", C).id;
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse([{ lat: "1", lon: "2", display_name: "Bucket City" }]),
+    );
+    await geocode(mockMap, "Bucket City", "en", "nominatim", A);
+    expect(lastRequestAt(idA)).toBeGreaterThan(0);
+    // A sibling base URL keeps its own, still-unused clock.
+    expect(lastRequestAt(idC)).toBe(0);
   });
 });
 

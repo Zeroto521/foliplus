@@ -1,6 +1,6 @@
 // core/geocode/pelias — Built-in Pelias provider (Mapzen-style geocoding API).
 import type { GeocodeProvider, SuggestItem } from "./type.js";
-import { featuresToItems } from "./util.js";
+import { featuresToItems, providerIdentity } from "./util.js";
 
 const DEFAULT_BASE_URL = "https://api.demo.pelias.io";
 
@@ -34,7 +34,9 @@ const createPelias = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {
     featuresToItems(data, peliasDisplayName);
 
   return {
-    id: "pelias",
+    kind: "pelias",
+    baseUrl,
+    id: providerIdentity("pelias", baseUrl),
     throttleMs: 250,
     headers: {},
     suggest,

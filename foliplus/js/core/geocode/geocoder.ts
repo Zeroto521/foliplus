@@ -2,7 +2,10 @@
 // Bidirectional global cache: address -> coordinates (forward) and
 // coordinates -> address (reverse). Keys live in provider WGS84 space and
 // values keep the raw provider display_name; the reading map derives its CRS
-// coordinates and locale-formatted address. Throttle queues are per-provider.
+// coordinates and locale-formatted address. Cache keys and throttle queues are
+// bucketed per provider identity (kind + base URL, GeocodeProvider.id), so a
+// self-hosted instance never shares entries or the throttle clock with the
+// public one.
 // Providers are pure WGS84 (registry.ts / nominatim.ts); this module wraps
 // them map-aware via mapProvider helpers (the single CRS boundary), owns
 // caching and rate limiting. Callers may pass an explicit provider spec (e.g. SearchControl
@@ -40,7 +43,7 @@ const reverseKey = (
   code: string,
 ): string => `reverse:${providerId}:${lng},${lat}:${code}:${NOMINATIM.ZOOM}`;
 
-// Per-provider strictly-serialized throttle queues (Nominatim 1 req/s).
+// Per-identity strictly-serialized throttle queues (Nominatim 1 req/s).
 const queues = new Map<string, ReturnType<typeof createThrottleQueue>>();
 
 const queueOf = (provider: GeocodeProvider) => {
@@ -74,7 +77,8 @@ const requestJson = (provider: GeocodeProvider, url: string): Promise<unknown> =
  * spec degrades gracefully instead of throwing mid-search. The result pairs
  * the raw provider (cache owner, WGS84) with its map-aware wrapper (request
  * coordinates, map CRS), so callers pass map-CRS coordinates and receive
- * map-CRS results regardless of the underlying API.
+ * map-CRS results regardless of the underlying API. The raw provider's `id`
+ * is identity (kind + base URL) and keys every cache/queue bucket.
  */
 type ResolvedProvider = { raw: GeocodeProvider; mapAware: GeocodeProvider };
 

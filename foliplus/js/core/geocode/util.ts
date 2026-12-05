@@ -1,4 +1,5 @@
-// core/geocode/util — Pure helpers for the geocode provider layer (URL templates + normalizers).
+// core/geocode/util — Pure helpers for the geocode provider layer (URL templates,
+// normalizers and the provider identity key).
 import type { SuggestItem } from "./type.js";
 
 const TEMPLATE_RE = /\{(\w+)\}/g;
@@ -14,6 +15,23 @@ const joinUrl = (baseUrl: string | undefined, url: string): string => {
   if (!baseUrl || /^https?:\/\//i.test(url)) return url;
   return `${baseUrl.replace(/\/+$/, "")}/${url.replace(/^\/+/, "")}`;
 };
+
+/** Trim a base URL and strip trailing slashes so two spellings of the same
+ *  endpoint ("https://x.example.com" and "https://x.example.com/") hash to one
+ *  identity. Case is preserved: an API host is case-insensitive, but the path
+ *  of a self-hosted base URL is not, so folding case would merge two
+ *  genuinely different instances. */
+const normalizeBaseUrl = (baseUrl: string): string =>
+  baseUrl.trim().replace(/\/+$/, "");
+
+/** Identity key for a provider instance: kind + normalized base URL. The
+ *  geocoder cache and the rate-limit queue are keyed by this string, so a
+ *  built-in provider pointed at `base_url` gets its own bucket instead of
+ *  sharing the public instance's cache and throttle clock. Pure and total —
+ *  the empty base URL (absolute-URL custom provider) still yields a stable
+ *  key (`kind@`). */
+const providerIdentity = (kind: string, baseUrl: string): string =>
+  `${kind}@${normalizeBaseUrl(baseUrl)}`;
 
 /** Append static params to a URL (null/undefined values are skipped). */
 const withParams = (url: string, params?: Record<string, string | number>): string => {
@@ -94,4 +112,12 @@ const featuresToItems = (
   return out;
 };
 
-export { featuresToItems, interpolate, joinUrl, safeEval, toItems, withParams };
+export {
+  featuresToItems,
+  interpolate,
+  joinUrl,
+  providerIdentity,
+  safeEval,
+  toItems,
+  withParams,
+};

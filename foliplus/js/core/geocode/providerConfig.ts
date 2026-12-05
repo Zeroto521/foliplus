@@ -1,6 +1,13 @@
 // core/geocode/providerConfig — builds a custom geocode provider from JSON config.
 import type { GeocodeProvider } from "./type.js";
-import { interpolate, joinUrl, safeEval, toItems, withParams } from "./util.js";
+import {
+  interpolate,
+  joinUrl,
+  providerIdentity,
+  safeEval,
+  toItems,
+  withParams,
+} from "./util.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { createLogger } from "#platform/log.js";
 
@@ -29,8 +36,12 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
     return withParams(interpolated, op.params);
   };
 
+  const baseUrl = config.base_url ?? "";
+
   return {
-    id: config.id,
+    kind: config.id,
+    baseUrl,
+    id: providerIdentity(config.id, baseUrl),
     throttleMs: config.throttle_ms ?? 1000,
     headers: config.headers ?? {},
     // Template placeholders use the API-conventional `lon`/`lat` names (the
