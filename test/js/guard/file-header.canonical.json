@@ -234,5 +234,6 @@
   "ui/scrollIntoView",
   "ui/sliderClassName",
   "ui/styleModeKey",
-  "ui/type"
+  "ui/type",
+  "control/LayerControl/fold/foldStore"
 ]

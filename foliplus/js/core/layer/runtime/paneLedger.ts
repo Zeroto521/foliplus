@@ -44,6 +44,15 @@ class PaneLedger {
    *  never released; that row lives with the map until `clear`). */
   private readonly leasesByName = new Map<string, PaneLease>();
 
+  /** Element provenance: names whose element this book proved ours — created
+   *  by this tree or adopted by it. It outlives the lease on purpose: an
+   *  adopted or declared pane's element survives a release, and the next
+   *  surface on the same name must read that as ours, not as foreign content.
+   *  Only forgetElement (the element was deleted) and clear (teardown) retire
+   *  a row. This is the book PaneManager asks instead of reading its own CSS
+   *  class back out of the DOM. */
+  private readonly ownedNames = new Set<string>();
+
   /** Book `name` for `owner`. Re-claiming a name this owner already holds is
    *  idempotent and keeps the provenance of the claim that built the element —
    *  a re-book must not turn a created pane into an adopted one (or the
@@ -63,10 +72,12 @@ class PaneLedger {
           ),
         );
       }
+      this.ownedNames.add(name);
       return held;
     }
     const lease: PaneLease = { name, owner, owns: created };
     this.leasesByName.set(name, lease);
+    this.ownedNames.add(name);
     return lease;
   }
 
@@ -99,6 +110,20 @@ class PaneLedger {
     return { status: "released", created: held.owns };
   }
 
+  /** Whether the element behind a name is this book's — created or adopted by
+   *  this tree, whether or not a lease is live right now. The one ownership
+   *  answer the manager consults; the element's CSS class is not a title
+   *  deed. */
+  ownsElement(name: string): boolean {
+    return this.ownedNames.has(name);
+  }
+
+  /** Drop element provenance for a name whose element was deleted (the one
+   *  point where ours stops being true before teardown). */
+  forgetElement(name: string): void {
+    this.ownedNames.delete(name);
+  }
+
   /** Every live lease, in claim order. */
   entries(): IterableIterator<[string, PaneLease]> {
     return this.leasesByName.entries();
@@ -112,9 +137,13 @@ class PaneLedger {
   /** Drop every lease — `PaneManager.destroy`'s terminal step. */
   clear(): void {
     this.leasesByName.clear();
+    this.ownedNames.clear();
   }
 
-  /** Teardown guard: assert the book is empty, naming the survivors. Used by
+  /** Teardown guard: assert no lease is live, naming the survivors. Element
+   *  rows are not leases: they describe elements that may outlive the manager
+   *  (the teardown leaves the DOM alone), so only the leases must be empty
+   *  here. Used by
    *  `PaneManager.destroy` after its clears (cannot throw on a correct run)
    *  and by tests that pin the destroy end state. Not a production policy — a
    *  non-empty ledger at destroy is a defect, and a defect should be loud. */

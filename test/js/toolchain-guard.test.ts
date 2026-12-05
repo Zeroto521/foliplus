@@ -457,6 +457,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the label merge and delegated provider-key translation live only in core/layer/resolve/dimension/label; no second table or hand-written label field list",
   "label-write-funnel":
     "every user label write goes through LayerAPI.setLabel and the core intent seam; only the controller write and the load-time seed touch the config manager",
+  "fold-store-accessor":
+    "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
   "layerapi-contract":
     "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
   "hidden-filter-read-source":
