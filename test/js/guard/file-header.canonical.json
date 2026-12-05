@@ -85,7 +85,7 @@
   "core/label/labelCollision",
   "core/label/labelField",
   "core/layer/runtime/layerFactory",
-  "core/layer/LayerInfoRegistry",
+  "core/layer/runtime/layerInfoRegistry",
   "core/layer/runtime/layerSurface",
   "core/layer/runtime/pane",
   "core/layer/runtime/paneLedger",

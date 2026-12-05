@@ -50,7 +50,7 @@ export {
   zFor,
 } from "./z.js";
 export { LayerFactory } from "./runtime/layerFactory.js";
-export { LayerInfoRegistry } from "./LayerInfoRegistry.js";
+export { LayerInfoRegistry } from "./runtime/layerInfoRegistry.js";
 export {
   folderEntries,
   folderKeysOfRole,

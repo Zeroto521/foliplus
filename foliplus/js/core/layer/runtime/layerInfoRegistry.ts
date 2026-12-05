@@ -1,14 +1,14 @@
-// core/layer/LayerInfoRegistry — ordered layer data model (list + id index + read-only view).
+// core/layer/runtime/layerInfoRegistry — ordered layer data model (list + id index + read-only view).
 // Pure data, no DOM / CONFIG dependency. The LayerController orchestrates mutations.
-import { ROLE } from "./const.js";
+import { ROLE } from "../const.js";
 import {
   FOLDER_NAME_MAX,
   folderNameLength,
   folderNameTooLong,
-} from "./model/folderName.js";
-import type { LayerInfo, LayerKind } from "./model/layer.js";
-import { deriveLayerKind, findLayer } from "./runtime/capabilityQuery.js";
-import type { RegisterLayerOpts } from "./runtime/type.js";
+} from "../model/folderName.js";
+import type { LayerInfo, LayerKind } from "../model/layer.js";
+import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
+import type { RegisterLayerOpts } from "./type.js";
 import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";
 
@@ -137,16 +137,16 @@ class LayerInfoRegistry {
   byId: Map<string, LayerInfo>;
   /** id → live array position. Maintained by every structural mutator so the
    *  drag hot path resolves a row without an O(N) scan per event. */
-  private indexById: Map<string, number>;
-  _firstBaseIdx: number;
+  private positionById: Map<string, number>;
+  private baseIndex: number;
   view: LayerInfo[];
 
   constructor(data: LayerInfo[] = [], map?: L.Map) {
     this.items = data.map(l => this.createLayerInfo(l, undefined, map));
     this.byId = new Map(this.items.map(l => [l.id, l]));
-    this.indexById = new Map();
+    this.positionById = new Map();
     this.reindex();
-    this._firstBaseIdx = -1;
+    this.baseIndex = -1;
     this.refreshFirstBaseIdx();
     this.view = this.createReadonlyView();
   }
@@ -282,12 +282,12 @@ class LayerInfoRegistry {
 
   /** Recompute the cached first-base-layer index. */
   refreshFirstBaseIdx() {
-    this._firstBaseIdx = this.items.findIndex(l => Boolean(l.role === ROLE.BASE));
+    this.baseIndex = this.items.findIndex(l => Boolean(l.role === ROLE.BASE));
   }
 
   /** Index of the first base layer, or -1 if none. */
   get firstBaseIdx() {
-    return this._firstBaseIdx;
+    return this.baseIndex;
   }
 
   /** Create a read-only proxy over the internal array. */
@@ -351,14 +351,14 @@ class LayerInfoRegistry {
    *  an id that now names a replacement resolves to a position, not to the
    *  entry a gesture started with. */
   indexOfId(id: string): number {
-    return this.indexById.get(id) ?? -1;
+    return this.positionById.get(id) ?? -1;
   }
 
   /** Rebuild the id → position map after a mutation that shifted indices. */
   private reindex(): void {
-    this.indexById = new Map();
+    this.positionById = new Map();
     for (let i = 0; i < this.items.length; i++) {
-      this.indexById.set(this.items[i].id, i);
+      this.positionById.set(this.items[i].id, i);
     }
   }
 
@@ -366,7 +366,7 @@ class LayerInfoRegistry {
    *  empty and starts at the end, so the only legal base insertion is an
    *  append — never in front of the overlay role. */
   private baseBlockStart(): number {
-    return this._firstBaseIdx === -1 ? this.items.length : this._firstBaseIdx;
+    return this.baseIndex === -1 ? this.items.length : this.baseIndex;
   }
 
   /** Reject an id that is already registered. `prepend` / `insertAt` are
@@ -522,7 +522,7 @@ class LayerInfoRegistry {
   clear() {
     this.items.splice(0, this.items.length);
     this.byId.clear();
-    this.indexById.clear();
+    this.positionById.clear();
     this.refreshFirstBaseIdx();
   }
 
@@ -555,7 +555,7 @@ class LayerInfoRegistry {
     if (!from || !to) return false;
     if (from.role !== to.role) return false;
 
-    const firstBaseIdx = this._firstBaseIdx;
+    const firstBaseIdx = this.baseIndex;
     const hasBase = firstBaseIdx !== -1;
 
     if (from.role !== ROLE.BASE) {
