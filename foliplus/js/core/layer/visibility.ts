@@ -90,4 +90,4 @@ const labelProjection = (f: VisibilityFactors, focused: boolean): boolean =>
 
 /** @internal - LayerControl-private composition; not part of the public LayerAPI. */
 export { labelProjection, paintProjection, resolveVisibility };
-export type { VisibilityFactors, VisibilityQuery };
+export type { VisibilityFactors, VisibilityQuery, VisibilityReason };

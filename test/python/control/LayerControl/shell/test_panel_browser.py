@@ -32,12 +32,20 @@ CONTROL_STATE_READY_JS = (
 # Installed before the page's own scripts on every navigation (add_init_script),
 # so a reload restarts both counters. It answers the two P2 questions a class
 # assertion cannot: (1) did the mount write the record back (Storage.setItem
-# count), and (2) was the restored state already on the FIRST animation frame
-# (a delayed restore would flash the collapsed frame).
+# count), and (2) was the restored state already on the FIRST VISIBLE frame —
+# the first animation frame where the panel exists. The panel is not guaranteed
+# to mount before the document's first frame (script order/hydration are not
+# fixed), so the probe waits for it instead of recording "no panel" as a
+# one-shot result; a mount after N frames is a legal path, and N is recorded so
+# a test can prove that path was exercised. A panel that never appears leaves
+# the record null after FIRST_FRAME_WAIT_MS (10 s): the wait is bounded.
+FIRST_FRAME_WAIT_MS = 10000
+
 MOUNT_PRELUDE = """
 (() => {
   window.__controlStateWrites = [];
   window.__firstFrame = null;
+  window.__framesBeforeMount = 0;
   const original = Storage.prototype.setItem;
   Storage.prototype.setItem = function (key, value) {
     if (
@@ -48,17 +56,45 @@ MOUNT_PRELUDE = """
     }
     return original.call(this, key, value);
   };
-  requestAnimationFrame(() => {
+  const deadline = performance.now() + __WAIT_MS__;
+  const record = () => {
     const panel = document.querySelector(".foliplus-layer-ctrl");
-    window.__firstFrame = panel
-      ? {
-          open: panel.classList.contains("foliplus-is-expanded"),
-          collapsed: panel.classList.contains("foliplus-is-collapsed"),
-        }
-      : null;
-  });
+    if (panel) {
+      window.__firstFrame = {
+        open: panel.classList.contains("foliplus-is-expanded"),
+        collapsed: panel.classList.contains("foliplus-is-collapsed"),
+      };
+      return;
+    }
+    window.__framesBeforeMount += 1;
+    if (performance.now() < deadline) requestAnimationFrame(record);
+  };
+  requestAnimationFrame(record);
+})();
+""".replace("__WAIT_MS__", str(FIRST_FRAME_WAIT_MS))
+
+# A mount that lands after the document's early frames is legal (script order and
+# hydration are not fixed); the probe must wait for the panel instead of
+# recording "no panel" as the first frame. The delay below reproduces that path:
+# it holds the panel out of the DOM for several frames so the mount is provably
+# later than the first animation frame.
+DELAY_PANEL_MOUNT_JS = """
+(() => {
+  const appendChild = Node.prototype.appendChild;
+  Node.prototype.appendChild = function (node) {
+    if (
+      node instanceof Element &&
+      node.classList.contains("foliplus-layer-ctrl")
+    ) {
+      const parent = this;
+      setTimeout(() => appendChild.call(parent, node), 200);
+      return node;
+    }
+    return appendChild.call(this, node);
+  };
 })();
 """
+DELAY_MOUNT_PRELUDE = MOUNT_PRELUDE + DELAY_PANEL_MOUNT_JS
 
 # Long enough for the control_state debounce (SAVE_DEBOUNCE_MS = 100) to fire:
 # a mount that notified its hooks would land a write inside this window.
@@ -74,16 +110,24 @@ class LayerControlPanelOpenBase(LayerControlBrowserBase):
     """Page assembly + reload helpers shared by both panel-open scenarios."""
 
     @staticmethod
-    def _make_page(browser, tmp_path, slug="panel_open"):
+    def _make_page(browser, tmp_path, slug="panel_open", prelude=MOUNT_PRELUDE):
         """LayerControl page with the mount-write/first-frame prelude installed."""
         return LayerControlBrowserBase._make_page(
-            browser, tmp_path, slug=slug, prelude=MOUNT_PRELUDE
+            browser, tmp_path, slug=slug, prelude=prelude
         )
 
     @staticmethod
     def _open_page(browser, tmp_path, slug):
         page, errors = LayerControlPanelOpenBase._make_page(
             browser, tmp_path, slug=slug
+        )
+        page.wait_for_function(CONTROL_STATE_READY_JS, timeout=15000)
+        return page, errors
+
+    @staticmethod
+    def _open_page_delayed(browser, tmp_path, slug):
+        page, errors = LayerControlPanelOpenBase._make_page(
+            browser, tmp_path, slug=slug, prelude=DELAY_MOUNT_PRELUDE
         )
         page.wait_for_function(CONTROL_STATE_READY_JS, timeout=15000)
         return page, errors
@@ -161,6 +205,43 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
                 "restored bar z not re-priced: {} (expected {})".format(
                     restore["barZ"], base + 1
                 )
+            )
+            assert not errors, f"JS errors: {errors}"
+
+    def test_late_mount_still_records_first_visible_frame(self, browser, tmp_path):
+        """A mount after the document's early frames is legal, not a probe gap.
+
+        The panel is held out of the DOM for ~200 ms, so the mount is provably
+        later than the first animation frame. The first *visible* frame must
+        still carry the restored expanded state (no collapsed flash), and the
+        probe must say how many frames it waited — a silent early return would
+        hide a regression in the wait.
+        """
+        with use_page(
+            self._open_page_delayed, browser, tmp_path, "panel_open_late"
+        ) as (page, errors):
+            page.click(TOGGLE)
+            assert self._stored(page)["panelOpen"] is True, (
+                "toggle did not persist the open intent"
+            )
+
+            restore = self._reload(page)
+            assert restore is not None, "restore probe could not run"
+            assert restore["open"] is True, (
+                f"RELOAD BUG: stored open intent not restored ({restore})"
+            )
+            assert restore["collapsed"] is False
+            first = self._first_frame(page)
+            assert first is not None, (
+                "prelude recorded no first frame after a delayed mount"
+            )
+            assert first["open"] is True, f"first frame flashed collapsed: {first}"
+            assert first["collapsed"] is False, (
+                f"first frame carries the collapsed class: {first}"
+            )
+            frames = restore["framesBeforeMount"]
+            assert frames is not None and frames > 0, (
+                f"mount was not delayed past the first frame: {frames}"
             )
             assert not errors, f"JS errors: {errors}"
 

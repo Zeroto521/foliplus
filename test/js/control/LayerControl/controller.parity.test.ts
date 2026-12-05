@@ -9,7 +9,11 @@
 // this guard, until a real 4-factor consumer appears - see the follow-up card.
 import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { labelProjection, paintProjection } from "#core/layer/index.js";
+import {
+  LAYER_API_CAPABILITIES,
+  labelProjection,
+  paintProjection,
+} from "#core/layer/index.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 
 // Minimal Leaflet surface - mirrors the shape controller.test.ts installs.
@@ -197,6 +201,40 @@ describe("visibilityQueryOf factor single-source parity", () => {
     map.hasLayer.mockReturnValue(true);
     const r = manager.visibilityQueryOf!("overlay1")!;
     expect(labelProjection(r.factors, false)).toBe(r.factors.container && false);
+  });
+
+  it("exposes the shared capability table by reference", () => {
+    // The stub and LayerController must hand out the SAME frozen object, so a
+    // feature check cannot depend on which implementation is mounted.
+    expect(manager.capabilities).toBe(LAYER_API_CAPABILITIES);
+    expect(Object.isFrozen(manager.capabilities)).toBe(true);
+  });
+
+  it("visibilityOf projects visibilityQueryOf into the public verdict", () => {
+    map.hasLayer.mockReturnValue(true);
+    manager.ui = {
+      intentVisible: () => false,
+      runtimeStore: {
+        getDataRevision: () => 0,
+        getFilterFeatures: () => undefined,
+        setFilterFeatures: () => undefined,
+        getAuthorVisible: () => undefined,
+      },
+      intentStore: { get: () => undefined },
+      focusController: { focusingLayerId: null },
+    } as any;
+    const query = manager.visibilityQueryOf("overlay1")!;
+    const verdict = manager.visibilityOf("overlay1");
+    // One projection, not a second composition: visible + the first reason.
+    expect(verdict).toEqual({ visible: query.visible, reason: query.reason });
+    expect(verdict!.visible).toBe(false);
+    expect(verdict!.reason).toBe("declared");
+    // The six factors stay internal; the public verdict must not leak them.
+    expect(verdict).not.toHaveProperty("factors");
+  });
+
+  it("visibilityOf returns null for an unregistered id", () => {
+    expect(manager.visibilityOf("ghost")).toBeNull();
   });
 });
 

@@ -5,6 +5,7 @@ export {
   LABEL_PANE_PREFIX,
   CANVAS_PANE_PREFIX,
   CAP_TIER,
+  LAYER_API_CAPABILITIES,
   COLOR_PANE_PREFIX,
   DIM,
   FALLBACK_PANE_PREFIX,
@@ -70,8 +71,8 @@ export type { FolderView } from "./resolve/folderView.js";
 // is the `implements` target those members are checked against). Exporting both
 // from this barrel would need one of them renamed for no gain.
 export { LayerSurface } from "./runtime/layerSurface.js";
-export { PaneLedger } from "./runtime/PaneLedger.js";
-export { PaneManager } from "./runtime/paneManager.js";
+export { PaneLedger } from "./runtime/paneLedger.js";
+export { PaneManager } from "./runtime/pane.js";
 export { SurfaceIndex } from "./runtime/SurfaceIndex.js";
 export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";
@@ -114,7 +115,11 @@ export type { LabelResolution } from "./resolve/dimension/label.js";
 // The build registry folds every #core/layer deep import into this barrel, so
 // ROLE_ORDER must be published here even though view.ts defines it as source.
 export { ROLE_ORDER } from "./resolve/view.js";
-export type { VisibilityFactors, VisibilityQuery } from "./visibility.js";
+export type {
+  VisibilityFactors,
+  VisibilityQuery,
+  VisibilityReason,
+} from "./visibility.js";
 // `isArealStyleLeaf` is the fill walker's leaf predicate. The build's registry
 // scan folds any `#core/layer/<file>.js` import into this barrel, so a name
 // the barrel does not re-export fails the build loudly rather than shimming to
@@ -315,6 +320,7 @@ export type {
 } from "./runtime/type.js";
 export type {
   LayerAPI,
+  LayerApiCapabilities,
   LayerView,
   LayerViewLayer,
   LayerViewRow,
@@ -323,6 +329,7 @@ export type {
   LayerStyleSnapshot,
   SnapshotPoint,
   StyleProvenance,
+  VisibilityVerdict,
 } from "./query/type.js";
 export { createHiddenFilterQuery } from "./query/hidden.js";
 

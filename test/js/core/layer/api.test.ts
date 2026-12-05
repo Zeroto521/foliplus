@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import apiSource from "#core/layer/api?raw";
-import { ensureLayerAPI, requireLayerAPI } from "#core/layer/index.js";
+import {
+  LAYER_API_CAPABILITIES,
+  ensureLayerAPI,
+  requireLayerAPI,
+} from "#core/layer/index.js";
 import typeSource from "#core/layer/query/type?raw";
 
 // The pin this file used to carry — "one `as unknown as`, in the layers field" —
@@ -296,6 +300,25 @@ describe("ensureLayerAPI", () => {
     const api = ensureLayerAPI(map);
     expect(Object.isFrozen(api.layers)).toBe(true);
     expect(Array.isArray(api.layers)).toBe(true);
+  });
+
+  it("exposes the shared capability table by reference, never a copy", () => {
+    // Feature detection must not depend on which implementation is mounted: a
+    // same-value copy lets the two drift, so identity is the contract.
+    const api = ensureLayerAPI(map);
+    expect(api.capabilities).toBe(LAYER_API_CAPABILITIES);
+    expect(Object.isFrozen(api.capabilities)).toBe(true);
+    expect(Object.isFrozen(api.capabilities.register)).toBe(true);
+    expect(Object.isFrozen(api.capabilities.filter)).toBe(true);
+    expect(api.capabilities.version).toBe(1);
+  });
+
+  it("answers visibilityOf with null — no registry, no verdict", () => {
+    // A verdict needs the six factors; the stub has no registry, so it reports
+    // "unregistered" (null) instead of fabricating a visible layer.
+    const api = ensureLayerAPI(map);
+    expect(api.visibilityOf("x")).toBeNull();
+    expect(api.visibilityOf("")).toBeNull();
   });
 });
 
