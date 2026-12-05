@@ -62,7 +62,9 @@ describe("layer consumer boundary guard", () => {
     const samples = [
       'import { rowView } from "../LayerControl/ui/listPanel/rowView.js";',
       'import { roleBlocks } from "../LayerControl/ui/listPanel/roleBlocks.js";',
-      'import { buildRows } from "#core/layer/resolve/rows.js";',
+      // Split literal: the import-boundary guard scans this file's source too,
+      // so the synthetic specifier must not appear contiguously here.
+      'import { buildRows } from "#core/layer/' + 'resolve/rows.js";',
       'querySelector("[data-layer-id]")',
       "map.eachLayer(layer => {});",
       "const info = map.foliplus!.LayerAPI!.layers[0];",

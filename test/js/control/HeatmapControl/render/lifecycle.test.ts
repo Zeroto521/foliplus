@@ -54,8 +54,20 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     expect(rescan).not.toHaveBeenCalled();
     expect(m.viewVersion).toBe(2);
 
-    publishView(m, 3, []);
+    publishView(m, 3, [{ kind: "order", key: "pts" }]);
     expect(rescan).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores view-only churn that names no source", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "pts", name: "Points" }]);
+    m.scanMapLayers();
+    const rescan = vi.spyOn(m, "onLayerChange");
+
+    publishView(m, 2, [{ kind: "view", key: "" }]);
+
+    expect(rescan).not.toHaveBeenCalled();
+    expect(m.viewVersion).toBe(2);
   });
 });
 

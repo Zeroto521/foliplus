@@ -171,11 +171,19 @@ const bindMapEvents = (m: HeatmapHost) => {
     EVENTS.LAYER_VIEW_CHANGED,
     payload => {
       if (!payload || m.viewVersion === payload.version) return;
-      const selfOnly =
-        payload.changes.length > 0 &&
-        payload.changes.every(hint => hint.key === m.layerId);
+      // Only a change that names another layer can alter the source list.
+      // The manager's own canvas (unregister/repaint) and view-only or
+      // aggregate churn are self-noise: rescanning there would rebuild the
+      // dropdown and re-render a canvas the user just cleared.
+      const sourceChange = payload.changes.some(
+        hint =>
+          hint.key &&
+          hint.key !== m.layerId &&
+          hint.kind !== "view" &&
+          hint.kind !== "aggregate",
+      );
       m.viewVersion = payload.version;
-      if (selfOnly) return;
+      if (!sourceChange) return;
       m.onLayerChange();
     },
     "internal",
