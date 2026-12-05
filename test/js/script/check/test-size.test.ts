@@ -204,11 +204,13 @@ describe("the real tree", () => {
     // row is named so the reader deletes that line.
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const code = main(
-      [{ file: "test/js/ui/slider.test.ts", lines: LIMIT }],
+      [{ file: "test/js/core/layer/runtime/layerFactory.test.ts", lines: LIMIT }],
       ["node", "test-size.mjs", "--list"],
     );
     expect(code).toBe(1);
-    expect(log.mock.calls.flat().join(" ")).toContain("STALE ui/slider.test.ts");
+    expect(log.mock.calls.flat().join(" ")).toContain(
+      "STALE core/layer/runtime/layerFactory.test.ts",
+    );
     log.mockRestore();
   });
 
@@ -218,7 +220,7 @@ describe("the real tree", () => {
     // the injected tree and keep the rest as the walk found them.
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const entries = listTestFiles().map(entry =>
-      /[\\/]ui[\\/]slider\.test\.ts$/.test(entry.file)
+      /[\\/]core[\\/]layer[\\/]runtime[\\/]layerFactory\.test\.ts$/.test(entry.file)
         ? { ...entry, lines: LIMIT }
         : entry,
     );

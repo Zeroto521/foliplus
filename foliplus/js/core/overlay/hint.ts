@@ -1,6 +1,7 @@
 // core/overlay/hint — per-map toast system.
 // Each map gets its own HintManager instance (via ensureHint), attached to
-// `map.foliplus.showHint/hideHint`.  No global state leaks to `window.foliplus`.
+// `map.foliplus.hint` as `{ set, clear, registerIcon }`. No global state leaks
+// to `window.foliplus`.
 import { parseSVG } from "../sanitize.js";
 import { HINT_CLASS } from "./hintClassName.js";
 import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
@@ -95,10 +96,10 @@ const hintIconRegistry: Record<string, string> = {};
  *  Icons may be registered AFTER a manager was created (a later control's
  *  createControlEnv), so all live managers must be re-seeded.
  *
- *  This is a public runtime API — a plugin author can reach it through
- *  `map.foliplus.registerHintIcon()`, and the value lands in an innerHTML
- *  sink on every hint that carries this key. Clean it on the way in so no
- *  caller can bypass the allowlist. */
+ *  This is a public runtime API — a plugin author reaches it through
+ *  `map.foliplus.hint.registerIcon(key, svg)` (hint.ts ensureHint), and the
+ *  value lands in an innerHTML sink on every hint that carries this key. Clean
+ *  it on the way in so no caller can bypass the allowlist. */
 const registerHintIcon = (key: string, iconSvg: string) => {
   hintIconRegistry[key] = parseSVG(iconSvg);
   for (const mgr of activeManagers) mgr.syncIcons();
