@@ -6,7 +6,7 @@
 // its stamp/WeakMap cache; only the pure table builder lives in core.
 import { ROLE } from "../const.js";
 import { folderBareOf } from "../model/doc.js";
-import { ORDER_KIND } from "../model/kind.js";
+import { ORDER_KIND, ORDER_KIND_DESCRIPTOR } from "../model/kind.js";
 import type { LayerRole } from "../role.js";
 import type { OrderView } from "./view.js";
 
@@ -47,16 +47,32 @@ const buildRoleAggregates = (
     if (on) agg.on += 1;
     table.folders.set(folder, agg);
   };
-  for (const role of [
-    ROLE.OVERLAY,
-    ROLE.BASE,
-  ] as const satisfies readonly LayerRole[]) {
+  const roles = [ROLE.OVERLAY, ROLE.BASE] as const satisfies readonly LayerRole[];
+  for (const role of roles) {
     for (const entry of view.entries[role] ?? []) {
       if (entry.kind === ORDER_KIND.LAYER) {
         add(role, null, entry.layer.id);
-      } else {
+      } else if (ORDER_KIND_DESCRIPTOR[entry.kind].roleScoped) {
+        // Only a folder owns a role-scoped doc identity; bare it for the panel
+        // aggregate map. Groups have no such identity.
         const folder = folderBareOf(entry.key);
         for (const info of entry.members) add(role, folder, info.id);
+      }
+    }
+  }
+  // A group's role is a runtime fact of each member, never of its key or of the
+  // bucket its row happens to occupy. Process group members once, independent
+  // of the role loop, and count them in role totals only — no folder bucket.
+  const seenGroupMembers = new Set<string>();
+  for (const role of roles) {
+    for (const entry of view.entries[role] ?? []) {
+      if (entry.kind === ORDER_KIND.LAYER) continue;
+      if (ORDER_KIND_DESCRIPTOR[entry.kind].roleScoped) continue;
+      for (const info of entry.members) {
+        const slot = `${entry.key}|${info.id}`;
+        if (seenGroupMembers.has(slot)) continue;
+        seenGroupMembers.add(slot);
+        add(info.role, null, info.id);
       }
     }
   }
