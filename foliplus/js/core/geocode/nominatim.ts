@@ -2,6 +2,7 @@
 // geocode provider. NOMINATIM / nominatimUrl / formatAddress are pure helpers
 // imported statically by components; createNominatim builds the provider
 // (URL builder + response normalizer) consumed by the registry.
+import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
 import { normalizeBaseUrl, providerIdentity } from "./util.js";
 import { CRS_TYPE, getMapCrsType } from "#core/geo/coord.js";
@@ -96,9 +97,9 @@ const toItem = (r: Record<string, unknown> | null | undefined): SuggestItem | nu
 
 /** Build the built-in Nominatim provider (URL builder + normalizer). */
 const createNominatim = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => ({
-  kind: "nominatim",
+  kind: PROVIDER_KIND.NOMINATIM,
   baseUrl: normalizeBaseUrl(baseUrl),
-  id: providerIdentity("nominatim", baseUrl),
+  id: providerIdentity(PROVIDER_KIND.NOMINATIM, baseUrl),
   throttleMs: NOMINATIM.THROTTLE_MS,
   headers: {},
   suggest(q, limit, center, code) {
