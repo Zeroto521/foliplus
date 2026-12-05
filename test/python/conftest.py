@@ -222,6 +222,26 @@ def _js(path: str) -> str:
     )
 
 
+# Browser storage seeds must write the CURRENT versioned envelope
+# (`{version, data}`): the readers migrate nothing and drop any other shape.
+# Mirrors RECORD_VERSION in foliplus/js/control/LayerControl/persistence.ts.
+LAYER_STATE_RECORD_VERSION = 6
+
+
+def seed_layer_state(seed: dict, map_var: str) -> str:
+    """Build the init script that seeds the current LayerControl record.
+
+    `map_var` is the rendered map variable (the storage key suffix); the seed
+    is the record payload, wrapped in the current envelope so a reload reads it.
+    """
+    record = {"version": LAYER_STATE_RECORD_VERSION, "data": seed}
+    return (
+        _js("LayerControl/seed_layer_state")
+        .replace("__KEY__", map_var)
+        .replace("__SEED__", json.dumps(json.dumps(record)))
+    )
+
+
 def snippet(path: str) -> str:
     """Read an extracted JS snippet, e.g. ``snippet("HeatmapControl/dropdown_open")``.
 

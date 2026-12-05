@@ -1022,10 +1022,8 @@ describe("bindControls — saved-config restore", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        layerId: "p1",
-        scheme: "Blues",
-        numClasses: 4,
-        agg: "sum",
+        version: CONST.RECORD_VERSION,
+        data: { layerId: "p1", scheme: "Blues", numClasses: 4, agg: "sum" },
       }),
     );
     const m = makeManager();

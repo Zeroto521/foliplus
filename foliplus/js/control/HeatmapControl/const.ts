@@ -95,9 +95,10 @@ const STORAGE_SUFFIX = "heatmap" as const;
 
 /** Persistent storage key for heatmap configuration + the record shape's
  * version stamp (positive integer, incremented only when the record shape
- * changes; readers accept older/unknown values and never migrate). */
+ * changes; the reader accepts only the current version and discards an older
+ * or pre-envelope record — no migration). */
 const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
-const RECORD_VERSION = 2;
+const RECORD_VERSION = 3;
 
 const DATA_ATTR = {
   LAYER: "data-heatmap-layer",

@@ -3,6 +3,7 @@ import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { installChroma, makeRampedLayer } from "./fill.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
+import { RECORD_VERSION } from "#control/LayerControl/persistence.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
@@ -446,25 +447,27 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-
         JSON.stringify({
-          layers: {
-            overlay1: {
-              fillMode: "value",
+          version: RECORD_VERSION,
+          data: {
+            layers: {
+              overlay1: {
+                fillStyleMode: "value",
 
-              fillValue: {
-                kind: "category",
+                fillValue: {
+                  kind: "category",
 
-                field: "cat",
+                  field: "cat",
 
-                method: "jenks",
+                  method: "jenks",
 
-                classes: 6,
+                  classes: 6,
 
-                scheme: "Set3",
+                  scheme: "Set3",
+                },
+
+                overrides: ["fillStyleMode", "fillValue"],
               },
-
-              overrides: ["fillStyleMode", "fillValue"],
             },
           },
         }),
