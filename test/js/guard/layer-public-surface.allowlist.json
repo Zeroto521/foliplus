@@ -1,0 +1,292 @@
+{
+  "foliplus/js/control/ExportControl/const.ts": {
+    "LABEL_PANE_PREFIX": {
+      "reason": "pane prefix is emitted into exported SVG markup; admitted until the export pane vocabulary is a public projection (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/ExportControl/index.ts": {
+    "requireLayerAPI": {
+      "reason": "API access helper is the documented entry point, not a LayerAPI member; admitted until the helper is re-exported as public (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/ExportControl/renderer/index.ts": {
+    "LayerInfo": {
+      "reason": "export renderer reads layer metadata and pane projection helpers; admitted until a public export snapshot exposes them (task-139 registration)",
+      "card": "task-139"
+    },
+    "contentPanesOf": {
+      "reason": "export renderer reads layer metadata and pane projection helpers; admitted until a public export snapshot exposes them (task-139 registration)",
+      "card": "task-139"
+    },
+    "findLayer": {
+      "reason": "export renderer reads layer metadata and pane projection helpers; admitted until a public export snapshot exposes them (task-139 registration)",
+      "card": "task-139"
+    },
+    "labelPaneNameOf": {
+      "reason": "export renderer reads layer metadata and pane projection helpers; admitted until a public export snapshot exposes them (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/ExportControl/renderer/markerSprite.ts": {
+    "walkLeaf": {
+      "reason": "marker walk is an export-only renderer detail; admitted until a public marker snapshot exists (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/index.ts": {
+    "ensureLayerAPI": {
+      "reason": "API access helper is the documented entry point, not a LayerAPI member; admitted until the helper is re-exported as public (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/manager/composition.ts": {
+    "LayerFilter": {
+      "reason": "filter model type is a S2 public sub-contract; admitted until filterStore types are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/manager/core.ts": {
+    "DelegatedStylePatch": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "FilterSourceHost": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "FilterStore": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilter": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilterModel": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerSnapshot": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "parsePersistedFilter": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/manager/type.ts": {
+    "DelegatedStylePatch": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "FilterSourceHost": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "FilterStore": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilter": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilterModel": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerSnapshot": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/render/canvas.ts": {
+    "filterKey": {
+      "reason": "canvas alpha/filter selection helpers are render internals; admitted until a public style read covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "getLayerAlpha": {
+      "reason": "canvas alpha/filter selection helpers are render internals; admitted until a public style read covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "selectIndices": {
+      "reason": "canvas alpha/filter selection helpers are render internals; admitted until a public style read covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "setLayerAlpha": {
+      "reason": "canvas alpha/filter selection helpers are render internals; admitted until a public style read covers them (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/render/draw.ts": {
+    "drawAlpha": {
+      "reason": "canvas alpha helpers are render internals; admitted until a public style read covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "getLayerAlpha": {
+      "reason": "canvas alpha helpers are render internals; admitted until a public style read covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "withCanvasLayerAlpha": {
+      "reason": "canvas alpha helpers are render internals; admitted until a public style read covers them (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/render/init.ts": {
+    "FILTER_KIND": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "ensureFilterStore": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "filterStep": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "normalizeFilter": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "pickFilterField": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/render/lifecycle.ts": {
+    "NO_FEATURE_TREE_KINDS": {
+      "reason": "kind exclusion list is a render policy detail; admitted until a public capability bit covers it (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/scan/extract.ts": {
+    "KIND": {
+      "reason": "order-kind and snapshot constructors are scan internals; admitted until a public point snapshot covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "ORDER_KIND": {
+      "reason": "order-kind and snapshot constructors are scan internals; admitted until a public point snapshot covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "snapshotFromPoints": {
+      "reason": "order-kind and snapshot constructors are scan internals; admitted until a public point snapshot covers them (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/scan/filter.ts": {
+    "FILTER_KIND": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilter": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "dropStaleFilter": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "normalizeFilter": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "pickFilterField": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/MeasureControl/index.ts": {
+    "ensureLayerAPI": {
+      "reason": "API access helper is the documented entry point, not a LayerAPI member; admitted until the helper is re-exported as public (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/MeasureControl/manager/filter.ts": {
+    "FILTER_KIND": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "FILTER_SOURCE": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "FilterEnumDimension": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilter": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilterModel": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "matchesValues": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    },
+    "parsePersistedFilter": {
+      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/MeasureControl/manager/handleEdit.ts": {
+    "isLayerInPanes": {
+      "reason": "pane membership read is an edit-handle detail; admitted until a public visibility verdict covers it (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/MeasureControl/manager/index.ts": {
+    "FILTER_SOURCE": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    },
+    "FilterEnumDimension": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    },
+    "FilterRecord": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    },
+    "FilterStore": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilter": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilterModel": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    },
+    "ensureFilterStore": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    },
+    "loadOrderDoc": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    },
+    "saveOrderDoc": {
+      "reason": "order doc write and filter store seams are S2 burn-down; admitted until task-138 moves the write into the public funnel (task-139 registration)",
+      "card": "task-139"
+    }
+  },
+  "foliplus/js/control/MeasureControl/manager/type.ts": {
+    "FilterStore": {
+      "reason": "filter store and filter model types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    },
+    "LayerFilter": {
+      "reason": "filter store and filter model types are S2 public sub-contracts; admitted until they are on the public doc table (task-139 registration)",
+      "card": "task-139"
+    }
+  }
+}

@@ -24,6 +24,9 @@ const API = "foliplus/js/core/layer/api.ts";
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
 const QTYPE = "foliplus/js/core/layer/query/type.ts";
 const BARREL = "foliplus/js/core/layer/index.ts";
+const DOC = "doc/source/guide/layer-api.rst";
+const DOC_START = ".. layer-api-surface-start";
+const DOC_END = ".. layer-api-surface-end";
 const VAR = "LAYER_API_CAPABILITIES";
 
 /** Files allowed to mention the table: declaration, barrel, derived type, and
@@ -257,6 +260,36 @@ const staleImplemented = (
     .map(([bit]) => bit)
     .filter(bit => register[bit.replace("register.", "")] !== true);
 
+/** Public surface names come from the interface AST, never from a copied list. */
+const publicInterfaceNames = (src: string): string[] => {
+  const sf = parse(QTYPE, src);
+  const names: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerAPI") {
+      for (const member of node.members) {
+        const name = member.name?.getText(sf);
+        if (name) names.push(name);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return names.sort();
+};
+
+/** The documentation table is the second source; rows are the backticked first
+ *  cells between the two explicit markers, so no other RST table can leak in. */
+const documentedSurfaceNames = (src: string): string[] => {
+  const start = src.indexOf(DOC_START);
+  const end = src.indexOf(DOC_END);
+  if (start < 0 || end <= start) return [];
+  const rows: string[] = [];
+  for (const line of src.slice(start, end).split(/\r?\n/)) {
+    const match = /^\s*\*\s+-\s+``([^`]+)``/.exec(line);
+    if (match?.[1]) rows.push(match[1]);
+  }
+  return rows.sort();
+};
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
 
@@ -356,6 +389,24 @@ describe("LayerAPI capability contract", () => {
     ).toEqual(["register.transient"]);
   });
 
+  it("keeps the public interface names in sync with the documentation table", () => {
+    const names = publicInterfaceNames(read(QTYPE));
+    const rows = documentedSurfaceNames(read(DOC));
+    expect(names.length).toBeGreaterThan(20);
+    expect(new Set(rows).size).toBe(rows.length);
+    expect(rows).toEqual(names);
+  });
+
+  it("turns RED on a doc row added without an interface slot", () => {
+    const injected = read(DOC).replace(
+      DOC_START,
+      [DOC_START, "   * - ``ghostSlot``", ""].join("\n"),
+    );
+    expect(documentedSurfaceNames(injected)).toContain("ghostSlot");
+    expect(documentedSurfaceNames(injected)).not.toEqual(
+      publicInterfaceNames(read(QTYPE)),
+    );
+  });
   it("rejects a mutable or hand-spelled table shape", () => {
     const mutable = read(CONST).replace(
       `const ${VAR} = Object.freeze({`,
