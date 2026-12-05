@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/domain/orderCommand — direct coverage for the moved folder/order command part.
 import { initFixture } from "../ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { COMMAND_TYPES, folderDocKey } from "#core/layer/index.js";
+import { COMMAND_TYPES, ORDER_KIND, folderDocKey } from "#core/layer/index.js";
 import { createOrderCommandsPart } from "#control/LayerControl/domain/orderCommand.js";
 
 type Internals = {
@@ -147,6 +147,216 @@ describe("createOrderCommandsPart", () => {
       "reorder panel sync failed after a commit error",
       sync,
     );
+  });
+
+  type DocNode = {
+    kind: string;
+    parent: string | null;
+    rank: string;
+    role?: string;
+    name?: string;
+  };
+  const syntheticDoc = (
+    manager: unknown,
+    edit: (nodes: Record<string, DocNode>) => void,
+  ) => {
+    const nodes = structuredClone((manager as Internals).orderDoc.nodes) as Record<
+      string,
+      DocNode
+    >;
+    edit(nodes);
+    return { nodes };
+  };
+  const syntheticRegistry = (ids: string[], baseId = "") => {
+    const entries = ids.map(id => ({ id, role: id === baseId ? "base" : "overlay" }));
+    return {
+      layers: entries,
+      get: (id: string) => entries.find(entry => entry.id === id),
+      indexOf: (item: unknown) => entries.indexOf(item as (typeof entries)[number]),
+    };
+  };
+  const syntheticPart = (
+    manager: unknown,
+    doc: unknown,
+    registry: unknown,
+    canReorderBetween: () => boolean = () => true,
+  ) =>
+    partFor(manager, vi.fn(), {
+      docOf: () => doc as never,
+      registryOf: () => registry as never,
+      apply: vi.fn(),
+      canReorderBetween,
+    }).part;
+
+  it("returns the no-op verdict when the doc and registry disagree", () => {
+    const { manager } = initFixture();
+    const registry = syntheticRegistry(["overlay1", "base1"]);
+    const missingLayer = syntheticDoc(manager, nodes => {
+      delete nodes["layer:overlay1"];
+      delete nodes["layer:base1"];
+    });
+    const part = syntheticPart(manager, missingLayer, registry);
+    expect(part.bringLayerToFront("base1")).toBeUndefined();
+    expect(part.reorderLayer("overlay1", "base1")).toBe(false);
+    expect(part.moveLayerToFolder("overlay1", "")).toBe(false);
+    expect(part.moveLayerToRootAt("overlay1", null)).toBe(false);
+    expect(part.stepRow("layer:overlay1", true)).toBe(false);
+
+    const badParent = syntheticDoc(manager, nodes => {
+      nodes["layer:overlay1"].parent = "folder:overlay:ghost";
+      nodes["layer:base1"].parent = "folder:overlay:ghost";
+    });
+    expect(
+      syntheticPart(manager, badParent, registry).stepRow("layer:overlay1", false),
+    ).toBe(false);
+  });
+
+  it("resolves folder names, prefixed keys and out-of-range roots", () => {
+    const { manager } = initFixture();
+    const registry = syntheticRegistry(["overlay1", "base1"]);
+    const rank = (syntheticDoc(manager, () => {}).nodes as Record<string, DocNode>)[
+      "layer:overlay1"
+    ].rank;
+    const doc = syntheticDoc(manager, nodes => {
+      nodes["folder:overlay:alpha"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank,
+        role: "overlay",
+        name: "Alpha",
+      };
+      nodes["folder:overlay:weird"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank,
+        role: "overlay",
+        name: "Legacy Name",
+      };
+    });
+    const part = syntheticPart(manager, doc, registry);
+    expect(part.moveLayerToRootAt("overlay1", "Alpha")).toBe(true);
+    expect(part.moveLayerToRootAt("overlay1", "Legacy Name")).toBe(true);
+    expect(part.moveLayerToRootAt("overlay1", "layer:base1")).toBe(true);
+    expect(part.moveLayerToRootAt("overlay1", "layer:ghost")).toBe(true);
+    expect(
+      part.reorderFolder(
+        "overlay",
+        "folder:overlay:alpha",
+        "folder:overlay:weird",
+        false,
+      ),
+    ).toBe(true);
+    expect(part.reorderFolder("overlay", "alpha", "weird", true)).toBe(true);
+  });
+
+  it("resolves every node-role branch, including missing registrants and group rows", () => {
+    const { manager } = initFixture();
+    const doc = syntheticDoc(manager, nodes => {
+      const rank = nodes["layer:overlay1"].rank;
+      nodes["folder:overlay:empty"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank,
+        name: "Empty",
+      };
+      nodes["folder:overlay:outer"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank,
+        name: "Outer",
+      };
+      nodes["folder:overlay:inner"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: "folder:overlay:outer",
+        rank,
+      };
+      nodes["folder:overlay:with-member"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank,
+      };
+      nodes["layer:unregistered"] = {
+        kind: ORDER_KIND.LAYER,
+        parent: "folder:overlay:with-member",
+        rank,
+      };
+      nodes["group:ghost"] = { kind: ORDER_KIND.GROUP, parent: null, rank };
+    });
+    const part = syntheticPart(manager, doc, syntheticRegistry(["base1"]));
+    expect(part.nodeRoleOf("layer:overlay1")).toBeNull();
+    expect(part.nodeRoleOf("folder:overlay:empty")).toBeNull();
+    expect(part.nodeRoleOf("folder:overlay:inner")).toBeNull();
+    expect(part.nodeRoleOf("folder:overlay:with-member")).toBeNull();
+    expect(part.nodeRoleOf("group:ghost")).toBeNull();
+  });
+
+  it("takes the early no-op branches for front, role lookup and row steps", () => {
+    const { manager } = initFixture();
+    const doc = syntheticDoc(manager, () => {});
+    const registry = syntheticRegistry(["overlay1", "base1"]);
+    expect(
+      syntheticPart(manager, doc, registry).bringLayerToFront("overlay1"),
+    ).toBeUndefined();
+    expect(
+      syntheticPart(manager, doc, registry).bringLayerToFront("base1"),
+    ).toBeUndefined();
+    expect(
+      syntheticPart(manager, doc, registry).bringLayerToFront("ghost"),
+    ).toBeUndefined();
+
+    const sourceMissing = syntheticDoc(manager, nodes => {
+      delete nodes["layer:overlay1"];
+    });
+    expect(
+      syntheticPart(manager, sourceMissing, registry).reorderLayer("overlay1", "base1"),
+    ).toBe(false);
+    expect(
+      syntheticPart(manager, doc, registry).moveLayerToRootAt("overlay1", "Unknown"),
+    ).toBe(true);
+
+    const single = syntheticDoc(manager, nodes => {
+      delete nodes["layer:base1"];
+    });
+    expect(
+      syntheticPart(manager, single, registry).stepRow("layer:overlay1", true),
+    ).toBe(false);
+    expect(
+      syntheticPart(
+        manager,
+        doc,
+        syntheticRegistry(["overlay1", "base1"], "base1"),
+      ).stepRow("layer:overlay1", false),
+    ).toBe(false);
+    expect(
+      syntheticPart(manager, doc, syntheticRegistry(["base1"])).stepRow(
+        "layer:overlay1",
+        true,
+      ),
+    ).toBe(false);
+
+    const roles = syntheticDoc(manager, nodes => {
+      const rank = nodes["layer:overlay1"].rank;
+      nodes["folder:overlay:outer"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank,
+        name: "Outer",
+      };
+      nodes["folder:overlay:inner"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: "folder:overlay:outer",
+        rank,
+      };
+      nodes["folder:overlay:with-member"] = {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank,
+      };
+      nodes["layer:overlay1"].parent = "folder:overlay:with-member";
+    });
+    const rolePart = syntheticPart(manager, roles, registry);
+    expect(rolePart.nodeRoleOf("folder:overlay:outer")).toBeNull();
+    expect(rolePart.nodeRoleOf("folder:overlay:with-member")).toBe("overlay");
   });
 
   it("returns the same no-op verdict as the controller forwarding for an unknown folder", () => {
