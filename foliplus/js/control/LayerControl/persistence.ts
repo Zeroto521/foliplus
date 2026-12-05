@@ -1,28 +1,18 @@
 // control/LayerControl/persistence — one versioned record per map: read/parse every persisted layer dimension at load and write them behind one debounced save.
 import * as CONST from "./const.js";
 import type {
-  LabelConfig,
   LayerOverride,
   LayerPersistedRecord,
   PersistedLayerState,
 } from "./type.js";
 import {
-  ICON_KIND,
-  STYLE_MODE,
-  type ValueConfig,
-  isIconIntent,
-  isValueConfig,
+  LEGACY_FILL_MODE_KEY,
+  OVERRIDE_VALUES,
+  PARSE_OVERRIDE,
+  parseLabelConfig,
 } from "#core/layer/index.js";
-import {
-  divIconClassNameOf,
-  isAllowedIconUrl,
-  isGlyphSyntax,
-} from "#core/leaflet/index.js";
-import { VALUE_KIND, isCategoryKind } from "#core/value/index.js";
-import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import * as Storage from "#platform/storage.js";
-import { BORDER_WEIGHT } from "#ui/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
  *  dimension you omit is left exactly as it stands in storage, so a caller that
@@ -94,202 +84,6 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null;
 
-/** A stored unit-interval opacity (0-1), inclusive — 0 is a real choice. */
-const isUnitInterval = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
-
-/** A stored zoom range: two finite numbers with the low end not above the
- *  high. Bounds are the map's business -- the handles are confined to the map's
- *  own range by the UI, so the record does not invent one of its own, and a
- *  range the map could no longer honor is still the user's stated choice. */
-const parseZoomRange = (raw: unknown): [number, number] | null => {
-  if (!Array.isArray(raw) || raw.length !== 2) return null;
-  const [min, max] = raw as [unknown, unknown];
-  return typeof min === "number" &&
-    typeof max === "number" &&
-    Number.isFinite(min) &&
-    Number.isFinite(max) &&
-    min <= max
-    ? [min, max]
-    : null;
-};
-
-/** A stored value-based-fill config: non-empty field / method / scheme
- *  strings, a whole class count inside the picker's 2-9 bounds, and a `kind`
- *  this client can build. The defaults live on the UI side, so the record
- *  carries only an explicit choice — a record missing one is dropped rather
- *  than guessed at. All three names are tested for non-whitespace and all
- *  three are stored verbatim. `field` is a data key, and a GeoJSON property
- *  called " score " is a different key from "score" (RFC 7946 section 3.2 with
- *  RFC 8259 section 4: a member name is a string and its whitespace is part
- *  of it), so rewriting the key on read would silently miss every feature
- *  after a reload, or read the other column when both spellings exist.
- *  `method` and `scheme` are protocol names that no caller writes with
- *  padding; keeping them as stored leaves any stray space visible in the
- *  record instead of normalising it away.
- *
- *  The bounds themselves live in `isValueConfig`, shared with the LIVE
- *  presence rule. `kind` accepts absence, "numeric" or "category". An
- *  explicit "numeric" is the default and is stripped, so the stored record
- *  keeps reading "kindless = numeric"; a category record keeps its kind so
- *  the apply path dispatches on it after a reload. */
-const parseFillValue = (raw: unknown): ValueConfig | null => {
-  if (!isValueConfig(raw)) return null;
-  return {
-    kind: isCategoryKind(raw.kind) ? VALUE_KIND.CATEGORY : undefined,
-    field: raw.field,
-    method: raw.method,
-    scheme: raw.scheme,
-    classes: raw.classes,
-  } as ValueConfig;
-};
-
-/** A border width inside the shared bounds — the same constants the number
- *  field is confined to, so a stored value can never ask for a width the UI
- *  cannot display. */
-const isBorderWeight = (value: unknown): value is number =>
-  typeof value === "number" &&
-  Number.isFinite(value) &&
-  value >= BORDER_WEIGHT.MIN &&
-  value <= BORDER_WEIGHT.MAX;
-
-/** A stored size: a finite pixel radius the panel's number field can display.
- *  Rounded first because the field steps by one, then confined to the shared
- *  [SIZE.MIN, SIZE.MAX] bounds — outside them the value is dropped (its
- *  provenance marker with it) rather than clamped, so a corrupt entry cannot
- *  silently resize the layer. */
-const parseSize = (raw: unknown): number | null => {
-  if (typeof raw !== "number" || !Number.isFinite(raw)) return null;
-  const rounded = Math.round(raw);
-  return rounded >= CONST.SIZE.MIN && rounded <= CONST.SIZE.MAX ? rounded : null;
-};
-/** A hex color the panel's border and fill rows would accept: `#rgb` or
-
-/** Disk parser per provenance key: normalizes the stored value or returns
- *  `null` to drop a corrupt one (its marker is dropped with it).
- *
- *  `Record<LayerOverride, …>` is the extension pin — a new dimension without
- *  a parser is a compile error, and {@link OVERRIDE_VALUES} derives from this
- *  table so the vocabulary cannot drift. */
-/**
- * The ONE legacy read point for the pre-rename key. The fill style mode
- * key moved fillMode → fillStyleMode (INTENT.FILL_MODE spells the new key);
- * a record written before the rename still carries the old key. Only this
- * helper may read it — the guard script/check/style-mode-usage.mjs
- * (--check-legacy-alias) asserts the literal appears nowhere else in
- * production, so a second copy or a dropped mapping is a build failure.
- */
-const LEGACY_FILL_MODE_KEY = "fillMode";
-const readLegacyFillMode = (data: Record<string, unknown>): unknown =>
-  data[LEGACY_FILL_MODE_KEY];
-
-const PARSE_OVERRIDE: Record<
-  LayerOverride,
-  (data: Record<string, unknown>) => unknown | null
-> = {
-  visible: data => (typeof data.visible === "boolean" ? data.visible : null),
-  fillColor: data =>
-    isHexColor(data.fillColor) ? normalizeHexColor(data.fillColor) : null,
-  fillOpacity: data => (isUnitInterval(data.fillOpacity) ? data.fillOpacity : null),
-  fillValue: data => parseFillValue(data.fillValue),
-  fillStyleMode: data => {
-    // One-way key migration (fillMode → fillStyleMode): read the NEW key
-    // when present, else adopt the OLD key value — a record written
-    // before the rename still reads as the active style mode. The new key
-    // wins when both exist (a record mid-migration is already on the new
-    // shape). The value vocabulary is unchanged, so no literal remap.
-    const mode = data.fillStyleMode ?? readLegacyFillMode(data);
-    return mode === STYLE_MODE.SOLID ||
-      mode === STYLE_MODE.VALUE ||
-      mode === STYLE_MODE.ORIGINAL
-      ? mode
-      : null;
-  },
-  borderColor: data =>
-    isHexColor(data.borderColor) ? normalizeHexColor(data.borderColor) : null,
-  borderWeight: data => (isBorderWeight(data.borderWeight) ? data.borderWeight : null),
-  borderValue: data => parseFillValue(data.borderValue),
-  borderStyleMode: data =>
-    data.borderStyleMode === STYLE_MODE.SOLID ||
-    data.borderStyleMode === STYLE_MODE.VALUE ||
-    data.borderStyleMode === STYLE_MODE.ORIGINAL ||
-    data.borderStyleMode === STYLE_MODE.FOLLOW_FILL
-      ? data.borderStyleMode
-      : null,
-  opacity: data => (isUnitInterval(data.opacity) ? data.opacity : null),
-  zoomRange: data => parseZoomRange(data.zoomRange),
-  size: data => parseSize(data.size),
-  icon: data => {
-    // The three icon sources share the {kind, value} slot and are validated
-    // PER KIND: a glyph is an FA6 name, a url is a whitelisted image URL
-    // (never HTML — the panel renders it as a native <img>), a divicon-class
-    // is a whitelisted className key. A value that fails its kind's gate
-    // drops the whole intent (the author icon stays), never misapplied as
-    // another source.
-    const icon = data.icon as { kind?: unknown; value?: unknown } | undefined;
-    if (!isIconIntent(icon) || !icon) return null;
-    const kind = icon.kind;
-    const value = icon.value;
-    if (kind === ICON_KIND.GLYPH) return isGlyphSyntax(value) ? icon : null;
-    if (kind === ICON_KIND.URL) return isAllowedIconUrl(value) ? icon : null;
-    // The persisted value is the SHAPE KEY; the inner glyph always resolves
-    // through the shared glyph pipeline at render (resolveGlyph degrades an
-    // invalid name to the author glyph), so only the className whitelist
-    // gates persistence here.
-    if (kind === ICON_KIND.DIVICON_CLASS) {
-      return divIconClassNameOf(value) !== null ? icon : null;
-    }
-    // type-enforced: isIconIntent (L226) guarantees kind is
-    // GLYPH/URL/DIVICON_CLASS; this is exhaustiveness for TS Record.
-    /* v8 ignore next */
-    return null;
-  },
-  iconColor: data =>
-    isHexColor(data.iconColor) ? normalizeHexColor(data.iconColor) : null,
-  iconColorOpacity: data => {
-    const value = data.iconColorOpacity;
-    return typeof value === "number" &&
-      Number.isInteger(value) &&
-      value >= 0 &&
-      value <= 100
-      ? value
-      : null;
-  },
-  markerColor: data =>
-    isHexColor(data.markerColor) ? normalizeHexColor(data.markerColor) : null,
-  markerColorOpacity: data => {
-    const value = data.markerColorOpacity;
-    return typeof value === "number" &&
-      Number.isInteger(value) &&
-      value >= 0 &&
-      value <= 100
-      ? value
-      : null;
-  },
-};
-
-const OVERRIDE_VALUES = Object.keys(PARSE_OVERRIDE) as LayerOverride[];
-
-/** One stored label (label) config: an object, color-normalized the
- *  same way in `layers[id].label`. Field-level coercion (size clamps,
- *  format enums, collide) belongs to the reader that applies it —
- *  `applyStyleLabelState`; this keeps a non-object from reaching the config
- *  map, nothing more. */
-const parseLabelConfig = (raw: unknown): LabelConfig | null => {
-  const cfg = asObject(raw);
-  if (!cfg) return null;
-  const out = { ...cfg };
-  if (typeof out.color === "string") {
-    out.color = normalizeHexColor(out.color);
-  }
-  // Structural tolerance, not a lie: only the object shape and the color
-  // are checked here — the field-level coercion is `applyStyleLabelState`'s
-  // (it clamps sizes, normalizes formats, defaults collide), which is where
-  // the value is actually applied. The cast says "reader validates", the
-  // same contract the legacy segment had.
-  return out as unknown as LabelConfig;
-};
-
 /**
  * Coerce one entry of `layers`. Validates value and provenance together, so a
  * value with no matching override -- and an override with no value -- is
@@ -360,8 +154,10 @@ const parseRecord = (raw: unknown): LayerPersistedRecord => {
  *  through from what storage already holds, so a caller that knows only the
  *  layer order cannot wipe the rename or label state it never read.
  *
- *  Named per dimension rather than keyed generically: LayerPersistedRecord is a
- *  literal type, so adding a field without adding it here is a compile error.
+ *  Segment-level only: the per-dimension rules live in DIMENSION_REGISTRY
+ *  (core/layer/command/dimensionRegistry.ts), and `layers` is one nested record rather
+ *  than a per-dimension merge map. LayerPersistedRecord is a literal type, so
+ *  adding a top-level segment without adding it here is a compile error.
  *
  *  The label config writes through `layers[id].label`; the legacy
  *  `annotations` segment no longer exists, so it is not copied through. */

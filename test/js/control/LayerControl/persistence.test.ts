@@ -1682,7 +1682,7 @@ describe("styleMode key migration (step 3 acceptance)", () => {
     // other mentions are comments (the guard already reported them non-fatal).
     const codeSites = sites.filter(s => /LEGACY_FILL_MODE_KEY\s*=/.test(s.text));
     expect(codeSites).toHaveLength(1);
-    expect(codeSites[0].file).toBe("foliplus/js/control/LayerControl/persistence.ts");
+    expect(codeSites[0].file).toBe("foliplus/js/core/layer/command/dimensionRegistry.ts");
     expect(codeSites[0].fatal).toBe(false);
   });
 

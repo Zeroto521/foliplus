@@ -1,0 +1,154 @@
+// test/js/guard/dimension-registry — one table owns what a dimension is.
+//
+// DIMENSION_REGISTRY (core/layer/command/dimensionRegistry.ts) is the single source
+// for dimension keys, panel facts, intent keys and their live/parse rules.
+// LIVE, STYLE_KEYS, PARSE_OVERRIDE and OVERRIDE_VALUES are derived from it; the
+// control-side STYLE_DIM_TABLE and the runtime LayerDimension registry must
+// agree with it. This guard pins the derived projections, the persisted
+// override order (observable in storage), the table's key set, and the fact
+// that no second hand-written table reappears elsewhere.
+import { walkProductionTs } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  DIM,
+  INTENT,
+  LIVE,
+  OVERRIDE_VALUES,
+  PARSE_OVERRIDE,
+  STYLE_KEYS,
+} from "#core/layer/index.js";
+import "#control/LayerControl/ui/style/border.js";
+import { STYLE_DIM_TABLE } from "#control/LayerControl/ui/style/dimTable.js";
+import "#control/LayerControl/ui/style/fill.js";
+import "#control/LayerControl/ui/style/icon.js";
+import "#control/LayerControl/ui/style/iconColor.js";
+import "#control/LayerControl/ui/style/labelDimension.js";
+import "#control/LayerControl/ui/style/markerColor.js";
+import "#control/LayerControl/ui/style/opacity.js";
+import { listDimensions } from "#control/LayerControl/ui/style/registry.js";
+import "#control/LayerControl/ui/style/size.js";
+import "#control/LayerControl/ui/style/zoomRange.js";
+
+const ROOT = process.cwd();
+const REGISTRY = "foliplus/js/core/layer/command/dimensionRegistry.ts";
+
+/** The persisted override order is observable: parseLayerState pushes keys in
+ *  this order, so a reorder changes the stored array. Pin the historical order
+ *  (visible first, then fill, border, opacity, zoomRange, size, icon family). */
+const PERSISTED_ORDER = [
+  "visible",
+  "fillColor",
+  "fillOpacity",
+  "fillValue",
+  "fillStyleMode",
+  "borderColor",
+  "borderWeight",
+  "borderValue",
+  "borderStyleMode",
+  "opacity",
+  "zoomRange",
+  "size",
+  "icon",
+  "iconColor",
+  "iconColorOpacity",
+  "markerColor",
+  "markerColorOpacity",
+] as const;
+
+const tableSource = (): string => readFileSync(resolve(ROOT, REGISTRY), "utf8");
+
+const tableBody = (): string => {
+  const src = tableSource();
+  return src.slice(
+    src.indexOf("const DIMENSION_REGISTRY = ["),
+    src.indexOf("] as const satisfies"),
+  );
+};
+
+const tableKeys = (): string[] =>
+  [...tableBody().matchAll(/key: (?:DIM\.(\w+)|"([^"]+)")/g)].map(match =>
+    match[1] ? DIM[match[1] as keyof typeof DIM] : match[2],
+  );
+
+describe("dimension registry table", () => {
+  it("has one row per DIM key plus the non-panel dimensions", () => {
+    const keys = tableKeys();
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.filter(key => key !== "visible" && key !== "name").sort()).toEqual(
+      Object.values(DIM).sort(),
+    );
+    expect(keys.filter(key => key === "visible")).toHaveLength(1);
+    expect(keys.filter(key => key === "name")).toHaveLength(1);
+    expect(keys).toHaveLength(11);
+  });
+
+  it("keeps every intent key in LIVE, with no key owned twice", () => {
+    expect([...Object.keys(LIVE)].sort()).toEqual([...Object.values(INTENT)].sort());
+    for (const key of Object.values(INTENT)) {
+      expect(typeof LIVE[key], key).toBe("function");
+    }
+  });
+
+  it("derives provenance and parse tables from the same rows", () => {
+    expect(Object.keys(STYLE_KEYS)).toEqual([...PERSISTED_ORDER]);
+    expect(OVERRIDE_VALUES).toEqual([...PERSISTED_ORDER]);
+    expect(Object.keys(PARSE_OVERRIDE)).toEqual([...PERSISTED_ORDER]);
+    for (const key of PERSISTED_ORDER) {
+      expect(typeof PARSE_OVERRIDE[key], key).toBe("function");
+      // A parser that throws on an empty record would take the whole load down.
+      expect(() => PARSE_OVERRIDE[key]({}), key).not.toThrow();
+    }
+  });
+});
+
+describe("control-side table and descriptors", () => {
+  it("covers exactly the panel dimensions", () => {
+    expect(new Set(STYLE_DIM_TABLE.map(spec => spec.key))).toEqual(
+      new Set(Object.values(DIM)),
+    );
+    expect(STYLE_DIM_TABLE).toHaveLength(9);
+    // Every DIM key the table declares is a panel row in the control table.
+    for (const key of tableKeys()) {
+      if (key === "visible" || key === "name") continue;
+      expect(
+        STYLE_DIM_TABLE.some(spec => spec.key === key),
+        key,
+      ).toBe(true);
+    }
+  });
+
+  it("registers exactly the panel dimensions, once each", () => {
+    const registered = listDimensions().map(dimension => dimension.key);
+    expect(new Set(registered).size).toBe(registered.length);
+    expect(new Set(registered)).toEqual(new Set(Object.values(DIM)));
+    for (const dimension of listDimensions()) {
+      const style = STYLE_DIM_TABLE.find(spec => spec.key === dimension.key)!;
+      expect(dimension.intentKeys ?? [], dimension.key).toEqual([...style.intentKeys]);
+    }
+  });
+});
+
+describe("single source", () => {
+  it("no second hand-written LIVE / STYLE_KEYS / PARSE_OVERRIDE table", () => {
+    const files = walkProductionTs(resolve(ROOT, "foliplus/js"));
+    expect(files.length, "the production walk must not be empty").toBeGreaterThan(300);
+    const relOf = (file: string) => relative(ROOT, file).split("\\").join("/");
+    expect(files.some(file => relOf(file).endsWith("command/dimensionRegistry.ts"))).toBe(
+      true,
+    );
+    const forbidden = /\bconst\s+(?:LIVE|STYLE_KEYS|PARSE_OVERRIDE)\b/;
+    const hits = files
+      .filter(file => !relOf(file).endsWith("command/dimensionRegistry.ts"))
+      .filter(file => forbidden.test(readFileSync(file, "utf8")))
+      .map(relOf);
+    expect(hits).toEqual([]);
+  });
+
+  it("keeps the table's aggregate export shape", () => {
+    const src = tableSource();
+    expect(src).toContain("const DIMENSION_REGISTRY = [");
+    expect(src).toContain("] as const satisfies readonly DimensionSpec[];");
+  });
+});

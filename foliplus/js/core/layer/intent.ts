@@ -5,14 +5,17 @@
 // registry instead of inside the control. Moved verbatim from
 // `LayerControl/type.ts` (LayerOverride / LayerIntent / PersistedLayerState /
 // IntentRow / LoadSource / LabelConfig) and `LayerControl/ui/intent.ts`
-// (INTENT / LIVE / STYLE_KEYS / IntentKey) — semantics unchanged.
+// (INTENT / IntentKey) — semantics unchanged.
+//
+// LIVE / STYLE_KEYS / PARSE_OVERRIDE are not here: they are projections of the
+// one dimension table in command/dimensionRegistry.ts. This file keeps the value
+// shapes and the INTENT word vocabulary those projections are keyed by.
 import {
   type ClassifyMethod,
   VALUE_KIND,
   isClassifyMethod,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
-import { isHexColor } from "#platform/color.js";
 
 /** One mode of the value-based fill. Two shapes, discriminated by `kind`:
  *
@@ -152,7 +155,11 @@ interface LabelConfig {
  *  author's declared default stays in force. Only user actions add entries here,
  *  so a policy can never write through a user's choice -- which is what makes
  *  "the map overrides what I set" structurally impossible rather than a matter
- *  of remembering not to do it. */
+ *  of remembering not to do it.
+ *
+ *  The keys are the provenance rows of DIMENSION_REGISTRY
+ *  (core/layer/command/dimensionRegistry.ts); that table derives STYLE_KEYS from them
+ *  and a compile-time assertion keeps the two lists identical. */
 type LayerOverride =
   | "visible"
   | "fillColor"
@@ -184,11 +191,12 @@ type LayerOverride =
  *
  *  **Adding a dimension** (e.g. label visibility or label position):
  *  1. A *user-settable* dim with an author default (like `visible`) gains a
- *     key here + the same literal in `LayerOverride`, `INTENT` / `LIVE`
- *     (`core/layer/intent.ts`) and `PARSE_OVERRIDE` (`persistence.ts`) — the
- *     `Record<…>` pins fail the build until every one of them exists, and
- *     the value rides `layers[id]` under that key. Disk-shape growth is a
- *     separate, explicit task.
+ *     row in `DIMENSION_REGISTRY` (`core/layer/command/dimensionRegistry.ts`) with
+ *     its intent keys, live rule and disk parser; `LayerOverride`, `LIVE`,
+ *     `STYLE_KEYS` and `PARSE_OVERRIDE` are projections of that table, so
+ *     they follow it. Add the field to `LayerIntent` here as well — the value
+ *     rides `layers[id]` under that key. Disk-shape growth is a separate,
+ *     explicit task.
  *  2. A *label-only* field (position, …) belongs on {@link LabelConfig}
  *     instead: it nests under `layers[id].label`, needs no provenance
  *     entry, and flows through the tolerant label parse untouched —
@@ -406,82 +414,12 @@ const INTENT = {
 
 type IntentKey = keyof LayerIntent;
 
-/** Typed-presence rule per intent key — the one place the value vocabulary
- *  lives. An intent key's value is "live" when it has the type the record
- *  promises (0 / empty strings / empty arrays are real choices, not absence). */
-const LIVE: Record<IntentKey, (value: unknown) => boolean> = {
-  [INTENT.VISIBLE]: value => typeof value === "boolean",
-  [INTENT.FILL_COLOR]: value => typeof value === "string",
-  [INTENT.FILL_OPACITY]: value => typeof value === "number",
-  [INTENT.FILL_VALUE]: isValueConfig,
-  [INTENT.FILL_MODE]: value =>
-    value === STYLE_MODE.SOLID ||
-    value === STYLE_MODE.VALUE ||
-    value === STYLE_MODE.ORIGINAL,
-  [INTENT.BORDER_COLOR]: value => typeof value === "string",
-  [INTENT.BORDER_WEIGHT]: value => typeof value === "number",
-  [INTENT.BORDER_VALUE]: isValueConfig,
-  [INTENT.BORDER_STYLE_MODE]: value =>
-    value === STYLE_MODE.SOLID ||
-    value === STYLE_MODE.VALUE ||
-    value === STYLE_MODE.ORIGINAL,
-  [INTENT.OPACITY]: value => typeof value === "number",
-  [INTENT.ZOOM_RANGE]: value => Array.isArray(value),
-  // A finite number only: Infinity cannot reach the leaf, and a non-finite
-  // stored value would make the row fall back to the author's radius while
-  // still advertising provenance.
-  [INTENT.SIZE]: value => typeof value === "number" && Number.isFinite(value),
-  [INTENT.ICON]: isIconIntent,
-  // A display-ready hex only: the color lands in an inline style, so any
-  // non-hex would paint an invalid `color:` that the browser ignores.
-  // isHexColor also admits the 3-digit form; the swatch row stores the
-  // 6-digit form, so the length check keeps the row's own contract.
-  [INTENT.ICON_COLOR]: value => isHexColor(value) && value.length === 7,
-  // A whole-number percent only: the alpha rides an inline color, and a
-  // fractional or out-of-range value would paint an alpha the number field
-  // could not display back.
-  [INTENT.ICON_COLOR_OPACITY]: value =>
-    typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100,
-  // A display-ready hex only: the chassis color lands in an inline
-  // background-color (mask path) or maps back to a preset class (preset path),
-  // so a non-hex would paint a color the browser ignores. isHexColor also
-  // admits the 3-digit form; the swatch row stores the 6-digit form.
-  [INTENT.MARKER_COLOR]: value => isHexColor(value) && value.length === 7,
-  // A whole-number percent only: the alpha rides the chassis span's opacity,
-  // and a fractional or out-of-range value would paint an alpha the number
-  // field could not display back.
-  [INTENT.MARKER_COLOR_OPACITY]: value =>
-    typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100,
-  [INTENT.NAME]: value => typeof value === "string",
-  [INTENT.LABEL]: value => value != null,
-};
+/** LIVE / STYLE_KEYS used to be typed-presence and provenance maps written
+ *  here, one entry per key. They now live in command/dimensionRegistry.ts as
+ *  projections of DIMENSION_REGISTRY, so adding a dimension means editing the
+ *  table, not this file. */
 
-/** The provenance-tracked style dims `dropRow` clears with the layer — an
- *  identity map onto `INTENT`, so a new `LayerOverride` must pick its intent
- *  key here (a compile error until it does). `name` / `label` are riders
- *  outside this set, cleared by their own callers (manager delete / label
- *  destroy). */
-const STYLE_KEYS = {
-  visible: INTENT.VISIBLE,
-  fillColor: INTENT.FILL_COLOR,
-  fillOpacity: INTENT.FILL_OPACITY,
-  fillValue: INTENT.FILL_VALUE,
-  fillStyleMode: INTENT.FILL_MODE,
-  borderColor: INTENT.BORDER_COLOR,
-  borderWeight: INTENT.BORDER_WEIGHT,
-  borderValue: INTENT.BORDER_VALUE,
-  borderStyleMode: INTENT.BORDER_STYLE_MODE,
-  opacity: INTENT.OPACITY,
-  zoomRange: INTENT.ZOOM_RANGE,
-  size: INTENT.SIZE,
-  icon: INTENT.ICON,
-  iconColor: INTENT.ICON_COLOR,
-  iconColorOpacity: INTENT.ICON_COLOR_OPACITY,
-  markerColor: INTENT.MARKER_COLOR,
-  markerColorOpacity: INTENT.MARKER_COLOR_OPACITY,
-} as const satisfies Record<LayerOverride, IntentKey>;
-
-export { STYLE_MODE, ICON_KIND, INTENT, isValueConfig, isIconIntent, LIVE, STYLE_KEYS };
+export { STYLE_MODE, ICON_KIND, INTENT, isValueConfig, isIconIntent };
 export type {
   IconKind,
   LabelConfig,
