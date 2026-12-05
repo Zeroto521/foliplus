@@ -1,0 +1,118 @@
+// core/layer/command/dimensionRegistry — the one dimension registry: what dimensions exist and which intent keys they own.
+//
+// Before this table the same facts lived in four places: intent.ts (INTENT /
+// LIVE / STYLE_KEYS / LayerOverride), persistence.ts (PARSE_OVERRIDE plus its
+// helper parsers), ui/style/dimTable.ts (STYLE_DIM_TABLE) and ui/style/
+// registry.ts (the per-dimension descriptors). Adding a dimension meant editing
+// all four. Now this table is the single data source; the projections it feeds
+// (LIVE / STYLE_KEYS / PARSE_OVERRIDE / OVERRIDE_VALUES) live control-side,
+// where their only consumers are, so the shared runtime pays for the data once
+// and not for the behaviour every control does not use. Persisted shapes and
+// RECORD_VERSION do not change: only where the declarations live.
+//
+// Scope rule: this file owns declarative data only. Panel rows, gates, writes
+// and disk parsers still belong to the control-side LayerDimension descriptor;
+// the registry supplies the key, intent keys and typed-presence rule each one
+// must use, so the two cannot disagree on what a dimension is.
+import { DIM } from "../const.js";
+import { INTENT, type IntentKey } from "../intent.js";
+
+/** Typed-presence rule tag for one intent key. The predicate itself lives
+ *  control-side; the tag is data so the shared runtime does not carry the
+ *  closures for keys only the panel reads. */
+type LiveRule =
+  | "any"
+  | "boolean"
+  | "string"
+  | "number"
+  | "finiteNumber"
+  | "array"
+  | "valueConfig"
+  | "styleMode"
+  | "icon"
+  | "hex7"
+  | "percent";
+
+/** One intent key owned by a dimension. A key with provenance also owns a
+ *  persisted override slot and a control-side disk parser. */
+interface IntentSpec {
+  /** The INTENT word this key is spelled with. */
+  key: IntentKey;
+  /** True when a user write on this key stamps provenance (LayerOverride). */
+  provenance: boolean;
+  /** Typed-presence rule: is the stored value the type the key promises? */
+  live: LiveRule;
+}
+
+/** A dimension's declarative facts: its key and the intent specs it owns.
+ *  Visibility and name are non-panel dimensions that still own intent keys. */
+interface DimensionSpec {
+  key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
+  intent: readonly IntentSpec[];
+}
+
+const DIMENSION_REGISTRY = [
+  {
+    key: "visible",
+    intent: [{ key: INTENT.VISIBLE, provenance: true, live: "boolean" }],
+  },
+  {
+    key: DIM.FILL,
+    intent: [
+      { key: INTENT.FILL_COLOR, provenance: true, live: "string" },
+      { key: INTENT.FILL_OPACITY, provenance: true, live: "number" },
+      { key: INTENT.FILL_VALUE, provenance: true, live: "valueConfig" },
+      { key: INTENT.FILL_MODE, provenance: true, live: "styleMode" },
+    ],
+  },
+  {
+    key: DIM.BORDER,
+    intent: [
+      { key: INTENT.BORDER_COLOR, provenance: true, live: "string" },
+      { key: INTENT.BORDER_WEIGHT, provenance: true, live: "number" },
+      { key: INTENT.BORDER_VALUE, provenance: true, live: "valueConfig" },
+      { key: INTENT.BORDER_STYLE_MODE, provenance: true, live: "styleMode" },
+    ],
+  },
+  {
+    key: DIM.OPACITY,
+    intent: [{ key: INTENT.OPACITY, provenance: true, live: "number" }],
+  },
+  {
+    key: DIM.ZOOM_RANGE,
+    intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
+  },
+  {
+    key: DIM.SIZE,
+    intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
+  },
+  {
+    key: DIM.ICON,
+    intent: [{ key: INTENT.ICON, provenance: true, live: "icon" }],
+  },
+  {
+    key: DIM.ICON_COLOR,
+    intent: [
+      { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
+      { key: INTENT.ICON_COLOR_OPACITY, provenance: true, live: "percent" },
+    ],
+  },
+  {
+    key: DIM.MARKER_COLOR,
+    intent: [
+      { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
+      { key: INTENT.MARKER_COLOR_OPACITY, provenance: true, live: "percent" },
+    ],
+  },
+  {
+    key: DIM.LABEL,
+    intent: [{ key: INTENT.LABEL, provenance: false, live: "any" }],
+  },
+  {
+    key: "name",
+    intent: [{ key: INTENT.NAME, provenance: false, live: "string" }],
+  },
+] as const satisfies readonly DimensionSpec[];
+
+export { DIMENSION_REGISTRY };
+export type { IntentSpec, LiveRule };

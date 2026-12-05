@@ -1,5 +1,5 @@
 // control/LayerControl/const — CSS class names, pane ids, debounce intervals and the one persisted-state storage key the layer control reads.
-import { FOCUS_Z, LABEL_PANE_PREFIX } from "#core/layer/index.js";
+import { FOCUS_Z, LABEL_PANE_PREFIX, SIZE } from "#core/layer/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import { scopedStorageKey } from "#platform/storage.js";
 import {
@@ -34,21 +34,6 @@ const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
 /** Color map layer. */
 const SOLID_BASEMAP_ID = "foliplus_color_map";
 const COLOR = { DEFAULT: "#cccccc" };
-
-/** Shared bounds for a layer's fixed pixel radius (CircleMarker only). One
- *  home so the number field, the persistence parser and the write path cannot
- *  drift apart. */
-const SIZE = {
-  MIN: 1,
-  MAX: 64,
-  STEP: 1,
-  /** The value an empty entry lands on. Matches the `CircleMarker` radius an
-   *  author gets without specifying one (folium 0.20.0 and Leaflet both
-   *  default to 10), so a cleared field returns to where a freshly drawn,
-   *  un-declared marker sits. Only reachable through the invalid-input branch
-   *  and the no-leaf fallback — never a bound. */
-  DEFAULT: 10,
-} as const;
 
 /** Defaults for the value-based fill (the fill row). The method / scheme
  *  values only seed the first ramp a user switches to (a stored

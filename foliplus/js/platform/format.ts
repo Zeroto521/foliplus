@@ -14,6 +14,16 @@ const NUMBER_FORMAT = {
   PERCENT: "percent",
 } as const satisfies Record<"AUTO" | "INT" | "COMMA" | "PERCENT", NumberStyle>;
 
+/** Shared border-weight bounds for hexagon outlines. Owned by platform because
+ *  both the panel form builder (ui/form) and the persisted-record parser
+ *  (core/layer dimension registry) read them, and ui may not import core. */
+const BORDER_WEIGHT = {
+  MIN: 0,
+  MAX: 10,
+  STEP: 0.5,
+  DEFAULT: 1,
+} as const;
+
 /**
  * Format a number for display.
  * @param val Value to format
@@ -149,6 +159,7 @@ const formatTimestamp = (value: number | string, locale: string = "en"): string 
 const withUnit = (label: string, unit: string): string => `${label} (${unit})`;
 
 export {
+  BORDER_WEIGHT,
   NUMBER_FORMAT,
   withUnit,
   formatNumber,

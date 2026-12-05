@@ -1,6 +1,7 @@
 // core/layer/const — shared by LayerInfoRegistry / PaneManager.
 // Pure values, no DOM / CONFIG dependency. Re-exported by LayerControl/const.
 import type { LayerKind } from "./model/layer.js";
+import { BORDER_WEIGHT } from "#platform/format.js";
 
 /** Layer-stack z bases — the "layer z" family. Values are frozen; the
  *  three-family z policy table (layer / control / export) lives in
@@ -148,6 +149,22 @@ const DIM = {
   LABEL: "label",
 } as const;
 
+/** Shared bounds for a layer's fixed pixel radius (CircleMarker only). One
+ *  home so the number field, the persistence parser and the write path cannot
+ *  drift apart. Moved here from LayerControl/const so the dimension registry
+ *  can parse the stored value without importing the control layer. */
+const SIZE = {
+  MIN: 1,
+  MAX: 64,
+  STEP: 1,
+  /** The value an empty entry lands on. Matches the CircleMarker radius an
+   *  author gets without specifying one (folium 0.20.0 and Leaflet both
+   *  default to 10), so a cleared field returns to where a freshly drawn,
+   *  un-declared marker sits. Only reachable through the invalid-input branch
+   *  and the no-leaf fallback — never a bound. */
+  DEFAULT: 10,
+} as const;
+
 /** Capability-tier names — how a surface honestly carries a write
  *  ("native" | "pane" | "none"). The `LayerCapabilities` slots' value face:
  *  `detectCapabilities` stamps these, the style gates and the executor
@@ -260,8 +277,10 @@ export {
   PANE_NAME_PATTERN,
   PANE_OWNER,
   PANE_ROLE,
+  BORDER_WEIGHT,
   RECURSION,
   ROLE,
+  SIZE,
   STYLE_PROVENANCE,
   UI_INTENT,
   Z_INDEX,

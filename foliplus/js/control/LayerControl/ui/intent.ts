@@ -13,6 +13,7 @@
 // The intent vocabulary (INTENT / LIVE / STYLE_KEYS / IntentKey) and the
 // intent-domain types sunk to `core/layer/intent.ts` — re-exported
 // here so every `ui/intent.js` import keeps working unchanged.
+import { LIVE, STYLE_KEYS } from "../domain/dimensionVocabulary.js";
 import type { LayerUI } from "./surface.js";
 import {
   ICON_KIND,
@@ -20,10 +21,8 @@ import {
   type IconIntent,
   type IconKind,
   type IntentKey,
-  LIVE,
   type LayerInfo,
   type LayerIntent,
-  STYLE_KEYS,
 } from "#core/layer/index.js";
 
 /** Write one intent dimension (value only — no provenance mark). */

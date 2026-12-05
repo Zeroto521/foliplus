@@ -7,6 +7,7 @@ import { PANEL_CLASS } from "./panelClassName.js";
 import { writeSelectValue } from "./selectSync.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
+import { BORDER_WEIGHT } from "#platform/format.js";
 
 /** Shared label typography bounds (px). One home for the heatmap panel,
  *  the layer style drawer, and the canvas-label overlay. */
@@ -18,15 +19,6 @@ const LABEL_SIZE = {
 } as const;
 
 const DEFAULT_LABEL_COLOR = "#ffffff";
-
-/** Shared border weight bounds for hexagon outlines. One home for the
- *  heatmap panel and the layer style drawer so the two never drift. */
-const BORDER_WEIGHT = {
-  MIN: 0,
-  MAX: 10,
-  STEP: 0.5,
-  DEFAULT: 1,
-} as const;
 
 /** Clamp a raw label-size number into the shared bounds. */
 const clampLabelSize = (value: number): number =>
