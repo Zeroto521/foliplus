@@ -107,6 +107,7 @@ import {
   folderOf,
   forwardDispatch,
   invalidateFilterLeafSet,
+  labelFromProvider,
   layerKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -136,7 +137,7 @@ import {
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import { mountMapApi } from "#core/mapApi.js";
-import type { ConfigLayer, NumberStyle } from "#foliplus/config-schema.js";
+import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
 import {
@@ -1743,23 +1744,15 @@ class LayerController implements LayerAPI {
       snapshot.provenance[key as keyof LayerStyleSnapshot["provenance"]] = prov(key);
     }
     // Label — content dimension, not in DIM_ORDER: the Label role's own
-    // paint channel (labelManager), not a layer-role paint dimension, so
-    // the registry walk above never reaches it. Provenance still filled
-    // via the DIM.LABEL descriptor's valueSource.
-    snapshot.provenance.label = prov(DIM.LABEL);
-    {
-      const label = this.label.getConfig(id);
-      if (label) {
-        snapshot.label = {
-          show: label.show,
-          field: label.field,
-          color: label.color,
-          size: label.size,
-          format: label.format,
-          collide: label.collide,
-        };
-      }
-    }
+    // paint channel (labelManager), not a layer-role paint dimension. Its
+    // merge (defaults -> declaration -> intent) and the delegated provider
+    // translation live in the core seam, so the panel and this snapshot
+    // cannot disagree; the gate only decides whether the read is reported.
+    const labelRes = this.label.resolveConfig(id);
+    const labelGate = prov(DIM.LABEL);
+    snapshot.provenance.label =
+      labelGate === STYLE_PROVENANCE.NONE ? STYLE_PROVENANCE.NONE : labelRes.provenance;
+    snapshot.label = { ...labelRes.value };
     // Delegated style provider (Heatmap/Measure): merge their values under
     // the same keys so a host reads one shape regardless of who owns the
     // paint. The provider wins on its own keys; registry values stay.
@@ -1770,46 +1763,15 @@ class LayerController implements LayerAPI {
         // Table-driven provider merge (replay convergence on the read side):
         // each entry maps one provider key to its snapshot path and a type
         // guard. A provider adding a key updates this table, not a new if.
+        // Border stays a local table until D3 migrates it as its own
+        // dimension; the label keys are translated by the core seam below,
+        // so this file no longer maps them at all.
         const PROVIDER_KEYS: ReadonlyArray<{
           key: string;
-          target: "label" | "border";
+          target: "border";
           field: string;
           is: (v: unknown) => boolean;
         }> = [
-          {
-            key: "labelColor",
-            target: "label",
-            field: "color",
-            is: (v): v is string => typeof v === "string",
-          },
-          {
-            key: "labelShow",
-            target: "label",
-            field: "show",
-            is: (v): v is boolean => typeof v === "boolean",
-          },
-          {
-            key: "labelSize",
-            target: "label",
-            field: "size",
-            is: (v): v is number => typeof v === "number",
-          },
-          {
-            key: "labelFormat",
-            target: "label",
-            field: "format",
-            // NumberStyle whitelist (P3-3): the declared format is one of four
-            // tokens, not an arbitrary string — a stray value would silently
-            // break the label renderer if it slipped through.
-            is: (v): v is NumberStyle =>
-              v === "auto" || v === "int" || v === "comma" || v === "percent",
-          },
-          {
-            key: "labelCollide",
-            target: "label",
-            field: "collide",
-            is: (v): v is boolean => typeof v === "boolean",
-          },
           {
             key: "borderColor",
             target: "border",
@@ -1828,6 +1790,13 @@ class LayerController implements LayerAPI {
           if (!spec.is(v)) continue;
           const cur = snapshot[spec.target] ?? {};
           snapshot[spec.target] = { ...cur, [spec.field]: v } as typeof cur;
+        }
+        const mergedLabel = labelFromProvider(labelRes, values);
+        snapshot.label = { ...mergedLabel.value };
+        // A provider-supplied label key is the component's own declaration:
+        // it overrides the capability gate this controller cannot see.
+        if (mergedLabel.supplied) {
+          snapshot.provenance.label = STYLE_PROVENANCE.DECLARED;
         }
       } catch (err) {
         // Provider threw (canvas layer in a bad state) — return the

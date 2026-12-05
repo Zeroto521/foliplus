@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { panelOverlayFor } from "#core/leaflet/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { Cache } from "#foliplus/platform/cache.js";
 import { dom } from "#foliplus/platform/dom.js";
 import { createTimers } from "#platform/timer.js";
+import { bindFoldOverlay } from "#ui/index.js";
 import { HISTORY } from "#control/SearchControl/const.js";
 import { bindEvents, initFromUrl } from "#control/SearchControl/interaction.js";
 
@@ -93,6 +95,103 @@ afterEach(() => {
   }
 });
 
+describe("fold close notifies hint/panel (writer path)", () => {
+  // The overlay registry is the writer that closes a fold panel on an outside
+  // press now; the toggle and Escape paths are covered above. These cases pin
+  // the Search-specific downstream effects of that single writer: clearing the
+  // hint and dropping the floating panel must happen synchronously, once per
+  // real state transition, and never when canClose refuses.
+  const makeMap = (id: number): L.Map =>
+    ({ _leaflet_id: id, on: vi.fn() }) as unknown as L.Map;
+
+  const makeFold = (opts: {
+    ctrl: any;
+    map: L.Map;
+    id?: string;
+    canClose?: () => boolean;
+  }) =>
+    bindFoldOverlay({
+      overlay: panelOverlayFor(opts.map),
+      container: opts.ctrl.ctrl,
+      id: opts.id ?? "search.panel",
+      exclusiveGroup: "map:panel",
+      canClose: opts.canClose ?? (() => true),
+    });
+
+  const expand = (ctrl: any) => {
+    ctrl.ctrl.classList.remove("foliplus-is-collapsed");
+    ctrl.ctrl.classList.add("foliplus-is-expanded");
+    ctrl.panelWrap = document.createElement("div");
+    document.body.appendChild(ctrl.panelWrap);
+    bindEvents(ctrl);
+  };
+
+  it("registry close clears the hint and drops the panel synchronously", () => {
+    const ctrl = makeCtrl();
+    expand(ctrl);
+    const fold = makeFold({ ctrl, map: makeMap(9001) });
+
+    expect(fold.close({ restoreFocus: false })).toBe(true);
+
+    // Synchronous assertions: the MutationObserver fallback is async, so this
+    // only passes through the writer's onCollapse hook.
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledTimes(1);
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith("SearchControl");
+    expect(ctrl.panelWrap).toBeNull();
+    fold.detach();
+  });
+
+  it("a sibling group open goes through the same writer", () => {
+    const ctrl = makeCtrl();
+    expand(ctrl);
+    const map = makeMap(9002);
+    const fold = makeFold({ ctrl, map });
+    const siblingCtrl = makeCtrl();
+    siblingCtrl.ctrl.classList.remove("foliplus-is-collapsed");
+    siblingCtrl.ctrl.classList.add("foliplus-is-expanded");
+    const sibling = makeFold({
+      ctrl: siblingCtrl,
+      map,
+      id: "sibling.panel",
+    });
+
+    sibling.groupOpen();
+
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledTimes(1);
+    expect(ctrl.panelWrap).toBeNull();
+    fold.detach();
+    sibling.detach();
+  });
+
+  it("a second close is a no-op (transition-only)", () => {
+    const ctrl = makeCtrl();
+    expand(ctrl);
+    const fold = makeFold({ ctrl, map: makeMap(9003) });
+
+    expect(fold.close({ restoreFocus: false })).toBe(true);
+    expect(fold.close({ restoreFocus: false })).toBe(false);
+
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledTimes(1);
+    fold.detach();
+  });
+
+  it("canClose=false keeps the hint and the panel", () => {
+    const ctrl = makeCtrl();
+    expand(ctrl);
+    const fold = makeFold({
+      ctrl,
+      map: makeMap(9004),
+      canClose: () => false,
+    });
+
+    expect(fold.close({ restoreFocus: false })).toBe(false);
+
+    expect(window.map.foliplus.hint.clear).not.toHaveBeenCalled();
+    expect(ctrl.panelWrap).not.toBeNull();
+    fold.detach();
+  });
+});
+
 describe("bindEvents", () => {
   it("expands and collapses via toggle button", () => {
     const ctrl = makeCtrl();
@@ -114,7 +213,7 @@ describe("bindEvents", () => {
     expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith("SearchControl");
   });
 
-  it("removes floating panel when container is collapsed", async () => {
+  it("a raw class change is removed by the observer fallback (not the writer path)", async () => {
     const ctrl = makeCtrl();
     ctrl.ctrl.classList.add("foliplus-is-expanded");
     ctrl.panelWrap = document.createElement("div");

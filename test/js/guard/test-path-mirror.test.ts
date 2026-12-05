@@ -54,8 +54,6 @@ const NON_MIRRORED_TEST: Record<string, string> = {
   "toolchain-guard":
     "build/tooling configuration guard (eslint scoping, script coverage), no single module",
   tsconfig: "test TypeScript config guard, no single module",
-  "core/layer/order/order":
-    "aggregate test of the core/layer/order engine (doc/command/resolve/rank), which has no single module file",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
   "control/HeatmapControl/filter.host":
@@ -83,6 +81,7 @@ const NON_MIRRORED_TEST: Record<string, string> = {
  *  new test followed an obsolete example; neither should pass the mirror. */
 const LEGACY_TEST_PATHS: readonly string[] = [
   "core/layer/order/doc",
+  "core/layer/order/order",
   "core/layer/order/resolve",
   "core/layer/resolve/resolve",
   "core/layer/order/persist",
@@ -108,7 +107,7 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
   "core/layer/model/layer":
     "type-only declarations; behaviour is pinned by the resolve/view and LayerFactory suites",
   "core/layer/model/util":
-    "covered by the aggregate test/js/core/layer/order/order.test.ts",
+    "covered by the aggregate test/js/core/layer/command/operation.aggregate.test.ts",
 
   "core/leaflet/markerColorPreset":
     "preset data table pinned by test/js/script/check/marker-color-preset.test.ts",

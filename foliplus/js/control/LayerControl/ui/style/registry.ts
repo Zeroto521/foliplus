@@ -39,16 +39,19 @@
 // the setStyle landing (commitStyleDim / restoreStyleDim / scheduleStyleDimApply);
 // descriptor write/reset call it.
 //
-// `label` is the one intentional exception, and it is NOT pending migration:
-// it is a *content* dimension, not a style-value dimension. Its state lives in
-// the label config manager (`ui.c.label.setConfig` / `clearConfig`), not in
-// LayerIntentStore keys, so the intent-key slots do not apply to it — its
-// `reset` deletes the config entry (back to "never configured") rather than
-// clearing an intent key (back to the author's declared value), and it has no
-// user/author provenance tiers. It carries `gate` / `row` / `contentChange`
-// only. See the slot model below; the guard test
-// (registry.test.ts) locks this so a future change does not bolt the style
-// slots onto a content dimension by mistake.
+// `label` is a *content* dimension, not a style-value dimension, and it is
+// mid-migration to that model. Its read side is already single-sourced: the
+// precedence (defaults -> declaration -> intent), the provenance and the
+// delegated provider-key translation live in
+// core/layer/resolve/dimension/label, which getStyle and this descriptor's
+// `value` both read. Its write side still lives in the label config manager
+// (`ui.c.label.setConfig` / `clearConfig`), not in LayerIntentStore keys, so
+// the intent-key slots (`write` / `reset` / `valueSource`) stay omitted until
+// the D2 write funnel lands; `reset` deletes the config entry (back to "never
+// configured") rather than clearing an intent key. See the slot model below;
+// the guard test (registry.test.ts) locks the CURRENT slot shape, so a change
+// either completes the migration or stops bolting style slots onto a content
+// dimension by mistake.
 //
 // The registry is a module-level Map. BaseControl renders each control
 // instance as a fresh IIFE around the bundled JS, so every map eval gets
