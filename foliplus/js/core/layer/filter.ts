@@ -344,20 +344,14 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
       const range = node.range;
       if (!Array.isArray(range) || range.length !== 2) return undefined;
       const [lo, hi] = range;
-      if (
-        typeof lo !== "number" ||
-        !Number.isFinite(lo) ||
-        typeof hi !== "number" ||
-        !Number.isFinite(hi) ||
-        lo > hi
-      ) {
+      if (!isFiniteNumber(lo) || !isFiniteNumber(hi) || lo > hi) {
         return undefined;
       }
       return { kind: FILTER_KIND.ATOM, field: node.field, op, range: [lo, hi] };
     }
     if (op === FILTER_OP.EQ || op === FILTER_OP.NE) {
       const value = node.value;
-      if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+      if (!isFiniteNumber(value)) return undefined;
       return { kind: FILTER_KIND.ATOM, field: node.field, op, value };
     }
     const values = node.values;

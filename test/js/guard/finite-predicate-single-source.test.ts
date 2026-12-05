@@ -35,11 +35,14 @@ const sources = (): Record<string, string> => {
   return out;
 };
 
-/** Exact copies of the gate expression. Both orders are checked because a
- *  copy that writes Number.isFinite first is the same second answer. */
+/** Exact copies of the gate expression, in both orders and both polarities:
+ *  the positive form and the negated guard-clause form are the same second
+ *  answer, so both must be caught. */
 const GATE_PATTERNS: readonly RegExp[] = [
   /typeof\s+[\w.$]+\s*===\s*"number"\s*&&\s*Number\.isFinite\(/g,
   /Number\.isFinite\(\s*[\w.$]+\s*\)\s*&&\s*typeof\s+[\w.$]+\s*===\s*"number"/g,
+  /typeof\s+[\w.$]+\s*!==?\s*"number"\s*\|\|\s*!Number\.isFinite\(/g,
+  /!Number\.isFinite\(\s*[\w.$]+\s*\)\s*\|\|\s*typeof\s+[\w.$]+\s*!==?\s*"number"/g,
 ];
 
 const gateCopies = (src: string): number =>
@@ -99,9 +102,12 @@ describe("finite predicate single source", () => {
     expect(unimported).toEqual([]);
   });
 
-  it("detects a duplicate gate (self-test)", () => {
-    const duplicate =
+  it("detects a duplicate gate in either polarity (self-test)", () => {
+    const positive =
       'const isNumeric = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);';
-    expect(gateCopies(duplicate)).toBe(1);
+    const negated =
+      'const bad = (v: unknown): boolean => typeof v !== "number" || !Number.isFinite(v);';
+    expect(gateCopies(positive)).toBe(1);
+    expect(gateCopies(negated)).toBe(1);
   });
 });

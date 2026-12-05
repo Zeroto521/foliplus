@@ -88,8 +88,10 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The order-barrel fold removed three re-export entries (deleteEmptyBranch,
 # moveBefore, resetOrder) whose live symbols are now published from
 # command/operation.ts, so the reviewed ledger shrank from 277 to 274 and the
-# cap follows it down. The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 274
+# cap follows it down. The finite-predicate merge retired the isNumericValue
+# define + re-export entries, so it shrinks from 274 to 272 and the cap follows.
+# The baseline file must stay at or below this cap.
+BASELINE_MAX_EXPORTS = 272
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

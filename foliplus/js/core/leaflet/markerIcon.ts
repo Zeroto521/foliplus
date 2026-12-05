@@ -289,11 +289,7 @@ const scaleBox = (
   baseHeight: number,
   declaredSize: number | undefined,
 ): { size: [number, number]; anchor: [number, number] } => {
-  if (
-    typeof declaredSize !== "number" ||
-    !Number.isFinite(declaredSize) ||
-    declaredSize <= 0
-  ) {
+  if (!isFiniteNumber(declaredSize) || declaredSize <= 0) {
     return {
       size: [baseWidth, baseHeight],
       anchor: [Math.floor(baseWidth / 2), baseHeight],
