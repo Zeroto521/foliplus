@@ -5,8 +5,8 @@
 // view adapter, or the LayerControl / HeatmapControl UI is a drift risk: a
 // new kind added to the constants would not touch the literal sites. This
 // guard flags them. Node-key prefixes ("layer:" / "folder:" / "group:") have
-// exactly one definition site — model/kind.ts — even in layer-tier root files
-// outside the order/ directory; a second prefix literal there is a new owner.
+// exactly one definition site — model/kind.ts — even in layer-tier files
+// outside the model/ owner module; a second prefix literal there is a new owner.
 // Legitimate coincidental strings (UI owner tags, ARIA
 // roles, dimension roles, the focus-disabled reason code "base", the row-noun
 // single source, HeatmapControl T("layer") / warnDeclaration("layer")) are
@@ -21,7 +21,7 @@ const ROOTS = [
   {
     name: "layer",
     base: join(process.cwd(), "foliplus/js/core/layer"),
-    dirs: ["order", "resolve"],
+    dirs: ["resolve"],
   },
   {
     name: "LayerControl",
