@@ -27,10 +27,9 @@ type LiveState = {
 /** Compatibility version of the persisted record: bumped only when the stored
  *  shape needs migrating, or when an old record would otherwise read with a
  *  different meaning. Adding an optional field whose absence keeps the old
- *  behavior does not bump it — `fillValue` / `fillMode` keep this at 3, an old
- *  record still reads as solid, and a value record without a mode reads as value
- *  through the compatibility branch. So does a rename-free internal refactor
- *  or a UI-only change.
+ *  behavior does not bump it — `fillValue` / `fillStyleMode` keep this at 3; an
+ *  old record still reads as solid, and a value record without a mode reads as
+ *  value. So does a rename-free internal refactor or a UI-only change.
  *
  *  `parseRecord` is per-segment tolerant, so a stored value that does not
  *  match is left alone (the segment is treated as absent); every write stamps
