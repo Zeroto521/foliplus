@@ -85,7 +85,6 @@
   "core/label/labelCollision",
   "core/label/labelField",
   "core/layer/runtime/layerFactory",
-  "core/layer/LayerInfoRegistry",
   "core/layer/runtime/layerSurface",
   "core/layer/runtime/PaneLedger",
   "core/layer/runtime/paneManager",
@@ -235,5 +234,6 @@
   "ui/slider",
   "ui/sliderClassName",
   "ui/styleModeKey",
-  "ui/type"
+  "ui/type",
+  "core/layer/runtime/layerInfoRegistry"
 ]
