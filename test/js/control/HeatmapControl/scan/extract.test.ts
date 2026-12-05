@@ -77,6 +77,47 @@ describe("scanMapLayers", () => {
     expect(m.pointLayers[0].id).toBe("layer1");
   });
 
+  it("keeps an empty source list on a lightweight API without view()", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "layer1", name: "Points" }]);
+    (window.map.foliplus!.LayerAPI as any).view = undefined;
+
+    m.scanMapLayers();
+
+    expect(m.pointLayers).toEqual([]);
+    expect(m.viewVersion).toBe(0);
+  });
+
+  it("treats a missing getLayer lookup as no source", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "layer1", name: "Points" }]);
+    (window.map.foliplus!.LayerAPI as any).getLayer = undefined;
+
+    m.scanMapLayers();
+
+    expect(m.pointLayers).toEqual([]);
+  });
+
+  it("falls back to the View row name when the layer lookup has none", () => {
+    const m = makeManager();
+    stubPointLayers([{ id: "layer1", name: "Row name" }]);
+    (window.map.foliplus!.LayerAPI as any).getLayer = vi.fn((id: string) => ({
+      id,
+      name: null,
+      kind: "vector",
+      role: "overlay",
+      parentKey: null,
+      path: [],
+    }));
+    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
+      { lat: 1, lng: 2, marker: {} },
+    ]);
+
+    m.scanMapLayers();
+
+    expect(m.pointLayers[0].name).toBe("Row name");
+  });
+
   it("deduplicates point layers by id", () => {
     const m = makeManager();
     stubPointLayers([
