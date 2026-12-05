@@ -17,8 +17,8 @@ const EXTENSION_REASON = Object.freeze({
 type ExtensionReason = (typeof EXTENSION_REASON)[keyof typeof EXTENSION_REASON];
 
 /** Set needs a JSON value; clear only needs a valid id. Returns the first
- *  reason or null. Size is measured on the serialised form, the exact bytes
- *  persist will store. */
+ *  reason or null. Size is JSON.stringify().length in UTF-16 code units
+ *  (localStorage accounting), not UTF-8 bytes. */
 const extensionRejectionOf = (
   kind: "set" | "clear",
   plugin: unknown,

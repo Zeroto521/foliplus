@@ -139,6 +139,24 @@ describe("extension commands in the apply funnel", () => {
     warn.mockRestore();
   });
 
+  it("checks opts.persist before an extension reason", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { p, calls } = portsFor(baseDoc());
+    dispatchCommand(
+      {
+        type: COMMAND_TYPES.EXTENSION,
+        plugin: "acme.x",
+        value: {},
+        opts: { persist: "bad" as never },
+      },
+      p,
+    );
+    expect(calls).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain("opts.persist");
+    warn.mockRestore();
+  });
+
   it("reports the same rejection to an API caller before any write", () => {
     expect(extensionRejectionOf("set", "acme.x", () => 1)).toBe("invalid_value");
   });

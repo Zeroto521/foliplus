@@ -87,14 +87,14 @@ const validateCommand = (cmd: Command): string | null => {
   if ("doc" in cmd && !isOrderDoc(cmd.doc)) {
     return "command carries an invalid order doc";
   }
+  if (typeof cmd.opts?.persist !== "boolean" && cmd.opts?.persist !== "auto") {
+    return "opts.persist must be boolean or auto";
+  }
   if (cmd.type === COMMAND_TYPES.EXTENSION) {
     return extensionRejectionOf("set", cmd.plugin, cmd.value);
   }
   if (cmd.type === COMMAND_TYPES.EXTENSION_CLEAR) {
     return extensionRejectionOf("clear", cmd.plugin);
-  }
-  if (typeof cmd.opts?.persist !== "boolean" && cmd.opts?.persist !== "auto") {
-    return "opts.persist must be boolean or auto";
   }
   return null;
 };

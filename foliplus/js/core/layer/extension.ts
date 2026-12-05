@@ -6,7 +6,8 @@
 /** Reverse-domain plugin id; one namespace per third party, no top-level fields. */
 const EXTENSION_ID_PATTERN = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
 
-/** One plugin's stored value limit, measured after JSON serialisation. */
+/** One plugin's stored value limit: 64 * 1024 UTF-16 code units of the JSON
+ *  text (what localStorage accounts), deliberately not UTF-8 bytes. */
 const EXTENSION_MAX_BYTES = 64 * 1024;
 
 type JsonPrimitive = string | number | boolean | null;
