@@ -26,7 +26,7 @@ import { disposeFillRow, resetLayerFill } from "./fill.js";
 import { appendResetFooter } from "./frame.js";
 import { resetLayerIcon, syncColorRowVisibility } from "./icon.js";
 import { resetLayerIconColor } from "./iconColor.js";
-import { applyPatch, layerFields, resetStyleLabel, syncFormatRow } from "./label.js";
+import { layerFields, resetStyleLabel, syncFormatRow } from "./label.js";
 import { resetLayerMarkerColor } from "./markerColor.js";
 import { resetLayerOpacity } from "./opacity.js";
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
@@ -153,7 +153,7 @@ const bindStylePanel = (
     ) as HTMLInputElement | null;
     if (colorEl) {
       bindLiveColor(colorEl, value => {
-        applyPatch(ui, layerId, { color: normalizeHexColor(value) });
+        ui.c.setLabel(layerId, { color: normalizeHexColor(value) });
       });
     }
     const sizeEl = panel.querySelector(
@@ -164,7 +164,7 @@ const bindStylePanel = (
         min: LABEL_SIZE.SIZE_MIN,
         max: LABEL_SIZE.SIZE_MAX,
         fallback: LABEL_SIZE.SIZE_DEFAULT,
-        onCommit: value => applyPatch(ui, layerId, { size: value }),
+        onCommit: value => ui.c.setLabel(layerId, { size: value }),
       });
     }
   }
@@ -203,12 +203,12 @@ const bindStylePanel = (
       if (fmtRow) {
         syncFormatRow(fields, fmtRow, resolveSelectedField(chosen, fields));
       }
-      applyPatch(ui, layerId, { show });
+      ui.c.setLabel(layerId, { show });
     } else if (
       t instanceof HTMLInputElement &&
       t.classList.contains(CONST.CLASSES.STYLE_COLLIDE_INPUT)
     ) {
-      applyPatch(ui, layerId, { collide: t.checked });
+      ui.c.setLabel(layerId, { collide: t.checked });
     } else if (
       t instanceof HTMLSelectElement &&
       t.classList.contains(CONST.CLASSES.STYLE_FIELD_SELECT)
@@ -226,7 +226,7 @@ const bindStylePanel = (
       const fmtSel = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FORMAT_SELECT}`,
       ) as HTMLSelectElement | null;
-      applyPatch(ui, layerId, {
+      ui.c.setLabel(layerId, {
         field: t.value,
         ...(fmtSel ? { format: fmtSel.value as NumberStyle } : {}),
       });
@@ -234,7 +234,7 @@ const bindStylePanel = (
       t instanceof HTMLSelectElement &&
       t.classList.contains(CONST.CLASSES.STYLE_FORMAT_SELECT)
     ) {
-      applyPatch(ui, layerId, { format: t.value as NumberStyle });
+      ui.c.setLabel(layerId, { format: t.value as NumberStyle });
     } else {
       return;
     }
