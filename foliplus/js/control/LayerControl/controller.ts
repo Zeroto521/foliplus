@@ -6,8 +6,8 @@ import {
   LayerOrchestration,
   createFilterHost,
 } from "./domain/index.js";
-import { createOrderCommandsPart } from "./domain/orderCommand.js";
-import { createStyleQueryPart } from "./domain/styleQuery.js";
+import { createOrderCommands } from "./domain/orderCommand.js";
+import { createStyleQuery } from "./domain/styleQuery.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
@@ -291,9 +291,9 @@ class LayerController implements LayerAPI {
   declare label: LabelManager;
   declare domain: LayerOrchestration;
   /** Order/folder command part: this class keeps only the public forwarding. */
-  private readonly orderCommand: ReturnType<typeof createOrderCommandsPart>;
+  private readonly orderCommand: ReturnType<typeof createOrderCommands>;
   /** Style-snapshot query part: controller keeps only the LayerAPI forwarding. */
-  private readonly styleQuery: ReturnType<typeof createStyleQueryPart>;
+  private readonly styleQuery: ReturnType<typeof createStyleQuery>;
   /** Per-layer intent store — domain-owned, exposed on
    *  LayerUI as a read-only getter. Read via `this.intentStore` internally
    *  (register gate, deleteLayer) and via `ui.intentStore` externally. */
@@ -387,7 +387,7 @@ class LayerController implements LayerAPI {
     this.map = mapInstance;
     this.T = env.T;
     this.log = env.log;
-    this.orderCommand = createOrderCommandsPart({
+    this.orderCommand = createOrderCommands({
       docOf: () => this.orderDoc,
       registryOf: () => this.layerRegistry,
       folderViewOf: () => this.folderViewValue,
@@ -403,7 +403,7 @@ class LayerController implements LayerAPI {
       canReorderBetween: (from, to) => this.canReorderBetween(from, to),
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
-    this.styleQuery = createStyleQueryPart({
+    this.styleQuery = createStyleQuery({
       uiOf: () => this.ui,
       registryOf: () => this.layerRegistry,
       labelOf: () => this.label,
