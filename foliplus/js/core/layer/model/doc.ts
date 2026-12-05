@@ -12,8 +12,10 @@ import { type FilterRecord, sanitizeFilterRecord } from "./filterIntent.js";
 import {
   NODE_KEY_PREFIX,
   ORDER_KIND,
+  ORDER_KINDS,
   ORDER_KIND_DESCRIPTOR,
   type OrderKind,
+  kindOfKey,
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
 import { isNonEmptyString } from "./util.js";
@@ -68,12 +70,6 @@ interface OrderDoc {
  *  produces role → layer or role → container → layer. */
 const ORDER_MAX_DEPTH = 3;
 
-const KINDS: readonly OrderKind[] = [
-  ORDER_KIND.LAYER,
-  ORDER_KIND.FOLDER,
-  ORDER_KIND.GROUP,
-];
-
 /** An empty document (merge with defaults yields the default order). */
 const emptyOrderDoc = (): OrderDoc => ({ nodes: {} });
 
@@ -103,22 +99,15 @@ const folderBareOf = (key: string): string => {
 };
 
 /** The kind named by a node key prefix, or null for an unprefixed key. */
-const keyKindOf = (key: string): OrderKind | null => {
-  for (const [prefix, kind] of [
-    [NODE_KEY_PREFIX.LAYER, ORDER_KIND.LAYER],
-    [NODE_KEY_PREFIX.FOLDER, ORDER_KIND.FOLDER],
-    [NODE_KEY_PREFIX.GROUP, ORDER_KIND.GROUP],
-  ] as const) {
-    if (key.startsWith(prefix)) return kind;
-  }
-  return null;
-};
+const keyKindOf = (key: string): OrderKind | null => kindOfKey(key);
 
 /** True when `value` is a syntactically valid node. */
 const isOrderNode = (value: unknown): value is OrderNode => {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  if (typeof v.kind !== "string" || !KINDS.includes(v.kind as OrderKind)) return false;
+  if (typeof v.kind !== "string" || !ORDER_KINDS.includes(v.kind as OrderKind)) {
+    return false;
+  }
   if (v.parent !== null && typeof v.parent !== "string") return false;
   if (typeof v.rank !== "string" || v.rank.length === 0) return false;
   if (v.name !== undefined && typeof v.name !== "string") return false;

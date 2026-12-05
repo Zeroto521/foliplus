@@ -36,6 +36,56 @@ describe("buildRoleAggregates", () => {
     expect(tables.get("base")).toBeUndefined();
   });
 
+  it("a group has no folder identity: its members count in their own role", () => {
+    const grouped = {
+      entries: {
+        overlay: [
+          {
+            kind: ORDER_KIND.GROUP,
+            key: "group:container",
+            name: "Container",
+            depth: 1,
+            members: [{ ...info("g"), role: "base" }],
+          },
+        ],
+        base: [],
+      },
+    } as unknown as OrderView;
+    const tables = buildRoleAggregates(grouped, () => true);
+    expect(tables.get("overlay")).toBeUndefined();
+    expect(tables.get("base")?.total).toBe(1);
+    expect(tables.get("base")?.folders.size).toBe(0);
+  });
+
+  it("a missing role bucket contributes no entries", () => {
+    const half = {
+      entries: {
+        overlay: [{ kind: ORDER_KIND.LAYER, layer: info("a") }],
+      },
+    } as unknown as OrderView;
+    const tables = buildRoleAggregates(half, () => true);
+    expect(tables.get("overlay")?.total).toBe(1);
+    expect(tables.get("base")).toBeUndefined();
+  });
+
+  it("a group row repeated in both role buckets counts its member once", () => {
+    const member = { ...info("g"), role: "base" };
+    const group = {
+      kind: ORDER_KIND.GROUP,
+      key: "group:container",
+      name: "Container",
+      depth: 1,
+      members: [member],
+    };
+    const both = {
+      entries: { overlay: [group], base: [group] },
+    } as unknown as OrderView;
+    const tables = buildRoleAggregates(both, () => true);
+    expect(tables.get("overlay")).toBeUndefined();
+    expect(tables.get("base")?.total).toBe(1);
+    expect(tables.get("base")?.on).toBe(1);
+  });
+
   it("gives a role with no entries an empty table on demand", () => {
     const empty = { entries: { overlay: [], base: [] } } as unknown as OrderView;
     const table = buildRoleAggregates(empty, () => true).get("base");

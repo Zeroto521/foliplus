@@ -5,8 +5,13 @@
 // `z` is the DFS leaf flatten of a role (branch does not change z semantics).
 import { ROLE } from "../const.js";
 import { layerKeyOf } from "../model/default.js";
-import { type OrderDoc, type OrderKind, folderBareOf } from "../model/doc.js";
-import { NODE_KEY_PREFIX, ORDER_KIND } from "../model/kind.js";
+import { type OrderDoc, folderBareOf } from "../model/doc.js";
+import {
+  type BranchKind,
+  NODE_KEY_PREFIX,
+  ORDER_KIND,
+  ORDER_KIND_DESCRIPTOR,
+} from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 import { derivePresenceIndex } from "../runtime/presence.js";
@@ -42,7 +47,7 @@ type RoleOf = (id: string) => LayerRole | null;
  *  rows and z stay the same source (design note: one single source). */
 type ProjectedEntry =
   | {
-      kind: Exclude<OrderKind, typeof ORDER_KIND.LAYER>;
+      kind: BranchKind;
       key: string;
       name: string;
       depth: number;
@@ -290,7 +295,7 @@ const projectFolderViewFrom = (
     }
     // An empty folder still owns its creation role (it renders in that role's
     // segment and is the only handle on the clean-up row).
-    if (roles.size === 0 && branch.kind === ORDER_KIND.FOLDER) {
+    if (roles.size === 0 && ORDER_KIND_DESCRIPTOR[branch.kind].roleScoped) {
       const r = doc.nodes[branch.key]?.role;
       if (r !== undefined) roles.add(r);
     }

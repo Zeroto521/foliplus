@@ -15,7 +15,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { NODE_KEY_PREFIX } from "#core/layer/index.js";
+import {
+  NODE_KEY_PREFIX,
+  ORDER_KIND,
+  ORDER_KIND_DESCRIPTOR,
+} from "#core/layer/index.js";
 
 const ROOTS = [
   {
@@ -538,5 +542,57 @@ describe("order-vocabulary guard", () => {
       lines[lineNo - 1].includes(probe.lineAnchor);
     expect(allowedAt(1)).toBe(true);
     expect(allowedAt(4)).toBe(false);
+  });
+});
+
+describe("kind descriptor is the single read source", () => {
+  it("node-key prefixes are derived from the descriptor, never a second table", () => {
+    expect(Object.values(NODE_KEY_PREFIX)).toEqual(
+      Object.values(ORDER_KIND).map(kind => ORDER_KIND_DESCRIPTOR[kind].prefix),
+    );
+  });
+
+  it("canContain stays a closed, kind-scoped permission set", () => {
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].canContain).toEqual([]);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].canContain).toEqual([
+      ORDER_KIND.LAYER,
+    ]);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].canContain).toEqual([
+      ORDER_KIND.LAYER,
+      ORDER_KIND.GROUP,
+    ]);
+  });
+
+  it("roleScoped, depthCost and zContribution match the design contract", () => {
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].roleScoped).toBe(true);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].roleScoped).toBe(false);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped).toBe(false);
+    for (const kind of Object.values(ORDER_KIND)) {
+      expect(ORDER_KIND_DESCRIPTOR[kind].depthCost).toBe(1);
+      expect(ORDER_KIND_DESCRIPTOR[kind].zContribution).toBe("none");
+    }
+  });
+
+  it("negative controls stay red for the four drift shapes", () => {
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].canContain).not.toContain(
+      ORDER_KIND.FOLDER,
+    );
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped).not.toBe(true);
+    const wrongRole = {
+      ...ORDER_KIND_DESCRIPTOR,
+      [ORDER_KIND.GROUP]: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP],
+        roleScoped: true,
+      },
+    };
+    expect(wrongRole[ORDER_KIND.GROUP].roleScoped).toBe(
+      !ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped,
+    );
+    expect(
+      foreignPrefixOwners([
+        { rel: PREFIX_OWNER, src: 'const P = { LAYER: "layer:" };' },
+        { rel: "layer/resolve/folderView.ts", src: 'const ROOT = "layer:";' },
+      ]),
+    ).toHaveLength(1);
   });
 });
