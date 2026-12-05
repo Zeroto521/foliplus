@@ -7,6 +7,8 @@ import {
   readDeclaredOpacity,
 } from "./declared/index.js";
 import { LayerIntentStore, LayerOrchestration } from "./domain/index.js";
+import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
+import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
 import { LayerPersistence } from "./persistence.js";
 import { type ProjectionBatch, collectDeltas } from "./ui/apply.js";
@@ -137,7 +139,7 @@ import {
   zFor,
 } from "#core/layer/index.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
-import { hasAttachedPath, internalLayers, isGroupLike } from "#core/leafletAdapter.js";
+import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import { mountMapApi } from "#core/mapApi.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
@@ -147,53 +149,12 @@ import {
   type FrameScheduler,
   createFrameBatch,
 } from "#platform/frameBatch.js";
-import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
 import { finishSlidersIn } from "#ui/index.js";
 import { authorGlyphName } from "#control/LayerControl/ui/style/icon.js";
 import { authorIconColor } from "#control/LayerControl/ui/style/iconColor.js";
 import { resolveChassisPaint } from "#control/LayerControl/ui/style/markerColor.js";
 import { DIM_ORDER, getDimension } from "#control/LayerControl/ui/style/registry.js";
-
-type LayerControllerEnv = {
-  readonly T: (key: string) => string;
-  readonly log: Logger;
-  readonly config: ConfigLayer;
-};
-
-const NO_OP_ENV: LayerControllerEnv = {
-  T: key => `LayerControl.${key}`,
-  log: createLogger("LayerControl"),
-  // Read at construction time, not module load: tests swap window.CONFIG per case.
-  get config(): ConfigLayer {
-    return window.CONFIG as ConfigLayer;
-  },
-};
-
-// ==================== BringToFront Guard (monkey-patch) ====================
-// Guard Leaflet's bringToFront against null parentNode during enforceOrder
-// layer migration (enforceOrder briefly removes layers from the map, and a
-// concurrent mousemove event may call bringToFront on a detached path element).
-const origBringToFront = L.Path.prototype.bringToFront;
-// Reference count: multiple LayerControl instances (multi-map pages) may patch
-// the prototype; only the last unpatch restores the original implementation.
-let bringToFrontPatchRefs = 0;
-
-const installBringToFrontPatch = () => {
-  bringToFrontPatchRefs++;
-  if (bringToFrontPatchRefs > 1) return;
-  L.Path.prototype.bringToFront = function () {
-    if (hasAttachedPath(this)) origBringToFront.call(this);
-    return this;
-  };
-};
-
-const uninstallBringToFrontPatch = () => {
-  if (bringToFrontPatchRefs <= 0) return;
-  bringToFrontPatchRefs--;
-  if (bringToFrontPatchRefs > 0) return;
-  L.Path.prototype.bringToFront = origBringToFront;
-};
 
 // ==================== Core Manager: LayerController ====================
 //
@@ -241,7 +202,6 @@ const uninstallBringToFrontPatch = () => {
 //             syncAttribution, desiredAttribution, attachUI, destroy, canReorderBetween,
 //             findLayer, refreshCount, forEachLeaf,
 //             clearAllLayers
-//   Private   installBringToFrontPatch, uninstallBringToFrontPatch
 
 /** What one ordering pass observed. `skipped` is the re-entrant case: another
  *  pass was already in flight, so this call priced nothing and `failed` is
@@ -281,25 +241,6 @@ const ENUM_OPTION_LIMIT = 50;
  *  filter explicitly (a column-shaped GeoJSON whose first 64 rows are
  *  property-empty must declare its filterable field). */
 const PROBE_K = 64;
-
-/** Why a folder create/rename was refused. `blank` is an empty or
- *  whitespace-only name, `duplicate` is a name already taken (same role or
- *  colliding with the name-keyed directory), `too-long` is a name over
- *  {@link FOLDER_NAME_MAX}, and `missing` is a rename whose old folder no
- *  longer exists — a stale reference, not a user-input mistake. */
-type FolderRefusalReason = "blank" | "duplicate" | "too-long" | "missing";
-
-/** The outcome of {@link LayerController.createFolder}: `ok: true` on success,
- *  otherwise `ok: false` with the {@link FolderRefusalReason} — never
- *  `"missing"`, since a create has no old folder to lose. */
-type FolderCreateResult =
-  | { ok: true; key: string }
-  | { ok: false; reason: Exclude<FolderRefusalReason, "missing"> };
-
-/** The outcome of {@link LayerController.renameFolder}: `ok: true` on success
- *  (including a normalisation-only no-op), otherwise `ok: false` with the
- *  {@link FolderRefusalReason} so the panel can say why. */
-type FolderRenameResult = { ok: true } | { ok: false; reason: FolderRefusalReason };
 
 /** Table-driven style-snapshot readers — the single source of truth for
  *  how one dimension's value maps onto a LayerStyleSnapshot key.
@@ -2905,7 +2846,7 @@ class LayerController implements LayerAPI {
    * @param name - The folder's display name (normalised for the key).
    * @param opts - Optional control over persistence.
    * @returns `{ ok: true }` when the folder was created, otherwise
-   *   `{ ok: false, reason }` with the {@link FolderRefusalReason}.
+   *   `{ ok: false, reason }` where `reason` is the folder refusal code.
    */
   createFolder(
     role: LayerRole,
@@ -3092,7 +3033,7 @@ class LayerController implements LayerAPI {
    * @param opts - Optional control over persistence.
    * @returns `{ ok: true }` when the folder was renamed (including a
    *   normalisation-only no-op), otherwise `{ ok: false, reason }` with the
-   *   {@link FolderRefusalReason}.
+   *   the folder refusal code.
    */
   renameFolder(
     role: LayerRole,
@@ -3935,4 +3876,4 @@ class LayerController implements LayerAPI {
   }
 }
 
-export { LayerController, installBringToFrontPatch, uninstallBringToFrontPatch };
+export { LayerController };
