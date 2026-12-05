@@ -7,6 +7,7 @@
 // blockRoles membership that drives the per-role row order.
 import { describe, expect, it } from "vitest";
 import {
+  KIND,
   type LayerInfo,
   ORDER_KIND,
   type OrderDoc,
@@ -22,7 +23,7 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
     name: id,
     authorName: id,
     layer: null,
-    kind: "tile",
+    kind: KIND.TILE,
     carrier: { layer: null },
     role,
     show: true,
