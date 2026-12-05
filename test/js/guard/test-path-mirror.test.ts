@@ -85,6 +85,8 @@ const LEGACY_TEST_PATHS: readonly string[] = [
   "core/layer/order/resolve",
   "core/layer/resolve/resolve",
   "core/layer/order/persist",
+  "core/layer/runtime/PaneLedger",
+  "core/layer/runtime/paneManager",
 ];
 
 const NON_MIRRORED_DIR: Record<string, string> = {
