@@ -203,4 +203,18 @@ describe("resolveView structural row truth", () => {
     expect(leaf.isLastSibling).toBe(true);
     expect(leaf.hiddenByAncestor).toBeUndefined();
   });
+
+  it("a node whose kind is not a descriptor branch produces no row or branch", () => {
+    const d = doc({
+      "mystery:x": {
+        kind: "mystery" as typeof ORDER_KIND.LAYER,
+        parent: null,
+        rank: "a0",
+      },
+      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a1" },
+    });
+    const v = resolveView(d, () => true);
+    expect(v.rows.map(r => r.key)).toEqual(["layer:a"]);
+    expect(v.branches).toEqual([]);
+  });
 });

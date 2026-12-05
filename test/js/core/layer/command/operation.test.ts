@@ -49,6 +49,14 @@ const layer = (parent: string | null, rank: string): OrderDoc["nodes"][string] =
 });
 
 describe("moveBranch rank-gap selection", () => {
+  it("rejects a layer node: the descriptor says it cannot be a branch", () => {
+    const d = doc({
+      "layer:a": layer(null, "a0"),
+      "layer:b": layer(null, "a1"),
+    });
+    expect(moveBranch(d, "layer:a", "layer:b", true)).toBe(d);
+  });
+
   // Four arms of the nested ternary on lines 222-233. The rank the branch gets
   // names the gap, and the resolver reads it — so the assertion is on the
   // observable root order after the move, plus the rank comparison that makes
