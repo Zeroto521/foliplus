@@ -14,12 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, SettledOperation } from "#core/event/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import {
-  HeatmapManager,
-  type HeatmapManagerSurface,
-} from "#control/HeatmapControl/manager/index.js";
+import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 import { stateMethods } from "#control/HeatmapControl/manager/state.js";
-import { surfaceMethods } from "#control/HeatmapControl/manager/surface.js";
 import { canvasMethods } from "#control/HeatmapControl/render/canvas.js";
 import { initMethods } from "#control/HeatmapControl/render/init.js";
 import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
@@ -860,8 +856,8 @@ describe("HeatmapManager mixin split", () => {
   });
 });
 
-// Batch A pin: the prototype surface is the migration contract. It must stay
-// exactly this set when the delegating class methods move into surface.ts.
+// Contract pin: the prototype surface is the public manager contract. It must
+// stay exactly this set; B2 made every entry an explicit class method.
 const MANAGER_SURFACE = [
   "aggregateData",
   "applySavedConfig",
@@ -921,8 +917,7 @@ const surfaceNames = (proto: object): string[] =>
 
 describe("HeatmapManager prototype surface", () => {
   it("keeps every public method on the prototype", () => {
-    const surface: HeatmapManagerSurface = HeatmapManager.prototype;
-    expect(surfaceNames(surface)).toEqual(MANAGER_SURFACE);
+    expect(surfaceNames(HeatmapManager.prototype)).toEqual(MANAGER_SURFACE);
   });
 
   it("installs every contracted method on the prototype", () => {
@@ -942,27 +937,14 @@ describe("HeatmapManager prototype surface", () => {
     expect(extra).toEqual([]);
   });
 
-  it("keeps the surface method table equal to the interface set", () => {
-    const interfaceNames = MANAGER_SURFACE.filter(name => name !== "init");
-    expect(Object.keys(surfaceMethods).sort((a, b) => a.localeCompare(b))).toEqual(
-      interfaceNames,
-    );
-  });
-
-  it("B0 freeze: the prototype contract still equals the contract snapshot", () => {
-    // B0 freezes the pre-composition contract before any production change:
-    // every contracted name stays on the prototype and the delegation table stays
-    // equal to the interface set. B1-B4 keep this test green while replacing
-    // the Object.assign mechanism with explicit class methods.
+  it("B2: every contracted method is an explicit class method, not a table entry", () => {
+    // B2 deleted the prototype table, so the contract now pins the explicit
+    // class methods themselves. Routing through the part factories is pinned
+    // in composition.test.ts.
     expect(surfaceNames(HeatmapManager.prototype)).toEqual(MANAGER_SURFACE);
-    expect(Object.keys(surfaceMethods).sort((a, b) => a.localeCompare(b))).toEqual(
-      MANAGER_SURFACE.filter(name => name !== "init"),
-    );
     for (const name of MANAGER_SURFACE) {
-      expect(
-        typeof (HeatmapManager.prototype as unknown as Record<string, unknown>)[name],
-        name,
-      ).toBe("function");
+      const own = Object.getOwnPropertyDescriptor(HeatmapManager.prototype, name);
+      expect(typeof own?.value, name).toBe("function");
     }
   });
 
