@@ -223,6 +223,11 @@ export {
 } from "./model/doc.js";
 export type { OrderDoc, OrderNode } from "./model/doc.js";
 export {
+  clearFilterCondition,
+  isFilterConditionOwned,
+  writeFilterCondition,
+} from "./command/filter.js";
+export {
   FILTER_SOURCE,
   HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,

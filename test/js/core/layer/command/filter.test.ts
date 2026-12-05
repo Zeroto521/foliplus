@@ -1,14 +1,12 @@
 // test/js/core/layer/command/filter — pure condition commands over OrderDoc.filters.
 import { describe, expect, it } from "vitest";
 import {
-  clearFilterCondition,
-  isFilterConditionOwned,
-  writeFilterCondition,
-} from "#core/layer/command/filter.js";
-import {
   FILTER_SOURCE,
+  clearFilterCondition,
   filterNamespaceOf,
+  isFilterConditionOwned,
   readFilterIntent,
+  writeFilterCondition,
 } from "#core/layer/index.js";
 
 const atom = { kind: "atom", field: "mag", op: "eq", value: 1 } as const;
