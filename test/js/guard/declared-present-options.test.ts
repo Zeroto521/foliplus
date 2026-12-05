@@ -50,7 +50,7 @@ describe("declared present options", () => {
     // one direct builder call lives in the command run step, with named base.
     expect(controller).not.toMatch(/\bpresentDeclared\s*\(/);
     const src = readFileSync(
-      join(ROOT, "foliplus/js/core/layer/command/command.ts"),
+      join(ROOT, "foliplus/js/core/layer/command/dispatch.ts"),
       "utf8",
     );
     const calls = src.match(/\bpresentDeclared\s*\(/g) ?? [];

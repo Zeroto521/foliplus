@@ -348,8 +348,8 @@ export { createHiddenFilterQuery } from "./query/hidden.js";
 
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
-export { COMMAND_TYPES, dispatchCommand } from "./command/command.js";
-export type { Command } from "./command/command.js";
+export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
+export type { Command } from "./command/dispatch.js";
 export {
   clearLayerDocDomain,
   flushLayerDoc,

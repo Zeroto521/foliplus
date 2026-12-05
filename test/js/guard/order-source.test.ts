@@ -362,7 +362,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     expect(body).toMatch(/nextViewVersion\s*:\s*\(\)\s*=>\s*\+\+this\.viewVersion/);
     expect(body).toMatch(/rebuild\s*:\s*version\s*=>\s*this\.rebuildPublicView/);
     const command = readFileSync(
-      join(JS_ROOT, "core", "layer", "command", "command.ts"),
+      join(JS_ROOT, "core", "layer", "command", "dispatch.ts"),
       "utf-8",
     );
     expect(
