@@ -10,7 +10,12 @@
 // its rank still follows the declaration index, i.e. the folium registration order,
 // and the node carries PLACEMENT_SOURCE.DECLARED (the foliplus read-time fact).
 import type { LayerRole } from "../role.js";
-import { type OrderDoc, type OrderNode, PLACEMENT_SOURCE } from "./doc.js";
+import {
+  type OrderDoc,
+  type OrderNode,
+  PLACEMENT_SOURCE,
+  folderDocKey,
+} from "./doc.js";
 import { normalizeFolderName } from "./folderName.js";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
@@ -23,10 +28,12 @@ interface LayerDeclaration {
   folder?: string | null;
 }
 
-/** The identity key for a folder: the folder-name normalization (NFC + whitespace
- *  fold + casefold, see {@link normalizeFolderName}). The key is a document-model
- *  fact, not a UI one, so it reuses the single source rather than folding a second
- *  copy of the normalization pipeline. */
+/** The normalized folder name: the spelling two names are matched by, and the
+ *  name a NEW folder's key is built from (NFC + whitespace fold + casefold, see
+ *  {@link normalizeFolderName}). It is NOT a folder's identity - a rename keeps
+ *  the stored key - so it must not be used to look an existing folder up
+ *  (folderKeyByName owns that). The normalization is a document-model fact, not
+ *  a UI one, so it reuses the single source rather than folding a second copy. */
 const folderKeyOf = (name: string): string => normalizeFolderName(name);
 
 /** The doc node key for a layer id. */
@@ -62,7 +69,7 @@ const defaultDoc = (declarations: readonly LayerDeclaration[]): OrderDoc => {
     const key = layerKeyOf(decl.id);
     if (nodes[key] !== undefined) continue;
     if (decl.folder && folderKeyOf(decl.folder) !== "") {
-      const folderKey = `${NODE_KEY_PREFIX.FOLDER}${decl.role}:${folderKeyOf(decl.folder)}`;
+      const folderKey = folderDocKey(decl.role, folderKeyOf(decl.folder));
       if (nodes[folderKey] === undefined) {
         appendRoot(folderKey, {
           kind: ORDER_KIND.FOLDER,

@@ -3,7 +3,7 @@
 // Pure DOM structure for the small chrome that used to be hand-assembled at
 // each call site: the section divider, the button row, a panel button, and
 // the header close button. No state, no events, no manager — these are just
-// the markup, so the panel-shell behavior layer (core/leaflet/panel.ts)
+// the markup, so the panel-shell behavior layer (ui/panelHost.ts)
 // owns open/close/outside-press and these builders stay inert.
 //
 // The class names come from ui/panelClassName.ts (the single source), so the

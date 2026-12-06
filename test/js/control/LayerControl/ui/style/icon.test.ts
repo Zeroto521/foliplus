@@ -1495,7 +1495,7 @@ describe("declared url / divicon trigger + URL-mode color-row sync", () => {
   });
 
   it("applyIconToLayer routes a url-kind intent through the circle glyph arg", () => {
-    // markerIcon.ts:83 false path: a url / divicon-class intent carries no
+    // markerIcon/apply.ts:150,154 whole-icon branches: a url / divicon-class
     // glyph value for the derive walk; the walk gets "circle" and the kind
     // routes it to the whole-icon builder (applyIconToLeaves url branch).
     // buildUrlIcon news L.Icon, so give it a constructable stub here.
