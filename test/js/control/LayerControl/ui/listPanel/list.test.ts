@@ -11,13 +11,12 @@ import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import {
   applyVisibility,
   displayName,
-  initLayerItem,
   initTypesAndVisibility,
   insertLayerItem,
   rebuildList,
   renderInitialList,
+  repaintRowContent,
   syncRowOrder,
-  updateLayerItemLabel,
 } from "#control/LayerControl/ui/listPanel/index.js";
 import * as visibility from "#control/LayerControl/ui/listPanel/visibility.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
@@ -76,9 +75,9 @@ describe("ui/list row placement", () => {
     expect(registryIds).toEqual(["B", "A", "H", CONST.SOLID_BASEMAP_ID]);
   });
 
-  it("initLayerItem updates the row it owns, not the one at that DOM index", () => {
+  it("repaintRowContent updates the row it owns, not the one at that DOM index", () => {
     // Register three overlays so the registry order is A-B-C.
-    const { manager, ui } = initFixture({
+    const { ui } = initFixture({
       data: [
         {
           id: "A",
@@ -111,11 +110,10 @@ describe("ui/list row placement", () => {
     const container = rows[0].parentNode!;
     container.insertBefore(rows[2], rows[0]); // A,B,C -> C,A,B
 
-    // Call initLayerItem for A (registry idx 0). The old code would read
-    // inputs[0] which is C's checkbox (first in DOM). The new code resolves
-    // by data-layer-id, so it updates A's row.
-    const layerA = manager.layerRegistry.get("A")!;
-    initLayerItem(ui, layerA);
+    // Repaint A (registry idx 0). The old code read inputs[0], which is C's
+    // checkbox (first in DOM); the keyed commit resolves identity, so it
+    // updates A's row.
+    repaintRowContent(ui, new Set(["A"]));
 
     // A's checkbox should be updated (aria-label set), not C's.
     const rowA = container.querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="A"]`)!;
@@ -128,17 +126,20 @@ describe("ui/list row placement", () => {
     expect(cbC.getAttribute("aria-label")).not.toBe("A");
   });
 
-  it("initLayerItem declines an id the registry does not know", () => {
+  it("repaintRowContent declines an id the registry does not know", () => {
     const { ui } = initFixture({
       data: [{ id: "A", name: "A", role: "overlay" }],
     });
 
     // A late callback for a torn-down layer must not write into a row: the id
-    // is not registered, so there is nothing to initialize.
-    expect(initLayerItem(ui, { id: "ghost" } as LayerInfo)).toBe(false);
+    // is not in the frame, so there is nothing to repaint.
+    expect(() => repaintRowContent(ui, new Set(["ghost"]))).not.toThrow();
+    expect(
+      attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="ghost"]`),
+    ).toBeNull();
   });
 
-  it("initLayerItem declines an id whose row is no longer on the panel", () => {
+  it("repaintRowContent leaves a missing row alone instead of writing a stale cell", () => {
     // The registry and the DOM can diverge: a row removed after registration
     // leaves the layer behind. The sweep must bail rather than write a stale
     // cell into whatever row now sits there.
@@ -152,9 +153,10 @@ describe("ui/list row placement", () => {
     const layer = manager.layerRegistry.get("A")!;
     row!.remove();
 
-    expect(initLayerItem(ui, layer)).toBe(false);
-    // No row means no buildRowCell: nothing is derived from the (now missing)
-    // row, and the registry entry itself is untouched.
+    expect(() => repaintRowContent(ui, new Set(["A"]))).not.toThrow();
+    // No row means no cell is painted: nothing is derived from the (now
+    // missing) row, and the registry entry itself is untouched.
+    expect(attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="A"]`)).toBeNull();
     expect(manager.layerRegistry.get("A")).toBe(layer);
   });
 
@@ -172,7 +174,7 @@ describe("ui/list row placement", () => {
     expect(() => renderInitialList(ui)).not.toThrow();
     expect(() => rebuildList(ui)).not.toThrow();
     expect(insertLayerItem(ui, layer)).toBeUndefined();
-    expect(initLayerItem(ui, layer)).toBe(false);
+    expect(() => repaintRowContent(ui, new Set(["A"]))).not.toThrow();
   });
 
   it("brings its own header when the first row of an empty group arrives", () => {
@@ -276,7 +278,7 @@ describe("ui/list row placement", () => {
     expect(baseRow!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
   });
 
-  it("updateLayerItemLabel bails when the row is no longer on the panel", () => {
+  it("repaintRowContent bails when the row is no longer on the panel", () => {
     // registerLayer's count change can land after the row was removed (a layer
     // deleted mid-sweep). The refresh must not raise and must not rebuild a row.
     const { ui } = initFixture({
@@ -286,7 +288,7 @@ describe("ui/list row placement", () => {
       .querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="A"]`)!
       .remove();
 
-    expect(() => updateLayerItemLabel(ui, { id: "A" } as LayerInfo)).not.toThrow();
+    expect(() => repaintRowContent(ui, new Set(["A"]))).not.toThrow();
     expect(attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="A"]`)).toBeNull();
   });
 

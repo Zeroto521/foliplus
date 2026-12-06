@@ -29,6 +29,11 @@ import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import * as Util from "#control/LayerControl/util.js";
 
+/** Last markup written per node. innerHTML reads back a normalized string, so
+ *  comparing it with the source would always differ and re-parse on every
+ *  repaint; the cache is the write's own memory instead. */
+const paintedMarkup = new WeakMap<HTMLElement, string>();
+
 /** One layer's inputs to the row visual. Nothing here is written back. */
 interface RowCell {
   id: string;
@@ -320,9 +325,15 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   if (input) {
     input.checked = view.checked;
     input.title = view.checkboxTitle;
-    // The name reaches assistive tech via aria-label. `title` is the
-    // Select/Deselect slot, so the two do not compete for the same attribute.
-    input.setAttribute("aria-label", cell.name);
+  }
+  // The name reaches assistive tech via aria-label on whichever toggle the row
+  // owns (a data row's checkbox, the color basemap row's color input).
+  // `title` stays the Select/Deselect slot, so the two do not compete.
+  const toggle = item.querySelector<HTMLInputElement>(
+    'input[type="checkbox"], input[type="color"]',
+  );
+  if (toggle && toggle.getAttribute("aria-label") !== cell.name) {
+    toggle.setAttribute("aria-label", cell.name);
   }
   item.classList.toggle(CONST.CLASSES.ACTIVE, view.active);
   // A group row is a grouping, not an item: its name reads one weight
@@ -342,8 +353,15 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
       // Funnel first, then the compact kept count. innerHTML is the funnel's
       // own module SVG (never a caller string), same as the type column.
       // dom-exempt: module-owned count SVG plus text, no assembled attributes
-      countCol.innerHTML = `<span class="${CONST.CLASSES.COUNT_FUNNEL}" aria-hidden="true">${view.countIconSvg}</span><span class="${CONST.CLASSES.COUNT_VALUE}">${view.countText}</span>`;
-    } else {
+      const html = `<span class="${CONST.CLASSES.COUNT_FUNNEL}" aria-hidden="true">${view.countIconSvg}</span><span class="${CONST.CLASSES.COUNT_VALUE}">${view.countText}</span>`;
+      // A repaint of an unchanged row must not re-parse the markup: every
+      // innerHTML write is a structural write in the panel cost baseline.
+      if (paintedMarkup.get(countCol) !== html) {
+        // dom-exempt: module-owned count SVG plus text, no assembled attributes
+        countCol.innerHTML = html;
+        paintedMarkup.set(countCol, html);
+      }
+    } else if (countCol.textContent !== view.countText) {
       countCol.textContent = view.countText;
     }
     // The count cell is label, but its sentence is the filtered fact:
@@ -357,8 +375,11 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   if (view.typeSvg) {
     const typeCol = item.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`);
     if (typeCol) {
-      // dom-exempt: static module-owned icon SVG
-      typeCol.innerHTML = view.typeSvg;
+      if (paintedMarkup.get(typeCol) !== view.typeSvg) {
+        // dom-exempt: static module-owned icon SVG
+        typeCol.innerHTML = view.typeSvg;
+        paintedMarkup.set(typeCol, view.typeSvg);
+      }
       // A group row's icon names the row the way a folder's and a role's
       // do (count · what it is). A leaf row needs no icon title: its row title
       // already carries the same sentence and bubbles to the icon.
@@ -371,10 +392,12 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   // visually and styles can shorten the text, so the title is the one place
   // the whole name is available — no measurement, no lazy hover state. The
   // write/remove rule is shared with updateItemLabel (a rename's write point).
-  setLabelTitle(
-    item.querySelector<HTMLElement>(`.${CONST.CLASSES.LAYER_LABEL}`),
-    cell.name,
-  );
+  // The label cell owns both halves of the name: the text the user reads and
+  // the resident tooltip that survives clipping. This is the one write point
+  // now that the incremental label updater is gone.
+  const label = item.querySelector<HTMLElement>(`.${CONST.CLASSES.LAYER_LABEL}`);
+  if (label && label.textContent !== cell.name) label.textContent = cell.name;
+  setLabelTitle(label, cell.name);
   // Persist the type label so a count-only refresh can rebuild the tooltip
   // without re-running type detection.
   item.setAttribute(CONST.DATA.TITLE, view.typeLabel);

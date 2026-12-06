@@ -10,6 +10,8 @@ import type { LayerUI } from "../surface.js";
 import { ROW_KEY_PREFIX, ROW_KIND } from "./railVocabulary.js";
 import { type RowModel, buildRowsModel } from "./rowModel.js";
 import { type PatchPlan, computeRowPatch } from "./rowPatch.js";
+import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
+import { roleAggregates } from "./visibility.js";
 import {
   type LayerInfo,
   type LayerRole,
@@ -79,7 +81,17 @@ interface RowFrameCallbacks {
   readonly warnDuplicate?: (key: string) => void;
 }
 
-const buildRowFrame = (ui: LayerUI, lateLayer?: LayerInfo): RowModel[] => {
+const buildRowFrame = (
+  ui: LayerUI,
+  lateLayer?: LayerInfo,
+  opts: {
+    content?: boolean;
+    contentFor?: {
+      layers?: ReadonlySet<string>;
+      roles?: ReadonlySet<string>;
+    };
+  } = {},
+): RowModel[] => {
   const view = ui.c.orderView();
   const layers =
     lateLayer && !ui.c.layers.some(l => l.id === lateLayer.id)
@@ -111,12 +123,50 @@ const buildRowFrame = (ui: LayerUI, lateLayer?: LayerInfo): RowModel[] => {
       { kind: ORDER_KIND.LAYER, layer: lateLayer } as ProjectedEntry,
     ];
   }
+  // One aggregate read per role per frame, shared by that role's header and
+  // its folder rows. Layer content reuses the panel's one cell builder, so the
+  // model carries the same values the incremental painters write.
+  const aggregatesByRole = new Map<string, ReturnType<typeof roleAggregates>>();
+  const aggregatesOf = (role: LayerRole) => {
+    let aggregates = aggregatesByRole.get(role);
+    if (!aggregates) {
+      aggregates = roleAggregates(ui, role);
+      aggregatesByRole.set(role, aggregates);
+    }
+    return aggregates;
+  };
   return buildRowsModel({
     entries,
     layers,
     folderView: ui.c.folderView,
     fold: readFoldFacts(ui.listPanel),
     roleOrder: ROLE_ORDER,
+    ...(opts.content === false
+      ? {}
+      : {
+          contentFor: opts.contentFor,
+          contentOf: (layer: LayerInfo) => buildRowCell(ui, layer),
+          countsOf: ({
+            kind,
+            role,
+            key,
+          }: {
+            kind: typeof ROW_KIND.ROLE | typeof ROW_KIND.FOLDER;
+            role: LayerRole;
+            key: string | null;
+          }) => {
+            const aggregates = aggregatesOf(role);
+            const vis =
+              kind === ROW_KIND.FOLDER && key
+                ? (aggregates.folders.get(key) ?? { total: 0, on: 0 })
+                : aggregates;
+            return {
+              total: vis.total,
+              on: vis.on,
+              tooltip: countTooltip(ui, "layers_count_tooltip", vis.on, vis.total),
+            };
+          },
+        }),
   });
 };
 
@@ -233,23 +283,36 @@ const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void =>
   if (!node) return;
   node.classList.toggle(CONST.CLASSES.FOLDED, row.folded);
   node.classList.toggle(CONST.CLASSES.GROUP_FOLDED, row.hiddenByAncestor);
-  if (row.ariaExpanded === null) return;
-  const expanded = row.ariaExpanded;
-  const button = node.querySelector<HTMLElement>(`.${CONST.CLASSES.FOLD_BTN}`);
-  if (button) applyExpandedA11y(button, expanded);
-  // The row is itself an option in the listbox and mirrors the fold state for
-  // assistive tech (the folder row sets it at render time); repaint it from
-  // the same fact so an in-place fold cannot leave a stale aria-expanded.
-  if (node.hasAttribute("aria-expanded")) applyExpandedA11y(node, expanded);
-  // A thin test stub may carry no translator; the titles are then left as the
-  // render path wrote them.
-  if (typeof ui.T !== "function") return;
-  // Action title: folded offers unfold and vice versa. Repaint it on the node
-  // the render path owns it on - a folder row's fold control is its button, a
-  // role header's is the row itself - and never create one on the other node.
-  const title = ui.T(expanded ? "fold_tooltip" : "unfold_tooltip");
-  if (button?.hasAttribute("title") && button.title !== title) button.title = title;
-  if (node.hasAttribute("title") && node.title !== title) node.title = title;
+  if (row.ariaExpanded !== null) {
+    const expanded = row.ariaExpanded;
+    const button = node.querySelector<HTMLElement>(`.${CONST.CLASSES.FOLD_BTN}`);
+    if (button) applyExpandedA11y(button, expanded);
+    // The row is itself an option in the listbox and mirrors the fold state
+    // for assistive tech (the folder row sets it at render time); repaint it
+    // from the same fact so an in-place fold cannot leave a stale
+    // aria-expanded.
+    if (node.hasAttribute("aria-expanded")) applyExpandedA11y(node, expanded);
+    // A thin test stub may carry no translator; the titles are then left as
+    // the render path wrote them.
+    if (typeof ui.T === "function") {
+      // Action title: folded offers unfold and vice versa. Repaint it on the
+      // node the render path owns it on - a folder row's fold control is its
+      // button, a role header's is the row itself - and never create one on
+      // the other node.
+      const title = ui.T(expanded ? "fold_tooltip" : "unfold_tooltip");
+      if (button?.hasAttribute("title") && button.title !== title) {
+        button.title = title;
+      }
+      if (node.hasAttribute("title") && node.title !== title) node.title = title;
+    }
+  }
+  const paint = row.paint?.();
+  if (!paint) return;
+  if (paint.kind === ROW_KIND.LAYER) {
+    applyRowView(ui, node, paint.cell);
+    return;
+  }
+  writeRoleCount(node, paint.total, paint.on, paint.tooltip);
 };
 
 /** The single DOM applier: create, paint, remove and move for one frame. */
