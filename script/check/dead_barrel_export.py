@@ -93,10 +93,10 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # retired the isNumericValue define + re-export entries, leaving 269.
 # Removing the projectFolderViewOf define + re-export entries leaves 266.
 # Splitting ui/panelHost into ui/panelFold + ui/rowPanel made six more exports
-# live (the fold helpers are now imported by the assembly module), so the
-# reviewed ledger is 258.
+# live (the fold helpers are now imported by the assembly module); merged with
+# the current main ledger the reviewed ledger is 252.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 258
+BASELINE_MAX_EXPORTS = 252
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
