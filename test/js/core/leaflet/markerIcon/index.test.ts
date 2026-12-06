@@ -1,4 +1,4 @@
-// core/leaflet/markerIcon — pure Leaflet logic for the per-layer marker
+// core/leaflet/markerIcon/index — pure Leaflet logic for the per-layer marker
 // icon dimension (relocated from control/LayerControl/ui/style/icon.test.ts).
 // No DOM/panel: this file pins the capture / derive / reset / probe
 // contracts at the Leaflet-object level.

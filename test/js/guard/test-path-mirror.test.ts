@@ -122,12 +122,14 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
 
   "core/leaflet/markerColorPreset":
     "preset data table pinned by test/js/script/check/marker-color-preset.test.ts",
-  "core/leaflet/markerIconAuthor":
-    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
-  "core/leaflet/markerIconBuild":
-    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
-  "core/leaflet/markerIconSprite":
-    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
+  "core/leaflet/markerIcon/apply":
+    "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
+  "core/leaflet/markerIcon/author":
+    "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
+  "core/leaflet/markerIcon/build":
+    "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
+  "core/leaflet/markerIcon/chassis":
+    "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
   "core/lifecycle/component":
     "component lifecycle helpers exercised through the defineControl / controlEnv suites",
   "ui/scrollIntoView":

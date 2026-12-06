@@ -1,4 +1,4 @@
-// core/leaflet/markerIconAuthor — the author's own marker-icon facts: the
+// core/leaflet/markerIcon/author — the author's own marker-icon facts: the
 // per-leaf icon capture, the readback the row and Reset share, and the declared
 // glyph/chassis reads.
 //
@@ -9,8 +9,8 @@
 // what Reset restores from. A leaf with no explicit icon falls back to
 // `L.Icon.Default.prototype` (Leaflet's shared default), so Reset always has a
 // target.
-import { isGlyphSyntax } from "./glyphSource.js";
-import { MARKER_COLOR_PRESET_HEX, markerColorHexOf } from "./markerColorPreset.js";
+import { isGlyphSyntax } from "../glyphSource.js";
+import { MARKER_COLOR_PRESET_HEX, markerColorHexOf } from "../markerColorPreset.js";
 import { walkLeaf } from "#core/layer/runtime/walkLeaf.js";
 
 /** The leaf probe for the icon axis: a runtime `setIcon` (a marker). Same
