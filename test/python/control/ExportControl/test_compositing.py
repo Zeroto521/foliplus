@@ -417,12 +417,17 @@ class TestExportCompositeBrowser:
         top = _solid_tile_layer((230, 30, 30), "Top Base", opacity=0.5)
         bottom = _solid_tile_layer((30, 60, 220), "Bottom Base", opacity=1.0)
 
+        # Registration order IS stack order: api.layers index 0 is the topmost
+        # (core/layer/runtime/z.ts prices z = base + (count - index) * step).
+        # The half-transparent layer therefore registers first so it really
+        # sits above the opaque one; registering it last would put it at the
+        # bottom, where the opaque layer covers it and no blend can exist.
         with use_page(
             _make_page,
             browser,
             tmp_path,
-            bottom,
             top,
+            bottom,
             slug="two_basemaps_export",
         ) as (page, errors):
             panel_ready(page)
@@ -462,6 +467,44 @@ class TestExportCompositeBrowser:
                 f"blended basemap pixels not dominant: {result} dominant={dominant} probe={probe}"
             )
             assert len(errors) == 0, f"JS errors on two-basemap export: {errors}"
+
+    def test_export_opaque_top_basemap_covers_lower(self, browser, tmp_path):
+        """Two opaque basemaps: the export is the upper colour, not the lower.
+
+        The reported bug: with both basemaps at 100% opacity the image showed
+        only the LOWER one, because the tile pass walked api.layers forward.
+        Registration order is stack order (index 0 topmost), so the upper
+        layer registers first; a correct painter's order draws it last and it
+        covers the lower one completely.
+        """
+        top = _solid_tile_layer((230, 30, 30), "Top Base", opacity=1.0)
+        bottom = _solid_tile_layer((30, 60, 220), "Bottom Base", opacity=1.0)
+
+        with use_page(
+            _make_page,
+            browser,
+            tmp_path,
+            top,
+            bottom,
+            slug="opaque_basemaps_export",
+        ) as (page, errors):
+            panel_ready(page)
+            panel_ready(page)
+            _install_canvas_hook(page)
+
+            _run_export(page)
+            _wait_export_canvas_ready(page)
+
+            result = _sample_bg_pixels_in_export(page, match=[230, 30, 30])
+            dominant = page.evaluate(_js("ExportControl/export_dominant_color"))
+            assert result is not None, "Export canvas not captured"
+            assert result["total"] > 0, "Export canvas is empty"
+            assert result["hit"] > result["total"] * 0.8, (
+                f"upper opaque basemap did not cover the lower one: "
+                f"{result} dominant={dominant}"
+            )
+            assert dominant["dominant"] == [230, 30, 30], dominant
+            assert len(errors) == 0, f"JS errors on opaque two-basemap export: {errors}"
 
 
 class TestExportLabelCanvasBrowser:
