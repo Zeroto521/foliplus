@@ -7,6 +7,7 @@ import {
   LayerOrchestration,
   createFilterHost,
 } from "./domain/index.js";
+import { createLabelWritePart } from "./domain/labelWrite.js";
 import { createOrderCommands } from "./domain/orderCommand.js";
 import { createQueryWalk } from "./domain/queryWalk.js";
 import { createStyleQuery } from "./domain/styleQuery.js";
@@ -101,7 +102,6 @@ import {
   folderOf,
   forwardDispatch,
   invalidateFilterLeafSet,
-  labelPatch,
   layerKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -309,6 +309,8 @@ class LayerController implements LayerAPI {
   private readonly orderCommand: ReturnType<typeof createOrderCommands>;
   /** Style-snapshot query part: controller keeps only the LayerAPI forwarding. */
   private readonly styleQuery: ReturnType<typeof createStyleQuery>;
+  /** Label write part: controller keeps only the LayerAPI forwarding. */
+  private readonly labelWrite: ReturnType<typeof createLabelWritePart>;
   /** Per-layer intent store — domain-owned, exposed on
    *  LayerUI as a read-only getter. Read via `this.intentStore` internally
    *  (register gate, deleteLayer) and via `ui.intentStore` externally. */
@@ -408,6 +410,12 @@ class LayerController implements LayerAPI {
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
     this.styleQuery = createStyleQuery({
+      uiOf: () => this.ui,
+      registryOf: () => this.layerRegistry,
+      labelOf: () => this.label,
+      warn: (message, ...args) => this.log.warn(message, ...args),
+    });
+    this.labelWrite = createLabelWritePart({
       uiOf: () => this.ui,
       registryOf: () => this.layerRegistry,
       labelOf: () => this.label,
@@ -1780,33 +1788,7 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if a label field was written.
    */
   setLabel(id: string, patch: Partial<LabelConfig>): boolean {
-    const layerInfo = this.layerRegistry.get(id);
-    if (!layerInfo) return false;
-    // A delegated layer owns its own value store: validate the patch against
-    // the same core seam and hand it to the component's one write hook.
-    // Persisting it here would be invisible (the provider wins on read).
-    const apply = layerInfo.styleApply;
-    if (typeof apply === "function") {
-      const patchOf = labelPatch({} as LabelConfig, patch);
-      if (!patchOf.changed) return false;
-      apply({ label: patchOf.value });
-      return true;
-    }
-    if (!this.ui) {
-      this.log.warn("setLabel called before the panel is attached; no-op");
-      return false;
-    }
-    // Same two-layer gate the panel row and getStyle use: a surface that
-    // cannot carry labels must not accept a write it can never paint.
-    if (!(getDimension(DIM.LABEL)?.gate(this.ui, id) ?? false)) return false;
-    const next = labelPatch(this.label.getConfig(id), patch);
-    // An empty or wholly wrong-typed patch is not a choice: refuse it instead
-    // of stamping an intent record that only repeats the resolved value.
-    if (!next.changed) return false;
-    this.label.setConfig(id, next.value);
-    this.label.renderLabels(id);
-    this.ui.saveState();
-    return true;
+    return this.labelWrite.setLabel(id, patch);
   }
 
   /**
