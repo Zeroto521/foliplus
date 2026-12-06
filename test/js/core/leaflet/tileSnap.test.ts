@@ -34,7 +34,7 @@ const makeMap = (tiles: Tile[]) => {
     container.appendChild(el);
   }
   document.body.appendChild(container);
-  const handlers = new Map<string, Array<() => void>>();
+  const handlers = new Map<string, Array<(payload?: unknown) => void>>();
   const map = {
     getContainer: () => container,
     eachLayer: () => {},
