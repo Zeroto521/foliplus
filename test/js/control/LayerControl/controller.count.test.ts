@@ -312,7 +312,7 @@ describe("LayerController", () => {
         featureCountProvider: () => 5,
       });
       expect(manager.getFeatureCount("gone")).toBe(5);
-      const cache = (manager as any).countCache;
+      const cache = (manager as any).counts.countCache;
       // The count was cached (a number), so the cache answers for the id.
       expect(cache.has("gone")).toBe(true);
       manager.unregisterLayer("gone");

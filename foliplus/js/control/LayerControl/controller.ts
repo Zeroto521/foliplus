@@ -1,12 +1,14 @@
 import * as CONST from "./const.js";
 import { ControlStatePersistence } from "./controlState.js";
 import { readDeclaredFilter, readDeclaredOpacity } from "./declared/index.js";
+import { createCounts } from "./domain/count.js";
 import {
   LayerIntentStore,
   LayerOrchestration,
   createFilterHost,
 } from "./domain/index.js";
 import { createOrderCommands } from "./domain/orderCommand.js";
+import { createQueryWalk } from "./domain/queryWalk.js";
 import { createStyleQuery } from "./domain/styleQuery.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
@@ -50,12 +52,10 @@ import {
   type FilterRecord,
   type FilterStore,
   type FolderView,
-  GEOM_TYPE,
   HIDDEN,
   HIDDEN_BIT,
   type HiddenBit,
   LAYER_API_CAPABILITIES,
-  type LabelAwareLayer,
   type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
@@ -89,7 +89,6 @@ import {
   applyLeafClass,
   borderPatch,
   buildFilterFeatures,
-  countFeatureGeometry,
   createHiddenFilterQuery,
   createLeafElementCache,
   createLeafHiddenIndex,
@@ -110,7 +109,6 @@ import {
   paintsAtZoom,
   resolvePaintOpacity,
   resolveVisibility,
-  revisionStore,
   saveOrderDoc,
   visibleDomOf,
   walkLeaf,
@@ -354,22 +352,11 @@ class LayerController implements LayerAPI {
   private readonly filterFrame: FrameBatch<string, LayerFilter | undefined>;
   /** Generic filter host: all stateful filter work is delegated here. */
   private filterHost!: ReturnType<typeof createFilterHost>;
-  /** Count cache for the row's feature-count column: layerId -> {count,
-   *  dataVersion}. `dataVersion` is the layer's content version at the time
-   *  the count was computed; a mismatch means the content changed and the
-   *  next read recomputes. Invalidation is single-source: content changes
-   *  (feature add/remove/clear, provider data change) bump the version via
-   *  `bumpCountVersion`; style changes do not, so a style-only repaint reads
-   *  the cached count without re-walking the layer tree. */
-  private readonly countCache = new Map<
-    string,
-    { count: number | null | undefined; dataVersion: number }
-  >();
-  /** Per-layer content version for the count cache. Bumped only by content
-   *  changes (see `bumpCountVersion`), never by style changes. */
-  /** Unsubscribe for the count-cache invalidation listener; null until the
-   *  constructor wires it. Cleaned on destroy. */
-  private countChangeOff: (() => void) | null = null;
+  /** G6 type/count cache and its one invalidation funnel, owned by the domain
+   *  part; the orchestrator keeps the derived-state barrier call sites. */
+  private readonly counts: ReturnType<typeof createCounts>;
+  /** G7 read-only traversals over the resolved leaf tree. */
+  private readonly queryWalk: ReturnType<typeof createQueryWalk>;
   /** The icon-replay handler registered on the shared markerIcon module. A
    *  marker icon rebuild swaps the element but not the leaf; this re-applies
    *  the filter hidden class so the DOM class and the leaf-keyed hidden set
@@ -428,6 +415,18 @@ class LayerController implements LayerAPI {
     });
     this.configRef = env.config;
     this.events = ensureEvents(this.map);
+    this.queryWalk = createQueryWalk({
+      resolveLayer: idOrInfo => this.domain.findLayer(idOrInfo),
+    });
+    this.counts = createCounts({
+      eventsOf: () => this.events,
+      registryOf: () => this.layerRegistry,
+      surfaceOf: id => this.surfaceIndex.get(id),
+      layerOf: info => this.queryWalk.findLayer(info),
+      error: (message, ...args) => this.log.error(message, ...args),
+      isDestroyedOf: () => this.isDestroyed,
+      scheduleEnforce: () => this.debouncedEnforce(),
+    });
     this.filterStore = ensureFilterStore(this.map, {
       read: () => this.orderDoc?.filters,
       write: (filters, layerId) => this.writeFilterDoc(filters, layerId),
@@ -779,11 +778,7 @@ class LayerController implements LayerAPI {
     // Legacy count events are notification-only: they enter the same funnel
     // as every other content change, so the bump still lives in one place.
     // The rename batch retires LAYER_ITEM_COUNT_CHANGE entirely.
-    this.countChangeOff = this.events.on(
-      EVENTS.LAYER_ITEM_COUNT_CHANGE,
-      ({ id }: { id: string }) => this.dataChanged(id),
-      "internal",
-    );
+    this.counts.listen();
     // Ensure the lightweight LayerAPI exists (consumers always have a valid
     // LayerAPI even without LayerControl), then upgrade to the full version.
     // LayerController itself implements LayerAPI, so it becomes the map's API.
@@ -1293,49 +1288,17 @@ class LayerController implements LayerAPI {
    *  @returns {string|null} "point" | "line" | "polygon" | "base" | null
    *
    *  Snapshot contract: `layerInfo.type` is a snapshot of the surface's
-   *  probe result and this method is its single writer. The controller never
+   *  probe result and the counts domain part is its single writer. The controller never
    *  calls `getGeometryType` directly — that probe lives on the surface. */
   getLayerType(id: string): string | null {
-    const layerInfo = this.layerRegistry.get(id);
-    if (!layerInfo) return null;
-    if (layerInfo.role === ROLE.BASE) {
-      layerInfo.type = ROLE.BASE;
-      return ROLE.BASE;
-    }
-    if (layerInfo.iconSvg) {
-      layerInfo.type = GEOM_TYPE.CUSTOM;
-      return GEOM_TYPE.CUSTOM;
-    }
-    const surface = this.surfaceIndex.get(id);
-    if (!surface) return layerInfo.type;
-    const gtype = surface.geometryType();
-    layerInfo.type = gtype;
-    return gtype;
+    return this.counts.getLayerType(id);
   }
 
   /** Drop a registered layer's cached geometry type. Both the surface's
    *  internal cache and the controller's snapshot are cleared; the next
    *  `getLayerType` re-probes through the surface. Unknown ids are no-ops. */
   invalidateType(id: string): void {
-    const surface = this.surfaceIndex.get(id);
-    const layerInfo = this.layerRegistry.get(id);
-    // Content structure changed (feature add/remove/clear): the count cache
-    // must recompute on the next read. invalidateType is the factory's
-    // content-change path, so this is the single source of count invalidation
-    // for structural changes.
-    this.dataChanged(id);
-    surface?.invalidate();
-    if (layerInfo) layerInfo.type = null;
-    // A destroyed manager must not schedule, whatever the id: check this
-    // before the unknown-id no-op so a late caller in the teardown window is
-    // stopped even for an id that still resolves, and so the guard is the one
-    // reachable short-circuit after `destroy()` has emptied the tables.
-    // The debounced pass coalesces calls.
-    if (this.isDestroyed) return;
-    // Unknown id: nothing was marked and nothing can recover, so there is no
-    // reason to queue an ordering pass that would only reprice.
-    if (!surface && !layerInfo) return;
-    this.debouncedEnforce();
+    this.counts.invalidateType(id);
   }
 
   /**
@@ -1344,9 +1307,7 @@ class LayerController implements LayerAPI {
   getLayersByType(
     type: string,
   ): Array<{ id: string; name: string; layer: L.Layer | null }> {
-    return this.layers
-      .filter(l => this.getLayerType(l.id) === type)
-      .map(l => ({ id: l.id, name: l.name, layer: this.findLayer(l) }));
+    return this.counts.getLayersByType(type);
   }
 
   /** Return the number of geometric features in a registered layer.
@@ -1358,75 +1319,14 @@ class LayerController implements LayerAPI {
    *  @returns {number|null|undefined} Feature count, `null` = id not found,
    *   `undefined` = id exists but has no countable features. */
   getFeatureCount(id: string): number | null | undefined {
-    const layerInfo = this.layerRegistry.get(id);
-    if (!layerInfo) return null;
-    if (layerInfo.role === ROLE.BASE) return undefined;
-    // Count cache: one walk per (layer, content version). A style-only
-    // repaint calls getFeatureCount again with the same dataVersion, so the
-    // cached count is returned without re-walking the layer tree. The cache
-    // is keyed by layerId and validated against the layer's content version
-    // (`countDataVersion`), which only content changes bump.
-    const dataVersion = revisionStore.get(`${NODE_KEY_PREFIX.LAYER}${id}`);
-    const cached = this.countCache.get(id);
-    if (cached?.dataVersion === dataVersion) return cached.count;
-    const count = this.computeFeatureCount(id, layerInfo);
-    // Cache only a real number. An undefined/null count means the layer had
-    // no meaningful count at this moment (content not loaded, no provider,
-    // not a group) — caching it would make a premature read sticky and the
-    // row would keep "no count" after the content arrives without a version
-    // bump. Those reads stay uncached and recompute on each call.
-    if (typeof count === "number") this.countCache.set(id, { count, dataVersion });
-    return count;
-  }
-
-  /** Compute a layer's feature count without the cache. Third-party provider
-   *  wins (Canvas layers need this); the fallback walks the layer tree. */
-  private computeFeatureCount(
-    id: string,
-    layerInfo: LayerInfo,
-  ): number | null | undefined {
-    // 1. Third-party provider (Canvas layers must supply this).
-    const provider = layerInfo.featureCountProvider;
-    if (typeof provider === "function") {
-      try {
-        const v = provider();
-        if (typeof v === "number") return v;
-      } catch (err) {
-        // Provider threw (e.g. canvas in a failing state). Log so the failure
-        // is visible rather than silently returning a stale 0-count. For
-        // Canvas/unknown layers the walkLeaf fallback is a no-op anyway
-        // (returns undefined), so this is a defensive fallback, not a real path.
-        this.log.error(`featureCountProvider threw for "${id}":`, err);
-      }
-    }
-    // 2. Fallback via walkLeaf — only valid for feature containers.
-    const layer = this.findLayer(layerInfo);
-    if (!layer) return undefined;
-    if (isGroupLike(layer)) return countFeatureGeometry(layer);
-    // 3. Canvas or unknown non-container → no meaningful count.
-    return undefined;
+    return this.counts.getFeatureCount(id);
   }
 
   /** Bump a layer's content version so the count cache recomputes on the
    *  next read. Single source of count invalidation: content changes call
    *  this, style changes never do. */
   dataChanged(id: string): void {
-    revisionStore.bump(`${NODE_KEY_PREFIX.LAYER}${id}`);
-    publish(
-      this.events,
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-      { id },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-    );
-  }
-
-  /** Drop a layer's count-cache state on unregister. Without this the two
-   *  count maps grow unboundedly in a long session that adds and removes
-   *  layers. Single point of cache removal: unregisterLayer calls this and
-   *  nothing else deletes the entries. */
-  private forgetCount(id: string): void {
-    this.countCache.delete(id);
-    revisionStore.delete(`${NODE_KEY_PREFIX.LAYER}${id}`);
+    this.counts.dataChanged(id);
   }
 
   /** Notify subscribers that a layer's feature count may have changed.
@@ -1445,21 +1345,7 @@ class LayerController implements LayerAPI {
    *  before emitting; the factory path stays single-invalidation.
    *  @param {string} id - Layer id. */
   refreshCount(id: string) {
-    if (this.layerRegistry.get(id)?.role === ROLE.BASE) return;
-    // Provider-driven data change: the count cache must recompute on the
-    // next read. Same single-source rule as invalidateType — content change
-    // only, never a style change.
-    // Publish only the legacy notification; the one subscriber is the sole
-    // route into dataChanged, so a refreshCount is exactly one bump / one
-    // content event. PR2 retires the legacy event and calls the funnel directly.
-    // Settled: one consumer throwing must not keep the other count listeners
-    // (the row repaint, the fill ramp) from seeing the final geometry.
-    publish(
-      this.events,
-      EVENTS.LAYER_ITEM_COUNT_CHANGE,
-      { id },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-    );
+    this.counts.refreshCount(id);
   }
 
   /** Re-derive every DOM-structure dimension of the panel from the registry.
@@ -1493,12 +1379,11 @@ class LayerController implements LayerAPI {
   }
 
   findLayer(idOrInfo: string | LayerInfo): L.Layer | null {
-    return this.domain.findLayer(idOrInfo);
+    return this.queryWalk.findLayer(idOrInfo);
   }
 
   forEachLeaf(id: string, fn: (layer: L.Layer) => void) {
-    const layer = this.findLayer(id);
-    if (layer) walkLeaf(layer, fn);
+    this.queryWalk.forEachLeaf(id, fn);
   }
 
   /**
@@ -1512,16 +1397,7 @@ class LayerController implements LayerAPI {
    * @param {(marker: L.Marker | L.CircleMarker) => void} fn - Per-marker callback.
    */
   forEachPoint(id: string, fn: (marker: L.Marker | L.CircleMarker) => void): void {
-    const seen = new Set();
-    this.forEachLeaf(id, (l: L.Layer) => {
-      if ((l as LabelAwareLayer).isLabel) return;
-      if (!(l instanceof L.Marker || l instanceof L.CircleMarker)) return;
-      if (!l.feature) return;
-      const stamp = L.stamp(l);
-      if (seen.has(stamp)) return;
-      seen.add(stamp);
-      fn(l);
-    });
+    this.queryWalk.forEachPoint(id, fn);
   }
 
   /**
@@ -1531,13 +1407,7 @@ class LayerController implements LayerAPI {
   extractPoints(
     id: string,
   ): Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> {
-    const pts: Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> =
-      [];
-    this.forEachPoint(id, marker => {
-      const ll = marker.getLatLng();
-      pts.push({ lat: ll.lat, lng: ll.lng, marker });
-    });
-    return pts;
+    return this.queryWalk.extractPoints(id);
   }
 
   /** Host-visible LayerAPI read surface; the query itself lives in domain/styleQuery.
@@ -2152,7 +2022,7 @@ class LayerController implements LayerAPI {
     this.leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
     // a long session of add/remove must not grow the two count maps forever.
-    this.forgetCount(id);
+    this.counts.forgetCount(id);
 
     const operation = this.beginOperation();
     // Presence changed (registry dropped the id) but the doc node stays as a
@@ -2514,7 +2384,7 @@ class LayerController implements LayerAPI {
     // A deleted layer's count cache is gone with it; a re-add of the same id
     // must recompute, and a long session of add/delete must not grow the
     // two count maps forever.
-    this.forgetCount(id);
+    this.counts.forgetCount(id);
 
     const operation = this.beginOperation();
     const announced = this.announceRetirement(retired.layerInfo, operation);
@@ -2951,7 +2821,7 @@ class LayerController implements LayerAPI {
         ],
         ["detach-layerremove", () => this.map.off("layerremove", this.onLayerRemove)],
         ["cancel-enforce", () => this.debouncedEnforce?.cancel()],
-        ["off-count-change", () => this.countChangeOff?.()],
+        ["off-count-change", () => this.counts.dispose()],
         // Flush before destroy: the writes are debounced at 100ms, wide enough
         // for the control to be removed before the timer fires. unbindEvents
         // also flushes, but it only runs when a panel is attached.

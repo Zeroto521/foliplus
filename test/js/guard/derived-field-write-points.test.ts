@@ -14,7 +14,7 @@
 // Allowed funnels:
 //   filter — init in controller.ts (author declaration seed) and commit in
 //            domain/filterHost.ts (committed write-through)
-//   type   — getLayerType (lazy cache) and invalidateType (snapshot refresh)
+//   type   — domain/count.ts getLayerType (lazy cache) and invalidateType (snapshot refresh)
 import { walkFiles } from "./shared/source-scan.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,7 +33,12 @@ const ALLOWED: Record<Mirror, Funnels[]> = {
     { file: OWNER, funnels: ["init"] },
     { file: HOST, funnels: ["commit"] },
   ],
-  type: [{ file: OWNER, funnels: ["getLayerType", "invalidateType"] }],
+  type: [
+    {
+      file: "foliplus/js/control/LayerControl/domain/count.ts",
+      funnels: ["getLayerType", "invalidateType"],
+    },
+  ],
 };
 
 const sourceFile = (src: string, file: string): ts.SourceFile =>
