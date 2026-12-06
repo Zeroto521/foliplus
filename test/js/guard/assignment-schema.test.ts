@@ -91,8 +91,8 @@ describe("assignment schema", () => {
 const JS = resolve(ROOT, "foliplus/js");
 const ASSIGN = /assignment:\s*([^,\n};]+)/g;
 const ASSIGN_SITES: Record<string, readonly number[]> = {
-  "foliplus/js/core/layer/command/present.ts": [102, 178, 187, 197, 218],
-  "foliplus/js/core/layer/model/default.ts": [73, 79, 85],
+  "foliplus/js/core/layer/command/present.ts": [108, 184, 193, 203, 224],
+  "foliplus/js/core/layer/model/default.ts": [80, 86, 92],
 };
 
 /** Strip comments but keep line numbers, so a hit names the real source line. */
