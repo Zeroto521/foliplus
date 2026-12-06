@@ -26,9 +26,12 @@ const stripComments = (src: string): string =>
 const rawWrites = (code: string): string[] => {
   const hits: string[] = [];
   for (const attr of ["aria-selected", "role", "tabindex"]) {
+    // Match across line breaks: a write split as setAttribute(\n  "role", ...
+    // is still a bare write. The old single-line substring check let exactly
+    // that shape through in listbox.ts.
+    const attributeWrite = new RegExp(`setAttribute\\(\\s*["']${attr}["']`);
     if (
-      code.includes(`setAttribute("${attr}"`) ||
-      code.includes(`setAttribute('${attr}'`) ||
+      attributeWrite.test(code) ||
       (attr === "tabindex" && /\.tabIndex\s*=/.test(code))
     ) {
       hits.push(attr);
@@ -71,7 +74,7 @@ describe("option-row ARIA paint has one owner", () => {
   it("detects a reintroduced dual write", () => {
     // Death control: a consumer that repaints aria-selected by hand must be
     // caught even when the rest of its source still routes through the helper.
-    const code = `${stripComments(read(CONSUMERS[1]))}\nrow.setAttribute("aria-selected", "true");\n`;
+    const code = `${stripComments(read(CONSUMERS[1]))}\nrow.setAttribute(\n  "aria-selected",\n  "true",\n);\n`;
     expect(rawWrites(code)).toContain("aria-selected");
   });
 });
