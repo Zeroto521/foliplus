@@ -39,7 +39,10 @@ const CONSUMER_DIRS = [
   resolve(ROOT, "test/js"),
   resolve(ROOT, "script"),
 ];
-const CONSUMER_EXTENSIONS = [".py", ".ts", ".mjs"] as const;
+const CONSUMER_EXTENSIONS = [".py", ".ts", ".mjs", ".json"] as const;
+/** A file whose quoted literals can cite a snippet. */
+const isConsumerFile = (abs: string): boolean =>
+  CONSUMER_EXTENSIONS.some(ext => abs.endsWith(ext));
 
 // One quoted string literal per match: single- or double-quoted, single line.
 const QUOTED_RE = /"([^"\n]*)"|'([^'\n]*)'/g;
@@ -56,11 +59,7 @@ const isSupportSnippet = (name: string): boolean =>
   name.split("/").pop()!.startsWith("_");
 
 const consumerFiles = (): string[] =>
-  CONSUMER_DIRS.flatMap(dir =>
-    [...walkFiles(dir)].filter(abs =>
-      CONSUMER_EXTENSIONS.some(ext => abs.endsWith(ext)),
-    ),
-  );
+  CONSUMER_DIRS.flatMap(dir => [...walkFiles(dir)].filter(isConsumerFile));
 
 /** Every quoted literal in the consumer trees, one set for the whole corpus. */
 const citedNames = (files: string[]): Set<string> => {
@@ -144,6 +143,12 @@ describe("browser snippet guard teeth", () => {
     expect(orphans(names, new Set(["LayerControl/synthetic_cited"]))).toEqual([
       "LayerControl/synthetic_orphan",
     ]);
+  });
+
+  it("counts a .json fixture as a consumer file", () => {
+    expect(isConsumerFile("test/js/browser/manifest.json")).toBe(true);
+    expect(isConsumerFile("test/js/browser/read.ts")).toBe(true);
+    expect(isConsumerFile("test/js/browser/read.css")).toBe(false);
   });
 
   it("flags a copy that differs only in whitespace, not a distinct script", () => {

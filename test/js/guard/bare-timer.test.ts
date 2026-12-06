@@ -151,6 +151,31 @@ interface CodeSite {
   file: string;
   line: number;
   text: string;
+  /** Whitespace-normalised code a fingerprint is matched against. */
+  window: string;
+}
+
+const squash = (src: string): string => src.replace(/\s+/g, " ").trim();
+
+/** Code from one call site onward, normalised for fingerprint matching.
+ *
+ *  A fingerprint is code, not a line: a call prettier wraps over several lines
+ *  must match the same entry as its one-line form. The window starts at the
+ *  call line and stops when the call's parentheses balance (or at a cap, so a
+ *  malformed line cannot swallow the file). */
+function codeWindow(lines: string[], start: number): string {
+  const parts: string[] = [];
+  let depth = 0;
+  for (let i = start; i < lines.length && i < start + 20; i++) {
+    const text = codeOnly(lines[i]);
+    parts.push(text);
+    for (const ch of text) {
+      if (ch === "(") depth += 1;
+      else if (ch === ")") depth -= 1;
+    }
+    if (depth <= 0) break;
+  }
+  return squash(parts.join(" "));
 }
 
 function codeSites(): CodeSite[] {
@@ -161,7 +186,7 @@ function codeSites(): CodeSite[] {
     for (let i = 0; i < lines.length; i++) {
       const text = codeOnly(lines[i]);
       if (text !== "" && CALL_RE.test(text)) {
-        sites.push({ file, line: i + 1, text });
+        sites.push({ file, line: i + 1, text, window: codeWindow(lines, i) });
       }
     }
   }
@@ -171,7 +196,7 @@ function codeSites(): CodeSite[] {
 /** A site is covered when a whitelist entry names its file and code fragment. */
 function isAllowed(site: CodeSite): boolean {
   return ALLOWED.some(
-    entry => entry.file === site.file && site.text.includes(entry.code),
+    entry => entry.file === site.file && site.window.includes(squash(entry.code)),
   );
 }
 
@@ -191,12 +216,30 @@ describe("bare-timer guard", () => {
   it("every whitelist entry still matches live code", () => {
     const stale = ALLOWED.filter(
       entry =>
-        !sites.some(site => site.file === entry.file && site.text.includes(entry.code)),
+        !sites.some(
+          site => site.file === entry.file && site.window.includes(squash(entry.code)),
+        ),
     );
     expect(
       stale.map(entry => `${entry.file} — ${entry.code}`),
       "the code moved or changed: re-point or delete the entry instead of widening the exemption",
     ).toEqual([]);
+  });
+
+  it("matches a whitelist fingerprint across a prettier-wrapped call", () => {
+    // A call prettier breaks over several lines must still match the one-line
+    // fingerprint: the fingerprint is code, not a line number.
+    const lines = [
+      "const t = setTimeout(",
+      "  () => {",
+      "    tick();",
+      "  },",
+      "  100,",
+      ");",
+    ];
+    expect(codeWindow(lines, 0)).toContain(
+      squash("setTimeout( () => { tick(); }, 100, );"),
+    );
   });
 
   it("every whitelist entry names a real reason", () => {
