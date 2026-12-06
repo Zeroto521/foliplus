@@ -7,6 +7,7 @@ import {
   FILTER_SOURCE,
   type FilterRecord,
   type FilterSourceHost,
+  type FilterValue,
   type LayerFilter,
   createFilterStore,
   ensureFilterStore,
@@ -407,6 +408,35 @@ describe("filterStore — invariants", () => {
     expect(store.drop("L1", "ghost")).toBeUndefined();
     expect(store.sources("L1")).toEqual([]);
     expect(writes).toEqual([]);
+  });
+
+  it("reset(source) does not write when the record loses ownership between its two reads", () => {
+    // The public reset checks ownership before calling the shared dropSource,
+    // which re-reads the record before writing. An adapter whose second read
+    // observes an already-cleared record models another writer clearing the
+    // same source in between: dropSource must not write a second time, while
+    // the host still returns to its declaration (the reset contract).
+    const markerValue = enumFilter("marker") as FilterValue;
+    const owned: FilterRecord = {
+      L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: markerValue } },
+    };
+    let reads = 0;
+    const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
+    const host = makeEnumHost(["marker"]);
+    const store = createFilterStore(fakeMap(), {
+      read: () => (reads++ === 0 ? owned : {}),
+      write: (filters, layerId) => writes.push({ filters, layerId }),
+    });
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, host);
+    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(reads).toBe(0);
+
+    store.reset("L1", FILTER_SOURCE.GENERIC);
+
+    expect(reads).toBe(2);
+    expect(writes).toEqual([]);
+    expect(host.apply).toHaveBeenCalledWith(enumFilter("marker"));
+    expect(host.publish).toHaveBeenCalledWith(enumFilter("marker"));
   });
 
   it("drop leaves a sibling host registered", () => {
