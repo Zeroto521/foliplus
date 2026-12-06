@@ -156,6 +156,12 @@ describe("reveal UI intent consumer", () => {
     expect(manager.reveal("rd1")).toBe(false);
   });
 
+  it("public LayerAPI.reveal returns false when no panel is attached", () => {
+    const { manager } = fixture(false);
+    manager.ui = undefined as any;
+    expect(manager.reveal("rd1")).toBe(false);
+  });
+
   it("also unfolds an ancestor folder whose role differs from the layer's", () => {
     const { ui, manager } = fixture(true);
     const key = "folder:overlay:roads";
