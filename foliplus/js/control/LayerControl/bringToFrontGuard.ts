@@ -25,4 +25,17 @@ const uninstallBringToFrontPatch = () => {
   L.Path.prototype.bringToFront = origBringToFront;
 };
 
-export { installBringToFrontPatch, uninstallBringToFrontPatch };
+/** Run one control build under the shared patch and release it again when the
+ *  build throws. A successful build keeps the patch installed: the control's
+ *  destroy hook owns the matching uninstall for the rest of its lifetime. */
+const withBringToFrontPatch = <T>(build: () => T): T => {
+  installBringToFrontPatch();
+  try {
+    return build();
+  } catch (error) {
+    uninstallBringToFrontPatch();
+    throw error;
+  }
+};
+
+export { installBringToFrontPatch, uninstallBringToFrontPatch, withBringToFrontPatch };

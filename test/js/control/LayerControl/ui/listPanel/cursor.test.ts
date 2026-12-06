@@ -14,6 +14,7 @@ import {
   getActiveLayerItem,
   getNavigableItems,
   moveActiveMarker,
+  reconcileCursorAfterFold,
   reconcileCursorByIdentity,
   resolveActiveIdx,
   restoreCursor,
@@ -335,6 +336,21 @@ describe("LayerUI cursor (pure cursor primitives)", () => {
       setActiveItem(ui, 0);
       restoreCursor(ui, null);
       expect(ui.listPanel.activeIdx).toBeNull();
+    });
+
+    it("leaves a detached panel's cursor untouched", () => {
+      // The teardown can reconcile after the root left the DOM; fighting it
+      // by clearing the marker or the ledger would run a half teardown on a
+      // panel that is already gone.
+      const row = getNavigableItems(ui)[0];
+      row.classList.add(CONST.CLASSES.FOCUSED);
+      ui.listPanel.activeIdx = 0;
+      ui.uiContainer!.remove();
+
+      reconcileCursorAfterFold(ui, null);
+
+      expect(row.classList.contains(CONST.CLASSES.FOCUSED)).toBe(true);
+      expect(ui.listPanel.activeIdx).toBe(0);
     });
 
     it("restores the cursor to the same layer row after a rebuild", () => {

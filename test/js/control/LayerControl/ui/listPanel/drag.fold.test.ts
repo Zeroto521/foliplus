@@ -24,6 +24,7 @@ import {
   handleDrop,
 } from "#control/LayerControl/ui/listPanel/index.js";
 import { handleKeyDown } from "#control/LayerControl/ui/listPanel/keyboard.js";
+import { refreshFoldRows } from "#control/LayerControl/ui/listPanel/list.js";
 
 describe("ui/list folder rows (fold)", () => {
   beforeEach(() => {
@@ -252,6 +253,24 @@ describe("ui/list folder rows (fold)", () => {
     // And the repaint still carries the fold fact to exactly the folded block.
     expect(before.rd1!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
     expect(before.rv1!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(false);
+  });
+
+  it("touches nothing else when the panel is gone", () => {
+    // The panel-less branch: with no container there is nothing to paint, so
+    // the repaint must return before reading any other subsystem. A proxy that
+    // throws on every other read is the assertion - a guard removal would go
+    // on to close panels / sync the rail and trip it.
+    const panelLess = new Proxy(
+      { uiContainer: null },
+      {
+        get(target, prop) {
+          if (prop === "uiContainer") return null;
+          throw new Error(`read ${String(prop)} without a panel`);
+        },
+      },
+    ) as unknown as Parameters<typeof refreshFoldRows>[0];
+
+    refreshFoldRows(panelLess);
   });
 
   it("unfolding a role keeps a folded folder's members hidden", () => {
