@@ -45,8 +45,9 @@ const relative = (file: string): string =>
 
 const productionSources = (): Map<string, string> => {
   const out = new Map<string, string>();
-  for (const file of walkProductionTs(JS_ROOT))
+  for (const file of walkProductionTs(JS_ROOT)) {
     out.set(relative(file), readFileSync(file, "utf8"));
+  }
   return out;
 };
 
