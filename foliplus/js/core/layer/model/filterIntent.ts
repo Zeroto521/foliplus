@@ -119,4 +119,4 @@ export {
   sanitizeFilterRecord,
   setFilterIntent,
 };
-export type { FilterIntent, FilterNamespace, FilterRecord, FilterValue };
+export type { FilterNamespace, FilterRecord, FilterValue };
