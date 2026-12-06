@@ -70,8 +70,8 @@ import {
   syncToggleAll,
   toggleAll,
 } from "./visibility.js";
-import type { ListCursor } from "#core/interaction/index.js";
 import type { LayerInfo } from "#core/layer/index.js";
+import type { ListCursor } from "#ui/index.js";
 
 /** View subsystem that owns the panel's row layout state: which groups are
  *  folded, which rows are checked, where the roving keyboard cursor sits,

@@ -1,4 +1,4 @@
-// core/interaction/listCursor — shared keyboard cursor for foliplus lists.
+// ui/listCursor — shared keyboard cursor for foliplus lists.
 /** ListCursor — shared keyboard cursor for foliplus lists.
  *
  * Two focus models, one index:
@@ -14,12 +14,9 @@
  * option `role=option` (override via `roles.item`). Option ids are
  * generated for `aria-activedescendant`.
  */
-import { keyOwner, nativeConsumesKey } from "./inputOwnership.js";
-import {
-  ensureActiveVisible,
-  paintOptionRowContract,
-  paintOptionRowSelected,
-} from "#ui/index.js";
+import { paintOptionRowContract, paintOptionRowSelected } from "./optionRow.js";
+import { ensureActiveVisible } from "./scrollIntoView.js";
+import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
 
 type ListCursorMode = "roving" | "active-descendant";
 type ListCursorRoles = {

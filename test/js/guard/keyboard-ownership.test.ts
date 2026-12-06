@@ -25,7 +25,7 @@ const SOURCE_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 const EXEMPT: string[] = [
   "platform/dom.ts",
   "platform/floating.ts",
-  "core/interaction/listCursor.ts",
+  "ui/listCursor.ts",
   "core/overlay/overlayRegistry.ts",
   "ui/listbox.ts",
   "ui/slider/index.ts",
