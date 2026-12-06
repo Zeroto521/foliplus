@@ -93,15 +93,31 @@ def test_collect_layer_data_without_a_parent_map_returns_no_rows() -> None:
     assert data["data"] == [], data
 
 
-def test_collect_layer_data_visits_a_layer_shared_by_two_containers_once() -> None:
+def test_collect_layer_data_visits_a_layer_shared_by_two_containers_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # The same leaf can hang off two containers; the container walk must visit
-    # it once, and both container rows still render.
+    # it once, and both container rows still render. The walk's per-entry tail
+    # reads each visited layer's declared folder, so counting those reads is
+    # the visit count: a duplicate frontier entry would read it twice.
+    from foliplus.control.LayerControl import _collect
+
     leaf = folium.GeoJson(feature_collection(), name="leaf")
     first = folium.FeatureGroup(name="first")
     second = folium.FeatureGroup(name="second")
     leaf.add_to(first)
     leaf.add_to(second)
+    reads: list[str] = []
+    real_declared_folder = _collect.declared_folder
+
+    def counting(item: folium.Layer, layer_name: str) -> str | None:
+        if item is leaf:
+            reads.append(layer_name)
+        return real_declared_folder(item, layer_name)
+
+    monkeypatch.setattr(_collect, "declared_folder", counting)
     data = collect_layer_data(_control_with(first, second))
+    assert len(reads) == 1, reads
     assert [row["name"] for row in data["data"]] == ["first", "second"], data
 
 

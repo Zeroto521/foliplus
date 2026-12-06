@@ -11,10 +11,7 @@ import {
   type LayerInfo,
   ORDER_KIND,
   type OrderDoc,
-  projectBlocks,
-  projectRows,
   resolveOrderView,
-  resolveView,
 } from "#core/layer/index.js";
 
 const info = (id: string, role: "base" | "overlay"): LayerInfo =>
@@ -33,8 +30,6 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
     type: null,
   }) as LayerInfo;
 
-const present = (doc: OrderDoc) => (key: string) => key in doc.nodes;
-
 const folder = (
   key: string,
   name: string,
@@ -52,116 +47,6 @@ const layer = (parent: string | null, rank: string): OrderDoc["nodes"][string] =
   kind: ORDER_KIND.LAYER,
   parent,
   rank,
-});
-
-describe("projectRows role filter", () => {
-  it("keeps a branch whose children include one row of the role", () => {
-    const d: OrderDoc = {
-      nodes: {
-        "folder:overlay:f": folder("folder:overlay:f", "F", "a0", "overlay"),
-        "layer:x": layer("folder:overlay:f", "a0"),
-        "layer:y": layer("folder:overlay:f", "a1"),
-      },
-    };
-    const roleOf = (id: string) => (id === "x" || id === "y" ? "overlay" : null);
-    const rows = projectRows(resolveView(d, present(d)), roleOf, "overlay");
-    // Both leaves and the branch header land in the role's row list.
-    expect(rows.map(r => r.key)).toEqual(["folder:overlay:f", "layer:x", "layer:y"]);
-  });
-
-  it("drops a branch whose children are all the other role", () => {
-    const d: OrderDoc = {
-      nodes: {
-        "folder:overlay:f": folder("folder:overlay:f", "F", "a0", "overlay"),
-        "layer:x": layer("folder:overlay:f", "a0"),
-      },
-    };
-    const roleOf = (id: string) => (id === "x" ? "overlay" : null);
-    // Base rows: the folder has no base members, so the header does not appear.
-    const rows = projectRows(resolveView(d, present(d)), roleOf, "base");
-    expect(rows).toEqual([]);
-  });
-
-  it("drops a leaf whose role differs from the requested one", () => {
-    const d: OrderDoc = {
-      nodes: {
-        "layer:a": layer(null, "a0"),
-        "layer:b": layer(null, "a1"),
-      },
-    };
-    const roleOf = (id: string) =>
-      id === "a" ? "overlay" : id === "b" ? "base" : null;
-    const overlays = projectRows(resolveView(d, present(d)), roleOf, "overlay");
-    expect(overlays.map(r => r.key)).toEqual(["layer:a"]);
-    const bases = projectRows(resolveView(d, present(d)), roleOf, "base");
-    expect(bases.map(r => r.key)).toEqual(["layer:b"]);
-  });
-});
-
-describe("projectBlocks empty-branch short-circuits", () => {
-  it("skips a branch whose members are all the other role", () => {
-    // The members.length === 0 short-circuit: a folder whose live members are
-    // all the other role does not appear in the requested role's blocks.
-    const d: OrderDoc = {
-      nodes: {
-        "folder:overlay:f": folder("folder:overlay:f", "F", "a0", "overlay"),
-        "layer:x": layer("folder:overlay:f", "a0"),
-      },
-    };
-    const registry = [info("x", "overlay")];
-    const blocks = projectBlocks(resolveView(d, present(d)), registry, "base");
-    expect(blocks).toEqual([]);
-  });
-
-  it("emits one block per live member alongside the folder block", () => {
-    // A folder block carries its live members; each member is ALSO emitted as
-    // its own layer block (the panel reads both shapes).
-    const d: OrderDoc = {
-      nodes: {
-        "folder:overlay:f": folder("folder:overlay:f", "F", "a0", "overlay"),
-        "layer:x": layer("folder:overlay:f", "a0"),
-        "layer:y": layer("folder:overlay:f", "a1"),
-      },
-    };
-    const registry = [info("x", "overlay"), info("y", "overlay")];
-    const blocks = projectBlocks(resolveView(d, present(d)), registry, "overlay");
-    const folderBlock = blocks.find(b => "members" in b);
-    expect(folderBlock).toBeDefined();
-    expect(
-      folderBlock && "members" in folderBlock ? folderBlock.members.map(m => m.id) : [],
-    ).toEqual(["x", "y"]);
-    // Two layer blocks, one per live member.
-    const layerBlocks = blocks.filter(b => b.kind === ORDER_KIND.LAYER);
-    expect(layerBlocks.map(b => b.layer.id)).toEqual(["x", "y"]);
-  });
-
-  it("emits a block per root layer when there are no folders", () => {
-    const d: OrderDoc = {
-      nodes: {
-        "layer:a": layer(null, "a0"),
-        "layer:b": layer(null, "a1"),
-      },
-    };
-    const registry = [info("a", "overlay"), info("b", "overlay")];
-    const blocks = projectBlocks(resolveView(d, present(d)), registry, "overlay");
-    expect(blocks.map(b => (b.kind === ORDER_KIND.LAYER ? b.layer.id : b.key))).toEqual(
-      ["a", "b"],
-    );
-  });
-
-  it("skips a root layer whose role differs from the requested one", () => {
-    const d: OrderDoc = {
-      nodes: {
-        "layer:a": layer(null, "a0"),
-        "layer:b": layer(null, "a1"),
-      },
-    };
-    const registry = [info("a", "overlay"), info("b", "base")];
-    const overlays = projectBlocks(resolveView(d, present(d)), registry, "overlay");
-    expect(
-      overlays.map(b => (b.kind === ORDER_KIND.LAYER ? b.layer.id : b.key)),
-    ).toEqual(["a"]);
-  });
 });
 
 describe("resolveOrderView role partitions", () => {

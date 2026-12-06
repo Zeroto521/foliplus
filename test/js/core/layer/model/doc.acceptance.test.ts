@@ -14,7 +14,6 @@ import {
   childrenOf,
   clearOrderDoc,
   defaultDoc,
-  emptyOrderDoc,
   isOrderDoc,
   layerKeyOf,
   loadOrderDoc,
@@ -44,7 +43,7 @@ const presentOfIds = (ids: readonly string[]): Present => {
 
 /** Merge an empty saved doc over the defaults: the default projection. */
 const defaultMerged = (decls: readonly LayerDeclaration[]): OrderDoc =>
-  mergeOrderDocs(emptyOrderDoc(), defaultDoc(decls));
+  mergeOrderDocs(defaultDoc([]), defaultDoc(decls));
 
 /** Strictly increasing sibling ranks in document order (no ties, no inversions). */
 const expectRankLadder = (doc: OrderDoc, parent: string | null): void => {
@@ -136,7 +135,7 @@ describe("doc acceptance: CONF.data writing order scenario matrix", () => {
 
 describe("doc acceptance: boundaries and invariants", () => {
   it("the empty document merges to an empty projection", () => {
-    const doc = mergeOrderDocs(emptyOrderDoc(), defaultDoc([]));
+    const doc = mergeOrderDocs(defaultDoc([]), defaultDoc([]));
     expect(doc).toEqual({ nodes: {} });
     expect(resolveView(doc, () => true)).toEqual({
       rows: [],
