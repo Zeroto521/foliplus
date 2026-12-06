@@ -15,9 +15,6 @@
  * must scan with the same rules. This file only canonicalizes the keys and
  * generates the artifact.
  *
- * NOTE: core/{component,hint,mode} are SKIPPED — registered manually in
- * runtime/index.ts (see SKIPPED_CORE_FILES in the source).
- *
  * Usage:
  *   node script/build/scan-registry.mjs [--root <path>] [--silent]
  *
@@ -348,10 +345,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     );
   }
 
-  // Skip core/{component,hint,mode} — registered in runtime/index.ts.
-  const SKIPPED_CORE_FILES = new Set(["component", "hint", "mode"]);
   for (const name of coreSingleFiles) {
-    if (SKIPPED_CORE_FILES.has(name)) continue;
     const names = usedExports[`core/${name}`] || [];
     if (names.length === 0) continue;
     emitNamespace(
