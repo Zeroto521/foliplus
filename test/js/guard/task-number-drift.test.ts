@@ -3,10 +3,13 @@ import { basename, join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 // Drift guard: internal identifiers must never leak into source, tests,
-// comments or documentation. Four families are internal-only:
+// comments or documentation. These families are internal-only:
 //
-//   - `task-NN`: task-board ids. A PR or issue reference is spelled "#1234"
-//     (no "task-" prefix) and is fine; a bare dash-number id is not.
+//   - `task-NN` / `card-N`: task-board and card ids. A PR or issue reference
+//     is spelled "#1234" (no prefix) and is fine; a bare dash-number id is not.
+//   - a bare PR number: `PR <n>` or `pr-<n>`. The repository convention is
+//     "#1785", so only those prefixed forms are scanned; a context-free number
+//     is never treated as a PR id (it would flag line numbers and counts).
 //   - `§N.N`: clause numbers of design/spec notes that live outside this
 //     repository. A reader here cannot follow them, so the sentence has to
 //     stand on its own instead.
@@ -27,11 +30,14 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = resolve(".");
 const ROADMAP_ID_PATTERN = "\\b(?:stage|phase)[-\\s]\\d+\\b";
 const ROADMAP_ID_RE = new RegExp(ROADMAP_ID_PATTERN, "i");
-const ROADMAP_ID_ALL_RE = new RegExp(ROADMAP_ID_PATTERN, "ig");
 const INTERNAL_RES: { name: string; re: RegExp }[] = [
   { name: "task-NN", re: /task-\d+/ },
+  { name: "card-N", re: /\bcard-\d+\b/ },
   { name: "§N.N", re: /§\s*\d/ },
   { name: "roadmap stage/phase id", re: ROADMAP_ID_RE },
+  // A PR id only when the prefix makes it unambiguous; "#1785" stays the
+  // sanctioned spelling and a bare number is never a hit.
+  { name: "bare PR number", re: /\b(?:PR|pr)(?:\s+|-)(?!\#)\d+\b/ },
 ];
 type RoadmapExemption = { line: number; phrase: string };
 
@@ -54,6 +60,77 @@ const isRoadmapExempt = (rel: string, lineNo: number, matched: string): boolean 
   (ROADMAP_PHASE_ALLOWED[rel] ?? []).some(
     e => e.line === lineNo && e.phrase.toLowerCase() === matched.toLowerCase(),
   );
+
+type InternalExemption = {
+  name: string;
+  line: number;
+  phrase: string;
+  reason: string;
+};
+
+/** Exact path + line + matched phrase + reason, never a path fragment. A stale
+ *  entry is itself a hit, so a later rewrite of the line forces its removal.
+ *  Empty today: the one historical card id was rewritten out of its note. The
+ *  mechanism is still exercised by the synthetic probes below, so the next
+ *  entry inherits a tested stale check. */
+const INTERNAL_ID_ALLOWED: Record<string, readonly InternalExemption[]> = {};
+
+const isInternalExempt = (
+  rel: string,
+  lineNo: number,
+  name: string,
+  matched: string,
+  allowed: Record<string, readonly InternalExemption[]> = INTERNAL_ID_ALLOWED,
+): boolean =>
+  (allowed[rel] ?? []).some(
+    e =>
+      e.name === name &&
+      e.line === lineNo &&
+      e.phrase.toLowerCase() === matched.toLowerCase(),
+  );
+
+const staleExemptionHits = (
+  rel: string,
+  lines: string[],
+  allowed: Record<string, readonly InternalExemption[]> = INTERNAL_ID_ALLOWED,
+): string[] =>
+  (allowed[rel] ?? []).flatMap(e =>
+    (lines[e.line - 1] ?? "").includes(e.phrase)
+      ? []
+      : [`${rel}: stale internal-id exemption at line ${e.line} (${e.name})`],
+  );
+
+/** Exemptions whose file is no longer walked (deleted or renamed). The per-line
+ *  check never sees such a file, so the path set is checked separately. */
+const unvisitedExemptionHits = (
+  visited: Set<string>,
+  allowed: Record<string, readonly InternalExemption[]> = INTERNAL_ID_ALLOWED,
+): string[] =>
+  Object.keys(allowed)
+    .filter(rel => !visited.has(rel))
+    .map(rel => `${rel}: stale internal-id exemption (file not found)`);
+
+/** One family over one file's lines. Shared by the real scan and the RED/GREEN
+ *  probes so the probes exercise the exact code the guard runs. */
+const familyHits = (
+  rel: string,
+  lines: string[],
+  name: string,
+  re: RegExp,
+): string[] => {
+  const all = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  const hits: string[] = [];
+  for (const [i, line] of lines.entries()) {
+    for (const m of line.matchAll(all)) {
+      if (name === "roadmap stage/phase id" && isRoadmapExempt(rel, i + 1, m[0])) {
+        continue;
+      }
+      if (isInternalExempt(rel, i + 1, name, m[0])) continue;
+      hits.push(`${rel}:${i + 1}: ${name} matched "${m[0]}"`);
+    }
+  }
+  return hits;
+};
 const MD_CITE_RE = /\b([A-Za-z0-9_.-]+\.md)\b/;
 const COMMENT_RE = /(^|\s)(\/\/|\*|\/\*|#|"""|''')/;
 const ALLOWED: string[] = [];
@@ -107,7 +184,7 @@ describe("internal identifiers stay out of source", () => {
   // The walker reads a few thousand files, but the per-line pass runs only for
   // files carrying one of the four exact marker shapes. The ceiling is a guard
   // against a future regression in that fast path, not a performance budget.
-  it("finds no internal task, clause, stage id or foreign markdown citation", () => {
+  it("finds no internal task, card, PR, clause, stage id or foreign markdown citation", () => {
     const files = [
       ...walk(resolve(REPO_ROOT, "foliplus"), [], SOURCE_EXT),
       ...walk(resolve(REPO_ROOT, "test"), [], SOURCE_EXT),
@@ -116,8 +193,10 @@ describe("internal identifiers stay out of source", () => {
     ];
     const md = repoMarkdown();
     const hits: string[] = [];
+    const visited = new Set<string>();
     for (const file of files) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
+      visited.add(rel);
       if (ALLOWED.includes(rel)) continue;
       const text = readFileSync(file, "utf-8");
       const lines = text.split("\n");
@@ -128,28 +207,21 @@ describe("internal identifiers stay out of source", () => {
           hits.push(`${rel}: stale roadmap exemption at line ${e.line}`);
         }
       }
-      // Fast path: none of the four markers means no citation and no internal
-      // id, so skip the per-line pass entirely.
+      hits.push(...staleExemptionHits(rel, lines));
+      // Fast path: none of the markers means no citation and no internal id,
+      // so skip the per-line pass entirely.
       if (
         !text.includes("task-") &&
+        !text.includes("card-") &&
         !text.includes("§") &&
         !text.includes(".md") &&
-        !ROADMAP_ID_RE.test(text)
+        !ROADMAP_ID_RE.test(text) &&
+        !/\b(?:PR|pr)[\s-]/.test(text)
       ) {
         continue;
       }
       for (const { name, re } of INTERNAL_RES) {
-        if (name === "roadmap stage/phase id") {
-          for (const [i, line] of lines.entries()) {
-            for (const m of line.matchAll(ROADMAP_ID_ALL_RE)) {
-              if (isRoadmapExempt(rel, i + 1, m[0])) continue;
-              hits.push(`${rel}:${i + 1}: ${name} matched "${m[0]}"`);
-            }
-          }
-        } else {
-          const m = text.match(re);
-          if (m) hits.push(`${rel}: ${name} matched "${m[0]}"`);
-        }
+        hits.push(...familyHits(rel, lines, name, re));
       }
       // Foreign-markdown citations are a source-comment rule. RST uses a
       // different directive syntax and its prose citations are handled by the
@@ -167,6 +239,7 @@ describe("internal identifiers stay out of source", () => {
         }
       }
     }
+    hits.push(...unvisitedExemptionHits(visited));
     expect(hits).toEqual([]);
   }, 60_000);
 
@@ -187,5 +260,50 @@ describe("internal identifiers stay out of source", () => {
     expect(isRoadmapExempt(circle, 70, "Phase".concat(" 99"))).toBe(false);
     expect(SOURCE_EXT.has(".rst")).toBe(true);
     expect(ROADMAP_PHASE_ALLOWED[circle]).toHaveLength(3);
+  });
+
+  it("recognises card ids and only prefixed bare PR numbers", () => {
+    const lines = (s: string): string[] => s.split("\n");
+    const family = (name: string): { name: string; re: RegExp } =>
+      INTERNAL_RES.find(r => r.name === name)!;
+
+    const card = family("card-N");
+    expect(
+      familyHits("probe.ts", lines("const x = card-" + "42;"), card.name, card.re),
+    ).toHaveLength(1);
+    expect(
+      familyHits("probe.ts", lines("const x = discard-" + "42;"), card.name, card.re),
+    ).toEqual([]);
+
+    const pr = family("bare PR number");
+    expect(
+      familyHits("probe.ts", lines("see PR" + " 1785"), pr.name, pr.re),
+    ).toHaveLength(1);
+    expect(
+      familyHits("probe.ts", lines("see pr" + "-1785"), pr.name, pr.re),
+    ).toHaveLength(1);
+    expect(familyHits("probe.ts", lines("see PR #1785"), pr.name, pr.re)).toEqual([]);
+    expect(familyHits("probe.ts", lines("the count is 1785"), pr.name, pr.re)).toEqual(
+      [],
+    );
+  });
+
+  it("an internal-id exemption is exact and must not go stale", () => {
+    const rel = "probe/notes.ts";
+    const allowed: Record<string, readonly InternalExemption[]> = {
+      [rel]: [{ name: "card-N", line: 2, phrase: "card-" + "30", reason: "probe" }],
+    };
+    expect(isInternalExempt(rel, 2, "card-N", "card-" + "30", allowed)).toBe(true);
+    expect(isInternalExempt(rel, 3, "card-N", "card-" + "30", allowed)).toBe(false);
+    expect(isInternalExempt(rel, 2, "card-N", "card-" + "31", allowed)).toBe(false);
+    expect(staleExemptionHits(rel, ["x", "x"], allowed)).toHaveLength(1);
+    expect(staleExemptionHits(rel, ["x", "bench card-" + "30"], allowed)).toEqual([]);
+    // A deleted or renamed file is stale even though its lines are never read.
+    expect(unvisitedExemptionHits(new Set(["kept/file.ts"]), allowed)).toEqual([
+      `${rel}: stale internal-id exemption (file not found)`,
+    ]);
+    expect(unvisitedExemptionHits(new Set([rel]), allowed)).toEqual([]);
+    // The live table is empty and must stay stale-free by construction.
+    expect(staleExemptionHits("any/file.ts", ["x"])).toEqual([]);
   });
 });

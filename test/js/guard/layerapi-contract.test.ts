@@ -73,11 +73,29 @@ const referencingFiles = (sources: Map<string, string>): string[] => {
   return hits.sort();
 };
 
-/** Files that declare the table (textual: a declaration is unique, and this
- *  check is about count, not shape). */
+/** Files that declare the table. AST, not text: a declaration is unique and
+ *  this check is about count, so a comment or string spelling the same words
+ *  must not count as a second owner. */
 const declarationFiles = (sources: Map<string, string>): string[] => {
-  const pattern = new RegExp(`\\bconst\\s+${VAR}\\s*=`);
-  return [...sources].filter(([, src]) => pattern.test(src)).map(([file]) => file);
+  const hits: string[] = [];
+  for (const [file, src] of sources) {
+    let found = false;
+    const visit = (node: ts.Node): void => {
+      if (found) return;
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.name.text === VAR
+      ) {
+        found = true;
+        return;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(parse(file, src));
+    if (found) hits.push(file);
+  }
+  return hits.sort();
 };
 
 /** Copy spellings: an object spread, structuredClone or Object.assign of the
@@ -359,6 +377,17 @@ describe("LayerAPI capability contract", () => {
     expect(injected).not.toBe(read(CONTROLLER));
     expect(slotViolations(CONTROLLER, injected).length).toBeGreaterThan(0);
     expect(slotViolations(CONTROLLER, read(CONTROLLER))).toEqual([]);
+  });
+
+  it("does not count a comment or string mention as a declaration", () => {
+    const mentioned = new Map(sources);
+    mentioned.set(
+      "foliplus/js/core/layer/mention.ts",
+      [`// const ${VAR} = {};`, `const note = "const ${VAR} =";`].join("\n"),
+    );
+    expect(declarationFiles(mentioned)).toEqual([CONST]);
+    mentioned.set("foliplus/js/core/layer/fake.ts", `const ${VAR} = {};`);
+    expect(declarationFiles(mentioned)).toHaveLength(2);
   });
 
   it("turns RED on a second declaration or a structuredClone copy", () => {
