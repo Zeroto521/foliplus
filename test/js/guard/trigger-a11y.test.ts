@@ -7,6 +7,7 @@
 // applyTriggerA11y and forbids a bare setAttribute spelling of the identity
 // attributes outside the helper. The row contract (optionRow.ts) and the label
 // attributes on each control are deliberately out of scope.
+import { stripComments } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,11 +21,6 @@ const ADAPTERS = [
 ];
 const HELPER = "foliplus/js/ui/optionRow.ts";
 const IDENTITY_ATTRS = ["aria-haspopup", "aria-controls", "aria-owns"];
-
-const stripComments = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, m => m.replace(/[^\r\n]/g, " "));
 
 describe("trigger ARIA single owner", () => {
   it("routes every adapter through applyTriggerA11y", () => {
