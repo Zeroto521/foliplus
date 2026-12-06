@@ -1,4 +1,4 @@
-// ui/panelReset — the shared outcome of a panel-wide Reset/Clear.
+// ui/panel/panelReset — the shared outcome of a panel-wide Reset/Clear.
 /**
  * A panel-wide Reset/Clear restores values; it does not dismiss the panel.
  * The decision lives here, not at the call sites: a surface says only what
@@ -12,7 +12,7 @@
  * The focus target: the Reset/Clear button, or a resolver when the reset hides
  * or disables that button and focus has to fall to the next visible control.
  */
-import { ariaBool } from "./aria.js";
+import { ariaBool } from "../aria.js";
 import { createLogger } from "#platform/log.js";
 
 type PanelResetFocus = HTMLElement | (() => HTMLElement | null);
