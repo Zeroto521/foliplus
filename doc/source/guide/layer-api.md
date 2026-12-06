@@ -58,6 +58,40 @@ else — `window.foliplus.core.*`, the tier barrels, panel DOM and the internal
 command/doc types — is non-contract implementation detail and may disappear
 without a version bump.
 
+## Filter sub-contract
+
+`map.foliplus.filterStore` is the per-map filter store shared by every
+filter-capable control (Heatmap, Measure, LayerControl). A surface registers a
+host for one `(layerId, source)` pair; reads, writes and resets all go through
+the store, and the store is the only writer of `OrderDoc.filters`. Obtain it
+with `ensureFilterStore(map)` (the same ensure-style accessor as the event bus
+and the mode manager).
+
+<!-- layer-filter-surface-start -->
+
+| Symbol | Kind | Contract |
+| --- | --- | --- |
+| `ensureFilterStore` | accessor | Return the per-map store, creating and mounting it on first use; every control on a map shares the instance. |
+| `FilterStore` | type | The store facade: host registry, read/write/reset, filter model and revalidation. |
+| `FilterSourceHost` | type | The variant bits one surface supplies: normalize, apply, optional publish, dimensions, counts and hasFields. |
+| `FilterRecord` | type | The persisted shape of `OrderDoc.filters`: layer id -> namespace -> `{ touched, value }`. |
+| `LayerFilter` | type | The filter AST (and/or/atom/enum) or `undefined` for no filter. |
+| `LayerFilterModel` | type | What a filter panel renders for one source: dimensions, committed filter, kept and total counts. |
+| `FilterEnumDimension` | type | One enum dimension a host exposes: field, options, truncation and multi-select flags. |
+| `FILTER_KIND` | vocabulary | The three leaf/dimension kinds persisted in filters (`enum` / `range` / `atom`). |
+| `FILTER_SOURCE` | vocabulary | The two built-in source slots (`measure` / `generic`); dynamic sources are namespaced by the store. |
+| `parsePersistedFilter` | helper | Read one persisted filter node; an invalid node reads as no filter, never a partially-applied condition. |
+
+<!-- layer-filter-surface-end -->
+
+These names are exported from the `#core/layer` barrel; controls import them
+from there (the tier-barrel rule), and third parties read them from
+`window.foliplus.core.layer`. The store's engine internals
+(`buildFilterFeatures`, `filterLeafSet`, `normalizeFilter`, `pickFilterField`, ...)
+are not part of this sub-contract: a first-party control that still needs one is
+admitted explicitly in `test/js/guard/layer-public-surface.allowlist.json` with a
+reason and a tracking card.
+
 ## Reading and writing
 
 Read effective state from `view()`, `getLayer(id)`, `visibilityOf(id)` and
