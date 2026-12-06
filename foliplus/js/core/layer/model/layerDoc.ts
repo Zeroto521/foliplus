@@ -174,6 +174,7 @@ const clearLayerDocDomain = (
 };
 
 export {
+  SAVE_DEBOUNCE_MS,
   layerDocKeyOf,
   readLayerDoc,
   saveLayerDoc,
