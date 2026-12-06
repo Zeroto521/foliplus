@@ -6,7 +6,7 @@
 // element, the pseudo-fullscreen container, or <body>), which is the whole
 // point: anything inside the panel is clipped by its overflow and painted under
 // its header.
-import { placeSurface } from "../placementAdapter.js";
+import { placeSurface } from "../placement/placementAdapter.js";
 import { SLIDER_CLASS } from "../sliderClassName.js";
 import { dom } from "#platform/dom.js";
 import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
