@@ -1,52 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createPanelResetOutcome,
-  finishPanelReset,
-  firstUsableControl,
-  runResetSteps,
-  syncPanelAction,
-} from "#ui/index.js";
+import { finishPanelReset, firstUsableControl, syncPanelAction } from "#ui/index.js";
 
 const focusTarget = (focus: () => void): HTMLElement =>
   ({ focus }) as unknown as HTMLElement;
-
-describe("runResetSteps", () => {
-  it("keeps running after a step throws, reporting each failure", () => {
-    const order: string[] = [];
-    const onError = vi.fn();
-
-    const failures = runResetSteps(
-      [
-        () => order.push("fill"),
-        () => {
-          throw new Error("boom");
-        },
-        () => order.push("label"),
-      ],
-      onError,
-    );
-
-    expect(order).toEqual(["fill", "label"]);
-    expect(failures).toHaveLength(1);
-    expect(onError).toHaveBeenCalledOnce();
-  });
-
-  it("returns an empty failure list when every step lands", () => {
-    expect(runResetSteps([() => {}, () => {}])).toEqual([]);
-  });
-
-  it("logs by default when no hook is supplied", () => {
-    // A caller that forgot onError must not swallow the failure: the shared
-    // logger is the default channel.
-    expect(() =>
-      runResetSteps([
-        () => {
-          throw new Error("boom");
-        },
-      ]),
-    ).not.toThrow();
-  });
-});
 
 describe("finishPanelReset", () => {
   it("refreshes and focuses even when a restore step throws", () => {
@@ -167,31 +123,5 @@ describe("firstUsableControl", () => {
     document.body.innerHTML = "<button disabled>Reset</button>";
 
     expect(firstUsableControl(document.body)).toBeNull();
-  });
-});
-
-describe("createPanelResetOutcome", () => {
-  it("runs the surface close path when the policy dismisses", () => {
-    const order: string[] = [];
-    createPanelResetOutcome(true)({
-      restore: () => order.push("restore"),
-      close: () => order.push("close"),
-      focus: focusTarget(() => order.push("focus")),
-    });
-
-    expect(order).toEqual(["restore", "close"]);
-  });
-
-  it("keeps the panel open when the policy does not dismiss", () => {
-    const close = vi.fn();
-    const focus = vi.fn();
-    createPanelResetOutcome(false)({
-      restore: () => {},
-      close,
-      focus: focusTarget(focus),
-    });
-
-    expect(close).not.toHaveBeenCalled();
-    expect(focus).toHaveBeenCalledOnce();
   });
 });

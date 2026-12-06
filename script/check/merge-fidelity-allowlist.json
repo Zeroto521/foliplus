@@ -178,5 +178,13 @@
   {
     "file": "test/js/guard/assignment-schema.test.ts",
     "reason": "Pin follows the merged head: the folder identity change moved assignment literals in present.ts and default.ts, and merging main moved them again, so the write-site line numbers were recalculated against the merged tree. No main rule or assertion was reverted; the stale-pin assertion is unchanged."
+  },
+  {
+    "file": "foliplus/js/ui/index.ts",
+    "reason": "This PR retires isDegenerate, a dead export, while main had just kept it re-exported from the placement kernel. The merge therefore removes that one line, which the fidelity check reads as a missing main hunk; it is the reviewed retirement, not a revert. Main's ListCursor and placement exports are still present in the merged file."
+  },
+  {
+    "file": "foliplus/js/ui/placement/index.ts",
+    "reason": "Main moved the placement kernel into placement/index.ts together with the dead isDegenerate helper; this PR retires isDegenerate, so the merge removes exactly that 8-line block. computePlacement, the kernel's live export, is intact - the reviewed retirement, not a reverted main hunk."
   }
 ]

@@ -5,7 +5,6 @@ import {
   type PlacementOpts,
   type SurfaceSize,
   computePlacement,
-  isDegenerate,
 } from "#ui/index.js";
 
 const rect = (
@@ -21,18 +20,6 @@ const rect = (
 });
 
 const viewport: PlacementBox = { top: 0, right: 1280, bottom: 720, left: 0 };
-
-describe("isDegenerate", () => {
-  it("is false for a real rectangle", () => {
-    expect(isDegenerate(rect(0, 100, 50, 0))).toBe(false);
-  });
-  it("is true when top >= bottom", () => {
-    expect(isDegenerate(rect(50, 100, 50, 0))).toBe(true);
-  });
-  it("is true when left >= right", () => {
-    expect(isDegenerate(rect(0, 100, 50, 100))).toBe(true);
-  });
-});
 
 describe("computePlacement — width strategy", () => {
   const anchor = rect(20, 220, 60, 120);
