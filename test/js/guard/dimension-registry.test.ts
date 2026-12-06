@@ -26,7 +26,10 @@ import "#control/LayerControl/ui/style/iconColor.js";
 import "#control/LayerControl/ui/style/labelDimension.js";
 import "#control/LayerControl/ui/style/markerColor.js";
 import "#control/LayerControl/ui/style/opacity.js";
-import { listDimensions } from "#control/LayerControl/ui/style/registry.js";
+import {
+  getDimension,
+  listDimensions,
+} from "#control/LayerControl/ui/style/registry.js";
 import "#control/LayerControl/ui/style/size.js";
 import "#control/LayerControl/ui/style/zoomRange.js";
 
@@ -123,10 +126,18 @@ describe("control-side table and descriptors", () => {
     const registered = listDimensions().map(dimension => dimension.key);
     expect(new Set(registered).size).toBe(registered.length);
     expect(new Set(registered)).toEqual(new Set(Object.values(DIM)));
-    for (const dimension of listDimensions()) {
-      const style = STYLE_DIM_TABLE.find(spec => spec.key === dimension.key)!;
-      expect(dimension.intentKeys ?? [], dimension.key).toEqual([...style.intentKeys]);
+  });
+
+  it("takes intent keys from the core table, not the panel table", () => {
+    // The panel binding carries panel facts only: a row with intentKeys would
+    // be the hand-copied second source this derivation removed.
+    for (const spec of STYLE_DIM_TABLE) {
+      expect(spec, spec.key).not.toHaveProperty("intentKeys");
     }
+    // End-to-end: the registered descriptor owns exactly the table's keys.
+    expect([...(getDimension(DIM.OPACITY)?.intentKeys ?? [])]).toEqual([
+      INTENT.OPACITY,
+    ]);
   });
 });
 

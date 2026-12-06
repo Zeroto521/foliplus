@@ -75,6 +75,7 @@ import {
   STYLE_PROVENANCE,
 } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
+import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
 import type {
   DimensionValueSource,
   LayerDimension,
@@ -105,24 +106,36 @@ const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
   if (registry.has(d.key)) {
     throw new Error(log.msg(`dimension "${d.key}" already registered`));
   }
+  // Intent keys are a domain fact of the core table, never a descriptor
+  // literal: a hand-written list that disagrees is a second source and fails
+  // loudly instead of drifting.
+  const intentKeys = intentKeysOf(d.key);
+  if (d.intentKeys && [...d.intentKeys].join() !== intentKeys.join()) {
+    throw new Error(
+      log.msg(
+        `dimension "${d.key}" intentKeys must be derived from DIMENSION_REGISTRY`,
+      ),
+    );
+  }
+  const base = { ...d, intentKeys };
   const descriptor =
-    d.intentKeys && !d.valueSource
+    intentKeys.length > 0 && !base.valueSource
       ? {
-          ...d,
+          ...base,
           valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {
-            if (!d.gate(ui, layerId)) return STYLE_PROVENANCE.NONE;
+            if (!base.gate(ui, layerId)) return STYLE_PROVENANCE.NONE;
             // Every owned key is a provenance-marked override (the style dims
             // that install this default all stamp LayerOverride keys); the
             // type is IntentKey[] because PaintDimension.intentKeys is that
             // wide, but name/label (non-overrides) never reach here.
-            return d.intentKeys!.some(key =>
+            return intentKeys.some(key =>
               ui.intentStore.isIntentSet(layerId, key as LayerOverride),
             )
               ? STYLE_PROVENANCE.INTENT
               : STYLE_PROVENANCE.AUTHOR;
           },
         }
-      : d;
+      : base;
   registry.set(d.key, descriptor);
   return descriptor;
 };

@@ -547,7 +547,6 @@ const ICON_DIMENSION = registerDimension<IconIntent>({
     });
   },
   reset: (ui, layerId) => resetLayerIcon(ui, layerId),
-  intentKeys: [INTENT.ICON],
   contentChange: {
     kind: "frame",
     face: FACE.ICON,
