@@ -66,8 +66,9 @@ type AllowEntry = {
 //   "LayerControl/ui/overlayPanel/filter.ts:507":
 // The live allowlist below uses rel + anchors so an import move does not go stale.
 // Provenance (this merge): the Heatmap entries were relocated from
-// extract.ts/manager.ts/ui.ts to scan/extract.ts, manager/core.ts,
-// manager/surface.ts and ui/panel.ts by the manager/+ui/ split; main's
+// extract.ts/manager.ts/ui.ts to scan/extract.ts, manager/core.ts and
+// ui/panel.ts by the manager/+ui/ split (surface.ts was later folded into
+// manager/composition.ts); main's
 // reason strings are kept verbatim at the new mirrored paths.
 
 const ALLOW_ENTRIES: readonly AllowEntry[] = [

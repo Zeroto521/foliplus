@@ -50,7 +50,7 @@ export {
   NATIVE_PANE_Z_OFFSET,
   topSlotZ,
   zFor,
-} from "./z.js";
+} from "./runtime/z.js";
 export { LayerFactory } from "./runtime/layerFactory.js";
 export { LayerInfoRegistry } from "./runtime/layerInfoRegistry.js";
 export {
@@ -84,7 +84,7 @@ export {
   isGroupRow,
   countChildLayersOf,
   countVisibleChildLayers,
-} from "./traverse.js";
+} from "./runtime/traverse.js";
 export {
   drawAlpha,
   getLayerAlpha,

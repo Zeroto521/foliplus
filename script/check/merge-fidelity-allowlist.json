@@ -5,7 +5,7 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main commit 97c90a15d adjusted declaration-site line numbers in this allowlist; Batch A relocated those Heatmap sites to scan/extract.ts, manager/core.ts, manager/surface.ts and ui/panel.ts. The entries were rewritten to the new mirrored paths and lines, preserving main's vocabulary at different diff positions."
+    "reason": "Main commit 97c90a15d adjusted declaration-site line numbers in this allowlist; Batch A relocated those Heatmap sites to scan/extract.ts, manager/core.ts, manager/surface.ts and ui/panel.ts. The entries were rewritten to the new mirrored paths and lines, preserving main's vocabulary at different diff positions. manager/surface.ts has since been folded into manager/composition.ts; this is historical provenance."
   },
   {
     "file": "test/js/ui/listbox.test.ts",
@@ -54,10 +54,6 @@
   {
     "file": "foliplus/js/control/MeasureControl/manager.ts",
     "reason": "Main keeps the unsplit 671-line manager.ts and its latest change there rewrote the two LAYER_STYLE_CHANGE payloads to ORIGIN_KIND.INTENT / INTENT_VIA.PANEL plus the matching import. This PR deletes manager.ts in favour of manager/index.ts because style-check rule 5 forbids a file and a same-named directory at one level; the facade and manager/label.ts carry that provenance rewrite verbatim (same two payload objects), and the rest of the file's fidelity delta is relocated verbatim into manager/filter.ts, manager/label.ts and manager/handleEdit.ts. No main behavior was reverted; listener pins now point at the facade's 370/401 sites."
-  },
-  {
-    "file": "test/js/control/LayerControl/ui/style/fillValue.test.ts",
-    "reason": "The approved aspect split moves main's 66 added lines (three declared-fill revalidation cases) from the canonical file into test/js/control/LayerControl/ui/style/fillValue.mode.test.ts, where they are preserved verbatim inside the mode-contract describe. All other main hunks in this file are superseded by the split; no test was dropped."
   },
   {
     "file": "foliplus/js/control/MeasureControl/manager/filter.ts",

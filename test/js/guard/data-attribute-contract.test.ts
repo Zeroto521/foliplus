@@ -6,7 +6,8 @@
 // occurrence in production code means a second, invisible owner — if the
 // contract changes, that site quietly keeps the old spelling. Comments and
 // documentation strings are not executable and are stripped before the scan.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -22,21 +23,6 @@ const CONTRACT: Record<string, string[]> = {
   "data-style-dim": ["control/LayerControl/ui/style/paintDimension.ts"],
   "data-foliplus-export": ["core/exportContract.ts"],
 };
-
-const listTs = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) out.push(...listTs(full));
-    else if (entry.endsWith(".ts")) out.push(full);
-  }
-  return out;
-};
-
-const stripComments = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, m => m.replace(/[^\r\n]/g, " "));
 
 /** Bare contract-attribute spellings outside their owner, keyed by file:line. */
 const bareAttributeSites = (
@@ -65,7 +51,7 @@ const bareAttributeSites = (
 };
 
 describe("data-attribute contract", () => {
-  const sources = listTs(JS_ROOT).map(file => ({
+  const sources = [...walkFiles(JS_ROOT, { extensions: [".ts"] })].map(file => ({
     rel: relative(JS_ROOT, file).replace(/\\/g, "/"),
     src: readFileSync(file, "utf8"),
   }));
