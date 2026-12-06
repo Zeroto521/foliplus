@@ -66,6 +66,19 @@ const scan = (src: string, file: string): string[] => {
   return out;
 };
 
+/** Allowlist entries that no longer justify themselves: a missing file or a
+ *  file with no legacy match left. */
+const staleAllowlist = (allow: ReadonlySet<string>): string[] =>
+  [...allow].filter(rel => {
+    let src: string;
+    try {
+      src = readFileSync(resolve(ROOT, rel), "utf8");
+    } catch {
+      return true;
+    }
+    return [...codeOnly(src).matchAll(legacyPattern)].length === 0;
+  });
+
 const violations = (): string[] => {
   const vocabulary = valuesOf(readFileSync(DOC, "utf8"));
   if (
@@ -83,15 +96,16 @@ describe("placement provenance single source", () => {
   });
 
   it("keeps every allowlist entry live (stale path is RED)", () => {
-    for (const rel of ALLOW) {
-      const matches = [
-        ...codeOnly(readFileSync(resolve(ROOT, rel), "utf8")).matchAll(legacyPattern),
-      ];
-      expect(
-        matches.length,
-        `${rel}: allowlist entry no longer matches`,
-      ).toBeGreaterThan(0);
-    }
+    expect(staleAllowlist(ALLOW)).toEqual([]);
+    // In-test probe: the production allowlist is empty, so the assertion above
+    // is vacuous on its own. A real file with no legacy match and a deleted
+    // path must both be reported stale - that is the RED a stale entry hits.
+    expect(staleAllowlist(new Set(["foliplus/js/core/layer/model/doc.ts"]))).toEqual([
+      "foliplus/js/core/layer/model/doc.ts",
+    ]);
+    expect(staleAllowlist(new Set(["foliplus/js/does-not-exist.ts"]))).toEqual([
+      "foliplus/js/does-not-exist.ts",
+    ]);
   });
 
   // Three RED self-tests: a bare user value, a second source word, and the

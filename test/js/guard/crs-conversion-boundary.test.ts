@@ -20,7 +20,6 @@ const ROOT = resolve(".");
 const SOURCE = resolve(ROOT, "foliplus/js");
 const CALL = /\b(toWgs84|fromWgs84)\s*\(/g;
 const ALLOWED = new Set([
-  "foliplus/js/core/geo/coord.ts", // owns the conversion primitives
   "foliplus/js/core/geocode/mapProvider.ts", // geocode provider boundary
   "foliplus/js/control/SearchControl/logic/search.ts", // provider + persisted history
   "foliplus/js/control/SearchControl/logic/history.ts", // persisted history read
@@ -80,22 +79,40 @@ describe("CRS conversion boundary", () => {
     }
   });
 
-  it("keeps every allowlist entry live (stale path or dead call is RED)", () => {
+  /** Allowlisted paths that no longer justify themselves: missing from the
+   *  tree, or with no WGS84 conversion call left - the same CALL shape the
+   *  main scan reports. */
+  const staleAllowlist = (allowed: ReadonlySet<string>): string[] => {
     const byRel = new Map(
       walk(SOURCE, []).map(file => [relative(ROOT, file).replace(/\\/g, "/"), file]),
     );
-    for (const rel of ALLOWED) {
+    return [...allowed].filter(rel => {
       const file = byRel.get(rel);
-      if (!file) expect.fail(`${rel}: allowlisted but no longer in foliplus/js`);
-      // A registered module may own the primitives (declare them) or call
-      // them; either way the entry is live. Only a module with no reference
-      // left at all is stale.
-      const code = codeOnly(readFileSync(file, "utf8"));
-      expect(
-        /\b(?:toWgs84|fromWgs84)\b/.test(code),
-        `${rel}: allowlist entry has no CRS conversion left`,
-      ).toBe(true);
-    }
+      if (!file) return true;
+      return [...codeOnly(readFileSync(file, "utf8")).matchAll(CALL)].length === 0;
+    });
+  };
+
+  it("keeps every allowlist entry live (a stale path or dead call is RED)", () => {
+    expect(staleAllowlist(ALLOWED)).toEqual([]);
+    // In-test probe: an existing module with no conversion call, and a deleted
+    // path, must both be reported stale - otherwise a dead entry could sit in
+    // the allowlist forever.
+    expect(staleAllowlist(new Set(["foliplus/js/core/geo/coord.ts"]))).toEqual([
+      "foliplus/js/core/geo/coord.ts",
+    ]);
+    expect(staleAllowlist(new Set(["foliplus/js/does-not-exist.ts"]))).toEqual([
+      "foliplus/js/does-not-exist.ts",
+    ]);
+  });
+
+  it("keeps the conversion primitives in their owner module", () => {
+    // coord.ts owns the primitives but calls them nowhere, so it needs no
+    // allowlist entry (the allowlist is for CALL sites). Pin the ownership
+    // fact here so deleting the primitives is still RED.
+    const owner = codeOnly(readFileSync(resolve(SOURCE, "core/geo/coord.ts"), "utf8"));
+    expect(owner).toMatch(/const toWgs84\b/);
+    expect(owner).toMatch(/const fromWgs84\b/);
   });
 
   it("skips a file under a registered boundary path (findings(root) teeth)", () => {
@@ -103,7 +120,7 @@ describe("CRS conversion boundary", () => {
     // it actually suppresses: a fixture at the registered relative path is not
     // reported, so findings() is not dull and root-relative matching works.
     const dir = mkdtempSync(join(tmpdir(), "crs-allowed-"));
-    const allowed = join(dir, "foliplus", "js", "core", "geo", "coord.ts");
+    const allowed = join(dir, "foliplus", "js", "core", "geocode", "mapProvider.ts");
     mkdirSync(dirname(allowed), { recursive: true });
     writeFileSync(allowed, "toWgs84({} as L.Map, 1, 2);\n");
     try {
