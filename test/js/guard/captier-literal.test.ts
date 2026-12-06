@@ -18,6 +18,11 @@
 // literal (`/"/`) starts a string token that swallows the rest of that line.
 // Neither shape exists in the production tree today; add a RED fixture before
 // narrowing the scanner.
+import {
+  STRING_MARK,
+  staleLineAllowlist,
+  tokenizeStrings,
+} from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -30,93 +35,18 @@ const TYPE = "foliplus/js/core/layer/runtime/type.ts";
 /** Tier values, in the order CAP_TIER declares them. */
 const TIERS: readonly string[] = ["native", "pane", "none"];
 
-/** Marks a string-literal token in the scan text; never occurs in source. */
-const TOKEN = "\u0001";
-
 /** Exact file|trimmed-line exemptions. Empty on purpose: the vocabulary has one owner. */
 const ALLOWED: Record<string, string> = {};
 
 /** LF-normalized source, so a Windows checkout (CRLF) parses like CI (LF). */
 const normalize = (src: string): string => src.replace(/\r\n/g, "\n");
 
-/**
- * Normalize source for scanning: line/block comments become spaces, each string
- * literal becomes one \u0001<value>\u0001 token (non-tier strings become an empty
- * token), and template literals are skipped whole. Newlines are preserved, so a
- * match index maps back to a real line. Adjacent tier tokens joined by `|` are a
- * union — inside one string there is only one token, so union-like data cannot
- * false-positive; a union split across lines or written with single quotes still
- * tokenizes to adjacent tokens, so it cannot slip through.
- */
-const scanText = (src: string): string => {
-  const out: string[] = [];
-  const blank = (ch: string): string => (ch === "\n" ? "\n" : " ");
-  let i = 0;
-  while (i < src.length) {
-    const ch = src[i];
-    if (ch === "/" && src[i + 1] === "/") {
-      while (i < src.length && src[i] !== "\n") {
-        out.push(" ");
-        i += 1;
-      }
-      continue;
-    }
-    if (ch === "/" && src[i + 1] === "*") {
-      i += 2;
-      out.push(" ", " ");
-      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
-        out.push(blank(src[i]));
-        i += 1;
-      }
-      if (i < src.length) {
-        out.push(" ", " ");
-        i += 2;
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      const quote = ch;
-      let j = i + 1;
-      let value = "";
-      while (j < src.length && src[j] !== quote) {
-        if (src[j] === "\\") {
-          value += src.slice(j, j + 2);
-          j += 2;
-          continue;
-        }
-        value += src[j];
-        j += 1;
-      }
-      const tier = TIERS.includes(value) ? value : "";
-      out.push(TOKEN, tier, TOKEN);
-      for (const c of value) {
-        if (c === "\n") out.push("\n");
-      }
-      i = j + 1;
-      continue;
-    }
-    if (ch === "`") {
-      let j = i + 1;
-      while (j < src.length) {
-        if (src[j] === "\\") {
-          j += 2;
-          continue;
-        }
-        if (src[j] === "`") break;
-        out.push(blank(src[j]));
-        j += 1;
-      }
-      i = j + 1;
-      continue;
-    }
-    out.push(ch);
-    i += 1;
-  }
-  return out.join("");
-};
+/** Tokenize with the shared scanner, keeping only capability-tier words. */
+const scanText = (src: string): string =>
+  tokenizeStrings(src, value => (TIERS.includes(value) ? value : ""));
 
 /** A tier union is 2–3 adjacent tier string tokens joined by `|`. */
-const TIER_TOKEN = `${TOKEN}(?:native|pane|none)${TOKEN}`;
+const TIER_TOKEN = `${STRING_MARK}(?:native|pane|none)${STRING_MARK}`;
 const TIER_UNION = new RegExp(
   `${TIER_TOKEN}\\s*\\|\\s*${TIER_TOKEN}(?:\\s*\\|\\s*${TIER_TOKEN})?`,
   "g",
@@ -142,23 +72,6 @@ const violationsOf = (file: string, src: string): string[] => {
   }
   return hits;
 };
-
-/** Keys of an exact allowlist that no longer name a real (trimmed) source line. */
-const staleAllowlist = (entries: Record<string, string>): string[] =>
-  Object.keys(entries).filter(key => {
-    const cut = key.indexOf("|");
-    const file = key.slice(0, cut);
-    const line = key.slice(cut + 1);
-    try {
-      return !read(file)
-        .split("\n")
-        .some(actual => actual.trim() === line);
-    } catch {
-      // A deleted/renamed file cannot hold the pinned line: the entry is stale,
-      // not a reason to crash the guard.
-      return true;
-    }
-  });
 
 const blockOf = (src: string, open: string, close: string): string => {
   const from = src.indexOf(open);
@@ -255,8 +168,10 @@ describe("capability tier vocabulary single source", () => {
 
   it("keeps the allowlist empty and rejects a stale entry", () => {
     expect(ALLOWED).toEqual({});
-    expect(staleAllowlist(ALLOWED)).toEqual([]);
-    expect(staleAllowlist({ [`${CONST}|retired line`]: "stale" })).toHaveLength(1);
+    expect(staleLineAllowlist(ALLOWED, read)).toEqual([]);
+    expect(
+      staleLineAllowlist({ [`${CONST}|retired line`]: "stale" }, read),
+    ).toHaveLength(1);
   });
 
   // Negative controls: the scan must reject an injected union, otherwise the
@@ -321,7 +236,10 @@ describe("capability tier vocabulary single source", () => {
 
   it("reports a deleted allowlist file as stale instead of throwing", () => {
     expect(
-      staleAllowlist({ "foliplus/js/does-not-exist.ts|anything": "deleted file" }),
+      staleLineAllowlist(
+        { "foliplus/js/does-not-exist.ts|anything": "deleted file" },
+        read,
+      ),
     ).toHaveLength(1);
   });
 });
