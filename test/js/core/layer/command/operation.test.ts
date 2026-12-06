@@ -15,15 +15,13 @@ import {
   type OrderDoc,
   childrenOf,
   createBranch,
+  defaultDoc,
   deleteBranch,
   dropNode,
-  emptyOrderDoc,
-  isOrderDoc,
   moveBranch,
   moveInto,
   moveToIndex,
   pruneEmptyFolders,
-  resetOrder,
   stepNode,
 } from "#core/layer/index.js";
 
@@ -366,17 +364,17 @@ describe("stepNode sibling-lookup miss", () => {
 
 describe("createBranch role guards", () => {
   it("rejects a group carrying a role", () => {
-    const d = emptyOrderDoc();
+    const d = defaultDoc([]);
     expect(createBranch(d, "group", "group:g", "G", "overlay")).toBe(d);
   });
 
   it("rejects a folder without a role", () => {
-    const d = emptyOrderDoc();
+    const d = defaultDoc([]);
     expect(createBranch(d, "folder", "folder:overlay:g", "G")).toBe(d);
   });
 
   it("accepts a group without a role (derives from the container layer)", () => {
-    const d = emptyOrderDoc();
+    const d = defaultDoc([]);
     const out = createBranch(d, "group", "group:g", "G");
     expect(out.nodes["group:g"]).toMatchObject({
       kind: ORDER_KIND.GROUP,
@@ -387,26 +385,8 @@ describe("createBranch role guards", () => {
   });
 
   it("rejects a non-branch kind", () => {
-    const d = emptyOrderDoc();
+    const d = defaultDoc([]);
     expect(createBranch(d, "layer", "layer:a", "A")).toBe(d);
-  });
-});
-
-describe("resetOrder default handling", () => {
-  it("clones a valid default document", () => {
-    const defaults = doc({ "layer:a": layer(null, "a0") });
-    const out = resetOrder(defaults);
-    expect(out).not.toBe(defaults);
-    expect(isOrderDoc(out)).toBe(true);
-    expect(out.nodes["layer:a"]).toEqual(defaults.nodes["layer:a"]);
-  });
-
-  it("returns an empty doc for an invalid default (preserving the guard)", () => {
-    // The isOrderDoc check on line 201: an invalid default falls back to empty
-    // rather than being cloned.
-    const invalid = { nodes: { "layer:a": { kind: "layer", parent: null } } };
-    const out = resetOrder(invalid as unknown as OrderDoc);
-    expect(out).toEqual(emptyOrderDoc());
   });
 });
 
