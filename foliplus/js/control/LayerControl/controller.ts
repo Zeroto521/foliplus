@@ -1445,7 +1445,7 @@ class LayerController implements LayerAPI {
     ui.syncToggleAll(ROLE.OVERLAY);
     ui.syncToggleAll(ROLE.BASE);
     // 2. Every layer row's count column (a layer count may have shifted).
-    ui.refreshAllCounts();
+    ui.repaintRowContent();
     // 3. The tree connectors: a member may have become / stopped being the
     //    last of its branch.
     ui.refreshTreeConnectors();

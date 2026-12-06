@@ -133,7 +133,7 @@ describe("perf/list syncRowOrder", () => {
     const { manager, ui } = initFixture({ data: benchData(198, 2) });
     const insertBefore = vi.spyOn(attachedPanel(ui), "insertBefore");
     const applyIntentState = vi.spyOn(ui, "applyIntentState");
-    const refreshAllCounts = vi.spyOn(ui, "refreshAllCounts");
+    const repaintRowContent = vi.spyOn(ui, "repaintRowContent");
     const target = "overlay_99";
 
     manager.moveLayerUp(target);
@@ -144,7 +144,7 @@ describe("perf/list syncRowOrder", () => {
     // No projection sweep, no count repaint: a position change touches
     // neither row state nor membership.
     expect(applyIntentState).not.toHaveBeenCalled();
-    expect(refreshAllCounts).not.toHaveBeenCalled();
+    expect(repaintRowContent).not.toHaveBeenCalled();
   }, 120_000);
 
   it("pins the long-forward reconcile ceiling at one write per sibling", () => {
