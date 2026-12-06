@@ -26,7 +26,6 @@
 // (see resolveSharedRegistryPlugin). Tests keep importing the stub.
 import "./_shared-registry.js";
 import { cacheSuggestion, geocode, reverseGeocode } from "#core/geocode/index.js";
-import { publishDevicePixel } from "#core/leaflet/index.js";
 import {
   HINT_DURATION,
   HintManager,
@@ -80,10 +79,6 @@ if (!foliplus.isInitialized) {
       // Ignore: the warning above is already recorded.
     }
   }
-
-  // One device pixel as a CSS length for the tile-seam clip (css/common/
-  // tile.css). Page-wide, not per map: every map on this document inherits it.
-  publishDevicePixel();
 
   Object.assign(window.foliplus, {
     // Global geocoding (shared bidirectional cache + throttle).

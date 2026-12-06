@@ -25,6 +25,7 @@ export type { MapEventHandlers } from "./type.js";
 // implementation now lives in ui/panelHost.ts (core may read the ui tier).
 export { adjustPanelZIndex } from "#ui/index.js";
 export { bindMapSync } from "./mapSync.js";
+export { ensureTileSnap } from "./tileSnap.js";
 export { isolatePanelElement } from "./panelIsolation.js";
 export { panelOverlayFor } from "./panelOverlay.js";
 export {
@@ -80,4 +81,3 @@ export {
   unreachableZoomRange,
   unusableZoomRange,
 } from "./zoomRange.js";
-export { publishDevicePixel } from "./devicePixel.js";
