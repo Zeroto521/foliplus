@@ -78,6 +78,41 @@ describe("order node placement provenance", () => {
     expect(next).toBe(doc);
   });
 
+  // Kill test, two arms: the reconcile has exactly one placement criterion
+  // (assignment). Re-adding the old structural parent guard fails arm 1;
+  // dropping the intent check fails arm 2.
+  it("arm 1: a declared node inside a folder follows a changed declaration", () => {
+    const doc = defaultDoc([{ id: "a", role: "overlay", folder: "alpha" }]);
+    expect(doc.nodes["layer:a"]?.assignment).toBe("declared");
+    expect(doc.nodes["layer:a"]?.parent).toBe("folder:overlay:alpha");
+    const next = presentDeclared(doc, "a", "overlay", "beta");
+    expect(next.nodes["layer:a"]?.parent).toBe("folder:overlay:beta");
+    expect(next.nodes["layer:a"]?.assignment).toBe("declared");
+  });
+
+  it("arm 2: an intent node inside a folder stays put when the declaration changes", () => {
+    const seeded = defaultDoc([{ id: "a", role: "overlay", folder: "alpha" }]);
+    const doc: OrderDoc = {
+      nodes: {
+        ...seeded.nodes,
+        "layer:a": { ...seeded.nodes["layer:a"]!, assignment: "intent" },
+      },
+    };
+    expect(presentDeclared(doc, "a", "overlay", "beta")).toBe(doc);
+    const legacy: OrderDoc = {
+      nodes: {
+        ...seeded.nodes,
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: "folder:overlay:alpha",
+          rank: "a1",
+        },
+      },
+    };
+    expect(assignmentOf(legacy.nodes["layer:a"]!)).toBe("intent");
+    expect(presentDeclared(legacy, "a", "overlay", "beta")).toBe(legacy);
+  });
+
   it("reads a legacy persisted document node as intent at the read boundary", () => {
     // The conservative default belongs to the persistence boundary (load +
     // merge), not to a hand-built fixture node: a saved record written before
@@ -340,25 +375,38 @@ describe("order node placement provenance", () => {
     ).toBe(true);
   });
 
-  it("presentDeclared re-parents a folder member only on an explicit Reset", () => {
-    // A saved folder membership is a placement, even when its assignment is
-    // declared: a routine late declaration never silently moves it. The reset
-    // path (force) is the single exit that re-accepts a changed declaration.
+  it("presentDeclared follows a changed declaration, and force still moves intent", () => {
+    // Assignment is the one placement criterion: a declared member follows
+    // the current declaration (the old structural parent guard froze it), while
+    // an intent member is only moved by the reset path (force).
     const doc = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
+    const declaredNext = presentDeclared(doc, "a", "overlay", "Other", {
+      registryRole: "overlay",
+      base: "top",
+    });
+    expect(declaredNext).not.toBe(doc);
+    expect(declaredNext.nodes["layer:a"]!.parent).toBe("folder:overlay:other");
+    expect(declaredNext.nodes["layer:a"]!.assignment).toBe("declared");
+
+    const intentDoc: OrderDoc = {
+      nodes: {
+        ...doc.nodes,
+        "layer:a": { ...doc.nodes["layer:a"]!, assignment: "intent" },
+      },
+    };
     expect(
-      presentDeclared(doc, "a", "overlay", "Other", {
+      presentDeclared(intentDoc, "a", "overlay", "Other", {
         registryRole: "overlay",
         base: "top",
       }),
-    ).toBe(doc);
-    const next = presentDeclared(doc, "a", "overlay", "Other", {
+    ).toBe(intentDoc);
+    const forced = presentDeclared(intentDoc, "a", "overlay", "Other", {
       registryRole: "overlay",
       base: "top",
       force: true,
     });
-    expect(next).not.toBe(doc);
-    expect(next.nodes["layer:a"]!.parent).toBe("folder:overlay:other");
-    expect(next.nodes["layer:a"]!.assignment).toBe("declared");
+    expect(forced.nodes["layer:a"]!.parent).toBe("folder:overlay:other");
+    expect(forced.nodes["layer:a"]!.assignment).toBe("declared");
   });
 
   it("presentDeclared reuses an existing folder for a saved-slot node", () => {

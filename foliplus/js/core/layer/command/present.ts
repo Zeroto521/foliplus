@@ -158,15 +158,10 @@ const presentDeclared = (
   if (existing !== undefined) {
     // A hidden tombstone, a role change, an intent-placed node and an already
     // matched folder are all no-ops — a late declaration never overrides them.
-    // A declared node, however, follows the current declaration: the
-    // parent guard used to freeze it forever, which made a folder/order update
-    // in CONF invisible until an explicit Reset.
+    // A declared node, however, follows the current declaration: its
+    // assignment is the only placement criterion, so saved folder membership
+    // cannot freeze it (the old parent guard did, until an explicit Reset).
     if (state !== "present") return doc;
-    // A saved folder membership is a user placement even when its assignment
-    // predates provenance (the layout itself is the evidence). Only a root
-    // slot may be re-seeded into a declared folder by a late declaration;
-    // moving a node out of an existing folder needs an explicit Reset.
-    if (existing.parent !== null && !force) return doc;
     // A saved slot may lack the folder node the declaration now names. The
     // folder is materialised here (at the first member's position) so the
     // declaration wins without a second writer. A root declaration (fKey null)

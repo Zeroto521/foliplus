@@ -91,7 +91,7 @@ describe("assignment schema", () => {
 const JS = resolve(ROOT, "foliplus/js");
 const ASSIGN = /assignment:\s*([^,\n};]+)/g;
 const ASSIGN_SITES: Record<string, readonly number[]> = {
-  "foliplus/js/core/layer/command/present.ts": [102, 183, 192, 202, 223],
+  "foliplus/js/core/layer/command/present.ts": [102, 178, 187, 197, 218],
   "foliplus/js/core/layer/model/default.ts": [72, 78, 84],
 };
 
