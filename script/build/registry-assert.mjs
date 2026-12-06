@@ -9,9 +9,9 @@
  * line. A missing namespace or spec is reported by name, and build.mjs exits
  * non-zero before esbuild runs.
  *
- * core/component, core/hint and core/mode are registered manually in
- * runtime/index.ts (the generated registry deliberately skips them), so they
- * are the only specs exempt from the import-coverage rule.
+ * There is no manual-core exemption: every spec a component imports must be
+ * published by the generated registry. The flat modules once named here now
+ * live under core subdirectories and are generated through their sub-barrels.
  */
 /** Namespaces every generated registry must publish, whatever the scan found. */
 const REQUIRED_NAMESPACES = [
@@ -19,9 +19,6 @@ const REQUIRED_NAMESPACES = [
   "window.foliplus.platform",
   "window.foliplus.ui",
 ];
-
-/** Core modules registered by hand in runtime/index.ts, never generated. */
-const MANUAL_CORE = new Set(["core/component", "core/hint", "core/mode"]);
 
 /** The import specifiers the generator can use for one scanned spec key. */
 const importCandidates = spec => {
@@ -47,7 +44,7 @@ const registryProblems = (text, usedExports) => {
     }
   }
   for (const [spec, names] of Object.entries(usedExports)) {
-    if (names.length === 0 || MANUAL_CORE.has(spec)) continue;
+    if (names.length === 0) continue;
     const candidates = importCandidates(spec);
     if (candidates.length === 0) {
       problems.push(`unrecognised spec ${spec} (${names.length} exports)`);
@@ -60,4 +57,4 @@ const registryProblems = (text, usedExports) => {
   return problems;
 };
 
-export { MANUAL_CORE, REQUIRED_NAMESPACES, importCandidates, registryProblems };
+export { REQUIRED_NAMESPACES, importCandidates, registryProblems };

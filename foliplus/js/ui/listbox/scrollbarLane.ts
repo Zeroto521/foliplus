@@ -1,4 +1,4 @@
-// ui/scrollbarLane — publish a scroll container's measured scrollbar lane.
+// ui/listbox/scrollbarLane — publish a scroll container's measured scrollbar lane.
 //
 // A `scrollbar-gutter: stable` lane is reserved in BOTH the scrolling and the
 // fitting state, so a consumer can keep its row geometry constant across a
@@ -25,4 +25,4 @@ const publishScrollbarLane = (el: HTMLElement): number => {
   return lane;
 };
 
-export { SCROLLBAR_LANE_PROPERTY, measureScrollbarLane, publishScrollbarLane };
+export { publishScrollbarLane };

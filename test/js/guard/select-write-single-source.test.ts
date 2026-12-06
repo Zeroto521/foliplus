@@ -21,7 +21,7 @@ const ROOTS = [resolve("foliplus/js/ui"), resolve("foliplus/js/control")];
 
 /** Exact site + reason exceptions; a new one must name both and stay anchored. */
 const ALLOWED: Record<string, string> = {
-  "ui/selectSync.ts:22: el.value = value":
+  "ui/listbox/selectSync.ts:22: el.value = value":
     "the one programmatic select write home (writeSelectValue)",
 };
 
@@ -228,7 +228,10 @@ describe("programmatic select writes have one home", () => {
     expect(hits).toContain('el.dispatchEvent(new Event("change"))');
   });
   it("the shared write helper has no test-only emit branch", () => {
-    const src = readFileSync(join(ROOT0, "foliplus/js/ui/selectSync.ts"), "utf8");
+    const src = readFileSync(
+      join(ROOT0, "foliplus/js/ui/listbox/selectSync.ts"),
+      "utf8",
+    );
     expect(
       src,
       "emit had no production consumer; user-like events belong to the owning control",

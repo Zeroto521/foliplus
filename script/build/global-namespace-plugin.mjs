@@ -131,10 +131,7 @@ const runtimeTarget = spec => {
  *  `component` and `mode` are NOT exceptions. runtime publishes them under
  *  `foliplus.core` (the `foliplus.core.component = …` lines) and the general
  *  rule returns byte-for-byte what their former manual entries did, which is
- *  why those entries were deleted. Appearing in SKIPPED_CORE_FILES
- *  (script/build/scan-registry.mjs) only means the generated registry does not
- *  publish them; that is a registration decision and says nothing about the
- *  namespace a shim must read.
+ *  why those entries were deleted.
  */
 const sharedGlobalNamespace = spec => {
   // `core/index` is handled inside `runtimeTarget` (it returns a `#`-prefixed

@@ -518,7 +518,7 @@ describe("manager.init — six-phase order and data flow", () => {
     expect(overlaySpy.mock.calls[0][0]).toBe(sentinel);
   });
 
-  it("order test is a real check: a reordered init() body is caught", () => {
+  it("the order assertion is order-sensitive: a swapped sequence is rejected", () => {
     const { manager } = makeManagerNoInit();
     const calls: string[] = [];
     for (const name of PHASES) {
@@ -530,24 +530,24 @@ describe("manager.init — six-phase order and data flow", () => {
         return (initMethods[name] as any)(this as HeatmapManager, ...args);
       });
     }
-    // Simulate the regression the order test exists to catch: an init() body
-    // that calls initEventSubscriptions before initOverlay. The strict order
-    // assertion must observe the swapped sequence and fail.
-    vi.spyOn(HeatmapManager.prototype, "init").mockImplementation(function (this: any) {
-      this.initPersistence();
-      this.initStyleDelegation();
-      this.initEventSubscriptions();
-      this.initOverlay(this.initStyleDelegation());
-      this.initCaches();
-      this.initFilterHost();
-    });
 
     manager.init();
 
-    // The sensitivity proof runs the EXACT assertion the order test uses and
-    // requires it to reject the swapped sequence: a positive toThrow, not a
-    // not.toEqual that could drift from the real check.
-    expect(() => expect(calls).toEqual([...PHASES])).toThrow();
+    // The REAL init() body ran (no fake body replaces it): its sequence is the
+    // pinned order.
+    const canonical = [...PHASES];
+    expect(calls).toEqual(canonical);
+    // Independent of the mocks: read the REAL init() body and require the
+    // phase calls in PHASES order. A reordered body fails here directly; a
+    // swapped copy of the captured sequence could not show that, it would only
+    // re-check its own data.
+    const body = HeatmapManager.prototype.init.toString();
+    const positions = PHASES.map(name => body.indexOf(`this.${name}(`));
+    expect(
+      positions.every(at => at >= 0),
+      body,
+    ).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 });
 

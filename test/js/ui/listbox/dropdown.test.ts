@@ -1,11 +1,10 @@
-// Tests for the shared select replacement (ui/dropdown.ts).
+// Tests for the shared select replacement (ui/listbox/dropdown.ts).
 import { repoPath } from "#test/path.js";
-import { makeCell } from "./fixture.js";
+import { makeCell } from "../fixture.js";
 import type * as L from "leaflet";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import { DROPDOWN_OVERLAY_ID } from "#ui/dropdown.js";
 import {
   type Dropdown,
   POPUP_OVERLAY_RANK,
@@ -13,6 +12,10 @@ import {
   dropdownOf,
   dropdownOverlay,
 } from "#ui/index.js";
+
+// The overlay id is the module's registry contract (private to dropdown.ts);
+// the tests pin it by literal name, exactly like the stylesheet does.
+const DROPDOWN_OVERLAY_ID = "foliplus.popup.dropdown";
 
 // A real registry the bridged fixtures wire in: the single Escape/outside-press
 // dispatcher the production dropdowns now use. It installs document-capture

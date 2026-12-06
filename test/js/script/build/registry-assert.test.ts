@@ -1,7 +1,6 @@
 // test/js/script/build/registry-assert — a registry that loses a namespace or a used spec fails the build
 import { describe, expect, it } from "vitest";
 import {
-  MANUAL_CORE,
   REQUIRED_NAMESPACES,
   importCandidates,
   registryProblems,
@@ -61,11 +60,6 @@ describe("registryProblems", () => {
     const problems = registryProblems(text, USED);
     expect(problems.join("\n")).toContain("spec ui/listbox");
     expect(problems.join("\n")).toContain("#ui/listbox.js");
-  });
-
-  it("exempts the core modules registered by hand in runtime/index.ts", () => {
-    expect(registryProblems(COMPLETE, { "core/hint": ["showHint"] })).toEqual([]);
-    expect(MANUAL_CORE.has("core/hint")).toBe(true);
   });
 
   it("reports an unrecognised spec rather than silently accepting it", () => {

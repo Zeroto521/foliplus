@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  SCROLLBAR_LANE_PROPERTY,
-  measureScrollbarLane,
-  publishScrollbarLane,
-} from "#ui/scrollbarLane.js";
+import { publishScrollbarLane } from "#ui/listbox/scrollbarLane.js";
+
+/** The CSS custom property token.css defines and both consumers read. */
+const SCROLLBAR_LANE_PROPERTY = "--foliplus-scrollbar-lane";
 
 const mount = (offsetWidth: number, clientWidth: number): HTMLElement => {
   const el = document.createElement("div");
@@ -35,7 +34,7 @@ describe("scrollbarLane", () => {
       .spyOn(window, "getComputedStyle")
       .mockImplementation(withBorders("1px", "1px"));
     try {
-      expect(measureScrollbarLane(el)).toBe(10);
+      expect(publishScrollbarLane(el)).toBe(10);
     } finally {
       spy.mockRestore();
     }
@@ -47,7 +46,7 @@ describe("scrollbarLane", () => {
       .spyOn(window, "getComputedStyle")
       .mockImplementation(withBorders("", ""));
     try {
-      expect(measureScrollbarLane(el)).toBe(14);
+      expect(publishScrollbarLane(el)).toBe(14);
     } finally {
       spy.mockRestore();
     }
@@ -59,7 +58,7 @@ describe("scrollbarLane", () => {
       .spyOn(window, "getComputedStyle")
       .mockImplementation(withBorders("1px", "2px"));
     try {
-      expect(measureScrollbarLane(el)).toBe(0);
+      expect(publishScrollbarLane(el)).toBe(0);
     } finally {
       spy.mockRestore();
     }
