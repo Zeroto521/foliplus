@@ -89,6 +89,7 @@
 - `MeasureControl`: stored and exported coordinates keep full precision instead of being rounded to 6 decimals on placement/drag — display (popup, live readout, labels) still rounds, and a legacy rounded record round-trips unchanged ([#1370](https://github.com/Zeroto521/foliplus/pull/1370))
 - `ExportControl`: an opened export preview now mounts on the covering fullscreen surface, so it stays visible in native and pseudo fullscreen instead of being hidden behind the fullscreen element ([#1455](https://github.com/Zeroto521/foliplus/pull/1455), [#1468](https://github.com/Zeroto521/foliplus/pull/1468))
 - `SearchControl` / JS runtime: a custom `base_url` for a built-in geocode provider is a distinct identity, so a self-hosted instance no longer reuses the public instance's cached addresses or its rate-limit clock ([#1731](https://github.com/Zeroto521/foliplus/pull/1731))
+- `ExportControl`: an exported image at a fractional device-pixel ratio no longer shows 1px seams between adjacent tiles — each tile rect snaps to the device-pixel grid ([#1806](https://github.com/Zeroto521/foliplus/pull/1806))
 
 ## [v0.4.1] (2026-10-18)
 
