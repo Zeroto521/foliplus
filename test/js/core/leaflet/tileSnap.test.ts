@@ -109,6 +109,27 @@ describe("ensureTileSnap", () => {
     expect(height * 2.2).toBeGreaterThanOrEqual(563.2);
   });
 
+  it("waits for zoomend instead of snapping during a zoom animation", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+
+    ensureTileSnap(map);
+    settle("zoomstart");
+    settle("moveend");
+    expect(applied(elements[0])).toEqual({
+      marginLeft: "",
+      marginTop: "",
+      width: "",
+      height: "",
+    });
+
+    settle("zoomend");
+    expect(applied(elements[0]).marginLeft).not.toBe("");
+  });
+
   it("skips a tile with no layout box", () => {
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,

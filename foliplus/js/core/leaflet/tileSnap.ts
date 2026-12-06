@@ -76,9 +76,14 @@ const snapTiles = (map: L.Map): void => {
 const installed = new WeakSet<L.Map>();
 const pending = new WeakMap<L.Map, () => void>();
 const watched = new WeakSet<L.GridLayer>();
+// A zoom animation keeps moving and scaling the panes; a snap written mid
+// animation would be measured against a transient transform, so it waits for
+// zoomend (the event that ends the animation).
+const zooming = new WeakSet<L.Map>();
 
 /** Coalesce snaps to one per animation frame, however many events fired. */
 const scheduleSnap = (map: L.Map): void => {
+  if (zooming.has(map)) return;
   if (pending.has(map)) return;
   pending.set(
     map,
@@ -109,7 +114,15 @@ const ensureTileSnap = (map: L.Map): void => {
   }
   installed.add(map);
   const handlers: MapEventHandlers = [
-    ...SNAP_EVENTS.map(
+    ["zoomstart", () => zooming.add(map)],
+    [
+      "zoomend",
+      () => {
+        zooming.delete(map);
+        scheduleSnap(map);
+      },
+    ],
+    ...SNAP_EVENTS.filter(event => event !== "zoomend").map(
       event => [event, () => scheduleSnap(map)] as [string, () => void],
     ),
     [
@@ -128,6 +141,7 @@ const ensureTileSnap = (map: L.Map): void => {
         unbindMapEvents(map, handlers);
         pending.get(map)?.();
         pending.delete(map);
+        zooming.delete(map);
         installed.delete(map);
       },
     ],
