@@ -28,28 +28,26 @@ export { bindMapSync } from "./mapSync.js";
 export { isolatePanelElement } from "./panelIsolation.js";
 export { panelOverlayFor } from "./panelOverlay.js";
 export {
-  applyIconToLeaves,
-  registerIconReplay,
-  unregisterIconReplay,
   applyIconColorToLeaves,
-  authorGlyphColorOf,
-  authorIconOf,
+  applyIconToLeaves,
   applyMarkerColorToLeaves,
+  registerIconReplay,
+  resetIconLeaves,
+  unregisterIconReplay,
+} from "./markerIcon.js";
+export {
+  authorGlyphColorOf,
   authorGlyphName,
   authorGlyphPrefix,
-  buildMarkerIcon,
-  captureAuthorIcon,
-  isIconLeaf,
-  resetIconLeaves,
-} from "./markerIcon.js";
-export type { AuthorGlyph } from "./markerIcon.js";
-// The single chassis-paint resolver: author chassis -> declared -> default blue.
-// The control panel, the apply path and `core.layer.readLayerPaint` all read it.
-export {
+  authorIconOf,
   authorMarkerColor,
   authorMarkerColorHex,
+  captureAuthorIcon,
+  isIconLeaf,
   resolveChassisPaint,
-} from "./markerIcon.js";
+} from "./markerIconAuthor.js";
+export type { AuthorGlyph } from "./markerIconAuthor.js";
+export { buildMarkerIcon } from "./markerIconBuild.js";
 
 export {
   MARKER_COLOR_PRESET_HEX,

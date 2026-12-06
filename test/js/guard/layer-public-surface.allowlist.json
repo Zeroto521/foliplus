@@ -41,60 +41,18 @@
       "card": "#1776"
     }
   },
-  "foliplus/js/control/HeatmapControl/manager/composition.ts": {
-    "LayerFilter": {
-      "reason": "filter model type is a S2 public sub-contract; admitted until filterStore types are on the public doc table tracked in #1776",
-      "card": "#1776"
-    }
-  },
   "foliplus/js/control/HeatmapControl/manager/core.ts": {
     "DelegatedStylePatch": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "FilterSourceHost": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "FilterStore": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilter": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilterModel": {
       "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
     },
     "LayerSnapshot": {
       "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
-    },
-    "parsePersistedFilter": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
     }
   },
   "foliplus/js/control/HeatmapControl/manager/type.ts": {
     "DelegatedStylePatch": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "FilterSourceHost": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "FilterStore": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilter": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilterModel": {
       "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
     },
@@ -136,24 +94,16 @@
     }
   },
   "foliplus/js/control/HeatmapControl/render/init.ts": {
-    "FILTER_KIND": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
-    "ensureFilterStore": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
     "filterStep": {
       "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
       "card": "#1776"
     },
     "normalizeFilter": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
+      "reason": "normalizeFilter is named non-public in the filter sub-contract (extensions-contract 3.5); the clamp needs the owner's LayerSnapshot, which filterStore does not hold, so it cannot be internalized without moving snapshot knowledge into the store.",
       "card": "#1776"
     },
     "pickFilterField": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
+      "reason": "pickFilterField picks the panel field from the owner's snapshot; the store holds no snapshot, so the owner must choose its own field. Internalizing it would move owner-specific field choice into the store.",
       "card": "#1776"
     }
   },
@@ -178,24 +128,16 @@
     }
   },
   "foliplus/js/control/HeatmapControl/scan/filter.ts": {
-    "FILTER_KIND": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilter": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
     "dropStaleFilter": {
       "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
       "card": "#1776"
     },
     "normalizeFilter": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
+      "reason": "normalizeFilter is named non-public in the filter sub-contract (extensions-contract 3.5); the clamp needs the owner's LayerSnapshot, which filterStore does not hold, so it cannot be internalized without moving snapshot knowledge into the store.",
       "card": "#1776"
     },
     "pickFilterField": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
+      "reason": "pickFilterField picks the panel field from the owner's snapshot; the store holds no snapshot, so the owner must choose its own field. Internalizing it would move owner-specific field choice into the store.",
       "card": "#1776"
     }
   },
@@ -206,31 +148,7 @@
     }
   },
   "foliplus/js/control/MeasureControl/manager/filter.ts": {
-    "FILTER_KIND": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
-    "FILTER_SOURCE": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
-    "FilterEnumDimension": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilter": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilterModel": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
     "matchesValues": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
-    "parsePersistedFilter": {
       "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
       "card": "#1776"
     }
@@ -238,42 +156,6 @@
   "foliplus/js/control/MeasureControl/manager/handleEdit.ts": {
     "isLayerInPanes": {
       "reason": "pane membership read is an edit-handle detail; admitted until a public visibility verdict covers it tracked in #1776",
-      "card": "#1776"
-    }
-  },
-  "foliplus/js/control/MeasureControl/manager/index.ts": {
-    "FILTER_SOURCE": {
-      "reason": "order doc write and filter store seams are S2 burn-down; admitted until the write moves into the public funnel, tracked in #1776",
-      "card": "#1776"
-    },
-    "FilterEnumDimension": {
-      "reason": "order doc write and filter store seams are S2 burn-down; admitted until the write moves into the public funnel, tracked in #1776",
-      "card": "#1776"
-    },
-    "FilterStore": {
-      "reason": "order doc write and filter store seams are S2 burn-down; admitted until the write moves into the public funnel, tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilter": {
-      "reason": "order doc write and filter store seams are S2 burn-down; admitted until the write moves into the public funnel, tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilterModel": {
-      "reason": "order doc write and filter store seams are S2 burn-down; admitted until the write moves into the public funnel, tracked in #1776",
-      "card": "#1776"
-    },
-    "ensureFilterStore": {
-      "reason": "order doc write and filter store seams are S2 burn-down; admitted until the write moves into the public funnel, tracked in #1776",
-      "card": "#1776"
-    }
-  },
-  "foliplus/js/control/MeasureControl/manager/type.ts": {
-    "FilterStore": {
-      "reason": "filter store and filter model types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerFilter": {
-      "reason": "filter store and filter model types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
     }
   }

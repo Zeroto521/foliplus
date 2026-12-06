@@ -1,5 +1,6 @@
 // test/js/guard/filter-doc-boundary — filter intents have one document shape and no second writer.
-import { readFileSync, readdirSync } from "node:fs";
+import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -7,26 +8,15 @@ const ROOT = process.cwd();
 const JS_ROOT = join(ROOT, "foliplus", "js");
 const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
 
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (entry.name.endsWith(".ts")) yield full;
-  }
-}
-
 const sources = (): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const file of walk(JS_ROOT)) {
+  for (const file of walkFiles(JS_ROOT, { skip: SKIP, extensions: [".ts"] })) {
     out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
   }
   return out;
 };
 
 const q = String.fromCharCode(96);
-const stripComments = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 const strip = (src: string): string =>
   stripComments(src).replace(
     new RegExp(

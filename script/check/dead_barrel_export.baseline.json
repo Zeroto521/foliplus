@@ -1561,7 +1561,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/z.ts",
+      "path": "foliplus/js/core/layer/runtime/z.ts",
       "symbol": "LABEL_Z_OFFSET",
       "line": 117,
       "kind": "define",
@@ -1634,30 +1634,6 @@
     },
     {
       "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "buildMarkerIcon",
-      "line": 30,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "captureAuthorIcon",
-      "line": 30,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "isIconLeaf",
-      "line": 30,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
       "symbol": "GLYPH_PREFIXES",
       "line": 59,
       "kind": "re-export",
@@ -1693,30 +1669,6 @@
       "symbol": "readZoomRange",
       "line": 77,
       "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/markerIcon.ts",
-      "symbol": "buildMarkerIcon",
-      "line": 975,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/markerIcon.ts",
-      "symbol": "captureAuthorIcon",
-      "line": 975,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/markerIcon.ts",
-      "symbol": "isIconLeaf",
-      "line": 975,
-      "kind": "define",
       "card": 62,
       "reason": "move to live root"
     },

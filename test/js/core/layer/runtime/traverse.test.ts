@@ -5,7 +5,7 @@ import {
   isGroupLayer,
   isGroupRow,
 } from "#core/layer/index.js";
-import traverseSource from "#core/layer/traverse?raw";
+import traverseSource from "#core/layer/runtime/traverse?raw";
 
 describe("core/layer traverse: isGroupLayer", () => {
   // A minimal group stub: group-like with a child registry + fixed list.

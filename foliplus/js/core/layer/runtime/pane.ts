@@ -13,10 +13,10 @@
 //     invalidateDiscoveryCache / destroy
 import * as CONST from "../const.js";
 import { LAYER_PANE_CLASS } from "../const.js";
-import { zFor } from "../z.js";
 import { PaneLedger } from "./paneLedger.js";
 import type { PaneSpec, PinnableNode } from "./type.js";
 import { isGroupNode, walkLeaf, walkTree } from "./walkLeaf.js";
+import { zFor } from "./z.js";
 import {
   destroyPane,
   getRendererContainer,
