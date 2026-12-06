@@ -409,17 +409,19 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     expect(String(warn.mock.calls[0][0])).toContain("declared field not found");
   });
 
-  it("re-opens the guard on Reset so the declaration applies again", () => {
+  it("keeps the guard closed on Reset so Clear is not undone in-session", () => {
     const m = makeManager({ layer: "Facility Points" });
     m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     // A record consumed the guard...
     m.hasScanned = true;
     expect(m.resolveDeclaredLayer()).toBeNull();
-    // ...and Reset (the Clear path) deletes that record, so the declaration is
-    // the starting state again: the next rebuild may apply it.
+    // ...and Reset (the Clear path) deletes that record. The declaration must
+    // NOT re-apply in the same session: the rebuild after Clear would
+    // re-select the declared layer and redraw it, making Clear look dead. A
+    // fresh session (no record) is what applies the starting declaration.
     m.resetState({} as never);
-    expect(m.hasScanned).toBe(false);
-    expect(m.resolveDeclaredLayer()).toBe("p1");
+    expect(m.hasScanned).toBe(true);
+    expect(m.resolveDeclaredLayer()).toBeNull();
   });
 
   it("treats a non-string declaration as absent instead of matching it", () => {

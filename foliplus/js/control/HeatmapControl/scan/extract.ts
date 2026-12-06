@@ -19,6 +19,7 @@ const finitePoint = (pt: {
 
 const scanMapLayers = (m: HeatmapManager) => {
   m.pointLayers = [];
+  m.hasHiddenPointLayers = false;
   const api = map.foliplus!.LayerAPI!;
   // The published View is the only order/role source. Geometry kind comes
   // from the narrow public layer lookup, not from a second registry scan;
@@ -27,13 +28,17 @@ const scanMapLayers = (m: HeatmapManager) => {
   const view = api.view?.() ?? { rows: [], version: 0 };
   m.viewVersion = view.version;
   const seenIds = new Set<string>();
+  const hiddenIds: string[] = [];
   for (const row of view.rows) {
     if (row.kind !== ORDER_KIND.LAYER || !row.id || seenIds.has(row.id)) continue;
     seenIds.add(row.id);
     const info = api.getLayer?.(row.id) ?? null;
     if (!info) continue;
     if (info.kind !== LAYER_KIND.VECTOR) continue;
-    if (api.visibilityOf?.(row.id)?.visible === false) continue;
+    if (api.visibilityOf?.(row.id)?.visible === false) {
+      hiddenIds.push(row.id);
+      continue;
+    }
 
     const pts = api.extractPoints(row.id);
     if (pts.length === 0) continue;
@@ -45,6 +50,22 @@ const scanMapLayers = (m: HeatmapManager) => {
       // carrier later.
       extent: pts.filter(finitePoint).map(pt => ({ lat: pt.lat, lng: pt.lng })),
       count: pts.length,
+    });
+  }
+  // A hidden point layer is not drawable, but it is still a point layer: the
+  // empty-source hint must say "show one" rather than "none found". Probe only
+  // when nothing visible was found, and prefer forEachPoint over extractPoints
+  // so answering a boolean never allocates one object per point.
+  if (m.pointLayers.length === 0 && hiddenIds.length > 0) {
+    m.hasHiddenPointLayers = hiddenIds.some(id => {
+      if (api.forEachPoint) {
+        let found = false;
+        api.forEachPoint(id, () => {
+          found = true;
+        });
+        return found;
+      }
+      return api.extractPoints(id).length > 0;
     });
   }
 };

@@ -49,6 +49,7 @@ const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig =
   locale_tables: {
     en: {
       "HeatmapControl.no_layer": "No point layers found",
+      "HeatmapControl.no_visible_layer": "Point layers exist but are hidden",
       "HeatmapControl.no_layercontrol": "HeatmapControl requires LayerControl",
       "HeatmapControl.needs_numeric_field":
         "Needs a numeric field to aggregate by value",

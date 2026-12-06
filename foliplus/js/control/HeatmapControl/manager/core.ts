@@ -60,6 +60,11 @@ class HeatmapManager {
   declare events: EventBus;
   selectedLayerId: string | null;
   pointLayers: PointLayerInfo[];
+  /** True when at least one point layer exists on the map but every one of
+   *  them is hidden by LayerControl. The scan keeps hidden layers out of
+   *  {@link pointLayers} (they cannot be drawn), but the empty-state hint must
+   *  not claim there is no point layer when the real fix is "show one". */
+  hasHiddenPointLayers: boolean;
   /** Python-declared starting layer name (`HeatmapControl(layer=...)`). A
    *  starting selection only: a persisted record consumed the `hasScanned`
    *  guard before the first rebuild, so a user's earlier choice wins. */
@@ -171,8 +176,10 @@ class HeatmapManager {
    * that choice nor the clear should be overridden by auto-select on reload.
    * Only the absence of any record keeps the guard open, so a genuinely first
    * open still auto-selects when there is exactly one point layer. Reset
-   * (clearSavedConfig) deletes the record and takes the manager back to the
-   * Python-declared state, so auto-select may fire again after that.
+   * (Clear) never reopens it: Clear is the user's decision and must not be
+   * undone by the starting selection in the same session. Deleting the record
+   * means the NEXT fresh session (a reload with no record) may apply the
+   * declaration again.
    */
   declare hasScanned: boolean;
   declare mapCleanup: () => void;
@@ -390,6 +397,7 @@ class HeatmapManager {
     // State management
     this.selectedLayerId = null;
     this.pointLayers = [];
+    this.hasHiddenPointLayers = false;
     this.agg = this.config.agg;
     this.field = "";
     this.availableFields = [];

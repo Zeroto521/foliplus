@@ -44,12 +44,12 @@ const resetState = (m: HeatmapManager, config: ConfigHeatmap) => {
   m.filterStore.reset(m.layerId);
   m.cachedSnapshot = null;
   m.cachedSnapshotLayerId = null;
-  // Reset returns the manager to the Python-declared starting state: the
-  // record is about to be deleted, so re-open the one-shot guard and let
-  // the declaration (and the single-layer auto-select) apply again. The
-  // filter slot's ownership goes with it — the declared filter is part of
-  // the declared state Reset returns to.
-  m.hasScanned = false;
+  // Reset does NOT re-open the one-shot starting-selection guard. Clear is an
+  // explicit user decision, and the rebuild that follows would otherwise
+  // re-select the single (or declared) layer and redraw it, making Clear look
+  // dead. The record is deleted, so the next fresh session (a reload with no
+  // record) can apply the declaration again; this session stays cleared. The
+  // filter slot's ownership still goes with the reset.
   if (clearedFilter) {
     publish(
       m.events,
