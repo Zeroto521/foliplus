@@ -60,6 +60,43 @@ const stripJsonComments = (text: string): string =>
     })
     .join("\n");
 
+/** The three tsconfig facts this guard owns, as pure predicates so the real
+ *  assertions and their teeth run the SAME rule: a predicate that stops
+ *  rejecting a broken config turns the teeth red, not just the real check. */
+type TsConfig = {
+  extends?: string;
+  compilerOptions?: { strict?: boolean };
+  include?: string[];
+};
+
+/** The test program must extend the production one, never a sibling copy. */
+const extendsProduction = (cfg: TsConfig): boolean =>
+  cfg.extends === "../../tsconfig.json";
+
+/** Only an explicit `strict: false` is a relaxation: the test program
+ *  inherits strictness from the production program rather than restating it,
+ *  so an absent flag is the normal shape, not a weakening. */
+const relaxesStrictness = (cfg: TsConfig): boolean =>
+  cfg.compilerOptions?.strict === false;
+
+/** The ambient declaration must be listed by name, exactly once, never globbed. */
+const ambientIncludeProblems = (cfg: TsConfig): string[] => {
+  const dts = (cfg.include ?? []).filter(g => g.endsWith(".d.ts"));
+  const problems: string[] = [];
+  if (dts.length !== 1) {
+    problems.push(`expected exactly one .d.ts include, got ${dts.length}`);
+  }
+  for (const entry of dts) {
+    if (!entry.endsWith("foliplus/js/type/global.d.ts")) {
+      problems.push(`unexpected ambient declaration: ${entry}`);
+    }
+    if (/[*?[{]/.test(entry)) {
+      problems.push(`ambient declaration is a glob: ${entry}`);
+    }
+  }
+  return problems;
+};
+
 // ── Source surfaces ──────────────────────────────────────────────────────
 // A literal body is masked as a whole. In a template literal only the text
 // (head/middle/tail) is literal: the ${…} interpolations stay code, so a cast
@@ -369,13 +406,11 @@ describe("production type-system bypasses", () => {
   // now in pytest where foliplus is already importable.
 
   it("test/js/tsconfig.json extends the production program", () => {
-    const cfg = JSON.parse(stripJsonComments(testTsconfig));
-    expect(cfg.extends).toBe("../../tsconfig.json");
+    expect(extendsProduction(JSON.parse(stripJsonComments(testTsconfig)))).toBe(true);
   });
 
   it("test/js/tsconfig.json does not relax strictness", () => {
-    const cfg = JSON.parse(stripJsonComments(testTsconfig));
-    expect(cfg.compilerOptions.strict).not.toBe(false);
+    expect(relaxesStrictness(JSON.parse(stripJsonComments(testTsconfig)))).toBe(false);
   });
 
   for (const [label, raw] of [
@@ -388,12 +423,9 @@ describe("production type-system bypasses", () => {
       // Nothing imports it, so a glob that stops matching silently drops every
       // global at once. Listing it explicitly is a review gate: adding a new
       // ambient declaration must be a deliberate edit.
-      const cfg = JSON.parse(stripJsonComments(raw));
-      const dts = (cfg.include as string[]).filter(g => g.endsWith(".d.ts"));
       // Exactly one, and named rather than globbed — a `**/*.d.ts` pattern is
       // what originally let this drift.
-      expect(dts).toHaveLength(1);
-      expect(dts[0].endsWith("foliplus/js/type/global.d.ts")).toBe(true);
+      expect(ambientIncludeProblems(JSON.parse(stripJsonComments(raw)))).toEqual([]);
     });
   }
 });
@@ -430,6 +462,36 @@ describe("bypass scan teeth", () => {
 
   it("does not let a comment between the tokens hide a cast", () => {
     expect(countOn("const x = y as /* nothing */ any;", AS_ANY)).toBe(1);
+  });
+
+  it("blanks comments on the code surface instead of dropping or leaking them", () => {
+    // Reverse teeth for the comment stripper itself: the code surface must be
+    // offset-preserving and space-only where a comment was. A regression from
+    // `pushBlanked(code, text)` to `code.push(text)` leaks the comment text
+    // (and a drop would shift every later offset), so both are asserted here
+    // directly instead of relying on a count assertion to notice.
+    const src = "const a = 1; // note\nconst b = 2; /* more */ const c = 3;";
+    const code = sourceViews(src).code;
+    expect(code.length).toBe(src.length);
+    expect(code.split("\n")).toHaveLength(src.split("\n").length);
+    expect(code).not.toContain("note");
+    expect(code).not.toContain("more");
+    expect(code).toContain("const b = 2;");
+    expect(code).toContain("const c = 3;");
+    // The comments surface keeps the text and blanks the code.
+    const comments = sourceViews(src).comments;
+    expect(comments).toContain("note");
+    expect(comments).toContain("more");
+    expect(comments).not.toContain("const a = 1;");
+  });
+
+  it("masks a regex body holding a comment marker", () => {
+    // A regex literal is data on BOTH surfaces: its body can spell a comment
+    // opener (/\\/\\// holds "//"), and if the mask misses it the comment
+    // scanner swallows the real cast that follows on the same line.
+    const regex = "const re = /\\/\\//; const x = y as any;";
+    expect(sourceViews(regex).comments.trim()).toBe("");
+    expect(countOn(regex, AS_ANY)).toBe(1);
   });
 
   it("matches @ts-* directives in comments only", () => {
@@ -511,6 +573,30 @@ describe("bypass scan teeth", () => {
     expect(hasTokenSequence(source, /\bas\b/g, ["any"])).toBe(false);
   });
 
+  it("masks a literal that holds a comment marker", () => {
+    // A string or template body holding // or /* must stay a literal. If the
+    // mask misses it, the comment scanner opens a comment at that marker and
+    // swallows the real cast that follows on the same line.
+    expect(countOn('const s = "//"; const x = y as any;', AS_ANY)).toBe(1);
+    expect(countOn('const s = "/*"; const x = y as any;', AS_ANY)).toBe(1);
+    expect(countOn("const t = `//`; const x = y as any;", AS_ANY)).toBe(1);
+    // The same marker in a literal is not a comment for the directive surface.
+    expect(countOn('const s = "// @ts-ignore";', TS_DIRECTIVE, "comments")).toBe(0);
+  });
+
+  it("masks exactly the literal span, not its neighbours", () => {
+    const source = 'const s = "ab"; const x = y as any;';
+    const mask = literalMask(source);
+    const start = source.indexOf('"');
+    const stop = source.indexOf('"', start + 1) + 1;
+    expect(mask[0], "code before the literal").toBe(0);
+    expect(
+      [...mask.slice(start, stop)].every(flag => flag === 1),
+      "the literal",
+    ).toBe(true);
+    expect(mask[stop], "code after the literal").toBe(0);
+  });
+
   it("flags a stale allowance, never a live one", () => {
     const live = new Map([["foliplus/js/core/mapApi.ts", 1]]);
     expect(staleAllowances([{ f: "core/mapApi.ts", n: 1 }], live)).toEqual([]);
@@ -523,5 +609,36 @@ describe("bypass scan teeth", () => {
         live,
       ),
     ).toEqual(["foliplus/js/control/LayerControl/ui/style/iconColor.ts"]);
+  });
+});
+
+// Teeth for the tsconfig assertions: each predicate must reject the config it
+// exists to catch. Without this, a predicate that stops rejecting anything
+// still leaves the real-file assertions green, and the guard silently loses
+// its teeth.
+describe("tsconfig assertion teeth", () => {
+  it("rejects a config that does not extend the production program", () => {
+    expect(extendsProduction({ extends: "../../tsconfig.json" })).toBe(true);
+    expect(extendsProduction({ extends: "./other.json" })).toBe(false);
+    expect(extendsProduction({})).toBe(false);
+  });
+
+  it("rejects a config that turns strictness off", () => {
+    expect(relaxesStrictness({ compilerOptions: { strict: false } })).toBe(true);
+    // Inherited strictness is the normal shape: only an explicit false counts.
+    expect(relaxesStrictness({ compilerOptions: {} })).toBe(false);
+    expect(relaxesStrictness({})).toBe(false);
+    expect(relaxesStrictness({ compilerOptions: { strict: true } })).toBe(false);
+  });
+
+  it("rejects a globbed, missing or renamed ambient declaration", () => {
+    expect(ambientIncludeProblems({ include: ["**/*.d.ts"] })).toHaveLength(2);
+    expect(
+      ambientIncludeProblems({ include: ["foliplus/js/type/other.d.ts"] }),
+    ).toHaveLength(1);
+    expect(ambientIncludeProblems({})).toHaveLength(1);
+    expect(
+      ambientIncludeProblems({ include: ["foliplus/js/type/global.d.ts"] }),
+    ).toEqual([]);
   });
 });

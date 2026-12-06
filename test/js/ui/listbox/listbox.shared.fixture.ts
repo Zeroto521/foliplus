@@ -1,4 +1,4 @@
-// test/js/ui/listbox.shared.fixture — registry and cleanup helpers shared by the listbox aspect fixtures.
+// test/js/ui/listbox/listbox.shared.fixture — registry and cleanup helpers shared by the listbox aspect fixtures.
 import type * as L from "leaflet";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 

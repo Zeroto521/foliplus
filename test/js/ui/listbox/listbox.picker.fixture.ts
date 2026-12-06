@@ -1,5 +1,5 @@
-// test/js/ui/listbox.picker.fixture — picker-specific listbox factories, split from listbox.fixture to keep the shared fixture under the size ceiling.
-import { makeCell } from "./fixture.js";
+// test/js/ui/listbox/listbox.picker.fixture — picker-specific listbox factories, split from listbox.fixture to keep the shared fixture under the size ceiling.
+import { makeCell } from "../fixture.js";
 import { cleanup, mockOverlay, stubOverlay } from "./listbox.shared.fixture.js";
 import { vi } from "vitest";
 import {

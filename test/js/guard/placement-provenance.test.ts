@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/placement-provenance — placement provenance is one vocabulary.
 //
 // The stage F deletion checklist for core/layer names two placement
@@ -10,8 +11,8 @@
 // repair. Comments are stripped (prose names "restored" naturally); the
 // STYLE_PROVENANCE.USER constant and domain event kind are different
 // vocabularies and stay allowlisted.
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
@@ -23,16 +24,6 @@ const codeOnly = (src: string): string =>
   src
     .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
     .replace(/\/\/[^\r\n]*/g, "");
-
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) out.push(...walk(path));
-    else if (name.endsWith(".ts")) out.push(path);
-  }
-  return out;
-};
 
 /** The three legal values come from the constant, never a hand-typed list. */
 const valuesOf = (src: string): string[] => {
@@ -86,7 +77,9 @@ const violations = (): string[] => {
   ) {
     return [`PLACEMENT_SOURCE vocabulary drift: ${JSON.stringify(vocabulary)}`];
   }
-  return walk(LAYER).flatMap(file => scan(readFileSync(file, "utf8"), file));
+  return [...walkFiles(LAYER, { extensions: [".ts"] })].flatMap(file =>
+    scan(readFileSync(file, "utf8"), file),
+  );
 };
 
 describe("placement provenance single source", () => {

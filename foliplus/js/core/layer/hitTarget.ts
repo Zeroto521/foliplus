@@ -16,27 +16,16 @@ import {
 /**
  * Enable or disable interaction on a single (leaf) layer.
  *
- * Leaflet registers a layer's per-element hit targets once, at add time, and
- * only reads options.interactive live for the canvas renderer's hit test:
- *   - SVG paths  → _addPath calls addInteractiveTarget on the path element
- *   - Markers    → _initInteraction calls addInteractiveTarget on the icon
- *   - DivOverlay → onAdd calls addInteractiveTarget on the container
- * Flipping options.interactive alone therefore leaves those elements in
- * map._targets, so their click handlers still fire and the pointer cursor /
- * hover events keep going. Marker._initInteraction is also a no-op when
- * disabling (it early-returns), so the disable side must tear targets down
- * explicitly; the enable side re-runs _initInteraction to restore dragging.
+ * Sets options.interactive and, for a layer already attached to a map, keeps
+ * the `leaflet-interactive` cursor class and the registered hit targets in
+ * step on the layer's icon / SVG path / overlay container. Once a target is
+ * unregistered, Leaflet's DOM dispatch (_findEventTargets) falls through to
+ * the map, so clicks land on the map as intended while measuring.
  *
- * This helper sets the option and, for a layer already attached to a map,
- * toggles the `leaflet-interactive` cursor class and the registered hit
- * targets on the layer's icon / SVG path / overlay container. Once a target
- * is unregistered, Leaflet's DOM dispatch (_findEventTargets) falls through
- * to the map, so clicks land on the map as intended while measuring.
- *
- * A layer with no map has never registered targets — setting the option is
+ * A layer with no map has never registered targets - setting the option is
  * enough; it is applied the next time the layer is added.
  *
- * Container layers (LayerGroup) carry no interactivity of their own — walk a
+ * Container layers (LayerGroup) carry no interactivity of their own - walk a
  * tree with walkLeaf and apply this per leaf.
  *
  * @param {L.Layer} layer - Leaflet layer.
@@ -51,6 +40,16 @@ const setInteractive = (layer: L.Layer, interactive: boolean): void => {
   const els = layerElements(layer);
   const icon = layerIcon(layer);
 
+  // Leaflet registers per-element hit targets once, at add time, and only
+  // reads options.interactive live for the canvas renderer's hit test:
+  //   - SVG paths  -> _addPath calls addInteractiveTarget on the path element
+  //   - Markers    -> _initInteraction calls addInteractiveTarget on the icon
+  //   - DivOverlay -> onAdd calls addInteractiveTarget on the container
+  // Flipping the option alone leaves those elements in map._targets, so their
+  // click handlers still fire and the pointer cursor / hover events keep
+  // going. Marker._initInteraction is also a no-op when disabling (it
+  // early-returns), so the disable side tears targets down explicitly while
+  // the enable side re-runs it to restore dragging.
   if (interactive) {
     // Marker._initInteraction re-adds the icon class, hit target, and any
     // dragging hooks — prefer it for the icon. The explicit pass below covers

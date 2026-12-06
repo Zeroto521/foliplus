@@ -1,13 +1,6 @@
 // test/js/guard/crs-conversion-boundary — only registered modules call WGS84 conversion helpers.
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -25,15 +18,6 @@ const ALLOWED = new Set([
   "foliplus/js/control/SearchControl/logic/history.ts", // persisted history read
   "foliplus/js/control/LocateControl/logic.ts", // browser Geolocation input
 ]);
-
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-}
 
 const codeOnly = (src: string): string =>
   src
@@ -55,7 +39,7 @@ const findings = (files: string[], root = ROOT): string[] => {
 
 describe("CRS conversion boundary", () => {
   it("has no WGS84 conversion call outside the registered modules", () => {
-    expect(findings(walk(SOURCE, []))).toEqual([]);
+    expect(findings([...walkFiles(SOURCE, { extensions: [".ts"] })])).toEqual([]);
   });
 
   it("teeth: an unregistered conversion call is reported", () => {
@@ -84,7 +68,10 @@ describe("CRS conversion boundary", () => {
    *  main scan reports. */
   const staleAllowlist = (allowed: ReadonlySet<string>): string[] => {
     const byRel = new Map(
-      walk(SOURCE, []).map(file => [relative(ROOT, file).replace(/\\/g, "/"), file]),
+      [...walkFiles(SOURCE, { extensions: [".ts"] })].map(file => [
+        relative(ROOT, file).replace(/\\/g, "/"),
+        file,
+      ]),
     );
     return [...allowed].filter(rel => {
       const file = byRel.get(rel);

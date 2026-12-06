@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -22,23 +23,14 @@ const REPO_ROOT = resolve(".");
 const CHAIN_RE = /(?:\.\.\/){2,}\.\.(?=\/|["']|$)/;
 const SOURCE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs"]);
 
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules") continue;
-    const p = resolve(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) walk(p, out);
-    else {
-      const dot = name.lastIndexOf(".");
-      if (dot >= 0 && SOURCE_EXT.has(name.slice(dot))) out.push(p);
-    }
-  }
-  return out;
-}
-
 describe("no deep parent-dir chains in the test suite", () => {
   it("finds no 3+ ../ segment in any test/js source file", () => {
-    const files = walk(resolve(REPO_ROOT, "test/js"), []);
+    const files = [
+      ...walkFiles(resolve(REPO_ROOT, "test/js"), {
+        skip: new Set(["node_modules"]),
+        extensions: [...SOURCE_EXT],
+      }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");

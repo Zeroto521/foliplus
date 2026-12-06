@@ -18,6 +18,32 @@ describe("normalizeFolderName", () => {
     expect(normalizeFolderName("ROADS")).toBe("roads");
     expect(normalizeFolderName("  roads ")).toBe("roads");
   });
+
+  it("folds the Unicode spaces a pasted name carries", () => {
+    // The JS \s class covers every Unicode White_Space code point, so a name
+    // pasted from rich text or a CJK input method folds like an ASCII one.
+    for (const space of [
+      "\u00a0",
+      "\u1680",
+      "\u2003",
+      "\u2028",
+      "\u2029",
+      "\u202f",
+      "\u205f",
+      "\u3000",
+    ]) {
+      expect(normalizeFolderName(`A${space}B`), JSON.stringify(space)).toBe("a b");
+    }
+  });
+
+  it("documents the host split at the whitespace edges", () => {
+    // JS \s folds U+FEFF and keeps U+001C-U+001F / U+0085; Python's \s is the
+    // other way round. Pinned so the doc comment cannot drift back to
+    // claiming one identical cross-stack rule without this failing.
+    expect(normalizeFolderName("A\uFEFFB")).toBe("a b");
+    expect(normalizeFolderName("A\u001CB")).toBe("a\u001cb");
+    expect(normalizeFolderName("A\u0085B")).toBe("a\u0085b");
+  });
 });
 
 describe("folderDisplayName", () => {
@@ -32,6 +58,7 @@ describe("folderNameLength", () => {
     expect(folderNameLength("e\u0301")).toBe(1);
     expect(folderNameLength("  Roads\tRoads  ")).toBe(11);
     expect(folderNameLength("\u{1F600}")).toBe(1);
+    expect(folderNameLength("  A\u3000B  ")).toBe(3);
     expect(folderNameLength("")).toBe(0);
   });
 });
