@@ -1,8 +1,10 @@
 // test/js/guard/shared/source-scan — the one production tree walk every repo-wide guard reuses.
 import { stripComments, walkFiles, walkProductionTs } from "./source-scan.js";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { collectSources } from "#script/check/source-scan.mjs";
 
 const ROOT = process.cwd();
 
@@ -34,14 +36,57 @@ const SHARED_SCANNER_GUARDS = [
 ] as const;
 
 describe("shared production tree walk", () => {
-  it("covers production .ts sources and skips generated runtime/type barrels", () => {
-    const files = walkProductionTs(resolve(ROOT, "foliplus", "js")).map(f =>
-      f.replace(/\\/g, "/"),
-    );
+  it("covers production .ts and skips only registered stubs and declarations", () => {
+    const jsRoot = resolve(ROOT, "foliplus", "js");
+    const files = walkProductionTs(jsRoot).map(f => f.replace(/\\/g, "/"));
     expect(files.length).toBeGreaterThan(300);
     for (const file of files) {
       expect(file.endsWith(".ts")).toBe(true);
-      expect(file).not.toMatch(/\/(?:runtime|type)\//);
+      expect(file.endsWith(".d.ts")).toBe(false);
+      expect(file.endsWith("/_shared-registry.ts")).toBe(false);
+    }
+    // A directory NAMED runtime/ or type/ is not a build output: core/layer/
+    // runtime is real production code, and so is the shared runtime entry.
+    for (const real of [
+      "core/layer/runtime/type.ts",
+      "core/layer/runtime/traverse.ts",
+      "runtime/index.ts",
+    ]) {
+      expect(files).toContain(join(jsRoot, real).replace(/\\/g, "/"));
+    }
+    // Nothing else is dropped: the walk is every .ts minus declarations and
+    // the registered stub. A new dir-name skip would fail this equality.
+    const all = collectSources(jsRoot, { suffixes: [".ts"] }).map(f =>
+      f.replace(/\\/g, "/"),
+    );
+    expect(files).toEqual(
+      all.filter(f => !f.endsWith(".d.ts") && !f.endsWith("/_shared-registry.ts")),
+    );
+  });
+
+  it("scans a runtime/ directory that is not generated (injected violation)", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "foliplus-walk-"));
+    try {
+      mkdirSync(join(tmp, "core/layer/runtime"), { recursive: true });
+      writeFileSync(
+        join(tmp, "core/layer/runtime/rogue.ts"),
+        'const assignment = "user";\n',
+      );
+      mkdirSync(join(tmp, "runtime"), { recursive: true });
+      writeFileSync(
+        join(tmp, "runtime/_shared-registry.ts"),
+        "// Auto-generated stub\n",
+      );
+      mkdirSync(join(tmp, "type"), { recursive: true });
+      writeFileSync(join(tmp, "type/global.d.ts"), "declare const x: number;\n");
+      const files = walkProductionTs(tmp).map(f =>
+        relative(tmp, f).replace(/\\/g, "/"),
+      );
+      expect(files).toContain("core/layer/runtime/rogue.ts");
+      expect(files).not.toContain("runtime/_shared-registry.ts");
+      expect(files).not.toContain("type/global.d.ts");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
     }
   });
 
