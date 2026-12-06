@@ -1,13 +1,13 @@
 // ui/listbox/dropdown — the shared replacement for a native single/multi select.
 //
-// This module is now an ADAPTER over the one listbox engine (ui/listbox.ts).
+// This module is now an ADAPTER over the one listbox engine (ui/listbox/listbox.ts).
 // The engine owns every mechanism — row rendering skeleton, the ARIA listbox
 // contract, keyboard walk, positioning/flip/clamp, portal mount + surface
 // re-seat, wheel containment, focus restore, teardown, outside-press/Escape
 // ownership — and this file owns only the *dropdown* value model and trigger
 // appearance (the bridged native select, the standalone item list, the label
 // button). The six historical shape divergences from the scheme picker are
-// explicit engine config (ui/listbox.ts), so a bug fix lands in one place.
+// explicit engine config (ui/listbox/listbox.ts), so a bug fix lands in one place.
 //
 // Trigger: a <button> that keeps the existing FORM_CLASS.FORM_SELECT chrome
 // (ui/form.css). Popup: joins the shared floating-menu shell
