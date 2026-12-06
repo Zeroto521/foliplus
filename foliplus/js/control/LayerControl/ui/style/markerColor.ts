@@ -85,8 +85,13 @@ const layerCanMarkerColor = (ui: LayerUI, layerId: string): boolean =>
  *  awesome-markers default blue. The priority chain and the hex/preset mapping
  *  live in core (`resolveChassisPaint`, `markerColorHexOf`) — the same readers
  *  the paint read uses — so this wrapper only supplies the declaration value,
- *  which the control layer owns. A panel pick wins and Reset returns here. */
-const resolveChassisPaint = (layer: unknown): string =>
+ *  which the control layer owns. A panel pick wins and Reset returns here.
+ *
+ *  One paint, two words: core calls the marker body the `chassis` (its sprite
+ *  and DOM), this dimension calls the same paint `markerColor` (the intent key
+ *  it persists). The wrapper is the only bridge, so the control side keeps the
+ *  `markerColor` name and core keeps the render-side one. */
+const resolveMarkerColor = (layer: unknown): string =>
   resolveChassisPaintCore(layer, readDeclaredMarkerColor(layer).declared ?? null);
 
 /** The chassis hex the author DECLARED via foliplus marker_color, or null when
@@ -111,7 +116,7 @@ const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
   // orthogonal: a user glyph wins, else the author's own glyph name. The
   // icon color rides the same one-shot construction.
   const paint =
-    typeof markerColor === "string" ? markerColor : resolveChassisPaint(layer);
+    typeof markerColor === "string" ? markerColor : resolveMarkerColor(layer);
   const declared = declaredIconOf(layer, layerId);
   const glyph =
     currentGlyph(ui, layerId) ??
@@ -218,7 +223,7 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
     if (glyph || typeof iconColor === "string") {
       applyMarkerColorToLeaves(
         layer,
-        resolveChassisPaint(layer),
+        resolveMarkerColor(layer),
         glyph,
         iconColor,
         declaredIconSizeOf(layer),
@@ -275,7 +280,7 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
   // A panel pick wins; else the author's own chassis; else the
   // author-declared foliplus marker_color (the read-time default Reset
   // returns to); else the awesome-markers blue.
-  const value = typeof current === "string" ? current : resolveChassisPaint(layer);
+  const value = typeof current === "string" ? current : resolveMarkerColor(layer);
   const input = colorInput({
     value,
     ariaLabel: ui.T("style_marker_color"),
@@ -377,6 +382,6 @@ export {
   commitMarkerColorOpacity,
   layerCanMarkerColor,
   replayDeclaredMarkerColor,
-  resolveChassisPaint,
+  resolveMarkerColor,
   resetLayerMarkerColor,
 };
