@@ -57,11 +57,19 @@ const createRowFrameView = (
   };
 };
 
+/** Identity facts from the one DOM scan, for diagnostics (never a second index). */
+interface RowFrameScan {
+  readonly layerIds: readonly string[];
+  readonly roleKeys: readonly string[];
+}
+
 interface RowFrameCallbacks {
   readonly createNode?: (row: RowModel) => HTMLElement | null;
   readonly shouldCreate?: (row: RowModel) => boolean;
   readonly needsMove: (node: HTMLElement, settled: HTMLElement | null) => boolean;
   readonly beforeRemove?: (node: HTMLElement) => void;
+  /** Observe the scan's identity outcome (duplicates already repaired). */
+  readonly onScan?: (scan: RowFrameScan) => void;
   readonly onDuplicate?: (
     previous: HTMLElement,
     survivor: HTMLElement,
@@ -299,6 +307,10 @@ const commitRowFrame = (
   cb: RowFrameCallbacks,
 ): HTMLElement[] => {
   const index = scanIndex(ui, cb);
+  cb.onScan?.({
+    layerIds: [...index.rows.keys()],
+    roleKeys: [...index.anchors.keys()],
+  });
   const plan = computeRowPatch(index.keys, desired);
   const targets = applyRowPatch(ui, plan, index, cb);
   // Publish after the commit, never before: a frame that names nodes the

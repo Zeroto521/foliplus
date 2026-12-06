@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/ui/listPanel/rowFrame — keyed patch commit.
-import { attachedPanel } from "../fixture.js";
+import { attachedPanel, initFixture } from "../fixture.js";
 import { folderFixture } from "./drag.fixture.js";
+import { benchData, rowOf } from "./list.fixture.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
@@ -142,9 +143,20 @@ describe("commitRowFrame", () => {
     syncRowOrder(ui);
     expect(domKeys(ui)).toEqual(expected);
   });
+  /** Manual child-walk shapes syncRowOrder must not carry again. */
+  const manualRowScans = (src: string): string[] => {
+    const shapes: Array<[string, RegExp]> = [
+      ["container.children", /container\.children/],
+      ["container.querySelectorAll", /container\.querySelectorAll\(/],
+      ["container.firstElementChild", /container\.firstElementChild/],
+      ["container.lastElementChild", /container\.lastElementChild/],
+    ];
+    return shapes.filter(([, shape]) => shape.test(src)).map(([name]) => name);
+  };
+
   it("syncRowOrder keeps one commit and no hand-written child scan", () => {
-    // The pre-scan that duplicated commitRowFrame's identity walk is gone:
-    // one keyed commit owns scanning, repair and placement.
+    // The pre-scan that duplicated commitRowFrame's identity walk is gone: one
+    // keyed commit owns scanning, repair, placement and the drift diagnostic.
     const src = readFileSync(
       "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
       "utf8",
@@ -155,10 +167,40 @@ describe("commitRowFrame", () => {
     expect(end).toBeGreaterThan(start);
     const body = src.slice(start, end);
     expect(body.match(/commitRowFrame\(/g)).toHaveLength(1);
-    expect(body).not.toMatch(/container\.children/);
-    // 判死: reintroducing the removed pre-scan shape trips the same matcher.
-    const withPrescan = `${body}\nfor (const child of Array.from(container.children)) {}\n`;
-    expect(withPrescan).toMatch(/container\.children/);
+    expect(manualRowScans(body)).toEqual([]);
+  });
+
+  it("the manual-scan matcher catches every equivalent shape", () => {
+    // 判死: each spelling of "walk the container by hand" must be recognised,
+    // so a future variant cannot hide from the test above.
+    for (const shape of [
+      "for (const child of Array.from(container.children)) {}",
+      'container.querySelectorAll("[data-layer-id]")',
+      "container.firstElementChild",
+      "container.lastElementChild",
+    ]) {
+      expect(manualRowScans(shape).length).toBeGreaterThan(0);
+    }
+    expect(manualRowScans("commitRowFrame(ui, frame, {})")).toEqual([]);
+  });
+
+  it("falls back to the first focusable descendant when the exact path is gone", () => {
+    const { ui } = initFixture({ data: benchData(3, 1) });
+    const original = rowOf(ui, "overlay_1");
+    const duplicate = original.cloneNode(true) as HTMLElement;
+    attachedPanel(ui).appendChild(duplicate);
+    // Focus a descendant the survivor no longer carries: the exact path fails,
+    // so the repair must land on the survivor's first focusable descendant
+    // instead of leaving focus on <body>.
+    const box = original.querySelector("input")!;
+    box.focus();
+    duplicate.querySelector("input")?.remove();
+
+    syncRowOrder(ui);
+
+    const fallback = duplicate.querySelector<HTMLElement>("input, button, [tabindex]");
+    expect(fallback).not.toBeNull();
+    expect(document.activeElement).toBe(fallback);
   });
 
   it("paints, orders and removes keyed nodes through every applier branch", () => {

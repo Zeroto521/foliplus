@@ -16,7 +16,7 @@ import {
 } from "./cursor.js";
 import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.js";
 /* istanbul ignore next -- import line, not an executable statement. */
-import { ROW_KIND } from "./railVocabulary.js";
+import { ROW_KEY_PREFIX, ROW_KIND } from "./railVocabulary.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
 /* istanbul ignore next -- import line, not an executable statement. */
 import { buildRowFrame, commitRowFrame, publishRowFrame } from "./rowFrame.js";
@@ -410,10 +410,11 @@ const syncRowOrder = (ui: LayerUI): void => {
     // keyed commit is the one repair path now, and its key carries the row
     // kind as a prefix.
     warnDuplicate: key => {
-      const [kind, ...rest] = key.split(":");
-      const id = rest.join(":");
+      const separator = key.indexOf(":");
+      const kind = key.slice(0, separator);
+      const id = key.slice(separator + 1);
       ui.log?.warn(
-        kind === "role"
+        key.startsWith(ROW_KEY_PREFIX.ROLE)
           ? `syncRowOrder: duplicate toggle-all anchor for "${id}"`
           : `syncRowOrder: duplicate row for ${kind} "${id}"`,
       );
@@ -430,6 +431,19 @@ const syncRowOrder = (ui: LayerUI): void => {
     },
     duplicateFallback: survivor => () =>
       survivor.querySelector<HTMLElement>("input, button, [tabindex]"),
+    // The one place that names a leaked row or a model entry with no node.
+    // The commit's scan is the identity source (duplicates already repaired),
+    // so the diagnostic cannot disagree with what the commit actually saw.
+    onScan: ({ layerIds }) => {
+      const expected = new Set(frame.flatMap(row => (row.layer ? [row.layer.id] : [])));
+      const mounted = new Set(layerIds);
+      const missing = [...expected].filter(id => !mounted.has(id));
+      const unknown = [...mounted].filter(id => !expected.has(id));
+      if (missing.length === 0 && unknown.length === 0) return;
+      ui.log?.warn(
+        `syncRowOrder: panel/registry drift rows without entries [${unknown.join(", ")}], entries without rows [${missing.join(", ")}]`,
+      );
+    },
   });
 
   // Rows moved: the cursor metadata follows by identity — the roving tab
