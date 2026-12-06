@@ -461,7 +461,7 @@ class Slider {
    *  RENDERED width against the thumb's width. A label no wider than the
    *  thumb is dot-centred (its centre sits on the parked thumb's centre, a
    *  half thumb in from the control edge); anything wider is an axis label
-   *  and pins to the slider's painted ends (class is-clamp, the control's two
+   *  and pins to the slider's painted ends (class is-edge, the control's two
    *  edges — where the parked thumbs' outer edges land), clipping its text
    *  toward the inside. The switch is decided per label on render / open /
    *  resize — never on a drag frame, so a pointermove cannot churn the
@@ -477,15 +477,15 @@ class Slider {
     // a character count. A label no wider than the thumb fits its dot-centred
     // slot (its centre sits on the parked thumb's centre, a half thumb in
     // from the control edge); a label wider than the thumb clamps to the
-    // painted bar ends (class is-clamp, the control's two edges). Reading the
+    // painted bar ends (class is-edge, the control's two edges). Reading the
     // rendered box makes the rule immune to font changes, new glyphs and
     // emoji — the character-count table it replaces drifted silently.
     const thumbWidth = this.thumbs[0]?.getBoundingClientRect().width ?? 0;
     const fits = (el: HTMLElement) => el.getBoundingClientRect().width <= thumbWidth;
     const fit = (el: HTMLElement) =>
       fits(el)
-        ? el.classList.remove(SLIDER_CLASS.VALUE_CLAMP)
-        : el.classList.add(SLIDER_CLASS.VALUE_CLAMP);
+        ? el.classList.remove(SLIDER_CLASS.VALUE_EDGE)
+        : el.classList.add(SLIDER_CLASS.VALUE_EDGE);
     fit(this.minEl);
     fit(this.maxEl);
     // The deferred fit measure runs after the first layout, so the current
