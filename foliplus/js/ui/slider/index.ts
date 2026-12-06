@@ -13,6 +13,7 @@
 // Consumers place the root in a form row and drive map/style state from the
 // callbacks; the barrel's sliderOf() gives a later pass (a reset, an external
 // commit) access to the instance without re-rendering the row.
+import { ariaBool } from "../aria.js";
 import { clamp } from "../math.js";
 import { SLIDER_CLASS } from "../sliderClassName.js";
 import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
@@ -288,7 +289,7 @@ class Slider {
     const described = this.opts.describedBy;
     this.thumbs.forEach(thumb => {
       thumb.tabIndex = this.disabled ? -1 : 0;
-      thumb.setAttribute("aria-disabled", this.disabled ? "true" : "false");
+      thumb.setAttribute("aria-disabled", ariaBool(this.disabled));
       if (described) thumb.setAttribute("aria-describedby", described);
       else thumb.removeAttribute("aria-describedby");
     });

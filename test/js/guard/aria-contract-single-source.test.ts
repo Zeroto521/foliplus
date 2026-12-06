@@ -10,10 +10,12 @@ const ROOT = resolve(".");
 const ALLOWED: Record<string, readonly string[]> = {
   "aria-expanded": ["foliplus/js/ui/aria.ts", "foliplus/js/ui/optionRow.ts"],
   "aria-checked": ["foliplus/js/ui/checkbox.ts"],
+  "aria-selected": ["foliplus/js/ui/optionRow.ts"],
 };
 const PATTERNS: Record<string, RegExp> = {
   "aria-expanded": /setAttribute\(\s*["']aria-expanded["']|["']aria-expanded["']\s*:/,
   "aria-checked": /setAttribute\(\s*["']aria-checked["']|["']aria-checked["']\s*:/,
+  "aria-selected": /setAttribute\(\s*["']aria-selected["']|["']aria-selected["']\s*:/,
 };
 
 const sources = () =>
@@ -51,5 +53,12 @@ describe("ARIA contract writers stay single-sourced", () => {
     const rel = "foliplus/js/control/LayerControl/ui/listPanel/list.ts";
     files[rel] += '\nconst x = { "aria-expanded": "true" };\n';
     expect(violations(files)).toContain(`${rel}: bare aria-expanded write`);
+  });
+
+  it("goes RED on a second aria-selected writer in a consumer", () => {
+    const files = sources();
+    const rel = "foliplus/js/control/LayerControl/ui/style/icon.ts";
+    files[rel] += '\nrow.setAttribute("aria-selected", "true");\n';
+    expect(violations(files)).toContain(`${rel}: bare aria-selected write`);
   });
 });
