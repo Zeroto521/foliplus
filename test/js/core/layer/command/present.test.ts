@@ -1,10 +1,10 @@
 // test/js/core/layer/command/assignment — placement provenance and the late-present reconcile contract.
 //
-// A node's parent/rank has one owner: the order document. The three-source
-// vocabulary matches the repo's authority chain: author = folium registration
-// order, declared = foliplus={...} read-time fact, intent = a panel action.
-// A saved record written before provenance existed is read as intent, so a
-// late declaration can never silently move a user's layout.
+// A node's parent/rank has one owner: the order document. The two-source
+// vocabulary matches the repo's authority chain: declared = foliplus={...}
+// read-time fact, intent = a panel action. A saved record written before
+// provenance existed is read as intent, so a late declaration can never
+// silently move a user's layout.
 import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,
@@ -116,7 +116,7 @@ describe("order node placement provenance", () => {
     );
   });
 
-  it("accepts the three-source assignment in a persisted doc and rejects unknown values", () => {
+  it("accepts the two-source assignment in a persisted doc and rejects unknown values", () => {
     const node = (assignment: unknown): Record<string, unknown> => ({
       nodes: {
         "layer:a": {
@@ -127,7 +127,7 @@ describe("order node placement provenance", () => {
         },
       },
     });
-    for (const value of ["author", "declared", "intent"]) {
+    for (const value of ["declared", "intent"]) {
       expect(isOrderDoc(node(value))).toBe(true);
     }
     expect(isOrderDoc(node("restored"))).toBe(false);

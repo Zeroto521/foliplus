@@ -602,7 +602,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "order-write-funnel":
     "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
   "assignment-schema":
-    "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
+    "placement provenance is the closed declared/intent vocabulary with intent as the legacy default and invalid values repaired to declared",
   "placement-provenance":
     "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
   "prototype-assembly":

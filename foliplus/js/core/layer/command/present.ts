@@ -1,6 +1,6 @@
 // core/layer/command/present — late declaration reconcile for the order document.
 //
-// The placement source (author | declared | intent) is persisted on the node
+// The placement source (declared | intent) is persisted on the node
 // (optional for legacy records); the reconcile state is derived per call and
 // never stored. A declaration seeds placement once; it never re-parents an
 // intent-placed node. This command is the ONE writer of a declared slot — both
@@ -70,7 +70,7 @@ const reconcileOf = (
     return { state: "role-changed", folderKey: fKey };
   }
   // Only an intent-placed node (legacy records included) is frozen. A
-  // declared/author node follows the current declaration even when it already
+  // declared node follows the current declaration even when it already
   // sits somewhere else; a node already at the target slot is a cheap no-op.
   if (!force && (isIntentPlacement(node) || node.parent === fKey)) {
     return { state: "no-op", folderKey: fKey };
@@ -158,7 +158,7 @@ const presentDeclared = (
   if (existing !== undefined) {
     // A hidden tombstone, a role change, an intent-placed node and an already
     // matched folder are all no-ops — a late declaration never overrides them.
-    // A declared/author node, however, follows the current declaration: the
+    // A declared node, however, follows the current declaration: the
     // parent guard used to freeze it forever, which made a folder/order update
     // in CONF invisible until an explicit Reset.
     if (state !== "present") return doc;

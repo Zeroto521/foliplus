@@ -20,7 +20,7 @@ import { PLACEMENT_SOURCE, assignmentOf, sanitizeOrderDoc } from "#core/layer/in
 
 const ROOT = process.cwd();
 const DOC = resolve(ROOT, "foliplus/js/core/layer/model/doc.ts");
-const VALUES = ["author", "declared", "intent"] as const;
+const VALUES = ["declared", "intent"] as const;
 
 const nodeAt = (assignment?: string) => ({
   nodes: {
@@ -51,7 +51,7 @@ const violations = (src: string): string[] => {
 };
 
 describe("assignment schema", () => {
-  it("keeps the three-value vocabulary, intent legacy read and repair path", () => {
+  it("keeps the two-value vocabulary, intent legacy read and declared repair", () => {
     expect(violations(readFileSync(DOC, "utf8"))).toEqual([]);
     expect(Object.values(PLACEMENT_SOURCE).sort()).toEqual([...VALUES].sort());
   });
@@ -70,7 +70,7 @@ describe("assignment schema", () => {
     expect(out.nodes["layer:a"].rank).toBe("a0");
   });
 
-  it("preserves each of the three legal values", () => {
+  it("preserves each legal value", () => {
     for (const value of VALUES) {
       const out = sanitizeOrderDoc(nodeAt(value))!;
       expect(out.nodes["layer:a"].assignment).toBe(value);
@@ -92,7 +92,7 @@ const JS = resolve(ROOT, "foliplus/js");
 const ASSIGN = /assignment:\s*([^,\n};]+)/g;
 const ASSIGN_SITES: Record<string, readonly number[]> = {
   "foliplus/js/core/layer/command/present.ts": [102, 183, 192, 202, 223],
-  "foliplus/js/core/layer/model/default.ts": [73, 79, 85],
+  "foliplus/js/core/layer/model/default.ts": [72, 78, 84],
 };
 
 /** Strip comments but keep line numbers, so a hit names the real source line. */
@@ -120,7 +120,7 @@ const assignmentFindings = (overrides: Record<string, string> = {}): string[] =>
             out.push(`${key}: assignment literal outside the eight pinned write sites`);
             continue;
           }
-          if (!/^PLACEMENT_SOURCE\.(AUTHOR|DECLARED|INTENT)$/.test(m[1].trim())) {
+          if (!/^PLACEMENT_SOURCE\.(DECLARED|INTENT)$/.test(m[1].trim())) {
             out.push(`${key}: assignment must use PLACEMENT_SOURCE.*`);
           }
         }

@@ -1,7 +1,7 @@
 // test/js/guard/placement-provenance — placement provenance is one vocabulary.
 //
-// The stage F deletion checklist for core/layer names three placement
-// sources — author, declared, intent — owned by PLACEMENT_SOURCE in
+// The stage F deletion checklist for core/layer names two placement
+// sources - declared, intent - owned by PLACEMENT_SOURCE in
 // core/layer/model/doc.ts.
 // Every old spelling (userSetIds / userVia / restored* as a placement source)
 // was burned down in #1626/#1631. This guard reads the constant as the single
@@ -69,8 +69,7 @@ const scan = (src: string, file: string): string[] => {
 const violations = (): string[] => {
   const vocabulary = valuesOf(readFileSync(DOC, "utf8"));
   if (
-    JSON.stringify([...vocabulary].sort()) !==
-    JSON.stringify(["author", "declared", "intent"])
+    JSON.stringify([...vocabulary].sort()) !== JSON.stringify(["declared", "intent"])
   ) {
     return [`PLACEMENT_SOURCE vocabulary drift: ${JSON.stringify(vocabulary)}`];
   }
@@ -92,7 +91,7 @@ describe("placement provenance single source", () => {
 
   it("a second placement source word is RED", () => {
     const probe =
-      'const PLACEMENT_SOURCE = { AUTHOR: "author", DECLARED: "declared", INTENT: "intent", RESTORED: "restored" } as const;';
+      'const PLACEMENT_SOURCE = { DECLARED: "declared", INTENT: "intent", RESTORED: "restored" } as const;';
     expect(valuesOf(probe)).toContain("restored");
     expect(scan('  source: "restored",\n', resolve(LAYER, "probe.ts"))).toEqual([
       'foliplus/js/core/layer/probe.ts:1: "restored"',

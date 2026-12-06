@@ -33,7 +33,7 @@ const mergeOrderDocs = (saved: OrderDoc, defaults: OrderDoc): OrderDoc => {
   const nodes: OrderDoc["nodes"] = { ...defaults.nodes };
   for (const [key, node] of Object.entries(saved.nodes)) {
     const declaration = defaults.nodes[key];
-    // A saved declared/author node is not user-owned: the declaration is still
+    // A saved declared node is not user-owned: the declaration is still
     // authoritative, so its rank/parent follow a fresh CONF layout. Intent
     // (including a legacy node with no assignment) is frozen at saved values.
     // Every non-placement field (name/hidden/role/...) stays saved-wins.
