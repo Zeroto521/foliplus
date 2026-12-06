@@ -462,6 +462,11 @@ describe("LayerController", () => {
     map.createPane = realCreatePane;
   });
 
+  it("factory slotOf answers null for an id the registry does not hold", () => {
+    const port = (manager as any).factory.deps.slotOf as (id: string) => unknown;
+    expect(port("ghost")).toBeNull();
+  });
+
   it("prices a canvas layer's birth z and ordered z from the same slot", () => {
     const paneName = "foliplus-canvas-slot1";
     const canvasPane = document.createElement("div");
