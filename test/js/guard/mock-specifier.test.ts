@@ -7,7 +7,8 @@
 // "#script/build/bundle-size-lib.mjs" — one missing path segment made the
 // mock a no-op, local minified dist was under cap (false green), CI dev
 // dist was over cap (red). This guard makes the mismatch visible.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -75,18 +76,13 @@ function resolveSpecifier(specifier: string, fromFile: string): string | null {
 }
 
 /** Walk test/js/ recursively, return all .ts files. */
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === "dist") continue;
-    const p = resolve(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-}
-
 describe("mock-specifier guard: vi.mock specifiers must resolve", () => {
-  const files = walk(TEST_ROOT, []);
+  const files = [
+    ...walkFiles(TEST_ROOT, {
+      skip: new Set(["node_modules", "dist"]),
+      extensions: [".ts"],
+    }),
+  ];
 
   it("every vi.mock/vi.doMock specifier resolves to a real file", () => {
     const violations: string[] = [];

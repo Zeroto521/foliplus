@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync, statSync } from "fs";
-import { join, relative, resolve } from "path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "fs";
+import { relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 // Bare-timer drift guard.
@@ -126,16 +127,6 @@ const ALLOWED: AllowedSite[] = [
   },
 ];
 
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIR.has(name)) continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-}
-
 /** Drop line comments before matching, so prose about setTimeout is not a call. */
 function codeOnly(line: string): string {
   const trimmed = line.trim();
@@ -155,7 +146,7 @@ interface CodeSite {
 
 function codeSites(): CodeSite[] {
   const sites: CodeSite[] = [];
-  for (const abs of walk(JS_DIR, [])) {
+  for (const abs of walkFiles(JS_DIR, { skip: SKIP_DIR, extensions: [".ts"] })) {
     const file = relative(REPO_ROOT, abs).split("\\").join("/");
     const lines = readFileSync(abs, "utf-8").split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {

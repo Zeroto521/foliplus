@@ -23,7 +23,8 @@
 // Teeth live beside the rules: livenessGaps() and markerContinuationGated() are
 // pure over source text, and the cases below feed them an unguarded request, an
 // exempted one and an unguarded continuation.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -43,15 +44,6 @@ const LIVE_RE = /\baborted\b|\.signal\b|\.removed\b|liveness-exempt:/;
 const CONTINUATION_WINDOW = 40;
 
 /** Read every .ts under *dir*. */
-const walk = (dir: string, out: string[] = []): string[] => {
-  for (const entry of readdirSync(dir)) {
-    const path = resolve(dir, entry);
-    if (statSync(path).isDirectory()) walk(path, out);
-    else if (entry.endsWith(".ts")) out.push(path);
-  }
-  return out;
-};
-
 /** 1-based lines whose async request opens a continuation with neither a
  *  liveness token nor an exemption. */
 const livenessGaps = (src: string): number[] => {
@@ -75,7 +67,7 @@ const markerContinuationGated = (src: string): boolean => {
 
 describe("async continuations consult their liveness", () => {
   it("every control-level async request is followed by a liveness token", () => {
-    const gaps = walk(CONTROL_ROOT).flatMap(file => {
+    const gaps = [...walkFiles(CONTROL_ROOT, { extensions: [".ts"] })].flatMap(file => {
       const rel = relative(REPO_ROOT, file).split("\\").join("/");
       return livenessGaps(readFileSync(file, "utf-8")).map(line => `${rel}:${line}`);
     });
@@ -90,7 +82,7 @@ describe("async continuations consult their liveness", () => {
   });
 
   it("the rule is not vacuous: controls still initiate async requests", () => {
-    const hits = walk(CONTROL_ROOT).filter(file =>
+    const hits = [...walkFiles(CONTROL_ROOT, { extensions: [".ts"] })].filter(file =>
       INITIATOR_RE.test(readFileSync(file, "utf-8")),
     );
     expect(hits.length).toBeGreaterThan(0);
