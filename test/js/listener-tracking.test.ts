@@ -53,13 +53,6 @@ type AllowEntry = {
 
 const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
   {
-    f: "core/leaflet/devicePixel.ts",
-    n: 1,
-    pairedOff: 0,
-    reason:
-      "the resolution MediaQueryList is the only way to observe a devicePixelRatio change (there is no dprchange event); the listener is removed and re-armed on every change and on release, which devicePixel.test.ts covers, and there is no control instance in scope",
-  },
-  {
     f: "BaseControl.ts",
     n: 1,
     pairedOff: 0,

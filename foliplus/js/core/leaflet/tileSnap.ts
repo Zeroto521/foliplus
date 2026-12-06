@@ -23,6 +23,7 @@
 // events and tile loads (rAF-coalesced) -- never per animation frame.
 import { bindMapEvents, unbindMapEvents } from "./mapEvent.js";
 import type { MapEventHandlers } from "./type.js";
+import { nextFrame } from "#platform/throttle.js";
 
 const SNAP_EVENTS = ["moveend", "zoomend", "viewreset", "resize"] as const;
 
@@ -33,6 +34,15 @@ const snapTiles = (map: L.Map): void => {
   if (!container || !Number.isFinite(ratio) || ratio <= 0) return;
   const tiles = container.querySelectorAll<HTMLElement>(".leaflet-tile");
   if (tiles.length === 0) return;
+  // getBoundingClientRect is in screen CSS px, which already include any CSS
+  // zoom, while margins and width are layout px that the browser multiplies
+  // by that zoom again. Derive the zoom from the container itself (screen
+  // width over layout width) and convert every measured delta back to layout
+  // units -- writing screen units would apply the zoom twice.
+  const containerRect = container.getBoundingClientRect();
+  const zoom =
+    container.offsetWidth > 0 ? containerRect.width / container.offsetWidth : 1;
+  const scale = zoom > 0 ? zoom : 1;
   // Pass 1: read. One layout for the whole set, no interleaved writes.
   const boxes = [...tiles].map(tile => ({
     tile,
@@ -53,32 +63,38 @@ const snapTiles = (map: L.Map): void => {
     const right = Math.ceil(rect.right * ratio) / ratio;
     const bottom = Math.ceil(rect.bottom * ratio) / ratio;
     const marginLeft =
-      (Number.parseFloat(tile.style.marginLeft) || 0) + left - rect.left;
-    const marginTop = (Number.parseFloat(tile.style.marginTop) || 0) + top - rect.top;
+      (Number.parseFloat(tile.style.marginLeft) || 0) + (left - rect.left) / scale;
+    const marginTop =
+      (Number.parseFloat(tile.style.marginTop) || 0) + (top - rect.top) / scale;
     tile.style.marginLeft = `${marginLeft}px`;
     tile.style.marginTop = `${marginTop}px`;
-    tile.style.width = `${right - left}px`;
-    tile.style.height = `${bottom - top}px`;
+    tile.style.width = `${(right - left) / scale}px`;
+    tile.style.height = `${(bottom - top) / scale}px`;
   }
 };
 
 const installed = new WeakSet<L.Map>();
-const pending = new WeakSet<L.Map>();
+const pending = new WeakMap<L.Map, () => void>();
+const watched = new WeakSet<L.GridLayer>();
 
 /** Coalesce snaps to one per animation frame, however many events fired. */
 const scheduleSnap = (map: L.Map): void => {
   if (pending.has(map)) return;
-  pending.add(map);
-  requestAnimationFrame(() => {
-    pending.delete(map);
-    snapTiles(map);
-  });
+  pending.set(
+    map,
+    nextFrame(() => {
+      pending.delete(map);
+      snapTiles(map);
+    }),
+  );
 };
 
 /** Snap whenever a tile layer loads tiles: the initial view and newly loaded
- *  tiles during a pan have no moveend after them. */
+ *  tiles during a pan have no moveend after them. A layer can be added again
+ *  after a remove, so the watch is idempotent per layer. */
 const watchLayer = (map: L.Map, layer: L.Layer): void => {
-  if (!(layer instanceof L.GridLayer)) return;
+  if (!(layer instanceof L.GridLayer) || watched.has(layer)) return;
+  watched.add(layer);
   // The layer's listeners die with the layer, which dies with the map.
   layer.on("load tileload", () => scheduleSnap(map));
 };
@@ -110,6 +126,8 @@ const ensureTileSnap = (map: L.Map): void => {
       "unload",
       () => {
         unbindMapEvents(map, handlers);
+        pending.get(map)?.();
+        pending.delete(map);
         installed.delete(map);
       },
     ],

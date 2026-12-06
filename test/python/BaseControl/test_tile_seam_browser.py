@@ -51,15 +51,15 @@ def _tile_data_uri() -> str:
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 
-def _make_page(browser, tmp_path, device_scale_factor):
-    """A folium map with black tiles, at *device_scale_factor*."""
+def _make_page(browser, tmp_path, device_scale_factor, zoom=None):
+    """A folium map with black tiles, at *device_scale_factor* and *zoom*."""
     m = folium.Map(location=[20, 0], zoom_start=3, tiles=None)
     folium.TileLayer(tiles=_tile_data_uri(), attr="solid").add_to(m)
     # The snap lives in the shared runtime, which ships with the control
     # header, so the page needs a foliplus control even though tiles are not a
     # control concern.
     LayerControl().add_to(m)
-    html_path = tmp_path / f"tile_snap_{device_scale_factor}.html"
+    html_path = tmp_path / f"tile_snap_{device_scale_factor}_{zoom}.html"
     # window.map lets the guard fire a settled map event to force a fresh snap.
     html_path.write_text(_inject_window_map(m.get_root().render()), encoding="utf-8")
     page = browser.new_page(
@@ -72,6 +72,11 @@ def _make_page(browser, tmp_path, device_scale_factor):
         "t => t.complete && t.naturalWidth > 0).length >= 9",
         timeout=10_000,
     )
+    if zoom:
+        # CSS zoom is a second scale factor on top of dpr: the snap must convert
+        # its screen-space measurement back to layout units (a write in screen
+        # units would be zoomed twice).
+        page.evaluate(f"() => {{ document.documentElement.style.zoom = '{zoom}'; }}")
     page.evaluate(snippet("common/fire_moveend"))
     page.wait_for_timeout(200)
     return page
@@ -144,5 +149,36 @@ class TestTileSnapIntegerScaleBrowser:
             for tile in geometry["tiles"]:
                 assert tile["marginLeft"] in ("", "0px"), tile
                 assert tile["width"] in ("", "256px"), tile
+        finally:
+            page.close()
+
+
+class TestTileSnapCssZoomBrowser:
+    def test_css_zoom_snaps_in_layout_units(self, browser, tmp_path):
+        """A CSS-zoomed page still lands on the device grid.
+
+        `getBoundingClientRect` reports screen px (zoom applied) while margins
+        and width are layout px (zoom applied again by the browser), so the
+        snap must divide its deltas by the zoom. Without that the boxes drift
+        by `(zoom - 1) x offset` every pass.
+        """
+        page = _make_page(browser, tmp_path, 2, zoom=1.1)
+        try:
+            geometry = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
+            assert geometry["dpr"] == 2, geometry
+            assert len(geometry["tiles"]) >= 9, geometry
+            # The zoom is estimated from integer-rounded layout widths, so
+            # the residual is one device pixel at most (0.11 measured); the
+            # production path (browser zoom folded into dpr) is pinned to one
+            # LayoutUnit by TestTileSnapBrowser.
+            assert _fractional_edges(geometry, tolerance=0.2) == [], (
+                f"every tile edge must be a device pixel under CSS zoom, got "
+                f"{_fractional_edges(geometry, tolerance=0.2)[:6]}"
+            )
+            assert geometry["gaps"], "no neighbouring tile pair measured"
+            assert max(geometry["gaps"]) <= _LAYOUT_UNIT_DEVICE, (
+                f"neighbours must not leave a gap: "
+                f"{sorted(geometry['gaps'], reverse=True)[:6]}"
+            )
         finally:
             page.close()
