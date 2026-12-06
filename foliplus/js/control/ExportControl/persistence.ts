@@ -1,8 +1,8 @@
 // ExportControl bounds persistence + map lock — storage restore/save and pan/zoom freeze.
-// Function expressions are installed on ExportManager.prototype so `this` is
-// the manager and instance spies stay interceptable.
+// Bodies take the ExportHost; composition.ts binds one host and the manager's
+// explicit class methods delegate here, so cross-part calls stay spyable.
 import * as CONST from "./const.js";
-import type { ExportManager } from "./manager.js";
+import type { ExportHost } from "./host.js";
 import type { SavedBounds } from "./type.js";
 import { COORD_BOUNDS, type GeoBounds, boundsToRect } from "#core/geo/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -13,7 +13,7 @@ import { nextFrame } from "#platform/throttle.js";
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 const T = createScopedTranslator(CONFIG);
 
-const loadSavedBounds = function (this: ExportManager) {
+const loadSavedBounds = (m: ExportHost) => {
   // Only the current envelope version is a record; a pre-envelope flat record
   // is discarded (the upgrade drops old preferences once) instead of migrated.
   const data = Storage.loadVersionedObject<SavedBounds | null>(CONST.STORAGE.KEY, {
@@ -34,17 +34,17 @@ const loadSavedBounds = function (this: ExportManager) {
     se.lng >= -COORD_BOUNDS.LON &&
     se.lng <= COORD_BOUNDS.LON;
   if (!validLat || !validLng) return;
-  const mapB = this.map.getBounds();
+  const mapB = m.map.getBounds();
   const overlap =
     nw.lat >= mapB.getSouth() &&
     se.lat <= mapB.getNorth() &&
     nw.lng <= mapB.getEast() &&
     se.lng >= mapB.getWest();
   if (!overlap) return;
-  this.savedBounds = data;
+  m.savedBounds = data;
 };
 
-const saveBounds = function (this: ExportManager, bounds: GeoBounds) {
+const saveBounds = (m: ExportHost, bounds: GeoBounds) => {
   Storage.saveVersionedObject(CONST.STORAGE.KEY, {
     version: CONST.STORAGE.VERSION,
     data: {
@@ -56,58 +56,58 @@ const saveBounds = function (this: ExportManager, bounds: GeoBounds) {
 };
 
 /** Restore and lock crop box from saved geo bounds. */
-const restoreFromSavedBounds = function (this: ExportManager) {
-  this.showCropBox();
+const restoreFromSavedBounds = (m: ExportHost) => {
+  m.showCropBox();
   nextFrame(() => {
-    if (!this.cropState || this.cropState.locked) return;
-    if (!this.savedBounds) return;
-    this.cropState.savedGeoBounds = {
-      nw: { lat: this.savedBounds.nw.lat, lng: this.savedBounds.nw.lng },
-      se: { lat: this.savedBounds.se.lat, lng: this.savedBounds.se.lng },
+    if (!m.cropState || m.cropState.locked) return;
+    if (!m.savedBounds) return;
+    m.cropState.savedGeoBounds = {
+      nw: { lat: m.savedBounds.nw.lat, lng: m.savedBounds.nw.lng },
+      se: { lat: m.savedBounds.se.lat, lng: m.savedBounds.se.lng },
     };
-    this.lockCropBox(true);
+    m.lockCropBox(true);
     map.foliplus!.hint.set(CONFIG.name, "restore", T("hint_restore"), {
       duration: HINT_DURATION.MEDIUM,
     });
   });
 };
 
-const onMapChange = function (this: ExportManager, skipHint?: boolean) {
-  if (!this.cropState?.locked) return;
-  const newRect = boundsToRect(this.map, this.cropState.geoBounds!);
-  this.cropState.rect = newRect;
-  this.updateBoxStyle(this.cropState.box, newRect);
+const onMapChange = (m: ExportHost, skipHint?: boolean) => {
+  if (!m.cropState?.locked) return;
+  const newRect = boundsToRect(m.map, m.cropState.geoBounds!);
+  m.cropState.rect = newRect;
+  m.updateBoxStyle(m.cropState.box, newRect);
   // Always check pixel limit regardless of hint visibility.
-  this.checkPixelLimit(newRect);
+  m.checkPixelLimit(newRect);
   // Update hint text on zoom (rect changes), skip on pan (rect unchanged).
-  if (!skipHint) this.showHintWithInfo(newRect, T("hint_locked"));
+  if (!skipHint) m.showHintWithInfo(newRect, T("hint_locked"));
 };
 
 /** Disable map interactions while an export is in progress to prevent
  *  pan/zoom from shifting layer positions mid-render (which caused
  *  offset or clipped exports). */
-const lockMap = function (this: ExportManager) {
-  if (!this.map) return;
-  this.map.dragging.disable();
-  this.map.scrollWheelZoom.disable();
-  this.map.doubleClickZoom.disable();
-  this.map.boxZoom.disable();
-  this.map.keyboard.disable();
-  this.map.touchZoom.disable();
+const lockMap = (m: ExportHost) => {
+  if (!m.map) return;
+  m.map.dragging.disable();
+  m.map.scrollWheelZoom.disable();
+  m.map.doubleClickZoom.disable();
+  m.map.boxZoom.disable();
+  m.map.keyboard.disable();
+  m.map.touchZoom.disable();
 };
 
 /** Restore map interactions after export. */
-const unlockMap = function (this: ExportManager) {
-  if (!this.map) return;
-  this.map.dragging.enable();
-  this.map.scrollWheelZoom.enable();
-  this.map.doubleClickZoom.enable();
-  this.map.boxZoom.enable();
-  this.map.keyboard.enable();
-  this.map.touchZoom.enable();
+const unlockMap = (m: ExportHost) => {
+  if (!m.map) return;
+  m.map.dragging.enable();
+  m.map.scrollWheelZoom.enable();
+  m.map.doubleClickZoom.enable();
+  m.map.boxZoom.enable();
+  m.map.keyboard.enable();
+  m.map.touchZoom.enable();
 };
 
-/** Method table installed on ExportManager.prototype. */
+/** Function table bound to one host by composition.ts. */
 const persistenceMethods = {
   loadSavedBounds,
   lockMap,

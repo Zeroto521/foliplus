@@ -1,10 +1,14 @@
-// ExportControl manager — class skeleton; crop/session/persistence bodies are
-// installed on ExportManager.prototype so method names and this.x() call-through
-// stay identical to the pre-split surface.
-import { cropMethods } from "./crop.js";
+// ExportControl manager — class skeleton; crop/persistence/session bodies are
+// composed as explicit parts and delegated from same-named class methods, so
+// method names and this.x() call-through stay identical to the pre-split surface.
+import {
+  createExportCrop,
+  createExportPersistence,
+  createExportSession,
+} from "./composition.js";
+import { type CropState, type DragState } from "./host.js";
 import { registerInteractions } from "./interaction.js";
-import { persistenceMethods } from "./persistence.js";
-import { canvasToBlob, sessionMethods } from "./session.js";
+import { canvasToBlob } from "./session.js";
 import type {
   CropRect,
   ExportPhase,
@@ -30,32 +34,6 @@ import { createScopedTranslator } from "#platform/locale.js";
 import { type RafLoop } from "#platform/rafLoop.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
-
-/** Drag state for interactive crop box adjustment. */
-interface DragState {
-  dragging: boolean;
-  dragType: string | null;
-  lastX: number;
-  lastY: number;
-  /** The pointer that owns the gesture. A window blur ends the drag without a
-   *  release, and giving the capture back needs the id; a stray cancel from a
-   *  different pointer must not end this one. */
-  pointerId: number | null;
-  /** The element holding the capture, so an interrupt can release it even
-   *  though the event that ends the gesture names no target. */
-  captureTarget: Element | null;
-}
-
-/** Crop box state machine. */
-interface CropState {
-  overlay: HTMLElement;
-  box: HTMLElement;
-  rect: CropRect;
-  locked: boolean;
-  actions: HTMLElement;
-  geoBounds?: GeoBounds;
-  savedGeoBounds?: GeoBounds;
-}
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 const T = createScopedTranslator(CONFIG);
@@ -123,6 +101,12 @@ class ExportManager {
    */
   scheduler: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   declare mapMoveCleanup: (() => void) | null;
+  /** Explicit collaborators, assembled once in the constructor. */
+  readonly parts: {
+    crop: ReturnType<typeof createExportCrop>;
+    persistence: ReturnType<typeof createExportPersistence>;
+    session: ReturnType<typeof createExportSession>;
+  };
 
   // Mounted UI helpers (assigned in constructor).
   declare showCropBox: () => void;
@@ -137,39 +121,85 @@ class ExportManager {
     withLoadingIcon?: boolean,
   ) => void;
 
-  // Method bodies live in crop.ts / session.ts / persistence.ts and are
-  // installed via Object.assign below. Declared here so the class type
-  // matches the pre-split public surface.
-  declare onPointerDown: (event: PointerEvent) => void;
-  declare onPointerMove: (event: PointerEvent) => void;
-  declare onPointerUp: (event: PointerEvent) => void;
-  declare onPointerCancel: (event: PointerEvent) => void;
-  declare onKeyDown: (event: KeyboardEvent) => void;
-  declare onKeyUp: (event: KeyboardEvent) => void;
-  declare nudgeStart: (key: string) => void;
-  declare nudgeStop: () => void;
-  declare isEditing: () => boolean;
-  declare applyRect: (r: CropRect, withHint?: boolean) => void;
-  declare resetCropBox: () => void;
-  declare nudgeCropBox: (key: string) => void;
-  declare nudgeCropBoxDelta: (dx: number, dy: number) => void;
-  declare defaultRect: () => CropRect;
-  declare checkPixelLimit: (r: CropRect) => void;
-  declare loadSavedBounds: () => void;
-  declare saveBounds: (bounds: GeoBounds) => void;
-  declare restoreFromSavedBounds: () => void;
-  declare onMapChange: (skipHint?: boolean) => void;
-  declare lockMap: () => void;
-  declare unlockMap: () => void;
-  declare doExport: () => void;
-  declare doRender: (
+  // Explicit delegates: the class owns every prototype name and the body lives
+  // in the composed part. Cross-part calls go through these same methods, so a
+  // prototype spy still intercepts them.
+  onPointerDown(event: PointerEvent): void {
+    return this.parts.crop.onPointerDown(event);
+  }
+  onPointerMove(event: PointerEvent): void {
+    return this.parts.crop.onPointerMove(event);
+  }
+  onPointerUp(event: PointerEvent): void {
+    return this.parts.crop.onPointerUp(event);
+  }
+  onPointerCancel(event: PointerEvent): void {
+    return this.parts.crop.onPointerCancel(event);
+  }
+  onKeyDown(event: KeyboardEvent): void {
+    return this.parts.crop.onKeyDown(event);
+  }
+  onKeyUp(event: KeyboardEvent): void {
+    return this.parts.crop.onKeyUp(event);
+  }
+  nudgeStart(key: string): void {
+    return this.parts.crop.nudgeStart(key);
+  }
+  nudgeStop(): void {
+    return this.parts.crop.nudgeStop();
+  }
+  isEditing(): boolean {
+    return this.parts.crop.isEditing();
+  }
+  applyRect(r: CropRect, withHint?: boolean): void {
+    return this.parts.crop.applyRect(r, withHint);
+  }
+  resetCropBox(): void {
+    return this.parts.crop.resetCropBox();
+  }
+  nudgeCropBox(key: string): void {
+    return this.parts.crop.nudgeCropBox(key);
+  }
+  nudgeCropBoxDelta(dx: number, dy: number): void {
+    return this.parts.crop.nudgeCropBoxDelta(dx, dy);
+  }
+  defaultRect(): CropRect {
+    return this.parts.crop.defaultRect();
+  }
+  checkPixelLimit(r: CropRect): void {
+    return this.parts.crop.checkPixelLimit(r);
+  }
+  loadSavedBounds(): void {
+    return this.parts.persistence.loadSavedBounds();
+  }
+  saveBounds(bounds: GeoBounds): void {
+    return this.parts.persistence.saveBounds(bounds);
+  }
+  restoreFromSavedBounds(): void {
+    return this.parts.persistence.restoreFromSavedBounds();
+  }
+  onMapChange(skipHint?: boolean): void {
+    return this.parts.persistence.onMapChange(skipHint);
+  }
+  lockMap(): void {
+    return this.parts.persistence.lockMap();
+  }
+  unlockMap(): void {
+    return this.parts.persistence.unlockMap();
+  }
+  doExport(): void {
+    return this.parts.session.doExport();
+  }
+  doRender(
     r: CropRect,
     scaleValue: number,
     bg: string | undefined,
     geoBounds: GeoBounds | undefined,
     onProgress?: (percent: number) => void,
-  ) => Promise<void>;
-  declare enlargeAndRender: (
+  ): Promise<void> {
+    return this.parts.session.doRender(r, scaleValue, bg, geoBounds, onProgress);
+  }
+  enlargeAndRender(
     r: CropRect,
     scaleValue: number,
     bg: string | undefined,
@@ -177,20 +207,47 @@ class ExportManager {
     vpW: number,
     vpH: number,
     onProgress?: (percent: number) => void,
-  ) => void;
-  declare onRenderSuccess: (
-    canvas: HTMLCanvasElement,
-    hideEls: NodeListOf<Element>,
-  ) => void;
-  declare finishExport: (canvas: HTMLCanvasElement) => Promise<void>;
-  declare claimDownload: (blob: Blob, filename: string) => void;
-  declare showPreview: (blob: Blob) => void;
-  declare endExport: () => void;
-  declare downloadGeoTiff: (canvas: HTMLCanvasElement, name: string) => void;
-  declare onRenderError: (err: Error, hideEls: NodeListOf<Element>) => void;
-  declare removeExportOverlay: () => void;
-  declare mountExportBlocker: () => void;
-  declare abortExport: () => void;
+  ): void {
+    return this.parts.session.enlargeAndRender(
+      r,
+      scaleValue,
+      bg,
+      geoBounds,
+      vpW,
+      vpH,
+      onProgress,
+    );
+  }
+  onRenderSuccess(canvas: HTMLCanvasElement, hideEls: NodeListOf<Element>): void {
+    return this.parts.session.onRenderSuccess(canvas, hideEls);
+  }
+  finishExport(canvas: HTMLCanvasElement): Promise<void> {
+    return this.parts.session.finishExport(canvas);
+  }
+  claimDownload(blob: Blob, filename: string): void {
+    return this.parts.session.claimDownload(blob, filename);
+  }
+  showPreview(blob: Blob): void {
+    return this.parts.session.showPreview(blob);
+  }
+  endExport(): void {
+    return this.parts.session.endExport();
+  }
+  downloadGeoTiff(canvas: HTMLCanvasElement, name: string): void {
+    return this.parts.session.downloadGeoTiff(canvas, name);
+  }
+  onRenderError(err: Error, hideEls: NodeListOf<Element>): void {
+    return this.parts.session.onRenderError(err, hideEls);
+  }
+  removeExportOverlay(): void {
+    return this.parts.session.removeExportOverlay();
+  }
+  mountExportBlocker(): void {
+    return this.parts.session.mountExportBlocker();
+  }
+  abortExport(): void {
+    return this.parts.session.abortExport();
+  }
 
   constructor(
     mapInstance: L.Map,
@@ -223,6 +280,12 @@ class ExportManager {
     this.savedBounds = null;
     this.lastTileFailures = null;
     this.lastRenderStats = null;
+    // Assemble the composed parts before the first delegated call below.
+    this.parts = {
+      crop: createExportCrop(this),
+      persistence: createExportPersistence(this),
+      session: createExportSession(this),
+    };
     this.loadSavedBounds();
 
     this.dragState = {
@@ -279,11 +342,6 @@ class ExportManager {
     this.interactionCleanup = undefined;
   }
 }
-
-// Install the split method bodies on the prototype. Own-property assignment
-// (not a wrapper) keeps `this.x()` call-through spyable and the runtime cost
-// identical to the pre-split class methods.
-Object.assign(ExportManager.prototype, cropMethods, persistenceMethods, sessionMethods);
 
 export { ExportManager, canvasToBlob };
 export type { CropState, DragState };

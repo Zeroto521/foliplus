@@ -6,14 +6,13 @@
 // overrides it. HeatmapManager paid exactly that debt in Batch A/B; this guard
 // keeps a second prototype table from appearing anywhere in foliplus/js.
 //
-// Exactly two assembly shapes are sanctioned:
+// Exactly one assembly shape is sanctioned:
 //   - defineControl (core/lifecycle/defineControl.ts) is the control factory:
 //     its `methods` argument and its DOM/destroy wiring are the documented
 //     prototype extension point, so its three assigns are CONTROLLED assembly,
-//     pinned by count so a silent growth still trips the guard;
-//   - ExportManager (control/ExportControl/manager.ts) is known debt: the
-//     allowlist entry names its removal condition (B4 makes those methods
-//     explicit class delegates). A stale entry is RED.
+//     pinned by count so a silent growth still trips the guard.
+// ExportManager's table was the second shape; B4 replaced it with explicit
+// class delegates, so a new assign there is an ordinary violation now.
 // Instance binding (Object.assign(this, {...}) in controllers) is out of scope:
 // it mutates one instance, not the class shape.
 import { readFileSync, readdirSync } from "node:fs";
@@ -43,14 +42,7 @@ const CONTROLLED_ASSEMBLY: ControlledAssembly[] = [
 ];
 
 /** Prototype assembly still allowed as named debt, each with its removal condition. */
-const ALLOWLIST: ControlledAssembly[] = [
-  {
-    file: "foliplus/js/control/ExportControl/manager.ts",
-    count: 1,
-    reason:
-      "B4 removal condition: delete this entry when the crop/persistence/session tables become explicit class delegates",
-  },
-];
+const ALLOWLIST: ControlledAssembly[] = [];
 
 const listTs = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -161,9 +153,9 @@ const violations = (sources: Record<string, string> = {}): string[] => {
 describe("prototype assembly guard", () => {
   it("no unsanctioned Object.assign prototype build in foliplus/js", () => {
     expect(listTs(JS_ROOT).length).toBeGreaterThan(100);
-    // Anti-vacuous: the two sanctioned files must still be found by the scan.
+    // Anti-vacuous: the one sanctioned file must still be found by the scan.
     const found = scan();
-    expect(found.length).toBeGreaterThanOrEqual(4);
+    expect(found).toHaveLength(3);
     expect(violations()).toEqual([]);
   });
 
@@ -207,11 +199,14 @@ describe("prototype assembly guard", () => {
     ).toBe(true);
   });
 
-  it("the ExportManager allowlist entry is stale when its assign disappears", () => {
-    const paid = "const cropMethods = {};\nexport { cropMethods };";
+  it("the former ExportManager assembly is an ordinary violation now", () => {
+    const rogue = [
+      "const cropMethods = {};",
+      "Object.assign(ExportManager.prototype, cropMethods);",
+    ].join("\n");
     expect(
-      violations({ "foliplus/js/control/ExportControl/manager.ts": paid }).some(v =>
-        v.includes("is stale"),
+      violations({ "foliplus/js/control/ExportControl/manager.ts": rogue }).some(v =>
+        v.includes("Object.assign onto a prototype"),
       ),
     ).toBe(true);
   });
