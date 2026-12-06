@@ -33,7 +33,7 @@ import base64
 import io
 
 import folium
-from conftest import _inject_window_map, _js
+from conftest import _inject_window_map, _js, snippet
 
 from foliplus import LayerControl
 
@@ -72,7 +72,7 @@ def _make_page(browser, tmp_path, device_scale_factor):
         "t => t.complete && t.naturalWidth > 0).length >= 9",
         timeout=10_000,
     )
-    page.evaluate("() => window.map.fire('moveend')")
+    page.evaluate(snippet("common/fire_moveend"))
     page.wait_for_timeout(200)
     return page
 
@@ -110,7 +110,7 @@ class TestTileSnapBrowser:
             )
 
             # GREEN: a fresh snap puts every edge back on the grid.
-            page.evaluate("() => window.map.fire('moveend')")
+            page.evaluate(snippet("common/fire_moveend"))
             page.wait_for_timeout(100)
             snapped = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
             sample = [
@@ -137,7 +137,7 @@ class TestTileSnapIntegerScaleBrowser:
         not move or resize them (a clip or shift there would open a gap)."""
         page = _make_page(browser, tmp_path, 2)
         try:
-            page.evaluate("() => window.map.fire('moveend')")
+            page.evaluate(snippet("common/fire_moveend"))
             page.wait_for_timeout(100)
             geometry = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
             assert geometry["dpr"] == 2, geometry
