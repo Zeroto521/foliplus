@@ -143,7 +143,7 @@ def _open_layer_list(page) -> dict:
     opened = page.evaluate(snippet("LayerControl/dropdown_open_style_panel"))
     assert opened["ok"], f"style panel did not open: {opened}"
     page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
-    ready = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
+    ready = page.evaluate(_js("LayerControl/style/style_scheme_portal_prepare"))
     assert ready["ok"], f"the ramp mode did not settle: {ready}"
     page.mouse.click(ready["triggerX"], ready["triggerY"])
     page.wait_for_selector(
@@ -220,7 +220,7 @@ def _open_ramp(page) -> None:
 
 def _open_list(page) -> dict:
     """Press the scheme trigger and return the live list geometry."""
-    ready = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
+    ready = page.evaluate(_js("LayerControl/style/style_scheme_portal_prepare"))
     assert ready["ok"], f"the ramp mode did not settle: {ready}"
     page.mouse.click(ready["triggerX"], ready["triggerY"])
     page.wait_for_selector(
@@ -304,7 +304,7 @@ def _open_strip_layer_list(page) -> None:
     opened = page.evaluate(_js("LayerControl/open_style_panel_polygon"))
     assert opened["ok"], opened
     page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
-    ready = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
+    ready = page.evaluate(_js("LayerControl/style/style_scheme_portal_prepare"))
     assert ready["ok"], ready
     page.mouse.click(ready["triggerX"], ready["triggerY"])
     page.wait_for_selector(
@@ -481,7 +481,7 @@ class TestSchemePickerHostBrowser:
             # The row is genuinely selectable: a press commits and keeps the
             # drawer on screen.
             page.mouse.click(host["targetX"], host["targetY"])
-            state = page.evaluate(_js("LayerControl/style_scheme_portal_state"))
+            state = page.evaluate(_js("LayerControl/style/style_scheme_portal_state"))
             assert state["drawerVisible"], (
                 f"the color press dismissed the drawer: {state}"
             )

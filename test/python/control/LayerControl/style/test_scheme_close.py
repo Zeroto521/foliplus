@@ -149,7 +149,7 @@ def _open_style_dropdown(page) -> None:
     opened = page.evaluate(_js("LayerControl/open_style_panel_polygon"))
     assert opened["ok"], f"style panel did not open: {opened}"
     page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
-    ready = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
+    ready = page.evaluate(_js("LayerControl/style/style_scheme_portal_prepare"))
     assert ready["ok"], f"the ramp mode did not settle: {ready}"
     page.mouse.click(ready["triggerX"], ready["triggerY"])
     # Wait for the picker's open state to be *committed*, not merely for the

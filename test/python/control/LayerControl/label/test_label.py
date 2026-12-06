@@ -28,7 +28,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             result = page.evaluate(
-                _js("LayerControl/label_canvas_draws"),
+                _js("LayerControl/label/label_canvas_draws"),
                 {"points": load_geojson("common", "points_fuzhou_alpha_beta")},
             )
             assert result is not None, "label manager or LayerAPI not found"
@@ -40,7 +40,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
         """Two labels whose halo-inclusive boxes overlap collapse to the first."""
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
-            result = page.evaluate(_js("LayerControl/label_overlap_hides"))
+            result = page.evaluate(_js("LayerControl/label/label_overlap_hides"))
             assert result is not None, "label manager or LayerAPI not found"
             assert result["canvas"] is True, f"canvas not created: {result}"
             assert result["aOpaque"] > 0, "first (kept) label was not drawn"
@@ -82,7 +82,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
             page.wait_for_selector(
                 ".foliplus-layer-item", state="attached", timeout=5000
             )
-            result = page.evaluate(_js("LayerControl/label_declared_style"))
+            result = page.evaluate(_js("LayerControl/label/label_declared_style"))
             assert result and not result.get("error"), result
 
             declared = result["declared"]
@@ -129,7 +129,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
                 ".foliplus-layer-item", state="attached", timeout=5000
             )
             page.wait_for_timeout(300)
-            after = page.evaluate(_js("LayerControl/label_declared_read"))
+            after = page.evaluate(_js("LayerControl/label/label_declared_read"))
             assert after and not after.get("error"), after
             assert after["cfg"]["color"] == "#0000ff", after
             assert after["cfg"]["size"] == 24, after
@@ -152,7 +152,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
                 ".foliplus-layer-item", state="attached", timeout=5000
             )
             result = page.evaluate(
-                _js("LayerControl/label_declared_collide"),
+                _js("LayerControl/label/label_declared_collide"),
                 [list(c) for c in coords],
             )
             assert result and not result.get("error"), result
@@ -171,7 +171,9 @@ class TestLabelBrowser(LayerControlBrowserBase):
             # The style panel's own "Avoid overlap" switch reads the merged
             # config: unchecked while collide is declared false, flipping it
             # writes the user's true, repaints, and persists across a reload.
-            toggled = page.evaluate(_js("LayerControl/label_collide_toggle"), True)
+            toggled = page.evaluate(
+                _js("LayerControl/label/label_collide_toggle"), True
+            )
             assert toggled and not toggled.get("error"), toggled
             assert toggled["declared"]["checked"] is False, toggled["declared"]
             assert toggled["declared"]["cfg"]["collide"] is False, toggled["declared"]
@@ -193,7 +195,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
                 ".foliplus-layer-item", state="attached", timeout=5000
             )
             page.wait_for_timeout(300)
-            after = page.evaluate(_js("LayerControl/label_collide_toggle"), False)
+            after = page.evaluate(_js("LayerControl/label/label_collide_toggle"), False)
             assert after and not after.get("error"), after
             assert after["declared"]["checked"] is True, after["declared"]
             assert after["declared"]["cfg"]["collide"] is True, after["declared"]
@@ -226,10 +228,10 @@ class TestLabelPaneBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             page.evaluate(
-                _js("LayerControl/label_canvas_draws"),
+                _js("LayerControl/label/label_canvas_draws"),
                 {"points": load_geojson("common", "points_fuzhou_alpha_beta")},
             )
-            result = page.evaluate(_js("LayerControl/label_click_through"))
+            result = page.evaluate(_js("LayerControl/label/label_click_through"))
             assert result is not None and result["canvas"] is True, result
             assert result["pointerEvents"] == "none", result
             assert result["decorationClass"] is True, (
@@ -261,7 +263,7 @@ class TestLabelPaneBrowser(LayerControlBrowserBase):
             errors,
         ):
             result = page.evaluate(
-                _js("LayerControl/label_canvas_click_through"),
+                _js("LayerControl/label/label_canvas_click_through"),
                 {
                     "polygon": leaflet_path("LayerControl", "polygon_fuzhou_viewport"),
                     "marker": [26.1, 119.3],
@@ -341,7 +343,7 @@ class TestLabelPaneBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             result = page.evaluate(
-                _js("LayerControl/label_pan_stable"),
+                _js("LayerControl/label/label_pan_stable"),
                 {"points": load_geojson("common", "points_fuzhou_alpha_beta")},
             )
             assert result is not None and result["canvas"] is True, result
@@ -354,7 +356,7 @@ class TestLabelPaneBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             result = page.evaluate(
-                _js("LayerControl/label_hidden_layer"),
+                _js("LayerControl/label/label_hidden_layer"),
                 {"points": load_geojson("common", "points_fuzhou_alpha_beta")},
             )
             assert result is not None, result
@@ -374,7 +376,7 @@ class TestLabelPaneBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             result = page.evaluate(
-                _js("LayerControl/label_multi_layer"),
+                _js("LayerControl/label/label_multi_layer"),
                 {
                     "pointsA": load_geojson("common", "points_fuzhou_alpha_beta"),
                     "pointsB": load_geojson("common", "points_fuzhou_gamma_delta"),
@@ -409,7 +411,7 @@ class TestLabelPaneBrowser(LayerControlBrowserBase):
         """Focusing a layer raises its label pane and draws only its labels."""
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
-            result = page.evaluate(_js("LayerControl/label_focus_lifts_pane"))
+            result = page.evaluate(_js("LayerControl/label/label_focus_lifts_pane"))
             assert result is not None and result["row"] is True, result
             # Focus lifts the focused layer's label pane to focusedZ + 1
             # (FOCUS.PANE_Z 9000 − FOCUSED_Z_GAP 10 + 1).

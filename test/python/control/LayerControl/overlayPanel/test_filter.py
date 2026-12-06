@@ -46,7 +46,7 @@ class TestFilterBrowser(LayerControlBrowserBase):
                 timeout=5000,
             )
             panel_ready(page)
-            style = page.evaluate(_js("LayerControl/filter_funnel_style"))
+            style = page.evaluate(_js("LayerControl/filter/filter_funnel_style"))
             assert style and style.get("ok"), style
             assert style["color"] == style["textPrimary"], (
                 "filtered funnel must use --foliplus-text-primary, got "
@@ -106,7 +106,7 @@ class TestFilterBrowser(LayerControlBrowserBase):
                 timeout=5000,
             )
             panel_ready(page)
-            res = page.evaluate(_js("LayerControl/filter_enum_body"))
+            res = page.evaluate(_js("LayerControl/filter/filter_enum_body"))
             assert res is not None, "enum probe could not run"
             assert res.get("ok"), res
             # The page language follows the host browser locale, so the result
@@ -193,7 +193,7 @@ class TestFilterBrowser(LayerControlBrowserBase):
                 timeout=5000,
             )
             panel_ready(page)
-            res = page.evaluate(_js("LayerControl/filter_field_picker_persist"))
+            res = page.evaluate(_js("LayerControl/filter/filter_field_picker_persist"))
             assert res is not None, "field-picker probe could not run"
             assert res.get("ok"), res
             # Range state: the field row carries the range field, the value row
@@ -232,7 +232,7 @@ class TestFilterBrowser(LayerControlBrowserBase):
         """
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
-            res = page.evaluate(_js("LayerControl/filter_range_overlay"))
+            res = page.evaluate(_js("LayerControl/filter/filter_range_overlay"))
             assert res is not None, "range-overlay probe could not run"
             assert res.get("ok"), res
             # The range slider really rendered — the assertions are not vacuous.
@@ -275,14 +275,16 @@ class TestFilterBrowser(LayerControlBrowserBase):
                 timeout=5000,
             )
             panel_ready(page)
-            setup = page.evaluate(_js("LayerControl/filter_enum_keyboard_setup"))
+            setup = page.evaluate(_js("LayerControl/filter/filter_enum_keyboard_setup"))
             assert setup and setup.get("ok"), setup
             assert setup["triggerTag"] == "BUTTON", setup
             assert setup["ariaExpanded"] == "false", setup
             assert setup["nativeMultipleSelects"] == 0, setup
 
             def state():
-                return page.evaluate(_js("LayerControl/filter_enum_keyboard_state"))
+                return page.evaluate(
+                    _js("LayerControl/filter/filter_enum_keyboard_state")
+                )
 
             closed = state()
             assert closed["panelOpen"] is True, closed
@@ -323,7 +325,7 @@ class TestFilterBrowser(LayerControlBrowserBase):
             assert escape_closed["activeRowId"] == setup["id"], escape_closed
 
             # Reopen and dismiss by pressing the map.
-            page.evaluate(_js("LayerControl/filter_enum_keyboard_setup"))
+            page.evaluate(_js("LayerControl/filter/filter_enum_keyboard_setup"))
             page.wait_for_timeout(60)
             assert state()["panelOpen"] is True
             page.mouse.click(640, 40)
@@ -350,7 +352,7 @@ class TestFilterBrowser(LayerControlBrowserBase):
             )
             panel_ready(page)
 
-            setup = page.evaluate(_js("LayerControl/filter_enum_keyboard_setup"))
+            setup = page.evaluate(_js("LayerControl/filter/filter_enum_keyboard_setup"))
             assert setup and setup.get("ok"), setup
             chrome = page.evaluate(snippet("LayerControl/filter_enum_chrome"))
             assert chrome["panelSelects"] == 0, chrome
@@ -374,7 +376,7 @@ class TestFilterBrowser(LayerControlBrowserBase):
             assert chrome["classMatchCount"] >= 2, chrome
 
             # Twelve options, eight-row cap: the popup scrolls internally.
-            scroll = page.evaluate(_js("LayerControl/filter_enum_scroll_probe"))
+            scroll = page.evaluate(_js("LayerControl/filter/filter_enum_scroll_probe"))
             assert scroll and scroll.get("ok"), scroll
             assert scroll["optionValues"] == list("abcdefghijkl"), scroll
             assert scroll["popupInsidePanel"] is False, scroll
@@ -562,7 +564,7 @@ class TestFilterApplyBrowser:
                 timeout=10000,
             )
             result = page.evaluate(
-                _js("LayerControl/filter_count_readout_refresh"),
+                _js("LayerControl/filter/filter_count_readout_refresh"),
                 {
                     "poly": leaflet_path(
                         "LayerControl", "polygon_fuzhou_triangle_small"

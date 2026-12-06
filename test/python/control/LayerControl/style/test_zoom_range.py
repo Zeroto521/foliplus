@@ -44,7 +44,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             result = page.evaluate(
-                _js("LayerControl/zoom_range_dual_thumb_clamp"),
+                _js("LayerControl/zoom/zoom_range_dual_thumb_clamp"),
                 load_geojson("common", "point_1193_2608"),
             )
             assert result is not None, result
@@ -78,7 +78,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             result = page.evaluate(
-                _js("LayerControl/zoom_range_oor_dim"),
+                _js("LayerControl/zoom/zoom_range_oor_dim"),
                 load_geojson("common", "point_1193_2608"),
             )
             assert result is not None, result

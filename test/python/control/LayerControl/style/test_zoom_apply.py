@@ -242,7 +242,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             result = page.evaluate(
-                _js("LayerControl/zoom_range_zoomend_marker"),
+                _js("LayerControl/zoom/zoom_range_zoomend_marker"),
                 load_geojson("common", "point_1193_2608"),
             )
             assert result is not None, result
@@ -279,7 +279,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             )
             panel_ready(page)
             page.evaluate(_js("LayerControl/set_probe"), {"id": t1.get_name()})
-            result = page.evaluate(_js("LayerControl/zoom_range_native_tilelayer"))
+            result = page.evaluate(_js("LayerControl/zoom/zoom_range_native_tilelayer"))
             assert result is not None, result
             assert result.get("error") is None, f"setup failed: {result}"
             assert result["before"] > 0, (
@@ -451,7 +451,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             heatmap_ready(page, timeout=15000)
             page.wait_for_timeout(200)
 
-            result = page.evaluate(_js("LayerControl/zoom_range_heatmap_canvas"))
+            result = page.evaluate(_js("LayerControl/zoom/zoom_range_heatmap_canvas"))
             assert result is not None, "probe returned None"
             assert result.get("error") is None, f"setup failed: {result}"
 

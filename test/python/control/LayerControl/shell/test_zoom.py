@@ -37,8 +37,8 @@ def _class_doc() -> str:
     return doc
 
 
-_READ_STATE = _js("LayerControl/zoom_declared_state")
-_READ_ROW = _js("LayerControl/zoom_declared_row")
+_READ_STATE = _js("LayerControl/zoom/zoom_declared_state")
+_READ_ROW = _js("LayerControl/zoom/zoom_declared_row")
 _SET_ZOOM = snippet("LayerControl/set_zoom")
 _ZOOM_IS = snippet("LayerControl/zoom_is")
 

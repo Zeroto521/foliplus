@@ -94,11 +94,13 @@ class TestStyleBrowser(LayerControlBrowserBase):
             # is about the Reset refresh, not the opening animation.
             page.wait_for_timeout(250)
 
-            before = page.evaluate(_js("LayerControl/style_reset_frames"), "start")
-            clicked = page.evaluate(_js("LayerControl/style_reset_click"))
+            before = page.evaluate(
+                _js("LayerControl/style/style_reset_frames"), "start"
+            )
+            clicked = page.evaluate(_js("LayerControl/style/style_reset_click"))
             assert clicked is True, "the Reset button was not clickable"
             page.wait_for_timeout(200)
-            frames = page.evaluate(_js("LayerControl/style_reset_frames"))
+            frames = page.evaluate(_js("LayerControl/style/style_reset_frames"))
             assert before, "the style panel was not measurable before Reset"
             moved = [
                 frame
@@ -112,7 +114,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 )
             ]
             assert not moved, f"Reset moved the panel on a frame: {frames}"
-            state = page.evaluate(_js("LayerControl/style_reset_kept_open"))
+            state = page.evaluate(_js("LayerControl/style/style_reset_kept_open"))
             assert state["panelOpen"] is True, (
                 f"Reset must keep the style panel open: {state}"
             )
@@ -266,7 +268,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 ".foliplus-layer-style-panel", state="visible", timeout=5000
             )
 
-            result = page.evaluate(_js("LayerControl/style_scheme_dropdown"))
+            result = page.evaluate(_js("LayerControl/style/style_scheme_dropdown"))
             assert result["ok"], f"scheme row did not open: {result}"
             assert result["panelInViewport"], (
                 "the fixed row panel must stay inside the viewport, not be clipped "
@@ -453,13 +455,13 @@ class TestStyleBrowser(LayerControlBrowserBase):
             slug="style_scheme_portal_outside",
         ) as (page, errors):
             self._open_style_ramp(page)
-            ready = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
+            ready = page.evaluate(_js("LayerControl/style/style_scheme_portal_prepare"))
             assert ready["ok"], ready
             page.mouse.click(ready["triggerX"], ready["triggerY"])
             page.wait_for_selector(
                 ".foliplus-scheme-picker-portal", state="attached", timeout=3000
             )
-            rows = page.evaluate(_js("LayerControl/style_scheme_portal_rows"))
+            rows = page.evaluate(_js("LayerControl/style/style_scheme_portal_rows"))
             assert rows["ok"], f"scheme list did not open: {rows}"
 
             viewport = ready["viewport"]
@@ -493,7 +495,9 @@ class TestStyleBrowser(LayerControlBrowserBase):
             # user activation requestFullscreen needs.
             ready = open_scheme_portal_list(page)
 
-            full = page.evaluate(_js("LayerControl/style_scheme_portal_fullscreen"))
+            full = page.evaluate(
+                _js("LayerControl/style/style_scheme_portal_fullscreen")
+            )
             if not full.get("ok"):
                 pytest.skip(
                     f"headless browser refused fullscreen: {full.get('reason')}"
@@ -503,7 +507,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 f"the portalled list did not move into the fullscreen element: {full}"
             )
 
-            rows = page.evaluate(_js("LayerControl/style_scheme_portal_rows"))
+            rows = page.evaluate(_js("LayerControl/style/style_scheme_portal_rows"))
             assert rows["ok"], rows
             page.mouse.click(rows["targetX"], rows["targetY"])
             state = portal_state(page)
