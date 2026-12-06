@@ -43,6 +43,7 @@ import {
   ORDER_KIND,
   type ProjectedEntry,
   ROLE,
+  ROLE_ORDER,
   folderEntries,
   folderOf,
 } from "#core/layer/index.js";
@@ -619,7 +620,7 @@ const renderInitialList = (ui: LayerUI) => {
       emitRole(layerInfo.role);
     }
   }
-  for (const role of [ROLE.OVERLAY, ROLE.BASE]) {
+  for (const role of ROLE_ORDER) {
     if (!headerSeen.has(role)) emitRole(role);
   }
 

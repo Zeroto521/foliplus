@@ -386,7 +386,7 @@ const resetLayerFill = (ui: LayerUI, layerId: string): void => {
  *  layer whose record has since disappeared) reads as the normal modes instead
  *  of a state the layer cannot paint. Before any fill intent exists an explore
  *  layer opens on its author's colors without writing one — a stored value fill
- *  config is the pre-fillMode shape of "the user already classified". */
+ *  config is a record without a mode: "the user already classified". */
 const displayFillMode = (ui: LayerUI, layerId: string): StyleMode => {
   const value = getIntent(ui, layerId, INTENT.FILL_VALUE);
   return resolveDisplayMode({

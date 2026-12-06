@@ -1,5 +1,6 @@
+import { walkFiles } from "#test/guard/shared/source-scan.js";
 import { readFileSync, readdirSync } from "fs";
-import { resolve } from "path";
+import { relative, resolve } from "path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -325,5 +326,116 @@ describe("the guard is structural, not a text window (review probes)", () => {
       "};",
     ]);
     expect(hexReadProblems("probe.ts", text).problems).toHaveLength(1);
+  });
+});
+
+// ── Consumer scope ─────────────────────────────────────────────────────────
+//
+// The discovery above only sees files inside declared/. A hex read added
+// elsewhere in LayerControl would escape it silently, so this block pins who
+// may import a declared reader at all: everything under declared/ by
+// construction, plus the reviewed consumers below. A new importer outside
+// declared/ fails here instead of quietly leaving the guard's field of view.
+
+const LAYER_CONTROL_DIR = "foliplus/js/control/LayerControl";
+
+/** Files outside declared/ that legitimately import a declared reader, with
+ *  the reason the read is not part of the declared-string path this guard
+ *  checks. Keyed by path relative to LAYER_CONTROL_DIR. */
+const DECLARED_CONSUMERS: Readonly<Record<string, string>> = {
+  "controller.ts":
+    "wires declared values into the layer API and panel commands; it consumes the normalised result, never the raw string",
+  "ui/projection.ts":
+    "projects the declared opacity into the row model; consumes the normalised result",
+  "ui/style/border.ts": "border style drawer reads the normalised border colour",
+  "ui/style/fill.ts": "fill style drawer reads the normalised fill colour",
+  "ui/style/fillValue.ts": "value-fill row reads the normalised fill colour",
+  "ui/style/icon.ts": "icon row reads the normalised icon face",
+  "ui/style/iconColor.ts": "icon colour row reads the normalised face",
+  "ui/style/markerColor.ts": "marker colour row reads the normalised face",
+  "domain/orchestration.ts":
+    "orchestrates declared reads for command steps; consumes the normalised result",
+  "domain/visibility.ts":
+    "visibility reads the declared zoom range through its normaliser",
+  "domain/styleQuery.ts":
+    "style query maps declared values onto the public snapshot; consumes the normalised result",
+};
+
+/** The declared-reader names an import declaration pulls in, or [] when the
+ *  declaration does not come from a declared/ module. */
+const declaredImportNames = (source: string): string[] => {
+  const sourceFile = parse("consumer.ts", source);
+  const names: string[] = [];
+  for (const statement of sourceFile.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      !/(^|\/)declared(\/|$)/.test(statement.moduleSpecifier.text)
+    ) {
+      continue;
+    }
+    const bindings = statement.importClause?.namedBindings;
+    if (bindings === undefined || !ts.isNamedImports(bindings)) continue;
+    for (const element of bindings.elements) {
+      if (/^readDeclared/.test(element.name.text)) names.push(element.name.text);
+    }
+  }
+  return names;
+};
+
+/** Importers outside declared/ that are not on the reviewed consumer list. */
+const undeclaredImporters = (sources: ReadonlyMap<string, string>): string[] =>
+  [...sources.keys()]
+    .filter(rel => !rel.startsWith("declared/"))
+    .filter(rel => DECLARED_CONSUMERS[rel] === undefined)
+    .filter(rel => declaredImportNames(sources.get(rel) ?? "").length > 0)
+    .sort();
+
+/** Reviewed consumer entries that no longer import a declared reader. */
+const staleConsumers = (sources: ReadonlyMap<string, string>): string[] =>
+  Object.keys(DECLARED_CONSUMERS)
+    .filter(rel => declaredImportNames(sources.get(rel) ?? "").length === 0)
+    .sort();
+
+describe("declared readers are only imported from declared/ or reviewed consumers", () => {
+  const sources = new Map(
+    [...walkFiles(resolve(".", LAYER_CONTROL_DIR), { extensions: [".ts"] })].map(
+      file => [
+        relative(resolve(".", LAYER_CONTROL_DIR), file).replace(/\\/g, "/"),
+        readFileSync(file, "utf8"),
+      ],
+    ),
+  );
+
+  it("scans the real LayerControl tree", () => {
+    expect(sources.size).toBeGreaterThan(50);
+    expect([...sources.keys()]).toContain("declared/parse.ts");
+  });
+
+  it("lists no unreviewed importer and no stale consumer", () => {
+    expect(undeclaredImporters(sources)).toEqual([]);
+    expect(staleConsumers(sources)).toEqual([]);
+  });
+
+  it("reports a new importer outside declared/", () => {
+    const probe = new Map(sources);
+    probe.set(
+      "ui/style/probe.ts",
+      'import { readDeclaredKey } from "#control/LayerControl/declared/index.js";',
+    );
+    expect(undeclaredImporters(probe)).toContain("ui/style/probe.ts");
+  });
+
+  it("does not report an importer inside declared/", () => {
+    const probe = new Map(sources);
+    probe.set("declared/probe.ts", 'import { readDeclaredKey } from "./index.js";');
+    expect(undeclaredImporters(probe)).not.toContain("declared/probe.ts");
+  });
+
+  it("reports a reviewed consumer that stopped importing", () => {
+    const probe = new Map(sources);
+    const [first] = Object.keys(DECLARED_CONSUMERS);
+    probe.set(first, "// no declared import any more\n");
+    expect(staleConsumers(probe)).toContain(first);
   });
 });
