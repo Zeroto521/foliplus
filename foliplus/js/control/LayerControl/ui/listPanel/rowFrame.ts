@@ -225,9 +225,20 @@ const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void =>
   if (!node) return;
   node.classList.toggle(CONST.CLASSES.FOLDED, row.folded);
   node.classList.toggle(CONST.CLASSES.GROUP_FOLDED, row.hiddenByAncestor);
-  if (row.ariaExpanded !== null) {
-    const button = node.querySelector<HTMLElement>(`.${CONST.CLASSES.FOLD_BTN}`);
-    if (button) applyExpandedA11y(button, row.ariaExpanded);
+  if (row.ariaExpanded === null) return;
+  const expanded = row.ariaExpanded;
+  const button = node.querySelector<HTMLElement>(`.${CONST.CLASSES.FOLD_BTN}`);
+  if (button) applyExpandedA11y(button, expanded);
+  // The row is itself an option in the listbox and mirrors the fold state for
+  // assistive tech (the folder row sets it at render time); repaint it from
+  // the same fact so an in-place fold cannot leave a stale aria-expanded.
+  if (node.hasAttribute("aria-expanded")) applyExpandedA11y(node, expanded);
+  // Action title: folded offers unfold and vice versa, same wording the
+  // render path writes. A thin test stub may carry no translator; the title is
+  // then left as the render path wrote it.
+  if (typeof ui.T === "function") {
+    const title = ui.T(expanded ? "fold_tooltip" : "unfold_tooltip");
+    if (node.title !== title) node.title = title;
   }
 };
 

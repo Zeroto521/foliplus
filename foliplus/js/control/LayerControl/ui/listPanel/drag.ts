@@ -1,7 +1,7 @@
 // LayerControl UI — HTML5 drag reorder + role fold.
 import { saveFoldState } from "../state.js";
 import type { LayerUI } from "../surface.js";
-import { displayEntries, rebuildList } from "./list.js";
+import { displayEntries, refreshFoldRows } from "./list.js";
 import {
   clearRailDrag,
   clearRailDropTarget,
@@ -38,7 +38,7 @@ const toggleFold = (ui: LayerUI, role: string): void => {
   ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !current);
   // Fold repaint only: skip the author-seed / order-replay funnels so a fold
   // cannot invalidate the role-aggregate cache it is about to read.
-  rebuildList(ui, { replay: false });
+  refreshFoldRows(ui);
   saveFoldState(ui);
 };
 
@@ -50,7 +50,7 @@ const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
   // an author default fold has to be distinguishable from "never touched".
   writeFolderFold(ui.listPanel, role, name, !isFolderFolded(ui, role, name));
   ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !isFolderFolded(ui, role, name));
-  rebuildList(ui, { replay: false });
+  refreshFoldRows(ui);
   saveFoldState(ui);
 };
 

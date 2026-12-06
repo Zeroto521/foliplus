@@ -9,6 +9,7 @@ import type { LayerUI } from "../surface.js";
 import {
   cursorRef,
   getNavigableItems,
+  reconcileCursorAfterFold,
   reconcileCursorByIdentity,
   restoreCursor,
   syncListCursor,
@@ -178,6 +179,27 @@ const rebuildList = (ui: LayerUI, opts: { replay?: boolean } = {}): void => {
   // and the readiness flag is up — a subscriber that re-enters reads a
   // finished panel rather than the bare list this pass started from.
   notifyDeltas(ui, moved);
+};
+
+/** Repaint the fold projection in place. A fold changes which rows an ancestor
+ *  hides, never the row set, the order or a count (roleAggregates explicitly
+ *  does not depend on folds), so the keyed commit paints FOLDED /
+ *  GROUP_FOLDED / aria-expanded from the same RowModel frame every other path
+ *  reads and leaves the row nodes — and the focus, panel anchors and drag
+ *  session living in them — in place. */
+const refreshFoldRows = (ui: LayerUI): void => {
+  const container = ui.uiContainer;
+  if (!container) return;
+  // Parity with the rebuild path: a row panel anchored in a row the fold is
+  // about to hide closes instead of floating over a hidden row.
+  closeStylePanel(ui, false);
+  closeAttrsPanel(ui, false);
+  const ref = cursorRef(ui);
+  commitRowFrame(ui, buildRowFrame(ui), { needsMove: needsMoveFor(container) });
+  reconcileCursorAfterFold(ui, ref);
+  markRailRowsDirty(ui);
+  syncRailState(ui);
+  flushRailState(ui);
 };
 
 /** Index path from `root` down to `target`, for a `target` the caller has
@@ -1164,5 +1186,6 @@ export {
   renderLayerItem,
   colorLayerName,
   initLayerItem,
+  refreshFoldRows,
   refreshTreeConnectors,
 };
