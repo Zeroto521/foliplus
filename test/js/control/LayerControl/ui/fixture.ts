@@ -882,9 +882,9 @@ const oneOverlay = (makeLayer: () => L.Layer = polygonLayer) => {
  *  icon kept a `withShadow` knob, iconColor had no shadow at all).
  *
  *  The union of knobs is accepted so every caller keeps working:
- *  className / bg / size (icon.ts, markerIcon.ts), markerColor
+ *  className / bg / size (icon.ts, markerIcon/apply.ts), markerColor
  *  (icon.ts, markerColor.ts), iconColor / innerColor (iconColor.ts,
- *  markerColor.ts, markerIcon.ts), withShadow (icon.ts, markerIcon.ts).
+ *  markerColor.ts, markerIcon/apply.ts), withShadow (icon.ts, markerIcon/apply.ts).
  *  Extra `face` fields are harmless — no caller asserts on
  *  `author.options.iconColor` / `author.options.markerColor` directly
  *  (all four files assert only on the derived `.icon` reference), so the
