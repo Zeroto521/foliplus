@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/script/check/listener-guard — static scanner that requires every
 // raw addEventListener / removeEventListener / map.on / map.once call AND
 // every property-assignment listener (`.on<event> = <handler>`) in
@@ -28,8 +29,8 @@
 //   - The FILE_WHITELIST below is the minimal set of files that are wholly
 //     exempt (infrastructure / core event system). Each entry pins one raw
 //     listener line and carries a reason; stale entries fail the guard.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = resolve(".");
@@ -115,24 +116,24 @@ const FILE_WHITELIST: readonly {
 
   {
     file: "foliplus/js/ui/labelControl.ts",
-    line: 254,
-    lines: [254],
+    line: 258,
+    lines: [258],
     reason: "label control refresh listener is bound to its own element",
   },
   {
-    file: "foliplus/js/ui/dropdown.ts",
+    file: "foliplus/js/ui/listbox/dropdown.ts",
     line: 350,
     lines: [350, 408],
     reason: "native change listener belongs to the dropdown trigger",
   },
   {
-    file: "foliplus/js/ui/form.ts",
+    file: "foliplus/js/ui/form/form.ts",
     line: 92,
     lines: [92, 93, 183, 187, 202],
     reason: "input focus/blur listeners belong to shared form fields",
   },
   {
-    file: "foliplus/js/ui/listbox.ts",
+    file: "foliplus/js/ui/listbox/listbox.ts",
     line: 343,
     lines: [343, 362, 749, 750, 751, 780, 781, 782],
     reason: "row focus/click listeners are unbound with the listbox",
@@ -170,8 +171,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 710,
-    lines: [710, 732],
+    line: 703,
+    lines: [703, 725],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -262,16 +263,6 @@ const FILE_WHITELIST: readonly {
   },
 ];
 
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === "dist") continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-}
-
 /** Collect raw listener call sites in one file. Returns { line, text } for
  *  each site that does NOT have an adjacent listener-exempt comment. */
 function collectViolations(file: string): { line: number; text: string }[] {
@@ -319,9 +310,12 @@ function staleWhitelistEntries(
 }
 
 describe("listener-guard: raw listeners must carry listener-exempt", () => {
-  const files = SCOPED_DIRS.flatMap(d => walk(d, [])).map(p =>
-    relative(REPO_ROOT, p).replace(/\\/g, "/"),
-  );
+  const files = SCOPED_DIRS.flatMap(d => [
+    ...walkFiles(d, {
+      skip: new Set(["node_modules", "dist"]),
+      extensions: [".ts"],
+    }),
+  ]).map(p => relative(REPO_ROOT, p).replace(/\\/g, "/"));
 
   it("every raw listener has an adjacent listener-exempt comment", () => {
     const violations: string[] = [];

@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync, statSync } from "fs";
-import { basename, join, relative, resolve } from "path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "fs";
+import { basename, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 // Drift guard: internal identifiers must never leak into source, tests,
@@ -159,24 +160,10 @@ const SKIP_DIR = new Set([
   ".pytest_cache",
 ]);
 
-function walk(dir: string, out: string[], exts: Set<string>): string[] {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIR.has(name)) continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) {
-      walk(p, out, exts);
-    } else {
-      const dot = name.lastIndexOf(".");
-      if (dot >= 0 && exts.has(name.slice(dot))) out.push(p);
-    }
-  }
-  return out;
-}
-
 /** Every markdown file this repository actually contains, by basename. A
  *  citation of anything else is a pointer to a checkout-local note. */
 function repoMarkdown(): Set<string> {
-  const files = walk(REPO_ROOT, [], new Set([".md"]));
+  const files = [...walkFiles(REPO_ROOT, { skip: SKIP_DIR, extensions: [".md"] })];
   return new Set(files.map(f => basename(f)));
 }
 
@@ -186,10 +173,22 @@ describe("internal identifiers stay out of source", () => {
   // against a future regression in that fast path, not a performance budget.
   it("finds no internal task, card, PR, clause, stage id or foreign markdown citation", () => {
     const files = [
-      ...walk(resolve(REPO_ROOT, "foliplus"), [], SOURCE_EXT),
-      ...walk(resolve(REPO_ROOT, "test"), [], SOURCE_EXT),
-      ...walk(resolve(REPO_ROOT, "script"), [], SOURCE_EXT),
-      ...walk(resolve(REPO_ROOT, "doc"), [], SOURCE_EXT),
+      ...walkFiles(resolve(REPO_ROOT, "foliplus"), {
+        skip: SKIP_DIR,
+        extensions: [...SOURCE_EXT],
+      }),
+      ...walkFiles(resolve(REPO_ROOT, "test"), {
+        skip: SKIP_DIR,
+        extensions: [...SOURCE_EXT],
+      }),
+      ...walkFiles(resolve(REPO_ROOT, "script"), {
+        skip: SKIP_DIR,
+        extensions: [...SOURCE_EXT],
+      }),
+      ...walkFiles(resolve(REPO_ROOT, "doc"), {
+        skip: SKIP_DIR,
+        extensions: [...SOURCE_EXT],
+      }),
     ];
     const md = repoMarkdown();
     const hits: string[] = [];

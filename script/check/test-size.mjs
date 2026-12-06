@@ -50,7 +50,7 @@ const OVERSIZED = {
     "split pending — blocked by #1284",
   "script/build/bundle-size-check.test.ts":
     "split pending (build-gate fixture-heavy; split card TBD)",
-  "ui/schemePicker.test.ts": "split pending",
+  "ui/form/schemePicker.test.ts": "split pending",
   "control/LayerControl/ui/style/icon.test.ts": "split pending — blocked by #1284",
   "control/SearchControl/logic/history.test.ts": "split pending",
   "core/leaflet/markerIcon/index.test.ts": "split pending",
@@ -60,7 +60,7 @@ const OVERSIZED = {
     "split pending (guard fixture-heavy; split card TBD)",
   "control/LayerControl/ui/listPanel/keyboard.test.ts":
     "split pending — blocked by #1284",
-  "ui/dropdown.test.ts": "split pending",
+  "ui/listbox/dropdown.test.ts": "split pending",
   "control/LayerControl/ui/style/styleBag.test.ts": "split pending — blocked by #1284",
 };
 

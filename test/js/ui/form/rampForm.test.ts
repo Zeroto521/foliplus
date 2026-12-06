@@ -297,17 +297,17 @@ const blockOf = (source: string, selector: string): string => {
 };
 
 const rampFormSource = readFileSync(
-  resolve(ROOT, "foliplus/js/ui/rampForm.ts"),
+  resolve(ROOT, "foliplus/js/ui/form/rampForm.ts"),
   "utf-8",
 );
 
 const schemePickerVocabSource = readFileSync(
-  resolve(ROOT, "foliplus/js/ui/schemePickerClassName.ts"),
+  resolve(ROOT, "foliplus/js/ui/form/schemePickerClassName.ts"),
   "utf-8",
 );
 
 const formClassNameSource = readFileSync(
-  resolve(ROOT, "foliplus/js/ui/formClassName.ts"),
+  resolve(ROOT, "foliplus/js/ui/form/formClassName.ts"),
   "utf-8",
 );
 

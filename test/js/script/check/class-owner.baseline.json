@@ -5,7 +5,7 @@
   },
   "foliplus-listbox": {
     "permanent": true,
-    "reason": "Element-id prefix minted by ui/listbox.ts nextListId (pinned by test/js/guard/generated-id-vocabulary.test.ts), not a CSS class token."
+    "reason": "Element-id prefix minted by ui/listbox/listbox.ts nextListId (pinned by test/js/guard/generated-id-vocabulary.test.ts), not a CSS class token."
   },
   "foliplus-opt": {
     "permanent": true,

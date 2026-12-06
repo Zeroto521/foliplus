@@ -1,13 +1,13 @@
-// ui/dropdown — the shared replacement for a native single/multi select.
+// ui/listbox/dropdown — the shared replacement for a native single/multi select.
 //
-// This module is now an ADAPTER over the one listbox engine (ui/listbox.ts).
+// This module is now an ADAPTER over the one listbox engine (ui/listbox/listbox.ts).
 // The engine owns every mechanism — row rendering skeleton, the ARIA listbox
 // contract, keyboard walk, positioning/flip/clamp, portal mount + surface
 // re-seat, wheel containment, focus restore, teardown, outside-press/Escape
 // ownership — and this file owns only the *dropdown* value model and trigger
 // appearance (the bridged native select, the standalone item list, the label
 // button). The six historical shape divergences from the scheme picker are
-// explicit engine config (ui/listbox.ts), so a bug fix lands in one place.
+// explicit engine config (ui/listbox/listbox.ts), so a bug fix lands in one place.
 //
 // Trigger: a <button> that keeps the existing FORM_CLASS.FORM_SELECT chrome
 // (ui/form.css). Popup: joins the shared floating-menu shell
@@ -23,11 +23,11 @@
 //    rewriting the options or the value programmatically.
 //  - standalone (pass `items`, optional `multiple`): the dropdown owns the
 //    value and reports it through `onChange` / `getValue` / `getValues`.
+import { FORM_CLASS } from "../form/formClassName.js";
+import type { Dropdown, DropdownSurface } from "../type.js";
 import { DROPDOWN_CLASS } from "./dropdownClassName.js";
-import { FORM_CLASS } from "./formClassName.js";
 import { createListbox } from "./listbox.js";
 import { applyOptionRowA11y, applyTriggerA11y } from "./optionRow.js";
-import type { Dropdown, DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
 
@@ -437,9 +437,6 @@ const dropdownOf = (select: HTMLSelectElement): Dropdown | null =>
   ownerMap.get(select) ?? null;
 
 export {
-  DROPDOWN_OVERLAY_ID,
-  POPUP_ESCAPE_DELTA,
-  POPUP_HOST_RANK,
   POPUP_OVERLAY_RANK,
   applyOptionRowA11y,
   createDropdown,

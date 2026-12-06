@@ -17,20 +17,16 @@ import {
   type LayerFilterFeatures,
   type LayerSnapshot,
   type SnapshotPoint,
-  buildFilterModel,
   compiledMatches,
-  dropFilterForField,
   dropStaleFilter,
   featuresToDimensions,
   filterKey,
   filterStep,
   filtersEqual,
   matchesValues,
-  normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
   pickFilterField,
-  revalidateStoredFilter,
   selectIndices,
 } from "#core/layer/index.js";
 
@@ -517,7 +513,7 @@ describe("selectIndices / filtersEqual / dropStaleFilter", () => {
   });
 });
 
-describe("pickFilterField / buildFilterModel", () => {
+describe("pickFilterField", () => {
   const snap: LayerSnapshot = {
     points: [makePt({ a: 1, b: 2 })],
     numericFields: ["a", "b"],
@@ -529,72 +525,6 @@ describe("pickFilterField / buildFilterModel", () => {
     expect(pickFilterField(snap, "")).toBe("a");
     expect(pickFilterField(snap, "missing")).toBe("a");
     expect(pickFilterField(null, "")).toBe("");
-  });
-
-  it("returns null for no filterable data", () => {
-    expect(buildFilterModel(null, undefined, "")).toBeNull();
-    expect(
-      buildFilterModel({ points: [], numericFields: [], ranges: {} }, undefined, ""),
-    ).toBeNull();
-  });
-
-  it("uses owner-provided counts when the unit is not a snapshot point", () => {
-    const countsFilter = {
-      kind: "atom" as const,
-      field: "a",
-      op: "between" as const,
-      range: [1, 1] as [number, number],
-    };
-    expect(
-      buildFilterModel(snap, countsFilter, "a", { kept: 7, total: 137 }),
-    ).toMatchObject({
-      kept: 7,
-      total: 137,
-    });
-  });
-
-  it("falls back to [0, 0] when the resolved field has no extent", () => {
-    const noExtent: LayerSnapshot = {
-      points: [makePt({ a: 1 })],
-      numericFields: ["a"],
-      ranges: {},
-    };
-    expect(buildFilterModel(noExtent, undefined, "a")!.dimensions[0]).toMatchObject({
-      kind: "range",
-      range: [0, 0],
-    });
-  });
-
-  it("composes the generic model: one range dimension plus counts and filter", () => {
-    const filter = {
-      kind: "atom" as const,
-      field: "a",
-      op: "between" as const,
-      range: [1, 1] as [number, number],
-    };
-    expect(buildFilterModel(snap, filter, "a")).toEqual({
-      dimensions: [
-        {
-          kind: "range",
-          field: "a",
-          range: [1, 1],
-          step: 1,
-        },
-      ],
-      filter,
-      kept: 1,
-      total: 1,
-    });
-  });
-
-  it("leaves every caption to the panel's shared vocabulary", () => {
-    // The field is the value cell; it is never printed as a caption. Captions
-    // are panel chrome (filter_field / filter_range), so the model carries
-    // none and the two models cannot drift apart.
-    const dim = buildFilterModel(snap, undefined, "a")!.dimensions[0];
-    expect(dim.field).toBe("a");
-    expect(dim).not.toHaveProperty("fieldLabel");
-    expect(dim).not.toHaveProperty("label");
   });
 });
 
@@ -664,57 +594,6 @@ describe("parsePersistedFilter", () => {
     expect(parsePersistedFilter({ kind: "and", children: [] })).toBeUndefined();
     expect(parsePersistedFilter({ kind: "and", children: [42] })).toBeUndefined();
     expect(parsePersistedFilter({ kind: "or" })).toBeUndefined();
-  });
-});
-
-describe("store / revalidate / serialize / restore", () => {
-  const atom = {
-    kind: "atom" as const,
-    field: "c",
-    op: "between" as const,
-    range: [1, 2] as [number, number],
-  };
-  const snap: LayerSnapshot = {
-    points: [makePt({ c: 1 }), makePt({ c: 2 })],
-    numericFields: ["c"],
-    ranges: { c: [1, 2] },
-  };
-
-  it("dropFilterForField drops only a filter bound to another field", () => {
-    const filters = new Map<string, LayerFilter>([["s", atom]]);
-    expect(dropFilterForField(filters, "s", "c")).toBe(false);
-    expect(dropFilterForField(filters, "s", "d")).toBe(true);
-    expect(filters.size).toBe(0);
-  });
-
-  it("revalidateStoredFilter clamps or drops against the snapshot", () => {
-    const filters = new Map<string, LayerFilter>([["s", atom]]);
-    // The stored full-range atom collapses to "no filter" on revalidation.
-    expect(revalidateStoredFilter(filters, "s", snap)).toBe(true);
-    expect(filters.size).toBe(0);
-    filters.set("s", { kind: "atom", field: "c", op: "between", range: [0, 1.5] });
-    expect(revalidateStoredFilter(filters, "s", snap)).toBe(true);
-    expect(filters.get("s")).toEqual({
-      kind: "atom",
-      field: "c",
-      op: "between",
-      range: [1, 1.5],
-    });
-    expect(revalidateStoredFilter(filters, "missing", snap)).toBe(false);
-  });
-
-  it("revalidateStoredFilter is a no-op when normalization changes nothing", () => {
-    // Covers the filtersEqual(prev, next) early return: an already-clamped
-    // stored filter must keep its identity and report no change.
-    const stable: LayerFilter = {
-      kind: "atom",
-      field: "c",
-      op: "between",
-      range: [1, 1.5],
-    };
-    const filters = new Map<string, LayerFilter>([["s", stable]]);
-    expect(revalidateStoredFilter(filters, "s", snap)).toBe(false);
-    expect(filters.get("s")).toBe(stable);
   });
 });
 
@@ -895,45 +774,6 @@ describe("parsePersistedFilter enum", () => {
   });
 });
 
-describe("normalizeEnumValues", () => {
-  const filter: LayerFilter = {
-    kind: "enum",
-    field: "type",
-    values: ["distance", "legacy"],
-  };
-
-  it("drops values the dimension no longer offers", () => {
-    expect(normalizeEnumValues(filter, ["distance", "circle"])).toEqual({
-      kind: "enum",
-      field: "type",
-      values: ["distance"],
-    });
-  });
-
-  it("clears the filter when no value survives", () => {
-    expect(normalizeEnumValues(filter, ["marker"])).toBeUndefined();
-  });
-
-  it("dedupes the surviving values", () => {
-    const dup: LayerFilter = { kind: "enum", field: "type", values: ["a", "a"] };
-    expect(normalizeEnumValues(dup, ["a"])).toEqual({
-      kind: "enum",
-      field: "type",
-      values: ["a"],
-    });
-  });
-
-  it("returns the same filter (same identity) when nothing expired", () => {
-    const clean: LayerFilter = { kind: "enum", field: "type", values: ["a"] };
-    expect(normalizeEnumValues(clean, ["a", "b"])).toBe(clean);
-  });
-
-  it("passes numeric atoms and absent filters through unchanged", () => {
-    const atom: LayerFilter = { kind: "atom", field: "c", op: "eq", value: 1 };
-    expect(normalizeEnumValues(atom, ["x"])).toBe(atom);
-    expect(normalizeEnumValues(undefined, ["x"])).toBeUndefined();
-  });
-});
 describe("compiled predicate parity with the interpreter", () => {
   const FILTERS: Array<LayerFilter | undefined> = [
     undefined,

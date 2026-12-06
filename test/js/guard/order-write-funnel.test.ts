@@ -1,6 +1,7 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/order-write-funnel — order doc writes stay in the funnel, never a registry bypass.
-import { readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -87,16 +88,9 @@ const violations = (files: Record<string, string>): string[] => {
 
 const sources = (): Record<string, string> => {
   const out: Record<string, string> = {};
-  const walk = (dir: string): void => {
-    for (const e of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, e.name);
-      if (e.isDirectory()) walk(full);
-      else if (full.endsWith(".ts")) {
-        out[relative(ROOT, full).replace(/\\/g, "/")] = readFileSync(full, "utf8");
-      }
-    }
-  };
-  walk(JS);
+  for (const full of walkFiles(JS, { extensions: [".ts"] })) {
+    out[relative(ROOT, full).replace(/\\/g, "/")] = readFileSync(full, "utf8");
+  }
   return out;
 };
 

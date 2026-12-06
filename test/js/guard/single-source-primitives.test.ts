@@ -26,23 +26,14 @@
 //   - quotes are matched in all three forms ("menu", 'menu', `menu`) and a
 //     definition accepts const/let/var/function.
 import { repoPath } from "#test/path.js";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const JS_ROOT = repoPath("foliplus", "js");
 const SKIP_DIR = new Set(["node_modules", "dist", "coverage"]);
-
-const walk = (dir: string, out: string[] = []): string[] => {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIR.has(name)) continue;
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) walk(path, out);
-    else if (name.endsWith(".ts")) out.push(path);
-  }
-  return out;
-};
 
 /**
  * Blank every comment while keeping strings, template literals and regex
@@ -123,7 +114,9 @@ interface Source {
 }
 
 // Read and parse once: every primitive below counts hits over this same tree.
-const SOURCES: Source[] = walk(JS_ROOT).map(path => {
+const SOURCES: Source[] = [
+  ...walkFiles(JS_ROOT, { skip: SKIP_DIR, extensions: [".ts"] }),
+].map(path => {
   const raw = readFileSync(path, "utf8");
   const { text, lineAt } = normalize(blankComments(raw));
   return {

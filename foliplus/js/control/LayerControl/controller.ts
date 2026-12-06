@@ -101,7 +101,6 @@ import {
   saveOrderDoc,
   visibleDomOf,
   walkLeaf,
-  zFor,
 } from "#core/layer/index.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { isGroupLike } from "#core/leafletAdapter.js";
@@ -603,13 +602,7 @@ class LayerController implements LayerAPI {
       // has inserted, so the lookup is exact.
       slotOf: id => {
         const layerInfo = this.layerRegistry.get(id);
-        return layerInfo
-          ? {
-              index: this.layerRegistry.indexOf(layerInfo),
-              count: this.layers.length,
-              role: layerInfo.role,
-            }
-          : null;
+        return layerInfo ? this.domain.slotOf(layerInfo) : null;
       },
       // Runtime content changes (createLayers add/remove/clear) refresh the
       // count column live. No-op until a UI row subscribes.
@@ -1910,7 +1903,7 @@ class LayerController implements LayerAPI {
    *  LayerAPI entry point — removing it would break the contract. Tests and
    *  probes may still call it. Do not grow this into real logic. */
   computeZIndex(i: number, role: LayerRole): number {
-    return zFor({ index: i, count: this.layers.length, role });
+    return this.domain.zForSlot(i, role);
   }
 
   /** The surface for a registry entry, built on first use. Registration builds

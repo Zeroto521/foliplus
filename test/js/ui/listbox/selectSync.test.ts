@@ -1,11 +1,11 @@
-// test/js/ui/selectSync — one programmatic select write path for every consumer.
+// test/js/ui/listbox/selectSync — one programmatic select write path for every consumer.
 //
 // Every value write in ui/ and the controls used to hand-roll the same three
 // steps (write value, toggle a placeholder class, re-read the bridged dropdown).
 // This suite kills the old copies: all nine write-point policies go through the
 // same helper, each write silent (no change event) and the bridge refreshed once.
 import { repoPath } from "#test/path.js";
-import { makeCell } from "./fixture.js";
+import { makeCell } from "../fixture.js";
 import type * as L from "leaflet";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -130,8 +130,8 @@ describe("ui/selectSync single write path", () => {
     const { select } = makeCell("a", OPTIONS);
     expect(() => writeSelectValue(select, "b")).not.toThrow();
     expect(select.value).toBe("b");
-    expect(readFileSync(repoPath("foliplus/js/ui/selectSync.ts"), "utf8")).toContain(
-      "writeSelectValue",
-    );
+    expect(
+      readFileSync(repoPath("foliplus/js/ui/listbox/selectSync.ts"), "utf8"),
+    ).toContain("writeSelectValue");
   });
 });

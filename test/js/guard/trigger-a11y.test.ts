@@ -15,11 +15,11 @@ import { describe, expect, it } from "vitest";
 const read = (rel: string): string => readFileSync(resolve(process.cwd(), rel), "utf8");
 
 const ADAPTERS = [
-  "foliplus/js/ui/dropdown.ts",
-  "foliplus/js/ui/schemePicker.ts",
-  "foliplus/js/ui/listbox.ts",
+  "foliplus/js/ui/listbox/dropdown.ts",
+  "foliplus/js/ui/form/schemePicker.ts",
+  "foliplus/js/ui/listbox/listbox.ts",
 ];
-const HELPER = "foliplus/js/ui/optionRow.ts";
+const HELPER = "foliplus/js/ui/listbox/optionRow.ts";
 const IDENTITY_ATTRS = ["aria-haspopup", "aria-controls", "aria-owns"];
 
 describe("trigger ARIA single owner", () => {

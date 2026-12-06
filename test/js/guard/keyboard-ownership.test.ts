@@ -1,5 +1,6 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "fs";
-import { join, relative, resolve } from "path";
+import { walkFiles } from "./shared/source-scan.js";
+import { existsSync, readFileSync } from "fs";
+import { relative, resolve } from "path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -27,7 +28,7 @@ const EXEMPT: string[] = [
   "platform/floating.ts",
   "ui/listCursor.ts",
   "core/overlay/overlayRegistry.ts",
-  "ui/listbox.ts",
+  "ui/listbox/listbox.ts",
   "ui/slider/index.ts",
   "control/ExportControl/crop.ts",
 ];
@@ -38,19 +39,6 @@ const MISSING_EXEMPT: string[] = EXEMPT.filter(
   entry => !existsSync(resolve(".", "foliplus", "js", entry)),
 );
 const SKIP_DIR = new Set(["node_modules", "dist", ".venv", ".git", "coverage"]);
-
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIR.has(name)) continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else {
-      const dot = name.lastIndexOf(".");
-      if (dot >= 0 && SOURCE_EXT.has(name.slice(dot))) out.push(p);
-    }
-  }
-  return out;
-}
 
 /** The Arrow and Escape key literals a keydown callback must not compare. */
 const OWNED_KEYS = new Set([
@@ -208,7 +196,9 @@ function handlerMap(source: ts.SourceFile): Map<string, ts.Node> {
 
 describe("keyboard ownership — Arrow/Escape stay in the shared primitives", () => {
   it("finds no component keydown callback comparing an owned key", () => {
-    const files = walk(SOURCE_ROOT, []);
+    const files = [
+      ...walkFiles(SOURCE_ROOT, { skip: SKIP_DIR, extensions: [...SOURCE_EXT] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");

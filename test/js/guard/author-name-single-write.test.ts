@@ -6,8 +6,9 @@
 // time, the author name silently becomes the current name and semantic queries
 // can no longer map a consumer's declaration back to its layer. This guard
 // fails on any second write site in production code.
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
@@ -15,17 +16,6 @@ const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 
 const OWNER_FILE = "foliplus/js/core/layer/runtime/layerInfoRegistry.ts";
 const DECL_FILE = "foliplus/js/core/layer/model/layer.ts";
-
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) out.push(...walk(p));
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
 
 // Strip comments: a doc comment that merely mentions authorName cannot hide a
 // real write, and a comment about the field is not itself a write.
@@ -57,7 +47,7 @@ const writeSites = (rel: string, src: string): string[] => {
 describe("authorName has one write point", () => {
   it("only createLayerInfo may write the captured author name", () => {
     const hits: string[] = [];
-    for (const file of walk(JS_ROOT)) {
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
       hits.push(...writeSites(rel, readFileSync(file, "utf8")));
     }
