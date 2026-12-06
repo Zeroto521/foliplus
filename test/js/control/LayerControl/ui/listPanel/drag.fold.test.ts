@@ -255,6 +255,59 @@ describe("ui/list folder rows (fold)", () => {
     expect(before.rv1!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(false);
   });
 
+  it("repaints the fold title on the node the render path writes it to", () => {
+    // Render contract: a folder row's action title lives on its fold button
+    // (the row itself never carries one), a role header's lives on the row.
+    // An in-place repaint must update the same node it rendered, not move the
+    // title to the other one.
+    const { ui } = initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const container = ui.uiContainer!;
+    const folderRow = container.querySelector(
+      `.${CONST.CLASSES.FOLDER_ROW}`,
+    ) as HTMLElement;
+    const folderBtn = folderRow.querySelector(
+      `.${CONST.CLASSES.FOLD_BTN}`,
+    ) as HTMLElement;
+    const roleRow = container.querySelector(
+      `.${CONST.CLASSES.TOGGLE_ALL}[data-role="overlay"]`,
+    ) as HTMLElement;
+    const roleBtn = roleRow.querySelector(`.${CONST.CLASSES.FOLD_BTN}`) as HTMLElement;
+    expect(folderRow.hasAttribute("title")).toBe(false);
+    expect(roleBtn.hasAttribute("title")).toBe(false);
+    expect(folderBtn.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+    expect(roleRow.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+
+    toggleFolderFold(ui, "overlay", "roads");
+
+    expect(folderBtn.getAttribute("title")).toBe(ui.T("unfold_tooltip"));
+    expect(folderRow.hasAttribute("title")).toBe(false);
+    expect(folderRow.getAttribute("aria-expanded")).toBe("false");
+    expect(folderBtn.getAttribute("aria-expanded")).toBe("false");
+
+    toggleFold(ui, "overlay");
+
+    expect(roleRow.getAttribute("title")).toBe(ui.T("unfold_tooltip"));
+    expect(roleBtn.hasAttribute("title")).toBe(false);
+    expect(roleBtn.getAttribute("aria-expanded")).toBe("false");
+
+    // Both directions restore the rendered wording.
+    toggleFolderFold(ui, "overlay", "roads");
+    toggleFold(ui, "overlay");
+    expect(folderBtn.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+    expect(roleRow.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+  });
+
   it("touches nothing else when the panel is gone", () => {
     // The panel-less branch: with no container there is nothing to paint, so
     // the repaint must return before reading any other subsystem. A proxy that

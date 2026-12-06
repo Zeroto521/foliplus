@@ -194,6 +194,16 @@ const refreshFoldRows = (ui: LayerUI): void => {
   // about to hide closes instead of floating over a hidden row.
   closeStylePanel(ui, false);
   closeAttrsPanel(ui, false);
+  // Sliders are deliberately not finished here: the rebuild path finishes them
+  // because it is about to destroy their rows, while this path keeps every
+  // node. A slider hidden mid-drag is a residual edge (its pointerup may never
+  // reach it), but no state is destroyed and the next open repaints it.
+  //
+  // A live drag is left alone too: a fold only toggles a class on the source
+  // row (the node survives), so dragend still resolves and clears the session,
+  // and a hidden row cannot be a pointer drop target. Cancelling the gesture
+  // here would also cancel a drag when an unrelated folder folds.
+
   const ref = cursorRef(ui);
   commitRowFrame(ui, buildRowFrame(ui), { needsMove: needsMoveFor(container) });
   reconcileCursorAfterFold(ui, ref);

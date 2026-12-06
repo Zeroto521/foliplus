@@ -233,13 +233,15 @@ const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void =>
   // assistive tech (the folder row sets it at render time); repaint it from
   // the same fact so an in-place fold cannot leave a stale aria-expanded.
   if (node.hasAttribute("aria-expanded")) applyExpandedA11y(node, expanded);
-  // Action title: folded offers unfold and vice versa, same wording the
-  // render path writes. A thin test stub may carry no translator; the title is
-  // then left as the render path wrote it.
-  if (typeof ui.T === "function") {
-    const title = ui.T(expanded ? "fold_tooltip" : "unfold_tooltip");
-    if (node.title !== title) node.title = title;
-  }
+  // A thin test stub may carry no translator; the titles are then left as the
+  // render path wrote them.
+  if (typeof ui.T !== "function") return;
+  // Action title: folded offers unfold and vice versa. Repaint it on the node
+  // the render path owns it on - a folder row's fold control is its button, a
+  // role header's is the row itself - and never create one on the other node.
+  const title = ui.T(expanded ? "fold_tooltip" : "unfold_tooltip");
+  if (button?.hasAttribute("title") && button.title !== title) button.title = title;
+  if (node.hasAttribute("title") && node.title !== title) node.title = title;
 };
 
 /** The single DOM applier: create, paint, remove and move for one frame. */

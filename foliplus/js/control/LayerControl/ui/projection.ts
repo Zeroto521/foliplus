@@ -10,6 +10,7 @@
 // Nothing in this file touches the map, the registry, or storage.
 import type { Projection } from "../type.js";
 import { INTENT, getIntent } from "./intent.js";
+import { createReplayGate } from "./style/replay.js";
 import type { LayerUI } from "./surface.js";
 import { type AuthorZoomRange, opacityOf } from "#core/layer/index.js";
 import {
@@ -32,10 +33,11 @@ const log = createLogger("LayerControl");
  *  dead as soon as the projection sweep — which runs first — had warned. */
 // One ledger per LayerUI: two LayerControls on one page are independent UI
 // instances (the manager lifetime IS the control lifetime), so control B must
-// not inherit control A's "already warned" verdict for a shared layer id. The
-// WeakMap gives the ledger the UI's own lifetime without adding a field to
-// every LayerUI stub that never warns.
-const warnedZoomDeclarations = new WeakMap<LayerUI, Set<string>>();
+// not inherit control A's "already warned" verdict for a shared layer id.
+// The per-UI key-set gate is a shared primitive (the single-source guard pins
+// its WeakMap shape to its owner module); this ledger is one more user of it,
+// which keeps the instance lifetime without a second hand-rolled WeakMap.
+const warnedZoomDeclarations = createReplayGate();
 
 type ZoomWarningKind = "payload" | "policy" | "row";
 
@@ -46,13 +48,8 @@ const warnZoomOnce = (
   message: string,
 ): void => {
   const key = `${id}:${kind}`;
-  let warned = warnedZoomDeclarations.get(ui);
-  if (!warned) {
-    warned = new Set<string>();
-    warnedZoomDeclarations.set(ui, warned);
-  }
-  if (warned.has(key)) return;
-  warned.add(key);
+  if (warnedZoomDeclarations.has(ui, key)) return;
+  warnedZoomDeclarations.mark(ui, key);
   log.warn(`layer "${id}": ${message}`);
 };
 
