@@ -46,6 +46,7 @@
 - `platform/storage`: versioned object records persist through one `saveVersionedObject`/`loadVersionedObject` pair that reads the `{version, data}` envelope, a legacy flat record or a bare value and migrates or discards it, with the folder layout, filter store, layer state, heatmap config and export bounds migrated onto it ([#1348](https://github.com/Zeroto521/foliplus/pull/1348), [#1687](https://github.com/Zeroto521/foliplus/pull/1687))
 - `build`: `npm run build:verify` fails on a stale dist — the manifest records a source hash and the build version — and on a shared registry missing a spec a component imports, before esbuild runs ([#1443](https://github.com/Zeroto521/foliplus/pull/1443), [#1762](https://github.com/Zeroto521/foliplus/pull/1762), [#1768](https://github.com/Zeroto521/foliplus/pull/1768), [#1769](https://github.com/Zeroto521/foliplus/pull/1769), [#1770](https://github.com/Zeroto521/foliplus/pull/1770), [#1772](https://github.com/Zeroto521/foliplus/pull/1772))
 - `ExportControl`: an exported image at a fractional device-pixel ratio no longer shows 1px seams between adjacent tiles — each tile rect snaps to the device-pixel grid ([#1806](https://github.com/Zeroto521/foliplus/pull/1806))
+- `Interaction`: a page-level hub owns one document listener and one `MutationObserver` for every map instead of one of each per map, so multiple maps no longer multiply document-level listeners and DOM-mutation traversal ([#1817](https://github.com/Zeroto521/foliplus/pull/1817))
 
 ### Removed
 
