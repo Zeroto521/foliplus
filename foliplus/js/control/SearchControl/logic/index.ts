@@ -17,8 +17,6 @@ export { releaseMarkerLayers } from "./owned.js";
 
 export {
   addHistoryEntry,
-  clearHistory,
-  deleteHistoryEntry,
   flushHistory,
   loadHistory,
   recordHistorySearch,

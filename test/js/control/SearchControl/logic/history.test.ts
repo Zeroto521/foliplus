@@ -5,8 +5,6 @@ import { createTimers } from "#platform/timer.js";
 import { HISTORY, MODE, RECORD_VERSION } from "#control/SearchControl/const.js";
 import {
   addHistoryEntry,
-  clearHistory,
-  deleteHistoryEntry,
   flushHistory,
   loadHistory,
   recordHistorySearch,
@@ -407,124 +405,6 @@ describe("addHistoryEntry", () => {
     const stored = JSON.parse(localStorage.getItem(HISTORY.STORAGE_KEY)!);
     expect(stored.entries).toHaveLength(HISTORY.MAX_ENTRIES);
     expect(stored.entries[0].query).toBe("new");
-  });
-});
-
-describe("deleteHistoryEntry", () => {
-  it("removes a matching entry and persists", () => {
-    const ctrl: any = {
-      ...ctx(),
-      searchHistory: [
-        {
-          query: "A",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "A",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-        {
-          query: "B",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "B",
-          lng: 0,
-          lat: 0,
-          ts: 2,
-          count: 1,
-        },
-      ],
-    };
-    deleteHistoryEntry(ctrl, "A");
-    expect(ctrl.searchHistory).toHaveLength(1);
-    expect(ctrl.searchHistory[0].query).toBe("B");
-    const stored = JSON.parse(localStorage.getItem(HISTORY.STORAGE_KEY)!);
-    expect(stored.entries).toHaveLength(1);
-    expect(stored.entries[0].query).toBe("B");
-  });
-
-  it("does nothing for unknown query", () => {
-    const ctrl: any = {
-      ...ctx(),
-      searchHistory: [
-        {
-          query: "A",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "A",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-      ],
-    };
-    deleteHistoryEntry(ctrl, "Z");
-    expect(ctrl.searchHistory).toHaveLength(1);
-  });
-
-  it("empties history when last entry is deleted", () => {
-    const ctrl: any = {
-      ...ctx(),
-      searchHistory: [
-        {
-          query: "Only",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "Only",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-      ],
-    };
-    deleteHistoryEntry(ctrl, "Only");
-    expect(ctrl.searchHistory).toEqual([]);
-    const stored = JSON.parse(localStorage.getItem(HISTORY.STORAGE_KEY)!);
-    expect(stored.entries).toEqual([]);
-  });
-});
-
-describe("clearHistory", () => {
-  it("empties the history array and persists", () => {
-    const ctrl: any = {
-      ...ctx(),
-      searchHistory: [
-        {
-          query: "A",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "A",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-        {
-          query: "B",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "B",
-          lng: 0,
-          lat: 0,
-          ts: 2,
-          count: 1,
-        },
-      ],
-    };
-    clearHistory(ctrl);
-    expect(ctrl.searchHistory).toEqual([]);
-    const loaded = loadHistory(ctx());
-    expect(loaded).toEqual([]);
-  });
-
-  it("is a no-op when history is already empty", () => {
-    const ctrl: any = { ...ctx(), searchHistory: [] };
-    clearHistory(ctrl);
-    expect(ctrl.searchHistory).toEqual([]);
   });
 });
 

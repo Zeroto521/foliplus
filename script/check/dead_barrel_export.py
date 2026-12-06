@@ -104,7 +104,7 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The second main merge retired three more entries, leaving the reviewed
 # ledger at 217.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 217
+BASELINE_MAX_EXPORTS = 213
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
