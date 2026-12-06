@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import apiSource from "#core/layer/api?raw";
 import {
@@ -350,6 +352,34 @@ describe("LayerAPI contract", () => {
     expect(layerApiBody).toMatch(
       /getFeatureCount\?:\s*\(id: string\) => number \| null \| undefined/,
     );
+  });
+});
+
+describe("LayerAPI documentation pins", () => {
+  const DOC = "doc/source/guide/layer-api.md";
+  const docSource = readFileSync(resolve(DOC), "utf8");
+
+  it("names the version slot the code actually publishes", () => {
+    // The contract version lives on capabilities; a bare `api.version` slot
+    // never existed, so the prose must not promise one.
+    expect(docSource).not.toMatch(/`api\.version`/);
+    expect(docSource).toContain("`api.capabilities.version`");
+  });
+
+  it("advertises exactly the capability keys the frozen table holds", () => {
+    // G1 pins the table's slot names, not this row's prose, so the row kept
+    // advertising `extensions` after the key was deleted. Compare against the
+    // runtime table so a capability change must update the row in the same
+    // commit.
+    const row = docSource
+      .split(/\r?\n/)
+      .find(line => line.startsWith("| `capabilities` |"));
+    expect(row).toBeDefined();
+    const advertised = [...row!.matchAll(/`([^`]+)`/g)]
+      .map(match => match[1])
+      .filter(key => key !== "capabilities")
+      .sort();
+    expect(advertised).toEqual(Object.keys(LAYER_API_CAPABILITIES).sort());
   });
 });
 

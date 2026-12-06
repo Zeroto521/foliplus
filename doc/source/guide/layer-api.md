@@ -8,7 +8,7 @@ fallbacks below).
 
 ## Version and capabilities
 
-`api.version` is the API contract version (currently `"1"`), independent of
+`api.capabilities.version` is the API contract version (currently `1`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 *shape* — not of how many layers are on the map. Feature-detect a new slot there
 instead of sniffing the implementation or trying the slot and catching errors.
@@ -20,7 +20,7 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | Slot | Kind | Contract |
 | --- | --- | --- |
 | `isLayerControl` | read | Diagnostic marker only. `true` for LayerController, `false` for the lightweight stub; dependency checks use `isRealLayerControl`, never this flag. |
-| `capabilities` | read | Frozen API-shape descriptor (`version`, `register`, `filter`, `extensions`). Feature-detect here instead of inferring from mounted controls or map contents. |
+| `capabilities` | read | Frozen API-shape descriptor (`version`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents. |
 | `visibilityOf` | read | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor. |
 | `layers` | read | Frozen snapshot of registered layers, not a live reference. Re-read it; do not hold it across registrations. |
 | `registerLayer` | write | Register a layer and obtain its panel row element (legacy diagnostic; do not retain or mutate the DOM). The row state itself is read through `view()`. |
