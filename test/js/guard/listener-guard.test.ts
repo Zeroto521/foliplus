@@ -127,8 +127,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/dropdown.ts",
-    line: 356,
-    lines: [356, 414],
+    line: 359,
+    lines: [359, 417],
     reason: "native change listener belongs to the dropdown trigger",
   },
   {
@@ -151,8 +151,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/slider/index.ts",
-    line: 615,
-    lines: [615, 616, 617, 618, 619, 624, 626, 627, 628, 629],
+    line: 616,
+    lines: [616, 617, 618, 619, 620, 625, 627, 628, 629, 630],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.
