@@ -42,6 +42,10 @@ function focusInside(container: HTMLElement): HTMLElement {
   return input;
 }
 
+function unloadOf(map: any): (() => void) | undefined {
+  return map.on.mock.calls.find(([event]: [string]) => event === "unload")?.[1];
+}
+
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -62,8 +66,9 @@ describe("multi-map Escape: single consumer", () => {
 
     pressEscape();
 
-    // Current behaviour: both managers hear the document event -> [1, 1].
-    expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([1, 0]);
+    // The winner is pinned by T2/T3/T4; this case only pins the budget.
+    // Current behaviour: both managers hear the document event -> 2.
+    expect(ha.mock.calls.length + hb.mock.calls.length).toBe(1);
   });
 
   it.fails(
@@ -87,6 +92,22 @@ describe("multi-map Escape: single consumer", () => {
       expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([0, 1]);
     },
   );
+
+  it.fails("T2b: reversed focus -> A wins even though B registered later", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const ha = vi.fn();
+    const hb = vi.fn();
+    cleanups.push(ensureInteraction(a).register("A", [{ key: "Escape", handler: ha }]));
+    cleanups.push(ensureInteraction(b).register("B", [{ key: "Escape", handler: hb }]));
+    focusInside(a.getContainer());
+
+    pressEscape();
+
+    // Map attribution outranks activation order: A, not the newer B.
+    expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([1, 0]);
+  });
 
   it.fails(
     "T3: no focus, both active -> most recently activated wins (LIFO)",
@@ -136,73 +157,123 @@ describe("multi-map Escape: single consumer", () => {
   );
 });
 
+describe("multi-map Escape: phase layering", () => {
+  it("T6: an open overlay surface consumes before a document shortcut", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const { ensureOverlayRegistry } = await import("#core/overlay/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const panel = document.createElement("div");
+    document.body.appendChild(panel);
+    const close = vi.fn();
+    const registry = ensureOverlayRegistry(a);
+    registry.register({
+      id: "test.surface",
+      isOpen: () => true,
+      close,
+      panels: () => [panel],
+      dismissOn: "mousedown",
+      pressPriority: 0,
+    });
+    cleanups.push(() => registry.destroy());
+    const shortcut = vi.fn();
+    cleanups.push(
+      ensureInteraction(b).register("B", [{ key: "Escape", handler: shortcut }]),
+    );
+
+    pressEscape();
+
+    // The overlay owns the capture phase; the shortcut is the bubble fallback.
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(shortcut).not.toHaveBeenCalled();
+  });
+});
+
 describe("multi-map Escape: ownership", () => {
-  it.fails("T7: N maps share ONE document keydown listener", async () => {
+  it.fails("T7: N maps share ONE document keydown listener and observer", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const add = vi.spyOn(document, "addEventListener");
+    const remove = vi.spyOn(document, "removeEventListener");
+    const observe = vi.spyOn(MutationObserver.prototype, "observe");
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
     const maps = [makeMap(), makeMap(), makeMap()];
     for (const [index, map] of maps.entries()) {
+      const container = map.getContainer();
       cleanups.push(
         ensureInteraction(map).register(`M${index}`, [
-          { key: "Escape", handler: vi.fn() },
+          { key: "Escape", container, handler: vi.fn() },
         ]),
       );
     }
 
     const keydownAdds = add.mock.calls.filter(([type]) => type === "keydown").length;
-    // Current behaviour: one document listener per map -> 3.
-    expect(keydownAdds).toBe(1);
+    const keydownRemoves = remove.mock.calls.filter(
+      ([type]) => type === "keydown",
+    ).length;
+    // Active listeners, not raw adds: a hub may add once and keep it.
+    expect(keydownAdds - keydownRemoves).toBe(1);
+    expect(observe.mock.calls.length - disconnect.mock.calls.length).toBe(1);
   });
 
-  it("T8: unloading one map drops only its entries; unloading all drops the listener", async () => {
+  it("T8: unloading one map drops only its entries; unloading all drops the listeners", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
+    const add = vi.spyOn(document, "addEventListener");
     const remove = vi.spyOn(document, "removeEventListener");
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
     const a = makeMap();
     const b = makeMap();
     const ha = vi.fn();
     const hb = vi.fn();
-    ensureInteraction(a).register("A", [{ key: "Escape", handler: ha }]);
-    ensureInteraction(b).register("B", [{ key: "Escape", handler: hb }]);
+    ensureInteraction(a).register("A", [
+      { key: "Escape", container: a.getContainer(), handler: ha },
+    ]);
+    ensureInteraction(b).register("B", [
+      { key: "Escape", container: b.getContainer(), handler: hb },
+    ]);
 
     // Fire the map's unload handler, as Leaflet does on removal.
-    const unloadA = a.on.mock.calls.find(
-      ([event]: [string]) => event === "unload",
-    )?.[1];
-    unloadA?.();
+    unloadOf(a)?.();
+    focusInside(b.getContainer());
     pressEscape();
     expect(ha).not.toHaveBeenCalled();
     expect(hb).toHaveBeenCalledTimes(1);
 
-    const unloadB = b.on.mock.calls.find(
-      ([event]: [string]) => event === "unload",
-    )?.[1];
-    unloadB?.();
+    unloadOf(b)?.();
+    const keydownAdds = add.mock.calls.filter(([type]) => type === "keydown").length;
     const keydownRemoves = remove.mock.calls.filter(
       ([type]) => type === "keydown",
     ).length;
-    expect(keydownRemoves).toBeGreaterThan(0);
+    expect(keydownAdds - keydownRemoves).toBe(0);
+    // Both map observers are gone once the last map unloads.
+    expect(disconnect.mock.calls.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("T5: single-map priority and container specificity are unchanged", async () => {
+  it("T5: same priority, only container specificity distinguishes", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const map = makeMap();
     const panel = document.createElement("div");
     map.getContainer().appendChild(panel);
-    const low = vi.fn();
-    const high = vi.fn();
+    const documentBound = vi.fn();
+    const containerBound = vi.fn();
     cleanups.push(
-      ensureInteraction(map).register("Low", [{ key: "Escape", handler: low }]),
+      ensureInteraction(map).register("Doc", [
+        { key: "Escape", handler: documentBound },
+      ]),
     );
     cleanups.push(
-      ensureInteraction(map).register("High", [
-        { key: "Escape", priority: 1, container: panel, handler: high },
+      ensureInteraction(map).register("Panel", [
+        { key: "Escape", container: panel, handler: containerBound },
       ]),
     );
     focusInside(panel);
 
     pressEscape();
 
-    expect(high).toHaveBeenCalledTimes(1);
-    expect(low).not.toHaveBeenCalled();
+    expect(containerBound).toHaveBeenCalledTimes(1);
+    expect(documentBound).not.toHaveBeenCalled();
   });
 });
+
+// T9 (re-entrancy: a handler that dispatches another Escape) is deferred to
+// the arbitration slice: the queue contract belongs to the page-level
+// dispatcher, not to the per-map managers, so it has nothing to pin yet.
