@@ -2,6 +2,7 @@
 // makeManager mirrors the heatmap runtime globals (h3/chroma/ss/LayerAPI);
 // makeCtrl builds the HeatmapControlUI state object carrying its own CONFIG so
 // the UI functions can be exercised with per-instance configuration.
+import { makeConfig as makeControlConfig } from "#test/config-fixture.js";
 import { configureTestFilterStore } from "../../filter-store.fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
@@ -25,37 +26,38 @@ const SYNC_FILTER_FRAME: FrameScheduler = {
 // control's own fixture module instead of climbing to test/js.
 export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
 
-/** A CONFIG with the heatmap fields the UI functions read, in English. */
-const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig => ({
-  name: "HeatmapControl",
-  locale_code: "en",
-  schemes: ["Reds", "Blues", "Greens"],
-  num_classes: 6,
-  method: "jenks",
-  color_scheme: "Reds",
-  agg: "count",
-  border_color: "#333333",
-  border_weight: 1.5,
-  fill_opacity: 0.7,
-  border_opacity: 0.9,
-  label_color: "#fff",
-  label_size: 11,
-  label_format: "auto",
-  label_show: true,
-  field: null,
-  folder: null,
-  // Locale tables normally arrive inside CONFIG from the Python bridge; provide
-  // the keys the hint assertions rely on so the scoped translator resolves.
-  locale_tables: {
-    en: {
-      "HeatmapControl.no_layer": "No point layers found",
-      "HeatmapControl.no_layercontrol": "HeatmapControl requires LayerControl",
-      "HeatmapControl.needs_numeric_field":
-        "Needs a numeric field to aggregate by value",
+/** A CONFIG with the heatmap fields the UI functions read, in English. The
+ *  schema defaults come from the generated config fixture; the shortened
+ *  scheme list and locale tables are test-specific overrides. */
+const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig =>
+  makeControlConfig("HeatmapControl", {
+    schemes: ["Reds", "Blues", "Greens"],
+    num_classes: 6,
+    method: "jenks",
+    color_scheme: "Reds",
+    agg: "count",
+    border_color: "#333333",
+    border_weight: 1.5,
+    fill_opacity: 0.7,
+    border_opacity: 0.9,
+    label_color: "#fff",
+    label_size: 11,
+    label_format: "auto",
+    label_show: true,
+    field: null,
+    folder: null,
+    // Locale tables normally arrive inside CONFIG from the Python bridge; provide
+    // the keys the hint assertions rely on so the scoped translator resolves.
+    locale_tables: {
+      en: {
+        "HeatmapControl.no_layer": "No point layers found",
+        "HeatmapControl.no_layercontrol": "HeatmapControl requires LayerControl",
+        "HeatmapControl.needs_numeric_field":
+          "Needs a numeric field to aggregate by value",
+      },
     },
-  },
-  ...overrides,
-});
+    ...overrides,
+  });
 
 /** Install the process-wide HeatmapControl dependencies (CONFIG, h3, chroma,
  *  ss). Split from the manager builder so a test that supplies its own map
