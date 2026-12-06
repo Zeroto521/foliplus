@@ -47,10 +47,10 @@ const valuesOf = (src: string): string[] => {
 const legacyPattern =
   /(?:["'](?:user|userSetIds|userVia|restored|declaration)[A-Za-z]*["'])|(?:\b(?:user[A-Z][A-Za-z]*|restored[A-Za-z]*)\b)/g;
 
-const ALLOW = new Set([
-  // Different vocabulary: style-value provenance, not placement provenance.
-  "foliplus/js/core/layer/const.ts",
-]);
+// No file needs an exemption right now. Every entry added here must still
+// match legacyPattern (the stale test below is RED otherwise) and carry its
+// reason: a different vocabulary, never a second placement source.
+const ALLOW = new Set<string>();
 
 const scan = (src: string, file: string): string[] => {
   const out: string[] = [];
@@ -80,6 +80,18 @@ const violations = (): string[] => {
 describe("placement provenance single source", () => {
   it("keeps the author/declared/intent vocabulary and no legacy placement word", () => {
     expect(violations()).toEqual([]);
+  });
+
+  it("keeps every allowlist entry live (stale path is RED)", () => {
+    for (const rel of ALLOW) {
+      const matches = [
+        ...codeOnly(readFileSync(resolve(ROOT, rel), "utf8")).matchAll(legacyPattern),
+      ];
+      expect(
+        matches.length,
+        `${rel}: allowlist entry no longer matches`,
+      ).toBeGreaterThan(0);
+    }
   });
 
   // Three RED self-tests: a bare user value, a second source word, and the

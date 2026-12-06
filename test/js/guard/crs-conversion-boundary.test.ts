@@ -80,6 +80,24 @@ describe("CRS conversion boundary", () => {
     }
   });
 
+  it("keeps every allowlist entry live (stale path or dead call is RED)", () => {
+    const byRel = new Map(
+      walk(SOURCE, []).map(file => [relative(ROOT, file).replace(/\\/g, "/"), file]),
+    );
+    for (const rel of ALLOWED) {
+      const file = byRel.get(rel);
+      if (!file) expect.fail(`${rel}: allowlisted but no longer in foliplus/js`);
+      // A registered module may own the primitives (declare them) or call
+      // them; either way the entry is live. Only a module with no reference
+      // left at all is stale.
+      const code = codeOnly(readFileSync(file, "utf8"));
+      expect(
+        /\b(?:toWgs84|fromWgs84)\b/.test(code),
+        `${rel}: allowlist entry has no CRS conversion left`,
+      ).toBe(true);
+    }
+  });
+
   it("skips a file under a registered boundary path (findings(root) teeth)", () => {
     // The allowlist is what keeps the registered boundary modules green. Prove
     // it actually suppresses: a fixture at the registered relative path is not
