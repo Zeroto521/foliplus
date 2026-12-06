@@ -121,6 +121,12 @@ class TestTileSnapBrowser:
                 f"every tile edge must be a device pixel after the snap, got "
                 f"{_fractional_edges(snapped)[:6]}; sample {sample}"
             )
+            # Outward rounding can only make neighbours overlap: a positive
+            # gap (uncovered surface) is the exact defect the snap removes.
+            assert snapped["gaps"], "no neighbouring tile pair measured"
+            assert max(snapped["gaps"]) <= _LAYOUT_UNIT_DEVICE, (
+                f"neighbours must not leave a gap: {sorted(snapped['gaps'], reverse=True)[:6]}"
+            )
         finally:
             page.close()
 

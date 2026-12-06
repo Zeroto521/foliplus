@@ -22,5 +22,20 @@ options => {
       width: tile.style.width,
     };
   });
-  return { dpr, tiles };
+  // Gaps between neighbours, in device pixels: positive means uncovered
+  // surface between two tiles, negative means overlap. Pairs are matched by
+  // near-alignment, not exact adjacency, because a snapped pair overlaps.
+  const gaps = [];
+  for (const a of tiles) {
+    for (const b of tiles) {
+      if (a === b) continue;
+      if (Math.abs(a.top - b.top) < 1 && Math.abs(b.left - a.right) < 2) {
+        gaps.push(b.left - a.right);
+      }
+      if (Math.abs(a.left - b.left) < 1 && Math.abs(b.top - a.bottom) < 2) {
+        gaps.push(b.top - a.bottom);
+      }
+    }
+  }
+  return { dpr, tiles, gaps };
 };
