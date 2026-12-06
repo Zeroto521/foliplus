@@ -489,6 +489,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "presentDeclared takes named registryRole/base options; the core command run step is its only direct caller",
   "filter-doc-boundary":
     "filter intents live in OrderDoc.filters with one shape; no second mirror, raw namespace or revision write",
+  "filter-condition-ownership":
+    "condition slots have one writer and explicit ownership; no raw helper, owned:false or control-layer model access",
   "bare-timer":
     "delayed work goes through the timer owner, not a bare setTimeout/setInterval/rAF",
   "bare-dom-write-budget":

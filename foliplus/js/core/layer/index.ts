@@ -167,7 +167,6 @@ export {
   childrenOfView,
   projectBlocks,
   projectRows,
-  projectFolderViewOf,
   projectView,
   projectZ,
   resolveOrderView,
@@ -223,6 +222,12 @@ export {
 } from "./model/doc.js";
 export type { OrderDoc, OrderNode } from "./model/doc.js";
 export {
+  clearFilterCondition,
+  clearFilterConditions,
+  isFilterConditionOwned,
+  writeFilterCondition,
+} from "./command/filter.js";
+export {
   FILTER_SOURCE,
   HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
@@ -233,7 +238,6 @@ export {
   setFilterIntent,
 } from "./model/filterIntent.js";
 export type {
-  FilterIntent,
   FilterNamespace,
   FilterRecord,
   FilterValue,
@@ -276,7 +280,7 @@ export type { IconKind } from "./intent.js";
 // stay live; the backward edge is the deliberate live-root seam.
 // eslint-disable-next-line import-x/no-cycle
 export { createFilterStore, ensureFilterStore } from "./filterStore.js";
-export type { FilterSourceHost, FilterStore } from "./filterStore.js";
+export type { FilterSourceHost, FilterStore } from "./model/filterSource.js";
 export type { AppliedProjection } from "./runtime/presence.js";
 export type {
   FilterDimension,

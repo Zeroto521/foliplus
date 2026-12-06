@@ -78,7 +78,6 @@ export { computePlacement, isDegenerate } from "./placement.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placementAdapter.js";
 export { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 export { createSchemePicker } from "./schemePicker.js";
-export { readOnlyValue } from "./panelField.js";
 export { finishSlidersIn, sliderOf } from "./slider/bubble.js";
 export { Slider } from "./slider/index.js";
 export { SLIDER_CLASS } from "./sliderClassName.js";
@@ -91,7 +90,6 @@ export type { LabelStyleValues } from "./labelControl.js";
 export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./rampForm.js";
 export { ensureActiveVisible } from "./scrollIntoView.js";
 export { measureScrollbarLane, publishScrollbarLane } from "./scrollbarLane.js";
-export { STYLE_MODE_KEY } from "./styleModeKey.js";
 export type {
   CanvasLabelStyle,
   Dropdown,

@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { STYLE_MODE_KEY } from "#ui/styleModeKey.js";
+import { STYLE_MODE_KEY } from "#control/LayerControl/ui/style/styleModeKey.js";
 
-// Style-mode single-source guard. See ui/styleModeKey.ts.
+// Style-mode single-source guard. See control/LayerControl/ui/style/styleModeKey.ts.
 //
 // (1) CJK white-list: the style-mode key file and its own test must stay
 //     ASCII-only — the zh/en text lives only in foliplus/locale. Other
@@ -34,7 +34,7 @@ const CJK = /[\u4e00-\u9fff]/;
 // The files that are themselves user-visible i18n/word-list sources: these
 // must be ASCII-only. Every other foliplus/js file may keep existing CJK
 // comments (see the user rule recorded above).
-const ASCII_ONLY_SOURCES = ["ui/styleModeKey.ts"];
+const ASCII_ONLY_SOURCES = ["control/LayerControl/ui/style/styleModeKey.ts"];
 
 // A locale key that exists in the JSON but is not yet referenced from JS
 // would be an orphan. The only keys allowed to be "prepared for later" are

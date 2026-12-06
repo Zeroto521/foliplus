@@ -1,7 +1,7 @@
 // core/layer/resolve/folderView — the read-only folder layout view derived from the order doc.
 //
 // The order document (core/layer/model + core/layer/command) is the single order source; this module is the
-// READ-side projection the panel consumes (projectFolderViewOf derives a FolderView
+// READ-side projection the panel consumes (the resolve facade derives a FolderView
 // from the doc, and the controller holds it as the derived mirror). It owns:
 //   - the FolderView / FolderEntry / FolderMember view shapes,
 //   - the pure read helpers over a layout (folderOf / folderKeysOfRole /
@@ -37,7 +37,7 @@ interface FolderMember {
 }
 
 /** The derived folder layout view. The controller builds it from the order doc
- *  (projectFolderViewOf) and never persists it; folder identity, branch order and
+ *  (resolveOrderView) and never persists it; folder identity, branch order and
  *  member assignment are projections of the doc's node tree. */
 interface FolderView {
   /** Folder identity directory: stable keys + display names. */

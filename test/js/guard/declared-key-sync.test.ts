@@ -373,6 +373,32 @@ const bareLiteralHits = (
   }
   return hits;
 };
+
+/** The real scan wiring, factored so the teeth fixtures exercise the same
+ *  root-iteration -> file-walk -> read -> bareLiteralHits path the guard uses.
+ *  A refactor that keeps bareLiteralHits but stops calling it must turn RED. */
+type ScanIO = {
+  roots: readonly string[];
+  read: (file: string) => string;
+  filesOf: (rootRel: string) => string[];
+  relOf: (file: string) => string;
+};
+const collectBareHits = ({ roots, read, filesOf, relOf }: ScanIO): string[] => {
+  const hits: string[] = [];
+  for (const rootRel of roots) {
+    // Python's control package owns the role vocabulary; it is not scanned
+    // for the JS fold readers' bare role literals.
+    const keys =
+      rootRel === "foliplus/control/LayerControl"
+        ? TOP_LEVEL_KEYS
+        : [...TOP_LEVEL_KEYS, ...ROLE_WORDS];
+    for (const file of filesOf(rootRel)) {
+      hits.push(...bareLiteralHits(read(file), relOf(file), keys));
+    }
+  }
+  return hits;
+};
+
 describe("declared-key vocabulary stays in step across Python and JS", () => {
   it("scans the Python control-side declaration readers", () => {
     expect(SCAN_ROOTS).toContain("foliplus/control/LayerControl");
@@ -392,21 +418,12 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
   });
 
   it("flags a bare declaration-key literal in a read position", () => {
-    const hits: string[] = [];
-    for (const rootRel of SCAN_ROOTS) {
-      // Python's control package owns the role vocabulary itself; this guard
-      // targets declaration keys there. Role words remain scanned in the JS
-      // declaration/fold readers where a bare role literal is a drift.
-      const keys =
-        rootRel === "foliplus/control/LayerControl"
-          ? TOP_LEVEL_KEYS
-          : [...TOP_LEVEL_KEYS, ...ROLE_WORDS];
-      const root = resolve(REPO_ROOT, rootRel);
-      for (const file of walk(root)) {
-        const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
-        hits.push(...bareLiteralHits(readFileSync(file, "utf8"), rel, keys));
-      }
-    }
+    const hits = collectBareHits({
+      roots: SCAN_ROOTS,
+      read: file => readFileSync(file, "utf8"),
+      filesOf: rootRel => walk(resolve(REPO_ROOT, rootRel)),
+      relOf: file => relative(REPO_ROOT, file).replace(/\\/g, "/"),
+    });
     expect(hits, "bare declaration-key literals in read positions").toEqual([]);
   });
 });
@@ -465,6 +482,39 @@ describe("declared-key scanner teeth", () => {
     ]);
   });
 
+  it("flags a bare key through the real scan wiring (synthetic source)", () => {
+    const sources: Record<string, string> = {
+      "synthetic/readerRoot/reader.ts": 'const a = readDeclaredKey("folder");',
+    };
+    const io: ScanIO = {
+      roots: ["synthetic/readerRoot"],
+      read: file => sources[file] ?? "",
+      filesOf: root => Object.keys(sources).filter(file => file.startsWith(`${root}/`)),
+      relOf: file => file,
+    };
+    expect(collectBareHits(io)).toEqual([
+      'synthetic/readerRoot/reader.ts:1: bare "folder"',
+    ]);
+    sources["synthetic/readerRoot/reader.ts"] =
+      "const a = readDeclaredKey(DECLARED_KEY.FOLDER);";
+    expect(collectBareHits(io)).toEqual([]);
+  });
+
+  it("scans bare role words in JS roots but not in the Python control root", () => {
+    const sources: Record<string, string> = {
+      "synthetic/readerRoot/fold.ts": 'const role = "base";',
+      "foliplus/control/LayerControl/probe.py": 'role = "base"',
+    };
+    const io: ScanIO = {
+      roots: ["synthetic/readerRoot", "foliplus/control/LayerControl"],
+      read: file => sources[file] ?? "",
+      filesOf: root => Object.keys(sources).filter(file => file.startsWith(`${root}/`)),
+      relOf: file => file,
+    };
+    expect(collectBareHits(io)).toEqual([
+      'synthetic/readerRoot/fold.ts:1: bare "base"',
+    ]);
+  });
   it("accepts definition sites and type annotations", () => {
     const src = [
       'FOLDER_KEY = "folder";',

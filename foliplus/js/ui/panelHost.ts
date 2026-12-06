@@ -40,13 +40,9 @@ interface PanelOverlayPort {
 type IsolateElement = (element: HTMLElement) => void;
 
 // ── Panel CSS classes ───────────────────────────────────────────
-const CLASSES = {
-  FOLD: PANEL_CLASS.FOLD,
-  TOGGLE_BTN: PANEL_CLASS.TOGGLE_BTN,
-  LEAFLET_BAR: "leaflet-bar leaflet-control",
-  TOOL_BAR: PANEL_CLASS.TOOL_BAR,
-  PANEL_HEADER: PANEL_CLASS.HEADER,
-};
+// Every foliplus panel class comes from the ui single source PANEL_CLASS.
+// This module only keeps Leaflet's own host classes, which ui does not own.
+const LEAFLET_BAR = "leaflet-bar leaflet-control";
 
 /**
  * Adjust the z-index of a panel to ensure proper stacking order.
@@ -382,26 +378,26 @@ const createFoldControl = (opts: {
 } => {
   const isLeft =
     opts.position !== undefined ? opts.position.indexOf("left") >= 0 : opts.isLeft;
-  const container = dom.el("div", { class: CLASSES.LEAFLET_BAR });
+  const container = dom.el("div", { class: LEAFLET_BAR });
   const ctrl = dom.el("div", {
-    class: `${opts.cssClass} ${CLASSES.FOLD} ${PANEL_CLASS.COLLAPSED}`,
+    class: `${opts.cssClass} ${PANEL_CLASS.FOLD} ${PANEL_CLASS.COLLAPSED}`,
   });
   ctrl.appendChild(
     dom.el(
       "button",
-      { class: CLASSES.TOGGLE_BTN, title: opts.toggleTitle },
+      { class: PANEL_CLASS.TOGGLE_BTN, title: opts.toggleTitle },
       { html: opts.toggleSvg },
     ),
   );
-  ctrl.appendChild(dom.el("div", { class: CLASSES.TOOL_BAR }));
+  ctrl.appendChild(dom.el("div", { class: PANEL_CLASS.TOOL_BAR }));
   container.appendChild(ctrl);
   if (!isLeft) ctrl.classList.add(PANEL_CLASS.ALIGN_RIGHT);
   opts.isolate?.(container);
   return {
     container,
     ctrl,
-    toolBar: ctrl.querySelector(`.${CLASSES.TOOL_BAR}`) as HTMLElement,
-    toggleBtn: ctrl.querySelector(`.${CLASSES.TOGGLE_BTN}`) as HTMLElement,
+    toolBar: ctrl.querySelector(`.${PANEL_CLASS.TOOL_BAR}`) as HTMLElement,
+    toggleBtn: ctrl.querySelector(`.${PANEL_CLASS.TOGGLE_BTN}`) as HTMLElement,
   };
 };
 
@@ -426,7 +422,7 @@ const createPanelHeader = (opts: {
   iconClass?: string;
 }): HTMLElement => {
   const header = dom.el("div", {
-    class: CLASSES.PANEL_HEADER,
+    class: PANEL_CLASS.HEADER,
     title: opts.closeTitle,
   });
   header.appendChild(
@@ -834,9 +830,9 @@ const createPanelControl = (opts: {
   panelContent: HTMLElement;
   destroy: () => void;
 } => {
-  const container = dom.el("div", { class: CLASSES.LEAFLET_BAR });
+  const container = dom.el("div", { class: LEAFLET_BAR });
   const ctrl = dom.el("div", {
-    class: `${PANEL_CLASS.PANEL} ${CLASSES.FOLD} ${opts.cssClass} ${PANEL_CLASS.COLLAPSED}`,
+    class: `${PANEL_CLASS.PANEL} ${PANEL_CLASS.FOLD} ${opts.cssClass} ${PANEL_CLASS.COLLAPSED}`,
     // Every panel gets a stable id so tests and the fold-state store can key
     // on it; LayerControl passes an explicit one to keep its historic name.
     id: opts.ctrlId ?? `${opts.cssClass}_ctrl`,
@@ -845,7 +841,7 @@ const createPanelControl = (opts: {
     dom.el(
       "button",
       {
-        class: CLASSES.TOGGLE_BTN,
+        class: PANEL_CLASS.TOGGLE_BTN,
         title: opts.toggleTitle,
         "aria-label": opts.toggleTitle,
       },
@@ -875,8 +871,8 @@ const createPanelControl = (opts: {
 
   bindPanelToggle({
     container: ctrl,
-    toggleBtn: `.${CLASSES.TOGGLE_BTN}`,
-    header: `.${CLASSES.PANEL_HEADER}`,
+    toggleBtn: `.${PANEL_CLASS.TOGGLE_BTN}`,
+    header: `.${PANEL_CLASS.HEADER}`,
     onExpand: opts.onExpand,
     onCollapse: opts.onCollapse,
   });
@@ -908,7 +904,7 @@ const createPanelControl = (opts: {
   return {
     container,
     ctrl,
-    toggleBtn: ctrl.querySelector(`.${CLASSES.TOGGLE_BTN}`) as HTMLElement,
+    toggleBtn: ctrl.querySelector(`.${PANEL_CLASS.TOGGLE_BTN}`) as HTMLElement,
     panelContent,
     destroy: unbindOutside,
   };

@@ -29,9 +29,11 @@ from .helper import (
     ESCAPED,
     LINE_TERMINATORS,
     LS,
+    LS_ESCAPE_BODY,
     LS_ESCAPED,
     PAYLOAD,
     PS,
+    PS_ESCAPE_BODY,
     PS_ESCAPED,
 )
 
@@ -67,7 +69,7 @@ class TestSafeJson:
         """The replace pass must not manufacture escapes for values that had none."""
         out = _safe_json({"n": "plain text 中文 & <tag>"})
 
-        assert "u2028" not in out and "u2029" not in out
+        assert LS_ESCAPE_BODY not in out and PS_ESCAPE_BODY not in out
         assert json.loads(out) == {"n": "plain text 中文 & <tag>"}
 
     def test_round_trips_every_json_type(self):

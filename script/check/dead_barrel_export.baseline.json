@@ -1186,14 +1186,6 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "projectFolderViewOf",
-      "line": 150,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "projectRows",
       "line": 150,
       "kind": "re-export",
@@ -1475,14 +1467,6 @@
     {
       "path": "foliplus/js/core/layer/resolve/view.ts",
       "symbol": "projectBlocks",
-      "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "projectFolderViewOf",
       "line": 349,
       "kind": "define",
       "card": 36,

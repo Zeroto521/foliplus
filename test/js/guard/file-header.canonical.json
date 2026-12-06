@@ -140,6 +140,7 @@
   "core/mapApi",
   "core/layer/command/apply",
   "core/layer/command/dispatch",
+  "core/layer/command/filter",
   "core/layer/command/dimensionRegistry",
   "core/layer/command/effect",
   "core/layer/command/present",
@@ -154,6 +155,7 @@
   "core/layer/model/order",
   "core/layer/model/util",
   "core/layer/model/filterIntent",
+  "core/layer/model/filterSource",
   "core/layer/model/folderName",
   "core/layer/model/layer",
   "core/layer/query/api",
@@ -224,7 +226,6 @@
   "ui/optionRow",
   "ui/panelChrome",
   "ui/panelClassName",
-  "ui/panelField",
   "ui/panelReset",
   "ui/placement",
   "ui/placementAdapter",
@@ -238,10 +239,11 @@
   "ui/scrollbarLane",
   "ui/scrollIntoView",
   "ui/sliderClassName",
-  "ui/styleModeKey",
   "ui/type",
   "control/LayerControl/bringToFrontGuard",
   "control/LayerControl/env",
   "control/LayerControl/fold/foldStore",
-  "control/LayerControl/folderRefusal"
+  "control/LayerControl/folderRefusal",
+  "control/LayerControl/ui/style/panelField",
+  "control/LayerControl/ui/style/styleModeKey"
 ]

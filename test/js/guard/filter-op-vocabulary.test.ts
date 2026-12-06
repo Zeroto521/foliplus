@@ -42,17 +42,13 @@ const staleAllowlist = (entries: Record<string, string>): string[] =>
       .some(actual => actual.trim() === line);
   });
 
-const violationsOf = (
-  file: string,
-  src: string,
-  overrides: Record<string, string> = {},
-): string[] => {
+const violationsOf = (file: string, src: string): string[] => {
   const hits: string[] = [];
   for (const [i, line] of src.split("\n").entries()) {
     const raw = [...line.matchAll(RAW_OP)].map(m => m[2]);
     if (raw.length === 0) continue;
     const key = `${file}|${line.trim()}`;
-    if (ALLOWED_RAW_OPS[key] !== undefined || overrides[key] !== undefined) continue;
+    if (ALLOWED_RAW_OPS[key] !== undefined) continue;
     hits.push(`${file}:${i + 1}: raw filter op literal (${raw.join(", ")})`);
   }
   return hits;
@@ -91,7 +87,7 @@ describe("filter op vocabulary", () => {
     const matches = productionFiles().flatMap(file => [
       ...readFileSync(resolve(ROOT, file), "utf8").matchAll(RAW_OP),
     ]);
-    expect(matches).toHaveLength(4);
+    expect(matches).toHaveLength(Object.keys(ALLOWED_RAW_OPS).length);
   });
 
   it("detects an injected raw op in a producer and a case label", () => {
