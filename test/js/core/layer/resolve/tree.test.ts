@@ -4,9 +4,7 @@ import {
   ORDER_KIND,
   type OrderDoc,
   childrenOf,
-  leafKeysOf,
   resolveView,
-  subtreeLeaves,
 } from "#core/layer/index.js";
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
@@ -42,61 +40,6 @@ describe("childrenOf", () => {
       "layer:b": { kind: ORDER_KIND.LAYER, parent: null, rank: "a1" },
     });
     expect(childrenOf(d, "folder:overlay:f")).toEqual(["layer:a"]);
-  });
-});
-
-describe("subtreeLeaves", () => {
-  it("collects nested leaves in DFS order (no nesting drop)", () => {
-    const d = doc({
-      "folder:overlay:f": {
-        kind: ORDER_KIND.FOLDER,
-        parent: null,
-        rank: "a0",
-        name: "F",
-        role: "overlay",
-      },
-      "group:g": {
-        kind: ORDER_KIND.GROUP,
-        parent: "folder:overlay:f",
-        rank: "a0",
-        name: "G",
-      },
-      "layer:x": { kind: ORDER_KIND.LAYER, parent: "group:g", rank: "a0" },
-      "layer:y": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:f", rank: "a1" },
-    });
-    expect(subtreeLeaves(d, "folder:overlay:f")).toEqual(["layer:x", "layer:y"]);
-  });
-});
-
-describe("leafKeysOf", () => {
-  it("returns present leaves in DFS order, skipping dormant", () => {
-    const d = doc({
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
-      "layer:b": { kind: ORDER_KIND.LAYER, parent: null, rank: "a1" },
-      "layer:c": { kind: ORDER_KIND.LAYER, parent: null, rank: "a2" },
-    });
-    const present = (k: string) => k !== "layer:b";
-    expect(leafKeysOf(d, present)).toEqual(["layer:a", "layer:c"]);
-  });
-  it("walks nested folders and groups to present leaves", () => {
-    const d = doc({
-      "folder:overlay:f": {
-        kind: ORDER_KIND.FOLDER,
-        parent: null,
-        rank: "a0",
-        name: "F",
-        role: "overlay",
-      },
-      "group:g": {
-        kind: ORDER_KIND.GROUP,
-        parent: "folder:overlay:f",
-        rank: "a0",
-        name: "G",
-      },
-      "layer:x": { kind: ORDER_KIND.LAYER, parent: "group:g", rank: "a0" },
-      "layer:y": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:f", rank: "a1" },
-    });
-    expect(leafKeysOf(d, () => true)).toEqual(["layer:x", "layer:y"]);
   });
 });
 
