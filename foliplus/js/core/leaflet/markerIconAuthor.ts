@@ -176,12 +176,12 @@ const resolveChassisPaint = (
   markerColorHexOf(declaredMarkerColor) ??
   MARKER_COLOR_PRESET_HEX.blue;
 
-export { authorIcon };
 export type { AuthorGlyph };
 export {
   authorGlyphColorOf,
   authorGlyphName,
   authorGlyphPrefix,
+  authorIcon,
   authorIconOf,
   authorMarkerColor,
   authorMarkerColorHex,

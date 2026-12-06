@@ -1,4 +1,4 @@
-// core/leaflet/markerIconChassis — the marker chassis sprite, geometry and
+// core/leaflet/markerIconSprite — the marker chassis sprite, geometry and
 // scale: read the awesome-markers sprite from the live stylesheet (or an author
 // div's inline style), measure the author's natural box, and scale the rendered
 // icon about its pin tip.

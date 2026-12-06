@@ -20,7 +20,7 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
       "Leaflet-authorized icon DOM: URL img factory plus pixel-identical glyph/chassis span",
   },
   {
-    file: "foliplus/js/core/leaflet/markerIconChassis.ts",
+    file: "foliplus/js/core/leaflet/markerIconSprite.ts",
     count: 2,
     reason: "Leaflet-authorized sprite probe and pixel-identical scale wrapper",
   },

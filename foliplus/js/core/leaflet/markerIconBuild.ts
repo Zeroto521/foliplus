@@ -21,7 +21,7 @@ import {
   readChassisSprite,
   scaleBox,
   spriteBaseOf,
-} from "./markerIconChassis.js";
+} from "./markerIconSprite.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";
