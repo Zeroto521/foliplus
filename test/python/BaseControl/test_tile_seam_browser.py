@@ -141,3 +141,34 @@ class TestTileSeamBrowser:
                 )
         finally:
             page.close()
+
+
+class TestTileSeamFallbackBrowser:
+    def test_stylesheet_fallback_without_runtime(self, browser, tmp_path):
+        """Without the published property the stylesheet still clips 0.5px.
+
+        The runtime always publishes the property on a foliplus page, so the
+        fallback is the only thing left on a stylesheet-only page: dropping
+        the property must leave a sane dpr-2 clip instead of no clip at all.
+        """
+        page = _make_page(browser, tmp_path)
+        try:
+            geometry = page.evaluate(
+                _js("BaseControl/tile_seam_probe"), {"zoom": "1.5"}
+            )
+            page.evaluate(
+                "() => document.documentElement.style.removeProperty("
+                "'--foliplus-device-pixel')"
+            )
+            fallback = page.evaluate(_js("BaseControl/tile_seam_probe"), {"zoom": ""})
+            assert fallback["devicePixel"] == "", fallback
+            assert fallback["clipPath"] == "inset(0.5px 0px 0px 0.5px)", (
+                f"the 0.5px fallback (one device pixel at dpr 2) must apply "
+                f"when the runtime did not publish: {fallback}"
+            )
+            assert geometry["clipPath"] == fallback["clipPath"], (
+                f"the fallback must match the published dpr-2 clip: "
+                f"{geometry} vs {fallback}"
+            )
+        finally:
+            page.close()
