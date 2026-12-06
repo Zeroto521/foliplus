@@ -78,7 +78,7 @@ const LEGACY: LegacySite[] = [
     why: "the single feature-count cache forget site",
   },
   {
-    file: "control/LayerControl/controller.ts",
+    file: "control/LayerControl/domain/presence/register.ts",
     key: "bumpDataRevision",
     count: 1,
     why: "legacy registerLayer bump; moves into the single content-change funnel",

@@ -148,6 +148,34 @@
     "reason": "Main #1759 pinned the two LAYER_LIST_REBUILD emits and the panel-sync warn in this test. #1757 removes those public events, so the test was rewritten to assert the surviving contract: both commit failures are still reported by finalize and only the first reaches the caller, with no panel fan-out when the doc apply never ran. Every other main case is preserved verbatim; the fidelity delta is the reviewed event-collapse assertion update, not a dropped test."
   },
   {
+    "file": "test/js/guard/folder-name-fold-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/folder-name-limit.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/folder-name-max-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/hex-color-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/label-size-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/number-format-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/role-words-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
     "file": "test/js/guard/assignment-schema.test.ts",
     "reason": "Pin follows the merged head: the folder identity change moved assignment literals in present.ts and default.ts, and merging main moved them again, so the write-site line numbers were recalculated against the merged tree. No main rule or assertion was reverted; the stale-pin assertion is unchanged."
   }
