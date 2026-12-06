@@ -41,30 +41,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/declared/face.ts",
-      "symbol": "readDeclaredMarker",
-      "line": 295,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/declared/index.ts",
-      "symbol": "readDeclaredMarker",
-      "line": 11,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/type.ts",
-      "symbol": "AppliedProjection",
-      "line": 17,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/apply.ts",
       "symbol": "dispatchStateOp",
       "line": 842,
