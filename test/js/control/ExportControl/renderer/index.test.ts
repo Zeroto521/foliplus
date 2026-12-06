@@ -1458,10 +1458,12 @@ describe("ExportRenderer — render passes", () => {
       );
 
     it("runs the canvas, pane and marker passes for their layer entries", async () => {
-      // LayerAPI order is bottom-to-top, so the canvas layer is drawn first: with
-      // two layer entries the bar reads 50 then 100 of the layer range.  Each
-      // entry is asserted through the pass it exercises, so the routing itself is
-      // what the test pins down rather than just the percentages.
+      // LayerAPI order is top-to-bottom (registry index 0 is the topmost), so
+      // the paint order is vector -> tile -> canvas. The layer range therefore
+      // advances before the tile range here, and the max-monotonic bar keeps
+      // only the later value: a tile layer that is not at the bottom can have
+      // its share masked. Each entry is asserted through the pass it exercises,
+      // so the routing itself is what the test pins down.
       // render() builds its own canvas; point its getContext at a real no-op ctx
       // so the draw passes complete in jsdom.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
@@ -1548,10 +1550,12 @@ describe("ExportRenderer — render passes", () => {
       expect(iconPasses).not.toHaveBeenCalled();
       expect(textPasses).not.toHaveBeenCalled();
       expect(remainingPasses).not.toHaveBeenCalled();
-      // One full-size tile is the whole extent, so the tile phase closes at 70
-      // rather than stepping partway; the three layer entries then walk the
-      // layer range to its top at 90.
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 81, 90]);
+      // The tile pass still runs (it is the middle entry), but the bottom
+      // vector entry already moved the bar into the layer range, so the tile
+      // value is masked by the monotonic guard. The two passable entries walk
+      // the layer range to its top at 90.
+      expect(tileLayer).toHaveBeenCalled();
+      expect(onProgress.mock.calls.map(call => call[0])).toEqual([81, 90]);
     });
 
     it("renders a layer's label labels right after its content", async () => {
