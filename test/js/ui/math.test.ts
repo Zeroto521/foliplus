@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp } from "#ui/placementMath.js";
+import { clamp } from "#ui/math.js";
 
 describe("clamp", () => {
   it("returns the value when inside the range", () => {
