@@ -92,11 +92,13 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # surfaceMethods) so the reviewed ledger is 271; the finite-predicate merge then
 # retired the isNumericValue define + re-export entries, leaving 269.
 # Removing the projectFolderViewOf define + re-export entries leaves 266.
-# Splitting ui/panelHost into ui/panelFold + ui/rowPanel made six more exports
-# live (the fold helpers are now imported by the assembly module); merged with
-# the current main ledger the reviewed ledger is 252.
+# The ExportControl manager composition removed its two type re-exports,
+# leaving 264. The markerIcon split removed six, leaving 258. Removing the
+# present/collision type re-exports leaves 251. Splitting ui/panelHost into
+# ui/panelFold + ui/rowPanel made six more exports live (the fold helpers are
+# now imported by the assembly module), so the merged reviewed ledger is 245.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 252
+BASELINE_MAX_EXPORTS = 245
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

@@ -1,4 +1,4 @@
-// test/js/guard/hidden-filter-read-source — the hidden mask has one read facade.
+// test/js/guard/hidden-filter-read-source — the hidden mask has one read facade and the visibility verdict one assembly point.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -28,6 +28,9 @@ const sources = (): Record<string, string> => {
 
 const DIRECT_READ = /\bhiddenIndex\s*\.\s*(?:asSets|filterSetOf|has|size|hasBit)\s*\(/g;
 const BANNED_VIEW = /\b(?:hiddenFilterSets|asSets)\s*\(/g;
+/** The one module allowed to assemble the six-factor visibility verdict. */
+const VISIBILITY_OWNER = "control/LayerControl/domain/visibility.ts";
+const VERDICT_ASSEMBLY = /\bresolveVisibility\s*\(/g;
 
 const violations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
@@ -38,6 +41,23 @@ const violations = (files: Record<string, string>): string[] => {
     }
     for (const m of src.matchAll(BANNED_VIEW)) {
       found.push(`${file}: banned compatibility view ${m[0]}`);
+    }
+  }
+  return found;
+};
+
+/** A second visibility chain would assemble the verdict somewhere else (or
+ *  twice); the shared resolve primitive is the single source of that AND. */
+const visibilityViolations = (files: Record<string, string>): string[] => {
+  const found: string[] = [];
+  for (const [file, src] of Object.entries(files)) {
+    if (!file.startsWith("control/LayerControl/")) continue;
+    const calls = [...src.matchAll(VERDICT_ASSEMBLY)].length;
+    if (calls === 0) continue;
+    if (file !== VISIBILITY_OWNER) {
+      found.push(`${file}: visibility verdict assembled outside ${VISIBILITY_OWNER}`);
+    } else if (calls > 1) {
+      found.push(`${file}: second visibility chain (${calls} resolveVisibility calls)`);
     }
   }
   return found;
@@ -60,6 +80,25 @@ describe("hidden filter read source", () => {
     };
     expect(violations(broken)).toContain(
       `${owner}: direct hiddenIndex read outside the query facade`,
+    );
+  });
+
+  it("assembles the visibility verdict in exactly one place", () => {
+    const files = sources();
+    expect(files[VISIBILITY_OWNER]).toBeDefined();
+    expect([...files[VISIBILITY_OWNER].matchAll(VERDICT_ASSEMBLY)].length).toBe(1);
+    expect(visibilityViolations(files)).toEqual([]);
+  });
+
+  it("a second visibility chain is RED", () => {
+    const files = sources();
+    const owner = "control/LayerControl/controller.ts";
+    const broken = {
+      ...files,
+      [owner]: `${files[owner]}\nvoid (() => resolveVisibility({} as never));\n`,
+    };
+    expect(visibilityViolations(broken)).toContain(
+      `${owner}: visibility verdict assembled outside ${VISIBILITY_OWNER}`,
     );
   });
 

@@ -1,5 +1,11 @@
 // control/LayerControl/const — CSS class names, pane ids, debounce intervals and the one persisted-state storage key the layer control reads.
-import { FOCUS_Z, LABEL_PANE_PREFIX, SIZE, layerDocKeyOf } from "#core/layer/index.js";
+import {
+  FOCUS_Z,
+  LABEL_PANE_PREFIX,
+  SAVE_DEBOUNCE_MS,
+  SIZE,
+  layerDocKeyOf,
+} from "#core/layer/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import {
   CHECKBOX_CLASS,
@@ -15,9 +21,8 @@ const ENFORCE_ORDER_DEBOUNCE_MS = 50;
  *  re-derive pass. Same 50 ms as the order-enforce debounce, so a batch of
  *  registrations settles in one frame instead of N. */
 const INVALIDATE_DERIVED_DEBOUNCE_MS = 50;
-/** One debounce for every persisted dimension -- the record is written whole,
- *  so there is a single timer rather than one per dimension. */
-const SAVE_DEBOUNCE_MS = 100;
+/* SAVE_DEBOUNCE_MS is re-exported from core: the LayerDoc record owns the one
+ *  timer, so the 100 ms value has a single declaration (model/layerDoc.ts). */
 
 /** Drag hint cooldown. */
 const DRAG = { HINT_COOLDOWN_MS: 800 };

@@ -12,7 +12,6 @@ export {
   GEOM_TYPE,
   HIDDEN,
   LAYER_KIND,
-  NO_FEATURE_TREE_KINDS,
   PANE_OWNER,
   PANE_ROLE,
   BORDER_WEIGHT,
@@ -153,12 +152,7 @@ export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
 export { LayerRuntimeStore } from "./runtime/presence.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
-export {
-  declaredRoleOf,
-  markIntentPlacement,
-  presentDeclared,
-  reconcileOf,
-} from "./command/present.js";
+export { markIntentPlacement, presentDeclared } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
@@ -309,6 +303,7 @@ export type {
   LoadSource,
   PersistedLayerState,
 } from "./intent.js";
+export { NO_FEATURE_TREE_KINDS } from "./model/layer.js";
 export type {
   AuthorZoomRange,
   LabelAwareLayer,
@@ -355,6 +350,7 @@ export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command } from "./command/dispatch.js";
 export {
+  SAVE_DEBOUNCE_MS,
   clearLayerDocDomain,
   flushLayerDoc,
   layerDocKeyOf,
