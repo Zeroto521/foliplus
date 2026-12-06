@@ -1,9 +1,11 @@
 // test/js/core/layer/resolve/tree.partial.test.ts — byRank tie-break arms.
 //
-// Complements tree.branches.test.ts: the two arms of the ternaries on
-// lines 65-66 that the explicit-order cases do not reach (both keys found and
-// equal, both keys absent and defaulted), plus the three-way id tie-break on
-// line 68. Each case pins the resolver's observable sibling order.
+// Complements tree.branches.test.ts with fixture-shape variants of the same
+// byRank tie-break arms in resolve/tree.ts: explicit order wins over doc
+// insertion, keys absent from that order fall to the id tie-break, and an
+// empty order uses declaration index. Coverage of byRank is identical with
+// and without this file; these cases pin observable sibling order on different
+// fixtures rather than adding a new branch.
 import { describe, expect, it } from "vitest";
 import { ORDER_KIND, type OrderDoc, childrenOf } from "#core/layer/index.js";
 

@@ -20,7 +20,8 @@ const layer = (rank: string) =>
 
 describe("childrenOf with an explicit declaration order", () => {
   it("tie-breaks equal ranks by the explicit order, not by doc insertion", () => {
-    // The explicit-order arm of both ternaries on lines 65-66: equal ranks
+    // The explicit-order arm of byRank's declaration-index ternaries in
+    // resolve/tree.ts: equal ranks
     // resolve by position in the passed array, not by the doc's insertion order.
     const d = doc({
       // Doc insertion order: a, b, c. Explicit order: c, a, b.
@@ -44,7 +45,7 @@ describe("childrenOf with an explicit declaration order", () => {
   });
 
   it("still ranks first when ranks differ, ignoring the explicit order", () => {
-    // The rank arm on line 64: different ranks decide before the tie-break
+    // The rank arm of byRank: different ranks decide before the tie-break
     // arms are consulted, so an explicit order cannot override a rank order.
     const d = doc({
       "layer:a": layer("a2"),
@@ -56,7 +57,7 @@ describe("childrenOf with an explicit declaration order", () => {
   });
 
   it("falls back to the id when declaration index also ties", () => {
-    // The final id arm on line 68: two equal-rank keys with the same explicit
+    // The final id tie-break arm of byRank: two equal-rank keys with the same explicit
     // index (both absent from the array) resolve lexicographically.
     const d = doc({
       "layer:b": layer("a0"),
