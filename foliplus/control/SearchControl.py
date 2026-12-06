@@ -183,6 +183,10 @@ class SearchControl(BaseControl):
         Language code ("en", "zh") or a LocaleConfig instance.
         Defaults to auto-detection, falling back to English.
 
+    panel_open : bool, default False
+        Initial open state of the panel, when the control has one. A stored
+        user choice wins over it (intent > declared > author).
+
     Examples
     --------
     >>> import folium
@@ -224,6 +228,7 @@ class SearchControl(BaseControl):
         ] = None,
         collapse_on_outside: bool = True,
         locale: str | LocaleConfig | None = None,
+        panel_open: bool = False,
     ):
         if isinstance(provider, str):
             if provider not in PROVIDER_IDS:
@@ -241,7 +246,7 @@ class SearchControl(BaseControl):
                 )
         else:
             raise ValueError(f"provider must be a str or dict, got {provider!r}")
-        super().__init__(position=position, locale=locale)
+        super().__init__(position=position, locale=locale, panel_open=panel_open)
         self.mode = mode
         self.zoom = zoom
         self.provider = provider

@@ -110,6 +110,10 @@ class LayerControl(BaseControl):
         Language code ("en", "zh") or a LocaleConfig instance.
         Defaults to auto-detection, falling back to English.
 
+    panel_open : bool, default False
+        Initial open state of the panel, when the control has one. A stored
+        user choice wins over it (intent > declared > author).
+
     folders : dict, optional
         Central folder-defaults config: author-declared default folded state
         per folder, keyed by role (multiple folders per role — hence the
@@ -290,8 +294,9 @@ class LayerControl(BaseControl):
             ),
         ] = None,
         locale: str | LocaleConfig | None = None,
+        panel_open: bool = False,
     ):
-        super().__init__(position=position, locale=locale)
+        super().__init__(position=position, locale=locale, panel_open=panel_open)
         self.label_collide = label_collide
         self.collapse_on_outside = collapse_on_outside
         self.icon_prefix = icon_prefix
