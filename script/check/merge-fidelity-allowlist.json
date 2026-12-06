@@ -56,10 +56,6 @@
     "reason": "Main keeps the unsplit 671-line manager.ts and its latest change there rewrote the two LAYER_STYLE_CHANGE payloads to ORIGIN_KIND.INTENT / INTENT_VIA.PANEL plus the matching import. This PR deletes manager.ts in favour of manager/index.ts because style-check rule 5 forbids a file and a same-named directory at one level; the facade and manager/label.ts carry that provenance rewrite verbatim (same two payload objects), and the rest of the file's fidelity delta is relocated verbatim into manager/filter.ts, manager/label.ts and manager/handleEdit.ts. No main behavior was reverted; listener pins now point at the facade's 370/401 sites."
   },
   {
-    "file": "test/js/control/LayerControl/ui/style/fillValue.test.ts",
-    "reason": "The approved aspect split moves main's 66 added lines (three declared-fill revalidation cases) from the canonical file into test/js/control/LayerControl/ui/style/fillValue.mode.test.ts, where they are preserved verbatim inside the mode-contract describe. All other main hunks in this file are superseded by the split; no test was dropped. One-shot exemption: remove this entry once the split has landed (it has: fillValue.mode.test.ts exists), because a whole-file exemption would silently pass main hunks on the canonical file."
-  },
-  {
     "file": "foliplus/js/control/MeasureControl/manager/filter.ts",
     "reason": "FILTER_KIND single-source migration after MeasureControl manager split. Main #1682 relocated the filter methods from manager.ts into this file verbatim; this PR replaces five bare enum literals with FILTER_KIND.ENUM and adds the named import, so the +6/-5 diff is the reviewed vocabulary migration, not a reverted main hunk."
   },

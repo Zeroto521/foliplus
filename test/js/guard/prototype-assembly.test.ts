@@ -50,17 +50,58 @@ const CONTROLLED_ASSEMBLY: ControlledAssembly[] = [
 /** Prototype assembly still allowed as named debt, each with its removal condition. */
 const ALLOWLIST: ControlledAssembly[] = [];
 
-/** Method-shaped `declare` fields are placeholders: they typecheck while
- *  nothing assigns them at runtime, so a class member can exist only on paper.
- *  Scoped to the Heatmap manager where the prototype table lived; each survivor
- *  is a real constructor-assigned delegate, pinned by count with a stale check. */
+/** A `declare` field is a promise the constructor must keep: it typechecks
+ *  while nothing assigns it at runtime, so a class member can exist only on
+ *  paper. The check is on the exact field NAMES, not on a type shape - an alias
+ *  such as `declare run: Debounced` is as much a placeholder as an inline
+ *  function type. Scoped to the Heatmap manager where the prototype table
+ *  lived; every survivor below is constructor-assigned, and a missing name is
+ *  stale and RED. */
 const DECLARE_SCOPE = "foliplus/js/control/HeatmapControl/manager";
-const DECLARE_ALLOWED: ControlledAssembly[] = [
+type DeclareAllowance = {
+  file: string;
+  names: readonly string[];
+  reason: string;
+};
+const DECLARE_ALLOWED: DeclareAllowance[] = [
   {
     file: "foliplus/js/control/HeatmapControl/manager/core.ts",
-    count: 8,
+    names: [
+      "events",
+      "declaredLayer",
+      "declaredField",
+      "declarationWarned",
+      "styleProvider",
+      "styleApply",
+      "overlay",
+      "ui",
+      "cachedPoints",
+      "cachedFeatures",
+      "cachedBins",
+      "cachedAgg",
+      "cachedLabelStyle",
+      "cachedSnapshot",
+      "cachedSnapshotLayerId",
+      "filterStore",
+      "filterHost",
+      "declaredFilter",
+      "declaredFilterInvalid",
+      "renderAll",
+      "hasScanned",
+      "mapCleanup",
+      "onZoomEnd",
+      "onLayerChange",
+      "onSourceContentChange",
+      "removeLayerChangeListener",
+      "viewVersion",
+      "removeViewChangeListener",
+      "removeLayerDeletedListener",
+      "removeContentChangeListener",
+      "removeExportListener",
+      "persist",
+    ],
     reason:
-      "constructor-assigned delegates and cleanup hooks (styleProvider/styleApply plus map/listener teardown), typed in manager/type.ts or assigned in the constructor, not prototype placeholders",
+      "constructor-assigned state, delegates and teardown hooks; a new declare field must be reviewed here",
   },
 ];
 
@@ -152,8 +193,11 @@ const prototypeAssigns = (src: string, fileName = "source.ts"): number[] => {
 /** Function-typed `declare` property declarations, as line numbers. Scoped by
  *  the caller to the Heatmap manager: a declare field that never receives an
  *  assignment is a method that exists only in the type system. */
-const declarePlaceholders = (src: string, fileName = "source.ts"): number[] => {
-  if (!/\bdeclare\s+[A-Za-z_$][\w$]*\s*:\s*\(/.test(src)) return [];
+const declareFields = (
+  src: string,
+  fileName = "source.ts",
+): { line: number; name: string }[] => {
+  if (!/\bdeclare\s+[A-Za-z_$][\w$]*\s*[:(]/.test(src)) return [];
   const sf = ts.createSourceFile(
     fileName,
     src,
@@ -161,15 +205,14 @@ const declarePlaceholders = (src: string, fileName = "source.ts"): number[] => {
     true,
     ts.ScriptKind.TS,
   );
-  const hits: number[] = [];
+  const hits: { line: number; name: string }[] = [];
   const visit = (node: ts.Node): void => {
     if (
       ts.isPropertyDeclaration(node) &&
       node.modifiers?.some(m => m.kind === ts.SyntaxKind.DeclareKeyword) &&
-      node.type !== undefined &&
-      ts.isFunctionTypeNode(node.type)
+      ts.isIdentifier(node.name)
     ) {
-      hits.push(lineOf(src, node.getStart(sf)));
+      hits.push({ line: lineOf(src, node.getStart(sf)), name: node.name.text });
     }
     ts.forEachChild(node, visit);
   };
@@ -234,29 +277,35 @@ const violations = (sources: Record<string, string> = {}): string[] => {
       );
     }
   }
-  const declareCounts = new Map<string, number[]>();
+  const declareSeen = new Set<string>();
   for (const file of listTs(resolve(ROOT, DECLARE_SCOPE))) {
     const rel = relative(ROOT, file).replace(/\\/g, "/");
-    const lines = declarePlaceholders(sources[rel] ?? readFileSync(file, "utf8"), file);
-    if (lines.length > 0) declareCounts.set(rel, lines);
-  }
-  for (const [rel, lines] of declareCounts) {
+    const fields = declareFields(sources[rel] ?? readFileSync(file, "utf8"), file);
+    if (fields.length === 0) continue;
+    declareSeen.add(rel);
     const entry = DECLARE_ALLOWED.find(e => e.file === rel);
     if (!entry) {
-      for (const line of lines) {
-        out.push(`${rel}:${line}: method-shaped declare placeholder`);
+      for (const field of fields) {
+        out.push(`${rel}:${field.line}: ${field.name}: unreviewed declare field`);
       }
-    } else if (lines.length !== entry.count) {
-      out.push(
-        `${rel}: declare placeholder count changed to ${lines.length} (pinned ${entry.count}): ${entry.reason}`,
-      );
+      continue;
+    }
+    for (const field of fields) {
+      if (!entry.names.includes(field.name)) {
+        out.push(
+          `${rel}:${field.line}: ${field.name}: declare field not in the pinned set`,
+        );
+      }
+    }
+    for (const name of entry.names) {
+      if (!fields.some(field => field.name === name)) {
+        out.push(`${rel}: stale declare allowance for ${name}`);
+      }
     }
   }
   for (const entry of DECLARE_ALLOWED) {
-    if (!declareCounts.has(entry.file)) {
-      out.push(
-        `${entry.file}: expected declare placeholder entry is stale: ${entry.reason}`,
-      );
+    if (!declareSeen.has(entry.file)) {
+      out.push(`${entry.file}: expected declare entry is stale (no declare fields)`);
     }
   }
   return out;
@@ -313,25 +362,31 @@ describe("prototype assembly guard", () => {
     ).toBe(true);
   });
 
-  it("a method-shaped declare placeholder outside the pinned allowlist is RED", () => {
-    const rogue = "class Extra { declare run: () => void; }";
+  it("an unreviewed declare field is RED whatever its type spelling", () => {
+    for (const rogue of [
+      "class Extra { declare run: () => void; }",
+      "class Extra { declare run: Debounced; }",
+      "class Extra { declare run: Set<string>; }",
+    ]) {
+      expect(
+        violations({
+          "foliplus/js/control/HeatmapControl/manager/composition.ts": rogue,
+        }).some(v => v.includes("unreviewed declare field")),
+      ).toBe(true);
+    }
     expect(
       violations({
-        "foliplus/js/control/HeatmapControl/manager/composition.ts": rogue,
-      }).some(v => v.includes("method-shaped declare placeholder")),
-    ).toBe(true);
-    expect(
-      violations({
-        "foliplus/js/control/HeatmapControl/manager/core.ts": rogue,
-      }).some(v => v.includes("declare placeholder count changed")),
+        "foliplus/js/control/HeatmapControl/manager/core.ts":
+          "class HeatmapManager { declare run: () => void; }",
+      }).some(v => v.includes("declare field not in the pinned set")),
     ).toBe(true);
   });
 
-  it("the declare allowlist entry is stale when core.ts loses its delegates", () => {
+  it("the declare allowance is stale when core.ts loses a pinned field", () => {
     expect(
       violations({
         "foliplus/js/control/HeatmapControl/manager/core.ts": "class HeatmapManager {}",
-      }).some(v => v.includes("declare placeholder entry is stale")),
+      }).some(v => v.includes("expected declare entry is stale")),
     ).toBe(true);
   });
 

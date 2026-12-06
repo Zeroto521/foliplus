@@ -100,6 +100,16 @@ const staleExemptionHits = (
       : [`${rel}: stale internal-id exemption at line ${e.line} (${e.name})`],
   );
 
+/** Exemptions whose file is no longer walked (deleted or renamed). The per-line
+ *  check never sees such a file, so the path set is checked separately. */
+const unvisitedExemptionHits = (
+  visited: Set<string>,
+  allowed: Record<string, readonly InternalExemption[]> = INTERNAL_ID_ALLOWED,
+): string[] =>
+  Object.keys(allowed)
+    .filter(rel => !visited.has(rel))
+    .map(rel => `${rel}: stale internal-id exemption (file not found)`);
+
 /** One family over one file's lines. Shared by the real scan and the RED/GREEN
  *  probes so the probes exercise the exact code the guard runs. */
 const familyHits = (
@@ -183,8 +193,10 @@ describe("internal identifiers stay out of source", () => {
     ];
     const md = repoMarkdown();
     const hits: string[] = [];
+    const visited = new Set<string>();
     for (const file of files) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
+      visited.add(rel);
       if (ALLOWED.includes(rel)) continue;
       const text = readFileSync(file, "utf-8");
       const lines = text.split("\n");
@@ -227,6 +239,7 @@ describe("internal identifiers stay out of source", () => {
         }
       }
     }
+    hits.push(...unvisitedExemptionHits(visited));
     expect(hits).toEqual([]);
   }, 60_000);
 
@@ -285,6 +298,11 @@ describe("internal identifiers stay out of source", () => {
     expect(isInternalExempt(rel, 2, "card-N", "card-" + "31", allowed)).toBe(false);
     expect(staleExemptionHits(rel, ["x", "x"], allowed)).toHaveLength(1);
     expect(staleExemptionHits(rel, ["x", "bench card-" + "30"], allowed)).toEqual([]);
+    // A deleted or renamed file is stale even though its lines are never read.
+    expect(unvisitedExemptionHits(new Set(["kept/file.ts"]), allowed)).toEqual([
+      `${rel}: stale internal-id exemption (file not found)`,
+    ]);
+    expect(unvisitedExemptionHits(new Set([rel]), allowed)).toEqual([]);
     // The live table is empty and must stay stale-free by construction.
     expect(staleExemptionHits("any/file.ts", ["x"])).toEqual([]);
   });
