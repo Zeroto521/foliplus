@@ -422,7 +422,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             page.wait_for_timeout(500)
 
             # Register through LayerAPI, as a component's constructor would.
-            page.evaluate(_js("LayerControl/register_hidden_probes"))
+            page.evaluate(_js("LayerControl/register/register_hidden_probes"))
             page.wait_for_timeout(100)
 
             hide = page.evaluate(_js("LayerControl/hide_then_reload"))
@@ -463,7 +463,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                     f"{lid}: reload changed a stored hidden state: {rows['storage']}"
                 )
 
-            page.evaluate(_js("LayerControl/register_hidden_probes"))
+            page.evaluate(_js("LayerControl/register/register_hidden_probes"))
             page.wait_for_timeout(300)
 
             # Re-registration restores the stored state instead of resetting

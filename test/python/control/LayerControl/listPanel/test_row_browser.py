@@ -166,7 +166,9 @@ class TestMenuRowHeightBrowser(LayerControlBrowserBase):
 
             # Scheme item: the style drawer's color-scheme list, opened on a real
             # press (the picker binds the document mousedown capture phase).
-            prepared = page.evaluate(_js("LayerControl/style_scheme_portal_prepare"))
+            prepared = page.evaluate(
+                _js("LayerControl/style/style_scheme_portal_prepare")
+            )
             assert prepared.get("ok"), f"the ramp mode did not settle: {prepared}"
             page.mouse.click(prepared["triggerX"], prepared["triggerY"])
             page.wait_for_selector(

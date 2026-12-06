@@ -307,7 +307,7 @@ class TestQuickstartReload:
 
     def test_quickstart_reload_keeps_filtered_subset(self, browser, tmp_path):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
-            pre = page.evaluate(_js("LayerControl/filter_reload_pre"))
+            pre = page.evaluate(_js("LayerControl/filter/filter_reload_pre"))
             assert pre is not None, "pre-probe could not run"
             if "error" in pre:
                 raise AssertionError(f"pre-probe error: {pre}")
@@ -336,7 +336,7 @@ class TestQuickstartReload:
             page.wait_for_function(LAYER_READY_JS, timeout=15000)
             time.sleep(1.0)
 
-            post = page.evaluate(_js("LayerControl/filter_reload_post"))
+            post = page.evaluate(_js("LayerControl/filter/filter_reload_post"))
             assert post is not None, "post-probe could not run"
             if "error" in post:
                 raise AssertionError(f"post-probe error: {post}")
@@ -401,7 +401,7 @@ class TestExploreReload:
         """Filter District Landmarks on NAME_3 -> only kept district shows ->
         REAL reload -> only kept district STILL shows (not the full 12)."""
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
-            pre = page.evaluate(_js("LayerControl/filter_reload_pre"))
+            pre = page.evaluate(_js("LayerControl/filter/filter_reload_pre"))
             assert pre is not None, "pre-probe could not run"
             if "error" in pre:
                 raise AssertionError(f"pre-probe error: {pre}")
@@ -436,7 +436,7 @@ class TestExploreReload:
             page.wait_for_function(LAYER_READY_JS, timeout=10000)
             time.sleep(1.0)
 
-            post = page.evaluate(_js("LayerControl/filter_reload_post"))
+            post = page.evaluate(_js("LayerControl/filter/filter_reload_post"))
             assert post is not None, "post-probe could not run"
             if "error" in post:
                 raise AssertionError(f"post-probe error: {post}")

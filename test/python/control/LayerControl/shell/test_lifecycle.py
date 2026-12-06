@@ -211,14 +211,18 @@ class TestPanelBrowser(LayerControlBrowserBase):
     def test_register_reentry_after_hide(self, browser, tmp_path):
         """registerLayer can be re-called after a layer is hidden by checkbox."""
         with use_page(self._make_page, browser, tmp_path) as (page, _):
-            result = page.evaluate(_js("LayerControl/register_reentry_after_hide"))
+            result = page.evaluate(
+                _js("LayerControl/register/register_reentry_after_hide")
+            )
             assert result is not None
             assert result["found"] is True
 
     def test_register_readds_hidden_layer(self, browser, tmp_path):
         """register() re-adds mainLayer to map when layer was unchecked."""
         with use_page(self._make_page, browser, tmp_path) as (page, _):
-            result = page.evaluate(_js("LayerControl/register_readds_hidden_layer"))
+            result = page.evaluate(
+                _js("LayerControl/register/register_readds_hidden_layer")
+            )
             assert result is not None
             assert result["wasRegistered"] is True, "Layer should be registered"
             assert result["onMapAfterUncheck"] is False, (
@@ -320,7 +324,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
         """
         with use_page(self._make_page, browser, tmp_path) as (page, _):
             result = page.evaluate(
-                _js("LayerControl/register_preserves_visible_on_reentry")
+                _js("LayerControl/register/register_preserves_visible_on_reentry")
             )
             assert result is not None
             assert result["defaultVisible"] is True, "Default visible should be true"
@@ -556,7 +560,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
         """
         with use_page(self._make_page, browser, tmp_path) as (page, _):
             result = page.evaluate(
-                _js("LayerControl/register_idempotent_keeps_order"),
+                _js("LayerControl/register/register_idempotent_keeps_order"),
                 {"line": leaflet_path("common", "line_fuzhou_diag")},
             )
             assert result is not None, "LayerAPI not found"

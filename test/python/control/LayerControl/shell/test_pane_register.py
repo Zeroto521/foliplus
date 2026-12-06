@@ -115,7 +115,7 @@ class TestLayerPaneRegisterBrowser:
             errors,
         ):
             r = page.evaluate(
-                _js("LayerControl/register_immediate_pane"),
+                _js("LayerControl/register/register_immediate_pane"),
                 {
                     "marker": leaflet_points("common", "point_1193_2608")[0],
                     "line": leaflet_path("LayerControl", "line_fuzhou_horizontal"),
@@ -142,7 +142,7 @@ class TestLayerPaneRegisterBrowser:
             page,
             errors,
         ):
-            r = page.evaluate(_js("LayerControl/register_rebuilds_surface"))
+            r = page.evaluate(_js("LayerControl/register/register_rebuilds_surface"))
         assert r is not None, "LayerAPI missing"
         # The pane set is the base pane plus the marker layer's shadow pane.
         assert len(r["before"]) == 2, r
