@@ -62,6 +62,7 @@ PLURAL_WHITELIST = {
     "args",
     "base",
     "canvas",
+    "chassis",  # singular noun (marker chassis), not a plural
     "compress",  # verb (script/build/compress.mjs), not a plural noun
     "css",
     "dismiss",  # verb (ui/dismiss.ts), not a plural noun
