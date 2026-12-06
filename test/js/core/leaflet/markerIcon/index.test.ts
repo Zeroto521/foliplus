@@ -1394,7 +1394,7 @@ describe("applyIconToLeaves — url source fallback", () => {
   });
 
   it("createIcon returns a plain <img> from the document.createElement fallback", () => {
-    // Covers markerIcon.ts:235 — the create arm when neither _createImg nor
+    // Covers markerIcon/build.ts:83 — the create arm when neither _createImg nor
     // authorCreate is a function. The derived icon replaced the leaf's icon
     // (setIcon was called with it); call its createIcon to hit the arm and
     // assert it yields an IMG element.
