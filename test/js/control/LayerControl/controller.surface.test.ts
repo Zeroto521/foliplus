@@ -7,7 +7,7 @@ import {
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { FALLBACK_PANE_PREFIX, GEOM_TYPE } from "#core/layer/index.js";
+import { FALLBACK_PANE_PREFIX, GEOM_TYPE, zFor } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 
@@ -460,5 +460,42 @@ describe("LayerController", () => {
     expect(canvasPane.style.zIndex).toBe(String(expected));
     map.getPane = realGetPane;
     map.createPane = realCreatePane;
+  });
+
+  it("prices a canvas layer's birth z and ordered z from the same slot", () => {
+    const paneName = "foliplus-canvas-slot1";
+    const canvasPane = document.createElement("div");
+    canvasPane.classList.add("foliplus-layer-pane");
+    const realGetPane = map.getPane;
+    const realCreatePane = map.createPane;
+    const realGetPanes = map.getPanes;
+    map.getPane = vi.fn((name: string) =>
+      name === paneName ? canvasPane : realGetPane(name),
+    );
+    map.createPane = vi.fn((name: string) =>
+      name === paneName ? canvasPane : realCreatePane(name),
+    );
+    map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
+    try {
+      const api = manager.createCanvas({ id: "slot1", name: "Slot" });
+      api.register();
+      const info = manager.layerRegistry.get("slot1")!;
+      const slot = manager.domain.slotOf(info);
+      expect(slot).toEqual({
+        index: manager.layerRegistry.indexOf(info),
+        count: manager.layers.length,
+        role: info.role,
+      });
+      // Birth z is written through the factory's slotOf port.
+      expect(Number(canvasPane.style.zIndex)).toBe(zFor(slot));
+      // The ordering pass reprices the same layer to the same z.
+      manager.enforceOrder();
+      expect(Number(canvasPane.style.zIndex)).toBe(zFor(slot));
+      expect(manager.computeZIndex(slot.index, slot.role)).toBe(zFor(slot));
+    } finally {
+      map.getPane = realGetPane;
+      map.createPane = realCreatePane;
+      map.getPanes = realGetPanes;
+    }
   });
 });

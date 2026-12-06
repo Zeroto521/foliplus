@@ -332,7 +332,7 @@ class LayerOrchestration {
   enforceOrder(): string[] {
     const failed = finalizeEach(
       this.layers,
-      layerInfo => this.priceLayer(layerInfo),
+      (layerInfo, i) => this.priceLayer(layerInfo, i),
       layerInfo => layerInfo.id,
     );
 
@@ -380,12 +380,14 @@ class LayerOrchestration {
   /** Price one layer: resolve (or build) its surface, materialize the face and
    *  write its slot's z. Split out so a throw is attributable to exactly one
    *  layer. */
-  private priceLayer(layerInfo: LayerInfo): void {
+  private priceLayer(layerInfo: LayerInfo, index: number): void {
     const layer = this.findLayer(layerInfo);
     // Base-role layers (tile basemaps + the solid-color basemap) share
     // the 200 ladder, so a color pane interleaves with tile basemaps
     // row-by-row. Overlay-role layers use the 600 ladder.
-    const z = zFor(this.slotOf(layerInfo));
+    // The pass already walks in registry order, so the index is the loop's:
+    // asking the registry again here would make the pass O(n²).
+    const z = zFor(this.slotAt(index, layerInfo.role));
 
     // Callback-only layers (createCanvas / heatmap): no Leaflet layer, but
     // they own a dedicated pane that must still take its place in the stack.
