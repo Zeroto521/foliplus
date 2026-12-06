@@ -192,10 +192,10 @@ describe("MeasureManager — persistence guarantees", () => {
   });
 });
 
-describe("MeasureManager — standalone filter persistence", () => {
+describe("MeasureManager — standalone filter boundary", () => {
   afterEach(resetMeasureControlState);
 
-  it("a manager without LayerControl writes its filter to its own order doc", () => {
+  it("a manager without LayerControl uses the shared store and writes no order doc", () => {
     window.CONFIG = {
       ...window.CONFIG,
       name: "MeasureControl",
@@ -219,13 +219,15 @@ describe("MeasureManager — standalone filter persistence", () => {
         LayerAPI: { createLayers: vi.fn(() => layers) },
       },
     };
-    // No configureTestFilterStore: the manager must supply its own adapter.
+    // No configureTestFilterStore: the manager uses the map-level store's
+    // in-memory seam, never a second order-document adapter.
     const manager = new MeasureManager(map as never, env);
     manager.init();
     const filter = { kind: "enum", field: "type", values: ["distance"] } as const;
     manager.setFilter(filter);
-    const saved = loadOrderDoc(map as never)?.filters?.[manager.layerId]?.measure;
-    expect(saved?.value).toEqual(filter);
-    expect(saved?.touched).toBe(true);
+    expect(manager.measureFilter).toEqual(filter);
+    expect(manager.filtersTouched).toBe(true);
+    // First-party controls never write OrderDoc.filters directly.
+    expect(loadOrderDoc(map as never)?.filters).toBeUndefined();
   });
 });
