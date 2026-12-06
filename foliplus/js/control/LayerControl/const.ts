@@ -390,6 +390,9 @@ const ACTION = {
   DELETE_LAYER: "delete-layer",
   /** Explicitly delete the folder branch a row belongs to. The row's layer keeps its folder until this fires; then every member is promoted to root and the folder key is removed. data-action value only — the menu renders the entry when the row's layer has a folder. */
   DELETE_FOLDER: "delete-folder",
+  /** Layer menu: release one layer's user placement back to its declaration
+   *  (the single `resetAssignments([id])` funnel). Not a style/filter reset. */
+  RESET_ASSIGNMENT: "reset-assignment",
   /** Role menu: create a new folder inside this role. */
   NEW_FOLDER: "new-folder",
   /** Role menu: expand every folder in this role. */

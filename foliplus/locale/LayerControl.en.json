@@ -126,6 +126,8 @@
   "LayerControl.border": "Border",
   "LayerControl.filter_layer": "Filter",
   "LayerControl.filter_layer_tooltip": "Filter this layer's data",
+  "LayerControl.reset_assignment": "Reset Placement",
+  "LayerControl.reset_assignment_tooltip": "Return this layer to its declared folder and order",
   "LayerControl.filter_field": "Field",
   "LayerControl.filter_range_min": "Minimum value",
   "LayerControl.filter_range_max": "Maximum value",

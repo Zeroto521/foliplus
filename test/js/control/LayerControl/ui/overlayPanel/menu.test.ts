@@ -245,6 +245,7 @@ describe("LayerUI menu", () => {
         CONST.ACTION.STYLE_LAYER,
         CONST.ACTION.FOCUS_LAYER,
         CONST.ACTION.RENAME_LAYER,
+        CONST.ACTION.RESET_ASSIGNMENT,
         CONST.ACTION.ATTRS_LAYER,
         CONST.ACTION.DELETE_LAYER,
       ]);
@@ -265,11 +266,12 @@ describe("LayerUI menu", () => {
       const actions = Array.from(
         item.querySelectorAll(".foliplus-layer-more-menu button"),
       ).map(li => (li as HTMLElement).dataset.action);
-      expect(actions.slice(0, 5)).toEqual([
+      expect(actions.slice(0, 6)).toEqual([
         CONST.ACTION.FILTER_LAYER,
         CONST.ACTION.STYLE_LAYER,
         CONST.ACTION.FOCUS_LAYER,
         CONST.ACTION.RENAME_LAYER,
+        CONST.ACTION.RESET_ASSIGNMENT,
         CONST.ACTION.ATTRS_LAYER,
       ]);
     });

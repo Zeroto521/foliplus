@@ -601,6 +601,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the query read facade stays read-only and the controller keeps one applyCommand write funnel",
   "order-write-funnel":
     "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
+  "reset-assignment-single-door":
+    "the UI Reset entry calls only resetAssignments; no second reset door or direct orderDoc write in the UI",
   "assignment-schema":
     "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
   "placement-provenance":
