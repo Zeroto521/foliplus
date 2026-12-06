@@ -18,8 +18,10 @@ import { describe, expect, it } from "vitest";
 //     circle, a marker's first placement) are not roadmap ids and stay natural
 //     language in their own tests.
 //
-// The scan covers foliplus/, test/, script/ and doc/. The expensive per-line
-// pass is entered only when a file really carries one of the four markers.
+// The scan covers foliplus/, test/, script/ and doc/, including JSON
+// allowlists: an internal id in a card field is just as unreadable to a
+// reader as one in source. The expensive per-line pass is entered only when
+// a file really carries one of the four markers.
 // Allowed exceptions are exact path + exact line + exact matched phrase, never
 // a path fragment, so a differently named probe file cannot inherit one.
 const REPO_ROOT = resolve(".");
@@ -55,7 +57,16 @@ const isRoadmapExempt = (rel: string, lineNo: number, matched: string): boolean 
 const MD_CITE_RE = /\b([A-Za-z0-9_.-]+\.md)\b/;
 const COMMENT_RE = /(^|\s)(\/\/|\*|\/\*|#|"""|''')/;
 const ALLOWED: string[] = [];
-const SOURCE_EXT = new Set([".ts", ".tsx", ".py", ".js", ".mjs", ".cjs", ".rst"]);
+const SOURCE_EXT = new Set([
+  ".ts",
+  ".tsx",
+  ".py",
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".rst",
+  ".json",
+]);
 const SKIP_DIR = new Set([
   "node_modules",
   "dist",
