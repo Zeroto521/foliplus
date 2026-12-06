@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/ui/listPanel/rowFrame — keyed patch commit.
 import { attachedPanel } from "../fixture.js";
 import { folderFixture } from "./drag.fixture.js";
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { syncRowOrder } from "#control/LayerControl/ui/listPanel/index.js";
@@ -141,6 +142,25 @@ describe("commitRowFrame", () => {
     syncRowOrder(ui);
     expect(domKeys(ui)).toEqual(expected);
   });
+  it("syncRowOrder keeps one commit and no hand-written child scan", () => {
+    // The pre-scan that duplicated commitRowFrame's identity walk is gone:
+    // one keyed commit owns scanning, repair and placement.
+    const src = readFileSync(
+      "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
+      "utf8",
+    );
+    const start = src.indexOf("const syncRowOrder");
+    const end = src.indexOf("const refreshTreeConnectors", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const body = src.slice(start, end);
+    expect(body.match(/commitRowFrame\(/g)).toHaveLength(1);
+    expect(body).not.toMatch(/container\.children/);
+    // 判死: reintroducing the removed pre-scan shape trips the same matcher.
+    const withPrescan = `${body}\nfor (const child of Array.from(container.children)) {}\n`;
+    expect(withPrescan).toMatch(/container\.children/);
+  });
+
   it("paints, orders and removes keyed nodes through every applier branch", () => {
     const { ui } = folderFixture(["a"]);
     const panel = attachedPanel(ui);

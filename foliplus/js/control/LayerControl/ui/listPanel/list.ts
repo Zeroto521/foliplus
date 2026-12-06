@@ -374,14 +374,10 @@ const removeDuplicateNode = (
  *  `data-ready` never comes down — the list stays complete and readable
  *  throughout.
  *
- *  The reconcile is one pass over `container.children`, not a
- *  `querySelector` per row: the panel's row set is exactly the registry's
- *  (rows are added/removed only by insertLayerItem / retireEntry), so the
- *  ids found in this scan are the ids the registry walk below will ask
- *  for. A persistent id → row index was considered and rejected: it would
- *  have to be maintained at every write site across two modules, and a
- *  missed rebuild would hand out detached nodes — for no gain over this
- *  single scan.
+ *  The scan and the keyed diff live in `commitRowFrame` (`rowFrame.ts`), the
+ *  panel's only structural writer: this function captures the cursor by
+ *  identity, commits, and reconciles the metadata afterwards. It keeps no
+ *  second id → row index of its own.
  *
  *  Focus travels with the nodes: an in-place `insertBefore` keeps DOM focus
  *  on the moved row's focused descendant (checkbox, ⋮ button, a panel
@@ -397,79 +393,41 @@ const syncRowOrder = (ui: LayerUI): void => {
   // no View cannot order rows — leave the DOM untouched rather than falling
   // back to registry order, which would be a second truth.
   if (typeof ui.c.orderView !== "function") return;
-  const rows = new Map<string, HTMLElement>();
-  const anchors = new Map<string, HTMLElement>();
-  const folderRows = new Map<string, HTMLElement>();
-  for (const child of Array.from(container.children)) {
-    const el = child as HTMLElement;
-    const folderKey = el.getAttribute(CONST.DATA.FOLDER_KEY);
-    if (folderKey) {
-      folderRows.set(folderKey, el);
-      continue;
-    }
-    const id = el.getAttribute(CONST.DATA.LAYER_ID);
-    if (id) {
-      // A duplicate id means two write paths raced or one leaked. The later
-      // node wins — it is what the newest insert mounted — so the earlier
-      // duplicate is removed here rather than left to intercept the clicks,
-      // focus and drags aimed at the live row. A warn alone left both nodes
-      // in the DOM and the Map silently answering with the last one.
-      const previous = rows.get(id);
-      if (previous) {
-        ui.log?.warn(`syncRowOrder: duplicate row for layer "${id}"`);
-        removeDuplicateNode(ui, previous, el, () => el);
-      }
-      rows.set(id, el);
-    } else if (el.classList.contains(CONST.CLASSES.TOGGLE_ALL)) {
-      const role = el.getAttribute(CONST.DATA.ROLE);
-      if (role) {
-        const previous = anchors.get(role);
-        if (previous) {
-          // Same repair rule as rows: the later anchor is the one the newest
-          // pass mounted, so the earlier duplicate must not stay behind to
-          // intercept clicks. The shared helper moves the cursor when the
-          // anchor was active and returns focus to the same fold control.
-          ui.log?.warn(`syncRowOrder: duplicate toggle-all anchor for "${role}"`);
-          removeDuplicateNode(ui, previous, el, () =>
-            el.querySelector<HTMLElement>("input, button, [tabindex]"),
-          );
-        }
-        anchors.set(role, el);
-      }
-    }
-  }
-
   // The target sequence is the pure row projection from the same resolved
   // View. DOM is only an id read face; no sibling/registry order is inferred.
   const frame = buildRowFrame(ui);
-  // The length check is the cheap side of the panel-matches-registry
-  // invariant; only when it breaks is the diff computed and named, so the
-  // hot path never pays for the diagnostics. One warn names both sides of
-  // the drift — an empty list reads as "[ ]", which is itself the answer.
-  const expectedRows = frame.filter(row => row.layer).length;
-  if (rows.size !== expectedRows) {
-    const missing = ui.c.layers
-      .filter(layer => !rows.has(layer.id))
-      .map(layer => layer.id);
-    const known = new Set(ui.c.layers.map(layer => layer.id));
-    const unknown = [...rows.keys()].filter(id => !known.has(id));
-    ui.log?.warn(
-      `syncRowOrder: panel/registry drift — rows without entries [${unknown.join(", ")}], entries without rows [${missing.join(", ")}]`,
-    );
-  }
 
   // The cursor is captured by identity before any move: activeIdx is a
   // position, and positions are exactly what is about to change.
-  const ref = cursorRef(ui);
-  const active = document.activeElement as HTMLElement | null;
+  let ref = cursorRef(ui);
+  let active = document.activeElement as HTMLElement | null;
   // Reorder-only: an existing DOM row is moved, never synthesised here. A
   // missing row means a render/insert path owes it; creating one in the
   // order sync would resurrect a folder header whose last member was deleted.
   commitRowFrame(ui, frame, {
     needsMove: needsMoveFor(container),
-    warnDuplicate: key => ui.log?.warn(`syncRowOrder: duplicate row key "${key}"`),
-    onDuplicate: (previous, survivor, fallback) =>
-      removeDuplicateNode(ui, previous, survivor, fallback),
+    // Keep the two named diagnostics the removed pre-scan used to emit: the
+    // keyed commit is the one repair path now, and its key carries the row
+    // kind as a prefix.
+    warnDuplicate: key => {
+      const [kind, ...rest] = key.split(":");
+      const id = rest.join(":");
+      ui.log?.warn(
+        kind === "role"
+          ? `syncRowOrder: duplicate toggle-all anchor for "${id}"`
+          : `syncRowOrder: duplicate row for ${kind} "${id}"`,
+      );
+    },
+    onDuplicate: (previous, survivor, fallback) => {
+      removeDuplicateNode(ui, previous, survivor, fallback);
+      // The repair may have moved the cursor onto the survivor (the duplicate
+      // was active). Re-capture identity AND the focus target before the move
+      // pass: the old ref would name the removed node, and the old active
+      // target is disconnected, so the post-move refocus would skip it and
+      // leave focus on <body>.
+      ref = cursorRef(ui);
+      active = document.activeElement as HTMLElement | null;
+    },
     duplicateFallback: survivor => () =>
       survivor.querySelector<HTMLElement>("input, button, [tabindex]"),
   });
