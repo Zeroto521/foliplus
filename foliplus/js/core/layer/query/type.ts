@@ -216,13 +216,16 @@ interface LayerAPI {
    *  lightweight stub owns no registry and also returns `null`. */
   getLayer(id: string): LayerViewLayer | null;
   /** The single public visibility write. Returns false for unknown ids,
-   *  unsupported commands and pre-attach calls. */
+   *  unsupported commands and pre-attach calls. A REVEAL command that repeats
+   *  the stored visibility returns the reveal outcome instead (false when no
+   *  panel is attached or the row cannot be shown). */
   dispatch?(command: LayerVisibilityCommand): boolean;
   /** Reveal a layer's panel row as a UI-only intent: unfold its role and
    *  ancestor folders, scroll its row into view and briefly highlight it.
-   *  This never changes the layer's visibility or persisted state; it returns
-   *  false for unknown ids and when no LayerControl panel is attached. The
-   *  lightweight stub also returns false. */
+   *  This never changes the layer's visibility or layer document state; the
+   *  unfolded panel state is persisted like a manual unfold. Returns false for
+   *  unknown ids, when no LayerControl panel is attached, and when the row
+   *  cannot be shown. The lightweight stub also returns false. */
   reveal: (id: string) => boolean;
   /** The user's stored visibility choice (persisted intent) for a layer id,
    *  or the author's declared default when the user never touched it.

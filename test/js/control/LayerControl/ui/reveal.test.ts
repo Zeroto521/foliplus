@@ -156,6 +156,16 @@ describe("reveal UI intent consumer", () => {
     expect(manager.reveal("rd1")).toBe(false);
   });
 
+  it("dispatch keeps toggle semantics when a REVEAL command omits visible", () => {
+    const { manager } = fixture(false);
+    vi.useFakeTimers();
+    const before = manager.intentVisible("rd1");
+    expect(
+      manager.dispatch({ kind: "visibility", id: "rd1", uiIntent: "reveal" }),
+    ).toBe(true);
+    expect(manager.intentVisible("rd1")).toBe(!before);
+  });
+
   it("public LayerAPI.reveal returns false when no panel is attached", () => {
     const { manager } = fixture(false);
     manager.ui = undefined as any;
