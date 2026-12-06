@@ -91,6 +91,9 @@ const LEGACY_TEST_PATHS: readonly string[] = [
   "core/layer/runtime/PaneLedger",
   "core/layer/runtime/paneManager",
   "core/layer/runtime/SurfaceIndex",
+  "core/layer/filter",
+  "core/layer/filterFeature",
+  "core/layer/filterStore",
 ];
 
 const NON_MIRRORED_DIR: Record<string, string> = {

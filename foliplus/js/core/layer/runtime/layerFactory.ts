@@ -11,7 +11,7 @@ import {
   PANE_ROLE,
   ROLE,
 } from "../const.js";
-import type { LayerFilter, LayerFilterModel } from "../filter.js";
+import type { LayerFilter, LayerFilterModel } from "../resolve/filter.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
 import { zFor } from "../z.js";
 import type { LayerInfoRegistry } from "./layerInfoRegistry.js";

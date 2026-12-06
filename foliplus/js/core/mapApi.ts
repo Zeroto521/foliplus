@@ -42,7 +42,7 @@ const MAP_API_MOUNTS = [
   { field: "events", owners: ["core/event/eventBus.ts"] },
   { field: "modes", owners: ["core/lifecycle/mode.ts"] },
   { field: "interaction", owners: ["core/interaction/interactionManager.ts"] },
-  { field: "filterStore", owners: ["core/layer/filterStore.ts"] },
+  { field: "filterStore", owners: ["core/layer/runtime/filterStore.ts"] },
   { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
 ] as const satisfies ReadonlyArray<{
   field: keyof MapFoliplus;

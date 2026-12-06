@@ -1,4 +1,4 @@
-// core/layer/filter — filter AST and pure evaluator.
+// core/layer/resolve/filter — filter AST and pure evaluator.
 //
 // A layer's filter is a tree of `and | or | atom` nodes, or absent. Absent
 // means "no filtering" and is distinct from an empty `and` (which matches
@@ -11,7 +11,7 @@
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
 import type { LayerFilterFeatures } from "./filterFeature.js";
-import type { LayerSnapshot, SnapshotPoint } from "./query/type.js";
+import type { LayerSnapshot, SnapshotPoint } from "../query/type.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
 /** The three leaf/dimension kinds persisted in filters and offered to panels.

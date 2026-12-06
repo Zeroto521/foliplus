@@ -50,10 +50,10 @@ const violations = (files: Record<string, string>): string[] => {
     if (/filter_store/.test(src)) {
       found.push(`${file}: retired filter_store key in production`);
     }
-    if (file === "core/layer/filterStore.ts" && /#platform\/storage/.test(src)) {
+    if (file === "core/layer/runtime/filterStore.ts" && /#platform\/storage/.test(src)) {
       found.push(`${file}: filter store must not touch storage`);
     }
-    if (file === "core/layer/filterStore.ts" && !/filterNamespaceOf\(/.test(code)) {
+    if (file === "core/layer/runtime/filterStore.ts" && !/filterNamespaceOf\(/.test(code)) {
       found.push(`${file}: namespace must come from filterNamespaceOf`);
     }
     if (
@@ -134,10 +134,10 @@ describe("filter document boundary (T4)", () => {
 
   it("rejects storage access inside the filter store (death control)", () => {
     const src = sources();
-    src["core/layer/filterStore.ts"] +=
+    src["core/layer/runtime/filterStore.ts"] +=
       '\nimport { saveRecord } from "#platform/storage.js";';
     expect(violations(src)).toContain(
-      "core/layer/filterStore.ts: filter store must not touch storage",
+      "core/layer/runtime/filterStore.ts: filter store must not touch storage",
     );
   });
 
@@ -159,7 +159,7 @@ const probe = (filter: LayerFilter | undefined) => { if (filter === undefined) t
 
 describe("one value predicate for the probe and the full builder", () => {
   const HOST_FILE = "control/LayerControl/domain/filterHost.ts";
-  const BUILDER_FILE = "core/layer/filterFeature.ts";
+  const BUILDER_FILE = "core/layer/resolve/filterFeature.ts";
 
   it("both production call sites use the core predicate", () => {
     const files = sources();

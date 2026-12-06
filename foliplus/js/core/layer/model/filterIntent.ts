@@ -6,7 +6,7 @@
 // user chose no filter); a missing namespace means no user choice and the
 // declaration/author default applies. No DOM, no storage, no events: callers
 // own apply, publish and persistence.
-import { type LayerFilter, parsePersistedFilter } from "../filter.js";
+import { type LayerFilter, parsePersistedFilter } from "../resolve/filter.js";
 
 /** The two built-in filter slots. Kept here (not in filterStore) so the pure
  *  model never depends on the host orchestration module. */

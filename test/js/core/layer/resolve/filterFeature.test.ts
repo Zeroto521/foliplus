@@ -1,4 +1,4 @@
-// Unit tests for core/layer/filterFeatures — the generic data-layer filter
+// Unit tests for core/layer/resolve/filterFeature — the generic data-layer filter
 // snapshot builder + hidden-set computation.
 //
 // The filter contract (per the generic-layer-filter design):

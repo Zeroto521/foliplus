@@ -6,7 +6,7 @@
  * A surface's source name in the shared filterStore is a persistence key:
  * the value is stored in the record and must never be spelled at a call site
  * in a way that can drift from the constant. The well-known names live in
- * FILTER_SOURCE (core/layer/filterStore.ts); a control with a fixed single
+ * FILTER_SOURCE (core/layer/runtime/filterStore.ts); a control with a fixed single
  * surface (MeasureControl's type filter) references the constant, and a typo
  * at a call site would silently create a second record entry or read an empty
  * slot.

@@ -7,7 +7,7 @@ import {
   type FilterDimension,
   type LayerFilter,
   type LayerFilterModel,
-} from "../filter.js";
+} from "../resolve/filter.js";
 import type { FilterRecord } from "./filterIntent.js";
 
 /** The single persistence seam. The controller owns OrderDoc.filters and

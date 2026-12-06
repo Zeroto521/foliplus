@@ -1025,7 +1025,7 @@
       "reason": "delete export"
     },
     {
-      "path": "foliplus/js/core/layer/filter.ts",
+      "path": "foliplus/js/core/layer/resolve/filter.ts",
       "symbol": "buildFilterModel",
       "line": 481,
       "kind": "define",
@@ -1033,7 +1033,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/filter.ts",
+      "path": "foliplus/js/core/layer/resolve/filter.ts",
       "symbol": "dropFilterForField",
       "line": 481,
       "kind": "define",
@@ -1041,7 +1041,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/filter.ts",
+      "path": "foliplus/js/core/layer/resolve/filter.ts",
       "symbol": "normalizeEnumValues",
       "line": 481,
       "kind": "define",
@@ -1049,7 +1049,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/filter.ts",
+      "path": "foliplus/js/core/layer/resolve/filter.ts",
       "symbol": "revalidateStoredFilter",
       "line": 481,
       "kind": "define",
@@ -1057,7 +1057,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/filterStore.ts",
+      "path": "foliplus/js/core/layer/runtime/filterStore.ts",
       "symbol": "createFilterStore",
       "line": 443,
       "kind": "define",

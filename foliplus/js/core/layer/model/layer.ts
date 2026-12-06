@@ -1,7 +1,7 @@
 // core/layer/model/layer — layer identity, authoring and carrier type contracts.
 // Transient type home; no logic. Final ownership follows the runtime split.
 import type { DIM, LAYER_KIND } from "../const.js";
-import type { LayerFilter, LayerFilterModel } from "../filter.js";
+import type { LayerFilter, LayerFilterModel } from "../resolve/filter.js";
 import type { LayerRole } from "../role.js";
 import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
 
