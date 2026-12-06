@@ -161,6 +161,12 @@ class TestTileSnapCssZoomBrowser:
         and width are layout px (zoom applied again by the browser), so the
         snap must divide its deltas by the zoom. Without that the boxes drift
         by `(zoom - 1) x offset` every pass.
+
+        The conversion itself is pinned by the unit test "converts the measured
+        delta from screen to layout units" (test/js/core/leaflet/tileSnap.test.ts):
+        forcing the scale to 1 there turns it RED. This guard only checks the
+        end-to-end result, because a pixel-level clear/re-snap comparison under
+        CSS zoom is phase-dependent and would not be a reliable RED control.
         """
         page = _make_page(browser, tmp_path, 2, zoom=1.1)
         try:
