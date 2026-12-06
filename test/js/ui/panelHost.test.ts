@@ -1,258 +1,12 @@
 import { repoPath } from "#test/path.js";
-import { domEvent, installDomEventStub, resetDom } from "./panelHost.fixture.js";
+import { installDomEventStub, resetDom } from "./panelHost.fixture.js";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
-import {
-  adjustPanelZIndex,
-  bindFoldOverlay,
-  bindPanelToggle,
-  createFoldControl,
-  createPanelControl,
-  createPanelHeader,
-  createRowPanel,
-} from "#ui/index.js";
+import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
 
 beforeEach(installDomEventStub);
 afterEach(resetDom);
-
-describe("adjustPanelZIndex", () => {
-  it("resets z-index when collapsed", () => {
-    const bar = document.createElement("div");
-    bar.className = "leaflet-bar";
-    const corner = document.createElement("div");
-    corner.className = "leaflet-top";
-    const container = document.createElement("div");
-    bar.appendChild(container);
-    corner.appendChild(bar);
-    // container.closest(".leaflet-bar") requires container to be inside the bar
-    bar.style.zIndex = "501";
-    corner.style.zIndex = "509";
-
-    adjustPanelZIndex({ container, expanded: false });
-    expect(bar.style.zIndex).toBe("");
-    expect(corner.style.zIndex).toBe("");
-  });
-
-  it("sets z-index from cssVar when expanded", () => {
-    const bar = document.createElement("div");
-    bar.className = "leaflet-bar";
-    const corner = document.createElement("div");
-    corner.className = "leaflet-top";
-    const container = document.createElement("div");
-    bar.appendChild(container);
-    corner.appendChild(bar);
-
-    // setup.js doesn't stub getComputedStyle globally here; cssVar
-    // reads document.documentElement computed style. jsdom returns
-    // empty string, so cssVar falls back to the token default "9990"
-    // (--foliplus-z-index-floating). Offsets: bar +1, corner +9.
-    adjustPanelZIndex({ container, expanded: true });
-    expect(bar.style.zIndex).toBe("9991");
-    expect(corner.style.zIndex).toBe("9999");
-  });
-
-  it("reads --foliplus-z-index-floating from the token when present", () => {
-    const bar = document.createElement("div");
-    bar.className = "leaflet-bar";
-    const corner = document.createElement("div");
-    corner.className = "leaflet-top";
-    const container = document.createElement("div");
-    bar.appendChild(container);
-    corner.appendChild(bar);
-
-    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      getPropertyValue: (prop: string) =>
-        prop === "--foliplus-z-index-floating" ? " 9990 " : "",
-    } as CSSStyleDeclaration);
-    try {
-      adjustPanelZIndex({ container, expanded: true });
-    } finally {
-      spy.mockRestore();
-    }
-    expect(bar.style.zIndex).toBe("9991");
-    expect(corner.style.zIndex).toBe("9999");
-  });
-
-  it("handles container without bar/corner", () => {
-    const container = document.createElement("div");
-    expect(() => adjustPanelZIndex({ container, expanded: true })).not.toThrow();
-  });
-});
-
-describe("bindPanelToggle", () => {
-  function makePanel() {
-    const container = document.createElement("div");
-    container.className = "foliplus-panel foliplus-is-collapsed";
-    const btn = document.createElement("button");
-    btn.className = "foliplus-toggle-btn";
-    const hdr = document.createElement("div");
-    hdr.className = "foliplus-panel-header";
-    container.appendChild(btn);
-    container.appendChild(hdr);
-    document.body.appendChild(container);
-    return { container, btn, hdr };
-  }
-
-  it("expands when toggle button clicked", () => {
-    const { container, btn } = makePanel();
-    bindPanelToggle({
-      container,
-      toggleBtn: ".foliplus-toggle-btn",
-      header: ".foliplus-panel-header",
-    });
-
-    btn.click();
-    expect(container.classList.contains("foliplus-is-expanded")).toBe(true);
-    expect(container.classList.contains("foliplus-is-collapsed")).toBe(false);
-    // The DOM-only host uses native listeners, not Leaflet's DomEvent.
-    expect(domEvent.on).not.toHaveBeenCalled();
-  });
-
-  it("collapses when header clicked", () => {
-    const { container, hdr } = makePanel();
-    container.classList.add("foliplus-is-expanded");
-    container.classList.remove("foliplus-is-collapsed");
-    bindPanelToggle({
-      container,
-      toggleBtn: ".foliplus-toggle-btn",
-      header: ".foliplus-panel-header",
-    });
-
-    hdr.click();
-    expect(container.classList.contains("foliplus-is-collapsed")).toBe(true);
-    expect(container.classList.contains("foliplus-is-expanded")).toBe(false);
-  });
-
-  it("no-ops when toggle/header not found", () => {
-    const container = document.createElement("div");
-    expect(() =>
-      bindPanelToggle({ container, toggleBtn: ".none", header: ".none-missing" }),
-    ).not.toThrow();
-    expect(container.childElementCount).toBe(0);
-  });
-
-  it("calls onExpand/onCollapse hooks", () => {
-    const { container, btn, hdr } = makePanel();
-    const onExpand = vi.fn();
-    const onCollapse = vi.fn();
-    bindPanelToggle({
-      container,
-      toggleBtn: ".foliplus-toggle-btn",
-      header: ".foliplus-panel-header",
-      onExpand,
-      onCollapse,
-    });
-
-    btn.click();
-    expect(onExpand).toHaveBeenCalledTimes(1);
-    expect(onCollapse).not.toHaveBeenCalled();
-
-    hdr.click();
-    expect(onCollapse).toHaveBeenCalledTimes(1);
-    expect(onExpand).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("createFoldControl", () => {
-  it("creates a fold control with toggle & toolbar", () => {
-    const isolate = vi.fn();
-    const result = createFoldControl({
-      cssClass: "measure-ctrl",
-      toggleTitle: "Toggle",
-      toggleSvg: "<svg/>",
-      isLeft: true,
-      isolate,
-    });
-    expect(result.container.className).toContain("leaflet-bar");
-    expect(result.ctrl.className).toContain("measure-ctrl");
-    expect(result.ctrl.className).toContain("foliplus-ctrl-fold");
-    expect(result.toggleBtn).not.toBeNull();
-    expect(result.toolBar).not.toBeNull();
-    expect(isolate).toHaveBeenCalledWith(result.container);
-    expect(domEvent.disableClickPropagation).not.toHaveBeenCalled();
-  });
-
-  it("adds align-right class when not left", () => {
-    const result = createFoldControl({
-      cssClass: "export-ctrl",
-      toggleTitle: "Toggle",
-      toggleSvg: "<svg/>",
-      isLeft: false,
-    });
-    expect(result.ctrl.className).toContain("foliplus-align-right");
-  });
-
-  it("prefers the Leaflet position over isLeft when both are given", () => {
-    // `position` is the modern knob: its corner decides the alignment, and
-    // `isLeft` is only the fallback for callers that still pass a boolean.
-    const left = createFoldControl({
-      cssClass: "measure-ctrl",
-      toggleTitle: "Toggle",
-      toggleSvg: "<svg/>",
-      position: "bottomleft",
-      isLeft: false,
-    });
-    const right = createFoldControl({
-      cssClass: "measure-ctrl",
-      toggleTitle: "Toggle",
-      toggleSvg: "<svg/>",
-      position: "topright",
-      isLeft: true,
-    });
-
-    expect(left.ctrl.className).not.toContain("foliplus-align-right");
-    expect(right.ctrl.className).toContain("foliplus-align-right");
-  });
-});
-
-describe("createPanelHeader", () => {
-  const build = (extra: Record<string, string> = {}) =>
-    createPanelHeader({
-      title: "Layer A",
-      iconSvg: "<svg/>",
-      closeTitle: "Collapse",
-      ...extra,
-    });
-
-  it("builds title + logo + close in the shared order", () => {
-    const header = build();
-    expect(header.className).toBe("foliplus-panel-header");
-    expect(header.getAttribute("title")).toBe("Collapse");
-
-    const title = header.querySelector(".foliplus-header-title") as HTMLElement;
-    expect(title).not.toBeNull();
-    const icon = header.querySelector(".foliplus-header-icon") as HTMLElement;
-    expect(icon).not.toBeNull();
-    expect(icon.getAttribute("aria-hidden")).toBe("true");
-    expect(title.textContent).toBe("Layer A");
-
-    // Logo precedes the label, close button closes the bar.
-    const children = Array.from(header.children);
-    expect(children[0].className).toBe("foliplus-header-title");
-    // Unified on the shared panelChrome.closeButton recipe (close-btn first);
-    // class order is CSS-order-independent, only the string is canonicalized.
-    expect(children[1].className).toBe("foliplus-close-btn foliplus-ctrl-btn");
-  });
-
-  it("names the close button for pointer and screen reader users", () => {
-    const close = build().querySelector(".foliplus-close-btn") as HTMLElement;
-    expect(close.getAttribute("title")).toBe("Collapse");
-    expect(close.getAttribute("aria-label")).toBe("Collapse");
-    // A bare `button` element defaults to `submit` inside a form.
-    expect(close.getAttribute("type")).toBe("button");
-  });
-
-  it("accepts component class overrides for title and icon", () => {
-    // The layer attributes panel adds its own hook class without giving up the
-    // shared ones, so it is styled by the same rules plus its own.
-    const header = build({
-      iconClass: "foliplus-layer-attrs-icon foliplus-header-icon",
-    });
-    const icon = header.querySelector(".foliplus-header-icon") as HTMLElement;
-    expect(icon.classList.contains("foliplus-layer-attrs-icon")).toBe(true);
-  });
-});
 
 describe("createPanelControl", () => {
   it("creates panel with toggle, header, content", () => {
@@ -553,99 +307,62 @@ describe("createPanelControl", () => {
   });
 });
 
-describe("createRowPanel", () => {
-  const opts = {
-    cssClass: "foliplus-layer-style-panel",
-    title: "Style",
-    iconSvg: "<svg></svg>",
-    closeTitle: "Collapse",
-    iconClass: "foliplus-layer-style-icon foliplus-header-icon",
-  };
-
-  it("builds the shared row-panel shell with a dialog role", () => {
-    const { panel, header, content } = createRowPanel(opts);
-
-    expect(panel.classList.contains("foliplus-panel")).toBe(true);
-    expect(panel.classList.contains("foliplus-row-panel")).toBe(true);
-    expect(panel.classList.contains(opts.cssClass)).toBe(true);
-    expect(panel.getAttribute("role")).toBe("dialog");
-    expect(panel.contains(header)).toBe(true);
-    expect(panel.contains(content)).toBe(true);
-    expect(content.classList.contains("foliplus-panel-content")).toBe(true);
-  });
-
-  it("names the dialog after the header title by default", () => {
-    // Most row panels are named by the same string they show; the attributes
-    // panel overrides it because its header shows the layer, not the surface.
-    expect(createRowPanel(opts).panel.getAttribute("aria-label")).toBe("Style");
-  });
-
-  it("takes an explicit accessible name when the two differ", () => {
-    const { panel } = createRowPanel({ ...opts, ariaLabel: "Layer attributes" });
-
-    expect(panel.getAttribute("aria-label")).toBe("Layer attributes");
-    expect(panel.querySelector(".foliplus-header-title")?.textContent).toContain(
-      "Style",
-    );
-  });
-
-  it("sizes the icon through the caller's class", () => {
-    const { header } = createRowPanel(opts);
-
-    const icon = header.querySelector(".foliplus-header-icon");
-    expect(icon?.className).toContain("foliplus-layer-style-icon");
-    expect(header.querySelector(".foliplus-close-btn")).not.toBeNull();
-  });
-});
-
-// Structural guard for ui/panelHost: a .foliplus-panel-content element
-// may only be created inside the two panel factories (createRowPanel /
-// createPanelControl in ui/panelHost.ts), and each factory must call
-// bindFloatingGestures. A third ad-hoc creation point (or a factory that
-// forgets the bind) fails here. This is a factory-location guard, not a
-// call-site enum: every resident panel body is made by these two factories,
-// so a new control that uses the factory gets the containment automatically.
+// Structural guard for the panel factories: a .foliplus-panel-content
+// element may only be created inside the two panel factories (createRowPanel
+// in ui/rowPanel.ts / createPanelControl in ui/panelHost.ts), and each factory
+// must call bindFloatingGestures. A third ad-hoc creation point (or a factory
+// that forgets the bind) fails here. This is a factory-location guard, not a
+// call-site enum: every resident panel body is made by these two factories, so
+// a new control that uses the factory gets the containment automatically.
 //
 // Red-proof (recorded, both directions):
 //  - Removing bindFloatingGestures(content) from createRowPanel made the
 //    factory-bind assertion fail with "factory createRowPanel missing
 //    bindFloatingGestures"; restoring it returned green.
 describe("floating gesture containment goes through the unified entry", () => {
-  const panelSrc = readFileSync(repoPath("foliplus/js/ui/panelHost.ts"), "utf8");
+  const FACTORIES = [
+    { rel: "foliplus/js/ui/rowPanel.ts", name: "createRowPanel" },
+    { rel: "foliplus/js/ui/panelHost.ts", name: "createPanelControl" },
+  ];
+  const srcOf = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
   it("B: .foliplus-panel-content created only in the two panel factories, each bound", () => {
-    const createSites: string[] = [];
-    panelSrc.split("\n").forEach((line, i) => {
-      // A creation site is a dom.el element whose class is the panel-content
-      // (the selector `:scope > .${PANEL_CLASS.CONTENT}` is a reference, not
-      // a creation point).
-      if (/class: PANEL_CLASS.CONTENT/.test(line)) {
-        createSites.push(`L${i + 1}: ${line.trim()}`);
-      }
-    });
-    expect(createSites.length).toBeGreaterThanOrEqual(2);
-    const rowLine =
-      panelSrc.split("\n").findIndex(l => l.includes("const createRowPanel")) + 1;
-    const ctrlLine =
-      panelSrc.split("\n").findIndex(l => l.includes("const createPanelControl")) + 1;
-    expect(rowLine).toBeGreaterThan(0);
-    expect(ctrlLine).toBeGreaterThan(0);
-    for (const site of createSites) {
-      const lineNo = Number(/L(\d+)/.exec(site)?.[1] ?? 0);
-      const inRow = lineNo > rowLine && lineNo < ctrlLine;
-      const inCtrl = lineNo > ctrlLine;
-      expect(inRow || inCtrl).toBe(true);
+    const createSites: { rel: string; line: number }[] = [];
+    for (const { rel } of FACTORIES) {
+      srcOf(rel)
+        .split("\n")
+        .forEach((line, i) => {
+          // A creation site is a dom.el element whose class is the panel-content
+          // (the selector `:scope > .${PANEL_CLASS.CONTENT}` is a reference, not
+          // a creation point).
+          if (/class: PANEL_CLASS.CONTENT/.test(line)) {
+            createSites.push({ rel, line: i + 1 });
+          }
+        });
     }
-    // Each factory must bind the unified gesture entry.
-    const rowLines = panelSrc.split("\n");
-    const rowBody = rowLines.slice(rowLine - 1, ctrlLine - 1).join("\n");
-    const ctrlBody = rowLines.slice(ctrlLine - 1).join("\n");
-    const stripComments = (s: string): string =>
-      s
+    expect(createSites.length).toBeGreaterThanOrEqual(2);
+    // No third module may grow a creation site.
+    expect(srcOf("foliplus/js/ui/panelFold.ts")).not.toMatch(
+      /class: PANEL_CLASS.CONTENT/,
+    );
+
+    const stripComments = (text: string): string =>
+      text
         .split("\n")
         .filter(l => !l.trim().startsWith("//"))
         .join("\n");
-    expect(stripComments(rowBody)).toMatch(/bindFloatingGestures\s*\(/);
-    expect(stripComments(ctrlBody)).toMatch(/bindFloatingGestures\s*\(/);
+    for (const { rel, name } of FACTORIES) {
+      const lines = srcOf(rel).split("\n");
+      const start = lines.findIndex(l => l.includes(`const ${name}`)) + 1;
+      expect(start, `${rel}: missing ${name}`).toBeGreaterThan(0);
+      // Each factory must bind the unified gesture entry.
+      expect(stripComments(lines.slice(start - 1).join("\n"))).toMatch(
+        /bindFloatingGestures\s*\(/,
+      );
+      // Every creation site in this file sits inside that factory.
+      for (const site of createSites.filter(s => s.rel === rel)) {
+        expect(site.line).toBeGreaterThan(start);
+      }
+    }
   });
 });

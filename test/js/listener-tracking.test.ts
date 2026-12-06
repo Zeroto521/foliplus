@@ -73,11 +73,18 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing helpers with no control instance in scope: the input-commit helper; the caller owns teardown, and BaseControl can't be reached from the helper's signature (the wheel containment moved to the unified bindFloatingGestures entry in platform/floating.ts)",
   },
   {
-    f: "ui/panelHost.ts",
-    n: 7,
+    f: "ui/panelFold.ts",
+    n: 5,
     pairedOff: 0,
     reason:
-      "two calls are in bindOutsideCollapse, which binds a capture + bubble click pair on document and returns its own unbind closure — that is exactly the `effect` case, but the factory takes a container, not a BaseControl instance, so the control must register the closure itself. The other two are the row-panel placement singleton (window scroll capture + resize): one pair for the whole page, bound on the first pinned card and shared by every card since, re-placing the open cards from live rects. The factory is free-standing (no mounting signal), and the singleton has no per-instance teardown to pair the removal with — a per-card pair would re-register the same two document listeners for every open panel",
+      "two calls are in bindOutsideCollapse, which binds a capture + bubble click pair on document and returns its own unbind closure — that is exactly the `effect` case, but the factory takes a container, not a BaseControl instance, so the control must register the closure itself. The other three are per-element click listeners on the toggle button, the header and the toggle binding; those factories are free-standing too (no BaseControl instance in scope)",
+  },
+  {
+    f: "ui/rowPanel.ts",
+    n: 2,
+    pairedOff: 0,
+    reason:
+      "the row-panel placement singleton (window scroll capture + resize): one pair for the whole page, bound on the first pinned card and shared by every card since, re-placing the open cards from live rects. The factory is free-standing (no mounting signal), and the singleton has no per-instance teardown to pair the removal with — a per-card pair would re-register the same two document listeners for every open panel",
   },
   {
     f: "platform/fullscreen.ts",
@@ -88,10 +95,17 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
   },
   {
     f: "core/interaction/interactionManager.ts",
-    n: 2,
+    n: 1,
     pairedOff: 0,
     reason:
-      "KeyboardManager binds per-element + document listeners on behalf of multiple controls; migration means threading a signal through the manager API",
+      "element-bound shortcuts attach their listener directly to the registered element and store the exact closure on the entry for removal; document-level listeners now live in the page hub",
+  },
+  {
+    f: "core/interaction/pageHub.ts",
+    n: 1,
+    pairedOff: 0,
+    reason:
+      "the page hub is the single owner of document listeners for every map: it binds one listener per event type and unbinds it when the last host releases, so there is no control instance or mounting signal to thread a teardown through",
   },
   {
     f: "ui/labelControl.ts",
@@ -175,7 +189,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
     n: 4,
     pairedOff: 0,
     reason:
-      "menu-local item click dispatch + focusout, wired once in the shared attachMenuController for the layer, folder and role menus; outside-click moved to core/overlay/overlayRegistry in M2-C4. The placement pair (window scroll capture + resize) re-places the open menu against its clip container \u2014 the same free-standing singleton pattern as core/leaflet/panel.ts's row-panel placement (no BaseControl instance in scope; scheduleMoreMenu owns the teardown and returns it to the caller)",
+      "menu-local item click dispatch + focusout, wired once in the shared attachMenuController for the layer, folder and role menus; outside-click moved to core/overlay/overlayRegistry in M2-C4. The placement pair (window scroll capture + resize) re-places the open menu against its clip container \u2014 the same free-standing singleton pattern as ui/panelHost.ts's row-panel placement (no BaseControl instance in scope; scheduleMoreMenu owns the teardown and returns it to the caller)",
   },
   {
     f: "control/LayerControl/ui/style/index.ts",
@@ -755,13 +769,17 @@ describe("floating gesture containment", () => {
       ).toBe(0);
     }
     // B. Non-mountFloating floating roots pin their bindFloatingGestures.
-    //    core/leaflet/panel.ts binds the two resident panel-factory bodies
+    //    ui/panelHost.ts binds the two resident panel-factory bodies
     //    (content, panelContent); ui/listbox.ts binds the inline-listbox
     //    root (the portalled listbox goes through mountFloating).
     expect(
       gesturesByFile.get("ui/panelHost.ts"),
-      "panel factory binds its two resident roots (content, panelContent)",
-    ).toBe(2);
+      "panel control factory binds its resident root",
+    ).toBe(1);
+    expect(
+      gesturesByFile.get("ui/rowPanel.ts"),
+      "row panel factory binds its resident root",
+    ).toBe(1);
     expect(
       gesturesByFile.get("ui/listbox.ts"),
       "listbox binds its inline root via the unified entry",

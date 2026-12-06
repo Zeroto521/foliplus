@@ -7,6 +7,12 @@ import { PANEL_CLASS, dropdownOf, writeSelectValue } from "#ui/index.js";
 
 const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => {
   ctrl.mgr.scanMapLayers();
+  // A source can appear after the settle pass already showed the empty-state
+  // hint (a layer attaches late, or the user shows one): drop it as soon as the
+  // list is non-empty so the hint cannot outlive the state it describes.
+  if (ctrl.mgr.pointLayers.length > 0) {
+    ctrl.mgr.map.foliplus?.hint?.clear(ctrl.config.name);
+  }
   // dom-exempt: clear before dom.el option rebuild
   sel.innerHTML = "";
   dom.el(
@@ -65,9 +71,10 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     // so the first paint already reflects it.
     ctrl.mgr.seedDeclaredFilter();
     // A rebuild can be the only thing that re-applies a selection after the
-    // canvas was wiped — Clear deletes the record, then reopening the panel
-    // rebuilds the dropdown and the Python declaration selects the layer
-    // again. The selection alone is not enough: without a cache the panel
+    // canvas was wiped (a restored record or a user pick survives a panel
+    // rebuild). Clear is different: it leaves no selection, so this branch is
+    // skipped and the starting declaration is not re-applied in-session. The
+    // selection alone is not enough: without a cache the panel
     // would claim a source while the map stayed empty until the user nudged
     // a control, so draw once here (initScan's own restore pass then sees the
     // cache and skips its duplicate draw).

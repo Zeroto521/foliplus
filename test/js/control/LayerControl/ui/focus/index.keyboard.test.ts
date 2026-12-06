@@ -217,6 +217,30 @@ describe("LayerUI focus", () => {
       expect(() => ui.focusLayer("overlay1")).not.toThrow();
     });
 
+    it("exposes one idempotent disposer for the move/zoom listeners", () => {
+      // The listeners are bound by the focus subsystem but released by the
+      // teardown scope through this handle: the second release must be a
+      // no-op so dismissFocus and the scope step cannot double-detach.
+      ui.focusLayer("overlay1");
+      const cleanup = ui.focusController.autoCancelCleanup;
+      expect(typeof cleanup).toBe("function");
+      const offCalls = () => (map.off as any).mock.calls as any[][];
+      const before = offCalls().length;
+
+      cleanup!();
+      cleanup!();
+
+      expect(
+        offCalls()
+          .slice(before)
+          .map(call => call[0]),
+      ).toEqual(["moveend", "zoomend"]);
+      // The handle stays valid but released: a later owner calling it again
+      // must not double-detach.
+      expect(ui.focusController.autoCancelCleanup).toBe(cleanup);
+      expect(offCalls().length).toBe(before + 2);
+    });
+
     it("zoomend triggers the same auto-cancel path as moveend", () => {
       vi.useFakeTimers();
 

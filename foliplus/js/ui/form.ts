@@ -3,6 +3,7 @@
 // same color / number pair; one factory keeps classes, bounds and defaults
 // from drifting.
 import { FORM_CLASS } from "./formClassName.js";
+import { clamp } from "./math.js";
 import { PANEL_CLASS } from "./panelClassName.js";
 import { writeSelectValue } from "./selectSync.js";
 import { normalizeHexColor } from "#platform/color.js";
@@ -22,13 +23,13 @@ const DEFAULT_LABEL_COLOR = "#ffffff";
 
 /** Clamp a raw label-size number into the shared bounds. */
 const clampLabelSize = (value: number): number =>
-  Math.min(LABEL_SIZE.SIZE_MAX, Math.max(LABEL_SIZE.SIZE_MIN, value));
+  clamp(value, LABEL_SIZE.SIZE_MIN, LABEL_SIZE.SIZE_MAX);
 
 /** Clamp a raw border weight into the shared bounds. The live setter and the
  *  saved-record reader both go through this, so a hand-edited record cannot
  *  reach the manager with a value the panel itself refuses to produce. */
 const clampBorderWeight = (value: number): number =>
-  Math.min(BORDER_WEIGHT.MAX, Math.max(BORDER_WEIGHT.MIN, value));
+  clamp(value, BORDER_WEIGHT.MIN, BORDER_WEIGHT.MAX);
 
 /** `<input type=color>` on the shared form-color-input chrome. */
 const colorInput = (opts: {
@@ -187,7 +188,7 @@ const bindLiveNumber = (
     const v = shape(parseFloat(input.value));
     const clamped = Number.isNaN(v)
       ? shape(opts.fallback)
-      : Math.min(opts.max, Math.max(opts.min, v));
+      : clamp(v, opts.min, opts.max);
     input.value = String(clamped);
     opts.onCommit(clamped);
   };

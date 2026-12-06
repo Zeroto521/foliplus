@@ -2,6 +2,13 @@
 // Provides a central document-level keydown listener that dispatches to
 // registered shortcuts by priority, avoiding duplicate listeners across
 // components and resolving key conflicts.
+import {
+  acquirePageHub,
+  addDocumentType,
+  releasePageHub,
+  removeDocumentType,
+  trackElement,
+} from "./pageHub.js";
 import { mountMapApi } from "#core/mapApi.js";
 import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
 
@@ -88,43 +95,17 @@ class InteractionManager {
   private map: L.Map;
   private shortcuts: InteractionEntry[] = [];
   private order = 0;
-  private docListeners: Map<string, (event: Event) => void> = new Map();
-  private observer: MutationObserver | null = null;
-  private trackedElements: Map<HTMLElement, Set<string>> = new Map();
+  private hubJoined = false;
 
   constructor(map: L.Map) {
     this.map = map;
+    // listener-exempt: Leaflet map unload is the per-map teardown hook; clear() releases the page hub.
     map.on("unload", () => this.clear());
   }
 
-  /** Start observing DOM for element/container removal to auto-cleanup. */
-  private ensureObserver(): void {
-    if (this.observer) return;
-    this.observer = new MutationObserver(mutations => {
-      for (const m of mutations) {
-        for (const removed of m.removedNodes) {
-          if (!(removed instanceof HTMLElement)) continue;
-          // Check if any tracked element is being removed
-          for (const [el, components] of this.trackedElements) {
-            if (!document.body.contains(el)) {
-              // Element was removed from DOM — unregister all its components
-              for (const c of components) this.unregister(c);
-              this.trackedElements.delete(el);
-            }
-          }
-        }
-      }
-    });
-    this.observer.observe(document.body, { childList: true, subtree: true });
-  }
-
   /** Track an element for auto-cleanup when it's removed from the DOM. */
-  private trackElement(el: HTMLElement, component: string): void {
-    if (!this.trackedElements.has(el)) {
-      this.trackedElements.set(el, new Set());
-    }
-    this.trackedElements.get(el)!.add(component);
-    this.ensureObserver();
+  private track(el: HTMLElement, component: string): void {
+    trackElement(this, el, component);
   }
 
   /**
@@ -139,6 +120,13 @@ class InteractionManager {
     defs: InteractionDef[],
     container?: HTMLElement | null,
   ): () => void {
+    // The document listener and the MutationObserver are page-level, not
+    // per-map: the hub owns them and this manager is one of its hosts. Join
+    // lazily so a manager that was cleared can register again.
+    if (!this.hubJoined) {
+      acquirePageHub(this);
+      this.hubJoined = true;
+    }
     for (const d of defs) {
       const entry: InteractionEntry = { ...d, component, order: this.order++ };
       if (container && !entry.container && !entry.element) {
@@ -168,6 +156,7 @@ class InteractionManager {
           }
           entry.handler(event);
         };
+        // listener-exempt: element-bound shortcut; the exact closure is stored on the entry and removed on unregister/clear.
         entry.element.addEventListener(
           eventType,
           handler,
@@ -175,14 +164,15 @@ class InteractionManager {
         );
         entry.elementHandler = handler;
         entry.elementType = eventType;
-        this.trackElement(entry.element, component);
+        this.track(entry.element, component);
+      } else {
+        addDocumentType(entry.event ?? "keydown");
       }
       if (entry.container && !entry.element) {
-        this.trackElement(entry.container, component);
+        this.track(entry.container, component);
       }
       this.shortcuts.push(entry);
     }
-    this.ensureListener();
     // Return cleanup function
     return () => this.unregister(component);
   }
@@ -193,11 +183,13 @@ class InteractionManager {
     for (const s of removed) {
       if (s.element && s.elementHandler) {
         const eventType = s.elementType ?? "keydown";
+        // listener-exempt: paired removal of the element-bound shortcut stored on the entry.
         s.element.removeEventListener(eventType, s.elementHandler);
+      } else {
+        removeDocumentType(s.event ?? "keydown");
       }
     }
     this.shortcuts = this.shortcuts.filter(s => s.component !== component);
-    if (this.shortcuts.length === 0) this.removeListener();
   }
 
   /** Clear all shortcuts. */
@@ -205,42 +197,21 @@ class InteractionManager {
     for (const s of this.shortcuts) {
       if (s.element && s.elementHandler) {
         const eventType = s.elementType ?? "keydown";
+        // listener-exempt: paired removal of the element-bound shortcut stored on the entry.
         s.element.removeEventListener(eventType, s.elementHandler);
+      } else {
+        removeDocumentType(s.event ?? "keydown");
       }
     }
     this.shortcuts = [];
-    this.trackedElements.clear();
-    if (this.observer) {
-      this.observer.disconnect();
-      this.observer = null;
-    }
-    this.removeListener();
-  }
-
-  private ensureListener(): void {
-    // Collect all event types that need document-level listening
-    const eventTypes = new Set<string>();
-    for (const s of this.shortcuts) {
-      if (!s.element) {
-        eventTypes.add(s.event ?? "keydown");
-      }
-    }
-    for (const type of eventTypes) {
-      if (this.docListeners.has(type)) continue;
-      const handler = (event: Event) => this.handleEvent(event);
-      document.addEventListener(type, handler);
-      this.docListeners.set(type, handler);
+    if (this.hubJoined) {
+      this.hubJoined = false;
+      releasePageHub(this);
     }
   }
 
-  private removeListener(): void {
-    for (const [type, handler] of this.docListeners) {
-      document.removeEventListener(type, handler);
-    }
-    this.docListeners.clear();
-  }
-
-  private handleEvent(event: Event): void {
+  /** Document-level dispatch, forwarded by the page hub. */
+  handleDocumentEvent(event: Event): void {
     const eventType = event.type;
     const ke = event as KeyboardEvent;
     // Input ownership, decided once before dispatch: a control that natively

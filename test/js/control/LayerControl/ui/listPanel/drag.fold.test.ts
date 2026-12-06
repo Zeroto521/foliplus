@@ -10,7 +10,12 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import {
+  getNavigableItems,
+  setActiveItem,
+} from "#control/LayerControl/ui/listPanel/cursor.js";
+import {
   isFolderFolded,
+  toggleFold,
   toggleFolderFold,
 } from "#control/LayerControl/ui/listPanel/drag.js";
 import {
@@ -19,6 +24,7 @@ import {
   handleDrop,
 } from "#control/LayerControl/ui/listPanel/index.js";
 import { handleKeyDown } from "#control/LayerControl/ui/listPanel/keyboard.js";
+import { refreshFoldRows } from "#control/LayerControl/ui/listPanel/list.js";
 
 describe("ui/list folder rows (fold)", () => {
   beforeEach(() => {
@@ -188,6 +194,190 @@ describe("ui/list folder rows (fold)", () => {
     expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
     toggleFolderFold(ui, "overlay", "roads");
     expect(isFolderFolded(ui, "overlay", "roads")).toBe(false);
+  });
+
+  it("repaints the mounted rows in place instead of rebuilding them", () => {
+    // A fold changes only which rows an ancestor hides, never the row set, the
+    // order or a count. Rebuilding the whole list for it throws away every row
+    // node (and the focus, panel anchors and drag session hanging off them), so
+    // the same elements must survive the gesture and only their fold classes
+    // may change.
+    const { ui } = initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads", "rivers"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+        {
+          id: "rv1",
+          name: "Rivers",
+          role: "overlay",
+          folder: "rivers",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const container = ui.uiContainer!;
+    const before = {
+      header: container.querySelector(
+        `.${CONST.CLASSES.TOGGLE_ALL}[data-role="overlay"]`,
+      ),
+      roads: container.querySelector(
+        `.${CONST.CLASSES.FOLDER_ROW}[data-folder-key="roads"]`,
+      ),
+      rivers: container.querySelector(
+        `.${CONST.CLASSES.FOLDER_ROW}[data-folder-key="rivers"]`,
+      ),
+      rd1: container.querySelector('[data-layer-id="rd1"]'),
+      rv1: container.querySelector('[data-layer-id="rv1"]'),
+    };
+    for (const [key, node] of Object.entries(before)) {
+      expect(node, `fixture must mount ${key}`).not.toBeNull();
+    }
+
+    toggleFolderFold(ui, "overlay", "roads");
+
+    // Same nodes: the fold is a repaint of the committed frame, not a render.
+    expect(container.querySelector('[data-layer-id="rd1"]')).toBe(before.rd1);
+    expect(container.querySelector('[data-layer-id="rv1"]')).toBe(before.rv1);
+    expect(
+      container.querySelector(`.${CONST.CLASSES.FOLDER_ROW}[data-folder-key="rivers"]`),
+    ).toBe(before.rivers);
+    expect(
+      container.querySelector(`.${CONST.CLASSES.TOGGLE_ALL}[data-role="overlay"]`),
+    ).toBe(before.header);
+    // And the repaint still carries the fold fact to exactly the folded block.
+    expect(before.rd1!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+    expect(before.rv1!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(false);
+  });
+
+  it("repaints the fold title on the node the render path writes it to", () => {
+    // Render contract: a folder row's action title lives on its fold button
+    // (the row itself never carries one), a role header's lives on the row.
+    // An in-place repaint must update the same node it rendered, not move the
+    // title to the other one.
+    const { ui } = initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const container = ui.uiContainer!;
+    const folderRow = container.querySelector(
+      `.${CONST.CLASSES.FOLDER_ROW}`,
+    ) as HTMLElement;
+    const folderBtn = folderRow.querySelector(
+      `.${CONST.CLASSES.FOLD_BTN}`,
+    ) as HTMLElement;
+    const roleRow = container.querySelector(
+      `.${CONST.CLASSES.TOGGLE_ALL}[data-role="overlay"]`,
+    ) as HTMLElement;
+    const roleBtn = roleRow.querySelector(`.${CONST.CLASSES.FOLD_BTN}`) as HTMLElement;
+    expect(folderRow.hasAttribute("title")).toBe(false);
+    expect(roleBtn.hasAttribute("title")).toBe(false);
+    expect(folderBtn.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+    expect(roleRow.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+
+    toggleFolderFold(ui, "overlay", "roads");
+
+    expect(folderBtn.getAttribute("title")).toBe(ui.T("unfold_tooltip"));
+    expect(folderRow.hasAttribute("title")).toBe(false);
+    expect(folderRow.getAttribute("aria-expanded")).toBe("false");
+    expect(folderBtn.getAttribute("aria-expanded")).toBe("false");
+
+    toggleFold(ui, "overlay");
+
+    expect(roleRow.getAttribute("title")).toBe(ui.T("unfold_tooltip"));
+    expect(roleBtn.hasAttribute("title")).toBe(false);
+    expect(roleBtn.getAttribute("aria-expanded")).toBe("false");
+
+    // Both directions restore the rendered wording.
+    toggleFolderFold(ui, "overlay", "roads");
+    toggleFold(ui, "overlay");
+    expect(folderBtn.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+    expect(roleRow.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+  });
+
+  it("touches nothing else when the panel is gone", () => {
+    // The panel-less branch: with no container there is nothing to paint, so
+    // the repaint must return before reading any other subsystem. A proxy that
+    // throws on every other read is the assertion - a guard removal would go
+    // on to close panels / sync the rail and trip it.
+    const panelLess = new Proxy(
+      { uiContainer: null },
+      {
+        get(target, prop) {
+          if (prop === "uiContainer") return null;
+          throw new Error(`read ${String(prop)} without a panel`);
+        },
+      },
+    ) as unknown as Parameters<typeof refreshFoldRows>[0];
+
+    refreshFoldRows(panelLess);
+  });
+
+  it("unfolding a role keeps a folded folder's members hidden", () => {
+    // Two fold levels compose: a member is hidden when its role OR its folder
+    // is folded. An in-place repaint must recompute that composition, not just
+    // clear every member's class when the role unfolds.
+    const { ui } = initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const member = () => ui.uiContainer!.querySelector('[data-layer-id="rd1"]')!;
+    toggleFolderFold(ui, "overlay", "roads");
+    toggleFold(ui, "overlay");
+    expect(member().classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+
+    toggleFold(ui, "overlay");
+
+    expect(member().classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
+  });
+
+  it("re-homes the cursor to the role header when its row is folded away", () => {
+    const { ui } = initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const member = ui.uiContainer!.querySelector('[data-layer-id="rd1"]')!;
+    setActiveItem(ui, getNavigableItems(ui).indexOf(member as HTMLElement));
+
+    toggleFolderFold(ui, "overlay", "roads");
+
+    const active = getNavigableItems(ui)[ui.listPanel.activeIdx ?? -1] as HTMLElement;
+    expect(active.classList.contains(CONST.CLASSES.TOGGLE_ALL)).toBe(true);
+    expect(active.getAttribute(CONST.DATA.ROLE)).toBe("overlay");
+
+    // Unfolding leaves the cursor where it is: the header was never hidden, so
+    // the repaint reconciles by identity instead of re-homing again.
+    toggleFolderFold(ui, "overlay", "roads");
+    expect(getNavigableItems(ui)[ui.listPanel.activeIdx ?? -1]).toBe(active);
   });
 
   it("applies the author-declared default fold to the folder row (TDD, issue 10)", () => {

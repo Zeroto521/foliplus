@@ -6,6 +6,17 @@
 // merges live here, so getStyle, the label manager's readers and the panel
 // descriptor agree by construction: nothing downstream re-derives the
 // precedence or re-maps a provider key.
+//
+// The four exports have distinct roles, and only the first is the dimension's
+// registered read seam (core DimensionSpec.read names labelOf):
+//   labelOf                 read: defaults → declared → intent, plus provenance
+//   labelFromProvider       overlay: a delegated provider's own label keys on a
+//                           resolved value (not a second dimension read)
+//   labelPatch              write: one user patch → the complete stored record
+//   labelPatchFromProvider  write-back: provider keys → the patch a component's
+//                           styleApply receives
+// Both provider translations share LABEL_PROVIDER_KEYS, so the read overlay and
+// the write-back cannot drift.
 import { STYLE_PROVENANCE } from "#core/layer/const.js";
 import type { LabelConfig } from "#core/layer/intent.js";
 import type { StyleProvenance } from "#core/layer/query/type.js";
@@ -29,6 +40,22 @@ type LabelResolution = {
   value: LabelConfig;
   provenance: StyleProvenance;
 };
+
+/** A resolved label after a delegated provider's keys are overlaid.
+ *  `supplied` is true when the provider actually owned a key, so the caller can
+ *  report DECLARED provenance over a capability gate it cannot see. */
+type ProviderLabelMerge = LabelResolution & { supplied: boolean };
+
+/** One user patch merged into a complete label record. `changed` is false when
+ *  the patch carried no valid field, so a caller can refuse to record an empty
+ *  intent. */
+type LabelPatchResult = {
+  value: LabelConfig;
+  changed: boolean;
+};
+
+/** A delegated component's provider values, keyed by its own vocabulary. */
+type ProviderValues = Readonly<Record<string, unknown>>;
 
 const isSet = (record: Partial<LabelConfig> | undefined): boolean =>
   record !== undefined && Object.keys(record).length > 0;
@@ -82,8 +109,8 @@ const LABEL_PROVIDER_KEYS: readonly LabelProviderSpec[] = [
  *  provenance unchanged. */
 const labelFromProvider = (
   base: LabelResolution,
-  values: Readonly<Record<string, unknown>>,
-): LabelResolution & { supplied: boolean } => {
+  values: ProviderValues,
+): ProviderLabelMerge => {
   let value = base.value;
   let supplied = false;
   for (const spec of LABEL_PROVIDER_KEYS) {
@@ -110,7 +137,7 @@ const labelFromProvider = (
 const labelPatch = (
   base: LabelConfig,
   patch: Partial<LabelConfig>,
-): { value: LabelConfig; changed: boolean } => {
+): LabelPatchResult => {
   let value = base;
   if (typeof patch.show === "boolean") {
     value = { ...value, show: patch.show };
@@ -137,7 +164,7 @@ const labelPatch = (
  *  patch, reusing the one provider-key table above so the read merge and the
  *  write-back cannot diverge. Null when the provider publishes no label key. */
 const labelPatchFromProvider = (
-  values: Readonly<Record<string, unknown>>,
+  values: ProviderValues,
 ): Partial<LabelConfig> | null => {
   const patch: Record<string, unknown> = {};
   for (const spec of LABEL_PROVIDER_KEYS) {

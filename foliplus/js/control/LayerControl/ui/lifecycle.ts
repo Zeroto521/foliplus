@@ -373,6 +373,13 @@ const bindLayerEvents = (ui: LayerUI): void => {
 
   // Overflow ("more") button → dropdown menu. Uses event delegation so it
   // works for rows created after bindLayerEvents (registerLayer at runtime).
+  //
+  // Registration order is part of the contract: the row/cursor/fold handler
+  // above runs first, this menu handler second. Each handler also excludes the
+  // other's controls (MORE_BTN in the fold branches, CHECKBOX/MORE_BTN in the
+  // folder branch), so a press is owned by exactly one of them; a third
+  // delegated click handler must state its position and its exclusions the
+  // same way instead of relying on whichever addEventListener call ran first.
   ui.onMoreClick = event => handleMoreClick(ui, event);
   ui.onMoreMapClick = () => closeMoreMenu(ui, false);
   container.addEventListener("click", ui.onMoreClick);
@@ -676,6 +683,10 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
   scope.step("finish-rename", () => finishRename(ui, true));
   // Remove any focus animation still in flight (rect + row highlight).
   scope.step("dismiss-focus", () => dismissFocus(ui));
+  // The focus subsystem binds its own map move/zoom listeners; this step is
+  // their release in the teardown list, so a throwing dismiss-focus cannot
+  // strand them. Normally dismiss-focus already cleared them (idempotent).
+  scope.step("clear-focus-auto-cancel", () => ui.focusController.autoCancelCleanup?.());
 
   // ── Container listeners ───────────────────────────────────────────────
   // One step per listener instead of one block: a throwing removal (a handler
