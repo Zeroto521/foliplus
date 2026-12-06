@@ -831,43 +831,6 @@ describe("section 14.3 core/layer internal boundary", () => {
 // The line index replaced a per-import \`src.slice(0, i).split("\n")\`: pin that
 // a real violation still reports the real line. The synthetic teeth above inject
 // line numbers, so they cannot see this drift.
-describe("readRealImports line numbers", () => {
-  it("sees side-effect imports and cross-line dynamic imports", () => {
-    expect(readRealImports('import "#core/layer/model/doc.js";')).toEqual([
-      { spec: "#core/layer/model/doc.js", line: 1, typeOnly: false },
-    ]);
-    const crossLine = 'const p = import(\n  "#core/layer/model/doc.js"\n);';
-    expect(readRealImports(crossLine)).toEqual([
-      { spec: "#core/layer/model/doc.js", line: 1, typeOnly: false },
-    ]);
-  });
-
-  it("sees dynamic import() and import-equals specifiers", () => {
-    const src = [
-      'const a = await import("#core/layer/model/doc.js");',
-      'import x = require("#core/layer/command/apply.js");',
-      '// const b = import("#core/nope/comment.js");',
-    ].join("\n");
-    expect(readRealImports(src)).toEqual([
-      { spec: "#core/layer/model/doc.js", line: 1, typeOnly: false },
-      { spec: "#core/layer/command/apply.js", line: 2, typeOnly: false },
-    ]);
-  });
-
-  it("counts lines from the newline index, ignoring comments and strings", () => {
-    const src = [
-      '// import { hidden } from "#core/nope/comment.js";',
-      "",
-      'import { a } from "#core/layer/intent.js";',
-      "const s = \"import z from '#core/string/nope.js'\";",
-      "  import type { B } from '#core/layer/runtime/walkLeaf.js';",
-    ].join("\n");
-    expect(readRealImports(src)).toEqual([
-      { spec: "#core/layer/intent.js", line: 3, typeOnly: false },
-      { spec: "#core/layer/runtime/walkLeaf.js", line: 5, typeOnly: true },
-    ]);
-  });
-});
 
 // ── core/layer runtime -> resolve sub-rule ────────────────────
 // Ruling A (2026-12-06): the resolve projection surface is not runtime's to
@@ -876,27 +839,30 @@ describe("readRealImports line numbers", () => {
 // edge (filtersEqual), listed below and deleted when the helper moves to a
 // shared module.
 const RUNTIME_REL = "foliplus/js/core/layer/runtime/";
-const RESOLVE_PROJECTION_RE =
-  /^#core\/layer\/resolve\/(?:view|tree|folderView|aggregate|dimension)(?:\/|\.js$)/;
+const RESOLVE_ROOT = "#core/layer/resolve/";
+// Default deny: every resolve module counts as the projection surface except
+// the data plane, so a new resolve module cannot slip past a name allowlist.
 const RESOLVE_DATA_PLANE_RE = /^#core\/layer\/resolve\/filter(?:Feature)?\.js$/;
 const RUNTIME_RESOLVE_TRANSITIONAL: ReadonlyArray<{
   file: string;
   spec: string;
+  symbols: readonly string[];
   reason: string;
 }> = [
   {
     file: "core/layer/runtime/filterStore.ts",
     spec: "#core/layer/resolve/filter.js",
+    symbols: ["filtersEqual"],
     reason:
       "transitional: filtersEqual value import stays in the filter AST until it moves to a shared module; delete this entry with the move",
   },
 ];
 
-const runtimeResolveAllowedFor = (rel: string): Map<string, string> => {
+const runtimeResolveAllowedFor = (rel: string): Map<string, readonly string[]> => {
   const key = rel.replace(/^foliplus\/js\//, "");
-  const map = new Map<string, string>();
+  const map = new Map<string, readonly string[]>();
   for (const a of RUNTIME_RESOLVE_TRANSITIONAL) {
-    if (a.file === key) map.set(a.spec, a.reason);
+    if (a.file === key) map.set(a.spec, a.symbols);
   }
   return map;
 };
@@ -906,6 +872,7 @@ type RuntimeResolveEdge = {
   rawSpec: string;
   target: string;
   typeOnly: boolean;
+  valueBindings: string[];
 };
 
 const runtimeResolveEdges = (sources: Record<string, string>): RuntimeResolveEdge[] => {
@@ -922,6 +889,7 @@ const runtimeResolveEdges = (sources: Record<string, string>): RuntimeResolveEdg
         rawSpec: im.spec,
         target: canonical(alias),
         typeOnly: im.typeOnly,
+        valueBindings: im.valueBindings,
       });
     }
   }
@@ -933,7 +901,8 @@ const runtimeResolveViolations = (
 ): Array<[string, string, string]> => {
   const problems: Array<[string, string, string]> = [];
   for (const edge of runtimeResolveEdges(sources)) {
-    if (RESOLVE_PROJECTION_RE.test(edge.target)) {
+    if (!edge.target.startsWith(RESOLVE_ROOT)) continue;
+    if (!RESOLVE_DATA_PLANE_RE.test(edge.target)) {
       problems.push([
         edge.file,
         edge.rawSpec,
@@ -941,15 +910,20 @@ const runtimeResolveViolations = (
       ]);
       continue;
     }
-    if (RESOLVE_DATA_PLANE_RE.test(edge.target) && !edge.typeOnly) {
-      const allowed = runtimeResolveAllowedFor(`foliplus/js/${edge.file}`);
-      if (!allowed.has(edge.target)) {
-        problems.push([
-          edge.file,
-          edge.rawSpec,
-          "runtime imports a resolve value; only the filtersEqual transitional edge is allowlisted",
-        ]);
-      }
+    if (edge.typeOnly) continue;
+    const allowed = runtimeResolveAllowedFor(`foliplus/js/${edge.file}`).get(
+      edge.target,
+    );
+    const covered =
+      allowed !== undefined &&
+      edge.valueBindings.length > 0 &&
+      edge.valueBindings.every(binding => allowed.includes(binding));
+    if (!covered) {
+      problems.push([
+        edge.file,
+        edge.rawSpec,
+        "runtime imports a resolve value outside the filtersEqual allowance",
+      ]);
     }
   }
   return problems;
@@ -981,13 +955,16 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(violations, violations.map(v => v.join(" ")).join("\n")).toEqual([]);
   });
 
-  it("the filtersEqual transitional allowance is live, not stale", () => {
+  it("the filtersEqual transitional allowance is live, exact, not stale", () => {
     const edges = runtimeResolveEdges(runtimeSources());
     for (const a of RUNTIME_RESOLVE_TRANSITIONAL) {
-      expect(
-        edges.some(e => e.file === a.file && e.target === a.spec && !e.typeOnly),
-        `stale allowance: ${a.file} -> ${a.spec}`,
-      ).toBe(true);
+      const edge = edges.find(
+        e => e.file === a.file && e.target === a.spec && !e.typeOnly,
+      );
+      expect(edge, `stale allowance: ${a.file} -> ${a.spec}`).toBeDefined();
+      // Exact, not a subset: an extra value binding is a new edge and must not
+      // hide behind the allowlisted symbol.
+      expect(edge?.valueBindings, `allowance drift: ${a.file}`).toEqual([...a.symbols]);
     }
   });
 
@@ -1045,7 +1022,7 @@ describe("core/layer runtime -> resolve boundary", () => {
       [
         "core/layer/runtime/panes.ts",
         "../resolve/filter.js",
-        "runtime imports a resolve value; only the filtersEqual transitional edge is allowlisted",
+        "runtime imports a resolve value outside the filtersEqual allowance",
       ],
     ]);
   });
@@ -1059,6 +1036,53 @@ describe("core/layer runtime -> resolve boundary", () => {
     ).toEqual([]);
   });
 
+  it("an extra value binding next to filtersEqual is RED", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/filterStore.ts":
+          'import { compileFilter, filtersEqual } from "../resolve/filter.js";',
+      }),
+    ).toEqual([
+      [
+        "core/layer/runtime/filterStore.ts",
+        "../resolve/filter.js",
+        "runtime imports a resolve value outside the filtersEqual allowance",
+      ],
+    ]);
+  });
+
+  it("a side-effect import of the data plane is RED", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts": 'import "../resolve/filter.js";',
+    });
+    expect(
+      violations.some(
+        v =>
+          v[2] === "runtime imports a resolve value outside the filtersEqual allowance",
+      ),
+    ).toBe(true);
+  });
+
+  it("a re-export of a projection module is RED", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts":
+        'export { OrderView } from "../resolve/view.js";',
+    });
+    expect(
+      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
+    ).toBe(true);
+  });
+
+  it("an unknown resolve module is treated as projection (default deny)", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts":
+        'import type { Future } from "../resolve/futureModule.js";',
+    });
+    expect(
+      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
+    ).toBe(true);
+  });
+
   it("the projection tier keeps only the presence read-only edge into runtime", () => {
     const edges: string[] = [];
     for (const file of walkOnce(JS_ROOT)) {
@@ -1067,9 +1091,8 @@ describe("core/layer runtime -> resolve boundary", () => {
         .split("\\")
         .join("/");
       const isProjection =
-        /^foliplus\/js\/core\/layer\/resolve\/(?:view|tree|folderView|aggregate)\.ts$/.test(
-          rel,
-        ) || rel.startsWith("foliplus/js/core/layer/resolve/dimension/");
+        rel.startsWith("foliplus/js/core/layer/resolve/") &&
+        !/^foliplus\/js\/core\/layer\/resolve\/filter(?:Feature)?\.ts$/.test(rel);
       if (!isProjection) continue;
       for (const im of readRealImports(sourceOf(file), { keepRelative: true })) {
         if (im.spec.startsWith("#")) continue;

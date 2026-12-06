@@ -1,7 +1,10 @@
-// test/js/script/import-boundary.shared.ts — scanner and path helpers shared by the import-boundary guard aspects.
+// test/js/script/import-boundary.shared.ts — tree walk, path normalizers and the
+// declaration scanner shared by the import-boundary guard aspects.
 // The aspects (tier matrix, test/js barrel rule, core/layer runtime -> resolve
-// sub-rule) judge different edges with ONE scanner: an import spelling counted
-// here is counted for all of them, so a new spelling cannot bypass an aspect.
+// sub-rule) judge different edges over the SAME tree walk and path normalizers.
+// The aspects that need declaration kinds (test/js barrel, runtime -> resolve)
+// share ONE import/export scanner, so a new spelling cannot bypass one of them;
+// the tier matrix keeps its own regex matcher for #control and tier direction.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 
@@ -73,25 +76,77 @@ const lineOf = (newlines: readonly number[], at: number): number => {
   return lo + 1;
 };
 
-/** Whether an import clause binds types only: `import type ...` or
- *  `import { type A, type B }`. A mixed clause (`{ type A, b }`) is a value
- *  import: `b` survives erasure. */
-const clauseIsTypeOnly = (clause: string): boolean => {
-  if (/^\s*type\s/.test(clause)) return true;
+/** What a declaration clause binds at runtime. \`import type { A }\` and
+ *  \`import { type A }\` bind nothing; a mixed clause keeps only the non-type
+ *  names. Namespace (\`* as ns\`), star re-export (\`*\`) and default bindings are
+ *  values. */
+const clauseBindings = (
+  clause: string,
+): { typeOnly: boolean; valueBindings: string[] } => {
+  if (/^\s*type\s/.test(clause)) return { typeOnly: true, valueBindings: [] };
   const named = /\{([\s\S]*)\}/.exec(clause);
-  if (!named) return false;
-  const bindings = named[1]
-    .split(",")
-    .map(b => b.trim())
-    .filter(Boolean);
-  return bindings.length > 0 && bindings.every(b => /^type\s/.test(b));
+  if (named) {
+    const valueBindings = named[1]
+      .split(",")
+      .map(b => b.trim())
+      .filter(b => b && !/^type\s/.test(b))
+      .map(b => b.replace(/^[\w$]+\s+as\s+/, ""));
+    return { typeOnly: valueBindings.length === 0, valueBindings };
+  }
+  const star = /\*\s*(?:as\s+([\w$]+))?/.exec(clause);
+  if (star) return { typeOnly: false, valueBindings: [star[1] ?? "*"] };
+  const def = /^\s*([\w$]+)/.exec(clause);
+  return { typeOnly: false, valueBindings: def ? [def[1]] : [] };
+};
+
+/** Index of the \`from\` keyword at or after start, skipping string literals;
+ *  -1 when the declaration has none. */
+const findFrom = (src: string, start: number): number => {
+  const n = src.length;
+  let f = start;
+  while (f < n) {
+    const c = src[f];
+    if (c === '"' || c === "'" || c === "\`") {
+      const q = c;
+      let ff = f + 1;
+      while (ff < n) {
+        if (src[ff] === "\\") {
+          ff += 2;
+          continue;
+        }
+        if (src[ff] === q) {
+          ff++;
+          break;
+        }
+        ff++;
+      }
+      f = ff;
+      continue;
+    }
+    if (
+      src.startsWith("from", f) &&
+      !/[\w$]/.test(src[f - 1] || "") &&
+      /[\s"']/.test(src[f + 4] || " ")
+    ) {
+      return f;
+    }
+    f++;
+  }
+  return -1;
+};
+
+export type RealImport = {
+  spec: string;
+  line: number;
+  typeOnly: boolean;
+  valueBindings: string[];
 };
 
 export const readRealImports = (
   src: string,
   options: { keepRelative?: boolean } = {},
-): Array<{ spec: string; line: number; typeOnly: boolean }> => {
-  const out: Array<{ spec: string; line: number; typeOnly: boolean }> = [];
+): RealImport[] => {
+  const out: RealImport[] = [];
   // The # alias is the normal spelling; a relative specifier is kept on request
   // so a sub-rule that judges a same-tree edge (runtime -> resolve) sees it.
   const keep = (spec: string): boolean =>
@@ -136,7 +191,7 @@ export const readRealImports = (
         while (k2 < n && src[k2] !== q2) k2++;
         const spec = src.slice(k + 1, k2);
         const line = lineOf(newlines, i);
-        if (keep(spec)) out.push({ spec, line, typeOnly: false });
+        if (keep(spec)) out.push({ spec, line, typeOnly: false, valueBindings: [] });
         i = k2 + 1;
         continue;
       }
@@ -150,7 +205,7 @@ export const readRealImports = (
           while (d2 < n && src[d2] !== qd) d2++;
           const spec = src.slice(d + 1, d2);
           const line = lineOf(newlines, i);
-          if (keep(spec)) out.push({ spec, line, typeOnly: false });
+          if (keep(spec)) out.push({ spec, line, typeOnly: false, valueBindings: [] });
           i = d2 + 1;
           continue;
         }
@@ -176,7 +231,9 @@ export const readRealImports = (
                 while (p2 < n && src[p2] !== qe) p2++;
                 const spec = src.slice(p + 1, p2);
                 const line = lineOf(newlines, i);
-                if (keep(spec)) out.push({ spec, line, typeOnly: false });
+                if (keep(spec)) {
+                  out.push({ spec, line, typeOnly: false, valueBindings: [] });
+                }
                 i = p2 + 1;
                 continue;
               }
@@ -184,37 +241,9 @@ export const readRealImports = (
           }
         }
       }
-      // `import { ... } from "..."` or `import * as X from "..."`.
-      let f = k;
-      while (f < n) {
-        const cc = src[f];
-        if (cc === '"' || cc === "'" || cc === "`") {
-          const qq = cc;
-          let ff = f + 1;
-          while (ff < n) {
-            if (src[ff] === "\\") {
-              ff += 2;
-              continue;
-            }
-            if (src[ff] === qq) {
-              ff++;
-              break;
-            }
-            ff++;
-          }
-          f = ff;
-          continue;
-        }
-        if (
-          src.startsWith("from", f) &&
-          !/[\w$]/.test(src[f - 1] || "") &&
-          /[\s"']/.test(src[f + 4] || " ")
-        ) {
-          break;
-        }
-        f++;
-      }
-      if (f < n) {
+      // Static import: import { ... } from "...", import * as X from "...".
+      const f = findFrom(src, k);
+      if (f >= 0) {
         let g = f + 4;
         while (g < n && /\s/.test(src[g])) g++;
         if (src[g] === '"' || src[g] === "'") {
@@ -224,14 +253,38 @@ export const readRealImports = (
           const spec = src.slice(g + 1, g2);
           const line = lineOf(newlines, i);
           if (keep(spec)) {
-            out.push({
-              spec,
-              line,
-              typeOnly: clauseIsTypeOnly(src.slice(i + 6, f)),
-            });
+            out.push({ spec, line, ...clauseBindings(src.slice(i + 6, f)) });
           }
           i = g2 + 1;
           continue;
+        }
+      }
+      i = k;
+      continue;
+    }
+    // Re-export spellings: export { ... } from, export * from,
+    // export type { ... } from. A re-export is the same edge as an import.
+    if (src.startsWith("export", i) && !/[\w$]/.test(src[i - 1] || "")) {
+      let k = i + 6;
+      while (k < n && /\s/.test(src[k])) k++;
+      const rest = src.slice(k, k + 16);
+      if (/^\{/.test(rest) || /^\*/.test(rest) || /^type\s*[{*]/.test(rest)) {
+        const f = findFrom(src, k);
+        if (f >= 0) {
+          let g = f + 4;
+          while (g < n && /\s/.test(src[g])) g++;
+          if (src[g] === '"' || src[g] === "'") {
+            const qq = src[g];
+            let g2 = g + 1;
+            while (g2 < n && src[g2] !== qq) g2++;
+            const spec = src.slice(g + 1, g2);
+            const line = lineOf(newlines, i);
+            if (keep(spec)) {
+              out.push({ spec, line, ...clauseBindings(src.slice(i + 6, f)) });
+            }
+            i = g2 + 1;
+            continue;
+          }
         }
       }
       i = k;
