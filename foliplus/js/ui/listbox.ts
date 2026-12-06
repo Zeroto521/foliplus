@@ -632,14 +632,12 @@ const onListKeyDown = (state: InternalState, event: KeyboardEvent): void => {
         state.spec.onRowActivate(index);
         if (state.spec.multiple) {
           const selectedNow = state.spec.selected().includes(item.value);
-          state.rowEls[index]?.setAttribute(
-            "aria-selected",
-            selectedNow ? "true" : "false",
-          );
-          state.rowEls[index]?.classList.toggle(
-            state.spec.shape.selectedClass,
-            selectedNow,
-          );
+          // index comes from rowEls.findIndex(activeElement) above, so the row
+          // exists; no second existence check (it would be an unreachable
+          // branch) and both paints use the shared option-row owner.
+          const row = state.rowEls[index];
+          paintOptionRowSelected(row, selectedNow);
+          row.classList.toggle(state.spec.shape.selectedClass, selectedNow);
         } else {
           close(state, { restoreFocus: true });
         }

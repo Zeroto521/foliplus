@@ -8,7 +8,7 @@ fallbacks below).
 
 ## Version and capabilities
 
-`api.version` is the API contract version (currently `"1"`), independent of
+`api.capabilities.version` is the API contract version (currently `1`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 *shape* — not of how many layers are on the map. Feature-detect a new slot there
 instead of sniffing the implementation or trying the slot and catching errors.
@@ -20,7 +20,7 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | Slot | Kind | Contract |
 | --- | --- | --- |
 | `isLayerControl` | read | Diagnostic marker only. `true` for LayerController, `false` for the lightweight stub; dependency checks use `isRealLayerControl`, never this flag. |
-| `capabilities` | read | Frozen API-shape descriptor (`version`, `register`, `filter`, `extensions`). Feature-detect here instead of inferring from mounted controls or map contents. |
+| `capabilities` | read | Frozen API-shape descriptor (`version`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents. |
 | `visibilityOf` | read | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor. |
 | `layers` | read | Frozen snapshot of registered layers, not a live reference. Re-read it; do not hold it across registrations. |
 | `registerLayer` | write | Register a layer and obtain its panel row element (legacy diagnostic; do not retain or mutate the DOM). The row state itself is read through `view()`. |
@@ -35,7 +35,7 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | `view` | read | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it. |
 | `getLayer` | read | One layer's view row by id, or `null` when unregistered. Both implementations provide it. |
 | `dispatch` | write | Submit a visibility command through the one apply funnel; returns `false` for unknown commands, ids or pre-attach calls. |
-| `reveal` | UI intent | Unfold, scroll to and briefly highlight a layer's panel row. Never changes visibility or persisted state. |
+| `reveal` | UI intent | Unfold, scroll to and briefly highlight a layer's panel row. Never changes visibility or any layer document state; the unfolded panel state is persisted like a manual unfold. Returns `false` for an unknown id, a detached panel, or a row that cannot be shown. |
 | `intentVisible` | read | The user's stored visibility choice, or the declared default when untouched. This is intent, not effective paint state. |
 | `createCanvas` | factory | Create a canvas-owned layer from the shared canvas seam. |
 | `createLayers` | factory | Create the standard layer set owned by a component. |

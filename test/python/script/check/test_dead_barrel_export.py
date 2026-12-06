@@ -1491,8 +1491,10 @@ class TestBurnDownBaseline:
             for entry in exports.values()
         )
         assert private == {}
-        # The card-30 matches/select entries were burned down: cap 278 already
-        # counts their removal, so the ledger must carry no such entry.
+        # The filter matches/select entries were burned down: the reviewed
+        # cap already counts their removal, so the ledger must carry no such
+        # entry. Read the cap from BASELINE_MAX_EXPORTS instead of a literal,
+        # because the ledger only shrinks and a copied number goes stale.
         filter_delta = {
             (entry["path"], entry["symbol"])
             for entry in baseline["exports"]

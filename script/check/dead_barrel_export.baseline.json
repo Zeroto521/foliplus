@@ -1,22 +1,6 @@
 {
   "exports": [
     {
-      "path": "foliplus/js/control/ExportControl/manager.ts",
-      "symbol": "CropState",
-      "line": 289,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/ExportControl/manager.ts",
-      "symbol": "DragState",
-      "line": 289,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/ExportControl/ui.ts",
       "symbol": "dotClass",
       "line": 344,

@@ -140,7 +140,7 @@ const FILE_WHITELIST: readonly {
   {
     file: "foliplus/js/ui/listbox.ts",
     line: 339,
-    lines: [339, 358, 747, 748, 749, 778, 779, 780],
+    lines: [339, 358, 745, 746, 747, 776, 777, 778],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
@@ -164,8 +164,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
-    line: 358,
-    lines: [358, 363],
+    line: 359,
+    lines: [359, 364],
     reason: "export preview click is owned by the export session",
   },
   {

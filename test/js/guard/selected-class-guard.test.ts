@@ -43,7 +43,11 @@ describe("selected-class vocabulary stays split", () => {
   it("aria-selected rides the listbox active row, not the dropdown option", () => {
     const dropdown = readSrc(DROPDOWN_SRC);
     const listbox = readSrc(LISTBOX_SRC);
-    expect(listbox).toContain("aria-selected");
+    // listbox paints selection through the shared option-row owner; spelling
+    // the attribute here again would be a second owner (see
+    // option-row-a11y.test.ts).
+    expect(listbox).toMatch(/paintOptionRowSelected\(/);
     expect(dropdown).not.toContain("aria-selected");
+    expect(dropdown).not.toContain("paintOptionRowSelected");
   });
 });
