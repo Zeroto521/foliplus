@@ -153,12 +153,7 @@ export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
 export { LayerRuntimeStore } from "./runtime/presence.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
-export {
-  declaredRoleOf,
-  markIntentPlacement,
-  presentDeclared,
-  reconcileOf,
-} from "./command/present.js";
+export { markIntentPlacement, presentDeclared } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";

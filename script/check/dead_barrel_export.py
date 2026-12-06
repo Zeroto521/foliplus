@@ -92,8 +92,11 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # surfaceMethods) so the reviewed ledger is 271; the finite-predicate merge then
 # retired the isNumericValue define + re-export entries, leaving 269.
 # Removing the projectFolderViewOf define + re-export entries leaves 266.
+# The ExportControl manager composition removed its two type re-exports,
+# leaving 264. The markerIcon split removed six, leaving 258. Removing the
+# present/collision type re-exports leaves 251.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 258
+BASELINE_MAX_EXPORTS = 251
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
