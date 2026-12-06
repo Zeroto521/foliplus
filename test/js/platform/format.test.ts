@@ -263,6 +263,29 @@ describe("formatLabelNumber", () => {
   });
 });
 
+describe("numberFormat reuse", () => {
+  it("constructs one Intl.NumberFormat per locale+options", () => {
+    const Real = Intl.NumberFormat;
+    // A constructable implementation: an arrow cannot be called with `new`.
+    const Counting = function (
+      locale?: string,
+      options?: Intl.NumberFormatOptions,
+    ): Intl.NumberFormat {
+      return new Real(locale, options);
+    } as unknown as typeof Intl.NumberFormat;
+    const spy = vi.spyOn(Intl, "NumberFormat").mockImplementation(Counting);
+    try {
+      // A combination no other test uses, so the module cache is cold for it.
+      formatNumber(0.1234, "percent", "de", 3);
+      expect(spy).toHaveBeenCalledTimes(1);
+      formatNumber(0.5678, "percent", "de", 3);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe("cssVar", () => {
   it("reads a CSS custom property from computed styles", () => {
     const el = document.createElement("div");
