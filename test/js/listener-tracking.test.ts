@@ -95,10 +95,17 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
   },
   {
     f: "core/interaction/interactionManager.ts",
-    n: 2,
+    n: 1,
     pairedOff: 0,
     reason:
-      "KeyboardManager binds per-element + document listeners on behalf of multiple controls; migration means threading a signal through the manager API",
+      "element-bound shortcuts attach their listener directly to the registered element and store the exact closure on the entry for removal; document-level listeners now live in the page hub",
+  },
+  {
+    f: "core/interaction/pageHub.ts",
+    n: 1,
+    pairedOff: 0,
+    reason:
+      "the page hub is the single owner of document listeners for every map: it binds one listener per event type and unbinds it when the last host releases, so there is no control instance or mounting signal to thread a teardown through",
   },
   {
     f: "ui/labelControl.ts",
