@@ -224,7 +224,6 @@
   "ui/optionRow",
   "ui/panelChrome",
   "ui/panelClassName",
-  "ui/panelField",
   "ui/panelReset",
   "ui/placement",
   "ui/placementAdapter",
@@ -238,10 +237,11 @@
   "ui/scrollbarLane",
   "ui/scrollIntoView",
   "ui/sliderClassName",
-  "ui/styleModeKey",
   "ui/type",
   "control/LayerControl/bringToFrontGuard",
   "control/LayerControl/env",
   "control/LayerControl/fold/foldStore",
-  "control/LayerControl/folderRefusal"
+  "control/LayerControl/folderRefusal",
+  "control/LayerControl/ui/style/panelField",
+  "control/LayerControl/ui/style/styleModeKey"
 ]

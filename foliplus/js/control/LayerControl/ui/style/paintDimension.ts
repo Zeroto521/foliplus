@@ -22,6 +22,7 @@
 import type { LayerUI } from "../surface.js";
 import { buildModeRow } from "./row.js";
 import type { StyleBag, StyleFace } from "./styleBag.js";
+import { STYLE_MODE_KEY } from "./styleModeKey.js";
 import {
   type DIM,
   type IntentKey,
@@ -36,7 +37,7 @@ import {
 } from "#foliplus/style/displayMode.js";
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
-import { STYLE_MODE_KEY, dropdownOverlay } from "#ui/index.js";
+import { dropdownOverlay } from "#ui/index.js";
 
 /** The data attribute that marks a style-dimension block. Single owner; every
  *  writer and reader interpolates this constant instead of spelling the name. */
