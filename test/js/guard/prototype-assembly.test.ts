@@ -16,6 +16,12 @@
 //     explicit class delegates). A stale entry is RED.
 // Instance binding (Object.assign(this, {...}) in controllers) is out of scope:
 // it mutates one instance, not the class shape.
+//
+// Known limits: this is an anti-regression scan, not an adversarial one. The
+// direct forms below (identifier.prototype, a prototype alias declared in the
+// same file, element access, a cast first argument) are detected;
+// Object.defineProperties, Reflect.set and a prototype reached through an
+// object field stay review-only. A reviewer still owns those shapes.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import ts from "typescript";
@@ -52,6 +58,20 @@ const ALLOWLIST: ControlledAssembly[] = [
   },
 ];
 
+/** Method-shaped `declare` fields are placeholders: they typecheck while
+ *  nothing assigns them at runtime, so a class member can exist only on paper.
+ *  Scoped to the Heatmap manager where the prototype table lived; each survivor
+ *  is a real constructor-assigned delegate, pinned by count with a stale check. */
+const DECLARE_SCOPE = "foliplus/js/control/HeatmapControl/manager";
+const DECLARE_ALLOWED: ControlledAssembly[] = [
+  {
+    file: "foliplus/js/control/HeatmapControl/manager/core.ts",
+    count: 8,
+    reason:
+      "constructor-assigned delegates and cleanup hooks (styleProvider/styleApply plus map/listener teardown), typed in manager/type.ts or assigned in the constructor, not prototype placeholders",
+  },
+];
+
 const listTs = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = join(dir, entry.name);
@@ -61,6 +81,41 @@ const listTs = (dir: string): string[] =>
 
 const lineOf = (src: string, pos: number): number =>
   src.slice(0, pos).split("\n").length;
+
+/** Identifiers bound to a prototype in one source text: `const P = X.prototype`.
+ *  An alias is still a class-shape write, so the scan follows one hop. */
+const prototypeAliases = (sf: ts.SourceFile): Set<string> => {
+  const aliases = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer !== undefined &&
+      ts.isPropertyAccessExpression(node.initializer) &&
+      node.initializer.name.text === "prototype"
+    ) {
+      aliases.add(node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return aliases;
+};
+
+/** Strip the wrappers a first argument can carry: `(Foo.prototype)` and
+ *  `Foo.prototype as any`. */
+const unwrapArg = (arg: ts.Expression): ts.Expression => {
+  let node = arg;
+  while (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isTypeAssertionExpression(node)
+  ) {
+    node = node.expression;
+  }
+  return node;
+};
 
 /** Object.assign(<X>.prototype, ...) calls in one source text, as line numbers. */
 const prototypeAssigns = (src: string, fileName = "source.ts"): number[] => {
@@ -74,6 +129,7 @@ const prototypeAssigns = (src: string, fileName = "source.ts"): number[] => {
     true,
     ts.ScriptKind.TS,
   );
+  const aliases = prototypeAliases(sf);
   const hits: number[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {
@@ -83,14 +139,45 @@ const prototypeAssigns = (src: string, fileName = "source.ts"): number[] => {
         ts.isIdentifier(callee.expression) &&
         callee.expression.text === "Object" &&
         callee.name.text === "assign";
-      const first = node.arguments[0];
+      const arg = node.arguments[0] && unwrapArg(node.arguments[0]);
       const isPrototype =
-        first !== undefined &&
-        ts.isPropertyAccessExpression(first) &&
-        first.name.text === "prototype";
+        arg !== undefined &&
+        ((ts.isPropertyAccessExpression(arg) && arg.name.text === "prototype") ||
+          (ts.isElementAccessExpression(arg) &&
+            ts.isStringLiteral(arg.argumentExpression) &&
+            arg.argumentExpression.text === "prototype") ||
+          (ts.isIdentifier(arg) && aliases.has(arg.text)));
       if (isAssign && isPrototype) {
         hits.push(lineOf(src, node.getStart(sf)));
       }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
+/** Function-typed `declare` property declarations, as line numbers. Scoped by
+ *  the caller to the Heatmap manager: a declare field that never receives an
+ *  assignment is a method that exists only in the type system. */
+const declarePlaceholders = (src: string, fileName = "source.ts"): number[] => {
+  if (!/\bdeclare\s+[A-Za-z_$][\w$]*\s*:\s*\(/.test(src)) return [];
+  const sf = ts.createSourceFile(
+    fileName,
+    src,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const hits: number[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertyDeclaration(node) &&
+      node.modifiers?.some(m => m.kind === ts.SyntaxKind.DeclareKeyword) &&
+      node.type !== undefined &&
+      ts.isFunctionTypeNode(node.type)
+    ) {
+      hits.push(lineOf(src, node.getStart(sf)));
     }
     ts.forEachChild(node, visit);
   };
@@ -155,6 +242,31 @@ const violations = (sources: Record<string, string> = {}): string[] => {
       );
     }
   }
+  const declareCounts = new Map<string, number[]>();
+  for (const file of listTs(resolve(ROOT, DECLARE_SCOPE))) {
+    const rel = relative(ROOT, file).replace(/\\/g, "/");
+    const lines = declarePlaceholders(sources[rel] ?? readFileSync(file, "utf8"), file);
+    if (lines.length > 0) declareCounts.set(rel, lines);
+  }
+  for (const [rel, lines] of declareCounts) {
+    const entry = DECLARE_ALLOWED.find(e => e.file === rel);
+    if (!entry) {
+      for (const line of lines) {
+        out.push(`${rel}:${line}: method-shaped declare placeholder`);
+      }
+    } else if (lines.length !== entry.count) {
+      out.push(
+        `${rel}: declare placeholder count changed to ${lines.length} (pinned ${entry.count}): ${entry.reason}`,
+      );
+    }
+  }
+  for (const entry of DECLARE_ALLOWED) {
+    if (!declareCounts.has(entry.file)) {
+      out.push(
+        `${entry.file}: expected declare placeholder entry is stale: ${entry.reason}`,
+      );
+    }
+  }
   return out;
 };
 
@@ -187,7 +299,9 @@ describe("prototype assembly guard", () => {
       "Object.assign(this, { bound: () => undefined });",
     ].join("\n");
     expect(
-      violations({ "foliplus/js/control/HeatmapControl/manager/core.ts": benign }),
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/composition.ts": benign,
+      }),
     ).toEqual([]);
   });
 
@@ -205,6 +319,52 @@ describe("prototype assembly guard", () => {
         v.includes("controlled assembly count changed"),
       ),
     ).toBe(true);
+  });
+
+  it("a method-shaped declare placeholder outside the pinned allowlist is RED", () => {
+    const rogue = "class Extra { declare run: () => void; }";
+    expect(
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/composition.ts": rogue,
+      }).some(v => v.includes("method-shaped declare placeholder")),
+    ).toBe(true);
+    expect(
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/core.ts": rogue,
+      }).some(v => v.includes("declare placeholder count changed")),
+    ).toBe(true);
+  });
+
+  it("the declare allowlist entry is stale when core.ts loses its delegates", () => {
+    expect(
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/core.ts": "class HeatmapManager {}",
+      }).some(v => v.includes("declare placeholder entry is stale")),
+    ).toBe(true);
+  });
+
+  it("a prototype alias or element access does not hide an assembly", () => {
+    const aliased = [
+      "class AliasManager {}",
+      "const P = AliasManager.prototype;",
+      "Object.assign(P, { run: () => undefined });",
+      'Object.assign(AliasManager["prototype"], { stop: () => undefined });',
+    ].join("\n");
+    const hits = violations({
+      "foliplus/js/control/HeatmapControl/manager/composition.ts": aliased,
+    });
+    expect(hits.filter(v => v.includes("Object.assign onto a prototype"))).toHaveLength(
+      2,
+    );
+  });
+
+  it("a string mention of the call is GREEN", () => {
+    const quoted = 'const note = "Object.assign(HeatmapManager.prototype, table);";';
+    expect(
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/composition.ts": quoted,
+      }),
+    ).toEqual([]);
   });
 
   it("the ExportManager allowlist entry is stale when its assign disappears", () => {
