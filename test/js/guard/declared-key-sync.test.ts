@@ -21,8 +21,9 @@
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readSource } from "./crossLangLiteral.js";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
@@ -335,15 +336,6 @@ const isTypeAnnotationLiteral = (line: string, key: string): boolean =>
   new RegExp(`(?:\\b[a-zA-Z][a-zA-Z0-9_]*\\s*:|\\|)\\s*"${key}"`).test(line);
 
 /** Walk a directory recursively for source files. */
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) out.push(...walk(full));
-    else if (/\.(ts|py)$/.test(name)) out.push(full);
-  }
-  return out;
-};
 /** Find bare declaration-key literals in one stripped source. Kept pure so the
  *  synthetic fixtures below can prove each exemption and each real drift. */
 const bareLiteralHits = (
@@ -421,7 +413,9 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
     const hits = collectBareHits({
       roots: SCAN_ROOTS,
       read: file => readFileSync(file, "utf8"),
-      filesOf: rootRel => walk(resolve(REPO_ROOT, rootRel)),
+      filesOf: rootRel => [
+        ...walkFiles(resolve(REPO_ROOT, rootRel), { extensions: [".ts", ".py"] }),
+      ],
       relOf: file => relative(REPO_ROOT, file).replace(/\\/g, "/"),
     });
     expect(hits, "bare declaration-key literals in read positions").toEqual([]);

@@ -3,12 +3,12 @@
 // to avoid a type-level circular dependency (index → event → index).
 import { type MODE, type SearchSource } from "./const.js";
 import type { SuggestItem } from "#core/geocode/index.js";
-import type { ListCursor } from "#core/interaction/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
 import type { Cache } from "#platform/cache.js";
 import type { Debounced } from "#platform/debounce.js";
 import type { Floating } from "#platform/floating.js";
 import type { Timers } from "#platform/type.js";
+import type { ListCursor } from "#ui/index.js";
 
 /** Search type: coordinate pair or address keyword. */
 type SearchType = (typeof MODE)[keyof typeof MODE];

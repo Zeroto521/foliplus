@@ -4,12 +4,7 @@
 // rewrites a mirror to change order. The engine knows only node keys and ranks; the
 // document builders here (default + view) build keys from declarations and wire
 // the resulting document into persist + resolve + normalizeGroups.
-import {
-  type OrderDoc,
-  type OrderKind,
-  emptyOrderDoc,
-  isOrderDoc,
-} from "../model/doc.js";
+import { type OrderDoc, type OrderKind } from "../model/doc.js";
 import { ORDER_KIND, ORDER_KIND_DESCRIPTOR, isBranchKind } from "../model/kind.js";
 import { rankBetween, rankFirst } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
@@ -47,25 +42,6 @@ const restore = (doc: OrderDoc, key: string): OrderDoc => {
     delete n.hidden;
     next.nodes[key] = n;
   }
-  return next;
-};
-
-/** Move a layer node to be the immediate previous sibling of `targetKey`. */
-const moveBefore = (doc: OrderDoc, key: string, targetKey: string): OrderDoc => {
-  const node = doc.nodes[key];
-  const target = doc.nodes[targetKey];
-  if (node === undefined || target === undefined || node.kind !== ORDER_KIND.LAYER) {
-    return doc;
-  }
-  const parent = target.parent;
-  const siblings = childrenOf(doc, parent);
-  // targetKey is always in siblings (a node is a child of its own parent by
-  // construction), so the index is never negative.
-  const idx = siblings.indexOf(targetKey);
-  const prev = idx > 0 ? doc.nodes[siblings[idx - 1]].rank : null;
-  const rank = rankInGap(prev, target.rank);
-  const next = clone(doc);
-  next.nodes[key] = { ...node, parent, rank };
   return next;
 };
 
@@ -178,27 +154,6 @@ const renameBranch = (doc: OrderDoc, key: string, name: string): OrderDoc => {
   return next;
 };
 
-/** Delete an EMPTY folder/group branch: returns the doc unchanged if any member
- *  still exists (callers must empty it first). DIFFERS from deleteBranch, which
- *  PROMOTES every member to root before removing the branch. */
-const deleteEmptyBranch = (doc: OrderDoc, key: string): OrderDoc => {
-  const node = doc.nodes[key];
-  if (node === undefined || !isBranchKind(node.kind)) {
-    return doc;
-  }
-  const members = childrenOf(doc, key);
-  if (members.length > 0) return doc;
-  const next = clone(doc);
-  delete next.nodes[key];
-  return next;
-};
-
-/** Reset to the default document (restores every hidden layer; the default is
- *  derived from the declaration order, not registration order). */
-const resetOrder = (defaults: OrderDoc): OrderDoc => {
-  return isOrderDoc(defaults) ? clone(defaults) : emptyOrderDoc();
-};
-
 /** Move a folder/group branch within the root order (before/after `targetKey`).
  *  The branch node keeps its parent (root) — only the rank changes. A key or
  *  target the doc does not list, or a target that is the branch's own member,
@@ -285,14 +240,11 @@ const dropNode = (doc: OrderDoc, key: string): OrderDoc => {
 export {
   suppress,
   restore,
-  moveBefore,
   moveInto,
   moveToIndex,
   stepNode,
   createBranch,
   renameBranch,
-  deleteEmptyBranch,
-  resetOrder,
   moveBranch,
   deleteBranch,
   pruneEmptyFolders,

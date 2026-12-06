@@ -115,7 +115,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing label widget in core, not yet routed through a BaseControl instance",
   },
   {
-    f: "core/interaction/listCursor.ts",
+    f: "ui/listCursor.ts",
     n: 1,
     pairedOff: 0,
     reason:
@@ -234,14 +234,14 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "dash-sweep animationend on a finalized geometry's own SVG element: one-shot and self-terminating (paired removeEventListener in the handler), and collected with the element when the measurement is deleted. animateDashSweep is a free-standing function whose callers are MeasureMode subclasses — threading a signal would cross MeasureManager → MeasureMode → both call sites, which is not worth a listener that can never outlive its animation",
   },
   {
-    f: "ui/dropdown.ts",
+    f: "ui/listbox/dropdown.ts",
     n: 1,
     pairedOff: 0,
     reason:
-      "the bridged select's own change bridge: a programmatic `change` is the one signal that the select moved (a preset loader, another control), so the adapter re-reads the value and refreshes its label and the open popup. The adapter owns the value model and the trigger label; every popup/lifecycle listener lives in ui/listbox.ts (the engine owns all dropdown mechanism)",
+      "the bridged select's own change bridge: a programmatic `change` is the one signal that the select moved (a preset loader, another control), so the adapter re-reads the value and refreshes its label and the open popup. The adapter owns the value model and the trigger label; every popup/lifecycle listener lives in ui/listbox/listbox.ts (the engine owns all dropdown mechanism)",
   },
   {
-    f: "ui/listbox.ts",
+    f: "ui/listbox/listbox.ts",
     n: 5,
     pairedOff: 0,
     reason:
@@ -262,7 +262,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "bindPanelPress: the shared row-panel mousedown swallow (one implementation for the attrs / filter / style row panels). The helper is a free-standing function in the panel controller module — the panel owner routes the press through the controller it already holds, and there is no BaseControl instance in scope to thread this.on through",
   },
   {
-    f: "ui/form.ts",
+    f: "ui/form/form.ts",
     n: 2,
     pairedOff: 0,
     reason:
@@ -770,7 +770,7 @@ describe("floating gesture containment", () => {
     }
     // B. Non-mountFloating floating roots pin their bindFloatingGestures.
     //    ui/panelHost.ts binds the two resident panel-factory bodies
-    //    (content, panelContent); ui/listbox.ts binds the inline-listbox
+    //    (content, panelContent); ui/listbox/listbox.ts binds the inline-listbox
     //    root (the portalled listbox goes through mountFloating).
     expect(
       gesturesByFile.get("ui/panelHost.ts"),
@@ -781,7 +781,7 @@ describe("floating gesture containment", () => {
       "row panel factory binds its resident root",
     ).toBe(1);
     expect(
-      gesturesByFile.get("ui/listbox.ts"),
+      gesturesByFile.get("ui/listbox/listbox.ts"),
       "listbox binds its inline root via the unified entry",
     ).toBe(1);
     // floating.ts is the only place the unified gesture entry exists

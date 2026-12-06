@@ -65,9 +65,6 @@ interface OrderDoc {
  *  produces role → layer or role → container → layer. */
 const ORDER_MAX_DEPTH = 3;
 
-/** An empty document (merge with defaults yields the default order). */
-const emptyOrderDoc = (): OrderDoc => ({ nodes: {} });
-
 /** The doc key of a folder branch: role-scoped so the same name can exist in
  *  both roles (the old array model was per-role; the doc keeps that by keying
  *  the role into the folder identity).
@@ -335,7 +332,6 @@ export {
   assignmentOf,
   PLACEMENT_SOURCE,
   ORDER_MAX_DEPTH,
-  emptyOrderDoc,
   folderDocKey,
   folderBareOf,
   folderKeyByName,

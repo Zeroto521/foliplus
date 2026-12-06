@@ -42,7 +42,7 @@ import { fileURLToPath } from "node:url";
 const FORM_CLASS_TOKENS = new Set(["foliplus-input-skin", "foliplus-form-select"]);
 
 /** The vocabulary file that owns the tokens (never a drift site). */
-const WHITELIST_FILE = "foliplus/js/ui/formClassName.ts";
+const WHITELIST_FILE = "foliplus/js/ui/form/formClassName.ts";
 
 const SKIP_DIR = new Set([
   "node_modules",

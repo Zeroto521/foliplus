@@ -371,7 +371,7 @@ class TestLayerControlRendering:
         # The end numbers are a width-adaptive pair: a label that fits on
         # its half is centred on the dot it names (anchored a half thumb in
         # from the row edge, shifted back half its own width); a label too
-        # wide to fit centred switches to the clamp state (class is-clamp),
+        # wide to fit centred switches to the clamp state (class is-edge),
         # which returns it to the flex row and clips its text toward the
         # inside. The row spans the control's width (no half-thumb inset) and
         # stays position: relative so the drag-time readout keeps it as its
@@ -389,8 +389,8 @@ class TestLayerControlRendering:
         # The dot-centred default: absolute, anchored a half thumb in from the
         # row edge, shifted back half the label's own width so its centre sits
         # on the parked dot.
-        min_rule = _rule(css, ".foliplus-slider-value-min:not(.is-clamp) {")
-        max_rule = _rule(css, ".foliplus-slider-value-max:not(.is-clamp) {")
+        min_rule = _rule(css, ".foliplus-slider-value-min:not(.is-edge) {")
+        max_rule = _rule(css, ".foliplus-slider-value-max:not(.is-edge) {")
         assert "position: absolute" in min_rule
         assert "position: absolute" in max_rule
         assert "inset-inline-start" in min_rule
@@ -398,8 +398,8 @@ class TestLayerControlRendering:
         assert "translateX(-50%)" in min_rule
         assert "translateX(50%)" in max_rule
         # The clamp state returns the label to the flex row and clips inward.
-        min_clamp = _rule(css, ".foliplus-slider-value-min.is-clamp {")
-        max_clamp = _rule(css, ".foliplus-slider-value-max.is-clamp {")
+        min_clamp = _rule(css, ".foliplus-slider-value-min.is-edge {")
+        max_clamp = _rule(css, ".foliplus-slider-value-max.is-edge {")
         assert "flex: 0 1 auto" in min_clamp
         assert "flex: 0 1 auto" in max_clamp
         assert "text-align: start" in min_clamp

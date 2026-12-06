@@ -110,23 +110,6 @@ const subtreeLeaves = (doc: OrderDoc, key: string): string[] => {
   return out;
 };
 
-/** DFS over the whole document: leaf keys in order, present leaves only. */
-const leafKeysOf = (doc: OrderDoc, present: Present): string[] => {
-  const out: string[] = [];
-  const walk = (parent: string | null): void => {
-    for (const child of childrenOf(doc, parent)) {
-      const node = doc.nodes[child];
-      if (node.kind === ORDER_KIND.LAYER) {
-        if (present(child)) out.push(child);
-      } else {
-        walk(child);
-      }
-    }
-  };
-  walk(null);
-  return out;
-};
-
 /** The ancestor keys of `key`, outermost first; cycle-safe for unchecked docs. */
 const ancestorStemsOf = (doc: OrderDoc, key: string): string[] => {
   const out: string[] = [];
@@ -197,4 +180,4 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
 
 export type { BranchRow, OrderRow, ResolvedView, ParentView, Present };
 
-export { childrenOf, subtreeLeaves, leafKeysOf, resolveView };
+export { childrenOf, resolveView };

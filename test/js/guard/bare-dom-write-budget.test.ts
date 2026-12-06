@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { stripComments } from "#script/check/source-scan.mjs";
 
@@ -30,12 +31,12 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
     reason: "hidden glyph availability probe, removed after read",
   },
   {
-    file: "foliplus/js/ui/schemePicker.ts",
+    file: "foliplus/js/ui/form/schemePicker.ts",
     count: 1,
     reason: "clear owned hidden select before dom.el rebuild",
   },
   {
-    file: "foliplus/js/ui/schemePickerColorBar.ts",
+    file: "foliplus/js/ui/form/schemePickerColorBar.ts",
     count: 1,
     reason: "clear owned bar container before dom.el swatch rebuild",
   },
@@ -96,12 +97,6 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
   },
 ];
 
-const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return walk(full);
-    return full.endsWith(".ts") ? [full] : [];
-  });
 const relOf = (file: string) => relative(REPO_ROOT, file).split(sep).join("/");
 
 const findWrites = (src: string): number[] => {
@@ -122,7 +117,7 @@ const unexempted = (src: string): number[] => {
 
 const actualCounts = (): Map<string, number> => {
   const counts = new Map<string, number>();
-  for (const file of walk(JS_ROOT)) {
+  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
     const rel = relOf(file);
     if (rel === PRIMITIVE) continue;
     const n = findWrites(readFileSync(file, "utf8")).length;
@@ -152,7 +147,7 @@ describe("bare DOM write budget", () => {
 
   it("every remaining bare write carries a dom-exempt reason", () => {
     const failures: string[] = [];
-    for (const file of walk(JS_ROOT)) {
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
       const rel = relOf(file);
       if (rel === PRIMITIVE) continue;
       for (const line of unexempted(readFileSync(file, "utf8"))) {

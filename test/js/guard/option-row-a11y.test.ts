@@ -1,7 +1,7 @@
 // test/js/guard/option-row-a11y — option ARIA paint has one owner.
 //
 // listCursor used to paint role/tabindex/aria-selected directly while the
-// option-row builder painted the same contract from ui/optionRow.ts. A row
+// option-row builder painted the same contract from ui/listbox/optionRow.ts. A row
 // could therefore end up with two owners disagreeing on selection. This guard
 // keeps every option-row consumer routed through the shared helpers and
 // fails if a bare write reappears in a consumer.
@@ -13,11 +13,11 @@ import { describe, expect, it } from "vitest";
 const read = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
 const CONSUMERS = [
-  "foliplus/js/core/interaction/listCursor.ts",
-  "foliplus/js/ui/listbox.ts",
+  "foliplus/js/ui/listCursor.ts",
+  "foliplus/js/ui/listbox/listbox.ts",
   "foliplus/js/control/SearchControl/logic/panel.ts",
 ];
-const HELPER = "foliplus/js/ui/optionRow.ts";
+const HELPER = "foliplus/js/ui/listbox/optionRow.ts";
 
 const rawWrites = (code: string): string[] => {
   const hits: string[] = [];

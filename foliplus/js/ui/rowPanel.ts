@@ -6,8 +6,8 @@
 // rect and the map/viewport bounds. No Leaflet global, no core-tier import.
 import { PANEL_CLASS } from "./panelClassName.js";
 import { createPanelHeader } from "./panelFold.js";
-import { computePlacement } from "./placement.js";
-import { applyPlacement, viewportBounds } from "./placementAdapter.js";
+import { applyPlacement, viewportBounds } from "./placement/adapter.js";
+import { computePlacement } from "./placement/index.js";
 import type { Placement } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { bindFloatingGestures } from "#platform/floating.js";
@@ -342,11 +342,4 @@ const unpinRowPanel = (anchor: HTMLElement | null): void => {
   if (rowPanels.size === 0) unbindRowPanelEvents();
 };
 
-export {
-  ROW_PANEL_EDGE,
-  ROW_PANEL_MIN_HEIGHT,
-  ROW_PANEL_TOP_INSET,
-  createRowPanel,
-  pinRowPanel,
-  unpinRowPanel,
-};
+export { createRowPanel, pinRowPanel, unpinRowPanel };

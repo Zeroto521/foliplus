@@ -5,7 +5,6 @@ import {
   buildFullscreenChangeHandler,
   releasePseudo,
   toggleFullscreen,
-  updateUI,
 } from "#control/FullscreenControl/logic.js";
 
 // Mutable state controlled by each describe's beforeEach to switch between the
@@ -73,32 +72,44 @@ const makeEnv = (
   ...extra,
 });
 
-describe("updateUI", () => {
+describe("updateUI through the fullscreenchange handler", () => {
   let fsBtn: HTMLElement;
   let container: HTMLElement;
   let mapMock: L.Map;
 
   beforeEach(() => {
+    mocks.isEnabled = false;
     mocks.getFullscreenEl.mockReturnValue(null);
     fsBtn = document.createElement("button");
     container = makeContainer();
     mapMock = {
       getContainer: () => container,
       isFullscreen: false,
+      invalidateSize: vi.fn(),
       foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
     } as L.Map;
   });
 
-  it("sets MAXIMIZE icon + title when not fullscreen", () => {
-    updateUI(mapMock, fsBtn, container, makeEnv());
+  /** The handler is the public path that repaints: it derives
+   *  map.isFullscreen from the native element / pseudo class and then runs
+   *  updateUI. Tests drive it instead of the internal function. */
+  const run = (env = makeEnv()) => {
+    buildFullscreenChangeHandler(mapMock, fsBtn, container, env)();
+  };
+
+  it("sets MAXIMIZE icon + title when the native session ended", () => {
+    // The element is gone by the time the exit event arrives, so the map's
+    // own isFullscreen flag is how the handler recognises its session.
+    mapMock.isFullscreen = true;
+    run();
     expect(fsBtn.innerHTML).toContain("M8 3H5"); // MAXIMIZE
     expect(fsBtn.title).toContain("title");
     expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
   });
 
-  it("sets MINIMIZE icon + title when fullscreen", () => {
-    mapMock.isFullscreen = true;
-    updateUI(mapMock, fsBtn, container, makeEnv());
+  it("sets MINIMIZE icon + title in a pseudo session", () => {
+    container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
+    run();
     expect(fsBtn.innerHTML).toContain("M8 3v3"); // MINIMIZE
     expect(fsBtn.title).toContain("title_cancel");
     expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
@@ -109,19 +120,22 @@ describe("updateUI", () => {
     // not make this map fullscreen, so its button must not offer an exit that
     // would close the other map.
     mocks.getFullscreenEl.mockReturnValue(document.createElement("div"));
-    updateUI(mapMock, fsBtn, container, makeEnv());
+    mapMock.isFullscreen = true;
+    run();
     expect(fsBtn.innerHTML).toContain("M8 3H5"); // MAXIMIZE
     expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
   });
 
   it("skips hide_others when CONFIG.hide_others is not set", () => {
-    updateUI(mapMock, fsBtn, container, makeEnv());
+    mapMock.isFullscreen = true;
+    run();
     // No class toggling on other controls since CONFIG.hide_others is falsy
     expect(fsBtn.innerHTML).toContain("M8 3H5");
   });
 
   it("skips hide_self when CONFIG.hide_self is not set", () => {
-    updateUI(mapMock, fsBtn, container, makeEnv());
+    container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
+    run();
     const selfBtns = container.querySelectorAll(
       ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
     );
@@ -139,17 +153,17 @@ describe("updateUI", () => {
     const mapContainer = document.createElement("div");
     mapContainer.append(selfCtrl, otherCtrl);
     mapMock.getContainer = () => mapContainer;
-    mapMock.isFullscreen = true;
+    mapContainer.classList.add(CLASSES.PSEUDO_FULLSCREEN);
 
-    updateUI(mapMock, fsBtn, container, makeEnv({ hide_others: true }));
+    run(makeEnv({ hide_others: true }));
 
     expect(otherCtrl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
     expect(selfCtrl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
   });
 
   it("hide_self: toggles HIDDEN on the toggle / zoom-in / zoom-out buttons", () => {
-    mapMock.isFullscreen = true;
-    updateUI(mapMock, fsBtn, container, makeEnv({ hide_self: true }));
+    container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
+    run(makeEnv({ hide_self: true }));
     const selfBtns = container.querySelectorAll(
       ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
     );
@@ -158,9 +172,10 @@ describe("updateUI", () => {
     }
   });
 
-  it("hintText override replaces the default enter/exit wording", () => {
-    mapMock.isFullscreen = true;
-    updateUI(mapMock, fsBtn, container, makeEnv(), "fallback");
+  it("hintText override replaces the default enter wording", () => {
+    // The fallback wording is passed by the pseudo enter path, the only
+    // production source of the override.
+    toggleFullscreen(mapMock, fsBtn, container, makeEnv());
     expect(mapMock.foliplus.hint.set).toHaveBeenCalledWith(
       expect.any(String),
       "",

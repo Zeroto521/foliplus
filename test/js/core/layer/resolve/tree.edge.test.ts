@@ -5,9 +5,7 @@ import {
   ORDER_KIND,
   type OrderDoc,
   childrenOf,
-  leafKeysOf,
   resolveView,
-  subtreeLeaves,
 } from "#core/layer/index.js";
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
@@ -33,47 +31,6 @@ describe("resolve edges", () => {
     });
     const out = childrenOf(d, null, ["layer:b", "layer:a"]);
     expect(out).toEqual(["layer:b", "layer:a"]);
-  });
-
-  it("subtreeLeaves returns empty for an unknown key", () => {
-    const d = doc({ "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } });
-    expect(subtreeLeaves(d, "layer:nope")).toEqual([]);
-  });
-
-  it("leafKeysOf flattens every present leaf regardless of depth", () => {
-    // The z ladder must be complete: a deep leaf (past the render cap) still
-    // needs a z-index, so leafKeysOf does NOT clamp by depth. The 2-level
-    // render cap is a resolveView (row/container) concern only.
-    const d = doc({
-      "folder:overlay:a": {
-        kind: ORDER_KIND.FOLDER,
-        parent: null,
-        rank: "a0",
-        name: "A",
-        role: "overlay",
-      },
-      "folder:overlay:b": {
-        kind: ORDER_KIND.FOLDER,
-        parent: "folder:overlay:a",
-        rank: "a0",
-        name: "B",
-        role: "overlay",
-      },
-      "folder:overlay:c": {
-        kind: ORDER_KIND.FOLDER,
-        parent: "folder:overlay:b",
-        rank: "a0",
-        name: "C",
-        role: "overlay",
-      },
-      "layer:deep": {
-        kind: ORDER_KIND.LAYER,
-        parent: "folder:overlay:c",
-        rank: "a0",
-      },
-    });
-    const leaves = leafKeysOf(d, alwaysPresent);
-    expect(leaves).toEqual(["layer:deep"]);
   });
 
   it("resolveView defaults a missing branch name to empty", () => {

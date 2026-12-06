@@ -8,8 +8,8 @@
     "reason": "Main commit 97c90a15d adjusted declaration-site line numbers in this allowlist; Batch A relocated those Heatmap sites to scan/extract.ts, manager/core.ts, manager/surface.ts and ui/panel.ts. The entries were rewritten to the new mirrored paths and lines, preserving main's vocabulary at different diff positions. manager/surface.ts has since been folded into manager/composition.ts; this is historical provenance."
   },
   {
-    "file": "test/js/ui/listbox.test.ts",
-    "reason": "The portalled-popup geometry suite was moved verbatim into test/js/ui/listbox.scroll.test.ts by the approved listbox aspect split; all 108 added lines from main are preserved there."
+    "file": "test/js/ui/listbox/listbox.test.ts",
+    "reason": "The portalled-popup geometry suite was moved verbatim into test/js/ui/listbox/listbox.scroll.test.ts by the approved listbox aspect split; all 108 added lines from main are preserved there."
   },
   {
     "file": "CHANGELOG.md",
@@ -148,7 +148,43 @@
     "reason": "Main #1759 pinned the two LAYER_LIST_REBUILD emits and the panel-sync warn in this test. #1757 removes those public events, so the test was rewritten to assert the surviving contract: both commit failures are still reported by finalize and only the first reaches the caller, with no panel fan-out when the doc apply never ran. Every other main case is preserved verbatim; the fidelity delta is the reviewed event-collapse assertion update, not a dropped test."
   },
   {
+    "file": "test/js/guard/folder-name-fold-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/folder-name-limit.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/folder-name-max-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/hex-color-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/label-size-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/number-format-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
+    "file": "test/js/guard/role-words-sync.test.ts",
+    "reason": "Main's #1815 (8228ec6f9) consolidated the cross-language twin guards into one table-driven test and deleted this file. The merge b407c61aa was resolved against an older main and predates that deletion, so the conservative check (which refuses to treat a null head blob as proof) flags the historical merge. The path exists in neither the PR head nor current main: no main content is missing at head."
+  },
+  {
     "file": "test/js/guard/assignment-schema.test.ts",
     "reason": "Pin follows the merged head: the folder identity change moved assignment literals in present.ts and default.ts, and merging main moved them again, so the write-site line numbers were recalculated against the merged tree. No main rule or assertion was reverted; the stale-pin assertion is unchanged."
+  },
+  {
+    "file": "foliplus/js/ui/index.ts",
+    "reason": "This PR retires isDegenerate, a dead export, while main had just kept it re-exported from the placement kernel. The merge therefore removes that one line, which the fidelity check reads as a missing main hunk; it is the reviewed retirement, not a revert. Main's ListCursor and placement exports are still present in the merged file."
+  },
+  {
+    "file": "foliplus/js/ui/placement/index.ts",
+    "reason": "Main moved the placement kernel into placement/index.ts together with the dead isDegenerate helper; this PR retires isDegenerate, so the merge removes exactly that 8-line block. computePlacement, the kernel's live export, is intact - the reviewed retirement, not a reverted main hunk."
   }
 ]

@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -6,12 +7,6 @@ const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 const MAP_API_REL = "foliplus/js/core/mapApi.ts";
 
-const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return walk(full);
-    return full.endsWith(".ts") ? [full] : [];
-  });
 const relOf = (file: string) => relative(REPO_ROOT, file).split(sep).join("/");
 const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), "utf8");
 
@@ -63,7 +58,7 @@ describe("mapApi mount registry", () => {
 
   it("routes every production write through a registered helper", () => {
     const violations: string[] = [];
-    for (const file of walk(JS_ROOT)) {
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
       const rel = relOf(file);
       if (rel === MAP_API_REL) continue;
       const src = readFileSync(file, "utf8");

@@ -7,8 +7,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const ADAPTER = "foliplus/js/ui/placementAdapter.ts";
-const PICKER = "foliplus/js/ui/schemePicker.ts";
+const ADAPTER = "foliplus/js/ui/placement/adapter.ts";
+const PICKER = "foliplus/js/ui/form/schemePicker.ts";
 
 const between = (src: string, start: string, end: string): string => {
   const a = src.indexOf(start);

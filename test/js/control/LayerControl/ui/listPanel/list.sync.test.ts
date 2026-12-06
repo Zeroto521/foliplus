@@ -397,7 +397,8 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     // Row order comes only from the explicit View (overlay A,B; base base1) —
     // no registry-order fallback. The orphan/stray children are NOT touched by
     // the reorder (they are not View entries); the earlier duplicate row and
-    // anchor are still deduplicated, and the drift is still named.
+    // anchor are still deduplicated by the keyed commit, and the drift is
+    // still named (mounted orphan vs model entry with no node).
     expect(
       Array.from(container.children).map(
         el => el.getAttribute(CONST.DATA.LAYER_ID) ?? "stray",
@@ -411,7 +412,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     );
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining(
-        `panel/registry drift — rows without entries [B, A, base1, orphan], entries without rows []`,
+        "panel/registry drift rows without entries [B, A, base1, orphan], entries without rows []",
       ),
     );
 

@@ -24,8 +24,9 @@
  * stale check so a future exemption must be justified and cannot outlive its
  * line; adding one without a real reason is a review decision, not a free pass.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -49,16 +50,6 @@ interface AllowEntry {
 
 /** Empty start: the migration removed every named placeholder. */
 const ALLOWLIST: AllowEntry[] = [];
-
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIR.has(name)) continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-}
 
 /** Scan one source string for named underscore-prefixed parameters.
  *  Bare `_` and `__` are intentionally NOT hits. */
@@ -112,7 +103,7 @@ export function applyAllowlist(
 }
 
 describe("named underscore-prefixed parameters", () => {
-  const files = walk(JS_ROOT, []);
+  const files = [...walkFiles(JS_ROOT, { skip: SKIP_DIR, extensions: [".ts"] })];
   const hits: Hit[] = [];
   for (const file of files) {
     const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");

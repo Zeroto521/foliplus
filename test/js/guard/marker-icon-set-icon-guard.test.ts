@@ -5,8 +5,9 @@
 // DOM churn this dimension was made incremental to avoid. (A colour/opacity
 // write paints the already-mounted inner nodes; only a glyph/prefix/structure
 // change may rebuild.)
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
@@ -18,17 +19,6 @@ const SETICON_FILE = "foliplus/js/core/leaflet/markerIcon/apply.ts";
 const SETICON_OWNER = /const setLeafIcon =/;
 
 // Walk .ts files under foliplus/js.
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) out.push(...walk(p));
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
-
 // Strip comments so a doc comment that merely mentions setIcon cannot mask a
 // real call.
 const codeOnly = (src: string): string =>
@@ -37,7 +27,7 @@ const codeOnly = (src: string): string =>
 describe("marker icon writes flow through setLeafIcon", () => {
   it("forbids a direct leaf.setIcon( call outside the setLeafIcon owner line", () => {
     const hits: string[] = [];
-    for (const file of walk(JS_ROOT)) {
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
       const src = codeOnly(readFileSync(file, "utf8"));
       for (const [i, line] of src.split("\n").entries()) {
