@@ -1,7 +1,7 @@
 // test/js/guard/shared/source-scan — shared recursive file walk and comment
 // stripping for repo-wide guards.
 import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { collectSources, stripComments } from "#script/check/source-scan.mjs";
 
 export type WalkOptions = {
@@ -11,14 +11,20 @@ export type WalkOptions = {
   extensions?: readonly string[];
 };
 
-/** The production TS tree every repo-wide guard walks: `.ts` only, with the
- *  generated `runtime/` and `type/` barrels skipped. One walk for the guards,
- *  so "which files count" cannot drift per test file. */
+/** Generated stubs the build writes. They are skipped by registered identity,
+ *  never by directory name: `core/layer/runtime` is real production code and
+ *  must stay in the walk (a directory called `runtime` is not a build output).
+ *  The set is by basename because the stub is the only file with this name. */
+const GENERATED_FILES = new Set(["_shared-registry.ts"]);
+
+/** The production TS tree every repo-wide guard walks: `.ts` implementation
+ *  files only, minus the registered generated stubs and `.d.ts` declarations
+ *  (ambient types, not runtime code). One walk for the guards, so "which files
+ *  count" cannot drift per test file. */
 export const walkProductionTs = (dir: string): string[] =>
-  collectSources(dir, {
-    suffixes: [".ts"],
-    skipDirs: new Set(["runtime", "type"]),
-  });
+  collectSources(dir, { suffixes: [".ts"] }).filter(
+    file => !file.endsWith(".d.ts") && !GENERATED_FILES.has(basename(file)),
+  );
 
 /** The one comment stripper: block and line comments become spaces with every
  *  newline kept, so a reported line number still points at real code and a

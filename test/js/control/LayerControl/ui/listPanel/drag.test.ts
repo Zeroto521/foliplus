@@ -925,17 +925,24 @@ describe("ui/drag", () => {
       expect(chrome.length).toBe(0);
     });
 
-    it("toggleFold still routes through the full rebuild", () => {
-      // The fold path is the rebuild counterweight to the incremental
-      // reorder path; the drag module owns it and must keep it.
+    it("toggleFold repaints the mounted rows instead of rebuilding them", () => {
+      // A fold changes only which rows an ancestor hides, never the row set:
+      // the nodes (and the focus, panel anchors and drag session living in
+      // them) must survive the gesture in both directions.
       const { manager, ui } = initFixture({ data: overlays(2) });
-      const before = Array.from(attachedPanel(ui).children);
+      const panel = attachedPanel(ui);
+      const before = Array.from(panel.children);
+      const roleRow = panel.querySelector(
+        `.${CONST.CLASSES.TOGGLE_ALL}[data-role="${ROLE.OVERLAY}"]`,
+      )!;
 
       toggleFold(ui, ROLE.OVERLAY);
-      toggleFold(ui, ROLE.OVERLAY);
+      expect(Array.from(panel.children)).toEqual(before);
+      expect(roleRow.classList.contains(CONST.CLASSES.FOLDED)).toBe(true);
 
-      // Rows re-created (not the same elements), both directions exercised.
-      expect(Array.from(attachedPanel(ui).children)).not.toEqual(before);
+      toggleFold(ui, ROLE.OVERLAY);
+      expect(Array.from(panel.children)).toEqual(before);
+      expect(roleRow.classList.contains(CONST.CLASSES.FOLDED)).toBe(false);
       expect(orderOf(manager)).toEqual(["L0", "L1"]);
     });
   });

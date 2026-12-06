@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const PANEL_HOST = "foliplus/js/ui/panelHost.ts";
+const PANEL_FOLD = "foliplus/js/ui/panelFold.ts";
 const PANEL_ADAPTER = "foliplus/js/core/leaflet/panelOverlay.ts";
 const HEATMAP_PANEL = "foliplus/js/control/HeatmapControl/ui/panel.ts";
 const BORDER_STYLE = "foliplus/js/control/LayerControl/ui/style/border.ts";
@@ -16,7 +16,7 @@ const FILES = [
   "foliplus/js/ui/dropdown.ts",
   "foliplus/js/ui/listbox.ts",
   "foliplus/js/ui/schemePicker.ts",
-  PANEL_HOST,
+  PANEL_FOLD,
   ...CALL_STYLE_FILES,
 ] as const;
 
@@ -37,10 +37,10 @@ const registrarFindings = (sources: Record<string, string>): string[] => {
         out.push(`${rel}: register: ${rhs} is a no-op registrar`);
       }
     }
-    // panelHost calls the injected port instead of forwarding it as a property.
+    // panelFold calls the injected port instead of forwarding it as a property.
     // A no-op replacement removes the call entirely, so require the real call
     // rather than merely scanning for a "register" token.
-    if (rel === PANEL_HOST) {
+    if (rel === PANEL_FOLD) {
       const calls = [...src.matchAll(/\.overlay\.register\s*\(\s*([^)\n]*?)\s*\)/g)];
       if (calls.length === 0) {
         out.push(`${rel}: overlay.register call is missing (no-op registrar)`);
@@ -96,16 +96,16 @@ describe("overlay registration", () => {
     expect(registrarFindings(sources).length).toBeGreaterThan(0);
   });
 
-  it("teeth: a no-op panelHost overlay port is reported", () => {
-    const src = readFileSync(resolve(ROOT, PANEL_HOST), "utf8");
+  it("teeth: a no-op panelFold overlay port is reported", () => {
+    const src = readFileSync(resolve(ROOT, PANEL_FOLD), "utf8");
     const sources: Record<string, string> = {
-      [PANEL_HOST]: src.replace(
+      [PANEL_FOLD]: src.replace(
         "const detach = opts.overlay.register(entry);",
         "const detach = () => {};",
       ),
     };
     const findings = registrarFindings(sources);
-    expect(findings.some(f => f.includes(PANEL_HOST))).toBe(true);
+    expect(findings.some(f => f.includes(PANEL_FOLD))).toBe(true);
   });
 
   it("teeth: a no-op core panel adapter is reported", () => {

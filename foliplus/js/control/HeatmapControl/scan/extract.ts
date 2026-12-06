@@ -21,9 +21,11 @@ const scanMapLayers = (m: HeatmapManager) => {
   m.pointLayers = [];
   const api = map.foliplus!.LayerAPI!;
   // The published View is the only order/role source. Geometry kind comes
-  // from the narrow public layer lookup, not from a second registry scan;
-  // visibility from the one public verdict. A lightweight/stub API has no
-  // view, so it keeps the historical empty-source behaviour.
+  // from the narrow public layer lookup, not from a second registry scan.
+  // LayerControl visibility is deliberately NOT read: it only controls the
+  // map draw, while the heatmap owns its own layer selection (a hidden point
+  // layer is still a selectable source). A lightweight/stub API has no view,
+  // so it keeps the historical empty-source behaviour.
   const view = api.view?.() ?? { rows: [], version: 0 };
   m.viewVersion = view.version;
   const seenIds = new Set<string>();
@@ -33,7 +35,6 @@ const scanMapLayers = (m: HeatmapManager) => {
     const info = api.getLayer?.(row.id) ?? null;
     if (!info) continue;
     if (info.kind !== LAYER_KIND.VECTOR) continue;
-    if (api.visibilityOf?.(row.id)?.visible === false) continue;
 
     const pts = api.extractPoints(row.id);
     if (pts.length === 0) continue;

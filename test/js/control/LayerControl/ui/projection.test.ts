@@ -301,6 +301,20 @@ describe("inZoomRange (author-declared range)", () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the warn-once ledger per control instance", () => {
+    // Two LayerControls on one page are independent UI instances: the same
+    // layer id under both must be reported by both, and the second control's
+    // warning must not be suppressed by the first control's ledger.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const first = makeUIWith({ zoom: 10 });
+    const second = makeUIWith({ zoom: 10 });
+    const layer = layerWithZoom("shared-id", { min: 12, max: 8 });
+    inZoomRange(first, layer);
+    inZoomRange(first, layer);
+    inZoomRange(second, layer);
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
   it("reports the policy degradation once; the row branch is silent", () => {
     // The policy is the single place that warns about an unusable
     // declaration. The row branch returns undefined (falls back to the map range)

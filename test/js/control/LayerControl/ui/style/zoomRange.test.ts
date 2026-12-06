@@ -575,7 +575,12 @@ it("a stored range wins over an unusable declaration and keeps the row editable"
     min: 6,
     max: 12,
   });
-  expect(warn).toHaveBeenCalledTimes(0);
+  // The attach sweep reads the unusable declaration before the stored range
+  // exists and reports it once (the warning ledger is per UI, so this test
+  // sees its own report instead of inheriting an earlier test's suppression).
+  // The stored range still wins for the row itself.
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(String(warn.mock.calls[0][0])).toContain("treating it as undeclared");
 
   fixture.manager.debouncedEnforce?.cancel?.();
   warn.mockRestore();

@@ -35,6 +35,7 @@ describe("LayerUI teardown — the ordered scope", () => {
       "close-filter-panel",
       "finish-rename",
       "dismiss-focus",
+      "clear-focus-auto-cancel",
       "off-change",
       "off-click",
       "off-focusin",
@@ -156,6 +157,19 @@ describe("LayerUI teardown — the ordered scope", () => {
     expect(flush).not.toHaveBeenCalled();
     expect(countOff).not.toHaveBeenCalled();
     for (const off of signalOffs) expect(off).not.toHaveBeenCalled();
+  });
+
+  it("releases the focus auto-cancel listeners as a teardown step", () => {
+    // The focus subsystem binds its own map move/zoom listeners; the scope
+    // collects their release so a throw elsewhere in the teardown cannot
+    // strand them. The handle is idempotent, so dismiss-focus having run
+    // first does not make this a double-detach.
+    const release = vi.fn();
+    ui.focusController.autoCancelCleanup = release;
+
+    ui.unbindEvents();
+
+    expect(release).toHaveBeenCalledTimes(1);
   });
 
   it("disposes the panel's timer owner as a teardown step", () => {
