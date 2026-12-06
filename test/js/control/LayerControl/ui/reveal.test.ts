@@ -134,6 +134,28 @@ describe("reveal UI intent consumer", () => {
     );
   });
 
+  it("public LayerAPI.reveal writes no visibility intent or provenance", () => {
+    const { ui, manager } = fixture(false);
+    vi.useFakeTimers();
+    const intents = ui.intentStore.dumpIntents();
+    const provenance = ui.intentStore.dumpProvenance();
+    expect(manager.reveal("rd1")).toBe(true);
+    // A reveal is a UI intent: it must not turn the author's default into a
+    // user override, and it must not schedule a visibility write.
+    expect(ui.intentStore.dumpIntents()).toEqual(intents);
+    expect(ui.intentStore.dumpProvenance()).toEqual(provenance);
+    expect(ui.intentStore.isIntentSet("rd1", "visible")).toBe(false);
+  });
+
+  it("public LayerAPI.reveal reports the reveal outcome, not a skipped write", () => {
+    const { ui, manager } = fixture(false);
+    // The id is registered and the panel is attached, but no row can be
+    // shown: the answer must be false, not the true of a no-op visibility
+    // write the reveal path never needed.
+    ui.uiContainer!.innerHTML = "";
+    expect(manager.reveal("rd1")).toBe(false);
+  });
+
   it("also unfolds an ancestor folder whose role differs from the layer's", () => {
     const { ui, manager } = fixture(true);
     const key = "folder:overlay:roads";

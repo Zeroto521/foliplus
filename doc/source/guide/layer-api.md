@@ -35,7 +35,7 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | `view` | read | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it. |
 | `getLayer` | read | One layer's view row by id, or `null` when unregistered. Both implementations provide it. |
 | `dispatch` | write | Submit a visibility command through the one apply funnel; returns `false` for unknown commands, ids or pre-attach calls. |
-| `reveal` | UI intent | Unfold, scroll to and briefly highlight a layer's panel row. Never changes visibility or persisted state. |
+| `reveal` | UI intent | Unfold, scroll to and briefly highlight a layer's panel row. Never changes a layer's visibility or layer state; the unfolded panel state is persisted like a manual unfold. Returns `false` for an unknown id, a detached panel, or a row that cannot be shown. |
 | `intentVisible` | read | The user's stored visibility choice, or the declared default when untouched. This is intent, not effective paint state. |
 | `createCanvas` | factory | Create a canvas-owned layer from the shared canvas seam. |
 | `createLayers` | factory | Create the standard layer set owned by a component. |
