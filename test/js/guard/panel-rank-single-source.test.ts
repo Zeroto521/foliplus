@@ -2,7 +2,8 @@
 // A new panel whose id is absent from RANK_KEY_OF_ID, a hand-filled rank at a
 // createPanel site, or a port that drops the rank all silently split the
 // Escape/press priority into a second source. This guard fails on each.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { OVERLAY_IDS, rankForId } from "#core/overlay/index.js";
@@ -11,22 +12,10 @@ const ROOT = process.cwd();
 const CTRL_ROOT = resolve(ROOT, "foliplus", "js", "control");
 const PORT = "foliplus/js/core/leaflet/panelOverlay.ts";
 
-const walk = (dir: string, out: string[] = []): string[] => {
-  for (const name of readdirSync(dir)) {
-    const p = resolve(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
-
-const stripComments = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-
 /** Panel sites: owner + localId literals inside a createPanel({...}) call. */
 const panelSites = (): { file: string; owner: string; localId: string }[] => {
   const out: { file: string; owner: string; localId: string }[] = [];
-  for (const file of walk(CTRL_ROOT)) {
+  for (const file of walkFiles(CTRL_ROOT, { extensions: [".ts"] })) {
     const src = stripComments(readFileSync(file, "utf8"));
     for (const m of src.matchAll(/createPanel\(\{([\s\S]*?)\}\)/g)) {
       const body = m[1];
@@ -48,7 +37,7 @@ describe("panel rank single source", () => {
 
   it("no createPanel site hand-fills a rank number", () => {
     const handFilled: string[] = [];
-    for (const file of walk(CTRL_ROOT)) {
+    for (const file of walkFiles(CTRL_ROOT, { extensions: [".ts"] })) {
       const src = stripComments(readFileSync(file, "utf8"));
       for (const m of src.matchAll(/createPanel\(\{([\s\S]*?)\}\)/g)) {
         if (/\brank:\s*\d/.test(m[1])) handFilled.push(file);

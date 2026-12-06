@@ -144,6 +144,15 @@ it("has no sibling-order or registry-neighbour source in the panel modules", () 
   }
 });
 
+it("keeps every allowlisted sibling read live (stale entry is RED)", () => {
+  for (const [file, allowed] of Object.entries(ALLOWED_SIBLING_READS)) {
+    const code = codeOnly(read(`${PANEL_DIR}/${file}`));
+    for (const read of allowed) {
+      expect(code, `${file}: allowlisted read "${read}" is stale`).toContain(read);
+    }
+  }
+});
+
 it("strips single-quoted strings and regex literals before scanning", () => {
   expect(codeOnly("const s = 'previousElementSibling';")).not.toContain(
     "previousElementSibling",

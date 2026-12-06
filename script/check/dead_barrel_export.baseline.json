@@ -761,30 +761,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/MeasureControl/collision.ts",
-      "symbol": "ChipOf",
-      "line": 110,
-      "kind": "define",
-      "card": 65,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/control/MeasureControl/collision.ts",
-      "symbol": "PlanResult",
-      "line": 110,
-      "kind": "define",
-      "card": 65,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/control/MeasureControl/collision.ts",
-      "symbol": "Projector",
-      "line": 110,
-      "kind": "define",
-      "card": 65,
-      "reason": "delete export"
-    },
-    {
       "path": "foliplus/js/control/SearchControl/logic/history.ts",
       "symbol": "addHistoryEntry",
       "line": 225,
@@ -993,22 +969,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/command/present.ts",
-      "symbol": "declaredRoleOf",
-      "line": 197,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/command/present.ts",
-      "symbol": "reconcileOf",
-      "line": 197,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
-    {
       "path": "foliplus/js/core/layer/resolve/filter.ts",
       "symbol": "buildFilterModel",
       "line": 481,
@@ -1127,22 +1087,6 @@
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "declaredRoleOf",
-      "line": 140,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "reconcileOf",
-      "line": 140,
-      "kind": "re-export",
-      "card": 101,
-      "reason": "delete export"
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
@@ -1561,7 +1505,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/z.ts",
+      "path": "foliplus/js/core/layer/runtime/z.ts",
       "symbol": "LABEL_Z_OFFSET",
       "line": 117,
       "kind": "define",
@@ -1634,30 +1578,6 @@
     },
     {
       "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "buildMarkerIcon",
-      "line": 30,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "captureAuthorIcon",
-      "line": 30,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "isIconLeaf",
-      "line": 30,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
       "symbol": "GLYPH_PREFIXES",
       "line": 59,
       "kind": "re-export",
@@ -1693,30 +1613,6 @@
       "symbol": "readZoomRange",
       "line": 77,
       "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/markerIcon.ts",
-      "symbol": "buildMarkerIcon",
-      "line": 975,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/markerIcon.ts",
-      "symbol": "captureAuthorIcon",
-      "line": 975,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/markerIcon.ts",
-      "symbol": "isIconLeaf",
-      "line": 975,
-      "kind": "define",
       "card": 62,
       "reason": "move to live root"
     },

@@ -66,8 +66,9 @@ type AllowEntry = {
 //   "LayerControl/ui/overlayPanel/filter.ts:507":
 // The live allowlist below uses rel + anchors so an import move does not go stale.
 // Provenance (this merge): the Heatmap entries were relocated from
-// extract.ts/manager.ts/ui.ts to scan/extract.ts, manager/core.ts,
-// manager/surface.ts and ui/panel.ts by the manager/+ui/ split; main's
+// extract.ts/manager.ts/ui.ts to scan/extract.ts, manager/core.ts and
+// ui/panel.ts by the manager/+ui/ split (surface.ts was later folded into
+// manager/composition.ts); main's
 // reason strings are kept verbatim at the new mirrored paths.
 
 const ALLOW_ENTRIES: readonly AllowEntry[] = [
@@ -104,7 +105,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 34,
+    nearLine: 29,
     lineAnchor: 'role: "layer" | "label";',
     contextAnchor: 'key: string; role: "layer" | "label";',
     reason:
@@ -112,63 +113,63 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 44,
+    nearLine: 38,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.ICON, role: "layer",',
     reason: 'STYLE_DIM_TABLE[ICON].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 52,
+    nearLine: 45,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.ICON_COLOR, role: "layer",',
     reason: 'STYLE_DIM_TABLE[ICON_COLOR].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 60,
+    nearLine: 52,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.MARKER_COLOR, role: "layer",',
     reason: 'STYLE_DIM_TABLE[MARKER_COLOR].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 68,
+    nearLine: 59,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.FILL, role: "layer",',
     reason: 'STYLE_DIM_TABLE[FILL].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 81,
+    nearLine: 66,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.SIZE, role: "layer",',
     reason: 'STYLE_DIM_TABLE[SIZE].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 89,
+    nearLine: 73,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.BORDER, role: "layer",',
     reason: 'STYLE_DIM_TABLE[BORDER].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 102,
+    nearLine: 80,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.OPACITY, role: "layer",',
     reason: 'STYLE_DIM_TABLE[OPACITY].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 110,
+    nearLine: 87,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.ZOOM_RANGE, role: "layer",',
     reason: 'STYLE_DIM_TABLE[ZOOM_RANGE].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 156,
+    nearLine: 132,
     lineAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
     contextAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
     reason:
@@ -176,7 +177,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 162,
+    nearLine: 137,
     lineAnchor: 'd => !d.delegatedOwned && d.role === "layer",',
     contextAnchor:
       'const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.delegatedOwned && d.role === "layer",',
@@ -235,7 +236,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/registry.ts",
-    nearLine: 155,
+    nearLine: 169,
     lineAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
     contextAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
     reason: 'dimsInRole("layer") — style panel dimension role',

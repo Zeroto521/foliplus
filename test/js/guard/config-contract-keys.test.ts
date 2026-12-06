@@ -28,8 +28,9 @@
 //
 // The contract keys are read from the generated `foliplus/js/config-schema.ts`,
 // so a schema rename updates the guard's subject instead of silently passing.
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { existsSync, readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
@@ -120,27 +121,12 @@ let jsFileListCache: string[] | null = null;
 const jsFileList = (): string[] => (jsFileListCache ??= jsFiles());
 
 /** Drop TS comments, keeping newlines so line numbers stay meaningful. */
-const stripComments = (src: string) =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => "\n".repeat(m.split("\n").length - 1))
-    .replace(/\/\/[^\n]*/g, "");
 
 /** Every `foliplus/js` TS file as repo- relative paths. */
-const jsFiles = (): string[] => {
-  const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-      } else if (entry.name.endsWith(".ts")) {
-        out.push(relative(REPO_ROOT, full).replace(/\\/g, "/"));
-      }
-    }
-  };
-  walk(JS_ROOT);
-  return out.sort();
-};
+const jsFiles = (): string[] =>
+  [...walkFiles(JS_ROOT, { extensions: [".ts"] })]
+    .map(full => relative(REPO_ROOT, full).replace(/\\/g, "/"))
+    .sort();
 
 /** Property keys declared in the generated schema module. */
 const schemaKeys = (src: string): string[] => {

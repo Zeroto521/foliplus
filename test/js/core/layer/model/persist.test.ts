@@ -1,6 +1,7 @@
 // test/js/core/layer/model/persist — saved order documents load through the repair funnel.
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  PLACEMENT_SOURCE,
   type OrderDoc,
   assignmentOf,
   folderKeyByName,
@@ -35,7 +36,24 @@ describe("loadOrderDoc", () => {
     expect(doc).not.toBeNull();
     expect(doc!.nodes["layer:a"].rank).toBe("a0");
     expect(doc!.nodes["layer:a"].assignment).toBeUndefined();
-    expect(assignmentOf(doc!.nodes["layer:a"])).toBe("intent");
+    expect(assignmentOf(doc!.nodes["layer:a"])).toBe(PLACEMENT_SOURCE.INTENT);
+  });
+
+  it("repairs a removed author assignment to intent, never dual-reads it", () => {
+    saveRecord(
+      orderKeyOf(map),
+      { version: 1, order: savedNode("author") },
+      "LayerControl",
+    );
+    const doc = loadOrderDoc(map);
+    expect(doc).not.toBeNull();
+    expect(doc!.nodes["layer:a"].rank).toBe("a0");
+    // Deterministic repair: the removed word is dropped and reads as the
+    // legacy intent default, exactly like any other unrecognized value.
+    expect(doc!.nodes["layer:a"].assignment).toBeUndefined();
+    expect(assignmentOf(doc!.nodes["layer:a"])).toBe(PLACEMENT_SOURCE.INTENT);
+    // Not a dual read: the removed word is no longer a vocabulary member.
+    expect(Object.values(PLACEMENT_SOURCE)).not.toContain("author");
   });
 
   it("keeps a legal saved assignment intact", () => {

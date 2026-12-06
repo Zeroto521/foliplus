@@ -1,7 +1,8 @@
-// test/js/guard/shared/source-scan — shared recursive file walk for repo-wide guards.
+// test/js/guard/shared/source-scan — shared recursive file walk and comment
+// stripping for repo-wide guards.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { collectSources } from "#script/check/source-scan.mjs";
+import { collectSources, stripComments } from "#script/check/source-scan.mjs";
 
 export type WalkOptions = {
   /** Directory basenames pruned at every level (node_modules, dist, ...). */
@@ -18,6 +19,11 @@ export const walkProductionTs = (dir: string): string[] =>
     suffixes: [".ts"],
     skipDirs: new Set(["runtime", "type"]),
   });
+
+/** The one comment stripper: block and line comments become spaces with every
+ *  newline kept, so a reported line number still points at real code and a
+ *  comment naming an identifier never counts as code. */
+export { stripComments };
 
 /** Every regular file below dir, depth-first, in readdir order. */
 export function* walkFiles(dir: string, options: WalkOptions = {}): Generator<string> {

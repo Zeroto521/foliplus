@@ -496,7 +496,7 @@ describe("menu canConfigure equivalence", () => {
       expect(sliceBody(src, "const SIZE_DIMENSION", "contentChange:")).not.toMatch(
         /valueSource:/,
       );
-      expect(src).toMatch(/intentKeys: \[INTENT\.SIZE\]/);
+      expect(src).not.toMatch(/intentKeys:/);
     });
     it("icon row reads styleCapability; icon opts into the default valueSource", () => {
       const src = readSource("foliplus/js/control/LayerControl/ui/style/icon.ts");
@@ -506,7 +506,7 @@ describe("menu canConfigure equivalence", () => {
       expect(sliceBody(src, "const ICON_DIMENSION", "contentChange:")).not.toMatch(
         /valueSource:/,
       );
-      expect(src).toMatch(/intentKeys: \[INTENT\.ICON\]/);
+      expect(src).not.toMatch(/intentKeys:/);
     });
   });
 });

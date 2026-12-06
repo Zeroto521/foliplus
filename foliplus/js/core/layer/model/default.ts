@@ -9,7 +9,6 @@
 // layer without a folder declaration has no declared folder to own its placement;
 // its rank still follows the declaration index, i.e. the folium registration order,
 // and the node carries PLACEMENT_SOURCE.DECLARED (the foliplus read-time fact).
-// "author" is reserved for genuinely folium-native facts, not for this projection.
 import type { LayerRole } from "../role.js";
 import {
   type OrderDoc,

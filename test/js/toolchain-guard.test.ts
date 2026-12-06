@@ -471,6 +471,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
   "layer-public-surface":
     "first-party controls import only the public LayerAPI surface from core/layer; internal named imports need a carded, non-stale admission",
+  "layerdoc-single-record":
+    "the aggregated LayerDoc record keeps one key, one timer and one debounce value; no production code reads a pre-aggregation key outside the one-shot cleanup",
   "hidden-filter-read-source":
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
@@ -602,7 +604,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "order-write-funnel":
     "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
   "assignment-schema":
-    "placement provenance is the closed author/declared/intent vocabulary with intent as the legacy default and invalid values repaired",
+    "placement provenance is the closed declared/intent vocabulary with intent as the legacy default and invalid values repaired to intent",
   "placement-provenance":
     "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
   "prototype-assembly":
