@@ -1,4 +1,4 @@
-// core/layer/z — the layer z ladder, in one place.
+// core/layer/runtime/z — the layer z ladder, in one place.
 //
 // Contract: only leaves (layers) own a pane and a z slot. Folder/group nodes own
 // neither; their subtree position in the DFS leaf order prices the leaves, so a
@@ -37,9 +37,9 @@
 // recreate the "two places must stay in sync" problem this file exists to end.
 //
 // Pure: no DOM, no CONFIG, no Leaflet.
-import { PANE_ROLE, ROLE, Z_INDEX } from "./const.js";
-import type { LayerRole } from "./role.js";
-import type { PaneRole } from "./runtime/type.js";
+import { PANE_ROLE, ROLE, Z_INDEX } from "../const.js";
+import type { LayerRole } from "../role.js";
+import type { PaneRole } from "./type.js";
 
 /** A layer's label pane rides one step above its own panes: the labels cover
  *  that layer's geometry, and the next layer up still covers the labels — the
