@@ -355,6 +355,7 @@ export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command } from "./command/dispatch.js";
 export {
+  SAVE_DEBOUNCE_MS,
   clearLayerDocDomain,
   flushLayerDoc,
   layerDocKeyOf,
