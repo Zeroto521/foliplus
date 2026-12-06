@@ -1,19 +1,26 @@
 #!/usr/bin/env node
-// script/check/core-class-literal — no scheme-picker class literal in core, so the ui vocabulary keeps its one owner
+// script/check/core-class-literal — no ui-owned class literal spelled bare in core, so each vocabulary keeps its one owner
 /**
- * Guard: no scheme-picker class literal in core production code.
+ * Guard: no bare `foliplus-*` class literal in core production code unless
+ * the token is defined by a named core owner module.
  *
- * The scheme-picker vocabulary lives in ui/schemePickerClassName.js (one owner
- * for every name the shared picker and the shared row builder spell). core
- * cannot import a component const, so the names belong to ui/, and core
- * callers (today: ui/rampForm.ts) read the list directly; none in core spells it.
+ * Class-name vocabularies have one owner each: ui/ owns the shared chrome
+ * (`ui/*ClassName.ts`, published through #ui/index.js), core owns the names it
+ * must know itself (pane names, marker chassis, hint). core cannot import a
+ * component const, so a bare literal in core is either a legitimate core-owned
+ * definition or a copy of somebody else's vocabulary.
  *
- * A bare `foliplus-scheme-picker-*` literal reappearing in core is the drift
- * this guard fails on. Left-side negative lookbehind plus right-side word-
- * bound means only an independent class-name token matches; a
- * `data-foliplus-scheme-picker-x` attribute or a `--foliplus-scheme-picker-y`
- * CSS variable never trips it — the name char to their left trips the
- * lookbehind.
+ * Earlier this guard watched only `foliplus-scheme-picker-`, which left every
+ * other prefix to a different guard (class-owner does not scan core by default),
+ * so the three guards shifted blame to each other. The watched set is now the
+ * whole `foliplus-` namespace; the core-owned tokens are an exact
+ * `file|token` allowlist with a reason per entry, and a stale entry fails the
+ * test that runs this guard against the real tree.
+ *
+ * A bare literal is an independent class-name token: left-side negative
+ * lookbehind plus right-side word-bound means a `data-foliplus-x` attribute, a
+ * `--foliplus-x` CSS variable or a `.foliplus-x` selector string never trips
+ * it.
  *
  * Usage: `node script/check/core-class-literal.mjs [--check] [--root <dir>]`
  *   Without `--check` the script prints its inventory and always exits 0.
@@ -28,42 +35,80 @@ import path from "node:path";
  *  not by a test-side literal. */
 const JS_ROOT_REL = path.join("foliplus", "js", "core");
 
-/** Class prefixes this guard watches. Word-bounded on the right. */
-const PREFIXES = ["foliplus-scheme-picker-"];
+/** Core-owned class tokens, keyed `<repo-relative file>|<token>`.
+ *
+ *  Each entry is a definition, not a consumer: the file is where that name is
+ *  owned. Anything else in core must read its name from the owner module
+ *  (ui vocabulary through #ui/index.js). Keep this list exact and stale-checked
+ *  — a broad entry would hide the drift the guard exists for. */
+const ALLOWED = {
+  "foliplus/js/core/layer/const.ts|foliplus-layer-pane":
+    "the layer pane class is a core pane fact, owned by core/layer/const",
+  "foliplus/js/core/leaflet/deliconClassName.ts|foliplus-del-icon":
+    "core class-name owner module for the delete icon",
+  "foliplus/js/core/leaflet/markerClassName.ts|foliplus-marker-default":
+    "core class-name owner module for the marker chassis",
+  "foliplus/js/core/leaflet/markerClassName.ts|foliplus-marker-chassis":
+    "core class-name owner module for the marker chassis",
+  "foliplus/js/core/leaflet/markerClassName.ts|foliplus-marker-scale-wrapper":
+    "core class-name owner module for the marker chassis",
+  "foliplus/js/core/leaflet/markerClassName.ts|foliplus-shape-pin":
+    "core class-name owner module for the marker shape",
+  "foliplus/js/core/leaflet/markerClassName.ts|foliplus-shape-square":
+    "core class-name owner module for the marker shape",
+  "foliplus/js/core/overlay/hintClassName.ts|foliplus-hint":
+    "core class-name owner module for the per-map hint surface",
+  "foliplus/js/core/overlay/hintClassName.ts|foliplus-hint-icon":
+    "core class-name owner module for the per-map hint surface",
+};
 
-/** Left-side negative lookbehind + right-side word-bound: the match must be
- *  an independent class-name token. A `data-foliplus-scheme-picker-x`
- *  attribute, a `--foliplus-scheme-picker-x` CSS variable, or a
- *  `.foliplus-scheme-picker-x` selector string does not count — the name
- *  char immediately to its left (`-` or `.`) trips the lookbehind. */
+/** Left-side negative lookbehind: the match must be an independent class-name
+ *  token. The name char immediately to its left (`-`, `.`) keeps attributes,
+ *  CSS variables and selector strings out. */
 const PREFIX = "(?<![A-Za-z0-9_.-])";
 
-/** Right-boundary: one or more name chars (the class tail), then not another.
+/** Right boundary: one or more name chars (the class tail), then not another.
  *  Word-bounded on the right so a longer class sharing the prefix never
  *  absorbs the match. */
 const SUFFIX = "[a-z0-9]+(?:-[a-z0-9]+)*(?![a-zA-Z0-9_-])";
 
+/** Fresh regex per file: a global regex carries lastIndex between files. */
+const tokenRe = () => new RegExp(`${PREFIX}foliplus-${SUFFIX}`, "g");
+
 /** Alias kept for the test surface: the shared collectSources is the walk. */
 const walk = dir => collectSources(dir);
+
+const tokensOf = (root, file) => {
+  const rel = path.relative(root, file).split(path.sep).join("/");
+  const src = stripComments(fs.readFileSync(file, "utf8"));
+  const tokens = [];
+  const re = tokenRe();
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    tokens.push({ rel, token: m[0], line: src.slice(0, m.index).split("\n").length });
+  }
+  return tokens;
+};
 
 const scan = root => {
   const hits = [];
   for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
-    const src = stripComments(fs.readFileSync(file, "utf8"));
-    for (const prefix of PREFIXES) {
-      const re = new RegExp(PREFIX + prefix + SUFFIX, "g");
-      let m;
-      while ((m = re.exec(src)) !== null) {
-        const line = src.slice(0, m.index).split("\n").length;
-        hits.push({
-          file: path.relative(root, file).split(path.sep).join("/"),
-          line,
-          token: m[0],
-        });
-      }
+    for (const t of tokensOf(root, file)) {
+      if (`${t.rel}|${t.token}` in ALLOWED) continue;
+      hits.push({ file: t.rel, line: t.line, token: t.token });
     }
   }
   return hits;
+};
+
+/** Allowlist entries whose token no longer exists: the owner was renamed or
+ *  deleted, so the exemption must go with it (a dead exemption hides drift). */
+const staleAllowlist = root => {
+  const seen = new Set();
+  for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
+    for (const t of tokensOf(root, file)) seen.add(`${t.rel}|${t.token}`);
+  }
+  return Object.keys(ALLOWED).filter(key => !seen.has(key));
 };
 
 const main = (argv = [], root = process.cwd()) => {
@@ -78,14 +123,16 @@ const main = (argv = [], root = process.cwd()) => {
   }
   const hits = scan(root);
   if (hits.length === 0) {
-    console.log(`core-class-literal: scheme-picker vocabulary clean in ${JS_ROOT_REL}`);
+    console.log(`core-class-literal: class vocabulary clean in ${JS_ROOT_REL}`);
     return 0;
   }
   console.error(
     `core-class-literal: ${hits.length} bare literal(s) in ${JS_ROOT_REL}:`,
   );
   for (const h of hits) console.error(`  ${h.file}:${h.line}  ${h.token}`);
-  console.error("Read these from ui/schemePickerClassName.js via #ui/index.js.");
+  console.error(
+    "Read these from their owner module (ui vocabulary via #ui/index.js), or add an exact ALLOWED entry with its reason.",
+  );
   return check ? 1 : 0;
 };
 
@@ -100,4 +147,4 @@ if (
   process.exit(main(process.argv.slice(2)));
 }
 
-export { main, scan, walk };
+export { ALLOWED, main, scan, staleAllowlist, walk };
