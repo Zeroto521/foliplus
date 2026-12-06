@@ -141,11 +141,14 @@ class TestHeatmapControlSelectionBrowser:
 
             assert not errors, f"JS errors: {errors}"
 
-    def test_clear_keeps_panel_expanded_and_focuses_clear(self, browser, tmp_path):
-        """Clear restores the declaration without collapsing the panel.
+    def test_clear_keeps_panel_expanded_and_focuses_a_visible_control(
+        self, browser, tmp_path
+    ):
+        """Clear keeps the panel expanded and never drops focus on <body>.
 
-        The restored source keeps the Clear row visible, so focus stays on its
-        own button; the hidden-button fallback is covered by the unit test.
+        A true clear leaves no source selected, so the Clear row itself is
+        hidden; the shared reset focus policy then hands focus to the layer
+        dropdown trigger (the first usable control).
         """
         with use_page(_make_page, browser, tmp_path, num_layers=1) as (page, errors):
             page.evaluate(_js("HeatmapControl/click_toggle_button"))
@@ -161,8 +164,19 @@ class TestHeatmapControlSelectionBrowser:
             assert state["expanded"] is True, (
                 f"Clear must keep the heatmap panel expanded: {state}"
             )
-            assert state["focusIsClear"] is True, (
-                f"Clear must keep focus on its own button: {state}"
+            assert state["focusIsClear"] is False, (
+                f"the hidden Clear button must not claim focus: {state}"
+            )
+            focus_is_trigger = page.evaluate(
+                "() => {"
+                " const select = document.querySelector('select[data-heatmap-layer]');"
+                " const trigger = select && select.parentElement"
+                "   && select.parentElement.querySelector('button');"
+                " return !!trigger && document.activeElement === trigger;"
+                "}"
+            )
+            assert focus_is_trigger, (
+                "focus should fall to the layer dropdown trigger, not <body>"
             )
             assert not errors, f"JS errors: {errors}"
 
@@ -272,10 +286,15 @@ class TestHeatmapControlSelectionBrowser:
             )
             assert not errors, f"JS errors: {errors}"
 
-    def test_clear_restores_the_declaration_in_the_same_session(
+    def test_clear_does_not_restore_the_declaration_in_the_same_session(
         self, browser, tmp_path
     ):
-        """Clear drops the record and re-opens the declaration, no reload needed."""
+        """Clear is the user's decision; the declaration reapplies on reload.
+
+        The record is deleted, so a fresh session applies the Python starting
+        state again, but the session that pressed Clear stays cleared: the
+        rebuild must not re-select the declared layer and redraw it.
+        """
         with use_page(
             _make_page,
             browser,
@@ -296,6 +315,7 @@ class TestHeatmapControlSelectionBrowser:
             declared = page.evaluate(
                 _js("HeatmapControl/read_manager_auto_select_state")
             )["selectedLayerId"]
+            assert declared is not None, "the declared layer should start selected"
 
             page.evaluate(_js("HeatmapControl/click_clear_button"))
             page.wait_for_selector(
@@ -309,18 +329,14 @@ class TestHeatmapControlSelectionBrowser:
             assert page.evaluate(_js("HeatmapControl/heatmap_storage_absent")), (
                 "Clear must delete the persisted record"
             )
-            # Clear restores the declaration in the same session (no reopen):
-            # the source is selected again and the canvas is redrawn, so the
-            # row stays filterable.
-            assert cleared["selectedLayerId"] == declared, (
-                f"the declaration should come back after Clear: {cleared}"
+            assert cleared["selectedLayerId"] is None, (
+                f"Clear must not re-select the declared layer: {cleared}"
             )
-            assert cleared["hasCachedFeatures"] is True, (
-                f"Clear must redraw the declared layer: {cleared}"
+            assert cleared["hasCachedFeatures"] is False, (
+                f"Clear must not redraw the declared layer: {cleared}"
             )
-            canvases = page.evaluate(snippet("HeatmapControl/selection_canvas_hidden"))
-            assert canvases and not all(canvases), (
-                f"the heatmap canvas should be visible after Clear + reopen: {canvases}"
+            assert cleared["extraBodyHidden"] is True, (
+                f"the source rows should be hidden after Clear: {cleared}"
             )
             assert not errors, f"JS errors: {errors}"
 

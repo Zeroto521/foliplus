@@ -50,12 +50,14 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       // layers exist but LayerControl has every one unchecked; otherwise the
       // map really has no point layer.
       const missingLayerControl = !ctrl.mgr.map.foliplus?.LayerAPI?.isLayerControl;
-      const hintKey = missingLayerControl
-        ? "no_layercontrol"
+      // Each key stays a literal T("...") call: the locale guard proves a
+      // table entry is used by scanning for the call, not for the key name.
+      const hintText = missingLayerControl
+        ? ctrl.T("no_layercontrol")
         : ctrl.mgr.hasHiddenPointLayers
-          ? "no_visible_layer"
-          : "no_layer";
-      ctrl.mgr.map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T(hintKey), {
+          ? ctrl.T("no_visible_layer")
+          : ctrl.T("no_layer");
+      ctrl.mgr.map.foliplus!.hint.set(ctrl.config.name, "", hintText, {
         duration: HINT_DURATION.LONG,
       });
       ctrl.mgr.hasScanned = true;
