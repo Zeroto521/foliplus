@@ -5,15 +5,12 @@ import {
   type OrderDoc,
   childrenOf,
   createBranch,
-  deleteEmptyBranch,
-  emptyOrderDoc,
+  defaultDoc,
   isOrderDoc,
-  moveBefore,
   moveBranch,
   moveInto,
   moveToIndex,
   renameBranch,
-  resetOrder,
   restore,
   sanitizeOrderDoc,
   stepNode,
@@ -178,17 +175,6 @@ describe("commands", () => {
     expect(d.nodes["layer:a"].hidden).toBeUndefined();
   });
 
-  it("moveBefore re-parents and inserts before the target", () => {
-    let d = doc({
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
-      "layer:b": { kind: ORDER_KIND.LAYER, parent: null, rank: "a1" },
-      "layer:c": { kind: ORDER_KIND.LAYER, parent: null, rank: "a2" },
-    });
-    d = moveBefore(d, "layer:c", "layer:b");
-    expect(childrenOf(d, null)).toEqual(["layer:a", "layer:c", "layer:b"]);
-    expect(d.nodes["layer:c"].parent).toBeNull();
-  });
-
   it("moveInto places at an index inside a container", () => {
     let d = doc({
       "folder:overlay:f": {
@@ -299,8 +285,8 @@ describe("commands", () => {
     expect(stepNode(d, "layer:nope", -1)).toBe(d);
   });
 
-  it("createBranch / renameBranch / deleteEmptyBranch manage folder branches", () => {
-    let d = emptyOrderDoc();
+  it("createBranch / renameBranch manage folder branches", () => {
+    let d = defaultDoc([]);
     d = createBranch(d, "folder", "folder:overlay:new", "New", "overlay");
     expect(d.nodes["folder:overlay:new"]).toMatchObject({
       kind: ORDER_KIND.FOLDER,
@@ -309,33 +295,16 @@ describe("commands", () => {
     });
     d = renameBranch(d, "folder:overlay:new", "Renamed");
     expect(d.nodes["folder:overlay:new"].name).toBe("Renamed");
-    d = deleteEmptyBranch(d, "folder:overlay:new");
-    expect(d.nodes["folder:overlay:new"]).toBeUndefined();
   });
 
-  it("deleteEmptyBranch refuses a non-empty branch", () => {
-    const d = doc({
-      "folder:overlay:f": {
-        kind: ORDER_KIND.FOLDER,
-        parent: null,
-        rank: "a0",
-        name: "F",
-        role: "overlay",
-      },
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:f", rank: "a0" },
-    });
-    expect(deleteEmptyBranch(d, "folder:overlay:f")).toBe(d);
-  });
-  it("renameBranch / deleteEmptyBranch are defensive on unknown and layer keys", () => {
+  it("renameBranch is defensive on unknown and layer keys", () => {
     const d = doc({
       "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
     });
     // Unknown key — no-op returns the same document.
     expect(renameBranch(d, "folder:overlay:missing", "X")).toBe(d);
-    expect(deleteEmptyBranch(d, "folder:overlay:missing")).toBe(d);
     // A layer key is not a branch — no-op.
     expect(renameBranch(d, "layer:a", "X")).toBe(d);
-    expect(deleteEmptyBranch(d, "layer:a")).toBe(d);
   });
 
   it("isOrderDoc rejects a non-folder node carrying a role", () => {
@@ -351,15 +320,6 @@ describe("commands", () => {
         }),
       ),
     ).toBe(false);
-  });
-
-  it("resetOrder returns a clone of the defaults", () => {
-    const defaults = doc({
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
-    });
-    const r = resetOrder(defaults);
-    expect(r.nodes["layer:a"]).toEqual(defaults.nodes["layer:a"]);
-    expect(r).not.toBe(defaults);
   });
 });
 
@@ -395,39 +355,6 @@ describe("command edge cases", () => {
     expect(out.nodes["layer:a"].hidden).toBeUndefined();
   });
 
-  it("moveBefore ignores a non-layer source", () => {
-    const d = base();
-    expect(moveBefore(d, "folder:overlay:f", "layer:b")).toBe(d);
-  });
-
-  it("moveBefore moves across parents", () => {
-    const d = doc({
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
-      "layer:b": { kind: ORDER_KIND.LAYER, parent: "layer:a", rank: "a1" },
-    });
-    const out = moveBefore(d, "layer:b", "layer:a");
-    expect(out.nodes["layer:b"].parent).toBeNull();
-  });
-
-  it("moveBefore to a non-first sibling computes a rank inside the gap", () => {
-    const d = base();
-    const out = moveBefore(d, "layer:b", "folder:overlay:f");
-    const r = out.nodes["layer:b"].rank;
-    expect(r > d.nodes["layer:a"].rank && r < d.nodes["folder:overlay:f"].rank).toBe(
-      true,
-    );
-  });
-
-  it("moveBefore handles equal-rank neighbours without renumbering", () => {
-    const d = doc({
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
-      "layer:b": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" },
-      "layer:c": { kind: ORDER_KIND.LAYER, parent: null, rank: "a1" },
-    });
-    const out = moveBefore(d, "layer:c", "layer:b");
-    expect(out.nodes["layer:c"].rank).toBe("a0");
-  });
-
   it("moveInto ignores a layer container", () => {
     const d = base();
     expect(moveInto(d, "layer:b", "layer:a")).toBe(d);
@@ -461,11 +388,6 @@ describe("command edge cases", () => {
   it("createBranch ignores a group carrying a role", () => {
     const d = base();
     expect(createBranch(d, "group", "group:g", "G", "overlay")).toBe(d);
-  });
-
-  it("resetOrder falls back to empty for an invalid default", () => {
-    const out = resetOrder({ nodes: {} } as unknown as OrderDoc);
-    expect(out.nodes).toEqual({});
   });
 
   it("restore returns an unchanged clone for a visible layer", () => {

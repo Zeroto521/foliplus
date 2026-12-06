@@ -1,5 +1,6 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/rail-listener-scope — rail pointer wakeups stay on one delegated container.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -39,19 +40,12 @@ const codeOnly = (src: string): string =>
 
 const sources = (): { rel: string; code: string }[] => {
   const out: { rel: string; code: string }[] = [];
-  const walk = (dir: string): void => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (name.endsWith(".ts")) {
-        out.push({
-          rel: relative(ROOT, path).replace(/\\/g, "/"),
-          code: codeOnly(readFileSync(path, "utf8")),
-        });
-      }
-    }
-  };
-  walk(RAIL_DIR);
+  for (const path of walkFiles(RAIL_DIR, { extensions: [".ts"] })) {
+    out.push({
+      rel: relative(ROOT, path).replace(/\\/g, "/"),
+      code: codeOnly(readFileSync(path, "utf8")),
+    });
+  }
   return out;
 };
 

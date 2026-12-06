@@ -157,15 +157,8 @@ export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex, presentOf } from "./runtime/presence.js";
-export {
-  childrenOfView,
-  projectBlocks,
-  projectRows,
-  projectView,
-  projectZ,
-  resolveOrderView,
-} from "./resolve/view.js";
-export type { OrderView, ProjectedEntry, RoleOf } from "./resolve/view.js";
+export { resolveOrderView } from "./resolve/view.js";
+export type { OrderView, ProjectedEntry } from "./resolve/view.js";
 export {
   clearOrderDoc,
   loadOrderDoc,
@@ -178,21 +171,18 @@ export {
 // declares (a future internal export there must not leak by accident).
 export {
   createBranch,
-  deleteEmptyBranch,
   deleteBranch,
   dropNode,
-  moveBefore,
   moveBranch,
   moveInto,
   moveToIndex,
   pruneEmptyFolders,
   renameBranch,
-  resetOrder,
   restore,
   stepNode,
   suppress,
 } from "./command/operation.js";
-export { childrenOf, leafKeysOf, resolveView, subtreeLeaves } from "./resolve/tree.js";
+export { childrenOf, resolveView } from "./resolve/tree.js";
 export type { Present } from "./resolve/tree.js";
 // The public surface is preserved: model/ owns these implementations now.
 export { ORDER_KIND, NODE_KEY_PREFIX, ORDER_KIND_DESCRIPTOR } from "./model/kind.js";
@@ -206,7 +196,6 @@ export {
   rankStart,
 } from "./model/order.js";
 export {
-  emptyOrderDoc,
   isOrderDoc,
   orderDepth,
   sanitizeOrderDoc,
@@ -239,28 +228,20 @@ export type {
   FilterRecord,
   FilterValue,
 } from "./model/filterIntent.js";
-export {
-  buildLayerSnapshot,
-  extractMarkerFields,
-  snapshotFromPoints,
-} from "./snapshot.js";
+export { snapshotFromPoints } from "./snapshot.js";
 export {
   FILTER_KIND,
   FILTER_OP,
-  buildFilterModel,
   compiledMatches,
-  dropFilterForField,
   dropStaleFilter,
   featuresToDimensions,
   filterKey,
   filterStep,
   filtersEqual,
   matchesValues,
-  normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
   pickFilterField,
-  revalidateStoredFilter,
   selectIndices,
 } from "./resolve/filter.js";
 export {

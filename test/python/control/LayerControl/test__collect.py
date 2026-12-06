@@ -20,7 +20,6 @@ import pytest
 from conftest import feature_collection, point_feature
 
 from foliplus import LayerControl
-from foliplus.control.LayerControl import _collect
 from foliplus.control.LayerControl._collect import collect_layer_data
 
 
@@ -98,29 +97,28 @@ def test_collect_layer_data_visits_a_layer_shared_by_two_containers_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # The same leaf can hang off two containers; the container walk must visit
-    # it once, and both container rows still render. Counting the walk's own
-    # container probe makes the assertion mutation-sensitive: without the
-    # dedupe the leaf is dequeued (and probed) twice, while the row list alone
-    # stays green because a duplicate only repeats a no-op set insert.
+    # it once, and both container rows still render. The walk's per-entry tail
+    # reads each visited layer's declared folder, so counting those reads is
+    # the visit count: a duplicate frontier entry would read it twice.
+    from foliplus.control.LayerControl import _collect
+
     leaf = folium.GeoJson(feature_collection(), name="leaf")
     first = folium.FeatureGroup(name="first")
     second = folium.FeatureGroup(name="second")
     leaf.add_to(first)
     leaf.add_to(second)
+    reads: list[str] = []
+    real_declared_folder = _collect.declared_folder
 
-    visits: list[object] = []
-    is_container = _collect._is_container
+    def counting(item: folium.Layer, layer_name: str) -> str | None:
+        if item is leaf:
+            reads.append(layer_name)
+        return real_declared_folder(item, layer_name)
 
-    def counting(candidate: object) -> bool:
-        visits.append(candidate)
-        return is_container(candidate)
-
-    monkeypatch.setattr(_collect, "_is_container", counting)
+    monkeypatch.setattr(_collect, "declared_folder", counting)
     data = collect_layer_data(_control_with(first, second))
+    assert len(reads) == 1, reads
     assert [row["name"] for row in data["data"]] == ["first", "second"], data
-    assert visits.count(leaf) == 1, (
-        f"the shared leaf must be walked once, probed {visits.count(leaf)} times"
-    )
 
 
 def test_collect_layer_data_carries_the_declared_filter() -> None:

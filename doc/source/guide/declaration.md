@@ -313,8 +313,10 @@ why a container example cannot be written with `explore` alone.
   children. `folder` is the one exception: folders are root-only (see
   {ref}`folder`), so a container's `folder` declaration is ignored and warns once.
 - A child layer's declaration stays with the child. Its other keys are simply
-  never read — the child is not a row, so nothing is hoisted and nothing is
-  reported as an error. Its own `folder` declaration is the one exception: the
+  never read — the child contributes no row to the container's block, so nothing
+  is hoisted and nothing is reported as an error. (A layer that is also mounted
+  at the root keeps its own root row, but the container declaration is still not
+  hoisted.) Its own `folder` declaration is the one exception: the
   collection walk still sees that the child sits inside a container, so it is
   ignored with a one-time warning, exactly like a container's own `folder`.
 - To declare something for the container row, write it on the container constructor.

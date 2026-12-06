@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/test-write-isolation — a test may write only under a temp root, never the checkout.
 //
 // Guard files that inject fixtures by writing into the live checkout race every
@@ -34,7 +35,7 @@
 // The allowlist is empty and exact: the one grandfather (crs-conversion-
 // boundary) is fixed, so a new live-tree write fails at review time instead of
 // as a flake later.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -536,13 +537,6 @@ const violationsIn = (file: string, text: string): Finding[] => {
   return findings;
 };
 
-const walkTs = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return walkTs(full);
-    return entry.name.endsWith(".ts") ? [full] : [];
-  });
-
 /** A cheap textual pre-filter: only files that mention a write call need the
  *  AST. Parsing every test file twice pushed this guard past the suite's 10 s
  *  ceiling on a loaded runner. */
@@ -565,7 +559,7 @@ const scanTree = (): Scan => {
   const findings: Finding[] = [];
   let calls = 0;
   let candidates = 0;
-  for (const file of walkTs(TEST_ROOT)) {
+  for (const file of walkFiles(TEST_ROOT, { extensions: [".ts"] })) {
     const text = readFileSync(file, "utf8");
     if (!WRITE_HINT.test(text)) continue;
     candidates += 1;
