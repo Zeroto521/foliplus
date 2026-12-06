@@ -71,9 +71,9 @@ const FILE_WHITELIST: readonly {
     reason: "registers per-element keyboard listeners with explicit unregister",
   },
   {
-    file: "foliplus/js/core/interaction/listCursor.ts",
-    line: 293,
-    lines: [293, 295, 299],
+    file: "foliplus/js/ui/listCursor.ts",
+    line: 290,
+    lines: [290, 292, 296],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {

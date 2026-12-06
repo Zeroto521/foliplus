@@ -2,8 +2,8 @@
 // Provides a central document-level keydown listener that dispatches to
 // registered shortcuts by priority, avoiding duplicate listeners across
 // components and resolving key conflicts.
-import { keyOwner, nativeConsumesKey } from "./inputOwnership.js";
 import { mountMapApi } from "#core/mapApi.js";
+import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
 
 /**
  * A shortcut definition as accepted by `register()` (the caller-facing part).

@@ -1,13 +1,3 @@
-// core/interaction — keyboard / input ownership / list navigation / exclusive map interaction.
+// core/interaction — per-map interaction manager and exclusive map interaction.
 export { ensureInteraction } from "./interactionManager.js";
-export {
-  OWNER_KEYS,
-  claimKeys,
-  isKeyClaimed,
-  isNativeControl,
-  keyOwner,
-  nativeClass,
-  nativeConsumesKey,
-} from "./inputOwnership.js";
-export { ListCursor } from "./listCursor.js";
 export { suspendMapInteractions } from "./suspend.js";

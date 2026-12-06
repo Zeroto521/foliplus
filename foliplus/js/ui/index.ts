@@ -60,6 +60,7 @@ export {
 export type { DropdownOverlay } from "./dropdown.js";
 export { writeSelectValue } from "./selectSync.js";
 export { createListbox } from "./listbox.js";
+export { ListCursor } from "./listCursor.js";
 export {
   bindLiveColor,
   bindLiveNumber,

@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureInteraction } from "#core/interaction/index.js";
 import {
   OWNER_KEYS,
   claimKeys,
-  ensureInteraction,
   isKeyClaimed,
   isNativeControl,
   keyOwner,
   nativeClass,
   nativeConsumesKey,
-} from "#core/interaction/index.js";
+} from "#platform/inputOwnership.js";
 
 // ─────────────────────────────────────────────────────────────────────────
 // The input-ownership gate table.
