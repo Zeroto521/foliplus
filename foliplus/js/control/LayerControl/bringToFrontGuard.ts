@@ -38,4 +38,4 @@ const withBringToFrontPatch = <T>(build: () => T): T => {
   }
 };
 
-export { installBringToFrontPatch, uninstallBringToFrontPatch, withBringToFrontPatch };
+export { uninstallBringToFrontPatch, withBringToFrontPatch };

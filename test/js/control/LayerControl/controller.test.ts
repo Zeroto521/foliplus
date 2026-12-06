@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, Z_INDEX } from "#core/layer/index.js";
 import * as coreLayer from "#core/layer/index.js";
 import {
-  installBringToFrontPatch,
   uninstallBringToFrontPatch,
   withBringToFrontPatch,
 } from "#control/LayerControl/bringToFrontGuard.js";
@@ -30,8 +29,8 @@ describe("bringToFront patch refcounting", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
     try {
-      installBringToFrontPatch();
-      installBringToFrontPatch();
+      withBringToFrontPatch(() => {});
+      withBringToFrontPatch(() => {});
       expect(proto.bringToFront).not.toBe(base);
       uninstallBringToFrontPatch();
       expect(proto.bringToFront).not.toBe(base); // second instance still patched
@@ -79,7 +78,7 @@ describe("bringToFront patch refcounting", () => {
   it("guarded bringToFront skips detached paths without throwing", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
-    installBringToFrontPatch();
+    withBringToFrontPatch(() => {});
     try {
       const guarded = proto.bringToFront as unknown as (this: unknown) => unknown;
       // _path missing / detached → no-op, returns this
