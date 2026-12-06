@@ -1,4 +1,4 @@
-// ui/placement/placementAdapter — the shared DOM adapter for floating-surface placement.
+// ui/placement/adapter — the shared DOM adapter for floating-surface placement.
 /**
  * Measure, ask the kernel, apply the result — in one place.
  *
@@ -15,7 +15,7 @@
  * inset) instead of writing coordinates themselves.
  */
 import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "../type.js";
-import { computePlacement } from "./placement.js";
+import { computePlacement } from "./index.js";
 
 /** The viewport as a placement box — the default bounds. */
 const viewportBounds = (): PlacementBox => ({

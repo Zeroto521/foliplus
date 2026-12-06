@@ -15,6 +15,7 @@
 // constant without a type error - a typo stays green and the host page reads
 // a value the constant no longer declares. Comments are stripped first:
 // prose names all four words naturally and is not executable vocabulary.
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -27,12 +28,6 @@ const PAINT = "foliplus/js/core/layer/paintObservation.ts";
 const REGISTRY = "foliplus/js/control/LayerControl/ui/style/registry.ts";
 const CONTROL_TYPE = "foliplus/js/control/LayerControl/type.ts";
 const QUOTED = /["'](?:intent|author|declared|none)["']/g;
-
-/** Strip comments while preserving line numbers, so a hit names a real line. */
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, "");
 
 const read = (rel: string): string =>
   codeOnly(readFileSync(resolve(ROOT, rel), "utf8"));

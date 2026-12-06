@@ -11,6 +11,7 @@
 // FILTER_OP) and is a deliberate trade: a false positive is visible and cheap
 // to allowlist with a reason, while a narrower pattern risks missing a real op
 // spelling. Narrow it only when a legitimate non-op string appears.
+import { staleLineAllowlist } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -32,15 +33,7 @@ const RAW_OP = /(["'])(between|eq|ne|in)\1/g;
 const productionFiles = (): string[] =>
   globSync({ cwd: ROOT, patterns: ["foliplus/js/**/*.ts"], absolute: false }).sort();
 
-const staleAllowlist = (entries: Record<string, string>): string[] =>
-  Object.keys(entries).filter(key => {
-    const cut = key.indexOf("|");
-    const file = key.slice(0, cut);
-    const line = key.slice(cut + 1);
-    return !readFileSync(resolve(ROOT, file), "utf8")
-      .split("\n")
-      .some(actual => actual.trim() === line);
-  });
+const readSource = (file: string): string => readFileSync(resolve(ROOT, file), "utf8");
 
 const violationsOf = (file: string, src: string): string[] => {
   const hits: string[] = [];
@@ -110,7 +103,9 @@ describe("filter op vocabulary", () => {
   });
 
   it("anchors the exact allowlist and proves stale entries fail", () => {
-    expect(staleAllowlist(ALLOWED_RAW_OPS)).toEqual([]);
-    expect(staleAllowlist({ [`${VOCAB}|retired line`]: "stale" })).toHaveLength(1);
+    expect(staleLineAllowlist(ALLOWED_RAW_OPS, readSource)).toEqual([]);
+    expect(
+      staleLineAllowlist({ [`${VOCAB}|retired line`]: "stale" }, readSource),
+    ).toHaveLength(1);
   });
 });

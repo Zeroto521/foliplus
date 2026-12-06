@@ -77,13 +77,8 @@ export {
   numberInput,
   selectInput,
 } from "./form/form.js";
-export {
-  applyPlacement,
-  computePlacement,
-  placeSurface,
-  viewportBounds,
-} from "./placement/index.js";
-export { isDegenerate } from "./placement/placement.js";
+export { computePlacement, isDegenerate } from "./placement/index.js";
+export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
 export { SCHEME_PICKER_CLASS } from "./form/schemePickerClassName.js";
 export { createSchemePicker } from "./form/schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";
