@@ -168,6 +168,10 @@ const authorMarkerColorHex = (layer: unknown): string | null =>
  *  (passed in by the control layer, which owns the declaration readers), else
  *  the awesome-markers default blue. One priority chain for the panel row, the
  *  apply path and the paint read — never a second rule set. */
+/** The marker body paint: author chassis, else declared marker_color, else the
+ *  default blue. `chassis` is the render-side word for the `markerColor`
+ *  dimension the control persists; the control-side bridge that adds the
+ *  declaration value is `LayerControl/ui/style/markerColor.ts`. */
 const resolveChassisPaint = (
   layer: unknown,
   declaredMarkerColor?: string | null,

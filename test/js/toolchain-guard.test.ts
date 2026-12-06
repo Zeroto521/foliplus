@@ -479,6 +479,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
     "DOM rows item-by-item equal View.rows per role; DOM is an id read face, not an order or ownership oracle",
+  "face-dim-vocabulary":
+    "every paint-face word is a dimension word or the one documented stroke/border alias; no silent face/dimension drift",
   "drag-row-source":
     "the drag path resolves row identity, ownership and order from the committed row frame; drag.ts reads no DOM attribute and scans no DOM rows",
   "resolve-once":
