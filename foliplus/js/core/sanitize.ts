@@ -190,7 +190,9 @@ const sanitizeSubtree = (node: Element): void => {
       continue;
     }
     if (lower === "style") {
-      if (!styleIsSafe(el.textContent ?? "")) el.remove();
+      // For an element node textContent is always a string (null is only
+      // Document / DocumentType), so there is no null case to branch on.
+      if (!styleIsSafe(el.textContent as string)) el.remove();
       continue;
     }
     stripAttrs(el);
