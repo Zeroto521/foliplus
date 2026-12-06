@@ -73,11 +73,18 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing helpers with no control instance in scope: the input-commit helper; the caller owns teardown, and BaseControl can't be reached from the helper's signature (the wheel containment moved to the unified bindFloatingGestures entry in platform/floating.ts)",
   },
   {
-    f: "ui/panelHost.ts",
-    n: 7,
+    f: "ui/panelFold.ts",
+    n: 5,
     pairedOff: 0,
     reason:
-      "two calls are in bindOutsideCollapse, which binds a capture + bubble click pair on document and returns its own unbind closure — that is exactly the `effect` case, but the factory takes a container, not a BaseControl instance, so the control must register the closure itself. The other two are the row-panel placement singleton (window scroll capture + resize): one pair for the whole page, bound on the first pinned card and shared by every card since, re-placing the open cards from live rects. The factory is free-standing (no mounting signal), and the singleton has no per-instance teardown to pair the removal with — a per-card pair would re-register the same two document listeners for every open panel",
+      "two calls are in bindOutsideCollapse, which binds a capture + bubble click pair on document and returns its own unbind closure — that is exactly the `effect` case, but the factory takes a container, not a BaseControl instance, so the control must register the closure itself. The other three are per-element click listeners on the toggle button, the header and the toggle binding; those factories are free-standing too (no BaseControl instance in scope)",
+  },
+  {
+    f: "ui/rowPanel.ts",
+    n: 2,
+    pairedOff: 0,
+    reason:
+      "the row-panel placement singleton (window scroll capture + resize): one pair for the whole page, bound on the first pinned card and shared by every card since, re-placing the open cards from live rects. The factory is free-standing (no mounting signal), and the singleton has no per-instance teardown to pair the removal with — a per-card pair would re-register the same two document listeners for every open panel",
   },
   {
     f: "platform/fullscreen.ts",
@@ -760,8 +767,12 @@ describe("floating gesture containment", () => {
     //    root (the portalled listbox goes through mountFloating).
     expect(
       gesturesByFile.get("ui/panelHost.ts"),
-      "panel factory binds its two resident roots (content, panelContent)",
-    ).toBe(2);
+      "panel control factory binds its resident root",
+    ).toBe(1);
+    expect(
+      gesturesByFile.get("ui/rowPanel.ts"),
+      "row panel factory binds its resident root",
+    ).toBe(1);
     expect(
       gesturesByFile.get("ui/listbox.ts"),
       "listbox binds its inline root via the unified entry",
