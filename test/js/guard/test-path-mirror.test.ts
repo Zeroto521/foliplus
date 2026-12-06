@@ -103,6 +103,8 @@ const NON_MIRRORED_DIR: Record<string, string> = {
 
 /** Executable modules with no same-named test, keyed by stem under foliplus/js/. */
 const INTENTIONAL_NO_TEST: Record<string, string> = {
+  "control/ExportControl/host":
+    "type-only host slice (interfaces only); the structural contract is enforced by tsc at every part factory, and the composed behavior is pinned by the crop/persistence/session suites",
   "core/layer/command/dimensionRegistry":
     "declarative table; its projections are pinned by the dimension-registry guard, persistence.test and the style registry suite",
   "core/geo/geodesic":
@@ -122,12 +124,14 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
 
   "core/leaflet/markerColorPreset":
     "preset data table pinned by test/js/script/check/marker-color-preset.test.ts",
-  "core/leaflet/markerIconAuthor":
-    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
-  "core/leaflet/markerIconBuild":
-    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
-  "core/leaflet/markerIconSprite":
-    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
+  "core/leaflet/markerIcon/apply":
+    "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
+  "core/leaflet/markerIcon/author":
+    "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
+  "core/leaflet/markerIcon/build":
+    "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
+  "core/leaflet/markerIcon/chassis":
+    "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
   "core/lifecycle/component":
     "component lifecycle helpers exercised through the defineControl / controlEnv suites",
   "ui/scrollIntoView":

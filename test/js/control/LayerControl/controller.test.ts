@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, Z_INDEX } from "#core/layer/index.js";
 import * as coreLayer from "#core/layer/index.js";
 import {
-  installBringToFrontPatch,
   uninstallBringToFrontPatch,
+  withBringToFrontPatch,
 } from "#control/LayerControl/bringToFrontGuard.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -29,8 +29,8 @@ describe("bringToFront patch refcounting", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
     try {
-      installBringToFrontPatch();
-      installBringToFrontPatch();
+      withBringToFrontPatch(() => {});
+      withBringToFrontPatch(() => {});
       expect(proto.bringToFront).not.toBe(base);
       uninstallBringToFrontPatch();
       expect(proto.bringToFront).not.toBe(base); // second instance still patched
@@ -44,10 +44,41 @@ describe("bringToFront patch refcounting", () => {
     }
   });
 
+  it("releases the patch when the guarded build throws", () => {
+    // The destroy hook that normally uninstalls is registered by the build
+    // itself, so a build that throws has no owner left: the wrapper must
+    // release the patch before rethrowing.
+    const proto = window.L.Path.prototype;
+    const base = proto.bringToFront;
+    try {
+      expect(() =>
+        withBringToFrontPatch(() => {
+          throw new Error("build boom");
+        }),
+      ).toThrow("build boom");
+      expect(proto.bringToFront).toBe(base);
+    } finally {
+      uninstallBringToFrontPatch();
+      proto.bringToFront = base;
+    }
+  });
+
+  it("keeps the patch for the control lifetime when the guarded build succeeds", () => {
+    const proto = window.L.Path.prototype;
+    const base = proto.bringToFront;
+    try {
+      expect(withBringToFrontPatch(() => "panel")).toBe("panel");
+      expect(proto.bringToFront).not.toBe(base);
+    } finally {
+      uninstallBringToFrontPatch();
+      proto.bringToFront = base;
+    }
+  });
+
   it("guarded bringToFront skips detached paths without throwing", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
-    installBringToFrontPatch();
+    withBringToFrontPatch(() => {});
     try {
       const guarded = proto.bringToFront as unknown as (this: unknown) => unknown;
       // _path missing / detached → no-op, returns this

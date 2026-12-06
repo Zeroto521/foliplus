@@ -27,6 +27,20 @@ const withAttr = (html: string, name: string): Element[] => {
   );
 };
 
+/** Decode CSS backslash escapes for the invariant scan only: the browser reads
+ *  `url(\#g)` and `url(\23 g)` as `url(#g)`, so a raw-text scan would miss an
+ *  escaped reference. This is deliberately a test-local approximation, not the
+ *  production gate's decoder. */
+const decodeCssEscapes = (value: string): string =>
+  value.replace(
+    /\\([0-9a-fA-F]{1,6})\s?|\\(.)/g,
+    (raw: string, hex: string | undefined, ch: string | undefined) => {
+      if (hex === undefined) return ch ?? raw;
+      const cp = parseInt(hex, 16);
+      return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "\uFFFD";
+    },
+  );
+
 describe("parseSVG — accepts presentation SVG", () => {
   it("keeps a rect icon with viewBox and fill", () => {
     const out = parseSVG(
@@ -58,13 +72,18 @@ describe("parseSVG — accepts presentation SVG", () => {
     expect(line.getAttribute("stroke-linecap")).toBe("round");
   });
 
-  it("keeps a gradient + path icon (the repository's typical icon shape)", () => {
+  it("keeps a path icon with its presentation attributes", () => {
     const out = parseSVG(
-      `<svg viewBox="0 0 20 20" width="20" height="20"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f00"/></linearGradient></defs><path d="M2 18 L10 2 L18 18 Z" fill="url(#g)" stroke="#000" stroke-width="1"/></svg>`,
+      `<svg viewBox="0 0 20 20" width="20" height="20"><path d="M2 18 L10 2 L18 18 Z" fill="#f00" stroke="#000" stroke-width="1"/></svg>`,
     );
-    const host = mount(out);
-    expect(host.querySelector("path")!.getAttribute("d")).toBe("M2 18 L10 2 L18 18 Z");
-    expect(host.querySelector("linearGradient")).not.toBeNull();
+    const path = mount(out).querySelector("path")!;
+    expect(path.getAttribute("d")).toBe("M2 18 L10 2 L18 18 Z");
+    expect(path.getAttribute("fill")).toBe("#f00");
+    expect(
+      path.getAttribute("stroke") === "#000" ||
+        path.getAttribute("stroke") === "#000000",
+    ).toBe(true);
+    expect(path.getAttribute("stroke-width")).toBe("1");
   });
 });
 
@@ -131,6 +150,35 @@ describe("parseSVG — strips executable content", () => {
     expect(mount(out).querySelector("style")).toBeNull();
   });
 
+  it("drops a style block that can fetch (url / @import / @font-face / image-set)", () => {
+    // Every one of these makes the browser issue a network request when the
+    // sanitized SVG reaches an innerHTML sink; the allowlist gate must not let
+    // a CSS fetch channel through. `url(#g)` is included: a local paint
+    // reference has no surviving target (id is not allowed), so it is the
+    // same dangling-reference defect as the attribute case below.
+    for (const css of [
+      "a{background:url(https://evil.example/x.png)}",
+      "a{fill:url(#g)}",
+      "@font-face{src:url(https://evil.example/f.woff)}",
+      "@import url(https://evil.example/x.css); a{fill:red}",
+      "a{background-image:image-set('https://evil.example/x.png' 1x)}",
+      "a{width:expression(alert(1))}",
+    ]) {
+      const out = parseSVG(
+        `<svg viewBox="0 0 10 10"><style>${css}</style><rect width="4" height="4"/></svg>`,
+      );
+      expect(mount(out).querySelector("style"), css).toBeNull();
+      expect(mount(out).querySelector("rect"), css).not.toBeNull();
+    }
+  });
+
+  it("keeps a style block built from non-fetching CSS functions", () => {
+    const out = parseSVG(
+      `<svg viewBox="0 0 10 10"><style>.a{fill:var(--icon-color);stroke:rgba(0,0,0,.5);width:calc(100% - 2px)}</style><rect class="a" width="4" height="4"/></svg>`,
+    );
+    expect(mount(out).querySelector("style")).not.toBeNull();
+  });
+
   it("drops <foreignObject> and any nested HTML content", () => {
     const out = parseSVG(
       `<svg viewBox="0 0 10 10"><foreignObject><div>x</div></foreignObject><rect width="4" height="4"/></svg>`,
@@ -180,11 +228,30 @@ describe("parseSVG — drops non-presentation attributes", () => {
     expect(mount(out).querySelector("rect")!.hasAttribute("fill")).toBe(false);
   });
 
-  it("keeps local gradient references (url(#id), not a fetch)", () => {
+  it("drops a local paint reference whose target cannot survive the allowlist", () => {
+    // `id` is not allowlisted, so keeping `url(#g)` would leave a dangling
+    // reference that can resolve against an unrelated page element. The gate
+    // therefore drops the reference too (gradients are not supported; see the
+    // module comment).
     const out = parseSVG(
-      `<svg viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient></defs><rect width="4" height="4" fill="url(#g)"/></svg>`,
+      `<svg viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient></defs><rect width="4" height="4" fill="url(#g)" stroke="url(#g)"/></svg>`,
     );
-    expect(mount(out).querySelector("rect")!.getAttribute("fill")).toBe("url(#g)");
+    const rect = mount(out).querySelector("rect")!;
+    expect(rect.hasAttribute("fill")).toBe(false);
+    expect(rect.hasAttribute("stroke")).toBe(false);
+    // Invariant, not just the two attributes above: every url(#id) that
+    // survives must have a matching id target in the same output. The value is
+    // decoded first: the browser reads `url(\#g)` / `url(\23 g)` as `url(#g)`,
+    // so scanning the raw text would let an escaped reference through unseen.
+    const host = mount(out);
+    const ids = new Set([...host.querySelectorAll("[id]")].map(el => el.id));
+    for (const el of host.querySelectorAll("*")) {
+      for (const attr of [...el.attributes]) {
+        for (const m of decodeCssEscapes(attr.value).matchAll(/url\(\s*#([^)]+)\)/g)) {
+          expect(ids.has(m[1]), `${attr.name}=url(#${m[1]}) has no target`).toBe(true);
+        }
+      }
+    }
   });
 
   it("keeps every non-URL value that merely contains a colon", () => {
@@ -211,6 +278,88 @@ describe("parseSVG — drops non-presentation attributes", () => {
         `<svg viewBox="0 0 4 4"><rect width="2" height="2" ${val}/></svg>`,
       );
       expect(mount(out).querySelector("rect")!.hasAttribute("fill")).toBe(false);
+    }
+  });
+});
+
+describe("parseSVG — style content is text only", () => {
+  it("strips attributes and element children from a kept <style>", () => {
+    // Serialized forms the review proved executable in Chromium:
+    // <style onload>, <style><image onerror>, <style><animate onbegin>.
+    // The CSS text itself is safe, so the gate must keep the style while
+    // neutralising everything that is not text.
+    for (const payload of [
+      `<style onload="alert(1)">.a{fill:red}</style>`,
+      `<style>.a{fill:red}<image href="x" onerror="alert(1)"/></style>`,
+      `<style>.a{fill:red}<animate onbegin="alert(1)"/></style>`,
+    ]) {
+      const out = parseSVG(
+        `<svg viewBox="0 0 4 4">${payload}<rect class="a" width="2" height="2"/></svg>`,
+      );
+      const host = mount(out);
+      const style = host.querySelector("style");
+      expect(style, payload).not.toBeNull();
+      expect(style!.attributes.length, payload).toBe(0);
+      expect(style!.children.length, payload).toBe(0);
+      expect(host.querySelector("image, animate"), payload).toBeNull();
+      for (const el of host.querySelectorAll("*")) {
+        for (const attr of [...el.attributes]) {
+          expect(
+            attr.name.toLowerCase().startsWith("on"),
+            `${payload} ${attr.name}`,
+          ).toBe(false);
+        }
+      }
+    }
+  });
+});
+
+describe("parseSVG — CSS escapes cannot hide a reference", () => {
+  it("drops an escaped local paint reference and the style id it would resolve to", () => {
+    const out = parseSVG(
+      `<svg viewBox="0 0 4 4"><style id="g">.a{fill:red}</style><rect class="a" width="2" height="2" fill="url(\\#g)" stroke="url(\\23 g)"/></svg>`,
+    );
+    const host = mount(out);
+    const rect = host.querySelector("rect")!;
+    expect(rect.hasAttribute("fill")).toBe(false);
+    expect(rect.hasAttribute("stroke")).toBe(false);
+    expect(host.querySelector("style")!.hasAttribute("id")).toBe(false);
+  });
+
+  it("drops a scheme or url() hidden behind a CSS escape", () => {
+    for (const val of [
+      'fill="h\\74 tp://evil/x"',
+      'fill="\\75 rl(http://evil/x)"',
+      'stroke="u\\72 l(#g)"',
+    ]) {
+      const out = parseSVG(
+        `<svg viewBox="0 0 4 4"><rect width="2" height="2" ${val}/></svg>`,
+      );
+      const rect = mount(out).querySelector("rect")!;
+      expect(rect.hasAttribute("fill"), val).toBe(false);
+      expect(rect.hasAttribute("stroke"), val).toBe(false);
+    }
+  });
+
+  it("drops a value ending in a malformed escape", () => {
+    // A trailing backslash is not a complete escape, so the decoder leaves it
+    // in place; the gate must treat the residue as unsafe rather than judge a
+    // half-decoded value.
+    const out = parseSVG(
+      '<svg viewBox="0 0 4 4"><rect width="2" height="2" fill="url(#g)\\"/></svg>',
+    );
+    expect(mount(out).querySelector("rect")!.hasAttribute("fill")).toBe(false);
+  });
+
+  it("keeps a value whose escape decodes to a replacement character", () => {
+    // \d800 (surrogate), \0 (NUL) and \110000 (out of range) all decode to
+    // U+FFFD; \e000 (private use) decodes to a real character. None is a URL,
+    // so the attribute keeps its raw text.
+    for (const val of ["\\d800", "\\0", "\\110000", "\\e000"]) {
+      const out = parseSVG(
+        `<svg viewBox="0 0 4 4"><rect width="2" height="2" fill="${val}"/></svg>`,
+      );
+      expect(mount(out).querySelector("rect")!.getAttribute("fill"), val).toBe(val);
     }
   });
 });

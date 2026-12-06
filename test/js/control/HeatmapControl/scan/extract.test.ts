@@ -137,7 +137,9 @@ describe("scanMapLayers", () => {
     expect(m.pointLayers).toHaveLength(0);
   });
 
-  it("skips a source the public visibility verdict hides", () => {
+  it("keeps a source the public visibility verdict hides", () => {
+    // LayerControl visibility only controls the map draw; the heatmap has its
+    // own layer selection, so a hidden point layer is still a source.
     const m = makeManager();
     stubPointLayers([
       { id: "hidden", name: "Hidden", visible: false },
@@ -147,7 +149,7 @@ describe("scanMapLayers", () => {
       { lat: 1, lng: 2, marker: {} },
     ]);
     m.scanMapLayers();
-    expect(m.pointLayers.map(info => info.id)).toEqual(["shown"]);
+    expect(m.pointLayers.map(info => info.id)).toEqual(["hidden", "shown"]);
   });
 
   it("skips a source kind that has no feature tree", () => {
@@ -409,17 +411,19 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     expect(String(warn.mock.calls[0][0])).toContain("declared field not found");
   });
 
-  it("re-opens the guard on Reset so the declaration applies again", () => {
+  it("keeps the guard closed on Reset so Clear is not undone in-session", () => {
     const m = makeManager({ layer: "Facility Points" });
     m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     // A record consumed the guard...
     m.hasScanned = true;
     expect(m.resolveDeclaredLayer()).toBeNull();
-    // ...and Reset (the Clear path) deletes that record, so the declaration is
-    // the starting state again: the next rebuild may apply it.
+    // ...and Reset (the Clear path) deletes that record. The declaration must
+    // NOT re-apply in the same session: the rebuild after Clear would
+    // re-select the declared layer and redraw it, making Clear look dead. A
+    // fresh session (no record) is what applies the starting declaration.
     m.resetState({} as never);
-    expect(m.hasScanned).toBe(false);
-    expect(m.resolveDeclaredLayer()).toBe("p1");
+    expect(m.hasScanned).toBe(true);
+    expect(m.resolveDeclaredLayer()).toBeNull();
   });
 
   it("treats a non-string declaration as absent instead of matching it", () => {

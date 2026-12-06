@@ -225,10 +225,23 @@ const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void =>
   if (!node) return;
   node.classList.toggle(CONST.CLASSES.FOLDED, row.folded);
   node.classList.toggle(CONST.CLASSES.GROUP_FOLDED, row.hiddenByAncestor);
-  if (row.ariaExpanded !== null) {
-    const button = node.querySelector<HTMLElement>(`.${CONST.CLASSES.FOLD_BTN}`);
-    if (button) applyExpandedA11y(button, row.ariaExpanded);
-  }
+  if (row.ariaExpanded === null) return;
+  const expanded = row.ariaExpanded;
+  const button = node.querySelector<HTMLElement>(`.${CONST.CLASSES.FOLD_BTN}`);
+  if (button) applyExpandedA11y(button, expanded);
+  // The row is itself an option in the listbox and mirrors the fold state for
+  // assistive tech (the folder row sets it at render time); repaint it from
+  // the same fact so an in-place fold cannot leave a stale aria-expanded.
+  if (node.hasAttribute("aria-expanded")) applyExpandedA11y(node, expanded);
+  // A thin test stub may carry no translator; the titles are then left as the
+  // render path wrote them.
+  if (typeof ui.T !== "function") return;
+  // Action title: folded offers unfold and vice versa. Repaint it on the node
+  // the render path owns it on - a folder row's fold control is its button, a
+  // role header's is the row itself - and never create one on the other node.
+  const title = ui.T(expanded ? "fold_tooltip" : "unfold_tooltip");
+  if (button?.hasAttribute("title") && button.title !== title) button.title = title;
+  if (node.hasAttribute("title") && node.title !== title) node.title = title;
 };
 
 /** The single DOM applier: create, paint, remove and move for one frame. */

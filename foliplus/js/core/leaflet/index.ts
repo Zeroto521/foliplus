@@ -34,7 +34,7 @@ export {
   registerIconReplay,
   resetIconLeaves,
   unregisterIconReplay,
-} from "./markerIcon.js";
+} from "./markerIcon/index.js";
 export {
   authorGlyphColorOf,
   authorGlyphName,
@@ -45,9 +45,9 @@ export {
   captureAuthorIcon,
   isIconLeaf,
   resolveChassisPaint,
-} from "./markerIconAuthor.js";
-export type { AuthorGlyph } from "./markerIconAuthor.js";
-export { buildMarkerIcon } from "./markerIconBuild.js";
+} from "./markerIcon/index.js";
+export type { AuthorGlyph } from "./markerIcon/index.js";
+export { buildMarkerIcon } from "./markerIcon/index.js";
 
 export {
   MARKER_COLOR_PRESET_HEX,

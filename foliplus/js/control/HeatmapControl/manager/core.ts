@@ -171,8 +171,10 @@ class HeatmapManager {
    * that choice nor the clear should be overridden by auto-select on reload.
    * Only the absence of any record keeps the guard open, so a genuinely first
    * open still auto-selects when there is exactly one point layer. Reset
-   * (clearSavedConfig) deletes the record and takes the manager back to the
-   * Python-declared state, so auto-select may fire again after that.
+   * (Clear) never reopens it: Clear is the user's decision and must not be
+   * undone by the starting selection in the same session. Deleting the record
+   * means the NEXT fresh session (a reload with no record) may apply the
+   * declaration again.
    */
   declare hasScanned: boolean;
   declare mapCleanup: () => void;

@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/ui/panelOpen — the panel's open intent round-tripped through the control record.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bindFoldOverlay, createPanelControl } from "#ui/panelHost.js";
+import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
 import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 import { panelOpenOptions } from "#control/LayerControl/ui/panelOpen.js";
 
