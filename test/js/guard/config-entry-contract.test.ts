@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/config-entry-contract — CONFIG types stay bound per control and leak-free.
 //
 // Batch C of the config-schema audit: three invariants over the generated Config<Name> types.
@@ -9,7 +10,7 @@
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { stripComments } from "#script/check/source-scan.mjs";
 
@@ -36,17 +37,10 @@ const controlDirs = (): string[] =>
     .filter(name => statSync(join(CONTROL_ROOT, name)).isDirectory())
     .sort();
 
-const sourceFiles = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const entry of readdirSync(join(CONTROL_ROOT, dir), {
-    withFileTypes: true,
-  })) {
-    const rel = join(dir, entry.name).replace(/\\/g, "/");
-    if (entry.isDirectory()) out.push(...sourceFiles(rel));
-    else if (entry.name.endsWith(".ts")) out.push(rel);
-  }
-  return out;
-};
+const sourceFiles = (dir: string): string[] =>
+  [...walkFiles(join(CONTROL_ROOT, dir), { extensions: [".ts"] })].map(file =>
+    relative(CONTROL_ROOT, file).replace(/\\/g, "/"),
+  );
 
 const cleanSource = (rel: string): string =>
   stripComments(readFileSync(join(CONTROL_ROOT, rel), "utf8"));

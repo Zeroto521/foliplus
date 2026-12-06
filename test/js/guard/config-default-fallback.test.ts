@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/config-default-fallback — no JS-side Python default on a required CONFIG field.
 //
 // BaseControl._build_config() writes every _config_fields attribute, so a JS
@@ -14,7 +15,7 @@
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { findDefaultIdioms as scanDefaultIdioms } from "#script/check/source-scan.mjs";
 
@@ -33,17 +34,10 @@ const controlDirs = (): string[] =>
     .filter(name => statSync(join(CONTROL_ROOT, name)).isDirectory())
     .sort();
 
-const sources = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const entry of readdirSync(join(CONTROL_ROOT, dir), {
-    withFileTypes: true,
-  })) {
-    const rel = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sources(rel));
-    else if (entry.name.endsWith(".ts")) out.push(rel);
-  }
-  return out;
-};
+const sources = (dir: string): string[] =>
+  [...walkFiles(join(CONTROL_ROOT, dir), { extensions: [".ts"] })].map(file =>
+    relative(CONTROL_ROOT, file),
+  );
 
 /** Required schema keys for a control interface, derived from the generated
  *  config-schema.ts (a field without `?` after its name is required). */
