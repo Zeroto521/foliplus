@@ -581,6 +581,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 f"author default: {after_reload}"
             )
 
+
 class TestFolderReloadE2E(LayerControlBrowserBase):
     """A declared folder and its member stay one block across a reload."""
 
@@ -641,4 +642,3 @@ class TestFolderReloadE2E(LayerControlBrowserBase):
             page.reload(wait_until="domcontentloaded")
             fallback = read(page)
             assert [b["name"] for b in fallback["blocks"]] == ["Ops"], fallback
-
