@@ -58,6 +58,27 @@ describe("HeatmapControl empty-source hint", () => {
     );
   });
 
+  it("probes hidden layers through forEachPoint when the API offers it", async () => {
+    const m = makeManager();
+    window.map.foliplus!.LayerAPI!.isLayerControl = true;
+    stubPointLayers([{ id: "hidden", name: "Hidden", visible: false }]);
+    window.map.foliplus!.LayerAPI!.forEachPoint = vi.fn((_id: string, fn: () => void) =>
+      fn(),
+    ) as never;
+    const hint = mountHint();
+    const ctrl = makeCtrl(m);
+    mounted.push({ ctrl });
+
+    await settle(ctrl);
+
+    expect(hint.set).toHaveBeenCalledWith(
+      "HeatmapControl",
+      "",
+      expect.stringContaining("hidden"),
+      { duration: HINT_DURATION.LONG },
+    );
+  });
+
   it("keeps the no-layer hint when the map really has no point layer", async () => {
     const m = makeManager();
     window.map.foliplus!.LayerAPI!.isLayerControl = true;
