@@ -35,6 +35,9 @@ const FILTER_MODULES = [
 /** extensions-contract 3.5 names these engine internals explicitly non-public:
  *  a documentation row can never grant them public status. */
 const DENIED = ["buildFilterFeatures", "filterLeafSet", "normalizeFilter"];
+/** The engine module that owns the DENIED names, so the denied set itself is
+ *  stale-checked: a renamed or deleted name cannot silently stop guarding. */
+const FILTER_ENGINE = "foliplus/js/core/layer/resolve/filterFeature.ts";
 const CONTROL_ROOT = "foliplus/js/control/";
 const OWNER_PREFIX = `${CONTROL_ROOT}LayerControl/`;
 const MIN_REASON_LENGTH = 30;
@@ -239,6 +242,14 @@ describe("layer public surface (G3)", () => {
   });
 
   it("never documents an engine internal that the contract keeps non-public", () => {
+    const deniedExports = new Set([
+      ...filterExports,
+      ...exportedNames(FILTER_ENGINE, read(FILTER_ENGINE)),
+    ]);
+    expect(
+      DENIED.filter(name => !deniedExports.has(name)),
+      "a DENIED name must still be a real export, or the denial is stale",
+    ).toEqual([]);
     expect(documentedFilters.filter(name => DENIED.includes(name))).toEqual([]);
     const injected = read(DOC).replace(
       DOC_FILTER_START,
