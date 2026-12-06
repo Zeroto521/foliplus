@@ -581,6 +581,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 f"author default: {after_reload}"
             )
 
+
 class TestFolderReloadE2E(LayerControlBrowserBase):
     """A declared folder and its member stay one block across a reload."""
 
@@ -632,4 +633,3 @@ class TestFolderReloadE2E(LayerControlBrowserBase):
             assert after == before, (
                 f"folder block changed across reload: {before} -> {after}"
             )
-
