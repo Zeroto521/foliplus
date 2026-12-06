@@ -6,16 +6,11 @@
 // and return site in styleCapability, DIM_ORDER + LABEL_DIM_ORDER in
 // registry, DELEGATED_DIM_ORDER in delegated). This table is now the only
 // place that says "what dimensions exist, in which panel role, read from
-// which capability slot, and which intent keys prove a user set it".
+// which capability slot". Intent keys are a domain fact of the core table
+// (DIMENSION_REGISTRY), never a panel fact: the descriptor derives them.
 // Adding a dim means editing this table first; the parity test locks the
 // table against the registry and the capability interface.
-import {
-  CAP_TIER,
-  DIM,
-  INTENT,
-  type IntentKey,
-  type LayerCapabilities,
-} from "#core/layer/index.js";
+import { CAP_TIER, DIM, type LayerCapabilities } from "#core/layer/index.js";
 
 /** One style dimension's structural facts, in one table entry.
  *
@@ -34,7 +29,6 @@ interface StyleDimSpec {
   role: "layer" | "label";
   tier: "native" | "not-none";
   capSlot: keyof LayerCapabilities;
-  intentKeys: readonly IntentKey[];
   delegatedOwned: boolean;
 }
 
@@ -44,7 +38,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "layer",
     tier: "native",
     capSlot: "icon",
-    intentKeys: [INTENT.ICON],
     delegatedOwned: true,
   },
   {
@@ -52,7 +45,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "layer",
     tier: "native",
     capSlot: "iconColor",
-    intentKeys: [INTENT.ICON_COLOR, INTENT.ICON_COLOR_OPACITY],
     delegatedOwned: true,
   },
   {
@@ -60,7 +52,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "layer",
     tier: "native",
     capSlot: "markerColor",
-    intentKeys: [INTENT.MARKER_COLOR, INTENT.MARKER_COLOR_OPACITY],
     delegatedOwned: true,
   },
   {
@@ -68,12 +59,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "layer",
     tier: "native",
     capSlot: "fill",
-    intentKeys: [
-      INTENT.FILL_COLOR,
-      INTENT.FILL_OPACITY,
-      INTENT.FILL_VALUE,
-      INTENT.FILL_MODE,
-    ],
     delegatedOwned: true,
   },
   {
@@ -81,7 +66,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "layer",
     tier: "native",
     capSlot: "size",
-    intentKeys: [INTENT.SIZE],
     delegatedOwned: true,
   },
   {
@@ -89,12 +73,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "layer",
     tier: "native",
     capSlot: "stroke",
-    intentKeys: [
-      INTENT.BORDER_COLOR,
-      INTENT.BORDER_WEIGHT,
-      INTENT.BORDER_VALUE,
-      INTENT.BORDER_STYLE_MODE,
-    ],
     delegatedOwned: true,
   },
   {
@@ -102,7 +80,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "layer",
     tier: "not-none",
     capSlot: "opacity",
-    intentKeys: [INTENT.OPACITY],
     delegatedOwned: false,
   },
   {
@@ -110,7 +87,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "layer",
     tier: "not-none",
     capSlot: "zoomRange",
-    intentKeys: [INTENT.ZOOM_RANGE],
     delegatedOwned: false,
   },
   {
@@ -118,7 +94,6 @@ const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
     role: "label",
     tier: "not-none",
     capSlot: "label",
-    intentKeys: [],
     delegatedOwned: false,
   },
 ];

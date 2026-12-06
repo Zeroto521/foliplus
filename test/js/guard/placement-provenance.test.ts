@@ -47,10 +47,10 @@ const valuesOf = (src: string): string[] => {
 const legacyPattern =
   /(?:["'](?:user|userSetIds|userVia|restored|declaration)[A-Za-z]*["'])|(?:\b(?:user[A-Z][A-Za-z]*|restored[A-Za-z]*)\b)/g;
 
-const ALLOW = new Set([
-  // Different vocabulary: style-value provenance, not placement provenance.
-  "foliplus/js/core/layer/const.ts",
-]);
+// No file needs an exemption right now. Every entry added here must still
+// match legacyPattern (the stale test below is RED otherwise) and carry its
+// reason: a different vocabulary, never a second placement source.
+const ALLOW = new Set<string>();
 
 const scan = (src: string, file: string): string[] => {
   const out: string[] = [];
@@ -66,6 +66,19 @@ const scan = (src: string, file: string): string[] => {
   return out;
 };
 
+/** Allowlist entries that no longer justify themselves: a missing file or a
+ *  file with no legacy match left. */
+const staleAllowlist = (allow: ReadonlySet<string>): string[] =>
+  [...allow].filter(rel => {
+    let src: string;
+    try {
+      src = readFileSync(resolve(ROOT, rel), "utf8");
+    } catch {
+      return true;
+    }
+    return [...codeOnly(src).matchAll(legacyPattern)].length === 0;
+  });
+
 const violations = (): string[] => {
   const vocabulary = valuesOf(readFileSync(DOC, "utf8"));
   if (
@@ -80,6 +93,19 @@ const violations = (): string[] => {
 describe("placement provenance single source", () => {
   it("keeps the author/declared/intent vocabulary and no legacy placement word", () => {
     expect(violations()).toEqual([]);
+  });
+
+  it("keeps every allowlist entry live (stale path is RED)", () => {
+    expect(staleAllowlist(ALLOW)).toEqual([]);
+    // In-test probe: the production allowlist is empty, so the assertion above
+    // is vacuous on its own. A real file with no legacy match and a deleted
+    // path must both be reported stale - that is the RED a stale entry hits.
+    expect(staleAllowlist(new Set(["foliplus/js/core/layer/model/doc.ts"]))).toEqual([
+      "foliplus/js/core/layer/model/doc.ts",
+    ]);
+    expect(staleAllowlist(new Set(["foliplus/js/does-not-exist.ts"]))).toEqual([
+      "foliplus/js/does-not-exist.ts",
+    ]);
   });
 
   // Three RED self-tests: a bare user value, a second source word, and the

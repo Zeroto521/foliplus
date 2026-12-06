@@ -48,11 +48,16 @@ const stripComments = (src: string): string =>
       (match, lead: string) => lead + match.slice(lead.length).replace(/[^\n]/g, " "),
     );
 
-const violations = (): string[] => {
+const readSources = (): Record<string, string> =>
+  Object.fromEntries(
+    FILES.map(file => [file, readFileSync(resolve(ROOT, file), "utf8")]),
+  );
+
+const violations = (files: Record<string, string> = readSources()): string[] => {
   const out: string[] = [];
-  for (const file of FILES) {
+  for (const [file, source] of Object.entries(files)) {
     if (file in ALLOWED) continue;
-    const lines = stripComments(readFileSync(resolve(ROOT, file), "utf8")).split("\n");
+    const lines = stripComments(source).split("\n");
     lines.forEach((line, i) => {
       if (RAW.test(line) || RAW_DESTRUCTURE.test(line)) {
         out.push(`${file}:${String(i + 1)}: ${line.trim()}`);
@@ -77,6 +82,15 @@ describe("fold store accessor", () => {
       expect(FILES, `stale allowlist entry: ${file}`).toContain(file);
       expect(reason.trim().length).toBeGreaterThan(20);
     }
+  });
+
+  it("goes RED on a raw fold-map read and on its destructuring form", () => {
+    const consumer = "foliplus/js/control/LayerControl/ui/listPanel/cursor.ts";
+    const files = readSources();
+    files[consumer] += "\nconst roles = ui.listPanel.foldedRoles;\n";
+    expect(violations(files)).toContainEqual(expect.stringContaining(`${consumer}:`));
+    files[consumer] += "\nconst { foldedFolders } = ui.listPanel;\n";
+    expect(violations(files).filter(v => v.startsWith(`${consumer}:`))).toHaveLength(2);
   });
 
   it("the owner really declares the maps (the pattern is not dead)", () => {

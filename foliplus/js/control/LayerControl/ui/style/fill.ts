@@ -88,7 +88,6 @@ import {
 import { styleCapability } from "./styleCapability.js";
 import {
   DIM,
-  type LayerOverride,
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
@@ -107,6 +106,7 @@ import {
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
+import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
 
 /** Whether the layer's surface can honestly carry a fill write.
  *  Pure capability check: `capabilities.fill === "native"`.
@@ -139,17 +139,12 @@ const toHexColor = (value: string): string => {
   return probe.value;
 };
 
-/** Every fill-dimension intent key the user can own. The reset list, the
- *  valueSource check and the replay guard must agree on this set, so they
- *  name one array instead of each spelling the four keys — adding a key and
- *  updating only one of the three is the bug a reload with a persisted value fill
- *  would otherwise hide. */
-const FILL_INTENT_KEYS: readonly LayerOverride[] = [
-  INTENT.FILL_COLOR,
-  INTENT.FILL_OPACITY,
-  INTENT.FILL_VALUE,
-  INTENT.FILL_MODE,
-];
+/** Every fill-dimension intent key the user can own, derived from the core
+ *  table. The reset list, the valueSource check and the replay guard must
+ *  agree on this set, so they name one array instead of each spelling the
+ *  keys — adding a key and updating only one consumer is the bug a reload
+ *  with a persisted value fill would otherwise hide. */
+const FILL_INTENT_KEYS: readonly IntentKey[] = intentKeysOf(DIM.FILL);
 
 /** Apply the value-fill branch: paint the column the row shows (the stored
  *  config's field resolved against the current data, the same rule
@@ -633,8 +628,8 @@ const bindFillRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
 const FILL_ADAPTER: PaintDimension = {
   key: DIM.FILL,
   chrome: fillChrome,
-  intentKeys: FILL_INTENT_KEYS,
   face: FACE.FILL,
+  intentKeys: intentKeysOf(DIM.FILL),
   gate: layerCanFill,
   authorFace: (ui, layerId, key) => authorFaceOf(ui, layerId, FACE.FILL, key),
   needsDerivation: (ui, layerId) => needsDerivation(ui, layerId, FACE.FILL),
@@ -822,7 +817,6 @@ const FILL_DIMENSION = registerDimension<{
     }
     walkFillLeaves(layer, node => restoreStyleDim(node, FACE.FILL));
   },
-  intentKeys: FILL_INTENT_KEYS,
   /** Content-change replay: a stored fill repaints the leaves that just
    *  landed — without it a streamed addData keeps the new features at the
    *  author's color and a running value fill classifies on stale breaks. The

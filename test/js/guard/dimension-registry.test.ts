@@ -8,10 +8,10 @@
 // override order (observable in storage), the table's key set, and the fact
 // that no second hand-written table reappears elsewhere.
 import { walkProductionTs } from "./shared/source-scan.js";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DIM, INTENT } from "#core/layer/index.js";
+import { DIM, DIMENSION_REGISTRY, INTENT } from "#core/layer/index.js";
 import {
   LIVE,
   OVERRIDE_VALUES,
@@ -26,7 +26,10 @@ import "#control/LayerControl/ui/style/iconColor.js";
 import "#control/LayerControl/ui/style/labelDimension.js";
 import "#control/LayerControl/ui/style/markerColor.js";
 import "#control/LayerControl/ui/style/opacity.js";
-import { listDimensions } from "#control/LayerControl/ui/style/registry.js";
+import {
+  getDimension,
+  listDimensions,
+} from "#control/LayerControl/ui/style/registry.js";
 import "#control/LayerControl/ui/style/size.js";
 import "#control/LayerControl/ui/style/zoomRange.js";
 
@@ -123,10 +126,87 @@ describe("control-side table and descriptors", () => {
     const registered = listDimensions().map(dimension => dimension.key);
     expect(new Set(registered).size).toBe(registered.length);
     expect(new Set(registered)).toEqual(new Set(Object.values(DIM)));
-    for (const dimension of listDimensions()) {
-      const style = STYLE_DIM_TABLE.find(spec => spec.key === dimension.key)!;
-      expect(dimension.intentKeys ?? [], dimension.key).toEqual([...style.intentKeys]);
+  });
+
+  it("takes intent keys from the core table, not the panel table", () => {
+    // The panel binding carries panel facts only: a row with intentKeys would
+    // be the hand-copied second source this derivation removed.
+    for (const spec of STYLE_DIM_TABLE) {
+      expect(spec, spec.key).not.toHaveProperty("intentKeys");
     }
+    // End-to-end: the registered descriptor owns exactly the table's keys.
+    expect([...(getDimension(DIM.OPACITY)?.intentKeys ?? [])]).toEqual([
+      INTENT.OPACITY,
+    ]);
+  });
+});
+
+const DIMENSION_DIR = "foliplus/js/core/layer/resolve/dimension";
+
+/** Every module under resolve/dimension, without extension. */
+const readModules = (): string[] =>
+  readdirSync(resolve(ROOT, DIMENSION_DIR))
+    .filter(name => name.endsWith(".ts"))
+    .map(name => name.slice(0, -3))
+    .sort();
+
+/** Exported VALUE names of one module, parsed from its export statements.
+ *  `export type { ... }` blocks are skipped on purpose: a seam names a value,
+ *  and a type name satisfying the check would make a ghost fn green. */
+const exportedNames = (src: string): string[] =>
+  [...src.matchAll(/export (type )?\{([^}]*)\}/g)]
+    .filter(match => match[1] === undefined)
+    .flatMap(match => match[2].split(","))
+    .map(entry =>
+      entry
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()!
+        .trim(),
+    )
+    .filter(Boolean);
+
+type Seam = { dim: string; module: string; fn: string };
+const readSeams = (): Seam[] =>
+  DIMENSION_REGISTRY.flatMap(dim =>
+    "read" in dim ? [{ dim: dim.key, ...dim.read }] : [],
+  );
+
+/** Modules on disk that no dimension claims. */
+const unclaimed = (modules: string[], seams: Seam[]): string[] =>
+  modules.filter(module => !seams.some(seam => seam.module === module));
+
+/** Seams whose function is not an export of the module they name. */
+const unknownFns = (seams: Seam[], exportsOf: (module: string) => string[]): Seam[] =>
+  seams.filter(seam => !exportsOf(seam.module).includes(seam.fn));
+
+const exportsOfModule = (module: string): string[] =>
+  exportedNames(readFileSync(resolve(ROOT, DIMENSION_DIR, `${module}.ts`), "utf8"));
+
+describe("dimension read seam", () => {
+  it("claims every resolve/dimension module exactly once", () => {
+    const modules = readModules();
+    expect(modules.length, "the module walk must not be empty").toBeGreaterThan(0);
+    const seams = readSeams();
+    expect(new Set(seams.map(seam => seam.module)).size).toBe(seams.length);
+    expect(new Set(seams.map(seam => seam.dim)).size).toBe(seams.length);
+    expect(unclaimed(modules, seams)).toEqual([]);
+    expect(seams.map(seam => seam.module).sort()).toEqual(modules);
+  });
+
+  it("names a real export of its module", () => {
+    expect(unknownFns(readSeams(), exportsOfModule)).toEqual([]);
+  });
+
+  it("turns RED on an unclaimed module and a ghost function", () => {
+    const seams = readSeams();
+    expect(unclaimed([...readModules(), "ghost"], seams)).toEqual(["ghost"]);
+    expect(
+      unknownFns(
+        [...seams, { dim: "ghost", module: "opacity", fn: "ghostOf" }],
+        exportsOfModule,
+      ),
+    ).toEqual([{ dim: "ghost", module: "opacity", fn: "ghostOf" }]);
   });
 });
 

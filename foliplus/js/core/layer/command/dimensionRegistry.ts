@@ -44,17 +44,29 @@ interface IntentSpec {
   live: LiveRule;
 }
 
-/** A dimension's declarative facts: its key and the intent specs it owns.
+/** The one resolve seam that reads a dimension: the module under
+ *  resolve/dimension and the function consumers call. The guard locks the
+ *  pair against the modules on disk, so a module cannot appear twice and a
+ *  renamed function cannot leave a stale entry. */
+interface DimensionRead {
+  module: string;
+  fn: string;
+}
+
+/** A dimension's declarative facts: its key, the intent specs it owns, and
+ *  the one read seam when it has a resolve module.
  *  Visibility and name are non-panel dimensions that still own intent keys. */
 interface DimensionSpec {
   key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
   intent: readonly IntentSpec[];
+  read?: DimensionRead;
 }
 
 const DIMENSION_REGISTRY = [
   {
     key: "visible",
     intent: [{ key: INTENT.VISIBLE, provenance: true, live: "boolean" }],
+    read: { module: "visibility", fn: "visibilityOf" },
   },
   {
     key: DIM.FILL,
@@ -67,6 +79,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.BORDER,
+    read: { module: "border", fn: "borderPatch" },
     intent: [
       { key: INTENT.BORDER_COLOR, provenance: true, live: "string" },
       { key: INTENT.BORDER_WEIGHT, provenance: true, live: "number" },
@@ -76,6 +89,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.OPACITY,
+    read: { module: "opacity", fn: "opacityOf" },
     intent: [{ key: INTENT.OPACITY, provenance: true, live: "number" }],
   },
   {
@@ -88,6 +102,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.ICON,
+    read: { module: "icon", fn: "glyphColorOf" },
     intent: [{ key: INTENT.ICON, provenance: true, live: "icon" }],
   },
   {
@@ -107,6 +122,7 @@ const DIMENSION_REGISTRY = [
   {
     key: DIM.LABEL,
     intent: [{ key: INTENT.LABEL, provenance: false, live: "any" }],
+    read: { module: "label", fn: "labelOf" },
   },
   {
     key: "name",
