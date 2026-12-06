@@ -303,9 +303,25 @@ const syncActiveItem = (ui: LayerUI): void => {
   ui.listPanel.listCursor?.setIndex(idx);
 };
 
+/** Reconcile the cursor after an in-place fold repaint. Every row survives,
+ *  so DOM focus is left where it is; only a cursor the fold just hid re-homes
+ *  to that role's toggle-all row, exactly as the rebuild-grade
+ *  {@link restoreCursor} does. */
+const reconcileCursorAfterFold = (ui: LayerUI, ref: CursorRef): void => {
+  if (!ui.uiContainer?.isConnected) return;
+  const items = getNavigableItems(ui);
+  const idx = ref === null ? -1 : rowByRef(items, ref);
+  if (idx !== -1 && foldedAwayOf(ui, items[idx])) {
+    restoreCursor(ui, ref);
+    return;
+  }
+  reconcileCursorByIdentity(ui, ref);
+};
+
 export {
   syncListCursor,
   cursorRef,
+  reconcileCursorAfterFold,
   restoreCursor,
   reconcileCursorByIdentity,
   getNavigableItems,
