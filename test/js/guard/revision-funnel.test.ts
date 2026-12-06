@@ -43,6 +43,8 @@ const BANNED = [
   { key: "panelVersion += 1", re: /panelVersion\s*\+=\s*1/g },
   { key: "LayerRuntimeStore.bump", re: /\bLayerRuntimeStore\s*\.\s*bump\b/g },
   { key: "revisionStore.bump", re: /\brevisionStore\s*\.\s*bump\s*\(/g },
+  { key: "countCache.set", re: /\bcountCache\s*\.\s*set\s*\(/g },
+  { key: "countCache.delete", re: /\bcountCache\s*\.\s*delete\s*\(/g },
   // The view-version bump has its own single-site count test below.
 ] as const;
 
@@ -58,10 +60,22 @@ interface LegacySite {
 // entry and fails too. Reasons name the action, not an internal id.
 const LEGACY: LegacySite[] = [
   {
-    file: "control/LayerControl/controller.ts",
+    file: "control/LayerControl/domain/count.ts",
     key: "revisionStore.bump",
     count: 1,
     why: "the single layer-content funnel; every reader follows this bump",
+  },
+  {
+    file: "control/LayerControl/domain/count.ts",
+    key: "countCache.set",
+    count: 1,
+    why: "the single feature-count cache writer",
+  },
+  {
+    file: "control/LayerControl/domain/count.ts",
+    key: "countCache.delete",
+    count: 1,
+    why: "the single feature-count cache forget site",
   },
   {
     file: "control/LayerControl/controller.ts",
@@ -150,6 +164,19 @@ describe("revision funnel", () => {
     ).toEqual([
       "control/ScaleControl/const.ts:revisionStore.bump has 1 sites, admitted 0",
     ]);
+  });
+
+  it("kills a second count-cache writer injected outside the funnel", () => {
+    expect(
+      findBumps(
+        {
+          "control/ScaleControl/const.ts":
+            'const probe = () => countCache.set("x", { count: 1, dataVersion: 0 });\n',
+        },
+        false,
+      ),
+      "a second countCache.set is a second count writer",
+    ).toEqual(["control/ScaleControl/const.ts:countCache.set has 1 sites, admitted 0"]);
   });
 
   it("keeps the view-version bump in its single controller port", () => {

@@ -1,0 +1,177 @@
+// control/LayerControl/domain/count — the one geometry-type and feature-count cache writer.
+//
+// Pure relocation from controller.ts (G6). The cache is instance-owned and all
+// controller access is injected; dataChanged is the one count-invalidation
+// funnel. The derived-state barrier (invalidateDerived) stays in the
+// orchestrator, so the barrier guard keeps exactly one owning file (U2).
+import {
+  EVENTS,
+  type EventBus,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  publish,
+} from "#core/event/index.js";
+import {
+  GEOM_TYPE,
+  type LayerInfo,
+  type LayerInfoRegistry,
+  type LayerSurface,
+  NODE_KEY_PREFIX,
+  ROLE,
+  countFeatureGeometry,
+  revisionStore,
+} from "#core/layer/index.js";
+import { isGroupLike } from "#core/leafletAdapter.js";
+
+interface CountsDeps {
+  eventsOf: () => EventBus;
+  registryOf: () => LayerInfoRegistry;
+  surfaceOf: (id: string) => LayerSurface | undefined;
+  layerOf: (info: LayerInfo) => L.Layer | null;
+  error: (message: string, ...args: unknown[]) => void;
+  isDestroyedOf: () => boolean;
+  scheduleEnforce: () => void;
+}
+
+/** Instance-owned count cache plus the two mirror funnels of G6. Named object
+ *  methods keep the derived-write guard's funnel attribution intact. */
+const createCounts = (deps: CountsDeps) => {
+  const {
+    eventsOf,
+    registryOf,
+    surfaceOf,
+    layerOf,
+    error,
+    isDestroyedOf,
+    scheduleEnforce,
+  } = deps;
+  const countCache = new Map<
+    string,
+    { count: number | null | undefined; dataVersion: number }
+  >();
+  let changeOff: (() => void) | null = null;
+
+  return {
+    /** Diagnostic view of the instance-owned cache; no second writer. */
+    countCache,
+
+    /** Single source of count invalidation: content changes bump the layer's
+     *  content version; style changes never do. */
+    dataChanged(id: string): void {
+      revisionStore.bump(`${NODE_KEY_PREFIX.LAYER}${id}`);
+      publish(
+        eventsOf(),
+        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+        { id },
+        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
+      );
+    },
+
+    /** Geometry type is a snapshot of the surface probe; this is its single
+     *  writer. */
+    getLayerType(id: string): string | null {
+      const layerInfo = registryOf().get(id);
+      if (!layerInfo) return null;
+      if (layerInfo.role === ROLE.BASE) {
+        layerInfo.type = ROLE.BASE;
+        return ROLE.BASE;
+      }
+      if (layerInfo.iconSvg) {
+        layerInfo.type = GEOM_TYPE.CUSTOM;
+        return GEOM_TYPE.CUSTOM;
+      }
+      const surface = surfaceOf(id);
+      if (!surface) return layerInfo.type;
+      const gtype = surface.geometryType();
+      layerInfo.type = gtype;
+      return gtype;
+    },
+
+    /** Drop both the surface's cached geometry type and the registry snapshot.
+     *  A structural change also invalidates the count cache through the one
+     *  dataChanged funnel. */
+    invalidateType(id: string): void {
+      const surface = surfaceOf(id);
+      const layerInfo = registryOf().get(id);
+      this.dataChanged(id);
+      surface?.invalidate();
+      if (layerInfo) layerInfo.type = null;
+      if (isDestroyedOf()) return;
+      if (!surface && !layerInfo) return;
+      scheduleEnforce();
+    },
+
+    getLayersByType(
+      type: string,
+    ): Array<{ id: string; name: string; layer: L.Layer | null }> {
+      return registryOf()
+        .layers.filter(l => this.getLayerType(l.id) === type)
+        .map(l => ({ id: l.id, name: l.name, layer: layerOf(l) }));
+    },
+
+    /** One walk per (layer, content version). A real number is cached; a missing
+     *  count is deliberately uncached so a premature read cannot become sticky. */
+    getFeatureCount(id: string): number | null | undefined {
+      const layerInfo = registryOf().get(id);
+      if (!layerInfo) return null;
+      if (layerInfo.role === ROLE.BASE) return undefined;
+      const dataVersion = revisionStore.get(`${NODE_KEY_PREFIX.LAYER}${id}`);
+      const cached = countCache.get(id);
+      if (cached?.dataVersion === dataVersion) return cached.count;
+      const count = this.computeFeatureCount(id, layerInfo);
+      if (typeof count === "number") countCache.set(id, { count, dataVersion });
+      return count;
+    },
+
+    computeFeatureCount(id: string, layerInfo: LayerInfo): number | null | undefined {
+      const provider = layerInfo.featureCountProvider;
+      if (typeof provider === "function") {
+        try {
+          const v = provider();
+          if (typeof v === "number") return v;
+        } catch (err) {
+          error(`featureCountProvider threw for "${id}":`, err);
+        }
+      }
+      const layer = layerOf(layerInfo);
+      if (!layer) return undefined;
+      if (isGroupLike(layer)) return countFeatureGeometry(layer);
+      return undefined;
+    },
+
+    /** Remove one layer's count-cache state on unregister. */
+    forgetCount(id: string): void {
+      countCache.delete(id);
+      revisionStore.delete(`${NODE_KEY_PREFIX.LAYER}${id}`);
+    },
+
+    /** Emit-only provider notification; the one subscriber enters dataChanged. */
+    refreshCount(id: string): void {
+      if (registryOf().get(id)?.role === ROLE.BASE) return;
+      publish(
+        eventsOf(),
+        EVENTS.LAYER_ITEM_COUNT_CHANGE,
+        { id },
+        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
+      );
+    },
+
+    /** Wire the legacy count event into the single content funnel, at the same
+     *  init point the controller used before the relocation. */
+    listen(): void {
+      if (changeOff) return;
+      changeOff = eventsOf().on(
+        EVENTS.LAYER_ITEM_COUNT_CHANGE,
+        ({ id }: { id: string }) => this.dataChanged(id),
+        "internal",
+      );
+    },
+
+    dispose(): void {
+      changeOff?.();
+      changeOff = null;
+    },
+  };
+};
+
+export { createCounts };
