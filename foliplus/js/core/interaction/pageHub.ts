@@ -69,6 +69,7 @@ const releasePageHub = (host: HubHost): void => {
   h.refs--;
   if (h.refs > 0) return;
   for (const [type, handler] of h.docHandlers) {
+    // listener-exempt: paired with the refcounted add in addDocumentType; the hub owns both ends.
     document.removeEventListener(type, handler);
   }
   h.observer?.disconnect();
@@ -85,6 +86,7 @@ const addDocumentType = (type: string): void => {
     // Snapshot: a handler may unload a map (and thus leave the hub) mid-dispatch.
     for (const host of [...h.hosts]) host.handleDocumentEvent(event);
   };
+  // listener-exempt: the page hub is the single owner of document listeners for every map; the per-type refcount pairs this with removeDocumentType.
   document.addEventListener(type, handler);
   h.docHandlers.set(type, handler);
 };
@@ -101,6 +103,7 @@ const removeDocumentType = (type: string): void => {
   h.docCounts.delete(type);
   const handler = h.docHandlers.get(type);
   if (handler) {
+    // listener-exempt: pair of the addDocumentType binding, removed only when the last entry for the type goes.
     document.removeEventListener(type, handler);
     h.docHandlers.delete(type);
   }

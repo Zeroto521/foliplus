@@ -103,6 +103,7 @@ class InteractionManager {
     // per-map: the hub owns them and this manager is one of its hosts.
     acquirePageHub(this);
     this.hubJoined = true;
+    // listener-exempt: Leaflet map unload is the per-map teardown hook; clear() releases the page hub.
     map.on("unload", () => this.clear());
   }
 
@@ -152,6 +153,7 @@ class InteractionManager {
           }
           entry.handler(event);
         };
+        // listener-exempt: element-bound shortcut; the exact closure is stored on the entry and removed on unregister/clear.
         entry.element.addEventListener(
           eventType,
           handler,
@@ -178,6 +180,7 @@ class InteractionManager {
     for (const s of removed) {
       if (s.element && s.elementHandler) {
         const eventType = s.elementType ?? "keydown";
+        // listener-exempt: paired removal of the element-bound shortcut stored on the entry.
         s.element.removeEventListener(eventType, s.elementHandler);
       } else {
         removeDocumentType(s.event ?? "keydown");
@@ -191,6 +194,7 @@ class InteractionManager {
     for (const s of this.shortcuts) {
       if (s.element && s.elementHandler) {
         const eventType = s.elementType ?? "keydown";
+        // listener-exempt: paired removal of the element-bound shortcut stored on the entry.
         s.element.removeEventListener(eventType, s.elementHandler);
       } else {
         removeDocumentType(s.event ?? "keydown");

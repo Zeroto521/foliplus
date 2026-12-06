@@ -65,12 +65,6 @@ const FILE_WHITELIST: readonly {
   // Core infrastructure: these modules implement the listener lifecycle the
   // guard enforces; exempting them is self-referential.
   {
-    file: "foliplus/js/core/interaction/interactionManager.ts",
-    line: 171,
-    lines: [97, 171, 196, 208, 231, 238],
-    reason: "registers per-element keyboard listeners with explicit unregister",
-  },
-  {
     file: "foliplus/js/core/interaction/listCursor.ts",
     line: 293,
     lines: [293, 295, 299],
