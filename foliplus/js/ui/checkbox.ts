@@ -145,4 +145,3 @@ const createCheckbox = (opts: CheckboxOptions = {}): Checkbox => {
 };
 
 export { createCheckbox, setCheckboxState, triStateOf };
-export type { TriState };

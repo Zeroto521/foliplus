@@ -12,7 +12,10 @@ import {
   dropdownOf,
   dropdownOverlay,
 } from "#ui/index.js";
-import { DROPDOWN_OVERLAY_ID } from "#ui/listbox/dropdown.js";
+
+// The overlay id is the module's registry contract (private to dropdown.ts);
+// the tests pin it by literal name, exactly like the stylesheet does.
+const DROPDOWN_OVERLAY_ID = "foliplus.popup.dropdown";
 
 // A real registry the bridged fixtures wire in: the single Escape/outside-press
 // dispatcher the production dropdowns now use. It installs document-capture

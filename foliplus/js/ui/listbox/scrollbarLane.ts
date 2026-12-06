@@ -25,4 +25,4 @@ const publishScrollbarLane = (el: HTMLElement): number => {
   return lane;
 };
 
-export { SCROLLBAR_LANE_PROPERTY, measureScrollbarLane, publishScrollbarLane };
+export { publishScrollbarLane };
