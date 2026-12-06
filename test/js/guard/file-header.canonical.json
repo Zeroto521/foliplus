@@ -233,8 +233,6 @@
   "ui/panelChrome",
   "ui/panelClassName",
   "ui/panelReset",
-  "ui/placement",
-  "ui/placementAdapter",
   "ui/rampForm",
   "ui/scaleClassName",
   "ui/selectSync",

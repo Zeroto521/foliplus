@@ -160,27 +160,27 @@ describe("scanSource — exemptions", () => {
 
 describe("scan — adapter allow-list", () => {
   it("does not report the same write inside an adapter file", () => {
-    expect(ADAPTER_FILES.has("foliplus/js/ui/placement.ts")).toBe(true);
+    expect(ADAPTER_FILES.has("foliplus/js/ui/placement/placement.ts")).toBe(true);
     const root = tempRoot({
-      "foliplus/js/ui/placement.ts": 'el.style.top = "1px";\n',
+      "foliplus/js/ui/placement/placement.ts": 'el.style.top = "1px";\n',
     });
     expect(scan(root).findings).toEqual([]);
   });
 
   it("reports the allow-listed adapter when it stops referencing the kernel", () => {
     const root = tempRoot({
-      "foliplus/js/ui/placementAdapter.ts":
+      "foliplus/js/ui/placement/placementAdapter.ts":
         '// computePlacement is mentioned here only in prose\nel.style.left = "1px";\n',
     });
     const findings = scan(root).findings;
     expect(findings).toHaveLength(1);
     expect(findings[0].rule).toBe("adapter-without-kernel");
-    expect(findings[0].file).toBe("foliplus/js/ui/placementAdapter.ts");
+    expect(findings[0].file).toBe("foliplus/js/ui/placement/placementAdapter.ts");
   });
 
   it("accepts the adapter when it uses the kernel and writes coordinates", () => {
     const root = tempRoot({
-      "foliplus/js/ui/placementAdapter.ts":
+      "foliplus/js/ui/placement/placementAdapter.ts":
         'import { computePlacement } from "./placement.js";\n' +
         'const p = computePlacement(a, s, b);\nel.style.left = "1px";\n' +
         "const w = window.innerWidth;\n",
