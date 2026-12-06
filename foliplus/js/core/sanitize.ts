@@ -118,6 +118,23 @@ const styleIsSafe = (text: string): boolean =>
     STYLE_SAFE_FUNCTIONS.has(m[1].toLowerCase()),
   );
 
+/** Decode CSS backslash escapes so a value is judged the way the browser reads
+ *  it: `url(\#g)` is `url(#g)` and `h\74 tp:` is `http:`. Escapes are the one
+ *  syntax layer between the raw attribute text and the URL the consumer sees,
+ *  so skipping them would hide a scheme or a local reference from the checks
+ *  below. Invalid code points become U+FFFD (the CSS replacement rule). */
+const unescapeCss = (value: string): string =>
+  value.replace(
+    /\\([0-9a-fA-F]{1,6})[ \n\r\t\f]?|\\([^\n\r\f])/g,
+    (_match, hex: string | undefined, ch: string | undefined) => {
+      if (hex === undefined) return ch ?? "";
+      const cp = parseInt(hex, 16);
+      return cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff)
+        ? String.fromCodePoint(cp)
+        : "\uFFFD";
+    },
+  );
+
 /** An attribute value carrying a URL: a `url(…)` wrapper, a bare scheme
  *  (`fill="http://…"`, `data:`), or a protocol-relative ref.
  *
@@ -128,7 +145,11 @@ const styleIsSafe = (text: string): boolean =>
  *  allowlist keeps no `id`, so it can only dangle (or resolve against an
  *  unrelated page element), and gradients/defs are not supported. */
 const isUrlValue = (v: string): boolean => {
-  const s = v.trim().toLowerCase();
+  // Judge the value as the browser will read it: CSS escapes are decoded
+  // before the value is used, so `url(\#g)` is `url(#g)` and `h\74 tp:` is
+  // `http:`. A malformed escape leaves a backslash behind; treat it as unsafe.
+  const s = unescapeCss(v).trim().toLowerCase();
+  if (s.includes("\\")) return true;
   if (s.startsWith("url(")) {
     const inner = s
       .slice(4, s.length - 1)
@@ -190,6 +211,12 @@ const sanitizeSubtree = (node: Element): void => {
       continue;
     }
     if (lower === "style") {
+      // A <style> is a text container: attributes and element children are not
+      // CSS. They are active content, though (<style onload>, <style><image
+      // onerror>, <style><animate onbegin>), so strip both before judging the
+      // text that remains. Only then is textContent the whole content.
+      stripAttrs(el);
+      for (const child of [...el.children]) child.remove();
       // For an element node textContent is always a string (null is only
       // Document / DocumentType), so there is no null case to branch on.
       if (!styleIsSafe(el.textContent as string)) el.remove();
