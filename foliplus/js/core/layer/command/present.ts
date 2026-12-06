@@ -12,6 +12,7 @@ import {
   PLACEMENT_SOURCE,
   assignmentOf,
   folderDocKey,
+  folderKeyByName,
 } from "../model/doc.js";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "../model/kind.js";
 import { rankBetween, rankStart } from "../model/order.js";
@@ -57,8 +58,16 @@ const reconcileOf = (
 ): { state: ReconcileState; folderKey: string | null } => {
   const key = layerKeyOf(id);
   const node = doc.nodes[key];
+  const declaredFolder = folder === null || folder === "" ? null : folderKeyOf(folder);
+  // A renamed folder keeps its key, so a declared name that a branch already
+  // displays must resolve to that branch's identity instead of a fresh
+  // canonical key; a name no branch displays keeps the canonical candidate the
+  // materialisation below creates.
   const fKey =
-    folder === null || folder === "" ? null : folderDocKey(role, folderKeyOf(folder));
+    declaredFolder === null
+      ? null
+      : (folderKeyByName(doc, role, declaredFolder) ??
+        folderDocKey(role, declaredFolder));
   if (node === undefined) {
     return { state: "present", folderKey: fKey };
   }

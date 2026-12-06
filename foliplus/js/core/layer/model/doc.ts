@@ -8,6 +8,7 @@
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
 import { type FilterRecord, sanitizeFilterRecord } from "./filterIntent.js";
+import { normalizeFolderName } from "./folderName.js";
 import {
   NODE_KEY_PREFIX,
   ORDER_KIND,
@@ -70,7 +71,12 @@ const emptyOrderDoc = (): OrderDoc => ({ nodes: {} });
 
 /** The doc key of a folder branch: role-scoped so the same name can exist in
  *  both roles (the old array model was per-role; the doc keeps that by keying
- *  the role into the folder identity). */
+ *  the role into the folder identity).
+ *
+ *  This is the constructor for a NEW folder, never a lookup: a rename keeps
+ *  the key and rewrites only the display name, so a stored folder's key may no
+ *  longer spell its name. Resolve an existing folder with folderKeyByName /
+ *  folderKeyOfRef. */
 const folderDocKey = (role: LayerRole, name: string): string =>
   `${NODE_KEY_PREFIX.FOLDER}${role}:${name}`;
 
@@ -91,6 +97,64 @@ const folderBareOf = (key: string): string => {
   const role = folderRoleOf(key);
   if (role === null) return key;
   return key.slice(NODE_KEY_PREFIX.FOLDER.length + role.length + 1);
+};
+
+/** The key of the folder branch currently DISPLAYING `name` in `role`, or
+ *  null when no branch does.
+ *
+ *  The doc key is the folder's identity and a rename rewrites only the display
+ *  name, so "the folder called X" cannot be answered by deriving a key from X.
+ *  The model allows several branches to display the same name (a folium
+ *  declaration cannot promise uniqueness, and a saved doc may predate the
+ *  rule); the answer stays total and deterministic: the canonical key wins,
+ *  otherwise the smallest key. Rank and object order never decide it, and two
+ *  branches are never merged.
+ */
+const folderKeyByName = (
+  doc: OrderDoc,
+  role: LayerRole,
+  name: string,
+): string | null => {
+  const target = normalizeFolderName(name);
+  const matches = Object.keys(doc.nodes).filter(key => {
+    const node = doc.nodes[key];
+    return (
+      node.kind === ORDER_KIND.FOLDER &&
+      node.role === role &&
+      normalizeFolderName(node.name ?? "") === target
+    );
+  });
+  if (matches.length === 0) return null;
+  const canonical = folderDocKey(role, target);
+  return matches.includes(canonical) ? canonical : matches.sort()[0];
+};
+
+/** Resolve a panel reference to a folder doc key. `ref` is either a stored key
+ *  (what the panel hands back) or a display name: a stored key wins when it
+ *  exists, because a key is an identity and is never reinterpreted as a name. */
+const folderKeyOfRef = (doc: OrderDoc, role: LayerRole, ref: string): string | null => {
+  if (ref.startsWith(NODE_KEY_PREFIX.FOLDER)) {
+    return doc.nodes[ref] !== undefined ? ref : null;
+  }
+  const direct = folderDocKey(role, ref);
+  if (doc.nodes[direct] !== undefined) return direct;
+  return folderKeyByName(doc, role, ref);
+};
+
+/** The doc key a NEW folder takes: the canonical key when free, otherwise the
+ *  first free deterministic suffix (name#2, name#3, ...). A renamed folder
+ *  keeps its old key, so the canonical spelling can already belong to a
+ *  different display name; the suffix keeps creation possible without merging
+ *  two folders. Terminates: the doc holds finitely many keys. */
+const freeFolderDocKey = (doc: OrderDoc, role: LayerRole, name: string): string => {
+  const base = folderDocKey(role, name);
+  let candidate = base;
+  let n = 2;
+  while (doc.nodes[candidate] !== undefined) {
+    candidate = `${base}#${n}`;
+    n += 1;
+  }
+  return candidate;
 };
 
 /** The kind named by a node key prefix, or null for an unprefixed key. */
@@ -275,6 +339,9 @@ export {
   emptyOrderDoc,
   folderDocKey,
   folderBareOf,
+  folderKeyByName,
+  folderKeyOfRef,
+  freeFolderDocKey,
   orderDepth,
   isOrderDoc,
   sanitizeOrderDoc,

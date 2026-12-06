@@ -19,10 +19,13 @@ import {
   ORDER_KIND,
   type OrderDoc,
   ROLE,
-  folderDocKey,
+  folderBareOf,
+  folderKeyByName,
+  folderKeyOfRef,
   folderNameLength,
   folderNameTooLong,
   folderOf,
+  freeFolderDocKey,
   layerKeyOf,
   normalizeFolderName,
   childrenOf as orderChildrenOf,
@@ -247,22 +250,23 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
         );
         return { ok: false, reason: "too-long" };
       }
-      // Duplicate: a same-name folder branch anywhere in the doc, or a layer
-      // already showing in that folder. The folder directory is name-keyed and
-      // global (the doc has no role on a folder node — a folder's role is the
-      // role of its members, so an empty folder carries no role until a member
-      // joins it).
-      // The doc key is role-scoped, so the same name can exist in both roles;
-      // a duplicate is same-role only.
-      const folderKey = folderDocKey(role, key);
+      // Duplicate: a folder already DISPLAYING this name in the role, or a
+      // layer already showing in that folder. The doc key is the folder's
+      // identity and a rename keeps it, so the display name - not a key
+      // derived from it - is what decides uniqueness. The doc key is
+      // role-scoped, so the same name can exist in both roles; a duplicate is
+      // same-role only.
       const duplicate =
-        docOf().nodes[folderKey] !== undefined ||
+        folderKeyByName(docOf(), role, key) !== null ||
         registryOf().layers.some(
           l => l.role === role && folderOf(folderViewOf(), l) === key,
         );
       if (duplicate) return { ok: false, reason: "duplicate" };
       // Materialise the empty folder at the root tail through the doc (the
-      // single order source).
+      // single order source). A renamed folder may still hold the canonical
+      // key, so a taken spelling gets a deterministic suffix instead of
+      // merging into that branch.
+      const folderKey = freeFolderDocKey(docOf(), role, key);
       const next = orderCreateBranch(docOf(), ORDER_KIND.FOLDER, folderKey, name, role);
       apply({
         type: COMMAND_TYPES.CREATE_FOLDER,
@@ -272,8 +276,9 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       uiOf()?.rebuildAfterLayoutChange();
       // The key travels back: the caller opens the inline rename on the row it
       // just created, and re-deriving the key from the name would be a second
-      // normalisation of the same string.
-      return { ok: true, key };
+      // normalisation of the same string. It is the stored key's bare form,
+      // which may carry a suffix when the spelling was taken.
+      return { ok: true, key: folderBareOf(folderKey) };
     },
 
     /** Move one folder branch within its role's entry order. The whole branch
@@ -288,17 +293,16 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       targetKey: string,
       after: boolean,
     ): boolean {
-      // The drag passes panel-facing keys (bare folder names); the doc is
-      // role-namespaced. Resolve both sides to doc keys.
-      const docKey =
-        key.startsWith(NODE_KEY_PREFIX.LAYER) || key.startsWith(NODE_KEY_PREFIX.FOLDER)
-          ? key
-          : folderDocKey(role, key);
-      const docTarget =
-        targetKey.startsWith(NODE_KEY_PREFIX.LAYER) ||
-        targetKey.startsWith(NODE_KEY_PREFIX.FOLDER)
-          ? targetKey
-          : folderDocKey(role, targetKey);
+      // The drag passes panel-facing keys (bare stored folder keys); the doc
+      // is role-namespaced. Resolve both sides to doc keys: a stored key wins,
+      // a display name is the fallback for a reference that predates it.
+      const docKey = key.startsWith(NODE_KEY_PREFIX.LAYER)
+        ? key
+        : folderKeyOfRef(docOf(), role, key);
+      const docTarget = targetKey.startsWith(NODE_KEY_PREFIX.LAYER)
+        ? targetKey
+        : folderKeyOfRef(docOf(), role, targetKey);
+      if (docKey === null || docTarget === null) return false;
       const next = orderMoveBranch(docOf(), docKey, docTarget, after);
       if (next === docOf()) return false;
       this.commitFolderMove(next);
@@ -316,25 +320,23 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
     moveLayerToFolder(layerId: string, folderKey: string): boolean {
       const layerInfo = registryOf().get(layerId);
       if (!layerInfo) return false;
-      // The folder must exist in the doc (a materialised branch, an empty branch,
-      // or a seeded author folder). A key from another role is refused — the
-      // directory is name-keyed and global, so materialising a same-named branch
-      // here would read as a duplicate.
+      // The folder must exist in the doc (a materialised branch, an empty
+      // branch, or a seeded author folder) and belong to this role. The
+      // reference is a stored key or a display name; a key from another role
+      // is refused rather than materialising a same-named branch here.
       const layerKey = layerKeyOf(layerId);
-      if (folderKey !== "") {
-        if (docOf().nodes[folderDocKey(layerInfo.role, folderKey)] === undefined) {
-          return false;
-        }
-      }
+      const targetFolder =
+        folderKey === "" ? null : folderKeyOfRef(docOf(), layerInfo.role, folderKey);
+      if (folderKey !== "" && targetFolder === null) return false;
       const next =
-        folderKey === ""
+        targetFolder === null
           ? orderMoveToIndex(
               docOf(),
               layerKey,
               null,
               orderChildrenOf(docOf(), null).length,
             )
-          : orderMoveInto(docOf(), layerKey, folderDocKey(layerInfo.role, folderKey));
+          : orderMoveInto(docOf(), layerKey, targetFolder);
       if (next === docOf()) return false;
       this.commitFolderMove(next);
       return true;
@@ -354,20 +356,9 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const entryKey =
         beforeEntry === null
           ? null
-          : beforeEntry.startsWith(NODE_KEY_PREFIX.LAYER) ||
-              beforeEntry.startsWith(NODE_KEY_PREFIX.FOLDER)
+          : beforeEntry.startsWith(NODE_KEY_PREFIX.LAYER)
             ? beforeEntry
-            : (() => {
-                const roleKey = folderDocKey(layerInfo.role, beforeEntry);
-                if (docOf().nodes[roleKey] !== undefined) return roleKey;
-                const hit = Object.entries(docOf().nodes).find(
-                  ([, n]) =>
-                    n.kind === ORDER_KIND.FOLDER &&
-                    n.role === layerInfo.role &&
-                    n.name === beforeEntry,
-                );
-                return hit ? hit[0] : beforeEntry;
-              })();
+            : (folderKeyOfRef(docOf(), layerInfo.role, beforeEntry) ?? beforeEntry);
       const siblings = orderChildrenOf(docOf(), null).filter(
         s => s !== layerKeyOf(layerId),
       );
@@ -426,18 +417,20 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
         );
         return { ok: false, reason: "too-long" };
       }
-      // The doc keeps the folder's stable key (folder:<folded>); a rename
-      // rekeys the node AND every member under it (the key IS the identity).
-      // The folder must exist as a branch to rename.
-      const oldDocKey = folderDocKey(role, oldKey);
-      const newDocKey = folderDocKey(role, newKey);
-      const inDoc = docOf().nodes[oldDocKey] !== undefined;
-      if (!inDoc) return { ok: false, reason: "missing" };
-      // The directory is name-keyed and global (one entry per key): a rename to a
-      // key already claimed by a DIFFERENT folder is a duplicate. The folder's own
-      // key is not a collision.
-      const duplicate = newKey !== oldKey && docOf().nodes[newDocKey] !== undefined;
-      if (duplicate) return { ok: false, reason: "duplicate" };
+      // The doc key is the folder's identity and a rename keeps it: only the
+      // display name changes. The old reference is resolved key-first (the
+      // panel hands back a stored key), name-second (a caller holding the
+      // display spelling).
+      const oldDocKey = folderKeyOfRef(docOf(), role, oldKey);
+      if (oldDocKey === null) return { ok: false, reason: "missing" };
+      // One display name per role: the NAME decides a duplicate, not the
+      // canonical key (a renamed folder can hold a key another folder's name
+      // would spell, and the reverse). Renaming to the folder's own displayed
+      // name is allowed - it rewrites the spelling.
+      const clash = folderKeyByName(docOf(), role, newKey);
+      if (clash !== null && clash !== oldDocKey) {
+        return { ok: false, reason: "duplicate" };
+      }
       // A rename updates only the display name: the folder key is stable under
       // rename (the row's identity and every member's parent reference hold).
       const next = orderRenameBranch(docOf(), oldDocKey, newName.trim());
@@ -459,11 +452,11 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      *  exclusive — an explicit delete never routes through the freeze, and the
      *  freeze never hands control here.
      *
-     *  Every member of the folder (same role + same normalize(name)) is
-     *  PROMOTED to root, never retired: the layer stays registered and visible,
-     *  only its folder association drops. The folder's key is then removed from
+     *  Every member of the branch (its children in the doc) is PROMOTED to
+     *  root, never retired: the layer stays registered and visible, only its
+     *  folder association drops. The folder's key is then removed from
      *  `layout.order`, and the materialised branch order is re-derived. The
-     *  display name is not separately persisted, so no name cleanup is owed.
+     *  display name lives on the node, so no separate name cleanup is owed.
      *
      *  Returns false (and writes nothing) when the folder does not exist —
      *  no members in this role and no key in `layout.order`. An existing but
@@ -477,8 +470,8 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      * @returns true when the folder existed and was removed, false otherwise.
      */
     deleteFolder(role: LayerRole, key: string, opts?: { persist?: boolean }): boolean {
-      const docKey = folderDocKey(role, key);
-      if (docOf().nodes[docKey] === undefined) return false;
+      const docKey = folderKeyOfRef(docOf(), role, key);
+      if (docKey === null) return false;
       // The delete promotes every member to root (in the folder's slot) and
       // removes the branch; the registry re-derives the display order from the doc.
       const next = orderDeleteBranch(docOf(), docKey);

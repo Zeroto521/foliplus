@@ -889,3 +889,82 @@ describe("renameFolder", () => {
     expect(ok).toEqual({ ok: true });
   });
 });
+
+describe("folder identity after rename", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+  });
+
+  it("refuses to create a folder whose display name a renamed folder already shows", () => {
+    const { manager } = initFixture({
+      seedOrderTree: orderFromRoles({ overlay: ["alpha"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "Alpha",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+
+    expect(manager.renameFolder("overlay", "alpha", "Gamma")).toEqual({ ok: true });
+    expect(manager.createFolder("overlay", "Gamma")).toEqual({
+      ok: false,
+      reason: "duplicate",
+    });
+    expect(manager.folderView.folders).toEqual([{ key: "alpha", name: "Gamma" }]);
+  });
+
+  it("renames onto a name whose canonical key another folder still holds: the name decides", () => {
+    const { manager } = initFixture({
+      seedOrderTree: orderFromRoles({ overlay: ["alpha", "beta"] }),
+      data: [],
+    });
+
+    expect(manager.renameFolder("overlay", "alpha", "Gamma")).toEqual({ ok: true });
+    expect(manager.renameFolder("overlay", "beta", "Alpha")).toEqual({ ok: true });
+    expect(manager.folderView.folders).toEqual([
+      { key: "alpha", name: "Gamma" },
+      { key: "beta", name: "Alpha" },
+    ]);
+  });
+
+  it("creates a folder with a suffixed key when the canonical key is held by a renamed folder", () => {
+    const { manager } = initFixture({
+      seedOrderTree: orderFromRoles({ overlay: ["alpha"] }),
+      data: [],
+    });
+
+    expect(manager.renameFolder("overlay", "alpha", "Gamma")).toEqual({ ok: true });
+    expect(manager.createFolder("overlay", "Alpha")).toEqual({
+      ok: true,
+      key: "alpha#2",
+    });
+    expect(manager.folderView.folders).toEqual([
+      { key: "alpha", name: "Gamma" },
+      { key: "alpha#2", name: "Alpha" },
+    ]);
+  });
+
+  it("keeps a renamed folder addressable by its stored key", () => {
+    const { manager } = initFixture({
+      seedOrderTree: orderFromRoles({ overlay: ["alpha"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "Alpha",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+
+    expect(manager.renameFolder("overlay", "alpha", "Gamma")).toEqual({ ok: true });
+    expect(manager.deleteFolder("overlay", "alpha")).toBe(true);
+    expect(manager.folderView.folders).toEqual([]);
+  });
+});
