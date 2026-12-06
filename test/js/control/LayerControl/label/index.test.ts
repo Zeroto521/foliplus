@@ -1537,7 +1537,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
 
 describe("LabelManager — renderLabels on a departing layer", () => {
   // The unregister path (controller → label.unloadLayer) tears the
-  // labels and the canvas down BEFORE LAYER_ITEM_REMOVED is emitted, and a
+  // labels and the canvas down BEFORE the removal membership hint is emitted, and a
   // scheduled replay can also fire after the layer left the map. What
   // renderLabels does then is the contract this pins: clear whatever is
   // left, never (re)build a canvas for a layer that is already gone.

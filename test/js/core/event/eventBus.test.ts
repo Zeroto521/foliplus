@@ -39,12 +39,13 @@ describe("EventBus", () => {
     // dropping the payload requirement. `@ts-expect-error` fails the build if
     // the hole ever comes back.
     const bus = new EventBus();
-    // @ts-expect-error LAYER_ITEM_ADDED's payload `{ id: string }` is required
-    bus.emit(EVENTS.LAYER_ITEM_ADDED);
+    // @ts-expect-error a data-bearing event's payload is required
+    bus.emit(EVENTS.LAYER_REMOVED);
     // @ts-expect-error LAYER_CHANGE's payload is required
     bus.emit(EVENTS.LAYER_CHANGE);
     // A void-payload event takes no argument — this line MUST compile.
-    bus.emit(EVENTS.LAYER_LIST_REBUILD);
+    // OVERLAY_CLEAR is a notification, so its only legal no-payload arm is publish.
+    bus.publish(EVENTS.OVERLAY_CLEAR);
   });
 
   it("off removes a specific handler", () => {
@@ -533,36 +534,48 @@ describe("EventBus", () => {
   });
 
   it("a void event carries no payload (the void contract)", () => {
-    // The void-event branch of every emit variant: the payload slot stays
-    // empty no matter how many rest args the call site passes.
+    // The no-payload rest-arg branch of every emit variant: an unregistered
+    // terminal event name covers the mechanics; the one typed void event left
+    // (OVERLAY_CLEAR) is a notification, so only publish is legal for it.
     const bus = new EventBus();
-    const emitHandler = vi.fn();
-    const supersedingHandler = vi.fn();
-    const settledHandler = vi.fn();
-    const publishHandler = vi.fn();
-    // LAYER_LIST_REBUILD is void *and* terminal — the void contract without
-    // the notification fail-fast gate. OVERLAY_CLEAR is void too, but its
-    // notification policy routes it through publish (covered by publish below).
-    bus.on(EVENTS.LAYER_LIST_REBUILD, emitHandler);
-    bus.on(EVENTS.LAYER_LIST_REBUILD, supersedingHandler, "external");
-    bus.on(EVENTS.LAYER_LIST_REBUILD, settledHandler, "external");
-    bus.on(EVENTS.OVERLAY_CLEAR, publishHandler, "external");
-    bus.emit(EVENTS.LAYER_LIST_REBUILD);
-    bus.emitSuperseding(EVENTS.LAYER_LIST_REBUILD, "rebuild");
-    bus.emitSettled(EVENTS.LAYER_LIST_REBUILD);
+    const voidName = "test:void";
+    const handlers = [vi.fn(), vi.fn(), vi.fn()];
+    bus.on(voidName, handlers[0]);
+    bus.on(voidName, handlers[1], "external");
+    bus.on(voidName, handlers[2], "external");
+    const typedVoid = vi.fn();
+    bus.on(EVENTS.OVERLAY_CLEAR, typedVoid, "external");
+    bus.emit(voidName);
+    bus.emitSuperseding(voidName, "clear");
+    bus.emitSettled(voidName);
+    bus.emitSupersedingSettled(voidName, "clear");
     bus.publish(EVENTS.OVERLAY_CLEAR);
-    const listHandlers = [emitHandler, supersedingHandler, settledHandler];
-    listHandlers.forEach(h => {
-      // Three rounds on LAYER_LIST_REBUILD: emit, emitSuperseding, emitSettled.
-      expect(h).toHaveBeenCalledTimes(3);
+    handlers.forEach(h => {
+      expect(h).toHaveBeenCalledTimes(4);
       h.mock.calls.forEach((call, round) => {
         expect(call[0]).toBeUndefined();
         expect(call[1]).toEqual({ revision: round + 1 });
       });
     });
-    expect(publishHandler).toHaveBeenCalledTimes(1);
-    expect(publishHandler.mock.calls[0][0]).toBeUndefined();
-    expect(publishHandler.mock.calls[0][1]).toEqual({ revision: 4 });
+    expect(typedVoid).toHaveBeenCalledTimes(1);
+    expect(typedVoid.mock.calls[0][0]).toBeUndefined();
+  });
+
+  it("a terminal payload event keeps its payload in every settled variant", () => {
+    // The former void+terminal split is now two contracts: LAYER_REMOVED
+    // proves the terminal fail-fast path still delivers its payload whole.
+    const bus = new EventBus();
+    const handlers = [vi.fn(), vi.fn(), vi.fn()];
+    bus.on(EVENTS.LAYER_REMOVED, handlers[0]);
+    bus.on(EVENTS.LAYER_REMOVED, handlers[1], "external");
+    bus.on(EVENTS.LAYER_REMOVED, handlers[2], "external");
+    bus.emit(EVENTS.LAYER_REMOVED, { id: "a" });
+    bus.emitSuperseding(EVENTS.LAYER_REMOVED, "a", { id: "a" });
+    bus.emitSettled(EVENTS.LAYER_REMOVED, { id: "a" });
+    handlers.forEach(h => {
+      expect(h).toHaveBeenCalledTimes(3);
+      h.mock.calls.forEach(call => expect(call[0]).toEqual({ id: "a" }));
+    });
   });
 
   it("a payload-only emit (no origin) leaves the origin slot empty", () => {
@@ -584,24 +597,21 @@ describe("EventBus", () => {
 
   it("a void event carries its origin in the meta when one is given", () => {
     // The void+origin arm: a void event's single rest arg is read as the
-    // origin (there is no payload slot to fill), so the delivery meta names
-    // the origin the producer declared.
+    // origin (there is no payload slot to fill). OVERLAY_CLEAR is a
+    // notification, so publish is its legal dispatcher for this arm.
     const bus = new EventBus();
     const seen: unknown[] = [];
     const readMeta = (_payload: unknown, meta?: { origin?: unknown }) =>
       seen.push(meta?.origin);
     const origin = { kind: "intent", via: "panel" } as const;
-    bus.on(EVENTS.LAYER_LIST_REBUILD, readMeta);
-    bus.on(EVENTS.LAYER_LIST_REBUILD, readMeta, "external");
-    bus.on(EVENTS.LAYER_LIST_REBUILD, readMeta, "external");
-    bus.on(EVENTS.LAYER_LIST_REBUILD, readMeta, "external");
-    bus.on(EVENTS.LAYER_LIST_REBUILD, readMeta, "external");
-    bus.emit(EVENTS.LAYER_LIST_REBUILD, origin);
-    bus.emitSuperseding(EVENTS.LAYER_LIST_REBUILD, "rebuild", origin);
-    bus.emitSettled(EVENTS.LAYER_LIST_REBUILD, origin);
-    bus.emitSupersedingSettled(EVENTS.LAYER_LIST_REBUILD, "rebuild", origin);
-    bus.publish(EVENTS.LAYER_LIST_REBUILD, origin);
-    expect(seen).toEqual([origin, origin, origin, origin, origin]);
+    bus.on(EVENTS.OVERLAY_CLEAR, readMeta);
+    bus.on(
+      EVENTS.OVERLAY_CLEAR,
+      (_payload: unknown, meta?: { origin?: unknown }) => readMeta(_payload, meta),
+      "external",
+    );
+    bus.publish(EVENTS.OVERLAY_CLEAR, origin);
+    expect(seen).toEqual([origin, origin]);
   });
 
   it("a data-bearing emit without an origin leaves the origin slot empty in every variant", () => {
@@ -673,20 +683,20 @@ describe("EventBus", () => {
     noArgsSuperseding(EVENTS.LAYER_CHANGE, "a");
     const noArgsSettled = bus.emitSettled.bind(bus) as (event: string) => void;
     noArgsSettled(EVENTS.LAYER_CHANGE);
-    // A void event's emitSupersedingSettled no-args arm: the supersede key
-    // is the only arg, so the payload slot stays empty.
+    // The emitSupersedingSettled no-args arm on an unregistered event: the
+    // supersede key is the only arg, so the payload slot stays empty.
     const noArgsVoidSuperseding = bus.emitSupersedingSettled.bind(bus) as (
       event: string,
       key: string,
     ) => void;
     const voidSeen: unknown[] = [];
     bus.on(
-      EVENTS.LAYER_LIST_REBUILD,
+      "test:void",
       (payload: unknown, meta?: { origin?: unknown }) =>
         voidSeen.push([payload, meta?.origin]),
       "external",
     );
-    noArgsVoidSuperseding(EVENTS.LAYER_LIST_REBUILD, "rebuild");
+    noArgsVoidSuperseding("test:void", "rebuild");
     expect(voidSeen).toEqual([[undefined, undefined]]);
     const noArgsPublish = bus.publish.bind(bus) as (event: string) => void;
     noArgsPublish(EVENTS.LAYER_CHANGE);
@@ -846,11 +856,7 @@ describe("delivery revision", () => {
     // the meta would lose it — exactly the drift `resolveOrigin` depends on.
     const bus = new EventBus();
     const origin = { kind: "system" } as const;
-    const voidEvents = [
-      EVENTS.LAYER_LIST_REBUILD,
-      EVENTS.LAYER_NO_BASEMAP_CHANGED,
-      EVENTS.OVERLAY_CLEAR,
-    ] as const;
+    const voidEvents = [EVENTS.OVERLAY_CLEAR, EVENTS.OVERLAY_CLEAR] as const;
     for (const event of voidEvents) {
       const handler = vi.fn();
       bus.on(event, handler);

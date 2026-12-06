@@ -9,7 +9,7 @@ import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { filterCapabilityOf, isFilterCapable } from "./filter.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { finishRename } from "./rename.js";
-import { EVENTS } from "#core/event/index.js";
+import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
   type LayerRole,
   folderKeysOfRole,
@@ -147,10 +147,24 @@ const scheduleMoreMenu = (ui: LayerUI): (() => void) => {
   const onScroll = () => run();
   window.addEventListener("scroll", onScroll, true);
   window.addEventListener("resize", onScroll);
-  // Row expand / collapse rebuilds the list and can move the owning row; a
-  // folder toggle publishes LAYER_ROLE_COUNT_CHANGED, which re-places the
-  // menu against its (possibly moved) row.
-  const unsub = ui.events.on(EVENTS.LAYER_ROLE_COUNT_CHANGED, () => run());
+  // Row expand / collapse can move the owning row. The one view channel
+  // carries order/membership hints for exactly those projections; the menu
+  // re-places itself against its (possibly moved) row from the live DOM.
+  let lastViewVersion = -1;
+  const unsub = ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+    if (payload.version <= lastViewVersion) return;
+    lastViewVersion = payload.version;
+    if (
+      payload.changes.some(
+        hint =>
+          hint.kind === VIEW_CHANGE_HINT_KIND.ORDER ||
+          hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP ||
+          hint.kind === VIEW_CHANGE_HINT_KIND.AGGREGATE,
+      )
+    ) {
+      run();
+    }
+  });
   return () => {
     run.cancel();
     window.removeEventListener("scroll", onScroll, true);

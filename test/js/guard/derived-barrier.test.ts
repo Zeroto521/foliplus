@@ -80,14 +80,6 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
       "right after the synchronous attach sequence (replayStoredStateAll): the initial counts pass, not a structural change",
   },
   {
-    file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 474,
-    call: "syncToggleAll(ui, payload.role);",
-    count: 1,
-    reason:
-      "LAYER_ROLE_COUNT_CHANGED subscriber: the notification the barrier itself publishes — the downstream consumer of the same round trip",
-  },
-  {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
     line: 93,
     call: "syncToggleAll(ui, ROLE.OVERLAY);",

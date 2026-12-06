@@ -12,12 +12,7 @@ import {
 } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import {
-  LayerRuntimeStore,
-  ROLE,
-  getLayerAlpha,
-  orderKeyOf,
-} from "#core/layer/index.js";
+import { LayerRuntimeStore, getLayerAlpha, orderKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -183,6 +178,7 @@ describe("LayerController", () => {
 
   afterEach(() => {
     teardownLayerControllerFixture(manager);
+    vi.restoreAllMocks();
   });
 
   it("a throwing map teardown still converges the retirement", () => {
@@ -378,13 +374,14 @@ describe("LayerController", () => {
       intentStore: makeStore(),
       saveState: vi.fn(),
     }) as any;
+    vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     expect(manager.unregisterLayer("base1")).toBe(true);
     expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_ROLE_COUNT_CHANGED,
-      {
-        role: ROLE.BASE,
-      },
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({
+        changes: [{ kind: "membership", key: "base1" }],
+      }),
       { kind: "system", via: "teardown" },
     );
   });

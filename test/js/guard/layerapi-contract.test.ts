@@ -192,13 +192,11 @@ const structuralViolations = (src: string): string[] => {
   ) {
     hits.push(`${CONST}: capabilities.version must be the literal 1`);
   }
-  const extensions = props.get("extensions");
-  if (
-    !extensions ||
-    !ts.isPropertyAssignment(extensions) ||
-    extensions.initializer.kind !== ts.SyntaxKind.NullKeyword
-  ) {
-    hits.push(`${CONST}: capabilities.extensions must be null until S3 lands`);
+  // S3/S4 are deferred: the public capabilities table must not advertise an
+  // extensions namespace at all. A reintroduced property is a RED guard hit,
+  // not a null default that third parties can feature-detect forever.
+  if (props.has("extensions")) {
+    hits.push(`${CONST}: capabilities must not expose extensions`);
   }
   const frozenObject = (name: string): Map<string, ts.Node> | undefined => {
     const prop = props.get(name);
@@ -298,7 +296,10 @@ describe("LayerAPI capability contract", () => {
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);
-    expect(LAYER_API_CAPABILITIES.extensions).toBeNull();
+    expect(
+      Object.prototype.hasOwnProperty.call(LAYER_API_CAPABILITIES, "extensions"),
+      "public capabilities no longer expose extensions",
+    ).toBe(false);
     expect(LAYER_API_CAPABILITIES.filter.hosts).toBe(true);
     expect(
       advertisedButUnimplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),

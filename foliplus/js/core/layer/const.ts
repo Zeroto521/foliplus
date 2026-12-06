@@ -203,8 +203,6 @@ const LAYER_API_CAPABILITIES = Object.freeze({
     layerType: false,
     rowAction: false,
   }),
-  /** Plugin-private state namespace: null = unsupported (until S3). */
-  extensions: null,
   /** filter sub-contract (the filterStore host) is available. */
   filter: Object.freeze({ hosts: true }),
 } as const);

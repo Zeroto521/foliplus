@@ -903,7 +903,7 @@ class LayerSurface implements LayerSurfaceContract {
    *
    *  Recovery is pushed, not deferred: the controller diffs these slots at the
    *  end of every ordering pass and announces the ids that moved
-   *  (LAYER_CAPABILITY_CHANGED), so a style panel that is already open
+   *  on the one view channel, so a style panel that is already open
    *  re-renders the rows the recovered tree now supports. Without that
    *  announcement the recovery would silently wait for a reopen. */
   private refreshCapabilities(): void {

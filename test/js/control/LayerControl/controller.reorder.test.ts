@@ -328,7 +328,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     expect(enforceSpy).toHaveBeenCalled();
   });
 
-  it("moveLayerUp rebuilds the list via LAYER_LIST_REBUILD when a UI is attached", () => {
+  it("moveLayerUp publishes an order hint on the view channel", () => {
     // Move is the last remaining register-time signal that used to call the
     // UI's rebuildAfterLayoutChange directly; it now rides the same bus the rest of
     // the reorder paths do, so a missing emit silently breaks drag + keyboard
@@ -339,27 +339,35 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     ]);
     manager.uiContainer = document.createElement("div");
     manager.ui = { bumpPanelVersion: vi.fn() } as any;
-    const emitSpy = vi.spyOn(manager.events, "emitSettled");
+    vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
+    const publishSpy = vi.spyOn(manager.events, "publish");
     manager.moveLayerUp("b");
-    expect(emitSpy).toHaveBeenCalledWith(EVENTS.LAYER_LIST_REBUILD, {
-      kind: "system",
-      via: "teardown",
-    });
+    expect(publishSpy).toHaveBeenCalledWith(
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({
+        changes: expect.arrayContaining([expect.objectContaining({ kind: "order" })]),
+      }),
+      expect.anything(),
+    );
   });
 
-  it("moveLayerDown rebuilds the list via LAYER_LIST_REBUILD when a UI is attached", () => {
+  it("moveLayerDown publishes an order hint on the view channel", () => {
     manager = new LayerController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
     manager.uiContainer = document.createElement("div");
     manager.ui = { bumpPanelVersion: vi.fn() } as any;
-    const emitSpy = vi.spyOn(manager.events, "emitSettled");
+    vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
+    const publishSpy = vi.spyOn(manager.events, "publish");
     manager.moveLayerDown("a");
-    expect(emitSpy).toHaveBeenCalledWith(EVENTS.LAYER_LIST_REBUILD, {
-      kind: "system",
-      via: "teardown",
-    });
+    expect(publishSpy).toHaveBeenCalledWith(
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({
+        changes: expect.arrayContaining([expect.objectContaining({ kind: "order" })]),
+      }),
+      expect.anything(),
+    );
   });
 
   it("a successful move persists the new order and emits LAYER_CHANGE", () => {
@@ -498,6 +506,7 @@ describe("LayerController", () => {
 
   afterEach(() => {
     teardownLayerControllerFixture(manager);
+    vi.restoreAllMocks();
   });
 
   // ── bringLayerToFront ──
@@ -516,20 +525,24 @@ describe("LayerController", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("bringLayerToFront re-renders the list when a UI is attached", () => {
+  it("bringLayerToFront publishes an order hint when a UI is attached", () => {
     manager.map.hasLayer.mockReturnValue(false);
     // register bottom first so top lands at index 0; bottom is then movable
     manager.registerLayer({ id: "bottom", name: "Bottom", layer: { options: {} } });
     manager.registerLayer({ id: "top", name: "Top", layer: { options: {} } });
     manager.uiContainer = document.createElement("div");
     manager.ui = { bumpPanelVersion: vi.fn() } as any;
-    const emitSpy = vi.spyOn(manager.events, "emitSettled");
+    vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
+    const publishSpy = vi.spyOn(manager.events, "publish");
     manager.bringLayerToFront("bottom");
     expect(manager.layers[0].id).toBe("bottom");
-    expect(emitSpy).toHaveBeenCalledWith(EVENTS.LAYER_LIST_REBUILD, {
-      kind: "system",
-      via: "teardown",
-    });
+    expect(publishSpy).toHaveBeenCalledWith(
+      EVENTS.LAYER_VIEW_CHANGED,
+      expect.objectContaining({
+        changes: expect.arrayContaining([expect.objectContaining({ kind: "order" })]),
+      }),
+      expect.anything(),
+    );
   });
 
   it("bringLayerToFront ignores base layers", () => {

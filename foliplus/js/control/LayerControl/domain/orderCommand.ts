@@ -5,12 +5,7 @@
 // applyCommand remains the single order-doc funnel. This part holds no state.
 import { type FolderCreateResult, type FolderRenameResult } from "../folderRefusal.js";
 import type { LayerUI } from "../ui/index.js";
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  SYSTEM_VIA,
-  type SettledOperation,
-} from "#core/event/index.js";
+import { type SettledOperation } from "#core/event/index.js";
 import {
   COMMAND_TYPES,
   type Command,
@@ -66,7 +61,6 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
     registryOf,
     folderViewOf,
     uiOf,
-    uiContainerOf,
     apply,
     enforceOrder,
     saveOrder,
@@ -128,37 +122,15 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
         },
       );
       if (commit.failures.length > 0) {
-        const operation = beginOperation();
-        if (uiContainerOf() && uiOf()) {
-          operation.emit(EVENTS.LAYER_LIST_REBUILD, {
-            kind: ORIGIN_KIND.SYSTEM,
-            via: SYSTEM_VIA.TEARDOWN,
-          });
-        }
-        try {
-          operation.throwIfFailed();
-        } catch (syncError) {
-          // The commit failure is the one the caller asked about; a panel
-          // subscriber failing on top of it is recorded, not substituted.
-          warn("reorder panel sync failed after a commit error", syncError);
-        }
         throw commit.failures[0].error;
       }
       const operation = beginOperation();
-      if (uiContainerOf() && uiOf()) {
-        operation.emit(EVENTS.LAYER_LIST_REBUILD, {
-          kind: ORIGIN_KIND.SYSTEM,
-          via: SYSTEM_VIA.TEARDOWN,
-        });
-      }
-      // The panel sync above is this operation's own side effect, so it lands
-      // before the notify: a subscriber reading the row order out of the panel
-      // during the CHANGE sees the order tree that was just made. That same
-      // fan-out is where a subscriber can retire what the move announces for —
-      // destroying the control or unregistering the layer — so the entry is
-      // re-read rather than reused: a swap under the same id would otherwise
-      // be announced on top of the order tree it just rendered. A controller
-      // with no panel never synced anything and announces as usual.
+      // The one apply funnel already published the order hints on the
+      // versioned view channel, so no second panel signal is needed here. A
+      // subscriber can retire what the move announces for — destroying the
+      // control or unregistering the layer — so the entry is re-read rather
+      // than reused: a swap under the same id would otherwise be announced on
+      // top of the order tree it just rendered.
       if (isRetired(id, item)) {
         operation.throwIfFailed();
         return true;

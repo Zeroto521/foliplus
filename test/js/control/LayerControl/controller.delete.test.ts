@@ -10,7 +10,7 @@ import {
 import { TEST_ENV, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { LayerRuntimeStore, ROLE, orderKeyOf } from "#core/layer/index.js";
+import { LayerRuntimeStore, orderKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -32,6 +32,7 @@ describe("LayerController", () => {
 
   afterEach(() => {
     teardownLayerControllerFixture(manager);
+    vi.restoreAllMocks();
   });
 
   it("attachUI skips a null entry in pending registrations", () => {
@@ -542,21 +543,20 @@ describe("LayerController", () => {
         saveNamesState: vi.fn(),
         invalidateFields: vi.fn(),
       }) as any;
+      vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
       const emitSpy = vi.spyOn(manager.events, "emitSettled");
 
       expect(manager.deleteLayer("base1")).toBe(true);
 
+      // The retired row and the derived role state now travel as one
+      // membership hint; no per-role or basemap-only event remains.
       expect(emitSpy).toHaveBeenCalledWith(
-        EVENTS.LAYER_ROLE_COUNT_CHANGED,
-        {
-          role: ROLE.BASE,
-        },
+        EVENTS.LAYER_VIEW_CHANGED,
+        expect.objectContaining({
+          changes: [{ kind: "membership", key: "base1" }],
+        }),
         { kind: "system", via: "teardown" },
       );
-      expect(emitSpy).toHaveBeenCalledWith(EVENTS.LAYER_NO_BASEMAP_CHANGED, {
-        kind: "system",
-        via: "teardown",
-      });
     });
 
     it("clears the color basemap — unregisters but keeps the id registerable", () => {
@@ -574,6 +574,7 @@ describe("LayerController", () => {
         resetSolidBasemap: resetSpy,
         invalidateFields: vi.fn(),
       }) as any;
+      vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
       const emitSpy = vi.spyOn(manager.events, "emitSettled");
 
       expect(manager.deleteLayer(CONST.SOLID_BASEMAP_ID)).toBe(true);
@@ -581,16 +582,12 @@ describe("LayerController", () => {
       expect(manager.layerRegistry.has(CONST.SOLID_BASEMAP_ID)).toBe(false);
       expect(resetSpy).toHaveBeenCalled();
       expect(emitSpy).toHaveBeenCalledWith(
-        EVENTS.LAYER_ROLE_COUNT_CHANGED,
-        {
-          role: ROLE.BASE,
-        },
+        EVENTS.LAYER_VIEW_CHANGED,
+        expect.objectContaining({
+          changes: [{ kind: "membership", key: CONST.SOLID_BASEMAP_ID }],
+        }),
         { kind: "system", via: "teardown" },
       );
-      expect(emitSpy).toHaveBeenCalledWith(EVENTS.LAYER_NO_BASEMAP_CHANGED, {
-        kind: "system",
-        via: "teardown",
-      });
       expect(
         (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.hidden,
       ).toBeUndefined();

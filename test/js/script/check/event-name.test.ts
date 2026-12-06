@@ -62,6 +62,25 @@ describe("event-name guard", () => {
     ).toEqual([]);
   });
 
+  it("keeps every panel projection channel out of the event table", () => {
+    expect(
+      realEntries()
+        .map(e => e.key)
+        .filter(key =>
+          [
+            "LAYER_ITEM_ADDED",
+            "LAYER_ITEM_UPDATED",
+            "LAYER_ITEM_REFRESHED",
+            "LAYER_ITEM_REMOVED",
+            "LAYER_ROLE_COUNT_CHANGED",
+            "LAYER_LIST_REBUILD",
+            "LAYER_CAPABILITY_CHANGED",
+            "LAYER_NO_BASEMAP_CHANGED",
+          ].includes(key),
+        ),
+    ).toEqual([]);
+  });
+
   it("passes on the real EVENTS dictionary", () => {
     expect(findEventNameDrift(realEntries(), knownDomains())).toEqual([]);
   });

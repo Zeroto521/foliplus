@@ -176,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 683,
-    lines: [683, 705],
+    line: 700,
+    lines: [700, 722],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -194,8 +194,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 357,
-    lines: [357, 358, 359, 360, 361, 362, 363, 364, 365, 368, 374, 375, 391, 650],
+    line: 361,
+    lines: [361, 362, 363, 364, 365, 366, 367, 368, 369, 372, 378, 379, 395, 693],
     reason: "container/map listeners are unbound through this lifecycle",
   },
   {
@@ -206,14 +206,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/filter.ts",
-    line: 237,
-    lines: [237, 533],
+    line: 238,
+    lines: [238, 547],
     reason: "filter panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
     line: 148,
-    lines: [148, 149, 156, 157, 212, 219],
+    lines: [148, 149, 170, 171, 226, 233],
     reason: "menu owns window scroll/resize plus events.on subscriptions",
   },
   {
@@ -242,8 +242,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 481,
-    lines: [481, 512],
+    line: 469,
+    lines: [469, 500],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

@@ -113,11 +113,10 @@ describe("createOrderCommands", () => {
     expect(part.moveRow(alpha, true)).toBe(true);
   });
 
-  it("reports a second commit failure and a broken panel sync, then throws the first", () => {
+  it("reports a second commit failure, then throws the first", () => {
     const { manager } = initFixture();
     const first = new Error("price-order failed");
     const second = new Error("save-order failed");
-    const sync = new Error("panel sync failed");
     const warn = vi.fn();
     const { part } = partFor(manager, vi.fn(), {
       enforceOrder: () => {
@@ -126,26 +125,15 @@ describe("createOrderCommands", () => {
       saveOrder: () => {
         throw second;
       },
-      uiOf: () => ({}) as never,
-      uiContainerOf: () => ({}) as never,
-      beginOperation: () =>
-        ({
-          emit: vi.fn(),
-          emitSuperseding: vi.fn(),
-          throwIfFailed: () => {
-            throw sync;
-          },
-        }) as never,
       warn,
     });
+    // A failed commit has no panel fan-out: the doc apply never ran, so the
+    // one view channel has no order hint to publish. Both commit failures are
+    // still reported by finalize; only the first reaches the caller.
     expect(() => part.reorderLayer("overlay1", "base1")).toThrow(first);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("failed after an earlier error"),
       second,
-    );
-    expect(warn).toHaveBeenCalledWith(
-      "reorder panel sync failed after a commit error",
-      sync,
     );
   });
 

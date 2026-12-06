@@ -392,7 +392,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
     });
   });
 
-  describe("LAYER_ITEM_UPDATED signal handler", () => {
+  describe("LAYER_VIEW_CHANGED row hint handler", () => {
     it("repaints the row label title from the registry's new name", () => {
       // A re-registration refreshes the label through updateItemLabel: the
       // text and its resident tooltip both move to the new name — the hover
@@ -405,7 +405,10 @@ describe("LayerUI lifecycle — defensive rails", () => {
       expect(before).not.toBe("Renamed By Update");
 
       manager.layerRegistry.get("overlay1")!.name = "Renamed By Update";
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_UPDATED, { id: "overlay1" });
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "row", key: "overlay1" }],
+      });
 
       expect(label().textContent).toBe("Renamed By Update");
       expect(label().title).toBe("Renamed By Update");
@@ -421,8 +424,9 @@ describe("LayerUI lifecycle — defensive rails", () => {
         CONST.SEL.LAYER_ITEM,
       ).length;
       expect(() =>
-        ensureEvents(map).emit(EVENTS.LAYER_ITEM_UPDATED, {
-          id: "never-registered",
+        ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+          version: manager.view().version + 1,
+          changes: [{ kind: "row", key: "never-registered" }],
         }),
       ).not.toThrow();
       expect(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length).toBe(
@@ -431,18 +435,21 @@ describe("LayerUI lifecycle — defensive rails", () => {
     });
   });
 
-  describe("LAYER_LIST_REBUILD signal handler", () => {
+  describe("LAYER_VIEW_CHANGED order hint handler", () => {
     it("relocates rows in place without repainting them", () => {
-      // The manager emits LAYER_LIST_REBUILD after a reorder (moveLayerUp/
-      // Down, bringLayerToFront). A position change alters no count or
-      // checkbox, so the handler relocates rows instead of rebuilding them:
+      // A reorder publishes order hints on the one view channel. A position
+      // change alters no count or checkbox, so the handler relocates rows
+      // instead of rebuilding them:
       // the row element — and its possibly-stale content — survives the
       // signal untouched.
       const item = findItem(ui, "overlay1");
       const countCol = item.querySelector(CONST.SEL.COUNT_COL) as HTMLElement;
       countCol.textContent = "stale";
 
-      ensureEvents(map).emit(EVENTS.LAYER_LIST_REBUILD);
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "order", key: "*" }],
+      });
 
       const survived = findItem(ui, "overlay1");
       expect(survived).toBe(item);
@@ -467,22 +474,59 @@ describe("LayerUI lifecycle — defensive rails", () => {
       expect(rebuilt.querySelector(CONST.SEL.COUNT_COL)?.textContent).toBe("3");
     });
 
-    it("LAYER_NO_BASEMAP_CHANGED refreshes the empty-state hint", () => {
+    it("a membership hint refreshes the empty-state hint", () => {
       // Signal handler runs syncNoBasemap( ui); no throw, no row drop.
       expect(() =>
-        ensureEvents(map).emit(EVENTS.LAYER_NO_BASEMAP_CHANGED),
+        ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+          version: manager.view().version + 1,
+          changes: [{ kind: "membership", key: CONST.SOLID_BASEMAP_ID }],
+        }),
       ).not.toThrow();
       expect(
         attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length,
       ).toBeGreaterThanOrEqual(1);
     });
 
+    it("an aggregate hint repaints every registered row and then stops", () => {
+      // The aggregate branch is the honest full-repaint path: both row effects
+      // apply to every registry item, order/basemap sync once, then it returns
+      // before the per-hint fan-out (which would skip unhinted rows).
+      const rows = Array.from(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM));
+      expect(rows.length).toBeGreaterThan(1);
+      for (const row of rows) {
+        const label = row.querySelector(`.${CONST.CLASSES.LAYER_LABEL}`) as HTMLElement;
+        label.textContent = "stale";
+        label.title = "stale";
+      }
+      const firstId = rows[0].getAttribute(CONST.DATA.LAYER_ID)!;
+      manager.layerRegistry.get(firstId)!.name = "Aggregated Name";
+
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "aggregate", key: "*" }],
+      });
+
+      const after = attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM);
+      expect(after.length).toBe(rows.length);
+      for (const row of after) {
+        const label = row.querySelector(`.${CONST.CLASSES.LAYER_LABEL}`) as HTMLElement;
+        expect(label.title).not.toBe("stale");
+      }
+      expect(
+        findItem(ui, firstId).querySelector(`.${CONST.CLASSES.LAYER_LABEL}`)
+          ?.textContent,
+      ).toBe("Aggregated Name");
+    });
+
     it("unbindEvents tears down every layer-signal subscription", () => {
-      // After unbindEvents, another LAYER_LIST_REBUILD must be a no-op:
+      // After unbindEvents, another view hint must be a no-op:
       // renderInitialList would otherwise rebuild the whole panel.
       const before = attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length;
       ui.unbindEvents();
-      ensureEvents(map).emit(EVENTS.LAYER_LIST_REBUILD);
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "order", key: "*" }],
+      });
       expect(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length).toBe(
         before,
       );
@@ -636,7 +680,7 @@ it("isLive tracks the attached panel", () => {
   expect(ui.isLive).toBe(false);
 });
 
-describe("LAYER_ITEM_REMOVED — the classify-degradation dedup drops its id", () => {
+describe("removal membership hint — the classify-degradation dedup drops its id", () => {
   let manager: LayerController;
   let ui: LayerUI;
   let map: any;
@@ -1024,7 +1068,7 @@ const LIFECYCLE = resolve(ROOT, "foliplus/js/control/LayerControl/ui/lifecycle.t
 //     so a replay queued below it never runs: the map keeps the authored
 //     values while the panel shows the chosen one.
 //
-//   - A consumer unregisters the layer reentrantly. The LAYER_ITEM_REMOVED
+//   - A consumer unregisters the layer reentrantly. The removal membership hint
 //     teardown has already dropped the queued tasks, so a replay scheduled
 //     after that point creates a task for an id that is already gone.
 //

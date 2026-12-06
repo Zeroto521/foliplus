@@ -1,11 +1,15 @@
 // test/js/guard/query-api-facade — the read facade stays read-only and the write funnel stays single.
+import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(".");
 const API = "foliplus/js/core/layer/query/api.ts";
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
+const CONTROL_DIR = resolve(ROOT, "foliplus/js/control");
+const LAYER_CONTROL_PREFIX = "foliplus/js/control/LayerControl/";
+const MEASURE_MANAGER = "foliplus/js/control/MeasureControl/manager/index.ts";
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 const stripComments = (src: string): string =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\r\n]*/g, "");
@@ -39,6 +43,34 @@ const violations = (apiSrc: string, ctrlSrc: string): string[] => {
 
 const current = () => ({ api: read(API), ctrl: read(CONTROLLER) });
 
+/** Every control except the LayerControl owner: it is the sole writer of the
+ *  order document and is covered by its own apply-funnel guards. */
+const firstPartySources = (): Map<string, string> =>
+  new Map(
+    walkProductionTs(CONTROL_DIR)
+      .map(file => [relative(ROOT, file).replace(/\\/g, "/"), file] as const)
+      .filter(([rel]) => !rel.startsWith(LAYER_CONTROL_PREFIX))
+      .map(([rel, file]) => [rel, readFileSync(file, "utf8")]),
+  );
+
+const FIRST_PARTY_BANNED = [
+  { label: "loadOrderDoc call", re: /\bloadOrderDoc\s*\(/ },
+  { label: "saveOrderDoc call", re: /\bsaveOrderDoc\s*\(/ },
+  { label: "applyOrder call", re: /\bapplyOrder\s*\(/ },
+  { label: "dispatchCommand call", re: /\bdispatchCommand\s*\(/ },
+];
+
+const firstPartyViolations = (sources: Map<string, string>): string[] => {
+  const out: string[] = [];
+  for (const [rel, src] of sources) {
+    const code = stripComments(src);
+    for (const { label, re } of FIRST_PARTY_BANNED) {
+      if (re.test(code)) out.push(`${rel}: ${label}`);
+    }
+  }
+  return out;
+};
+
 describe("query read facade boundary", () => {
   it("keeps the real tree free of bypasses", () => {
     const files = current();
@@ -57,5 +89,31 @@ describe("query read facade boundary", () => {
     expect(violations(files.api, files.ctrl)).toContain(
       `${CONTROLLER}: applyCommand count 2`,
     );
+  });
+});
+
+describe("first-party control write boundary", () => {
+  it("scans non-LayerControl controls without a direct order write", () => {
+    const sources = firstPartySources();
+    expect(sources.size).toBeGreaterThan(0);
+    expect(sources.has(MEASURE_MANAGER)).toBe(true);
+    expect(sources.has(CONTROLLER)).toBe(false);
+    expect(firstPartyViolations(sources)).toEqual([]);
+  });
+
+  it("goes RED on every first-party order-write channel", () => {
+    for (const [call, label] of [
+      ["loadOrderDoc(map)", "loadOrderDoc call"],
+      ["saveOrderDoc(map, doc)", "saveOrderDoc call"],
+      ["applyOrder(doc, {})", "applyOrder call"],
+      ["dispatchCommand(cmd, ports)", "dispatchCommand call"],
+    ] as const) {
+      const sources = firstPartySources();
+      sources.set(
+        MEASURE_MANAGER,
+        `${sources.get(MEASURE_MANAGER)}\nconst bypass = () => ${call};\n`,
+      );
+      expect(firstPartyViolations(sources)).toContain(`${MEASURE_MANAGER}: ${label}`);
+    }
   });
 });
