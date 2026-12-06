@@ -1,6 +1,7 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/file-name-case.test.ts — TS module filenames stay lower-camelCase; legacy PascalCase files are a burn-down allowlist.
-import { existsSync, readdirSync } from "node:fs";
-import { basename, join, relative, resolve, sep } from "node:path";
+import { existsSync } from "node:fs";
+import { basename, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // The strict shape is ^[a-z][A-Za-z0-9]*\.ts$ on production modules. Test and
@@ -33,13 +34,6 @@ const ALLOWED: Record<string, string> = {
   "foliplus/js/BaseControl.ts": "rename when the owning tier moves; no earlier card",
 };
 
-const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return walk(full);
-    return entry.isFile() && entry.name.endsWith(".ts") ? [full] : [];
-  });
-
 const relOf = (file: string): string => relative(ROOT, file).split(sep).join("/");
 const stemOf = (name: string): string => name.replace(/\.ts$/, "");
 const caseOk = (stem: string): boolean =>
@@ -50,7 +44,7 @@ const caseOk = (stem: string): boolean =>
 
 describe("file-name case", () => {
   it("production modules use lower-camelCase filenames", () => {
-    const bad = walk(JS_DIR)
+    const bad = [...walkFiles(JS_DIR, { extensions: [".ts"] })]
       .map(relOf)
       .filter(rel => {
         const name = basename(rel);
@@ -64,7 +58,7 @@ describe("file-name case", () => {
   });
 
   it("test and fixture stems follow the same case rule", () => {
-    const bad = walk(TEST_DIR)
+    const bad = [...walkFiles(TEST_DIR, { extensions: [".ts"] })]
       .map(relOf)
       .filter(rel => {
         if (rel.startsWith(TOOLING_PREFIX)) return false;
