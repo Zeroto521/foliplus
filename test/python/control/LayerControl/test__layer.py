@@ -226,6 +226,15 @@ def test_declared_zoom_does_not_touch_leaflet_zoom_options():
     assert layer.options["foliplus"] == {"zoom_range": {"min": 8, "max": 12}}
 
 
+def test_a_non_mapping_label_warns_once():
+    # The key's own reader owns the value-shape warning; the namespace gate
+    # only reports the namespace itself, so one mistake is reported once.
+    with pytest.warns(UserWarning, match=r"foliplus\['label'\]") as record:
+        _render(_geo(foliplus={"label": "nope"}))
+
+    assert len(record) == 1, [str(w.message) for w in record]
+
+
 def test_non_mapping_fill_namespace_warns_and_is_ignored():
     # fill / label are the JS panel's namespace: a non-mapping value cannot
     # be a config object, so it is reported once and left to the panel.
