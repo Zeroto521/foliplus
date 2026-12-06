@@ -10,8 +10,8 @@
 // `{ SnapshotPoint, LayerFilter }`, so it is unit-testable without a
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
-import type { LayerFilterFeatures } from "./filterFeature.js";
 import type { LayerSnapshot, SnapshotPoint } from "../query/type.js";
+import type { LayerFilterFeatures } from "./filterFeature.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
 /** The three leaf/dimension kinds persisted in filters and offered to panels.

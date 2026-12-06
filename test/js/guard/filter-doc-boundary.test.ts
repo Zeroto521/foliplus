@@ -50,10 +50,16 @@ const violations = (files: Record<string, string>): string[] => {
     if (/filter_store/.test(src)) {
       found.push(`${file}: retired filter_store key in production`);
     }
-    if (file === "core/layer/runtime/filterStore.ts" && /#platform\/storage/.test(src)) {
+    if (
+      file === "core/layer/runtime/filterStore.ts" &&
+      /#platform\/storage/.test(src)
+    ) {
       found.push(`${file}: filter store must not touch storage`);
     }
-    if (file === "core/layer/runtime/filterStore.ts" && !/filterNamespaceOf\(/.test(code)) {
+    if (
+      file === "core/layer/runtime/filterStore.ts" &&
+      !/filterNamespaceOf\(/.test(code)
+    ) {
       found.push(`${file}: namespace must come from filterNamespaceOf`);
     }
     if (

@@ -25,7 +25,6 @@ import {
   isFilterConditionOwned,
   writeFilterCondition,
 } from "../command/filter.js";
-import { type LayerFilter, filtersEqual } from "../resolve/filter.js";
 // The barrel is the live-root seam: the build registry folds deep #core/layer
 // imports back into the barrel, so importing the helpers from there is what
 // keeps their re-exports alive.
@@ -41,6 +40,7 @@ import {
   resolveFilterIntent,
 } from "../index.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
+import { type LayerFilter, filtersEqual } from "../resolve/filter.js";
 import { ensureMapFoliplus, mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 
