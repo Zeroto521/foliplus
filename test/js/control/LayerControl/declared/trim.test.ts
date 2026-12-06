@@ -428,7 +428,15 @@ describe("declared readers are only imported from declared/ or reviewed consumer
 
   it("does not report an importer inside declared/", () => {
     const probe = new Map(sources);
-    probe.set("declared/probe.ts", 'import { readDeclaredKey } from "./index.js";');
+    // The specifier DOES name a declared module, so only the directory
+    // exemption keeps this file off the report: dropping it turns this red.
+    probe.set(
+      "declared/probe.ts",
+      'import { readDeclaredKey } from "#control/LayerControl/declared/index.js";',
+    );
+    expect(declaredImportNames(probe.get("declared/probe.ts") ?? "")).toEqual([
+      "readDeclaredKey",
+    ]);
     expect(undeclaredImporters(probe)).not.toContain("declared/probe.ts");
   });
 
