@@ -469,6 +469,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
   "layerapi-contract":
     "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
+  "layer-public-surface":
+    "first-party controls import only the public LayerAPI surface from core/layer; internal named imports need a carded, non-stale admission",
   "hidden-filter-read-source":
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
