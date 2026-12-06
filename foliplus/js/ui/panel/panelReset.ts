@@ -5,8 +5,8 @@
  * "close" means for it and which button keeps focus, so the style panel's
  * Reset, the filter panel's Clear and the heatmap panel's Clear cannot drift.
  *
- * The policy is bound once. The factory exists so the two outcomes stay
- * testable without letting a caller choose one.
+ * The policy is bound once: there is one outcome, so a caller cannot choose
+ * one.
  */
 /**
  * The focus target: the Reset/Clear button, or a resolver when the reset hides
@@ -61,27 +61,24 @@ const runResetSteps = (
   return failures;
 };
 
-const createPanelResetOutcome =
-  (dismisses: boolean) =>
-  ({ restore, close, refresh, focus, onError }: PanelResetOutcome): void => {
-    const steps = typeof restore === "function" ? [restore] : restore;
-    // Run the restore as isolated steps: a broken dimension is logged and the
-    // remaining ones still land, so the refresh below always repaints from a
-    // state as close to the defaults as the surface could get.
-    runResetSteps(steps, onError);
-    if (dismisses) {
-      close();
-      return;
-    }
-    refresh?.();
-    const target = typeof focus === "function" ? focus() : focus;
-    // The panel did not move; focusing the rebuilt button must not scroll it
-    // (or the layer list) into view.
-    target?.focus({ preventScroll: true });
-  };
-
 /** A reset restores values; it does not dismiss the panel. */
-const finishPanelReset = createPanelResetOutcome(false);
+const finishPanelReset = ({
+  restore,
+  refresh,
+  focus,
+  onError,
+}: PanelResetOutcome): void => {
+  const steps = typeof restore === "function" ? [restore] : restore;
+  // Run the restore as isolated steps: a broken dimension is logged and the
+  // remaining ones still land, so the refresh below always repaints from a
+  // state as close to the defaults as the surface could get.
+  runResetSteps(steps, onError);
+  refresh?.();
+  const target = typeof focus === "function" ? focus() : focus;
+  // The panel did not move; focusing the rebuilt button must not scroll it
+  // (or the layer list) into view.
+  target?.focus({ preventScroll: true });
+};
 
 /** The focusable controls a reset may hand focus to when its own trigger is
  *  hidden or disabled. A disabled button cannot take focus (the browser drops
@@ -136,10 +133,4 @@ const syncPanelAction = (
   button.title = title;
 };
 
-export {
-  createPanelResetOutcome,
-  finishPanelReset,
-  firstUsableControl,
-  runResetSteps,
-  syncPanelAction,
-};
+export { finishPanelReset, firstUsableControl, syncPanelAction };
