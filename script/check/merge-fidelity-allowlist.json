@@ -146,5 +146,9 @@
   {
     "file": "test/js/control/LayerControl/domain/orderCommand.test.ts",
     "reason": "Main #1759 pinned the two LAYER_LIST_REBUILD emits and the panel-sync warn in this test. #1757 removes those public events, so the test was rewritten to assert the surviving contract: both commit failures are still reported by finalize and only the first reaches the caller, with no panel fan-out when the doc apply never ran. Every other main case is preserved verbatim; the fidelity delta is the reviewed event-collapse assertion update, not a dropped test."
+  },
+  {
+    "file": "test/js/guard/assignment-schema.test.ts",
+    "reason": "Pin follows the merged head: the folder identity change moved assignment literals in present.ts and default.ts, and merging main moved them again, so the write-site line numbers were recalculated against the merged tree. No main rule or assertion was reverted; the stale-pin assertion is unchanged."
   }
 ]

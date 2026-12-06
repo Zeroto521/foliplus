@@ -11,9 +11,11 @@
 // the layout mirror is never written, and a folder's create / rename / delete /
 // move now goes through the core/layer/command commands + applyDoc.
 //
-// The identity key = (role, normalize(name)); normalize = NFC → whitespace fold
-// → trim → casefold (locale-independent). displayName = first-seen original
-// (trim only) — never used for merge / sort / store.
+// A folder's identity is the order doc's node key, which a rename never
+// rewrites; the display name is the node's name. normalize = NFC → whitespace
+// fold → trim → casefold (locale-independent) is the name spelling used for
+// matching and for the key a NEW folder is created under. displayName =
+// first-seen original (trim only) — never used for identity / sort / store.
 import { FOLDER_NAME_MAX, normalizeFolderName } from "../model/folderName.js";
 import { NODE_KEY_PREFIX } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
@@ -22,7 +24,7 @@ import type { LayerRole } from "../role.js";
 /** One folder identity entry: stable key + the display name a rename rewrites
  *  (rename never touches the key — see the order command). */
 interface FolderEntry {
-  /** The identity key = normalize(name) (NFC → ws fold → trim → casefold). */
+  /** The stable doc key (bare form); a rename never rewrites it. */
   key: string;
   /** The display spelling (trim only); the first-seen spelling wins. */
   name: string;

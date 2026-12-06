@@ -135,30 +135,40 @@ class ExportRenderer {
     return calcTiles(this.map, tileLayer, bounds, zoom, scaleVal);
   }
 
-  /** Share of the progress range each phase of render() may occupy.
+  /** Share of the progress range each pass may move, in percent.
    *
-   *  Tiles get the most, since they are the only phase that waits on the
+   *  Tiles get the most, since they are the only pass that waits on the
    *  network and therefore dominates real export time; the vector/marker
    *  passes are fast but still happen before the canvas is done.  The top
    *  10 points are deliberately unused here — they belong to the manager,
    *  which owns the blob encoding.  That way 100 means the download has
    *  started, not that tiles have finished loading, which is when the
-   *  download was previously reported as complete. */
-  private static readonly PHASES = {
-    tiles: [0, 70],
-    layers: [71, 90],
-  } as const;
+   *  download was previously reported as complete.
+   *
+   *  These are shares of ONE weighted value, not sequential bands: the passes
+   *  interleave in paint order, so a tile layer that is not at the bottom must
+   *  still move the bar, and a layer drawn before it must not swallow its
+   *  share. */
+  private static readonly PHASES = { tiles: 70, layers: 20 } as const;
 
-  /** Map a [0,1] fraction to the given percent range, monotonically. */
-  private static mapPhase(fraction: number, [lo, hi]: readonly [number, number]) {
-    return Math.min(hi, lo + Math.round(fraction * (hi - lo)));
+  /** Weighted progress over both passes. Each fraction only grows, and the
+   *  value is continuous at the tile ceiling, so it is monotonic whichever
+   *  pass finishes first. While tiles are still loading the bar stays in the
+   *  tile range; once they are done it walks the layer range. */
+  private static progressOf(tileFraction: number, layerFraction: number): number {
+    const { tiles, layers } = ExportRenderer.PHASES;
+    return tileFraction < 1
+      ? Math.round(tiles * tileFraction)
+      : tiles + Math.round(layers * layerFraction);
   }
 
   /** Orchestrate all rendering passes in painter's-algorithm order.
    *  Passes: tiles → SVG → canvas → markers → FA → text → remaining.
-   *  Overlay layers iterate via `api.layers` (read-only view of
-   *  LayerInfoRegistry's ordered array) bottom-to-top so cross-technology
-   *  z-ordering is preserved per layer.
+   *  `api.layers` is top-to-bottom: `zFor` prices a layer's slot as
+   *  base + (count - index) * step from the registry index (core/layer/runtime/
+   *  z.ts, fed by controller.computeZIndex), so index 0 is the topmost pane.
+   *  `paintOrder` reverses it once and every pass draws bottom-to-top: the
+   *  last draw of a pixel is the layer on top.
    *
    *  onProgress reports 0..90 over those passes, monotonically.  It never
    *  reports 100: the canvas still has to be encoded before it can be
@@ -217,9 +227,11 @@ class ExportRenderer {
       onProgress: reportProgress,
     };
 
-    // 2. All layers — iterate in LayerControl API order bottom-to-top.
-    // Each layer may contain Tile, SVG, Canvas, and/or Marker elements, so we
-    // render all passes per-layer to preserve cross-technology z-order.
+    // 2. All layers in painter's order: api.layers is top-to-bottom, so the
+    // snapshot is reversed once into bottom-to-top and every pass below reads
+    // that one order. Each layer may contain Tile, SVG, Canvas, and/or Marker
+    // elements, so we render all passes per-layer to preserve cross-technology
+    // z-order.
     //
     // The layer list is SNAPSHOTTED here, synchronously, before the first
     // await. `api.layers` is a live Proxy over the registry's mutable array,
@@ -242,10 +254,15 @@ class ExportRenderer {
           visible: api.intentVisible?.(info.id) ?? true,
         }))
       : [];
+    // One painter's order for every draw pass. Reversing once here (not per
+    // pass) is what keeps the tile pass and the layer pass from disagreeing:
+    // a forward walk over api.layers paints the bottom layer last, and an
+    // opaque basemap then covers every basemap above it.
+    const paintOrder = [...entries].reverse();
     // What this export will draw, decided from the snapshot for the same
     // reason: an entry with no carrier and no callback canvas contributes
     // nothing, and counting it would leave the layer range short of its top.
-    const passable = entries.filter(
+    const passable = paintOrder.filter(
       ({ layer, surface, visible }) =>
         visible &&
         (surface != null ||
@@ -285,20 +302,22 @@ class ExportRenderer {
       // report 80-95% instead of 100.  Each layer is therefore sized (which
       // does the same filtering as the draw pass) and counted, and its own
       // total is reported against the running cross-layer sum.
+      // Size every tile layer up front: the sum is the progress denominator
+      // and the surviving entries are the layers that get drawn, so the
+      // numerator and denominator describe the same set of tiles. The drawing
+      // itself happens inside the one paint loop below, at the layer's own
+      // stack position: a solid-color basemap (a canvas entry in
+      // `layerInfo.canvas`) and a tile basemap can both be visible, and
+      // drawing every tile before every canvas would put the solid one on top
+      // whatever the row order says.
+      const tileBuckets = new Map<
+        LayerInfo,
+        { tiles: import("../type.js").TileDesc[]; layer: L.TileLayer }
+      >();
+      let grandTotal = 0;
       if (geoBounds?.nw) {
-        // Size every tile layer up front: the sum is the progress denominator
-        // and the surviving entries are the layers that get drawn, so the
-        // numerator and denominator describe the same set of tiles. The
-        // solid-color basemap, when visible, is a separate canvas entry in
-        // `layerInfo.canvas` — it paints over the tile layer above it in row order
-        // exactly like any other pane.
         const zoom = this.map.getZoom();
-        const sizedTiles: Array<{
-          tiles: import("../type.js").TileDesc[];
-          count: number;
-          layer: L.TileLayer;
-        }> = [];
-        for (const { layer, visible } of entries) {
+        for (const { info, layer, visible } of paintOrder) {
           if (!visible || !(layer instanceof L.TileLayer) || !layerUrl(layer)) {
             continue;
           }
@@ -306,29 +325,14 @@ class ExportRenderer {
             rc,
             this.calcTiles(layer, geoBounds, zoom, scale),
           );
-          if (tiles.length > 0) {
-            sizedTiles.push({ tiles, count: tiles.length, layer });
-          }
+          if (tiles.length === 0) continue;
+          tileBuckets.set(info, { tiles, layer });
+          grandTotal += tiles.length;
         }
-        const grandTotal = sizedTiles.reduce((sum, bucket) => sum + bucket.count, 0);
-
-        if (grandTotal > 0) {
-          let tilesDone = 0;
-          for (const { tiles, layer } of sizedTiles) {
-            await this.renderTileLayer(rc, tiles, layer, handled => {
-              tilesDone += handled;
-              rc.onProgress?.(
-                ExportRenderer.mapPhase(
-                  tilesDone / grandTotal,
-                  ExportRenderer.PHASES.tiles,
-                ),
-              );
-            });
-          }
-        } else {
-          // No tiles to download, so the remaining phases start from the top
-          // of their range instead of from 0.
-          rc.onProgress?.(ExportRenderer.PHASES.layers[0]);
+        if (grandTotal === 0) {
+          // No tiles to download: the tile share is already complete, so the
+          // bar starts at the layer range instead of staying at 0.
+          rc.onProgress?.(ExportRenderer.PHASES.tiles);
         }
       }
 
@@ -364,14 +368,31 @@ class ExportRenderer {
         );
       }
       const drawnShadowRoots = new Set<HTMLElement>();
+      const passableIds = new Set(passable.map(entry => entry.info));
+      let tilesDone = 0;
 
-      for (let i = passable.length - 1; i >= 0; i--) {
-        const { info, layer, surface } = passable[i];
+      for (const { info, layer, surface } of paintOrder) {
+        // A tile layer is drawn here, in stack order, not in a separate pass:
+        // that is what keeps two basemaps (or a tile basemap under a solid
+        // one) compositing by row order and opacity.
+        const bucket = tileBuckets.get(info);
+        if (bucket) {
+          await this.renderTileLayer(rc, bucket.tiles, bucket.layer, handled => {
+            tilesDone += handled;
+            rc.onProgress?.(
+              ExportRenderer.progressOf(
+                tilesDone / grandTotal,
+                passable.length > 0 ? drawn / passable.length : 0,
+              ),
+            );
+          });
+          continue;
+        }
+        if (!passableIds.has(info)) continue;
 
         // Callback-only layers (e.g. HeatmapControl canvas) — render via stored canvas
         if (surface) {
           await this.renderCanvasElement(rc, surface);
-          drawn++;
         } else if (layer) {
           // The layer's own shadows go down first: a shadow sits one z-step
           // BELOW the icon it belongs to (its pane is under the base pane), so
@@ -455,9 +476,9 @@ class ExportRenderer {
         }
         drawn++;
         rc.onProgress?.(
-          ExportRenderer.mapPhase(
+          ExportRenderer.progressOf(
+            grandTotal > 0 ? tilesDone / grandTotal : 1,
             drawn / passable.length,
-            ExportRenderer.PHASES.layers,
           ),
         );
       }

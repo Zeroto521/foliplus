@@ -466,9 +466,9 @@ describe("ExportRenderer — render passes", () => {
         onProgress,
       );
 
-      // A zero denominator must not divide by zero: there is still a vector pass
-      // to report, so the bar starts at the layer range instead of staying at 0.
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([71, 90]);
+      // A zero denominator must not divide by zero: the tile share is complete
+      // by definition, so the bar starts at the layer range instead of 0.
+      expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
       expect(renderTileLayer).not.toHaveBeenCalled();
     });
 
@@ -523,7 +523,7 @@ describe("ExportRenderer — render passes", () => {
       // layer range to reach 90.
       expect(calcTiles).not.toHaveBeenCalled();
       expect(renderTileLayer).not.toHaveBeenCalled();
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([71, 90]);
+      expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
     });
 
     it("records failing tiles end-to-end and resets stats between renders", async () => {
