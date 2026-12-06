@@ -127,32 +127,32 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/dropdown.ts",
-    line: 359,
-    lines: [359, 417],
+    line: 350,
+    lines: [350, 408],
     reason: "native change listener belongs to the dropdown trigger",
   },
   {
     file: "foliplus/js/ui/form.ts",
-    line: 91,
-    lines: [91, 92, 182, 186, 201],
+    line: 92,
+    lines: [92, 93, 183, 187, 202],
     reason: "input focus/blur listeners belong to shared form fields",
   },
   {
     file: "foliplus/js/ui/listbox.ts",
-    line: 339,
-    lines: [339, 358, 745, 746, 747, 776, 777, 778],
+    line: 343,
+    lines: [343, 362, 749, 750, 751, 780, 781, 782],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
     file: "foliplus/js/ui/slider/bubble.ts",
-    line: 129,
-    lines: [129],
+    line: 98,
+    lines: [98],
     reason: "the page-level scroll listener dismisses every live bubble",
   },
   {
     file: "foliplus/js/ui/slider/index.ts",
-    line: 616,
-    lines: [616, 617, 618, 619, 620, 625, 627, 628, 629, 630],
+    line: 612,
+    lines: [612, 613, 614, 615, 616, 621, 623, 624, 625, 626],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.
@@ -176,8 +176,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 707,
-    lines: [707, 729],
+    line: 713,
+    lines: [713, 735],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -195,7 +195,7 @@ const FILE_WHITELIST: readonly {
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
     line: 361,
-    lines: [361, 362, 363, 364, 365, 366, 367, 368, 369, 372, 378, 379, 395, 693],
+    lines: [361, 362, 363, 364, 365, 366, 367, 368, 369, 372, 385, 386, 402, 704],
     reason: "container/map listeners are unbound through this lifecycle",
   },
   {

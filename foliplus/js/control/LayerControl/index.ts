@@ -1,6 +1,6 @@
 import {
-  installBringToFrontPatch,
   uninstallBringToFrontPatch,
+  withBringToFrontPatch,
 } from "./bringToFrontGuard.js";
 import * as CONST from "./const.js";
 import { LayerController } from "./controller.js";
@@ -53,30 +53,34 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
     return manager;
   },
   buildDOM(this: any) {
-    installBringToFrontPatch();
-    const { container, panelContent, destroy } = createPanelControl({
-      cssClass: CONST.CLASSES.CTRL,
-      isolate: isolatePanelElement,
-      ctrlId: `${this.config.name}_ctrl`,
-      toggleTitle: this.T("toggle_title"),
-      toggleSvg: SVGs.ICON_LAYERS,
-      panelTitle: this.T("panel_title"),
-      closeTitle: this.T("close_title"),
-      collapseOnOutside: config.collapse_on_outside,
-      // The panel's open/closed intent is UI-local: restore it from the
-      // layer_doc `ui` domain the fold opinions live in, and persist only the
-      // toggle callbacks (which fire on a real state change).
-      ...panelOpenOptions(this.mgr.controlState),
+    // The patch is installed around the whole build: a build that throws has
+    // registered no destroy hook to release it, so the wrapper releases it on
+    // the way out. A successful build keeps it until destroy.
+    return withBringToFrontPatch(() => {
+      const { container, panelContent, destroy } = createPanelControl({
+        cssClass: CONST.CLASSES.CTRL,
+        isolate: isolatePanelElement,
+        ctrlId: `${this.config.name}_ctrl`,
+        toggleTitle: this.T("toggle_title"),
+        toggleSvg: SVGs.ICON_LAYERS,
+        panelTitle: this.T("panel_title"),
+        closeTitle: this.T("close_title"),
+        collapseOnOutside: config.collapse_on_outside,
+        // The panel's open/closed intent is UI-local: restore it from the
+        // layer_doc `ui` domain the fold opinions live in, and persist only the
+        // toggle callbacks (which fire on a real state change).
+        ...panelOpenOptions(this.mgr.controlState),
+      });
+
+      // The factory's document listeners outlive the MutationObserver when the
+      // control is detached but kept around, so hand its unbind to the base
+      // class for teardown on remove.
+      this.effect(() => destroy);
+
+      this.mgr.attachUI(panelContent);
+
+      return container;
     });
-
-    // The factory's document listeners outlive the MutationObserver when the
-    // control is detached but kept around, so hand its unbind to the base
-    // class for teardown on remove.
-    this.effect(() => destroy);
-
-    this.mgr.attachUI(panelContent);
-
-    return container;
   },
   destroy(this: any) {
     this.manager?.destroy();

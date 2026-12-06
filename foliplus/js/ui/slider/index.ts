@@ -14,16 +14,15 @@
 // callbacks; the barrel's sliderOf() gives a later pass (a reset, an external
 // commit) access to the instance without re-rendering the row.
 import { ariaBool } from "../aria.js";
+import { clamp } from "../math.js";
 import { SLIDER_CLASS } from "../sliderClassName.js";
 import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import {
-  deregisterSlider,
   dropParkedBubble,
   hideAnchor,
   isParkedBubble,
   liveBubble,
   placeBubble,
-  registerSlider,
   showAnchor,
 } from "./bubble.js";
 import { dom } from "#platform/dom.js";
@@ -32,9 +31,6 @@ import { onGestureRetire } from "#platform/gesture.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("LayerControl");
-
-const clamp = (value: number, lo: number, hi: number): number =>
-  Math.min(hi, Math.max(lo, value));
 
 class Slider {
   readonly root: HTMLElement;
@@ -1057,4 +1053,32 @@ class Slider {
   }
 }
 
-export { Slider };
+// The slider instance index lives with the class it indexes: sliderOf() and
+// finishSlidersIn() resolve an instance by host element, and the bubble
+// teardown path is reached through the instance's own destroy().
+const INSTANCES = new WeakMap<HTMLElement, Slider>();
+
+/** Register the instance that owns *host* (constructor path). */
+const registerSlider = (host: HTMLElement, slider: Slider): void => {
+  INSTANCES.set(host, slider);
+};
+
+/** Drop the registration when the host is destroyed. */
+const deregisterSlider = (host: HTMLElement): void => {
+  INSTANCES.delete(host);
+};
+
+/** The slider rendered inside *host*, if any. */
+const sliderOf = (host: Element | null): Slider | undefined =>
+  host instanceof HTMLElement ? INSTANCES.get(host) : undefined;
+
+/** Finish every live slider inside *root* (a panel about to be removed).
+ *  Ending a session commits only when the pointer actually moved, so an
+ *  untouched control does not gain a user override. */
+const finishSlidersIn = (root: ParentNode): void => {
+  root.querySelectorAll(`.${SLIDER_CLASS.ROOT}`).forEach(host => {
+    if (host instanceof HTMLElement) INSTANCES.get(host)?.finish();
+  });
+};
+
+export { Slider, finishSlidersIn, sliderOf };

@@ -122,6 +122,15 @@ const INTENT_SPECS: readonly IntentSpec[] = DIMENSION_REGISTRY.flatMap(
   (dimension): IntentSpec[] => [...dimension.intent],
 );
 
+/** The override keys one dimension owns, derived from the core table: only
+ *  provenance-marked intents are LayerIntentStore keys. A descriptor never
+ *  hand-copies them (registerDimension reads this); content dimensions such
+ *  as label/name have no provenance intents and therefore no override slots. */
+const intentKeysOf = (dimKey: string): readonly IntentKey[] =>
+  (DIMENSION_REGISTRY.find(dimension => dimension.key === dimKey)?.intent ?? [])
+    .filter(intent => intent.provenance)
+    .map(intent => intent.key);
+
 /** Typed-presence predicate per rule tag; one closure per rule, not per key. */
 const LIVE_BY: Record<LiveRule, (value: unknown) => boolean> = {
   any: value => value != null,
@@ -184,4 +193,4 @@ const STYLE_KEYS = Object.fromEntries(OVERRIDE_VALUES.map(key => [key, key])) as
   IntentKey
 >;
 
-export { LIVE, OVERRIDE_VALUES, PARSE_OVERRIDE, STYLE_KEYS, parseLabel };
+export { LIVE, OVERRIDE_VALUES, PARSE_OVERRIDE, STYLE_KEYS, intentKeysOf, parseLabel };

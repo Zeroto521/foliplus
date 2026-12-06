@@ -1,4 +1,4 @@
-// core/leaflet/markerIconBuild — build the derived marker icon: a URL icon, a
+// core/leaflet/markerIcon/build — build the derived marker icon: a URL icon, a
 // whitelisted divIcon class, or the glyph/chassis derive over the author's icon.
 //
 // The glyph swap uses the DERIVE approach (lead-verified): the author's icon
@@ -11,17 +11,17 @@ import {
   glyphAvailable,
   glyphHtml,
   resolveGlyph,
-} from "./glyphSource.js";
-import { divIconClassNameOf } from "./iconSource.js";
-import { MARKER_CLASS } from "./markerClassName.js";
-import { presetNameOfHex } from "./markerColorPreset.js";
-import { authorGlyphColorOf } from "./markerIconAuthor.js";
+} from "../glyphSource.js";
+import { divIconClassNameOf } from "../iconSource.js";
+import { MARKER_CLASS } from "../markerClassName.js";
+import { presetNameOfHex } from "../markerColorPreset.js";
+import { authorGlyphColorOf } from "./author.js";
 import {
   applyDeclaredIconScale,
   readChassisSprite,
   scaleBox,
   spriteBaseOf,
-} from "./markerIconSprite.js";
+} from "./chassis.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";

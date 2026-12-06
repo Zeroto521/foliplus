@@ -1,7 +1,10 @@
 // test/js/platform/frameBatch.bench — 12k slider writes, batched vs direct.
 //
-// Wall-clock numbers are reported, not gated: CI asserts the apply counts and
-// a loose upper bound so a slow runner cannot fake a red.
+// Wall-clock numbers are reported, not gated absolutely: CI asserts the apply
+// counts and that batching stays far below the direct time, so a slow runner
+// cannot fake a red (a fixed millisecond bound did exactly that on Windows).
+// The per-test timeout is raised too: 12 direct passes over 12k features can
+// exceed the 10 s default on a loaded machine, independent of the assertion.
 import { describe, expect, it, vi } from "vitest";
 import { filterLeafSet } from "#core/layer/index.js";
 import { type FrameScheduler, createFrameBatch } from "#platform/frameBatch.js";
@@ -78,7 +81,9 @@ describe("12k slider frame", () => {
     );
     expect(directScans).toBe(19 * 12);
     expect(batchedScans).toBe(12);
-    expect(b).toBeLessThan(20);
+    // Relative, not absolute: the batch does one scan where direct does 19, so
+    // it must stay far below the direct median on any runner speed.
+    expect(b).toBeLessThan(d / 5);
     expect(vi.isMockFunction(batch.flushNow)).toBe(false);
-  });
+  }, 60_000);
 });

@@ -105,7 +105,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 34,
+    nearLine: 29,
     lineAnchor: 'role: "layer" | "label";',
     contextAnchor: 'key: string; role: "layer" | "label";',
     reason:
@@ -113,63 +113,63 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 44,
+    nearLine: 38,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.ICON, role: "layer",',
     reason: 'STYLE_DIM_TABLE[ICON].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 52,
+    nearLine: 45,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.ICON_COLOR, role: "layer",',
     reason: 'STYLE_DIM_TABLE[ICON_COLOR].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 60,
+    nearLine: 52,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.MARKER_COLOR, role: "layer",',
     reason: 'STYLE_DIM_TABLE[MARKER_COLOR].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 68,
+    nearLine: 59,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.FILL, role: "layer",',
     reason: 'STYLE_DIM_TABLE[FILL].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 81,
+    nearLine: 66,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.SIZE, role: "layer",',
     reason: 'STYLE_DIM_TABLE[SIZE].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 89,
+    nearLine: 73,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.BORDER, role: "layer",',
     reason: 'STYLE_DIM_TABLE[BORDER].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 102,
+    nearLine: 80,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.OPACITY, role: "layer",',
     reason: 'STYLE_DIM_TABLE[OPACITY].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 110,
+    nearLine: 87,
     lineAnchor: 'role: "layer",',
     contextAnchor: 'key: DIM.ZOOM_RANGE, role: "layer",',
     reason: 'STYLE_DIM_TABLE[ZOOM_RANGE].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 156,
+    nearLine: 132,
     lineAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
     contextAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
     reason:
@@ -177,7 +177,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 162,
+    nearLine: 137,
     lineAnchor: 'd => !d.delegatedOwned && d.role === "layer",',
     contextAnchor:
       'const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.delegatedOwned && d.role === "layer",',
@@ -236,7 +236,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/registry.ts",
-    nearLine: 155,
+    nearLine: 169,
     lineAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
     contextAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
     reason: 'dimsInRole("layer") — style panel dimension role',
@@ -251,7 +251,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 185,
+    nearLine: 186,
     lineAnchor: 'm.warnDeclaration("layer", m.declaredLayer);',
     contextAnchor:
       'if (!hit) { m.warnDeclaration("layer", m.declaredLayer); return null;',
@@ -260,7 +260,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 239,
+    nearLine: 240,
     lineAnchor:
       'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
     contextAnchor:
@@ -270,7 +270,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 275,
+    nearLine: 277,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor:
       'warnDeclaration(kind: "layer" | "field", name: string): void { return this.parts.extract.warnDeclaration(kind, name);',

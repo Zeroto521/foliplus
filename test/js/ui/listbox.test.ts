@@ -407,3 +407,36 @@ describe("listbox engine: inline mount returns the list to its host", () => {
     expect(listbox.getList()?.parentElement).toBe(trigger);
   });
 });
+
+describe("caller-supplied list id", () => {
+  it("uses the consumer id instead of generating one and links the trigger", () => {
+    const trigger = document.createElement("button");
+    document.body.appendChild(trigger);
+    const listbox = createListbox({
+      id: "consumer-list",
+      trigger,
+      items: () => [],
+      selected: () => [],
+      shape: {
+        rowTag: "button",
+        dataKey: "data-value",
+        selectedClass: "is-selected",
+        disabledAttr: "disabled",
+        activedescendant: "none",
+      },
+      classes: {
+        list: "consumer-list",
+        row: "consumer-row",
+        portal: "consumer-portal",
+        up: "consumer-up",
+        open: "consumer-open",
+      },
+      dismiss: stubOverlay(),
+      onRowActivate: () => {},
+    });
+    cleanup.push(() => listbox.destroy());
+    expect(listbox.getList()?.id).toBe("consumer-list");
+    expect(trigger.getAttribute("aria-controls")).toBe("consumer-list");
+    expect(trigger.getAttribute("aria-owns")).toBe("consumer-list");
+  });
+});

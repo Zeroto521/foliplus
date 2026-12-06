@@ -1,5 +1,5 @@
 // The marker-icon setIcon guard: every marker icon write must flow through
-// the single whitelisted `setLeafIcon` call site in markerIcon.ts. A second
+// the single whitelisted `setLeafIcon` call site in markerIcon/apply.ts. A second
 // direct `leaf.setIcon(` in production would let a caller rebuild the whole
 // icon for what should be a paint-in-place update, silently re-introducing the
 // DOM churn this dimension was made incremental to avoid. (A colour/opacity
@@ -14,7 +14,7 @@ const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 
 // The one production file that may carry the direct marker-icon setIcon call,
 // and the exact line that owns it — the setLeafIcon helper.
-const SETICON_FILE = "foliplus/js/core/leaflet/markerIcon.ts";
+const SETICON_FILE = "foliplus/js/core/leaflet/markerIcon/apply.ts";
 const SETICON_OWNER = /const setLeafIcon =/;
 
 // Walk .ts files under foliplus/js.

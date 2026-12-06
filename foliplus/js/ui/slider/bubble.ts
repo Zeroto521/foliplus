@@ -6,41 +6,10 @@
 // element, the pseudo-fullscreen container, or <body>), which is the whole
 // point: anything inside the panel is clipped by its overflow and painted under
 // its header.
-//
-// The module also owns the slider instance index, because sliderOf() and
-// finishSlidersIn() resolve a slider by host element and share the bubble
-// teardown path's lifetime.
 import { placeSurface } from "../placementAdapter.js";
 import { SLIDER_CLASS } from "../sliderClassName.js";
-import type { Slider } from "./index.js";
 import { dom } from "#platform/dom.js";
 import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
-
-/** One thumb (number) or a range (min/max pair). */
-const INSTANCES = new WeakMap<HTMLElement, Slider>();
-
-/** Register the instance that owns *host* (constructor path). */
-const registerSlider = (host: HTMLElement, slider: Slider): void => {
-  INSTANCES.set(host, slider);
-};
-
-/** Drop the registration when the host is destroyed. */
-const deregisterSlider = (host: HTMLElement): void => {
-  INSTANCES.delete(host);
-};
-
-/** The slider rendered inside *host*, if any. */
-const sliderOf = (host: Element | null): Slider | undefined =>
-  host instanceof HTMLElement ? INSTANCES.get(host) : undefined;
-
-/** Finish every live slider inside *root* (a panel about to be removed).
- *  Ending a session commits only when the pointer actually moved, so an
- *  untouched control does not gain a user override. */
-const finishSlidersIn = (root: ParentNode): void => {
-  root.querySelectorAll(`.${SLIDER_CLASS.ROOT}`).forEach(host => {
-    if (host instanceof HTMLElement) INSTANCES.get(host)?.finish();
-  });
-};
 
 // ── The value bubble ──────────────────────────────────────────────
 // Bubbles are page-level and keyed by anchor (the thumb element): a row that
@@ -242,14 +211,10 @@ const dropParkedBubble = (anchor: HTMLElement): void => {
 };
 
 export {
-  deregisterSlider,
   dropParkedBubble,
-  finishSlidersIn,
   hideAnchor,
   isParkedBubble,
   liveBubble,
   placeBubble,
-  registerSlider,
   showAnchor,
-  sliderOf,
 };

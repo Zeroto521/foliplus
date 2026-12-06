@@ -35,17 +35,16 @@ interface OrderNode {
    *  folder must still render in a role segment and do role-aware duplicate
    *  checks); forbidden on layer/group nodes, whose role is the registry's. */
   role?: LayerRole;
-  /** Why this node sits at its current parent/rank. Uses the repo's source
-   *  vocabulary: author = folium registration order, declared = a foliplus
-   *  read-time declaration, intent = a user panel action. Optional: a legacy
-   *  saved node without it is read as intent (never moved by a late declaration).
-   *  Restoring the author's layout is not a value here — it is derived from
-   *  the doc matching the declaration layout. */
+  /** Why this node sits at its current parent/rank. Two sources: declared =
+   *  a foliplus read-time declaration, intent = a user panel action. Optional:
+   *  a legacy saved node without it is read as intent (never moved by a late
+   *  declaration), and an unrecognized value is dropped by `sanitizeOrderDoc`
+   *  and read as intent too. Restoring the original layout is not a value here —
+   *  it is derived from the doc matching the declaration layout. */
   assignment?: PlacementSource;
 }
 
 const PLACEMENT_SOURCE = {
-  AUTHOR: "author",
   DECLARED: "declared",
   INTENT: "intent",
 } as const;

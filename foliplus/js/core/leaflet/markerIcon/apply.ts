@@ -1,20 +1,16 @@
-// core/leaflet/markerIcon — apply a marker-icon write to a layer's leaves:
+// core/leaflet/markerIcon/apply — apply a marker-icon write to a layer's leaves:
 // the single `setLeafIcon` call site, the in-place paint fast paths, the replay
 // hook registry, and Reset.
 //
 // Every rebuild flows through `setLeafIcon` so the architecture guard has one
 // whitelisted direct `leaf.setIcon` call; a pure colour/opacity write paints the
 // already-mounted inner nodes instead of rebuilding the icon element.
-import { DEFAULT_GLYPH_PREFIX } from "./glyphSource.js";
-import { MARKER_CLASS } from "./markerClassName.js";
-import { presetNameOfHex } from "./markerColorPreset.js";
-import { authorIcon, captureAuthorIcon, isIconLeaf } from "./markerIconAuthor.js";
-import {
-  buildDivIconClassIcon,
-  buildMarkerIcon,
-  buildUrlIcon,
-} from "./markerIconBuild.js";
-import { readChassisSprite } from "./markerIconSprite.js";
+import { DEFAULT_GLYPH_PREFIX } from "../glyphSource.js";
+import { MARKER_CLASS } from "../markerClassName.js";
+import { presetNameOfHex } from "../markerColorPreset.js";
+import { authorIcon, captureAuthorIcon, isIconLeaf } from "./author.js";
+import { buildDivIconClassIcon, buildMarkerIcon, buildUrlIcon } from "./build.js";
+import { readChassisSprite } from "./chassis.js";
 import { walkLeaf } from "#core/layer/runtime/walkLeaf.js";
 import { detachMarkerIcons, mountedIconElement } from "#core/leafletAdapter.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";

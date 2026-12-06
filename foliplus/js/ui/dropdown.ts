@@ -285,6 +285,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   }
 
   const listbox = createListbox({
+    id: listId,
     trigger,
     items: () => state.items,
     selected: () => valuesOf(state),
@@ -327,17 +328,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   });
   state.listbox = listbox;
 
-  // The engine creates its own list with a generated id. We must keep the
-  // dropdown's id namespace so existing tests that read the list id still
-  // work. The engine assigns foliplus-listbox-N; reassign the engine list's
-  // id to the dropdown's own namespace and re-link aria-controls/owns.
-  const engineList = listbox.getList();
-  if (engineList) {
-    engineList.id = listId;
-    applyTriggerA11y({ el: trigger, listId, expanded: false });
-  }
-
-  wrapper.append(engineList!);
+  wrapper.append(listbox.getList()!);
 
   const syncFromNative = (): void => {
     if (!state.native) return;
