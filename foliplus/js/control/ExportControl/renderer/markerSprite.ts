@@ -106,7 +106,7 @@ const spriteUrlOf = (value: string | undefined): string | null => {
 /** The custom-chassis paint channel: the sprite is a \`mask-image\` and the flat
  *  \`background-color\` is the paint. A preset chassis keeps the sprite in
  *  \`background-image\` instead, so this is the second sprite channel the marker
- *  DOM can paint a pin body with (a custom hex — see core/leaflet/markerIcon
+ *  DOM can paint a pin body with (a custom hex — see core/leaflet/markerIcon/apply.ts
  *  \`paintMountedChassis\`). The export has to know both, or a custom-coloured pin
  *  exports as its glyph only. */
 const maskPaintOf = (
