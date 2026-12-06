@@ -139,10 +139,13 @@ const readModules = (): string[] =>
     .map(name => name.slice(0, -3))
     .sort();
 
-/** Exported value names of one module, parsed from its export statements. */
+/** Exported VALUE names of one module, parsed from its export statements.
+ *  `export type { ... }` blocks are skipped on purpose: a seam names a value,
+ *  and a type name satisfying the check would make a ghost fn green. */
 const exportedNames = (src: string): string[] =>
-  [...src.matchAll(/export \{([^}]*)\}/g)]
-    .flatMap(match => match[1].split(","))
+  [...src.matchAll(/export (type )?\{([^}]*)\}/g)]
+    .filter(match => match[1] === undefined)
+    .flatMap(match => match[2].split(","))
     .map(entry =>
       entry
         .trim()
@@ -175,6 +178,7 @@ describe("dimension read seam", () => {
     expect(modules.length, "the module walk must not be empty").toBeGreaterThan(0);
     const seams = readSeams();
     expect(new Set(seams.map(seam => seam.module)).size).toBe(seams.length);
+    expect(new Set(seams.map(seam => seam.dim)).size).toBe(seams.length);
     expect(unclaimed(modules, seams)).toEqual([]);
     expect(seams.map(seam => seam.module).sort()).toEqual(modules);
   });
