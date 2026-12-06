@@ -15,7 +15,7 @@
 // into the same `buildMarkerIcon` construction.
 //
 // The Leaflet-facing half (capture / derive / apply / reset walks) lives in
-// core/leaflet/markerIcon.ts; this file keeps only the intent slot, the FACE
+// core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel row.
 //
 // NOTE (S5e, user decision Q3): the hard default #ffffff below is kept on
