@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
-import { PANEL_CLASS } from "#ui/index.js";
+import { BUTTON_CLASS, PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/ExportControl/const.js";
 import { type CropState, ExportManager } from "#control/ExportControl/manager.js";
 import {
@@ -74,6 +74,14 @@ describe("ExportControl ui — extra hint and toolbar paths", () => {
     const ctrl = document.createElement("div");
     manager.attachUI(ctrl, manager.exportToolBar!);
     showCropBox(manager);
+    // The crop box is the only consumer of the dot look: assert the built DOM
+    // carries the shared dot tokens plus the local positioning hook.
+    const box = manager.mapContainer.querySelector(`.${CONST.CLASSES.EXPORT_BOX}`)!;
+    const handle = box.querySelector(`.${CONST.CLASSES.HANDLE}`)!;
+    expect(handle.classList.contains(BUTTON_CLASS.DOT)).toBe(true);
+    expect(handle.classList.contains(BUTTON_CLASS.DOT_HOLLOW)).toBe(true);
+    const center = box.querySelector(`.${CONST.CLASSES.EXPORT_CROP_CENTER}`)!;
+    expect(center.classList.contains(BUTTON_CLASS.DOT_SOLID)).toBe(true);
     manager.lockCropBox();
     manager.unlockCropBox();
 

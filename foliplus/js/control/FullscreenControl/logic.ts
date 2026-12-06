@@ -256,5 +256,4 @@ export {
   releaseNativeSession,
   releasePseudo,
   toggleFullscreen,
-  updateUI,
 };

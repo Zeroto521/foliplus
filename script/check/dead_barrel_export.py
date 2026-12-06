@@ -101,8 +101,10 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The ui route's remaining dead exports were retired (their consumers are
 # internal or gone); the placement move left isDegenerate as the last one,
 # so the merged reviewed ledger is 220.
+# The second main merge retired three more entries, leaving the reviewed
+# ledger at 217.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 220
+BASELINE_MAX_EXPORTS = 217
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

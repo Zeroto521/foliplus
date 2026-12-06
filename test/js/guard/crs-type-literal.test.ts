@@ -1,6 +1,7 @@
 // test/js/guard/crs-type-literal.test.ts — the CRS type vocabulary is single-sourced in CRS_TYPE.
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // BD09 / GCJ02 / WGS84 are the CRS type vocabulary. CRS_TYPE in
@@ -15,15 +16,6 @@ const LITERAL = /["'](?:BD09|GCJ02|WGS84)["']/g;
 const DEFINITION = /^\s*(?:BD09|GCJ02|WGS84):\s*["'](?:BD09|GCJ02|WGS84)["'],?\s*$/;
 const COORD = "foliplus/js/core/geo/coord.ts";
 
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-}
-
 /** Strip comments while preserving line numbers so a hit names a real line. */
 const codeOnly = (src: string): string =>
   src
@@ -33,7 +25,7 @@ const codeOnly = (src: string): string =>
 describe("CRS type vocabulary single source", () => {
   it("has no bare CRS literal outside the CRS_TYPE definition", () => {
     const hits: string[] = [];
-    for (const file of walk(SOURCE, [])) {
+    for (const file of walkFiles(SOURCE, { extensions: [".ts"] })) {
       const rel = relative(ROOT, file).replace(/\\/g, "/");
       const lines = codeOnly(readFileSync(file, "utf-8")).split("\n");
       for (const [i, line] of lines.entries()) {

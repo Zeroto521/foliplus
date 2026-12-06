@@ -7,8 +7,9 @@
 // from the parameter. A second hardcoded "fa-solid" would let a call site
 // drift from the knob and silently re-introduce the original hardcoded
 // behaviour.
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GLYPH_PREFIXES } from "#core/leaflet/index.js";
 
@@ -34,18 +35,6 @@ const GENERATED_FILES = new Set(["foliplus/js/config-schema.ts"]);
 // config-default.ts (JS defaults are dead code under the CONF contract).
 const SCHEMA_FIXTURE_FILE = "test/js/config-fixture.ts";
 
-// Walk .ts files under foliplus/js.
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) out.push(...walk(p));
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
-
 // Strip comments (block + line) so a doc comment that merely mentions
 // "fa-solid" cannot mask a real literal, and a real literal cannot hide in
 // a comment.
@@ -55,7 +44,7 @@ const codeOnly = (src: string): string =>
 describe("glyph prefix parameterization", () => {
   it("pins the fa-solid literal to the GLYPH_PREFIXES.solid declaration line (single source)", () => {
     const hits: string[] = [];
-    for (const file of walk(JS_ROOT)) {
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
       if (GENERATED_FILES.has(rel)) continue;
       if (rel !== PREFIX_TABLE_FILE) {
