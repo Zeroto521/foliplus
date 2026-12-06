@@ -7,22 +7,24 @@
 // a re-export layer beyond it (an alias module forwarding another file, or a
 // second barrel) is what the layering keeps out.
 export { buttonRow, closeButton, panelButton, sectionDivider } from "./panelChrome.js";
+export { createPanelControl } from "./panelHost.js";
 export {
-  ROW_PANEL_EDGE,
-  ROW_PANEL_MIN_HEIGHT,
-  ROW_PANEL_TOP_INSET,
   adjustPanelZIndex,
   bindFoldOverlay,
   bindFoldToggle,
   bindOutsideCollapse,
   bindPanelToggle,
   createFoldControl,
-  createPanelControl,
   createPanelHeader,
+} from "./panelFold.js";
+export {
+  ROW_PANEL_EDGE,
+  ROW_PANEL_MIN_HEIGHT,
+  ROW_PANEL_TOP_INSET,
   createRowPanel,
   pinRowPanel,
   unpinRowPanel,
-} from "./panelHost.js";
+} from "./rowPanel.js";
 export {
   drawCanvasLabel,
   prepareCanvasLabel,

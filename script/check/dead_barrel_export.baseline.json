@@ -1,6 +1,30 @@
 {
   "exports": [
     {
+      "path": "foliplus/js/ui/rowPanel.ts",
+      "symbol": "ROW_PANEL_EDGE",
+      "line": 345,
+      "kind": "define",
+      "card": 64,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/ui/rowPanel.ts",
+      "symbol": "ROW_PANEL_MIN_HEIGHT",
+      "line": 345,
+      "kind": "define",
+      "card": 64,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/ui/rowPanel.ts",
+      "symbol": "ROW_PANEL_TOP_INSET",
+      "line": 345,
+      "kind": "define",
+      "card": 64,
+      "reason": "move to live root"
+    },
+    {
       "path": "foliplus/js/control/ExportControl/ui.ts",
       "symbol": "dotClass",
       "line": 344,
@@ -1842,30 +1866,6 @@
     },
     {
       "path": "foliplus/js/ui/index.ts",
-      "symbol": "bindOutsideCollapse",
-      "line": 10,
-      "kind": "re-export",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/index.ts",
-      "symbol": "bindPanelToggle",
-      "line": 10,
-      "kind": "re-export",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/index.ts",
-      "symbol": "createPanelHeader",
-      "line": 10,
-      "kind": "re-export",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/index.ts",
       "symbol": "createPanelResetOutcome",
       "line": 35,
       "kind": "re-export",
@@ -1917,54 +1917,6 @@
       "symbol": "measureScrollbarLane",
       "line": 86,
       "kind": "re-export",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/panelHost.ts",
-      "symbol": "ROW_PANEL_EDGE",
-      "line": 834,
-      "kind": "define",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/panelHost.ts",
-      "symbol": "ROW_PANEL_MIN_HEIGHT",
-      "line": 834,
-      "kind": "define",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/panelHost.ts",
-      "symbol": "ROW_PANEL_TOP_INSET",
-      "line": 834,
-      "kind": "define",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/panelHost.ts",
-      "symbol": "bindOutsideCollapse",
-      "line": 834,
-      "kind": "define",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/panelHost.ts",
-      "symbol": "bindPanelToggle",
-      "line": 834,
-      "kind": "define",
-      "card": 64,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/ui/panelHost.ts",
-      "symbol": "createPanelHeader",
-      "line": 834,
-      "kind": "define",
       "card": 64,
       "reason": "move to live root"
     },

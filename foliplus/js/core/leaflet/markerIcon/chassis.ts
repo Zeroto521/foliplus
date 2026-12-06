@@ -1,4 +1,4 @@
-// core/leaflet/markerIconSprite — the marker chassis sprite, geometry and
+// core/leaflet/markerIcon/chassis — the marker chassis sprite, geometry and
 // scale: read the awesome-markers sprite from the live stylesheet (or an author
 // div's inline style), measure the author's natural box, and scale the rendered
 // icon about its pin tip.
@@ -7,7 +7,7 @@
 // is the one DOM-measurement fallback in this family. The scale wrapper exists
 // because Leaflet overwrites the outer marker element's transform when it
 // positions the marker, so the scale must live on an inner element.
-import { MARKER_CLASS } from "./markerClassName.js";
+import { MARKER_CLASS } from "../markerClassName.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
 /** A captured awesome-markers chassis sprite: the URL plus the
