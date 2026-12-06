@@ -38,14 +38,14 @@ const makeMap = (tiles: Tile[]) => {
   const map = {
     getContainer: () => container,
     eachLayer: () => {},
-    on: (event: string, fn: () => void) => {
+    on: (event: string, fn: (payload?: unknown) => void) => {
       handlers.set(event, [...(handlers.get(event) ?? []), fn]);
     },
     off: () => {},
   } as unknown as L.Map;
-  /** Fire a settled map event and run the rAF-coalesced snap synchronously. */
-  const settle = (event = "moveend") => {
-    for (const fn of handlers.get(event) ?? []) fn();
+  /** Fire a map event; the rAF stub runs a scheduled snap synchronously. */
+  const settle = (event = "moveend", payload?: unknown) => {
+    for (const fn of handlers.get(event) ?? []) fn(payload);
   };
   return { map, elements, settle };
 };
@@ -146,5 +146,61 @@ describe("ensureTileSnap", () => {
       width: "",
       height: "",
     });
+  });
+
+  it("snaps when a watched tile layer loads tiles", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+    const layer = new (window.L as any).GridLayer();
+
+    settle("layeradd", { layer });
+    expect(layer.on).toHaveBeenCalledWith("load tileload", expect.any(Function));
+    const onTiles = layer.on.mock.calls[0][1];
+    onTiles();
+    expect(elements[0].style.marginLeft).not.toBe("");
+
+    // A layer can be re-added: the watch is bound once per layer.
+    settle("layeradd", { layer });
+    expect(layer.on).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases on unload and can be installed again", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+
+    // Queue a frame so the unload path has a pending snap to cancel.
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    const cancelled: number[] = [];
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+      cancelled.push(id);
+    });
+    settle("moveend");
+    expect(frames).toHaveLength(1);
+
+    settle("unload");
+    expect(cancelled).toEqual([1]);
+    // The queued frame never lands.
+    expect(elements[0].style.marginLeft).toBe("");
+
+    // A fresh install binds again.
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
+    ensureTileSnap(map);
+    settle("moveend");
+    expect(elements[0].style.marginLeft).not.toBe("");
   });
 });
