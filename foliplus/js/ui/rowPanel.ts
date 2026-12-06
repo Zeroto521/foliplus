@@ -342,11 +342,4 @@ const unpinRowPanel = (anchor: HTMLElement | null): void => {
   if (rowPanels.size === 0) unbindRowPanelEvents();
 };
 
-export {
-  ROW_PANEL_EDGE,
-  ROW_PANEL_MIN_HEIGHT,
-  ROW_PANEL_TOP_INSET,
-  createRowPanel,
-  pinRowPanel,
-  unpinRowPanel,
-};
+export { createRowPanel, pinRowPanel, unpinRowPanel };

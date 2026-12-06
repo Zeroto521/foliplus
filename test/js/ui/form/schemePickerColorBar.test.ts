@@ -1,6 +1,6 @@
 // test/js/ui/schemePickerColorBar — the extracted swatch-bar paint.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderColorBar } from "#ui/schemePickerColorBar.js";
+import { renderColorBar } from "#ui/form/schemePickerColorBar.js";
 
 const BLOCK = "foliplus-scheme-picker-bar-block";
 const container = (): HTMLElement => document.createElement("div");

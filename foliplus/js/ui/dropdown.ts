@@ -24,7 +24,7 @@
 //  - standalone (pass `items`, optional `multiple`): the dropdown owns the
 //    value and reports it through `onChange` / `getValue` / `getValues`.
 import { DROPDOWN_CLASS } from "./dropdownClassName.js";
-import { FORM_CLASS } from "./formClassName.js";
+import { FORM_CLASS } from "./form/formClassName.js";
 import { createListbox } from "./listbox.js";
 import { applyOptionRowA11y, applyTriggerA11y } from "./optionRow.js";
 import type { Dropdown, DropdownSurface } from "./type.js";
@@ -437,9 +437,6 @@ const dropdownOf = (select: HTMLSelectElement): Dropdown | null =>
   ownerMap.get(select) ?? null;
 
 export {
-  DROPDOWN_OVERLAY_ID,
-  POPUP_ESCAPE_DELTA,
-  POPUP_HOST_RANK,
   POPUP_OVERLAY_RANK,
   applyOptionRowA11y,
   createDropdown,

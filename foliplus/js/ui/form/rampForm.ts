@@ -1,4 +1,4 @@
-// ui/rampForm — the shared Field / Classes / Scheme rows used by both
+// ui/form/rampForm — the shared Field / Classes / Scheme rows used by both
 // classified schemes in the product: LayerControl's value-based fill detail
 // and HeatmapControl's classification panel.
 //
@@ -12,11 +12,11 @@
 // control references are shared, so no cross-component innerHTML template
 // exists. As a ui/ module it never imports the core domain: the method order
 // and class-count vocabulary arrive as parameters, not as a hidden dependency.
-import { type DropdownOverlay, createDropdown } from "./dropdown.js";
+import { type DropdownOverlay, createDropdown } from "../dropdown.js";
+import type { Dropdown, DropdownSurface } from "../type.js";
 import { formRow, inlineControls, selectInput } from "./form.js";
 import { FORM_CLASS } from "./formClassName.js";
 import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
-import type { Dropdown, DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
 
 /** Extra HTML attributes applied to the row/control, e.g. the heatmap's

@@ -206,10 +206,11 @@ def test_a_warning_points_at_the_calling_cell():
     assert Path(record[0].filename).resolve() == Path(__file__).resolve()
 
 
-def test_non_mapping_namespace_warns_and_is_ignored():
-    with pytest.warns(UserWarning, match="expected a mapping"):
+def test_non_mapping_namespace_warns_once_and_is_ignored():
+    with pytest.warns(UserWarning, match="expected a mapping") as record:
         html = _render(_geo(foliplus=["zoom_range"]))
 
+    assert len(record) == 1, [str(w.message) for w in record]
     assert "zoom_range" not in _conf(html)["data"][0]
 
 
