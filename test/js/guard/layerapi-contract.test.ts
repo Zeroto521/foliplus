@@ -24,9 +24,9 @@ const API = "foliplus/js/core/layer/api.ts";
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
 const QTYPE = "foliplus/js/core/layer/query/type.ts";
 const BARREL = "foliplus/js/core/layer/index.ts";
-const DOC = "doc/source/guide/layer-api.rst";
-const DOC_START = ".. layer-api-surface-start";
-const DOC_END = ".. layer-api-surface-end";
+const DOC = "doc/source/guide/layer-api.md";
+const DOC_START = "<!-- layer-api-surface-start -->";
+const DOC_END = "<!-- layer-api-surface-end -->";
 const VAR = "LAYER_API_CAPABILITIES";
 
 /** Files allowed to mention the table: declaration, barrel, derived type, and
@@ -276,14 +276,15 @@ const publicInterfaceNames = (src: string): string[] => {
 };
 
 /** The documentation table is the second source; rows are the backticked first
- *  cells between the two explicit markers, so no other RST table can leak in. */
+ *  cells between the two explicit MyST comment markers, so no other Markdown
+ *  table can leak in. */
 const documentedSurfaceNames = (src: string): string[] => {
   const start = src.indexOf(DOC_START);
   const end = src.indexOf(DOC_END);
   if (start < 0 || end <= start) return [];
   const rows: string[] = [];
   for (const line of src.slice(start, end).split(/\r?\n/)) {
-    const match = /^\s*\*\s+-\s+``([^`]+)``/.exec(line);
+    const match = /^\s*\|\s*`([^`]+)`\s*\|/.exec(line);
     if (match?.[1]) rows.push(match[1]);
   }
   return rows.sort();
@@ -401,7 +402,7 @@ describe("LayerAPI capability contract", () => {
   it("turns RED on a doc row added without an interface slot", () => {
     const injected = read(DOC).replace(
       DOC_START,
-      [DOC_START, "   * - ``ghostSlot``", ""].join("\n"),
+      [DOC_START, "| `ghostSlot` | read | injected |", ""].join("\n"),
     );
     expect(documentedSurfaceNames(injected)).toContain("ghostSlot");
     expect(documentedSurfaceNames(injected)).not.toEqual(
