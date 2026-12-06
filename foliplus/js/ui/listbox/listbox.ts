@@ -1,6 +1,6 @@
-// ui/listbox — the ONE listbox engine behind every self-built dropdown.
+// ui/listbox/listbox — the ONE listbox engine behind every self-built dropdown.
 //
-// The shared select replacement (ui/dropdown) and the scheme picker
+// The shared select replacement (ui/listbox/dropdown) and the scheme picker
 // (ui/schemePicker) grew up as two parallel implementations that shared
 // only their ARIA contract text. Each bug needed the same fix twice (#832's
 // wheel fix, #824's disabled affordance), and the divergence was a *conscious*
@@ -21,15 +21,15 @@
 //
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
+import { placeSurface } from "../placement/adapter.js";
+import type { DropdownSurface } from "../type.js";
 import {
   applyOptionRowA11y,
   applyTriggerA11y,
   nextOptionId,
   paintOptionRowSelected,
 } from "./optionRow.js";
-import { placeSurface } from "./placement/adapter.js";
 import { ensureActiveVisible } from "./scrollIntoView.js";
-import type { DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
 import {
   type Floating,

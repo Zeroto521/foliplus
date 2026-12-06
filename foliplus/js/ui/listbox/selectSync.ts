@@ -1,4 +1,4 @@
-// ui/selectSync — one programmatic select write path with a bridged dropdown.
+// ui/listbox/selectSync — one programmatic select write path with a bridged dropdown.
 //
 // A property write fires no change event, so every consumer used to repeat the
 // same three steps (write value, toggle its placeholder class, re-read the

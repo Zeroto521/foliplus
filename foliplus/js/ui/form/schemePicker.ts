@@ -8,11 +8,11 @@
 // behavior.
 //
 // Does NOT import any Heatmap or LayerControl module.
-import { createListbox } from "../listbox.js";
-import { applyTriggerA11y } from "../optionRow.js";
+import { createListbox } from "../listbox/listbox.js";
+import { applyTriggerA11y } from "../listbox/optionRow.js";
+import { publishScrollbarLane } from "../listbox/scrollbarLane.js";
+import { writeSelectValue } from "../listbox/selectSync.js";
 import { PANEL_CLASS } from "../panel/panelClassName.js";
-import { publishScrollbarLane } from "../scrollbarLane.js";
-import { writeSelectValue } from "../selectSync.js";
 import type { SchemePicker } from "../type.js";
 import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 import { renderColorBar } from "./schemePickerColorBar.js";

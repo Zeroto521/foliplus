@@ -12,7 +12,7 @@
 // control references are shared, so no cross-component innerHTML template
 // exists. As a ui/ module it never imports the core domain: the method order
 // and class-count vocabulary arrive as parameters, not as a hidden dependency.
-import { type DropdownOverlay, createDropdown } from "../dropdown.js";
+import { type DropdownOverlay, createDropdown } from "../listbox/dropdown.js";
 import type { Dropdown, DropdownSurface } from "../type.js";
 import { formRow, inlineControls, selectInput } from "./form.js";
 import { FORM_CLASS } from "./formClassName.js";

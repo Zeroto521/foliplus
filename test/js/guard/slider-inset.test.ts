@@ -34,7 +34,7 @@ describe("slider half-thumb inset single source", () => {
   it("flags a bare half-thumb calc offset (the drift this guard owns)", () => {
     const dir = mkdtempSync(join(tmpdir(), "slider-inset-"));
     mkdirSync(join(dir, "foliplus", "css", "common"), { recursive: true });
-    const css = `.foliplus-slider-value-min:not(.is-clamp) {
+    const css = `.foliplus-slider-value-min:not(.is-edge) {
   inset-inline-start: calc(var(--foliplus-slider-thumb-size) / 2);
   transform: translateX(-50%);
 }`;
