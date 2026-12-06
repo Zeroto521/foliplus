@@ -15,9 +15,9 @@ import {
 } from "./cursor.js";
 import { toggleFold, toggleFolderFold } from "./drag.js";
 import { clearRailCursor } from "./railAdapter.js";
-import { isNativeControl } from "#core/interaction/index.js";
 import { ROLE } from "#core/layer/index.js";
 import { HINT_DURATION, isInsideOverlay } from "#core/overlay/index.js";
+import { isNativeControl } from "#platform/inputOwnership.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /**

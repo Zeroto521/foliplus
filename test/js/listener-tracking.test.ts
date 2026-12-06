@@ -115,7 +115,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing label widget in core, not yet routed through a BaseControl instance",
   },
   {
-    f: "core/interaction/listCursor.ts",
+    f: "ui/listCursor.ts",
     n: 1,
     pairedOff: 0,
     reason:

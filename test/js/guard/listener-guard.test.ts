@@ -65,9 +65,9 @@ const FILE_WHITELIST: readonly {
   // Core infrastructure: these modules implement the listener lifecycle the
   // guard enforces; exempting them is self-referential.
   {
-    file: "foliplus/js/core/interaction/listCursor.ts",
-    line: 293,
-    lines: [293, 295, 299],
+    file: "foliplus/js/ui/listCursor.ts",
+    line: 290,
+    lines: [290, 292, 296],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {
