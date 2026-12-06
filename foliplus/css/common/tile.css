@@ -1,0 +1,21 @@
+/* ── Tile seam (fractional device-pixel ratios) ──
+   Adjacent Leaflet tiles are positioned at fractional device pixels whenever
+   the effective scale is not an integer (browser zoom × display scale, e.g.
+   110% × 200% = 2.2). Each tile is then rasterized as its own layer, and the
+   later tile's top/left edge is composited over its neighbour with partial
+   coverage: the half-covered edge pixel blends toward whatever is behind the
+   layer and paints a 1-device-pixel light (or dark, depending on the layer
+   below) line across every tile boundary.
+   Clipping exactly one device pixel off each tile's top/left edge removes
+   that blended edge; the neighbour's opaque bottom/right edge shows through
+   instead. The length is published by core/leaflet/devicePixel as
+   --foliplus-device-pixel (1 / devicePixelRatio) because it is a device-pixel
+   quantity, not a design token; the 0.5px fallback is the value for dpr 2,
+   the common case when the runtime is absent (a stylesheet-only page).
+   Only the top/left edge is clipped: clipping all four sides would open the
+   very gap this removes. */
+.leaflet-tile {
+  clip-path: inset(
+    var(--foliplus-device-pixel, 0.5px) 0 0 var(--foliplus-device-pixel, 0.5px)
+  );
+}

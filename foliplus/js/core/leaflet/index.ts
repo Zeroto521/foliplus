@@ -80,3 +80,4 @@ export {
   unreachableZoomRange,
   unusableZoomRange,
 } from "./zoomRange.js";
+export { publishDevicePixel } from "./devicePixel.js";

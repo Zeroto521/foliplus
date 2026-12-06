@@ -115,6 +115,7 @@
   "core/leaflet/delicon",
   "core/leaflet/deliconClassName",
   "core/leaflet/deliconMount",
+  "core/leaflet/devicePixel",
   "core/leaflet/domAdapter",
   "core/leaflet/glyphSource",
   "core/leaflet/iconSource",
