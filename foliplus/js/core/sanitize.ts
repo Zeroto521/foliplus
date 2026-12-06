@@ -123,17 +123,20 @@ const styleIsSafe = (text: string): boolean =>
  *  syntax layer between the raw attribute text and the URL the consumer sees,
  *  so skipping them would hide a scheme or a local reference from the checks
  *  below. Invalid code points become U+FFFD (the CSS replacement rule). */
+/** Decode one hex-escape match (`\<hex>` plus the whitespace CSS consumes
+ *  after it). NUL, surrogates and out-of-range code points become U+FFFD, the
+ *  CSS rule for an escape that names no character. */
+const decodeHexEscape = (matched: string): string => {
+  const cp = parseInt(matched.slice(1).trimEnd(), 16);
+  return cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff)
+    ? String.fromCodePoint(cp)
+    : "\uFFFD";
+};
+
 const unescapeCss = (value: string): string =>
-  value.replace(
-    /\\([0-9a-fA-F]{1,6})[ \n\r\t\f]?|\\([^\n\r\f])/g,
-    (raw: string, hex: string | undefined, ch: string | undefined) => {
-      if (hex === undefined) return ch ?? raw;
-      const cp = parseInt(hex, 16);
-      return cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff)
-        ? String.fromCodePoint(cp)
-        : "\uFFFD";
-    },
-  );
+  value
+    .replace(/\\([0-9a-fA-F]{1,6})[ \n\r\t\f]?/g, decodeHexEscape)
+    .replace(/\\([^\n\r\f])/g, "$1");
 
 /** An attribute value carrying a URL: a `url(…)` wrapper, a bare scheme
  *  (`fill="http://…"`, `data:`), or a protocol-relative ref.
