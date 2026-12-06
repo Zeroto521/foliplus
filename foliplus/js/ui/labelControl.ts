@@ -21,7 +21,7 @@ import {
 } from "./form/form.js";
 import { FORM_CLASS } from "./form/formClassName.js";
 import { LABEL_CLASS } from "./labelClassName.js";
-import { PANEL_CLASS } from "./panelClassName.js";
+import { PANEL_CLASS } from "./panel/panelClassName.js";
 import { writeSelectValue } from "./selectSync.js";
 import type { DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";

@@ -6,8 +6,13 @@
 // not ripple through call sites. The index *is* the directory's export point;
 // a re-export layer beyond it (an alias module forwarding another file, or a
 // second barrel) is what the layering keeps out.
-export { buttonRow, closeButton, panelButton, sectionDivider } from "./panelChrome.js";
-export { createPanelControl } from "./panelHost.js";
+export {
+  buttonRow,
+  closeButton,
+  panelButton,
+  sectionDivider,
+} from "./panel/panelChrome.js";
+export { createPanelControl } from "./panel/panelHost.js";
 export {
   adjustPanelZIndex,
   bindFoldOverlay,
@@ -16,7 +21,7 @@ export {
   bindPanelToggle,
   createFoldControl,
   createPanelHeader,
-} from "./panelFold.js";
+} from "./panel/panelFold.js";
 export {
   ROW_PANEL_EDGE,
   ROW_PANEL_MIN_HEIGHT,
@@ -24,7 +29,7 @@ export {
   createRowPanel,
   pinRowPanel,
   unpinRowPanel,
-} from "./rowPanel.js";
+} from "./panel/rowPanel.js";
 export {
   drawCanvasLabel,
   prepareCanvasLabel,
@@ -38,7 +43,7 @@ export {
   paintOptionRowContract,
   paintOptionRowSelected,
 } from "./optionRow.js";
-export { PANEL_CLASS } from "./panelClassName.js";
+export { PANEL_CLASS } from "./panel/panelClassName.js";
 export { BUTTON_CLASS } from "./buttonClassName.js";
 export {
   createPanelResetOutcome,
@@ -46,7 +51,7 @@ export {
   firstUsableControl,
   runResetSteps,
   syncPanelAction,
-} from "./panelReset.js";
+} from "./panel/panelReset.js";
 export { SCALE_CLASS } from "./scaleClassName.js";
 export { FORM_CLASS } from "./form/formClassName.js";
 export { GLYPH_CLASS } from "./glyphClassName.js";

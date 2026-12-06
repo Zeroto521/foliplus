@@ -73,14 +73,14 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing helpers with no control instance in scope: the input-commit helper; the caller owns teardown, and BaseControl can't be reached from the helper's signature (the wheel containment moved to the unified bindFloatingGestures entry in platform/floating.ts)",
   },
   {
-    f: "ui/panelFold.ts",
+    f: "ui/panel/panelFold.ts",
     n: 5,
     pairedOff: 0,
     reason:
       "two calls are in bindOutsideCollapse, which binds a capture + bubble click pair on document and returns its own unbind closure — that is exactly the `effect` case, but the factory takes a container, not a BaseControl instance, so the control must register the closure itself. The other three are per-element click listeners on the toggle button, the header and the toggle binding; those factories are free-standing too (no BaseControl instance in scope)",
   },
   {
-    f: "ui/rowPanel.ts",
+    f: "ui/panel/rowPanel.ts",
     n: 2,
     pairedOff: 0,
     reason:
@@ -773,11 +773,11 @@ describe("floating gesture containment", () => {
     //    (content, panelContent); ui/listbox.ts binds the inline-listbox
     //    root (the portalled listbox goes through mountFloating).
     expect(
-      gesturesByFile.get("ui/panelHost.ts"),
+      gesturesByFile.get("ui/panel/panelHost.ts"),
       "panel control factory binds its resident root",
     ).toBe(1);
     expect(
-      gesturesByFile.get("ui/rowPanel.ts"),
+      gesturesByFile.get("ui/panel/rowPanel.ts"),
       "row panel factory binds its resident root",
     ).toBe(1);
     expect(

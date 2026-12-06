@@ -3,7 +3,7 @@
 // same color / number pair; one factory keeps classes, bounds and defaults
 // from drifting.
 import { clamp } from "../math.js";
-import { PANEL_CLASS } from "../panelClassName.js";
+import { PANEL_CLASS } from "../panel/panelClassName.js";
 import { writeSelectValue } from "../selectSync.js";
 import { FORM_CLASS } from "./formClassName.js";
 import { normalizeHexColor } from "#platform/color.js";

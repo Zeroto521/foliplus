@@ -10,7 +10,7 @@
 // Does NOT import any Heatmap or LayerControl module.
 import { createListbox } from "../listbox.js";
 import { applyTriggerA11y } from "../optionRow.js";
-import { PANEL_CLASS } from "../panelClassName.js";
+import { PANEL_CLASS } from "../panel/panelClassName.js";
 import { publishScrollbarLane } from "../scrollbarLane.js";
 import { writeSelectValue } from "../selectSync.js";
 import type { SchemePicker } from "../type.js";

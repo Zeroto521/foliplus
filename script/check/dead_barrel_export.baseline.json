@@ -1,7 +1,7 @@
 {
   "exports": [
     {
-      "path": "foliplus/js/ui/rowPanel.ts",
+      "path": "foliplus/js/ui/panel/rowPanel.ts",
       "symbol": "ROW_PANEL_EDGE",
       "line": 345,
       "kind": "define",
@@ -9,7 +9,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/rowPanel.ts",
+      "path": "foliplus/js/ui/panel/rowPanel.ts",
       "symbol": "ROW_PANEL_MIN_HEIGHT",
       "line": 345,
       "kind": "define",
@@ -17,7 +17,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/rowPanel.ts",
+      "path": "foliplus/js/ui/panel/rowPanel.ts",
       "symbol": "ROW_PANEL_TOP_INSET",
       "line": 345,
       "kind": "define",
@@ -1873,17 +1873,17 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/panelReset.ts",
+      "path": "foliplus/js/ui/panel/panelReset.ts",
       "symbol": "createPanelResetOutcome",
-      "line": 138,
+      "line": 139,
       "kind": "define",
       "card": 64,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/panelReset.ts",
+      "path": "foliplus/js/ui/panel/panelReset.ts",
       "symbol": "runResetSteps",
-      "line": 138,
+      "line": 139,
       "kind": "define",
       "card": 64,
       "reason": "move to live root"
