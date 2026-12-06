@@ -12,6 +12,7 @@
  * The focus target: the Reset/Clear button, or a resolver when the reset hides
  * or disables that button and focus has to fall to the next visible control.
  */
+import { ariaBool } from "./aria.js";
 import { createLogger } from "#platform/log.js";
 
 type PanelResetFocus = HTMLElement | (() => HTMLElement | null);
@@ -117,7 +118,7 @@ const syncPanelAction = (
   { disabled, enabledTitle, disabledTitle }: PanelActionState,
 ): void => {
   const title = disabled ? disabledTitle : enabledTitle;
-  const aria = disabled ? "true" : "false";
+  const aria = ariaBool(disabled);
   // A live drag can publish one style change per frame; the DOM writes are
   // cheap but a no-op guard keeps title/aria churn out of the busy path.
   if (

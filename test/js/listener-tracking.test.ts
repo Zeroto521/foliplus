@@ -95,10 +95,17 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
   },
   {
     f: "core/interaction/interactionManager.ts",
-    n: 2,
+    n: 1,
     pairedOff: 0,
     reason:
-      "KeyboardManager binds per-element + document listeners on behalf of multiple controls; migration means threading a signal through the manager API",
+      "element-bound shortcuts attach their listener directly to the registered element and store the exact closure on the entry for removal; document-level listeners now live in the page hub",
+  },
+  {
+    f: "core/interaction/pageHub.ts",
+    n: 1,
+    pairedOff: 0,
+    reason:
+      "the page hub is the single owner of document listeners for every map: it binds one listener per event type and unbinds it when the last host releases, so there is no control instance or mounting signal to thread a teardown through",
   },
   {
     f: "ui/labelControl.ts",
@@ -182,7 +189,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
     n: 4,
     pairedOff: 0,
     reason:
-      "menu-local item click dispatch + focusout, wired once in the shared attachMenuController for the layer, folder and role menus; outside-click moved to core/overlay/overlayRegistry in M2-C4. The placement pair (window scroll capture + resize) re-places the open menu against its clip container \u2014 the same free-standing singleton pattern as core/leaflet/panel.ts's row-panel placement (no BaseControl instance in scope; scheduleMoreMenu owns the teardown and returns it to the caller)",
+      "menu-local item click dispatch + focusout, wired once in the shared attachMenuController for the layer, folder and role menus; outside-click moved to core/overlay/overlayRegistry in M2-C4. The placement pair (window scroll capture + resize) re-places the open menu against its clip container \u2014 the same free-standing singleton pattern as ui/panelHost.ts's row-panel placement (no BaseControl instance in scope; scheduleMoreMenu owns the teardown and returns it to the caller)",
   },
   {
     f: "control/LayerControl/ui/style/index.ts",
@@ -762,7 +769,7 @@ describe("floating gesture containment", () => {
       ).toBe(0);
     }
     // B. Non-mountFloating floating roots pin their bindFloatingGestures.
-    //    core/leaflet/panel.ts binds the two resident panel-factory bodies
+    //    ui/panelHost.ts binds the two resident panel-factory bodies
     //    (content, panelContent); ui/listbox.ts binds the inline-listbox
     //    root (the portalled listbox goes through mountFloating).
     expect(

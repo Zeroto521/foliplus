@@ -213,6 +213,9 @@ export {
   ORDER_MAX_DEPTH,
   folderDocKey,
   folderBareOf,
+  folderKeyByName,
+  folderKeyOfRef,
+  freeFolderDocKey,
 } from "./model/doc.js";
 export type { OrderDoc, OrderNode } from "./model/doc.js";
 export {

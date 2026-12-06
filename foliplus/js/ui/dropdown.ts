@@ -47,7 +47,10 @@ interface DropdownItem {
  *  (overlayRegistry.test.ts) asserts this equals max(ESC_PRIORITY) over the
  *  host panels — if a new panel outranks this, the test fails and the
  *  developer must raise it. LAYER_MENU (800) is the highest panel that can
- *  host a dropdown; LAYER_RENAME (900) is exempt (never registered). */
+ *  host a dropdown; LAYER_RENAME (900) is exempt (never registered).
+ *  Built in rather than injected (unlike schemePicker's rank): every dropdown
+ *  is a panel popup with the same band, so injection would only spread the
+ *  same numbers across every consumer. */
 const POPUP_HOST_RANK = 800;
 /** Fixed increment above the highest host-panel rank: the popup band. Kept
  *  strictly above every panel so Escape closes the popup first, the panel on

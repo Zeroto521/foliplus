@@ -65,12 +65,6 @@ const FILE_WHITELIST: readonly {
   // Core infrastructure: these modules implement the listener lifecycle the
   // guard enforces; exempting them is self-referential.
   {
-    file: "foliplus/js/core/interaction/interactionManager.ts",
-    line: 171,
-    lines: [97, 171, 196, 208, 231, 238],
-    reason: "registers per-element keyboard listeners with explicit unregister",
-  },
-  {
     file: "foliplus/js/core/interaction/listCursor.ts",
     line: 293,
     lines: [293, 295, 299],
@@ -127,8 +121,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/dropdown.ts",
-    line: 347,
-    lines: [347, 405],
+    line: 350,
+    lines: [350, 408],
     reason: "native change listener belongs to the dropdown trigger",
   },
   {
@@ -151,8 +145,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/slider/index.ts",
-    line: 611,
-    lines: [611, 612, 613, 614, 615, 620, 622, 623, 624, 625],
+    line: 612,
+    lines: [612, 613, 614, 615, 616, 621, 623, 624, 625, 626],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.

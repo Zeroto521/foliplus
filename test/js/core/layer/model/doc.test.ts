@@ -11,9 +11,13 @@ import {
   createBranch,
   emptyOrderDoc,
   folderDocKey,
+  folderKeyByName,
+  folderKeyOfRef,
+  freeFolderDocKey,
   layerKeyOf,
   moveInto,
   rankFirst,
+  renameBranch,
   restore,
   sanitizeOrderDoc,
   setFilterIntent,
@@ -96,5 +100,106 @@ describe("order doc: filter intents ride on the same document", () => {
     const clean = sanitizeOrderDoc(raw);
     expect(clean?.nodes).toEqual(raw.nodes);
     expect(clean?.filters).toBeUndefined();
+  });
+});
+
+describe("order doc: folder identity is the key, the name is display", () => {
+  it("resolves a display name to the branch that displays it, not to a key derived from it", () => {
+    let doc = emptyOrderDoc();
+    doc = createBranch(
+      doc,
+      "folder",
+      folderDocKey("overlay", "alpha"),
+      "alpha",
+      "overlay",
+    );
+    doc = renameBranch(doc, folderDocKey("overlay", "alpha"), "Gamma");
+    expect(folderKeyByName(doc, "overlay", "Gamma")).toBe("folder:overlay:alpha");
+    // The old spelling is no longer displayed, so it resolves to nothing.
+    expect(folderKeyByName(doc, "overlay", "alpha")).toBeNull();
+  });
+
+  it("is total for same-name branches: canonical key first, then the smallest key, never merged", () => {
+    let doc = emptyOrderDoc();
+    doc = createBranch(doc, "folder", "folder:overlay:zeta", "Gamma", "overlay");
+    doc = createBranch(doc, "folder", "folder:overlay:alpha", "Gamma", "overlay");
+    expect(folderKeyByName(doc, "overlay", "Gamma")).toBe("folder:overlay:alpha");
+    doc = createBranch(
+      doc,
+      "folder",
+      folderDocKey("overlay", "gamma"),
+      "Gamma",
+      "overlay",
+    );
+    expect(folderKeyByName(doc, "overlay", "Gamma")).toBe(
+      folderDocKey("overlay", "gamma"),
+    );
+    expect(Object.keys(doc.nodes)).toHaveLength(3);
+  });
+
+  it("scopes by role and lets a stored key win over a name", () => {
+    let doc = emptyOrderDoc();
+    doc = createBranch(
+      doc,
+      "folder",
+      folderDocKey("overlay", "roads"),
+      "Streets",
+      "overlay",
+    );
+    doc = createBranch(doc, "folder", folderDocKey("base", "roads"), "roads", "base");
+    // "roads" is still the stored key of the overlay branch, even though that
+    // branch now displays "Streets".
+    expect(folderKeyOfRef(doc, "overlay", "roads")).toBe("folder:overlay:roads");
+    expect(folderKeyOfRef(doc, "overlay", "Streets")).toBe("folder:overlay:roads");
+    // The base branch displays "roads", but the role scopes the answer.
+    expect(folderKeyOfRef(doc, "base", "roads")).toBe("folder:base:roads");
+    expect(folderKeyByName(doc, "base", "Streets")).toBeNull();
+  });
+
+  it("ignores a non-folder node, another role and another name", () => {
+    let doc = emptyOrderDoc();
+    doc = createBranch(doc, "folder", "folder:overlay:roads", "Roads", "overlay");
+    doc = {
+      ...doc,
+      nodes: {
+        ...doc.nodes,
+        "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "b0" },
+      },
+    };
+    // The layer node is skipped, the folder still resolves.
+    expect(folderKeyByName(doc, "overlay", "Roads")).toBe("folder:overlay:roads");
+    // Role and name both scope the match.
+    expect(folderKeyByName(doc, "base", "Roads")).toBeNull();
+    expect(folderKeyByName(doc, "overlay", "Water")).toBeNull();
+    // A folder-prefixed reference that is not in the doc resolves to null.
+    expect(folderKeyOfRef(doc, "overlay", "folder:overlay:missing")).toBeNull();
+    // A malformed branch without a name is still matched by the empty name.
+    doc = {
+      ...doc,
+      nodes: {
+        ...doc.nodes,
+        "folder:overlay:nameless": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "c0",
+          role: "overlay",
+        },
+      },
+    };
+    expect(folderKeyByName(doc, "overlay", "")).toBe("folder:overlay:nameless");
+  });
+
+  it("allocates a free key with a deterministic suffix", () => {
+    let doc = emptyOrderDoc();
+    doc = createBranch(
+      doc,
+      "folder",
+      folderDocKey("overlay", "roads"),
+      "Streets",
+      "overlay",
+    );
+    expect(freeFolderDocKey(doc, "overlay", "roads")).toBe("folder:overlay:roads#2");
+    doc = createBranch(doc, "folder", "folder:overlay:roads#2", "other", "overlay");
+    expect(freeFolderDocKey(doc, "overlay", "roads")).toBe("folder:overlay:roads#3");
   });
 });
