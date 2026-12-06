@@ -6,6 +6,7 @@
 // keeps every option-row consumer routed through the shared helpers and
 // fails if a bare write reappears in a consumer.
 import { repoPath } from "#test/path.js";
+import { stripComments } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -17,11 +18,6 @@ const CONSUMERS = [
   "foliplus/js/control/SearchControl/logic/panel.ts",
 ];
 const HELPER = "foliplus/js/ui/optionRow.ts";
-
-const stripComments = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, m => m.replace(/[^\r\n]/g, " "));
 
 const rawWrites = (code: string): string[] => {
   const hits: string[] = [];

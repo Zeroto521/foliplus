@@ -13,7 +13,6 @@ import {
 } from "../const.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
 import type { LayerFilter, LayerFilterModel } from "../resolve/filter.js";
-import { zFor } from "../z.js";
 import type { LayerInfoRegistry } from "./layerInfoRegistry.js";
 import { type PaneManager } from "./pane.js";
 import type {
@@ -27,6 +26,7 @@ import type {
   RegisterLayerOpts,
   StyleApply,
 } from "./type.js";
+import { zFor } from "./z.js";
 import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";

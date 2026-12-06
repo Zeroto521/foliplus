@@ -2,6 +2,7 @@
 // The public setFilter and teardown flush the queue; dispose drops pending writes. A capability
 // bound back to the synchronous setter, a missing flush, or a missing dispose silently restores
 // the per-slider repaint storm this guard exists to prevent.
+import { stripComments } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -14,9 +15,6 @@ const HEAT_FILTER = "foliplus/js/control/HeatmapControl/scan/filter.ts";
 const HEAT_ENTRY = "foliplus/js/control/HeatmapControl/index.ts";
 const MEAS_MANAGER = "foliplus/js/control/MeasureControl/manager/index.ts";
 const MEAS_FILTER = "foliplus/js/control/MeasureControl/manager/filter.ts";
-
-const stripComments = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 
 describe("filter write frame", () => {
   it("binds both capability setters to the queued write, never the synchronous one", () => {

@@ -1,10 +1,10 @@
-// core/layer/traverse — tree queries over a layer's child registry and rows.
+// core/layer/runtime/traverse — tree queries over a layer's child registry and rows.
 //
 // These answer "is this node a group, is this entry a group row, and how many
 // direct children does it own. The recursion itself lives in walkLeaf; this
 // module only asks structural questions of the result.
-import type { LayerInfo } from "./model/layer.js";
-import { childrenOf, countChildLayers } from "./runtime/walkLeaf.js";
+import type { LayerInfo } from "../model/layer.js";
+import { childrenOf, countChildLayers } from "./walkLeaf.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 
 type GroupLike = L.Layer & {

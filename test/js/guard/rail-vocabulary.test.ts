@@ -1,5 +1,6 @@
 // test/js/guard/rail-vocabulary — rail row/state/event/attribute literals stay in railVocabulary.ts.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -45,23 +46,10 @@ const FORBIDDEN = [
   "after",
 ] as const;
 
-const stripComments = (source: string): string =>
-  source
-    .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, match => match.replace(/[^\r\n]/g, " "));
-
 /** Every rail-related module in the listPanel directory, recursively. A module
  *  is rail-related if its name says so or it imports the rail vocabulary. */
 const listRailSources = (): { rel: string; src: string }[] => {
-  const out: string[] = [];
-  const walk = (dir: string): void => {
-    for (const name of readdirSync(dir)) {
-      const p = join(dir, name);
-      if (statSync(p).isDirectory()) walk(p);
-      else if (name.endsWith(".ts")) out.push(p);
-    }
-  };
-  walk(RAIL_DIR);
+  const out = [...walkFiles(RAIL_DIR, { extensions: [".ts"] })];
   return out
     .filter(file => basename(file) !== VOCAB_OWNER)
     .map(file => ({
