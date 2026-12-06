@@ -45,3 +45,45 @@ export const assertCrossLangLiteral = (
 ): void => {
   expect(jsLiteral, `${label}: Python and JS twins diverged`).toBe(pyLiteral);
 };
+
+/** One cross-language twin pin: where each side lives, what to pull out, and
+ *  the extra contract assertions the constant needs beyond byte identity. */
+export type TwinSubject = {
+  /** Short subject name, used in the test title and failure messages. */
+  name: string;
+  /** Why the two sides must agree, in one line. */
+  reason: string;
+  py: { file: string; locator: RegExp };
+  js: { file: string; locator: RegExp };
+  /** Comparison for twins that are unordered or structured; the default is
+   *  byte identity. */
+  compare?: (pyLiteral: string, jsLiteral: string) => void;
+  /** Named assertions that run after the twin pin, each as its own test. */
+  extras?: readonly {
+    name: string;
+    run: (pyLiteral: string, jsLiteral: string) => void;
+  }[];
+};
+
+/** One executor for a subjects table: one twin-pin test per subject plus one
+ *  test per extra. Every assertion stays individually named and reportable. */
+export const runTwinSubjects = (subjects: readonly TwinSubject[]): void => {
+  describe("cross-language twin literals", () => {
+    for (const subject of subjects) {
+      it(`${subject.name}: ${subject.reason}`, () => {
+        const pyLiteral = extractLiteral(subject.py.file, subject.py.locator);
+        const jsLiteral = extractLiteral(subject.js.file, subject.js.locator);
+        if (subject.compare) subject.compare(pyLiteral, jsLiteral);
+        else assertCrossLangLiteral(pyLiteral, jsLiteral, subject.name);
+      });
+      for (const extra of subject.extras ?? []) {
+        it(`${subject.name}: ${extra.name}`, () => {
+          extra.run(
+            extractLiteral(subject.py.file, subject.py.locator),
+            extractLiteral(subject.js.file, subject.js.locator),
+          );
+        });
+      }
+    }
+  });
+};

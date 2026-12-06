@@ -555,11 +555,6 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "file-name-case":
     "TS module filenames stay lower-camelCase; test/fixture stems use the same case rule and legacy PascalCase files are burn-down only",
   "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",
-  "folder-name-fold-sync":
-    "the folder-name fold rule is the same on the Python and JS sides",
-  "folder-name-limit":
-    "the folder-name length bound is the same on the Python and JS sides",
-  "folder-name-max-sync": "FOLDER_NAME_MAX is one number, not two hand-copied literals",
   "generated-id-vocabulary":
     "generated DOM id prefixes stay pinned to their class-name owners",
   "trigger-a11y":
@@ -572,12 +567,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "injected overlay registrars reach the shared registry instead of being no-ops",
   "placement-read-write":
     "placement geometry is measured before any style write, and full DOM rebuilds are justified",
-  "hex-color-sync":
-    "the Python declaration reader and the JS color primitive judge hex shapes alike",
   "keyboard-ownership":
     "Arrow/Escape handling goes through the shared keyboard primitive",
-  "label-size-sync":
-    "the label font-size bounds are the same numbers on the Python and JS sides",
   "layer-view-facade":
     "the public layer view derives from one facade resolve and is never re-resolved or re-sorted",
   "listener-guard":
@@ -595,8 +586,6 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "no-underscore-param":
     "named _x parameters never reappear in foliplus/js; bare positional _ and __ are legal",
-  "number-format-sync":
-    "the label number-format vocabulary is one list across Python, the generated schema and JS",
   "query-api-facade":
     "the query read facade stays read-only and the controller keeps one applyCommand write funnel",
   "order-write-funnel":
@@ -611,7 +600,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the layer_doc order domain is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
-  "role-words-sync": "the layer-role vocabulary is the same on the Python and JS sides",
+  twinLiteralSync:
+    "every cross-language twin literal is pinned from one subjects table with its extras",
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "select-write-single-source":
     "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",

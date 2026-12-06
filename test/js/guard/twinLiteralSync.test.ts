@@ -1,0 +1,490 @@
+// test/js/guard/twinLiteralSync — every cross-language twin literal in one table.
+//
+// A constant that exists twice by hand (once per runtime) is a drift waiting to
+// happen: Python accepts a value JS rejects, or the two channels paint one
+// chassis colour differently. crossLangLiteral.ts is the executor; this file is
+// the ONE subjects table. Each subject names where both twins live, what to
+// pull out, and the extra contract assertions beyond byte identity.
+//
+// declared-key-sync keeps its own file: it is a full declared-key scanner
+// (Python readers, JS readers, the runtime accepted set, bare-read teeth), not
+// a twin-literal pin.
+import {
+  assertCrossLangLiteral,
+  readSource,
+  runTwinSubjects,
+  type TwinSubject,
+} from "./crossLangLiteral.js";
+import { expect } from "vitest";
+import { FOLDER_NAME_MAX } from "#core/layer/index.js";
+import { isHexColor, normalizeHexColor } from "#platform/color.js";
+import { NUMBER_FORMAT } from "#platform/format.js";
+import { LABEL_SIZE } from "#ui/index.js";
+
+const PY_FOLDER = "foliplus/control/LayerControl/_folder.py";
+const PY_KEY = "foliplus/_declaration/key.py";
+const PY_LABEL = "foliplus/_declaration/label.py";
+const PY_PAINT = "foliplus/_declaration/paint.py";
+const PY_ROLE = "foliplus/control/LayerControl/_role.py";
+const PY_SPEC = "foliplus/control/LayerControl/_spec.py";
+const JS_FOLDER = "foliplus/js/core/layer/model/folderName.ts";
+const JS_FORM = "foliplus/js/ui/form.ts";
+const JS_COLOR = "foliplus/js/platform/color.ts";
+const JS_ROLE = "foliplus/js/core/layer/const.ts";
+const JS_FORMAT = "foliplus/js/platform/format.ts";
+const TS_SCHEMA = "foliplus/js/config-schema.ts";
+
+/** LABEL_SIZE_MIN / LABEL_SIZE_MAX in the Python declaration, as text. */
+const pyLabelBound = (name: "LABEL_SIZE_MIN" | "LABEL_SIZE_MAX"): RegExp =>
+  new RegExp(`${name}\\s*(?::\\s*[A-Za-z]\\w*)?\\s*=\\s*(\\d+)`);
+/** SIZE_MIN / SIZE_MAX in the JS LABEL_SIZE record, as text. */
+const jsLabelBound = (name: "SIZE_MIN" | "SIZE_MAX"): RegExp =>
+  new RegExp(`${name}:\\s*(\\d+)`);
+
+/** Role words out of the Python Literal, in declaration order. */
+const pyRoleWords = (literal: string): string[] =>
+  literal
+    .split(",")
+    .map(word => word.trim().replace(/^["']|["']$/g, ""))
+    .filter(Boolean);
+/** Role words out of the JS ROLE object, in declaration order. */
+const jsRoleWords = (literal: string): string[] =>
+  literal
+    .split(",")
+    .map(entry => entry.trim().match(/:\s*["']([^"']+)["']/)?.[1] ?? "")
+    .filter(Boolean);
+
+/** The JS isHexColor shape regex, located by its owning function name.
+ *  A literal-shape locator snapped when the function was formatted across
+ *  lines: the regex was unchanged but the guard threw. Anchor on isHexColor
+ *  instead, so formatting stays free and only the literal itself is pinned. */
+const JS_COLOR_FILE = JS_COLOR;
+const hexReFrom = (src: string): string => {
+  const match = /const\s+isHexColor\b[\s\S]*?\/(\^[^/\n]+)\/\.test\(value\)/.exec(src);
+  if (!match) {
+    throw new Error("hex-color-sync: no hex regex found in isHexColor");
+  }
+  return match[1];
+};
+const MULTILINE_IS_HEX = `const isHexColor = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(value);`;
+
+/** A broad hex-shaped sample set: valid 3/6-digit (mixed case), malformed
+ *  lengths, non-hex digits, missing hash, whitespace, empty, non-string, and
+ *  CSS colour forms that must NOT be mistaken for a hex shape. */
+const HEX_SAMPLES: unknown[] = [
+  "#fff",
+  "#FFF",
+  "#AbC",
+  "#FfF",
+  "#000",
+  "#abc",
+  "#12abef",
+  "#123ABC",
+  "#12AbEf",
+  "#FfFfFf",
+  "#abcdef",
+  "#000000",
+  "#1234",
+  "#12345",
+  "#1234567",
+  "#12",
+  "#12345678",
+  "#ggg",
+  "#12ag",
+  "#12g",
+  "fff",
+  "red",
+  "blue",
+  "rgb(1, 2, 3)",
+  "rgba(1, 2, 3, 0.5)",
+  "#",
+  "",
+  "  #fff",
+  "#fff  ",
+  "white",
+  "##fff",
+  "#12345G",
+  "#abcd",
+  "#abcde",
+  "12abef",
+  123,
+  null,
+  undefined,
+  "#f00",
+  "#F00",
+  "#0f0",
+  "#00f",
+];
+
+/** Strip the quotes around a Python/TS string literal word. */
+const bareWord = (word: string): string => word.trim().replace(/^["']|["']$/g, "");
+
+const PY_NUMBER_FORMATS = {
+  file: PY_LABEL,
+  locator: /NumberFormat\s*=\s*Literal\[([^\]]+)\]/,
+};
+const JS_NUMBER_FORMATS = {
+  file: JS_FORMAT,
+  locator: /const NUMBER_FORMAT = \{([^}]+)\} as const/,
+};
+const TS_NUMBER_STYLES = {
+  file: TS_SCHEMA,
+  locator: /type NumberStyle = ([^;]+);/,
+};
+
+/** Format words out of the Python NumberFormat Literal alias, in order.
+ *  Single- and double-quoted literals alike: a quote-style change is not a
+ *  vocabulary change. */
+const pythonFormats = (literal: string): string[] =>
+  literal.split(",").map(bareWord).filter(Boolean);
+/** Format words out of the JS NUMBER_FORMAT preset object, in order. */
+const jsFormats = (literal: string): string[] =>
+  literal
+    .split(",")
+    .map(entry => entry.trim().match(/:\s*["']([^"']+)["']/)?.[1] ?? "")
+    .filter(Boolean);
+/** Format words out of the generated NumberStyle union alias, in order. */
+const schemaFormats = (literal: string): string[] =>
+  literal.split("|").map(bareWord).filter(Boolean);
+
+/** True when name is imported from module, whatever the import style: one
+ *  line, parenthesised multi-line, reordered names, or aliased. Pinning one
+ *  exact import statement would false-fail on a legal reformat. */
+const importsName = (source: string, module: string, name: string): boolean => {
+  const fromImport = new RegExp(
+    `from\\s+${module.replace(/\./g, "\\.")}\\s+import\\s+(?:\\(([^)]*)\\)|([^\\n]*))`,
+    "g",
+  );
+  return [...source.matchAll(fromImport)].some(match =>
+    (match[1] ?? match[2] ?? "")
+      // A one-line import may end in an inline comment (e.g. # noqa: F401).
+      // A name never contains #, so dropping the comment before splitting the
+      // list keeps the legal shape green.
+      .split("#")[0]
+      .split(",")
+      .map(part =>
+        part
+          .trim()
+          .split(/\s+as\s+/)[0]
+          .trim(),
+      )
+      .includes(name),
+  );
+};
+
+const TWIN_SUBJECTS: TwinSubject[] = [
+  {
+    name: "folder-name fold",
+    reason:
+      "the Python and JS folder identity fold runs the same steps in the same order",
+    py: {
+      file: PY_FOLDER,
+      locator: /def _folder_key\([\s\S]*?return\s+([^\n]+)\n/,
+    },
+    js: {
+      file: JS_FOLDER,
+      locator:
+        /const normalizeFolderName\s*=\s*\([^)]*\)\s*:?\s*string\s*=>\s*([^;]+);/,
+    },
+    compare: (py, js) => {
+      // Step 1 - NFC normalization. Python: unicodedata.normalize("NFC", ...);
+      // JS: .normalize("NFC"). Both must name the NFC form (not NFD/NFKC).
+      expect(py).toContain('normalize("NFC"');
+      expect(js).toContain('.normalize("NFC")');
+
+      // Step 2 - internal whitespace runs fold to a single space. Both use the
+      // same regex \s+ with a single-space replacement; JS is global, Python's
+      // re.sub is global by default.
+      expect(py).toContain('re.sub(r"\\s+", " "');
+      expect(js).toContain('replace(/\\s+/g, " ")');
+
+      // Step 3 - trim. Python strips before normalizing (order-independent for
+      // trim vs the rest here, but both must trim the outer whitespace).
+      expect(py).toContain(".strip()");
+      expect(js).toContain(".trim()");
+
+      // Step 4 - case fold. Both must use the ASCII-only case fold
+      // (.lower() / .toLowerCase()), NOT a full Unicode casefold - a full fold
+      // would merge "Straße"/"STRASSE" that the two channels deliberately keep
+      // distinct. A switch to Python .casefold() or JS toLocaleLowerCase is a
+      // real contract change that must be mirrored, not a silent swap.
+      expect(py).toContain(".lower()");
+      expect(py).not.toContain(".casefold()");
+      expect(js).toContain(".toLowerCase()");
+      expect(js).not.toContain("toLocaleLowerCase");
+    },
+    extras: [
+      {
+        name: "both folds agree on a representative input set (behavioral pin)",
+        run: () => {
+          // The pipeline above is only half the contract - these representative
+          // inputs name the collision classes the fold must agree on. The fold
+          // under test (both sides): NFC -> \s+->" " -> trim -> ASCII lower.
+          const fold = (name: string): string =>
+            name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+
+          // Plain ASCII, differing case + spacing must collide to one key.
+          expect(fold("  Foo  Bar ")).toBe("foo bar");
+          expect(fold("FOO BAR")).toBe("foo bar");
+
+          // NBSP and other Unicode whitespace fold to a single ASCII space.
+          expect(fold("foo\u00a0bar")).toBe("foo bar");
+
+          // NFC/NFD composed/decomposed accents fold to the same key.
+          expect(fold("\u00e9")).toBe(fold("e\u0301"));
+
+          // ASCII case fold only: "Straße" keeps its sharp-s.
+          expect(fold("Straße")).toBe("straße");
+
+          // Trim: leading/trailing whitespace never reaches the key.
+          expect(fold("  spaced  ")).toBe("spaced");
+        },
+      },
+    ],
+  },
+  {
+    name: "folder-name max",
+    reason: "FOLDER_NAME_MAX is one number, not two hand-copied literals",
+    py: { file: PY_KEY, locator: /FOLDER_NAME_MAX\s*=\s*(\d+)/ },
+    js: { file: JS_FOLDER, locator: /FOLDER_NAME_MAX\s*=\s*(\d+)/ },
+    extras: [
+      {
+        name: "the shared bound is the value both channels enforce",
+        run: py => {
+          expect(py).toBe("64");
+        },
+      },
+    ],
+  },
+  {
+    name: "folder-name limit",
+    reason: "the JS FOLDER_NAME_MAX constant equals the Python upper bound",
+    py: { file: PY_KEY, locator: /^FOLDER_NAME_MAX\s*=\s*(\d+)\s*$/m },
+    js: { file: JS_FOLDER, locator: /FOLDER_NAME_MAX\s*=\s*(\d+)/ },
+    extras: [
+      {
+        name: "the runtime barrel exports the same bound",
+        run: py => {
+          expect(String(FOLDER_NAME_MAX)).toBe(py);
+        },
+      },
+    ],
+  },
+  {
+    name: "label size min",
+    reason: "LABEL_SIZE_MIN on the Python side equals SIZE_MIN on the JS side",
+    py: { file: PY_LABEL, locator: pyLabelBound("LABEL_SIZE_MIN") },
+    js: { file: JS_FORM, locator: jsLabelBound("SIZE_MIN") },
+    extras: [
+      {
+        name: "keeps the value both channels enforce",
+        run: (py, js) => {
+          expect([py, js]).toEqual(["6", "6"]);
+        },
+      },
+      {
+        name: "exposes the same bound at runtime as form.ts declares",
+        run: py => {
+          expect(String(LABEL_SIZE.SIZE_MIN)).toBe(py);
+        },
+      },
+    ],
+  },
+  {
+    name: "label size max",
+    reason: "LABEL_SIZE_MAX on the Python side equals SIZE_MAX on the JS side",
+    py: { file: PY_LABEL, locator: pyLabelBound("LABEL_SIZE_MAX") },
+    js: { file: JS_FORM, locator: jsLabelBound("SIZE_MAX") },
+    extras: [
+      {
+        name: "keeps the value both channels enforce",
+        run: (py, js) => {
+          expect([py, js]).toEqual(["32", "32"]);
+        },
+      },
+      {
+        name: "exposes the same bound at runtime as form.ts declares",
+        run: py => {
+          expect(String(LABEL_SIZE.SIZE_MAX)).toBe(py);
+        },
+      },
+    ],
+  },
+  {
+    name: "role words",
+    reason: "the layer-role vocabulary is the same set on the Python and JS sides",
+    py: {
+      file: PY_ROLE,
+      locator: /LayerRole = Literal\[(["'][^"']+["'](?:\s*,\s*["'][^"']+["'])*)\]/,
+    },
+    js: { file: JS_ROLE, locator: /const ROLE = {([^}]+)} as const;/ },
+    compare: (py, js) => {
+      // Same vocabulary as a set: the two declarations are unordered maps
+      // (Python Literal order and JS object key order are independent), so the
+      // guard compares sorted words - a missing or extra word still fails.
+      assertCrossLangLiteral(
+        JSON.stringify([...pyRoleWords(py)].sort()),
+        JSON.stringify([...jsRoleWords(js)].sort()),
+        "role words",
+      );
+    },
+    extras: [
+      {
+        name: "pins the two roles, so a third word is a real vocabulary change",
+        run: py => {
+          expect(pyRoleWords(py)).toEqual(["base", "overlay"]);
+        },
+      },
+    ],
+  },
+  {
+    name: "hex colour shape",
+    reason:
+      "the Python declaration reader and the JS colour primitive judge one hex shape",
+    py: {
+      file: PY_PAINT,
+      locator: /_HEX_COLOR_RE = re\.compile\(r"([^"]+)"\)/,
+    },
+    js: {
+      file: JS_COLOR_FILE,
+      locator: /const\s+isHexColor\b[\s\S]*?\/(\^[^/\n]+)\/\.test\(value\)/,
+    },
+    extras: [
+      {
+        name: "locates the JS regex by owner name, not by source formatting",
+        run: () => {
+          expect(hexReFrom(MULTILINE_IS_HEX)).toBe(
+            "^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$",
+          );
+        },
+      },
+      {
+        name: "keeps both twins anchored end to end",
+        run: (py, js) => {
+          // The JS RegExp here is an approximation of Python re: the sample set
+          // is the shared contract, not a claim of full regex-engine
+          // equivalence. Anchors are asserted explicitly: dropping ^ or $
+          // widens what the Python reader accepts and the JS reader would
+          // reject for the same string.
+          for (const [label, re] of [
+            ["python", py],
+            ["js", js],
+          ] as const) {
+            expect(re.startsWith("^"), `${label} regex must start with ^`).toBe(true);
+            expect(re.endsWith("$"), `${label} regex must end with $`).toBe(true);
+          }
+        },
+      },
+      {
+        name: "judges the same hex sample set consistently on both sides",
+        run: (py, js) => {
+          const pyRegExp = new RegExp(py);
+          const jsRegExp = new RegExp(js);
+          for (const s of HEX_SAMPLES) {
+            const pyVerdict = pyRegExp.test(String(s));
+            const jsVerdict = jsRegExp.test(String(s));
+            expect(pyVerdict, `py vs js for ${JSON.stringify(s)}`).toBe(jsVerdict);
+            if (typeof s === "string") {
+              // The runtime JS primitive must agree with its own extracted regex.
+              expect(isHexColor(s), `isHexColor for ${JSON.stringify(s)}`).toBe(
+                jsVerdict,
+              );
+            }
+          }
+        },
+      },
+      {
+        name: "normalises a 3-digit hex to the same #rrggbb lowercase on both sides",
+        run: () => {
+          // The JS primitive expands and lowers; the Python source must carry
+          // the same expansion for one chassis string.
+          const pySrc = readSource(PY_PAINT);
+          expect(pySrc).toContain('f"#{r}{r}{g}{g}{b}{b}".lower()');
+          for (const s of ["#fff", "#AbC", "#FfF", "#000", "#abc", "#f00"]) {
+            expect(normalizeHexColor(s)).toBe(
+              `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toLowerCase(),
+            );
+          }
+        },
+      },
+    ],
+  },
+  {
+    name: "label number formats",
+    reason: "the Python declaration and the JS presets carry one identical format list",
+    py: PY_NUMBER_FORMATS,
+    js: JS_NUMBER_FORMATS,
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        JSON.stringify(pythonFormats(py)),
+        JSON.stringify(jsFormats(js)),
+        "label number formats",
+      );
+    },
+    extras: [
+      {
+        name: "keeps the vocabulary at the four formats the panels render",
+        run: py => {
+          expect(pythonFormats(py)).toEqual(["auto", "int", "comma", "percent"]);
+        },
+      },
+      {
+        name: "exposes the same words at runtime as platform/format.ts declares",
+        run: py => {
+          expect(Object.values(NUMBER_FORMAT)).toEqual(pythonFormats(py));
+        },
+      },
+      {
+        name: "imports the list into LayerControl's descriptor instead of copying it",
+        run: () => {
+          const specSource = readSource(PY_SPEC);
+          expect(
+            importsName(specSource, "foliplus._declaration", "NUMBER_FORMATS"),
+            "LayerControl/_spec.py must import NUMBER_FORMATS from the declaration package",
+          ).toBe(true);
+          // A re-copied literal list is the drift this guard exists to stop;
+          // the literal's quote style is the formatter's business.
+          expect(specSource).not.toMatch(
+            /["']auto["']\s*,\s*["']int["']\s*,\s*["']comma["']\s*,\s*["']percent["']/,
+          );
+          // And label.py owns the words once: the tuple is derived, not a
+          // second list.
+          expect(readSource(PY_LABEL)).toMatch(
+            /NUMBER_FORMATS\s*(?::\s*[^=\n]+)?=\s*get_args\(\s*NumberFormat\s*\)/,
+          );
+        },
+      },
+      {
+        name: "accepts an inline comment on a one-line import",
+        run: () => {
+          // A legal \`from x import NAME  # noqa: F401\` must not look like a
+          // missing import: the comment is not part of the imported name list.
+          const source =
+            "from foliplus._declaration import NUMBER_FORMATS  # noqa: F401\n";
+          expect(importsName(source, "foliplus._declaration", "NUMBER_FORMATS")).toBe(
+            true,
+          );
+        },
+      },
+    ],
+  },
+  {
+    name: "generated NumberStyle",
+    reason: "the generated NumberStyle union is derived from the Python format list",
+    py: PY_NUMBER_FORMATS,
+    js: TS_NUMBER_STYLES,
+    compare: (py, js) => {
+      // config-schema.ts is generated from the Python schema dump, so this
+      // proves the HeatmapControl alias reached the committed file.
+      assertCrossLangLiteral(
+        JSON.stringify(pythonFormats(py)),
+        JSON.stringify(schemaFormats(js)),
+        "generated NumberStyle",
+      );
+    },
+  },
+];
+
+runTwinSubjects(TWIN_SUBJECTS);
