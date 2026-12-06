@@ -211,11 +211,4 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
   renderResults(ctrl, items);
 };
 
-export {
-  addHistoryEntry,
-  flushHistory,
-  loadHistory,
-  recordHistorySearch,
-  renderHistory,
-  saveHistory,
-};
+export { flushHistory, loadHistory, recordHistorySearch, renderHistory, saveHistory };

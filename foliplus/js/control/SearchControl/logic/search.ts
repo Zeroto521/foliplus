@@ -416,7 +416,6 @@ const buildSearchUrl = (ctrl: SearchControlCtx, q: string, limit: number) => {
 
 export {
   attachSearchDelIcon,
-  buildSearchUrl,
   fetchSuggestions,
   initDebouncedFetch,
   positionPanel,

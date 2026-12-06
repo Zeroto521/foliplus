@@ -2,7 +2,6 @@
 // ./lifecycle.ts so the `./logic.js` import surface stays intact.
 export {
   attachSearchDelIcon,
-  buildSearchUrl,
   fetchSuggestions,
   initDebouncedFetch,
   positionPanel,
@@ -16,7 +15,6 @@ export { destroyControl } from "./lifecycle.js";
 export { releaseMarkerLayers } from "./owned.js";
 
 export {
-  addHistoryEntry,
   flushHistory,
   loadHistory,
   recordHistorySearch,
