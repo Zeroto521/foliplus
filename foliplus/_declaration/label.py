@@ -39,7 +39,7 @@ from .warning import warn_foliplus
 #: NumberStyle union in the generated foliplus/js/config-schema.ts is derived
 #: from this literal rather than hand-copied a fourth time; the JS presets in
 #: foliplus/js/platform/format.ts are pinned to it by
-#: test/js/guard/number-format-sync.test.ts.
+#: test/js/guard/twinLiteralSync.test.ts.
 NumberFormat = Literal["auto", "int", "comma", "percent"]
 
 #: The same vocabulary as a runtime tuple, for shape descriptors that need

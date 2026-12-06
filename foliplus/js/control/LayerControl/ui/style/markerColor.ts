@@ -359,7 +359,6 @@ const MARKER_COLOR_DIMENSION = registerDimension<{
     );
   },
   reset: (ui, layerId) => resetLayerMarkerColor(ui, layerId),
-  intentKeys: [INTENT.MARKER_COLOR, INTENT.MARKER_COLOR_OPACITY],
   contentChange: {
     kind: "frame",
     face: FACE.MARKER_COLOR,
