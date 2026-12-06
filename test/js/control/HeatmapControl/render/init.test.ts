@@ -523,7 +523,7 @@ describe("manager.init — six-phase order and data flow", () => {
     expect(overlaySpy.mock.calls[0][0]).toBe(sentinel);
   });
 
-  it("order test is a real check: a reordered init() body is caught", () => {
+  it("the order assertion is order-sensitive: a swapped sequence is rejected", () => {
     const { manager } = makeManagerNoInit();
     const calls: string[] = [];
     for (const name of PHASES) {
@@ -535,34 +535,19 @@ describe("manager.init — six-phase order and data flow", () => {
         return (initMethods[name] as any)(this as HeatmapManager, ...args);
       });
     }
-    // Simulate the regression the order test exists to catch: an init() body
-    // that calls initEventSubscriptions before initOverlay. The strict order
-    // assertion must observe the swapped sequence and fail.
-    vi.spyOn(HeatmapManager.prototype, "init").mockImplementation(function (this: any) {
-      this.initPersistence();
-      this.initStyleDelegation();
-      this.initEventSubscriptions();
-      this.initOverlay(this.initStyleDelegation());
-      this.initCaches();
-      this.initFilterHost();
-    });
 
     manager.init();
 
-    // The swapped body must be observable: the strict order assertion above
-    // (toEqual canonical) would fail on this sequence. The not.toEqual here is
-    // the sensitivity proof, not a second expectation on a fragile order.
-    expect(calls).not.toEqual([
-      "initPersistence",
-      "initStyleDelegation",
-      "initOverlay",
-      "initEventSubscriptions",
-      "initCaches",
-      "initFilterHost",
-    ]);
-    expect(calls[0]).toBe("initPersistence");
-    expect(calls[1]).toBe("initStyleDelegation");
-    expect(calls[2]).toBe("initEventSubscriptions");
+    // The REAL init() body ran (no fake body replaces it): its sequence is the
+    // pinned order.
+    const canonical = [...PHASES];
+    expect(calls).toEqual(canonical);
+    // Sensitivity, without re-implementing init(): feed the same comparison a
+    // swapped copy of the sequence it just accepted. An order-insensitive
+    // assertion (for example a set comparison) would still pass this.
+    const swapped = [...calls];
+    [swapped[2], swapped[3]] = [swapped[3], swapped[2]];
+    expect(swapped).not.toEqual(canonical);
   });
 });
 
