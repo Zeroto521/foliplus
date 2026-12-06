@@ -99,10 +99,6 @@ class InteractionManager {
 
   constructor(map: L.Map) {
     this.map = map;
-    // The document listener and the MutationObserver are page-level, not
-    // per-map: the hub owns them and this manager is one of its hosts.
-    acquirePageHub(this);
-    this.hubJoined = true;
     // listener-exempt: Leaflet map unload is the per-map teardown hook; clear() releases the page hub.
     map.on("unload", () => this.clear());
   }
@@ -124,6 +120,13 @@ class InteractionManager {
     defs: InteractionDef[],
     container?: HTMLElement | null,
   ): () => void {
+    // The document listener and the MutationObserver are page-level, not
+    // per-map: the hub owns them and this manager is one of its hosts. Join
+    // lazily so a manager that was cleared can register again.
+    if (!this.hubJoined) {
+      acquirePageHub(this);
+      this.hubJoined = true;
+    }
     for (const d of defs) {
       const entry: InteractionEntry = { ...d, component, order: this.order++ };
       if (container && !entry.container && !entry.element) {

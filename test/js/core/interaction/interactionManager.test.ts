@@ -259,6 +259,41 @@ describe("multi-map Escape: ownership", () => {
     expect(observe.mock.calls.length - disconnect.mock.calls.length).toBe(0);
   });
 
+  it("T10: register after clear re-joins the hub and dispatches", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const map = makeMap();
+    const im = ensureInteraction(map);
+    const first = vi.fn();
+    im.register("A", [{ key: "Escape", handler: first }]);
+    im.clear();
+    const second = vi.fn();
+    im.register("B", [{ key: "Escape", handler: second }]);
+
+    pressEscape();
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it("T11: an observer created after clear is still torn down", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const observe = vi.spyOn(MutationObserver.prototype, "observe");
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+    const map = makeMap();
+    const im = ensureInteraction(map);
+    im.register("A", [{ key: "Escape", handler: vi.fn() }]);
+    im.clear();
+
+    const el = document.createElement("input");
+    document.body.appendChild(el);
+    im.register("B", [{ key: "Enter", element: el, handler: vi.fn() }]);
+    expect(observe.mock.calls.length - disconnect.mock.calls.length).toBe(1);
+
+    im.clear();
+    expect(observe.mock.calls.length - disconnect.mock.calls.length).toBe(0);
+    el.remove();
+  });
+
   it("T5: same priority, only container specificity distinguishes", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const map = makeMap();

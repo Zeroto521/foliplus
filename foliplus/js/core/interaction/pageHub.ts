@@ -7,6 +7,13 @@
 // nothing about shortcut matching: each host keeps its own entry list and the
 // hub only forwards events and element-removal cleanups. Cross-map arbitration
 // is layered on top of this single dispatch point, not inside the hosts.
+//
+// Scope contract: this is a per-runtime-instance singleton, not a
+// per-document one. The foliplus runtime is injected once per page
+// (foliplus-common.min.js), so every map sharing that runtime shares this hub;
+// an independent figure has its own runtime and therefore its own hub, which is
+// the intended isolation (no cross-figure key stealing). The S3e overlay
+// registry integration follows the same contract.
 interface HubHost {
   /** Receive one document-level event (the host filters it against its entries). */
   handleDocumentEvent(event: Event): void;

@@ -234,6 +234,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "helper deliberately kept out of the public barrel; own test is sole consumer",
   },
   {
+    file: "core/interaction/pageHub.test.ts",
+    spec: "#core/interaction/pageHub.js",
+    reason:
+      "page hub is an internal collaborator of InteractionManager, deliberately kept out of the cluster barrel; its own test is the sole direct consumer",
+  },
+  {
     file: "core/label/hide.test.ts",
     spec: "#core/label/hide.js",
     reason:
