@@ -1152,7 +1152,17 @@ class LayerController implements LayerAPI {
   dispatch(command: LayerVisibilityCommand): boolean {
     if (command.kind !== "visibility") return false;
     if (command.uiIntent === UI_INTENT.REVEAL && this.layerRegistry.get(command.id)) {
-      if (this.ui) revealLayer(this.ui, command.id);
+      const revealed = this.ui ? revealLayer(this.ui, command.id) : false;
+      // A reveal always repeats the stored visibility (the public entry passes
+      // it explicitly), so its visibility half is a provable no-op: answer with
+      // the UI outcome instead of a write that never happened. A different
+      // explicit `visible`, or an omitted one (toggle), still writes below.
+      if (
+        command.visible !== undefined &&
+        command.visible === this.intentVisible(command.id)
+      ) {
+        return revealed;
+      }
     }
     const visible = command.visible ?? !this.intentVisible(command.id);
     return this.setVisibleCore(command.id, visible);
