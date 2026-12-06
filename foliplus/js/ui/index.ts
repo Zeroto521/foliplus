@@ -62,12 +62,8 @@ export {
   numberInput,
   selectInput,
 } from "./form.js";
-export {
-  applyPlacement,
-  computePlacement,
-  placeSurface,
-  viewportBounds,
-} from "./placement/index.js";
+export { computePlacement } from "./placement/index.js";
+export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
 export { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 export { createSchemePicker } from "./schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";

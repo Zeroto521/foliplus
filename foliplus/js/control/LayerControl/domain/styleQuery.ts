@@ -11,7 +11,7 @@ import type { LabelManager } from "../label/index.js";
 import type { LayerUI } from "../ui/index.js";
 import { authorGlyphName } from "../ui/style/icon.js";
 import { authorIconColor } from "../ui/style/iconColor.js";
-import { resolveChassisPaint } from "../ui/style/markerColor.js";
+import { resolveMarkerColor } from "../ui/style/markerColor.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
   DIM,
@@ -149,7 +149,7 @@ const SNAPSHOT_READERS: Readonly<Record<string, SnapshotReader>> = {
     const declaredOpacity = readDeclaredMarkerColorOpacity(layer, id).declared ?? 100;
     return {
       icon: {
-        markerColor: resolveChassisPaint(layer),
+        markerColor: resolveMarkerColor(layer),
         markerColorOpacity: declaredOpacity,
       },
     };
