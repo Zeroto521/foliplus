@@ -40,6 +40,10 @@ interface SchemePickerClasses {
 }
 
 interface SchemePickerOptions {
+  /** The trigger element the picker drives. The picker owns its popup ARIA
+   *  (haspopup/expanded/controls/owns) but not its role: the consumer draws the
+   *  combobox semantics (rampForm creates <div role="combobox">). A new
+   *  consumer must supply the same role - the picker does not add one. */
   trigger: HTMLElement;
   hiddenSelect?: HTMLSelectElement;
   schemes: readonly string[];
@@ -84,7 +88,10 @@ interface SchemePickerOptions {
     }): () => void;
     /** Stable identity for the Escape order / duplicate rejection. */
     id: string;
-    /** Escape + press rank: higher = closer to the top. */
+    /** Escape + press rank: higher = closer to the top. Injected because one
+     *  picker serves several host surfaces with different panel ranks; the
+     *  dropdown's rank is built in (every dropdown is a panel popup) and is
+     *  guarded against core's rank table in overlayRegistry.test.ts. */
     rank: number;
   };
   /** Accessible name for the trigger. Consumers pass their localized text

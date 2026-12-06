@@ -32,7 +32,7 @@ const PANEL_CLASS = {
   // Panel shell chrome -- the fold panel / row panel / wrap / content /
   // pinned / align-right / control-button vocabulary shared by the panel
   // shell builder and its consumers. Some were module-local consts in
-  // core/leaflet/panel.ts; one spelling here.
+  // ui/panelHost.ts; one spelling here.
   PANEL: "foliplus-panel",
   ROW_PANEL: "foliplus-row-panel",
   CONTENT: "foliplus-panel-content",
@@ -43,7 +43,7 @@ const PANEL_CLASS = {
   FOLD: "foliplus-ctrl-fold",
   ALIGN_RIGHT: "foliplus-align-right",
   // Panel shell state — a panel is expanded or collapsed, a list item or
-  // button row carries the active marker. Shared by core/leaflet/panel.ts and
+  // button row carries the active marker. Shared by ui/panelHost.ts and
   // the four component const maps that used to spell each one themselves.
   COLLAPSED: "foliplus-is-collapsed",
   EXPANDED: "foliplus-is-expanded",
