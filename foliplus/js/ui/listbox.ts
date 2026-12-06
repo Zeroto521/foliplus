@@ -142,6 +142,10 @@ interface ListboxSpec {
   multiple?: boolean;
   shape: ListboxRowShape;
   classes: ListboxClasses;
+  /** Stable id for the list element, when the consumer already owns an id
+   *  namespace (the dropdown keeps its historical ids for tests and a11y
+   *  wiring). Default: the engine's generated id. */
+  id?: string;
   surface?: DropdownSurface;
   /** The dismissal contract: the consumer injects the per-map overlay
    *  registry's register, keeping the boundary that ui never imports core.
@@ -704,7 +708,7 @@ const onTriggerKeyDown = (state: InternalState, event: KeyboardEvent): void => {
 };
 
 const createListbox = (spec: ListboxSpec): Listbox => {
-  const listId = nextListId();
+  const listId = spec.id ?? nextListId();
   const list = dom.el("div", {
     id: listId,
     class: spec.classes.list,

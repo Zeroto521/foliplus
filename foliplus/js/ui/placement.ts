@@ -35,7 +35,7 @@
  * surface-specific policy (the row panel's comfort floor, the listbox's width
  * preference) is passed in as options, not re-implemented.
  */
-import { clamp } from "./placementMath.js";
+import { clamp } from "./math.js";
 import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "./type.js";
 
 /** True when a rectangle has zero or negative area. */

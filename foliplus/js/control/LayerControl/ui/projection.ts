@@ -10,6 +10,7 @@
 // Nothing in this file touches the map, the registry, or storage.
 import type { Projection } from "../type.js";
 import { INTENT, getIntent } from "./intent.js";
+import { createReplayGate } from "./style/replay.js";
 import type { LayerUI } from "./surface.js";
 import { type AuthorZoomRange, opacityOf } from "#core/layer/index.js";
 import {
@@ -30,14 +31,25 @@ const log = createLogger("LayerControl");
  *  collapses onto the nearest bound), so they are reported where they happen
  *  and each text stays reachable. One key per layer made the second message
  *  dead as soon as the projection sweep — which runs first — had warned. */
-const warnedZoomDeclarations = new Set<string>();
+// One ledger per LayerUI: two LayerControls on one page are independent UI
+// instances (the manager lifetime IS the control lifetime), so control B must
+// not inherit control A's "already warned" verdict for a shared layer id.
+// The per-UI key-set gate is a shared primitive (the single-source guard pins
+// its WeakMap shape to its owner module); this ledger is one more user of it,
+// which keeps the instance lifetime without a second hand-rolled WeakMap.
+const warnedZoomDeclarations = createReplayGate();
 
 type ZoomWarningKind = "payload" | "policy" | "row";
 
-const warnZoomOnce = (id: string, kind: ZoomWarningKind, message: string): void => {
+const warnZoomOnce = (
+  ui: LayerUI,
+  id: string,
+  kind: ZoomWarningKind,
+  message: string,
+): void => {
   const key = `${id}:${kind}`;
-  if (warnedZoomDeclarations.has(key)) return;
-  warnedZoomDeclarations.add(key);
+  if (warnedZoomDeclarations.has(ui, key)) return;
+  warnedZoomDeclarations.mark(ui, key);
   log.warn(`layer "${id}": ${message}`);
 };
 
@@ -49,12 +61,13 @@ const warnZoomOnce = (id: string, kind: ZoomWarningKind, message: string): void 
  *  A malformed record warns once and is treated exactly like "no declaration"
  *  (never as "hide the layer"). */
 const authorZoomRangeOf = (
+  ui: LayerUI,
   layerInfo: LayerInfo | null | undefined,
 ): AuthorZoomRange | undefined => {
   const zoomRange = layerInfo?.zoomRange;
   if (!zoomRange) return undefined;
   if (!isZoomRange(zoomRange)) {
-    warnZoomOnce(layerInfo!.id, "payload", unusableZoomRange(zoomRange));
+    warnZoomOnce(ui, layerInfo!.id, "payload", unusableZoomRange(zoomRange));
     return undefined;
   }
   return zoomRange;
@@ -86,10 +99,10 @@ const authorZoomPolicyRange = (
   ui: LayerUI,
   layerInfo: LayerInfo,
 ): AuthorZoomRange | undefined => {
-  const declared = authorZoomRangeOf(layerInfo);
+  const declared = authorZoomRangeOf(ui, layerInfo);
   if (!declared) return undefined;
   if (!intersectsMapZoom(declared, ui.c.map.getMinZoom(), ui.c.map.getMaxZoom())) {
-    warnZoomOnce(layerInfo.id, "policy", unreachableZoomRange(declared));
+    warnZoomOnce(ui, layerInfo.id, "policy", unreachableZoomRange(declared));
     return undefined;
   }
   return clampZoomRangeToMap(ui, declared);
@@ -106,7 +119,7 @@ const authorZoomRowRange = (
   layerInfo: LayerInfo | null | undefined,
 ): AuthorZoomRange | undefined => {
   if (!layerInfo) return undefined;
-  const declared = authorZoomRangeOf(layerInfo);
+  const declared = authorZoomRangeOf(ui, layerInfo);
   if (!declared) return undefined;
   if (!intersectsMapZoom(declared, ui.c.map.getMinZoom(), ui.c.map.getMaxZoom())) {
     return undefined;

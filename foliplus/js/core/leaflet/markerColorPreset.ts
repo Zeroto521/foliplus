@@ -7,7 +7,7 @@
 //   • hex → name — the paint path (a user hex that is exactly one of the 19
 //     presets keeps the library's sprite class, pixel-identical to #1033; a
 //     non-preset hex takes the flat mask).
-// Kept in core/leaflet (same cluster as markerIcon.ts) so the reverse lookup
+// Kept in core/leaflet (same cluster as markerIcon/) so the reverse lookup
 // does not import the layer barrel and close the LayerFactory ↔ leaflet cycle.
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 

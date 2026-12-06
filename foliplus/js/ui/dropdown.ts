@@ -47,7 +47,10 @@ interface DropdownItem {
  *  (overlayRegistry.test.ts) asserts this equals max(ESC_PRIORITY) over the
  *  host panels — if a new panel outranks this, the test fails and the
  *  developer must raise it. LAYER_MENU (800) is the highest panel that can
- *  host a dropdown; LAYER_RENAME (900) is exempt (never registered). */
+ *  host a dropdown; LAYER_RENAME (900) is exempt (never registered).
+ *  Built in rather than injected (unlike schemePicker's rank): every dropdown
+ *  is a panel popup with the same band, so injection would only spread the
+ *  same numbers across every consumer. */
 const POPUP_HOST_RANK = 800;
 /** Fixed increment above the highest host-panel rank: the popup band. Kept
  *  strictly above every panel so Escape closes the popup first, the panel on
@@ -282,6 +285,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   }
 
   const listbox = createListbox({
+    id: listId,
     trigger,
     items: () => state.items,
     selected: () => valuesOf(state),
@@ -324,17 +328,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   });
   state.listbox = listbox;
 
-  // The engine creates its own list with a generated id. We must keep the
-  // dropdown's id namespace so existing tests that read the list id still
-  // work. The engine assigns foliplus-listbox-N; reassign the engine list's
-  // id to the dropdown's own namespace and re-link aria-controls/owns.
-  const engineList = listbox.getList();
-  if (engineList) {
-    engineList.id = listId;
-    applyTriggerA11y({ el: trigger, listId, expanded: false });
-  }
-
-  wrapper.append(engineList!);
+  wrapper.append(listbox.getList()!);
 
   const syncFromNative = (): void => {
     if (!state.native) return;

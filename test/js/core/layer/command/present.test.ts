@@ -17,6 +17,7 @@ import {
   markIntentPlacement,
   mergeOrderDocs,
   presentDeclared,
+  renameBranch,
   saveOrderDoc,
 } from "#core/layer/index.js";
 
@@ -450,5 +451,53 @@ describe("order node placement provenance", () => {
         base: "bottom",
       }),
     );
+  });
+});
+
+describe("presentDeclared folder identity", () => {
+  const folderKeys = (doc: OrderDoc): string[] =>
+    Object.keys(doc.nodes).filter(k => doc.nodes[k].kind === ORDER_KIND.FOLDER);
+
+  it("joins the renamed folder a declaration names instead of materialising a second one", () => {
+    let doc = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
+    doc = renameBranch(doc, "folder:overlay:reports", "Findings");
+    const next = presentDeclared(doc, "new", "overlay", "Findings");
+    expect(folderKeys(next)).toEqual(["folder:overlay:reports"]);
+    expect(next.nodes["layer:new"]?.parent).toBe("folder:overlay:reports");
+  });
+
+  it("keeps the author's original spelling addressable after a rename", () => {
+    let doc = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
+    doc = renameBranch(doc, "folder:overlay:reports", "Findings");
+    const next = presentDeclared(doc, "new", "overlay", "reports");
+    expect(folderKeys(next)).toEqual(["folder:overlay:reports"]);
+    expect(next.nodes["layer:new"]?.parent).toBe("folder:overlay:reports");
+  });
+
+  it("places every same-name declaration and never merges the two folders", () => {
+    let doc = defaultDoc([{ id: "a", role: "overlay", folder: "Reports" }]);
+    // A second folder displays the same name (the doc allows it: the key is
+    // the identity). The resolver is total and picks the canonical key.
+    doc = {
+      ...doc,
+      nodes: {
+        ...doc.nodes,
+        "folder:overlay:reports#2": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "zz",
+          name: "Reports",
+          role: "overlay",
+        },
+      },
+    };
+    const one = presentDeclared(doc, "x", "overlay", "Reports");
+    const two = presentDeclared(one, "y", "overlay", "Reports");
+    expect(two.nodes["layer:x"]?.parent).toBe("folder:overlay:reports");
+    expect(two.nodes["layer:y"]?.parent).toBe("folder:overlay:reports");
+    expect(folderKeys(two)).toEqual([
+      "folder:overlay:reports",
+      "folder:overlay:reports#2",
+    ]);
   });
 });

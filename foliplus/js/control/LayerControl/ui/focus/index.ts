@@ -352,6 +352,9 @@ const registerAutoCancel = (ui: LayerUI, layerId: string): void => {
   ui.focusController.onFocusMapMove = () => handler();
   ui.c.map.on("moveend", ui.focusController.onFocusMapMove);
   ui.c.map.on("zoomend", ui.focusController.onFocusMapMove);
+  // One handle for both listeners: dismissFocus and the teardown scope each
+  // release them through this, and the second release is a no-op.
+  ui.focusController.autoCancelCleanup = () => clearAutoCancel(ui);
 };
 
 /** Remove the map move/zoom auto-cancel handlers. */
