@@ -13,6 +13,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // A stub map with a real container attached to the document, so focus and
 // containment checks behave like a browser page with two maps.
+const maps: any[] = [];
+
 function makeMap(): any {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -22,6 +24,7 @@ function makeMap(): any {
     off: vi.fn(),
     getContainer: vi.fn(() => container),
   };
+  maps.push(map);
   return map;
 }
 
@@ -49,6 +52,11 @@ function unloadOf(map: any): (() => void) | undefined {
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
+  // Unload every map a case created before dropping the mocks: a surviving
+  // per-map instance would keep its document listener (and any page-level
+  // hub) alive into the next case, so a later add/remove count would start
+  // from a non-zero baseline.
+  for (const map of maps.splice(0)) unloadOf(map)?.();
   for (const cleanup of cleanups.splice(0)) cleanup();
   document.body.innerHTML = "";
   vi.restoreAllMocks();
@@ -219,6 +227,7 @@ describe("multi-map Escape: ownership", () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const add = vi.spyOn(document, "addEventListener");
     const remove = vi.spyOn(document, "removeEventListener");
+    const observe = vi.spyOn(MutationObserver.prototype, "observe");
     const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
     const a = makeMap();
     const b = makeMap();
@@ -243,9 +252,11 @@ describe("multi-map Escape: ownership", () => {
     const keydownRemoves = remove.mock.calls.filter(
       ([type]) => type === "keydown",
     ).length;
+    // Non-zero first: 0 - 0 would also read as "no active listener".
+    expect(keydownAdds).toBeGreaterThan(0);
     expect(keydownAdds - keydownRemoves).toBe(0);
-    // Both map observers are gone once the last map unloads.
-    expect(disconnect.mock.calls.length).toBeGreaterThanOrEqual(1);
+    // Same shape for the observers: one per map while they lived, none after.
+    expect(observe.mock.calls.length - disconnect.mock.calls.length).toBe(0);
   });
 
   it("T5: same priority, only container specificity distinguishes", async () => {
