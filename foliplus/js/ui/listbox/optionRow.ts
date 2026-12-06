@@ -1,4 +1,4 @@
-// ui/optionRow — the ARIA contract shared by every option row.
+// ui/listbox/optionRow — the ARIA contract shared by every option row.
 //
 // The listbox engine (buildRow) and SearchControl's result rows each paint
 // their own option semantics, and each generated a row id from its own
@@ -11,7 +11,7 @@
 // generates an id; the caller passes one when the surface needs a stable
 // target for aria-activedescendant (a listbox-picker trigger or a
 // SearchControl input).
-import { ariaBool } from "./aria.js";
+import { ariaBool } from "../aria.js";
 
 type OptionRowContract = {
   /** The row element to annotate. */

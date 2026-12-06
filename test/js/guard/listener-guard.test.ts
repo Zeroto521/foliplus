@@ -115,12 +115,12 @@ const FILE_WHITELIST: readonly {
 
   {
     file: "foliplus/js/ui/labelControl.ts",
-    line: 254,
-    lines: [254],
+    line: 258,
+    lines: [258],
     reason: "label control refresh listener is bound to its own element",
   },
   {
-    file: "foliplus/js/ui/dropdown.ts",
+    file: "foliplus/js/ui/listbox/dropdown.ts",
     line: 350,
     lines: [350, 408],
     reason: "native change listener belongs to the dropdown trigger",
@@ -132,7 +132,7 @@ const FILE_WHITELIST: readonly {
     reason: "input focus/blur listeners belong to shared form fields",
   },
   {
-    file: "foliplus/js/ui/listbox.ts",
+    file: "foliplus/js/ui/listbox/listbox.ts",
     line: 343,
     lines: [343, 362, 749, 750, 751, 780, 781, 782],
     reason: "row focus/click listeners are unbound with the listbox",
