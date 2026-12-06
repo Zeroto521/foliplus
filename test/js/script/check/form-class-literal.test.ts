@@ -20,7 +20,7 @@ const REPO_ROOT = process.cwd();
 describe("FORM_CLASS literals use the shared vocabulary", () => {
   it("keeps FORM_CLASS pinned to the two shared tokens", () => {
     const f = readFileSync(
-      resolve(REPO_ROOT, "foliplus", "js", "ui", "formClassName.ts"),
+      resolve(REPO_ROOT, "foliplus", "js", "ui", "form", "formClassName.ts"),
       "utf8",
     );
     expect(f).toMatch(/INPUT_SKIN: "foliplus-input-skin"/);

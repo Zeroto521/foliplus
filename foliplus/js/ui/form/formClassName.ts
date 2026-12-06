@@ -1,4 +1,4 @@
-// ui/formClassName — single source for the shared form-input class names.
+// ui/form/formClassName — single source for the shared form-input class names.
 //
 // These names are the skin/select chrome shared by every control panel row
 // (HeatmapControl template, LayerControl style rows, core/label, and the ui
