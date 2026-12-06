@@ -357,6 +357,7 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
       // A repaint of an unchanged row must not re-parse the markup: every
       // innerHTML write is a structural write in the panel cost baseline.
       if (paintedMarkup.get(countCol) !== html) {
+        // dom-exempt: module-owned count SVG plus text, no assembled attributes
         countCol.innerHTML = html;
         paintedMarkup.set(countCol, html);
       }
@@ -374,8 +375,8 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   if (view.typeSvg) {
     const typeCol = item.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`);
     if (typeCol) {
-      // dom-exempt: static module-owned icon SVG
       if (paintedMarkup.get(typeCol) !== view.typeSvg) {
+        // dom-exempt: static module-owned icon SVG
         typeCol.innerHTML = view.typeSvg;
         paintedMarkup.set(typeCol, view.typeSvg);
       }

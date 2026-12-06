@@ -85,9 +85,9 @@ class TestRowBrowser(LayerControlBrowserBase):
                     f"after an unrelated checkbox click"
                 )
 
-    def test_initlayeritem_updates_only_the_id_match_row(self, browser, tmp_path):
-        """initLayerItem stamps the row named by data-layer-id, not the one at
-        the layer's registry index."""
+    def test_content_repaint_updates_only_the_id_match_row(self, browser, tmp_path):
+        """The content repaint stamps the row named by data-layer-id, not the
+        one at the layer's registry index."""
         with use_page(self._make_page, browser, tmp_path, slug="initlayeritem") as (
             page,
             errors,
@@ -99,7 +99,7 @@ class TestRowBrowser(LayerControlBrowserBase):
             # alpha's registry index is a different layer, so only an id lookup
             # can find alpha's row.
             assert state["alphaRegistryIndex"] != state["alphaDomIndex"]
-            # initLayerItem wrote alpha's name into alpha's own checkbox.
+            # The repaint wrote alpha's name into alpha's own checkbox.
             assert state["labels"]["alpha"] == "A"
             # ...and left the neighbors' checkboxes alone. An index-based
             # lookup would have stamped "A" onto whoever sat at alpha's
@@ -110,5 +110,5 @@ class TestRowBrowser(LayerControlBrowserBase):
             )
             assert state["labels"]["gamma"] == "C"
             # Ids the registry does not know about are declined.
-            assert state["unknownReturnsFalse"] is False
+            assert state["unknownRowAbsent"] is True
             assert not errors, f"JS errors: {errors}"
