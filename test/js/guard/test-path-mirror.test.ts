@@ -103,6 +103,8 @@ const NON_MIRRORED_DIR: Record<string, string> = {
 
 /** Executable modules with no same-named test, keyed by stem under foliplus/js/. */
 const INTENTIONAL_NO_TEST: Record<string, string> = {
+  "core/interaction/pageHub":
+    "page-level listener/observer owner exercised through the interaction suites (multi-map tests T7/T8); it holds no key-matching policy of its own to test in isolation",
   "core/layer/command/dimensionRegistry":
     "declarative table; its projections are pinned by the dimension-registry guard, persistence.test and the style registry suite",
   "core/geo/geodesic":

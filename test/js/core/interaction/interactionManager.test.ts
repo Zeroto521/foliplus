@@ -198,7 +198,7 @@ describe("multi-map Escape: phase layering", () => {
 });
 
 describe("multi-map Escape: ownership", () => {
-  it.fails("T7: N maps share ONE document keydown listener and observer", async () => {
+  it("T7: N maps share ONE document keydown listener and observer", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const add = vi.spyOn(document, "addEventListener");
     const remove = vi.spyOn(document, "removeEventListener");

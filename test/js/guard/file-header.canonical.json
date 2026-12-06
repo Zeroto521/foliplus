@@ -80,6 +80,7 @@
   "core/geocode/util",
   "core/interaction/inputOwnership",
   "core/interaction/interactionManager",
+  "core/interaction/pageHub",
   "core/interaction/listCursor",
   "core/interaction/suspend",
   "core/label/hide",
