@@ -69,34 +69,32 @@ type InternalExemption = {
 };
 
 /** Exact path + line + matched phrase + reason, never a path fragment. A stale
- *  entry is itself a hit, so a later rewrite of the line forces its removal. */
-const INTERNAL_ID_ALLOWED: Record<string, readonly InternalExemption[]> = {
-  "test/python/script/check/test_dead_barrel_export.py": [
-    {
-      name: "card-N",
-      line: 1494,
-      phrase: "card-" + "30",
-      reason:
-        "internal card id in a historical burn-down note; #1785 rewrote the surrounding text and the phrase stayed at this line, so delete this entry only if it disappears",
-    },
-  ],
-};
+ *  entry is itself a hit, so a later rewrite of the line forces its removal.
+ *  Empty today: the one historical card id was rewritten out of its note. The
+ *  mechanism is still exercised by the synthetic probes below, so the next
+ *  entry inherits a tested stale check. */
+const INTERNAL_ID_ALLOWED: Record<string, readonly InternalExemption[]> = {};
 
 const isInternalExempt = (
   rel: string,
   lineNo: number,
   name: string,
   matched: string,
+  allowed: Record<string, readonly InternalExemption[]> = INTERNAL_ID_ALLOWED,
 ): boolean =>
-  (INTERNAL_ID_ALLOWED[rel] ?? []).some(
+  (allowed[rel] ?? []).some(
     e =>
       e.name === name &&
       e.line === lineNo &&
       e.phrase.toLowerCase() === matched.toLowerCase(),
   );
 
-const staleExemptionHits = (rel: string, lines: string[]): string[] =>
-  (INTERNAL_ID_ALLOWED[rel] ?? []).flatMap(e =>
+const staleExemptionHits = (
+  rel: string,
+  lines: string[],
+  allowed: Record<string, readonly InternalExemption[]> = INTERNAL_ID_ALLOWED,
+): string[] =>
+  (allowed[rel] ?? []).flatMap(e =>
     (lines[e.line - 1] ?? "").includes(e.phrase)
       ? []
       : [`${rel}: stale internal-id exemption at line ${e.line} (${e.name})`],
@@ -278,13 +276,16 @@ describe("internal identifiers stay out of source", () => {
   });
 
   it("an internal-id exemption is exact and must not go stale", () => {
-    const real = "test/python/script/check/test_dead_barrel_export.py";
-    expect(isInternalExempt(real, 1494, "card-N", "card-" + "30")).toBe(true);
-    expect(isInternalExempt(real, 1495, "card-N", "card-" + "30")).toBe(false);
-    expect(isInternalExempt(real, 1494, "card-N", "card-" + "31")).toBe(false);
-    expect(staleExemptionHits(real, Array(1494).fill("x"))).toHaveLength(1);
-    const live = Array(1494).fill("x");
-    live[1493] = "bench # The card-" + "30 note";
-    expect(staleExemptionHits(real, live)).toEqual([]);
+    const rel = "probe/notes.ts";
+    const allowed: Record<string, readonly InternalExemption[]> = {
+      [rel]: [{ name: "card-N", line: 2, phrase: "card-" + "30", reason: "probe" }],
+    };
+    expect(isInternalExempt(rel, 2, "card-N", "card-" + "30", allowed)).toBe(true);
+    expect(isInternalExempt(rel, 3, "card-N", "card-" + "30", allowed)).toBe(false);
+    expect(isInternalExempt(rel, 2, "card-N", "card-" + "31", allowed)).toBe(false);
+    expect(staleExemptionHits(rel, ["x", "x"], allowed)).toHaveLength(1);
+    expect(staleExemptionHits(rel, ["x", "bench card-" + "30"], allowed)).toEqual([]);
+    // The live table is empty and must stay stale-free by construction.
+    expect(staleExemptionHits("any/file.ts", ["x"])).toEqual([]);
   });
 });
