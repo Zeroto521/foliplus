@@ -60,11 +60,6 @@ class HeatmapManager {
   declare events: EventBus;
   selectedLayerId: string | null;
   pointLayers: PointLayerInfo[];
-  /** True when at least one point layer exists on the map but every one of
-   *  them is hidden by LayerControl. The scan keeps hidden layers out of
-   *  {@link pointLayers} (they cannot be drawn), but the empty-state hint must
-   *  not claim there is no point layer when the real fix is "show one". */
-  hasHiddenPointLayers: boolean;
   /** Python-declared starting layer name (`HeatmapControl(layer=...)`). A
    *  starting selection only: a persisted record consumed the `hasScanned`
    *  guard before the first rebuild, so a user's earlier choice wins. */
@@ -397,7 +392,6 @@ class HeatmapManager {
     // State management
     this.selectedLayerId = null;
     this.pointLayers = [];
-    this.hasHiddenPointLayers = false;
     this.agg = this.config.agg;
     this.field = "";
     this.availableFields = [];

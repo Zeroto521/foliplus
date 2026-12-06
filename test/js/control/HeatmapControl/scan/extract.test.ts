@@ -137,7 +137,9 @@ describe("scanMapLayers", () => {
     expect(m.pointLayers).toHaveLength(0);
   });
 
-  it("skips a source the public visibility verdict hides", () => {
+  it("keeps a source the public visibility verdict hides", () => {
+    // LayerControl visibility only controls the map draw; the heatmap has its
+    // own layer selection, so a hidden point layer is still a source.
     const m = makeManager();
     stubPointLayers([
       { id: "hidden", name: "Hidden", visible: false },
@@ -147,7 +149,7 @@ describe("scanMapLayers", () => {
       { lat: 1, lng: 2, marker: {} },
     ]);
     m.scanMapLayers();
-    expect(m.pointLayers.map(info => info.id)).toEqual(["shown"]);
+    expect(m.pointLayers.map(info => info.id)).toEqual(["hidden", "shown"]);
   });
 
   it("skips a source kind that has no feature tree", () => {

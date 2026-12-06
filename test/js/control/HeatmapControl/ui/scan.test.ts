@@ -1,6 +1,6 @@
-// control/HeatmapControl/ui/sourceHint — the empty-state hint must name the
-// real cause (no point layer vs every point layer hidden) and must not outlive
-// the state it describes: a source that appears later clears it.
+// control/HeatmapControl/ui/scan — the empty-state hint must not outlive the
+// state it describes (a source that appears later clears it), and layer
+// visibility must not make a point layer look absent.
 import { makeCtrl, makeManager, stubPointLayers } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -31,7 +31,9 @@ afterEach(() => {
 });
 
 describe("HeatmapControl empty-source hint", () => {
-  it("names hidden point layers instead of claiming none exist", async () => {
+  it("lists a hidden point layer and shows no empty-source hint", async () => {
+    // LayerControl visibility only controls the map draw: the heatmap keeps
+    // its own source list, so a hidden layer is selectable and not "missing".
     const m = makeManager();
     window.map.foliplus!.LayerAPI!.isLayerControl = true;
     stubPointLayers([{ id: "hidden", name: "Hidden", visible: false }]);
@@ -44,39 +46,9 @@ describe("HeatmapControl empty-source hint", () => {
 
     await settle(ctrl);
 
-    expect(hint.set).toHaveBeenCalledWith(
-      "HeatmapControl",
-      "",
-      expect.stringContaining("hidden"),
-      { duration: HINT_DURATION.LONG },
-    );
-    expect(hint.set).not.toHaveBeenCalledWith(
-      "HeatmapControl",
-      "",
-      expect.stringContaining("No point layers found"),
-      expect.anything(),
-    );
-  });
-
-  it("probes hidden layers through forEachPoint when the API offers it", async () => {
-    const m = makeManager();
-    window.map.foliplus!.LayerAPI!.isLayerControl = true;
-    stubPointLayers([{ id: "hidden", name: "Hidden", visible: false }]);
-    window.map.foliplus!.LayerAPI!.forEachPoint = vi.fn((_id: string, fn: () => void) =>
-      fn(),
-    ) as never;
-    const hint = mountHint();
-    const ctrl = makeCtrl(m);
-    mounted.push({ ctrl });
-
-    await settle(ctrl);
-
-    expect(hint.set).toHaveBeenCalledWith(
-      "HeatmapControl",
-      "",
-      expect.stringContaining("hidden"),
-      { duration: HINT_DURATION.LONG },
-    );
+    expect(m.pointLayers.map(info => info.id)).toEqual(["hidden"]);
+    expect(hint.set).not.toHaveBeenCalled();
+    expect(hint.clear).toHaveBeenCalledWith("HeatmapControl");
   });
 
   it("keeps the no-layer hint when the map really has no point layer", async () => {

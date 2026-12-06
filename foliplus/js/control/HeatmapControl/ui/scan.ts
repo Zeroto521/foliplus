@@ -43,23 +43,19 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       done = true;
       cleanup();
     } else if (final) {
-      // Settle: no drawable point layer showed up. Distinguish the three
-      // causes so the hint points the user at the right fix:
-      // isLayerControl===false means only the lightweight LayerAPI stub is
-      // installed (no LayerControl added); hasHiddenPointLayers means the
-      // layers exist but LayerControl has every one unchecked; otherwise the
-      // map really has no point layer.
+      // Settle: no point layer showed up. Distinguish the two causes so the
+      // hint points the user at the right fix: isLayerControl===false means
+      // only the lightweight LayerAPI stub is installed (no LayerControl
+      // added), whereas true means LayerControl is present but the map has no
+      // point layer. Hidden layers are NOT a cause: LayerControl visibility
+      // only controls the map draw, and the heatmap selects its own source.
       const missingLayerControl = !ctrl.mgr.map.foliplus?.LayerAPI?.isLayerControl;
-      // Each key stays a literal T("...") call: the locale guard proves a
-      // table entry is used by scanning for the call, not for the key name.
-      const hintText = missingLayerControl
-        ? ctrl.T("no_layercontrol")
-        : ctrl.mgr.hasHiddenPointLayers
-          ? ctrl.T("no_visible_layer")
-          : ctrl.T("no_layer");
-      ctrl.mgr.map.foliplus!.hint.set(ctrl.config.name, "", hintText, {
-        duration: HINT_DURATION.LONG,
-      });
+      ctrl.mgr.map.foliplus!.hint.set(
+        ctrl.config.name,
+        "",
+        ctrl.T(missingLayerControl ? "no_layercontrol" : "no_layer"),
+        { duration: HINT_DURATION.LONG },
+      );
       ctrl.mgr.hasScanned = true;
       ctrl.ctrl?.setAttribute("data-ready", "true");
       done = true;

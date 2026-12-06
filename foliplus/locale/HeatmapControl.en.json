@@ -16,7 +16,6 @@
   "HeatmapControl.scheme": "Scheme",
   "HeatmapControl.clear": "Clear",
   "HeatmapControl.no_layer": "No point layers found — add a GeoJson/Marker layer with .feature to enable heatmap",
-  "HeatmapControl.no_visible_layer": "Point layers exist but are hidden — show one in the layer list to enable heatmap",
   "HeatmapControl.no_layercontrol": "HeatmapControl requires LayerControl — please add LayerControl to the map first",
   "HeatmapControl.close_title": "Close",
   "HeatmapControl.meta_source_layer": "Source Layer",

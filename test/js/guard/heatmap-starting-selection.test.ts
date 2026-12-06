@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = "foliplus/js/control/HeatmapControl";
 const STATE = `${ROOT}/manager/state.ts`;
 const SCAN_UI = `${ROOT}/ui/scan.ts`;
-const HINT_KEYS = ["no_layer", "no_visible_layer", "no_layercontrol"];
+const HINT_KEYS = ["no_layer", "no_layercontrol"];
 
 const read = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
