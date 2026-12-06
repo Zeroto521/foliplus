@@ -80,6 +80,9 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
       panelTitle: this.T("title"),
       closeTitle: this.T("close_title"),
       collapseOnOutside: this.config.collapse_on_outside,
+      // The author's declared starting state; Heatmap keeps no cross-session
+      // open intent, so a reload returns to this default.
+      initialOpen: this.config.panel_open,
       // The registry owns outside-press dismissal; skip the factory's
       // document click listener so the exclusivity contract is the single mechanism.
       skipOutsideCollapse: true,
