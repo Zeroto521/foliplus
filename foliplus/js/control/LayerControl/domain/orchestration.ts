@@ -20,6 +20,7 @@ import {
   type LayerInfo,
   type LayerInfoRegistry,
   type LayerMutation,
+  type LayerRole,
   LayerSurface,
   NATIVE_PANE_Z_OFFSET,
   PANE_ROLE,
@@ -331,7 +332,7 @@ class LayerOrchestration {
   enforceOrder(): string[] {
     const failed = finalizeEach(
       this.layers,
-      (layerInfo, i) => this.priceLayer(layerInfo, i),
+      layerInfo => this.priceLayer(layerInfo),
       layerInfo => layerInfo.id,
     );
 
@@ -358,16 +359,33 @@ class LayerOrchestration {
     return failed.map(f => f.item.id);
   }
 
+  /** The one slot constructor: position in the registry, current layer count
+   *  and role. Both the ordering pass and the factory's birth-z port read it,
+   *  so a layer's z at birth and after a reprice cannot drift. */
+  private slotAt(index: number, role: LayerRole) {
+    return { index, count: this.layers.length, role };
+  }
+
+  /** Slot of a registry entry for the ordering pass. */
+  slotOf(layerInfo: LayerInfo) {
+    return this.slotAt(this.layerRegistry.indexOf(layerInfo), layerInfo.role);
+  }
+
+  /** z of an index/role pair - the LayerController.computeZIndex wrapper's
+   *  only arithmetic home. */
+  zForSlot(index: number, role: LayerRole): number {
+    return zFor(this.slotAt(index, role));
+  }
+
   /** Price one layer: resolve (or build) its surface, materialize the face and
    *  write its slot's z. Split out so a throw is attributable to exactly one
    *  layer. */
-  private priceLayer(layerInfo: LayerInfo, index: number): void {
+  private priceLayer(layerInfo: LayerInfo): void {
     const layer = this.findLayer(layerInfo);
     // Base-role layers (tile basemaps + the solid-color basemap) share
     // the 200 ladder, so a color pane interleaves with tile basemaps
     // row-by-row. Overlay-role layers use the 600 ladder.
-    const slot = { index, count: this.layers.length, role: layerInfo.role };
-    const z = zFor(slot);
+    const z = zFor(this.slotOf(layerInfo));
 
     // Callback-only layers (createCanvas / heatmap): no Leaflet layer, but
     // they own a dedicated pane that must still take its place in the stack.
