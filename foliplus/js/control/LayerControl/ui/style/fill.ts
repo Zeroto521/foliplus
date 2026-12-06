@@ -88,7 +88,6 @@ import {
 import { styleCapability } from "./styleCapability.js";
 import {
   DIM,
-  type LayerOverride,
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
@@ -140,17 +139,12 @@ const toHexColor = (value: string): string => {
   return probe.value;
 };
 
-/** Every fill-dimension intent key the user can own. The reset list, the
- *  valueSource check and the replay guard must agree on this set, so they
- *  name one array instead of each spelling the four keys — adding a key and
- *  updating only one of the three is the bug a reload with a persisted value fill
- *  would otherwise hide. */
-const FILL_INTENT_KEYS: readonly LayerOverride[] = [
-  INTENT.FILL_COLOR,
-  INTENT.FILL_OPACITY,
-  INTENT.FILL_VALUE,
-  INTENT.FILL_MODE,
-];
+/** Every fill-dimension intent key the user can own, derived from the core
+ *  table. The reset list, the valueSource check and the replay guard must
+ *  agree on this set, so they name one array instead of each spelling the
+ *  keys — adding a key and updating only one consumer is the bug a reload
+ *  with a persisted value fill would otherwise hide. */
+const FILL_INTENT_KEYS: readonly IntentKey[] = intentKeysOf(DIM.FILL);
 
 /** Apply the value-fill branch: paint the column the row shows (the stored
  *  config's field resolved against the current data, the same rule

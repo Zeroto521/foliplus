@@ -194,12 +194,7 @@ const authoredBorder = (
   color: authorFaceOf(ui, layerId, FACE.STROKE, "color") ?? STYLE_BAG_DEFAULTS.color,
   weight: authorFaceOf(ui, layerId, FACE.STROKE, "weight") ?? STYLE_BAG_DEFAULTS.weight,
 });
-const BORDER_INTENT_KEYS: readonly IntentKey[] = [
-  INTENT.BORDER_COLOR,
-  INTENT.BORDER_WEIGHT,
-  INTENT.BORDER_VALUE,
-  INTENT.BORDER_STYLE_MODE,
-];
+const BORDER_INTENT_KEYS: readonly IntentKey[] = intentKeysOf(DIM.BORDER);
 
 /** The border channel's per-UI scheme-picker slot (one entry per map; see
  *  pickerHolder). */
