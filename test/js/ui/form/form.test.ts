@@ -502,7 +502,7 @@ describe("ui/form.ts emits the shared chrome classes", () => {
     "utf-8",
   );
   const source = readFileSync(
-    resolve(ROOT, "foliplus/js/ui/formClassName.ts"),
+    resolve(ROOT, "foliplus/js/ui/form/formClassName.ts"),
     "utf-8",
   );
   const form = css("foliplus/css/common/form.css");

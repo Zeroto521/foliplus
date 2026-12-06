@@ -1,4 +1,4 @@
-// ui/schemePicker — shared color-scheme picker: a thin adapter over the one listbox engine.
+// ui/form/schemePicker — shared color-scheme picker: a thin adapter over the one listbox engine.
 //
 // The engine (ui/listbox.ts) owns the dropdown lifecycle, keyboard
 // navigation, outside-click dismissal, focus return, portal/inline mounting
@@ -8,14 +8,14 @@
 // behavior.
 //
 // Does NOT import any Heatmap or LayerControl module.
-import { createListbox } from "./listbox.js";
-import { applyTriggerA11y } from "./optionRow.js";
-import { PANEL_CLASS } from "./panelClassName.js";
+import { createListbox } from "../listbox.js";
+import { applyTriggerA11y } from "../optionRow.js";
+import { PANEL_CLASS } from "../panelClassName.js";
+import { publishScrollbarLane } from "../scrollbarLane.js";
+import { writeSelectValue } from "../selectSync.js";
+import type { SchemePicker } from "../type.js";
 import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 import { renderColorBar } from "./schemePickerColorBar.js";
-import { publishScrollbarLane } from "./scrollbarLane.js";
-import { writeSelectValue } from "./selectSync.js";
-import type { SchemePicker } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
 

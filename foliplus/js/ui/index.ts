@@ -48,7 +48,7 @@ export {
   syncPanelAction,
 } from "./panelReset.js";
 export { SCALE_CLASS } from "./scaleClassName.js";
-export { FORM_CLASS } from "./formClassName.js";
+export { FORM_CLASS } from "./form/formClassName.js";
 export { GLYPH_CLASS } from "./glyphClassName.js";
 export {
   POPUP_ESCAPE_DELTA,
@@ -76,11 +76,11 @@ export {
   LABEL_SIZE,
   numberInput,
   selectInput,
-} from "./form.js";
+} from "./form/form.js";
 export { computePlacement, isDegenerate } from "./placement/index.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
-export { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
-export { createSchemePicker } from "./schemePicker.js";
+export { SCHEME_PICKER_CLASS } from "./form/schemePickerClassName.js";
+export { createSchemePicker } from "./form/schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";
 export { SLIDER_CLASS } from "./sliderClassName.js";
 export { CHECKBOX_CLASS } from "./checkboxClassName.js";
@@ -89,7 +89,7 @@ export type { TriState } from "./checkbox.js";
 export { LABEL_CLASS } from "./labelClassName.js";
 export { numberFormatOptions, renderLabelControls } from "./labelControl.js";
 export type { LabelStyleValues } from "./labelControl.js";
-export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./rampForm.js";
+export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./form/rampForm.js";
 export { ensureActiveVisible } from "./scrollIntoView.js";
 export { measureScrollbarLane, publishScrollbarLane } from "./scrollbarLane.js";
 export type {

@@ -1,4 +1,4 @@
-// ui/schemePickerClassName — the scheme-picker vocabulary: one owner for
+// ui/form/schemePickerClassName — the scheme-picker vocabulary: one owner for
 // every class name the shared picker and the shared row builder spell.
 //
 // The picker has two shapes in the product: the full dropdown/inline picker

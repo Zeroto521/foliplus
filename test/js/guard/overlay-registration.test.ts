@@ -15,7 +15,7 @@ const CALL_STYLE_FILES = [HEATMAP_PANEL, BORDER_STYLE, FILL_VALUE] as const;
 const FILES = [
   "foliplus/js/ui/dropdown.ts",
   "foliplus/js/ui/listbox.ts",
-  "foliplus/js/ui/schemePicker.ts",
+  "foliplus/js/ui/form/schemePicker.ts",
   PANEL_FOLD,
   ...CALL_STYLE_FILES,
 ] as const;
