@@ -9,7 +9,7 @@
 // to the FontAwesome glyph.
 //
 // This module is scanner-blind vocabulary + predicates (no Leaflet import),
-// so markerIcon.ts can build the actual icons from it and a static guard can
+// so markerIcon/build.ts can build the actual icons from it and a static guard can
 // scan it. Vocabulary the CSS owns (a shape class name) lives here, not in a
 // second copy — the class-owner guard sees one source.
 import { isGlyphSyntax } from "./glyphSource.js";
