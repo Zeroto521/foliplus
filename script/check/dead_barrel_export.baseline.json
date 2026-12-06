@@ -1769,25 +1769,25 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/dropdown.ts",
+      "path": "foliplus/js/ui/listbox/dropdown.ts",
       "symbol": "DROPDOWN_OVERLAY_ID",
-      "line": 447,
+      "line": 439,
       "kind": "define",
       "card": 64,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/dropdown.ts",
+      "path": "foliplus/js/ui/listbox/dropdown.ts",
       "symbol": "POPUP_ESCAPE_DELTA",
-      "line": 447,
+      "line": 439,
       "kind": "define",
       "card": 64,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/dropdown.ts",
+      "path": "foliplus/js/ui/listbox/dropdown.ts",
       "symbol": "POPUP_HOST_RANK",
-      "line": 447,
+      "line": 439,
       "kind": "define",
       "card": 64,
       "reason": "move to live root"
@@ -1897,7 +1897,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/scrollbarLane.ts",
+      "path": "foliplus/js/ui/listbox/scrollbarLane.ts",
       "symbol": "SCROLLBAR_LANE_PROPERTY",
       "line": 28,
       "kind": "define",
@@ -1905,7 +1905,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/scrollbarLane.ts",
+      "path": "foliplus/js/ui/listbox/scrollbarLane.ts",
       "symbol": "measureScrollbarLane",
       "line": 28,
       "kind": "define",

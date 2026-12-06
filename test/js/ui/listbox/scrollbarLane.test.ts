@@ -3,7 +3,7 @@ import {
   SCROLLBAR_LANE_PROPERTY,
   measureScrollbarLane,
   publishScrollbarLane,
-} from "#ui/scrollbarLane.js";
+} from "#ui/listbox/scrollbarLane.js";
 
 const mount = (offsetWidth: number, clientWidth: number): HTMLElement => {
   const el = document.createElement("div");

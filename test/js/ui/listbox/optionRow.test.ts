@@ -1,4 +1,4 @@
-// Tests for the shared option-row ARIA contract (ui/optionRow.ts).
+// Tests for the shared option-row ARIA contract (ui/listbox/optionRow.ts).
 import { describe, expect, it } from "vitest";
 import {
   applyOptionRowA11y,
@@ -6,7 +6,7 @@ import {
   nextOptionId,
   paintOptionRowContract,
   paintOptionRowSelected,
-} from "#ui/optionRow.js";
+} from "#ui/listbox/optionRow.js";
 
 describe("applyOptionRowA11y — the shared option-row ARIA contract", () => {
   it("paints role, tabindex and aria-selected on the row", () => {

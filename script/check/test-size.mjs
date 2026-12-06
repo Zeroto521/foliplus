@@ -60,7 +60,7 @@ const OVERSIZED = {
     "split pending (guard fixture-heavy; split card TBD)",
   "control/LayerControl/ui/listPanel/keyboard.test.ts":
     "split pending — blocked by #1284",
-  "ui/dropdown.test.ts": "split pending",
+  "ui/listbox/dropdown.test.ts": "split pending",
   "control/LayerControl/ui/style/styleBag.test.ts": "split pending — blocked by #1284",
 };
 

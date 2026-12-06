@@ -8,8 +8,8 @@
     "reason": "Main commit 97c90a15d adjusted declaration-site line numbers in this allowlist; Batch A relocated those Heatmap sites to scan/extract.ts, manager/core.ts, manager/surface.ts and ui/panel.ts. The entries were rewritten to the new mirrored paths and lines, preserving main's vocabulary at different diff positions. manager/surface.ts has since been folded into manager/composition.ts; this is historical provenance."
   },
   {
-    "file": "test/js/ui/listbox.test.ts",
-    "reason": "The portalled-popup geometry suite was moved verbatim into test/js/ui/listbox.scroll.test.ts by the approved listbox aspect split; all 108 added lines from main are preserved there."
+    "file": "test/js/ui/listbox/listbox.test.ts",
+    "reason": "The portalled-popup geometry suite was moved verbatim into test/js/ui/listbox/listbox.scroll.test.ts by the approved listbox aspect split; all 108 added lines from main are preserved there."
   },
   {
     "file": "CHANGELOG.md",

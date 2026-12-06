@@ -8,9 +8,9 @@ import { describe, expect, it } from "vitest";
 // second source of truth. This guard is global so a new consumer cannot drift.
 const ROOT = resolve(".");
 const ALLOWED: Record<string, readonly string[]> = {
-  "aria-expanded": ["foliplus/js/ui/aria.ts", "foliplus/js/ui/optionRow.ts"],
+  "aria-expanded": ["foliplus/js/ui/aria.ts", "foliplus/js/ui/listbox/optionRow.ts"],
   "aria-checked": ["foliplus/js/ui/checkbox.ts"],
-  "aria-selected": ["foliplus/js/ui/optionRow.ts"],
+  "aria-selected": ["foliplus/js/ui/listbox/optionRow.ts"],
 };
 const PATTERNS: Record<string, RegExp> = {
   "aria-expanded": /setAttribute\(\s*["']aria-expanded["']|["']aria-expanded["']\s*:/,

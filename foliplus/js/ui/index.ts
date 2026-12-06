@@ -37,7 +37,7 @@ export {
   nextOptionId,
   paintOptionRowContract,
   paintOptionRowSelected,
-} from "./optionRow.js";
+} from "./listbox/optionRow.js";
 export { PANEL_CLASS } from "./panelClassName.js";
 export { BUTTON_CLASS } from "./buttonClassName.js";
 export {
@@ -58,10 +58,10 @@ export {
   createDropdown,
   dropdownOf,
   dropdownOverlay,
-} from "./dropdown.js";
-export type { DropdownOverlay } from "./dropdown.js";
-export { writeSelectValue } from "./selectSync.js";
-export { createListbox } from "./listbox.js";
+} from "./listbox/dropdown.js";
+export type { DropdownOverlay } from "./listbox/dropdown.js";
+export { writeSelectValue } from "./listbox/selectSync.js";
+export { createListbox } from "./listbox/listbox.js";
 export { ListCursor } from "./listCursor.js";
 export {
   bindLiveColor,
@@ -90,8 +90,8 @@ export { LABEL_CLASS } from "./labelClassName.js";
 export { numberFormatOptions, renderLabelControls } from "./labelControl.js";
 export type { LabelStyleValues } from "./labelControl.js";
 export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./form/rampForm.js";
-export { ensureActiveVisible } from "./scrollIntoView.js";
-export { measureScrollbarLane, publishScrollbarLane } from "./scrollbarLane.js";
+export { ensureActiveVisible } from "./listbox/scrollIntoView.js";
+export { measureScrollbarLane, publishScrollbarLane } from "./listbox/scrollbarLane.js";
 export type {
   CanvasLabelStyle,
   Dropdown,

@@ -1,4 +1,4 @@
-// ui/dropdown — the shared replacement for a native single/multi select.
+// ui/listbox/dropdown — the shared replacement for a native single/multi select.
 //
 // This module is now an ADAPTER over the one listbox engine (ui/listbox.ts).
 // The engine owns every mechanism — row rendering skeleton, the ARIA listbox
@@ -23,11 +23,11 @@
 //    rewriting the options or the value programmatically.
 //  - standalone (pass `items`, optional `multiple`): the dropdown owns the
 //    value and reports it through `onChange` / `getValue` / `getValues`.
+import { FORM_CLASS } from "../form/formClassName.js";
+import type { Dropdown, DropdownSurface } from "../type.js";
 import { DROPDOWN_CLASS } from "./dropdownClassName.js";
-import { FORM_CLASS } from "./form/formClassName.js";
 import { createListbox } from "./listbox.js";
 import { applyOptionRowA11y, applyTriggerA11y } from "./optionRow.js";
-import type { Dropdown, DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
 
