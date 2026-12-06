@@ -1,0 +1,297 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureTileSnap } from "#core/leaflet/index.js";
+
+// jsdom has no layout, so each tile's box is stubbed: the snap is a pure
+// function of the measured rects plus the previously applied inline values.
+type Tile = { rect: { left: number; top: number; width: number; height: number } };
+
+const makeTile = (left: number, top: number, width = 256, height = 256): Tile => ({
+  rect: { left, top, width, height },
+});
+
+const makeMap = (
+  tiles: Tile[],
+  options: { width?: number; offsetWidth?: number } = {},
+) => {
+  const elements = tiles.map(tile => {
+    const el = document.createElement("div");
+    Object.defineProperty(el, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({
+        left: tile.rect.left,
+        top: tile.rect.top,
+        right: tile.rect.left + tile.rect.width,
+        bottom: tile.rect.top + tile.rect.height,
+        width: tile.rect.width,
+        height: tile.rect.height,
+        x: tile.rect.left,
+        y: tile.rect.top,
+        toJSON: () => "",
+      }),
+    });
+    return el;
+  });
+  const container = document.createElement("div");
+  // jsdom has no layout: the container's screen and layout widths are the
+  // only numbers the snap's zoom conversion reads.
+  const width = options.width ?? 0;
+  Object.defineProperty(container, "getBoundingClientRect", {
+    configurable: true,
+    value: () => ({
+      left: 0,
+      top: 0,
+      right: width,
+      bottom: 0,
+      width,
+      height: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => "",
+    }),
+  });
+  Object.defineProperty(container, "offsetWidth", {
+    configurable: true,
+    value: options.offsetWidth ?? 0,
+  });
+  for (const el of elements) {
+    el.className = "leaflet-tile";
+    container.appendChild(el);
+  }
+  document.body.appendChild(container);
+  const handlers = new Map<string, Array<(payload?: unknown) => void>>();
+  const map = {
+    getContainer: () => container,
+    eachLayer: () => {},
+    on: (event: string, fn: (payload?: unknown) => void) => {
+      handlers.set(event, [...(handlers.get(event) ?? []), fn]);
+    },
+    off: () => {},
+  } as unknown as L.Map;
+  /** Fire a map event; the rAF stub runs a scheduled snap synchronously. */
+  const settle = (event = "moveend", payload?: unknown) => {
+    for (const fn of handlers.get(event) ?? []) fn(payload);
+  };
+  return { map, elements, settle };
+};
+
+const applied = (el: HTMLElement) => ({
+  marginLeft: el.style.marginLeft,
+  marginTop: el.style.marginTop,
+  width: el.style.width,
+  height: el.style.height,
+});
+
+beforeEach(() => {
+  // The snap is rAF-coalesced; run it synchronously so a test is one event.
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+    cb(0);
+    return 0;
+  });
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("ensureTileSnap", () => {
+  it("snaps both edges outward to the device grid at a fractional ratio", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+
+    ensureTileSnap(map);
+    settle();
+
+    // left 22.66 -> 22, top 45.54 -> 45, right 585.86 -> 586, bottom 608.74 -> 609
+    // (jsdom normalizes the written px strings, so compare numerically)
+    const style = applied(elements[0]);
+    expect(parseFloat(style.marginLeft)).toBeCloseTo(22 / 2.2 - 10.3, 3);
+    expect(parseFloat(style.marginTop)).toBeCloseTo(45 / 2.2 - 20.7, 3);
+    expect(parseFloat(style.width)).toBeCloseTo((586 - 22) / 2.2, 3);
+    expect(parseFloat(style.height)).toBeCloseTo((609 - 45) / 2.2, 3);
+  });
+
+  it("never shrinks a tile: both edges round outward", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    // Device edges 22.66 and 585.86: nearest would give 23..586 (width 563),
+    // outward gives 22..586 (width 564) -- the overlap that closes a seam.
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+
+    ensureTileSnap(map);
+    settle();
+
+    const width = parseFloat(elements[0].style.width);
+    const height = parseFloat(elements[0].style.height);
+    expect(width * 2.2).toBeGreaterThanOrEqual(563.2);
+    expect(height * 2.2).toBeGreaterThanOrEqual(563.2);
+  });
+
+  it("waits for zoomend instead of snapping during a zoom animation", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+
+    ensureTileSnap(map);
+    settle("zoomstart");
+    settle("moveend");
+    expect(applied(elements[0])).toEqual({
+      marginLeft: "",
+      marginTop: "",
+      width: "",
+      height: "",
+    });
+
+    settle("zoomend");
+    expect(applied(elements[0]).marginLeft).not.toBe("");
+  });
+
+  it("skips a tile with no layout box", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7, 0, 0)]);
+
+    ensureTileSnap(map);
+    settle();
+
+    expect(applied(elements[0])).toEqual({
+      marginLeft: "",
+      marginTop: "",
+      width: "",
+      height: "",
+    });
+  });
+
+  it("snaps when a watched tile layer loads tiles", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+    const layer = new (window.L as any).GridLayer();
+
+    settle("layeradd", { layer });
+    expect(layer.on).toHaveBeenCalledWith("load tileload", expect.any(Function));
+    const onTiles = layer.on.mock.calls[0][1];
+    onTiles();
+    expect(elements[0].style.marginLeft).not.toBe("");
+
+    // A layer can be re-added: the watch is bound once per layer.
+    settle("layeradd", { layer });
+    expect(layer.on).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases on unload and can be installed again", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+
+    // Queue a frame so the unload path has a pending snap to cancel.
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    const cancelled: number[] = [];
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+      cancelled.push(id);
+    });
+    settle("moveend");
+    expect(frames).toHaveLength(1);
+
+    settle("unload");
+    expect(cancelled).toEqual([1]);
+    // The queued frame never lands.
+    expect(elements[0].style.marginLeft).toBe("");
+
+    // A fresh install binds again.
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
+    ensureTileSnap(map);
+    settle("moveend");
+    expect(elements[0].style.marginLeft).not.toBe("");
+  });
+
+  it("converts the measured delta from screen to layout units", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    // Container: 110 screen px over 100 layout px = CSS zoom 1.1. The margin
+    // must be the screen delta divided by that zoom, or the browser scales it
+    // a second time.
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)], {
+      width: 110,
+      offsetWidth: 100,
+    });
+
+    ensureTileSnap(map);
+    settle();
+
+    expect(parseFloat(elements[0].style.marginLeft)).toBeCloseTo(-0.3 / 1.1, 3);
+    expect(parseFloat(elements[0].style.marginTop)).toBeCloseTo(
+      -0.24545454545454604 / 1.1,
+      3,
+    );
+  });
+
+  it("does nothing for a non-positive or non-finite ratio", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 0,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+    settle();
+    expect(elements[0].style.marginLeft).toBe("");
+
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: Number.POSITIVE_INFINITY,
+    });
+    settle();
+    expect(elements[0].style.marginLeft).toBe("");
+  });
+
+  it("skips a tile that has no layout box in either dimension", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([
+      makeTile(10.3, 20.7, 0, 256),
+      makeTile(10.3, 20.7, 256, 0),
+    ]);
+
+    ensureTileSnap(map);
+    settle();
+
+    for (const el of elements) {
+      expect(el.style.marginLeft).toBe("");
+    }
+  });
+
+  it("installs nothing on a map without a layer set", () => {
+    // The map stub only has a container: the second capability check returns
+    // early instead of binding listeners to an object that cannot hold layers.
+    const container = document.createElement("div");
+    ensureTileSnap({ getContainer: () => container } as unknown as L.Map);
+    expect(container.childElementCount).toBe(0);
+  });
+});

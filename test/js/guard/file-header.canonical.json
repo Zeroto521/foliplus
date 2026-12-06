@@ -129,6 +129,7 @@
   "core/leaflet/panelIsolation",
   "core/leaflet/panelOverlay",
   "core/leaflet/mapSync",
+  "core/leaflet/tileSnap",
   "core/leaflet/type",
   "core/leaflet/zoomRange",
   "core/leafletAdapter",
