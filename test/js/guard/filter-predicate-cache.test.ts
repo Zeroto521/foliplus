@@ -1,5 +1,6 @@
 // test/js/guard/filter-predicate-cache — compiled filter predicates and the leaf-set memo key by
 // filter content, never by layer identity alone, and share one invalidation funnel.
+import { stripComments } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -8,9 +9,6 @@ const ROOT = process.cwd();
 const FILTER = "foliplus/js/core/layer/resolve/filter.ts";
 const FEATURE = "foliplus/js/core/layer/resolve/filterFeature.ts";
 const read = (file: string): string => readFileSync(resolve(ROOT, file), "utf8");
-
-const stripComments = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 
 describe("filter predicate cache", () => {
   it("keys the compiled predicate by filterKey, never by a layer object", () => {
