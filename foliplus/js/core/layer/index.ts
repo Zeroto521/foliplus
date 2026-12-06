@@ -167,7 +167,6 @@ export {
   childrenOfView,
   projectBlocks,
   projectRows,
-  projectFolderViewOf,
   projectView,
   projectZ,
   resolveOrderView,

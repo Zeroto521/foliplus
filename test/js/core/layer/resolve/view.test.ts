@@ -19,7 +19,6 @@ import {
   orderKeyOf,
   presentOf,
   projectBlocks,
-  projectFolderViewOf,
   projectRows,
   projectView,
   projectZ,
@@ -287,7 +286,6 @@ describe("project", () => {
 
   it("exposes the folder mirror derived from the same resolution", () => {
     const view = resolveOrderView(doc, registry);
-    expect(view.folderView).toEqual(projectFolderViewOf(doc, present, registry));
     for (const role of ["overlay", "base"] as const) {
       for (const entry of view.entries[role] ?? []) {
         if (entry.kind === ORDER_KIND.LAYER) continue;
@@ -466,7 +464,7 @@ describe("projection edges", () => {
     expect(rows.some(r => r.key === "layer:ghost")).toBe(false);
     expect(rows.some(r => r.key === "layer:p1")).toBe(true);
   });
-  it("projectFolderViewOf omits group containers (folders only)", () => {
+  it("folder view omits group containers (folders only)", () => {
     const d = doc({
       "folder:overlay:f": {
         kind: ORDER_KIND.FOLDER,
@@ -483,7 +481,7 @@ describe("projection edges", () => {
         role: "overlay",
       },
     });
-    const view = projectFolderViewOf(d, presentOf([]), []);
-    expect(view.folders.map(f => f.name)).toEqual(["F"]);
+    const view = resolveOrderView(d, []);
+    expect(view.folderView.folders.map(f => f.name)).toEqual(["F"]);
   });
 });

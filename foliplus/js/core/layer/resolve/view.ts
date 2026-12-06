@@ -318,20 +318,6 @@ const projectFolderViewFrom = (
   return { folders, order, members };
 };
 
-/** @internal compatibility wrapper. Delete once every caller reads the
- *  facade's folderView field (no production caller remains after this change;
- *  tests keep the public spelling under review). */
-const projectFolderViewOf = (
-  doc: OrderDoc,
-  present: Present,
-  registry: readonly LayerInfo[],
-): FolderView => {
-  // Compatibility spelling: derive the same two shared structures once, then
-  // hand them to the folder mirror — no second resolve, no extra registry walk.
-  const byId = new Map(registry.map(info => [info.id, info]));
-  return projectFolderViewFrom(resolveView(doc, present), doc, byId);
-};
-
 export type {
   RoleOf,
   ProjectedEntry,
@@ -350,5 +336,4 @@ export {
   projectView,
   resolveOrderView,
   childrenOfView,
-  projectFolderViewOf,
 };
