@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { PANEL_CLASS } from "#ui/panelClassName.js";
 import {
   FULLSCREEN_CHANGE,
-  getFullscreenEl,
   isEnabled,
   ownsFullscreen,
 } from "#control/FullscreenControl/api.js";
@@ -72,19 +71,6 @@ describe("api.js (jsdom — no native Fullscreen API)", () => {
       configurable: true,
     });
     expect(isEnabled()).toBe(true);
-  });
-
-  it("getFullscreenEl returns null when fullscreenElement is unavailable", () => {
-    expect(getFullscreenEl()).toBe(null);
-  });
-
-  it("getFullscreenEl returns the element the browser reports", () => {
-    const el = document.createElement("div");
-    Object.defineProperty(document, "fullscreenElement", {
-      value: el,
-      configurable: true,
-    });
-    expect(getFullscreenEl()).toBe(el);
   });
 
   it("ownsFullscreen is false when nothing is fullscreen", () => {

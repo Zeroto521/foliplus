@@ -99,7 +99,7 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # now imported by the assembly module), so the merged reviewed ledger is 245.
 # The list-cursor move to ui retired three core re-export entries, leaving 242.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 242
+BASELINE_MAX_EXPORTS = 239
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

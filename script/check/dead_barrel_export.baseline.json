@@ -25,30 +25,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/ExportControl/ui.ts",
-      "symbol": "dotClass",
-      "line": 344,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/FullscreenControl/api.ts",
-      "symbol": "getFullscreenEl",
-      "line": 26,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/FullscreenControl/logic.ts",
-      "symbol": "updateUI",
-      "line": 253,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
       "symbol": "SAVED_FIELDS",
       "line": 244,
