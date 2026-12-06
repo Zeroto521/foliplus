@@ -2,24 +2,15 @@
 // applyDoc resolves once; view()/getLayer()/dispatch() must never open a second
 // row model or re-sort the facade output.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LayerAPI, LayerViewLayer } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const CONTROL_DIR = resolve(ROOT, "foliplus", "js", "control", "LayerControl");
 const SEARCH_DIR = resolve(ROOT, "foliplus", "js", "control", "SearchControl");
-
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) out.push(...walk(p));
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
 
 const codeOnly = (src: string): string =>
   src
@@ -28,7 +19,7 @@ const codeOnly = (src: string): string =>
 
 const countCalls = (dir: string, needle: string): string[] => {
   const hits: string[] = [];
-  for (const file of walk(dir)) {
+  for (const file of walkFiles(dir, { extensions: [".ts"] })) {
     const n = codeOnly(readFileSync(file, "utf8")).split(needle).length - 1;
     if (n > 0) hits.push(`${relative(ROOT, file).replace(/\\/g, "/")} x${n}`);
   }
@@ -55,7 +46,7 @@ describe("layer view facade guard", () => {
   });
 
   it("never re-sorts or re-parents view rows in SearchControl", () => {
-    const src = walk(SEARCH_DIR)
+    const src = [...walkFiles(SEARCH_DIR, { extensions: [".ts"] })]
       .map(file => readFileSync(file, "utf8"))
       .join("\n");
     expect(src).not.toMatch(/view\(\)\.rows[^\n]*\.sort\(/);
