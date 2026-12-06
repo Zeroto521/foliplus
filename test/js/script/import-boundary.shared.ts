@@ -30,9 +30,8 @@ const walk = (dir: string): string[] => {
   return out;
 };
 
-// This file scans the production tree (318 files / 3.2 MB) and test/js
-// (424 files / 7.2 MB) in several tests, and every one of them used to walk +
-// read the trees again. Under --coverage the repeated reads (and the per-import
+// This file scans the production tree (414 files) and test/js (640 files)
+// in several tests, and every one of them used to walk + read the trees again. Under --coverage the repeated reads (and the per-import
 // line-number slice below) pushed the test/js deep-import scan past its 10 s
 // ceiling, so the walk and the file reads are cached for the run.
 const walkCache = new Map<string, string[]>();

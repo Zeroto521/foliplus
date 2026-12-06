@@ -894,7 +894,12 @@ const RUNTIME_REL = "foliplus/js/core/layer/runtime/";
 const RESOLVE_ROOT = "#core/layer/resolve/";
 // Default deny: every resolve module counts as the projection surface except
 // the data plane, so a new resolve module cannot slip past a name allowlist.
-const RESOLVE_DATA_PLANE_RE = /^#core\/layer\/resolve\/filter(?:Feature)?\.js$/;
+// One list, one predicate: the edge scan and the reverse pin both normalize to
+// the alias form and ask the same question, so a filter module rename or split
+// is a one-line change here.
+const RESOLVE_DATA_PLANE_MODULES = ["filter", "filterFeature"] as const;
+const isResolveDataPlane = (target: string): boolean =>
+  RESOLVE_DATA_PLANE_MODULES.some(m => target === `${RESOLVE_ROOT}${m}.js`);
 const RUNTIME_RESOLVE_TRANSITIONAL: ReadonlyArray<{
   file: string;
   spec: string;
@@ -954,7 +959,7 @@ const runtimeResolveViolations = (
   const problems: Array<[string, string, string]> = [];
   for (const edge of runtimeResolveEdges(sources)) {
     if (!edge.target.startsWith(RESOLVE_ROOT)) continue;
-    if (!RESOLVE_DATA_PLANE_RE.test(edge.target)) {
+    if (!isResolveDataPlane(edge.target)) {
       problems.push([
         edge.file,
         edge.rawSpec,
@@ -1114,17 +1119,15 @@ describe("core/layer runtime -> resolve boundary", () => {
     ).toBe(true);
   });
 
-  it("the projection tier keeps only the presence read-only edge into runtime", () => {
+  it("resolve keeps only the presence and data-plane leaf edges into runtime", () => {
     const edges: string[] = [];
     for (const file of walkOnce(JS_ROOT)) {
       const rel = file
         .slice(REPO_ROOT.length + 1)
         .split("\\")
         .join("/");
-      const isProjection =
-        rel.startsWith("foliplus/js/core/layer/resolve/") &&
-        !/^foliplus\/js\/core\/layer\/resolve\/filter(?:Feature)?\.ts$/.test(rel);
-      if (!isProjection) continue;
+      const alias = aliasForTarget(rel);
+      if (alias === null || !alias.startsWith(RESOLVE_ROOT)) continue;
       for (const im of readRealImports(sourceOf(file), { keepRelative: true })) {
         if (im.spec.startsWith("#")) continue;
         const target = resolveRelative(rel, im.spec);
@@ -1135,7 +1138,10 @@ describe("core/layer runtime -> resolve boundary", () => {
         }
       }
     }
-    expect(edges).toEqual([
+    // The projection surface reads presence once; the filter data plane walks
+    // leaves once. Any third edge is RED, whatever module it comes from.
+    expect(edges.sort()).toEqual([
+      "core/layer/resolve/filterFeature.ts -> core/layer/runtime/walkLeaf.js",
       "core/layer/resolve/view.ts -> core/layer/runtime/presence.js",
     ]);
   });
