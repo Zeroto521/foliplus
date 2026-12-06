@@ -350,7 +350,6 @@ const ICON_COLOR_DIMENSION = registerDimension<{
     );
   },
   reset: (ui, layerId) => resetLayerIconColor(ui, layerId),
-  intentKeys: [INTENT.ICON_COLOR, INTENT.ICON_COLOR_OPACITY],
   contentChange: {
     kind: "frame",
     face: FACE.ICON_COLOR,

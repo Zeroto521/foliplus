@@ -107,6 +107,7 @@ import {
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
+import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
 
 /** Whether the layer's surface can honestly carry a fill write.
  *  Pure capability check: `capabilities.fill === "native"`.
@@ -633,8 +634,8 @@ const bindFillRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
 const FILL_ADAPTER: PaintDimension = {
   key: DIM.FILL,
   chrome: fillChrome,
-  intentKeys: FILL_INTENT_KEYS,
   face: FACE.FILL,
+  intentKeys: intentKeysOf(DIM.FILL),
   gate: layerCanFill,
   authorFace: (ui, layerId, key) => authorFaceOf(ui, layerId, FACE.FILL, key),
   needsDerivation: (ui, layerId) => needsDerivation(ui, layerId, FACE.FILL),
@@ -822,7 +823,6 @@ const FILL_DIMENSION = registerDimension<{
     }
     walkFillLeaves(layer, node => restoreStyleDim(node, FACE.FILL));
   },
-  intentKeys: FILL_INTENT_KEYS,
   /** Content-change replay: a stored fill repaints the leaves that just
    *  landed — without it a streamed addData keeps the new features at the
    *  author's color and a running value fill classifies on stale breaks. The

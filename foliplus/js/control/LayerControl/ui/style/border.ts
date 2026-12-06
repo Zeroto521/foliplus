@@ -107,6 +107,7 @@ import {
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
+import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
 
 /** Shared border-row shell. Two callers — the vector `buildBorderRow`
  *  (which supplies `setStyle` chrome + hooks) and the delegated drawer's
@@ -1205,8 +1206,8 @@ const borderDetailBinder = (
 const BORDER_ADAPTER: PaintDimension = {
   key: DIM.BORDER,
   chrome: borderChrome,
-  intentKeys: BORDER_INTENT_KEYS,
   face: FACE.STROKE,
+  intentKeys: intentKeysOf(DIM.BORDER),
   gate: layerCanBorder,
   authorFace: (ui, layerId, key) => authorFaceOf(ui, layerId, FACE.STROKE, key),
   needsDerivation: (ui, layerId) => needsDerivation(ui, layerId, FACE.STROKE),
@@ -1338,7 +1339,6 @@ const BORDER_DIMENSION = registerDimension<{
     // Same restore walk as fill — one styleBag contract, not two copies.
     walkStyleLeaves(layer, node => restoreStyleDim(node, FACE.STROKE));
   },
-  intentKeys: BORDER_INTENT_KEYS,
   /** Content-change replay: a stroke chosen before a leaf landed reaches it
    *  through the same coalesced walk an edit takes. The when-gate mirrors
    *  applyBorderToLayer's own bail, before any scheduler box is allocated. */

@@ -179,7 +179,6 @@ const OPACITY_DIMENSION = registerDimension<number>({
     if (layerInfo?.role === ROLE.BASE) syncNoBasemap(ui);
     return moved;
   },
-  intentKeys: [INTENT.OPACITY],
   /** No registry replay: the hub's projection block above already re-applies
    *  a stored opacity to newly-finalized geometry, and its delta is the
    *  notify's payload — it cannot ride the frame loop. */
