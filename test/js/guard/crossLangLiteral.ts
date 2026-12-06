@@ -65,9 +65,29 @@ export type TwinSubject = {
   }[];
 };
 
+/** A duplicated subject or extra name would silently overwrite a test name
+ *  (two its with the same title) or make a failure message ambiguous. */
+export const assertUniqueTwinSubjects = (subjects: readonly TwinSubject[]): void => {
+  const names = new Set<string>();
+  for (const subject of subjects) {
+    if (names.has(subject.name)) {
+      throw new Error(`twin subject name duplicated: ${subject.name}`);
+    }
+    names.add(subject.name);
+    const extras = new Set<string>();
+    for (const extra of subject.extras ?? []) {
+      if (extras.has(extra.name)) {
+        throw new Error(`twin extra name duplicated in ${subject.name}: ${extra.name}`);
+      }
+      extras.add(extra.name);
+    }
+  }
+};
+
 /** One executor for a subjects table: one twin-pin test per subject plus one
  *  test per extra. Every assertion stays individually named and reportable. */
 export const runTwinSubjects = (subjects: readonly TwinSubject[]): void => {
+  assertUniqueTwinSubjects(subjects);
   describe("cross-language twin literals", () => {
     for (const subject of subjects) {
       it(`${subject.name}: ${subject.reason}`, () => {

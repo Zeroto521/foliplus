@@ -10,12 +10,13 @@
 // (Python readers, JS readers, the runtime accepted set, bare-read teeth), not
 // a twin-literal pin.
 import {
+  type TwinSubject,
   assertCrossLangLiteral,
+  assertUniqueTwinSubjects,
   readSource,
   runTwinSubjects,
-  type TwinSubject,
 } from "./crossLangLiteral.js";
-import { expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { FOLDER_NAME_MAX } from "#core/layer/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
@@ -62,7 +63,9 @@ const JS_COLOR_FILE = JS_COLOR;
 const hexReFrom = (src: string): string => {
   const match = /const\s+isHexColor\b[\s\S]*?\/(\^[^/\n]+)\/\.test\(value\)/.exec(src);
   if (!match) {
-    throw new Error("hex-color-sync: no hex regex found in isHexColor");
+    throw new Error(
+      "twinLiteralSync (hex colour shape): no hex regex found in isHexColor",
+    );
   }
   return match[1];
 };
@@ -488,3 +491,29 @@ const TWIN_SUBJECTS: TwinSubject[] = [
 ];
 
 runTwinSubjects(TWIN_SUBJECTS);
+
+describe("twin table hygiene", () => {
+  const probe = (name: string, extras: string[] = []): TwinSubject => ({
+    name,
+    reason: "probe",
+    py: { file: PY_KEY, locator: /(\d+)/ },
+    js: { file: JS_FOLDER, locator: /(\d+)/ },
+    extras: extras.map(extra => ({ name: extra, run: () => {} })),
+  });
+
+  it("accepts the real table", () => {
+    assertUniqueTwinSubjects(TWIN_SUBJECTS);
+  });
+
+  it("rejects a duplicated subject name", () => {
+    expect(() => assertUniqueTwinSubjects([probe("dup"), probe("dup")])).toThrow(
+      /twin subject name duplicated: dup/,
+    );
+  });
+
+  it("rejects a duplicated extra name inside one subject", () => {
+    expect(() => assertUniqueTwinSubjects([probe("x", ["e", "e"])])).toThrow(
+      /twin extra name duplicated in x: e/,
+    );
+  });
+});
