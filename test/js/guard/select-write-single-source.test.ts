@@ -25,10 +25,14 @@ const ALLOWED: Record<string, string> = {
     "the one programmatic select write home (writeSelectValue)",
 };
 
-const sources = (dir: string): string[] => [...walkFiles(dir, { extensions: [".ts"] })];
-
-/** Walked once: every assertion below scans the same two roots. */
-const SOURCE_FILES = ROOTS.flatMap(sources);
+/**
+ * Walked once: every assertion below scans the same two roots. The list is a
+ * module-load snapshot, so a file removed between the walk and a later read
+ * throws ENOENT. That race predates the snapshot (walk and reads were always
+ * separate); it is not swallowed on purpose - a guard must fail loudly rather
+ * than silently shrink its scan.
+ */
+const SOURCE_FILES = ROOTS.flatMap(dir => [...walkFiles(dir, { extensions: [".ts"] })]);
 
 const REL = (file: string): string =>
   file.replace(/\\/g, "/").replace(/^.*foliplus\/js\//, "");
