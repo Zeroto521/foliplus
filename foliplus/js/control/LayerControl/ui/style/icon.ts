@@ -10,7 +10,7 @@
 // burst of edits lands one walk.
 //
 // The Leaflet-facing half (capture / derive / apply / reset walks) lives in
-// core/leaflet/markerIcon.ts; this file keeps only the intent slot, the FACE
+// core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel/trigger/grid DOM.
 import {
   ICON_KIND,

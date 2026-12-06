@@ -27,7 +27,7 @@ import {
   nextOptionId,
   paintOptionRowSelected,
 } from "./optionRow.js";
-import { placeSurface } from "./placementAdapter.js";
+import { placeSurface } from "./placement/placementAdapter.js";
 import { ensureActiveVisible } from "./scrollIntoView.js";
 import type { DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";

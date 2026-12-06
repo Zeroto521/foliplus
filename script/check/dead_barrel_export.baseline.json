@@ -1937,9 +1937,9 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/placement.ts",
+      "path": "foliplus/js/ui/placement/placement.ts",
       "symbol": "isDegenerate",
-      "line": 202,
+      "line": 181,
       "kind": "define",
       "card": 64,
       "reason": "move to live root"

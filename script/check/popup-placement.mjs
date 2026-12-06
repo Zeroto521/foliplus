@@ -3,9 +3,10 @@
 /**
  * Guard: every popup coordinate write lives in a shared placement adapter.
  *
- * `ui/placement.ts` is the one geometry kernel and `ui/placementAdapter.ts`
- * the one DOM writer: every surface places through the adapter (measure ->
- * kernel -> write, or apply an already-computed placement). No surface file
+ * `ui/placement/placement.ts` is the one geometry kernel and
+ * `ui/placement/placementAdapter.ts` the one DOM writer: every surface places
+ * through the adapter (measure -> kernel -> write, or apply an
+ * already-computed placement). No surface file
  * writes top/left/bottom itself; the listbox's in-flow `right` reset is one
  * line exemption, alongside the non-popup sites and the slider's rail layout.
  *
@@ -19,7 +20,7 @@
  *      hand-written flip / clamp math.
  *
  * The adapter files above are exempt as a whole, but they must actually use
- * the kernel: every one except ui/placement.ts has to reference
+ * the kernel: every one except ui/placement/placement.ts has to reference
  * computePlacement in code, so an "adapter" cannot quietly become a second
  * hand-written implementation. (A comment mentioning it does not count.)
  *
@@ -54,8 +55,8 @@ const JS_ROOT_REL = path.join("foliplus", "js");
  *  and the shared DOM adapter. Adding a surface means routing it through the
  *  adapter — never a second flip implementation. */
 const ADAPTER_FILES = new Set([
-  "foliplus/js/ui/placement.ts",
-  "foliplus/js/ui/placementAdapter.ts",
+  "foliplus/js/ui/placement/placement.ts",
+  "foliplus/js/ui/placement/placementAdapter.ts",
 ]);
 
 /** The line-level exemption marker. The reason after the colon is mandatory. */
@@ -153,7 +154,7 @@ const scanSource = (rel, source) => {
 
 /** Scan every production TS file under *root*. Adapter files are skipped. */
 /** Files in ADAPTER_FILES that define the kernel rather than consume it. */
-const KERNEL_FILES = new Set(["foliplus/js/ui/placement.ts"]);
+const KERNEL_FILES = new Set(["foliplus/js/ui/placement/placement.ts"]);
 
 /** An adapter that does not reference computePlacement is a second hand-written
  *  implementation wearing an allow-listed name. Comments are stripped first so
@@ -210,7 +211,7 @@ const main = (argv = [], root = process.cwd()) => {
     console.error(`  ${hit.file}:${hit.line}  ${hit.rule}  ${hit.text}`);
   }
   console.error(
-    "Route the coordinate write through ui/placementAdapter.ts (placeSurface / " +
+    "Route the coordinate write through ui/placement/placementAdapter.ts (placeSurface / " +
       "applyPlacement), or annotate the line with `// placement-adapter: <reason>` " +
       "when it is not popup placement.",
   );

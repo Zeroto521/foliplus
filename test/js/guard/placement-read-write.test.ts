@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const ADAPTER = "foliplus/js/ui/placementAdapter.ts";
+const ADAPTER = "foliplus/js/ui/placement/placementAdapter.ts";
 const PICKER = "foliplus/js/ui/form/schemePicker.ts";
 
 const between = (src: string, start: string, end: string): string => {
