@@ -399,7 +399,14 @@ describe("carrier recovery (controller wiring)", () => {
     // change.
     manager.enforceOrder();
     const seen: Array<{ id: string }> = [];
-    manager.events.on(EVENTS.LAYER_CAPABILITY_CHANGED, payload => seen.push(payload));
+    let lastViewVersion = -1;
+    manager.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+      if (payload.version <= lastViewVersion) return;
+      lastViewVersion = payload.version;
+      for (const hint of payload.changes) {
+        if (hint.kind === "view") seen.push({ id: hint.key });
+      }
+    });
 
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     group.addLayer(foreign);

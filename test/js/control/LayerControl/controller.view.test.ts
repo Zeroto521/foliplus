@@ -76,14 +76,27 @@ describe("LayerAPI view contract", () => {
     expect(EVENT_POLICY[EVENTS.LAYER_VIEW_CHANGED]).toEqual({
       kind: EVENT_POLICY_KIND.NOTIFICATION,
     });
-    // The pre-rename void channel is deleted, not deprecated.
+    // The pre-rename void channel and all eight panel projection channels
+    // are deleted, not deprecated: no compat or internal twin remains.
     expect(EVENTS).not.toHaveProperty("LAYER_VIEW_CHANGE");
+    for (const key of [
+      "LAYER_ITEM_ADDED",
+      "LAYER_ITEM_UPDATED",
+      "LAYER_ITEM_REFRESHED",
+      "LAYER_ITEM_REMOVED",
+      "LAYER_ROLE_COUNT_CHANGED",
+      "LAYER_LIST_REBUILD",
+      "LAYER_CAPABILITY_CHANGED",
+      "LAYER_NO_BASEMAP_CHANGED",
+    ]) {
+      expect(EVENTS).not.toHaveProperty(key);
+    }
   });
 
   it("publishes the versioned channel once per real apply with a bounded matching version", () => {
     const { manager } = initFixture({});
     const seenVersioned = vi.fn();
-    manager.events.on(EVENTS.LAYER_VIEW_CHANGED, seenVersioned);
+    const offView = manager.events.on(EVENTS.LAYER_VIEW_CHANGED, seenVersioned);
     const before = manager.view().version;
     applyReal(manager);
     expect(seenVersioned).toHaveBeenCalledTimes(1);
@@ -102,10 +115,35 @@ describe("LayerAPI view contract", () => {
     });
     expect(seenVersioned).toHaveBeenCalledTimes(1);
     expect(manager.view().version).toBe(before + 1);
+    offView();
+  });
+
+  it("deduplicates a second publication at the same view version", () => {
+    const { manager } = initFixture({});
+    const seen = vi.fn();
+    manager.events.on(EVENTS.LAYER_VIEW_CHANGED, seen);
+    // The version dedupe lives in the private publication seam; call it
+    // directly so a same-version pass cannot be mistaken for a no-op apply
+    // (which never reaches the seam at all).
+    const seam = manager as unknown as {
+      lastPublishedViewVersion: number;
+      publishViewChange: (hints: readonly unknown[]) => void;
+    };
+    // The fixture already published during init; reset the dedupe marker so
+    // the first direct call is the publish and the second hits the same-version
+    // early return.
+    seam.lastPublishedViewVersion = -1;
+    seam.publishViewChange([]);
+    expect(seen).toHaveBeenCalledTimes(1);
+    seam.publishViewChange([]);
+    expect(seen).toHaveBeenCalledTimes(1);
   });
 
   it("does not publish LAYER_VIEW_CHANGED when nobody listens", () => {
     const { manager } = initFixture({});
+    // The in-tree UI is itself a view subscriber now; detach it to test the
+    // no-listener fast path of the one publication seam.
+    manager.ui?.unbindEvents();
     expect(manager.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED)).toBe(false);
     const publishSpy = vi.spyOn(manager.events, "publish");
     try {

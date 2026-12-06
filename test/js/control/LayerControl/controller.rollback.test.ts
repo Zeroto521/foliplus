@@ -138,7 +138,9 @@ describe("LayerController", () => {
       data: [{ id: "base1", name: "OSM", role: "base" }],
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
-    ui.events.on(EVENTS.LAYER_ITEM_ADDED, payload => {
+    // LAYER_CHANGE is the terminal announcement that still drives the
+    // factory rollback; the row-signal channel is now a view notification.
+    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
       if (payload.id === "heat") throw new Error("notify boom");
     });
 
@@ -158,7 +160,7 @@ describe("LayerController", () => {
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
     let swapped = false;
-    ui.events.on(EVENTS.LAYER_ITEM_ADDED, payload => {
+    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
       if (payload.id !== "heat" || swapped) return;
       swapped = true;
       manager.unregisterLayer("heat");
@@ -182,7 +184,7 @@ describe("LayerController", () => {
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
     let swapped = false;
-    ui.events.on(EVENTS.LAYER_ITEM_ADDED, payload => {
+    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
       if (payload.id !== "heat" || swapped) return;
       swapped = true;
       manager.unregisterLayer("heat");
@@ -223,13 +225,12 @@ describe("LayerController", () => {
     surfaceFor.mockRestore();
   });
 
-  it("announces no LAYER_CHANGE for a registration that rolls back", () => {
-    // P2-6: the projection CHANGE (absorbed from applyIntentState) and the
-    // registration CHANGE used to go out after the failing notify, so a
-    // consumer that re-reads the registry saw the layer appear and then vanish.
-    // A CHANGE for an id that is still registered at delivery time is exactly
-    // that ghost announcement; only the rollback's retirement retraction (the
-    // id is gone by then) may survive.
+  it("a throwing LAYER_CHANGE consumer cannot hide the rollback", () => {
+    // The row signal used to be terminal and could abort the registration
+    // before its CHANGE. That channel is now a view notification; LAYER_CHANGE
+    // remains terminal and delivers to every listener before raising, so the
+    // observer sees the pre-rollback state while the factory still rolls back.
+    // The retirement retraction is the one authoritative "gone" announcement.
     const { manager, ui } = initFixture({
       data: [{ id: "base1", name: "OSM", role: "base" }],
     });
@@ -242,7 +243,7 @@ describe("LayerController", () => {
       }),
     );
     let thrown = false;
-    ui.events.on(EVENTS.LAYER_ITEM_ADDED, payload => {
+    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
       if (payload.id !== "heat" || thrown) return;
       thrown = true;
       throw new Error("notify boom");
@@ -252,7 +253,10 @@ describe("LayerController", () => {
 
     expect(canvas.registered()).toBe(false);
     expect(manager.layerRegistry.has("heat")).toBe(false);
-    expect(announcements.filter(entry => entry.registered)).toEqual([]);
+    expect(announcements).toEqual([
+      { id: "heat", registered: true },
+      { id: "heat", registered: false },
+    ]);
   });
 
   it("an old owner cannot unregister a same-id replacement and still ends in its terminal state", () => {
@@ -401,7 +405,7 @@ describe("LayerController", () => {
     expect(m.layers[0].id).toBe("B");
   });
 
-  it("a throwing row-sync subscriber cannot replace the commit error", () => {
+  it("a throwing view subscriber cannot replace the commit error", () => {
     const { manager, ui } = initFixture({
       data: [
         { id: "A", name: "A", role: "overlay" },
@@ -412,13 +416,15 @@ describe("LayerController", () => {
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });
-    ui.events.on(EVENTS.LAYER_LIST_REBUILD, () => {
-      throw new Error("sync boom");
+    ui.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
+      throw new Error("view boom");
     });
 
     expect(() => manager.moveLayerUp("B")).toThrow("order boom");
 
-    expect(warn).toHaveBeenCalledWith(
+    // The deleted panel-sync event had its own warn path; the notification
+    // view channel consumes consumer failures silently instead.
+    expect(warn).not.toHaveBeenCalledWith(
       "reorder panel sync failed after a commit error",
       expect.any(Error),
     );

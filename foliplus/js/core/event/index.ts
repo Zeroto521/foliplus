@@ -9,6 +9,7 @@ export {
   PROGRAMMATIC_VIA,
   SYSTEM_VIA,
   INTENT_VIA,
+  VIEW_CHANGE_HINT_KIND,
 } from "./const.js";
 export type {
   EventPayloadMap,

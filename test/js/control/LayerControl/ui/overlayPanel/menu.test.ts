@@ -2,6 +2,7 @@
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { blockOf, layerMenuCss, sharedMenuCss } from "./menu.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EVENTS } from "#core/event/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -194,6 +195,35 @@ describe("LayerUI menu", () => {
       window.dispatchEvent(new Event("scroll"));
       await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
       expect(menu.style.maxHeight).not.toBe("");
+    });
+
+    it("re-places on an order hint and ignores a stale view version", async () => {
+      const item = findItem(ui, "overlay1");
+      ui.openMoreMenu(item);
+      const menu = item.querySelector<HTMLElement>(`.${CONST.CLASSES.MORE_MENU}`)!;
+      await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+      Object.defineProperty(menu, "scrollHeight", {
+        value: 300,
+        configurable: true,
+      });
+      const version = manager.view().version + 10;
+      ui.events.publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version,
+        changes: [{ kind: "order", key: "*" }],
+      });
+      await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+      expect(menu.style.maxHeight).not.toBe("");
+
+      // The same version is stale: a duplicate publication must not schedule
+      // another placement pass, so the cleared cap stays cleared.
+      menu.style.maxHeight = "";
+      ui.events.publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version,
+        changes: [{ kind: "order", key: "*" }],
+      });
+      await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+      expect(menu.style.maxHeight).toBe("");
+      ui.closeMoreMenu(false);
     });
 
     it("leads with Filter (generic capability), then style, focus, rename, attributes", () => {

@@ -51,7 +51,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   it("flags an operation emit with no origin", () => {
     const v = check(
       "const op = new SettledOperation();\n" +
-        'op.emit(EVENTS.LAYER_ITEM_ADDED, { id: "a" });\n',
+        'op.emit(EVENTS.LAYER_REMOVED, { id: "a" });\n',
     );
     expect(v).toHaveLength(1);
   });
