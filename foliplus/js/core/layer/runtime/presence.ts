@@ -1,9 +1,9 @@
 // core/layer/runtime/presence — registry-derived presence and per-layer runtime rows.
 // One runtime module for the registry projection and its derived/transient state.
-import type { LayerFilterFeatures } from "../filterFeature.js";
 import { NODE_KEY_PREFIX } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
 import type { LayerSnapshot } from "../query/type.js";
+import type { LayerFilterFeatures } from "../resolve/filterFeature.js";
 import type { Projection } from "./type.js";
 import type { LabelField } from "#core/label/index.js";
 

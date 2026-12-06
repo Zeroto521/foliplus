@@ -265,7 +265,7 @@ export {
   pickFilterField,
   revalidateStoredFilter,
   selectIndices,
-} from "./filter.js";
+} from "./resolve/filter.js";
 export {
   STYLE_MODE,
   ICON_KIND,
@@ -279,7 +279,7 @@ export type { IconKind } from "./intent.js";
 // The store imports its model helpers through this barrel so their re-exports
 // stay live; the backward edge is the deliberate live-root seam.
 // eslint-disable-next-line import-x/no-cycle
-export { createFilterStore, ensureFilterStore } from "./filterStore.js";
+export { createFilterStore, ensureFilterStore } from "./runtime/filterStore.js";
 export type { FilterSourceHost, FilterStore } from "./model/filterSource.js";
 export type { AppliedProjection } from "./runtime/presence.js";
 export type {
@@ -288,14 +288,14 @@ export type {
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
-} from "./filter.js";
+} from "./resolve/filter.js";
 export {
   buildFilterFeatures,
   filterLeafSet,
   invalidateFilterLeafSet,
   isFilterableValue,
-} from "./filterFeature.js";
-export type { LayerFilterFeatures } from "./filterFeature.js";
+} from "./resolve/filterFeature.js";
+export type { LayerFilterFeatures } from "./resolve/filterFeature.js";
 export type { Projection } from "./runtime/type.js";
 export type {
   StyleMode,

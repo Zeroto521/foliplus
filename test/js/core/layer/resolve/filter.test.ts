@@ -1,4 +1,4 @@
-// Unit tests for core/layer/filter — pure evaluator over the filter AST.
+// Unit tests for core/layer/resolve/filter — pure evaluator over the filter AST.
 //
 // The evaluator is the single point of truth for the AST's edge semantics,
 // which are stated once here and pinned:
@@ -1037,7 +1037,7 @@ describe("compiled predicate parity with the interpreter", () => {
   it("keeps compiled matches correct after FIFO eviction", () => {
     // Distinct content keys force recompiles and exercise the FIFO path.
     // This case does not verify the 512-entry upper bound — see the
-    // COMPILED_LIMIT note in core/layer/filter.ts.
+    // COMPILED_LIMIT note in core/layer/resolve/filter.ts.
     const step = (n: number): LayerFilter => ({
       kind: "atom",
       field: "v",

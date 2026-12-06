@@ -1,4 +1,4 @@
-// Unit tests for core/layer/filterStore — the single per-layer, multi-source
+// Unit tests for core/layer/runtime/filterStore — the single per-layer, multi-source
 // filter host orchestration. Persistence is injected: the controller owns
 // OrderDoc.filters and hands the store read/write closures, so these tests use
 // an in-memory adapter and assert on the exact doc record the store writes.

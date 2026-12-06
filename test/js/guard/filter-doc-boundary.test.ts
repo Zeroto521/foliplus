@@ -37,6 +37,7 @@ const strip = (src: string): string =>
   );
 
 const MODEL = "core/layer/model/filterIntent.ts";
+const FILTER_STORE = "core/layer/runtime/filterStore.ts";
 
 const violations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
@@ -50,10 +51,10 @@ const violations = (files: Record<string, string>): string[] => {
     if (/filter_store/.test(src)) {
       found.push(`${file}: retired filter_store key in production`);
     }
-    if (file === "core/layer/filterStore.ts" && /#platform\/storage/.test(src)) {
+    if (file === FILTER_STORE && /#platform\/storage/.test(src)) {
       found.push(`${file}: filter store must not touch storage`);
     }
-    if (file === "core/layer/filterStore.ts" && !/filterNamespaceOf\(/.test(code)) {
+    if (file === FILTER_STORE && !/filterNamespaceOf\(/.test(code)) {
       found.push(`${file}: namespace must come from filterNamespaceOf`);
     }
     if (
@@ -104,6 +105,16 @@ describe("filter document boundary (T4)", () => {
     expect(violations(sources())).toEqual([]);
   });
 
+  it("keeps file pins live (stale path is RED)", () => {
+    const files = sources();
+    expect(files[MODEL], MODEL).toBeTruthy();
+    expect(files[FILTER_STORE], FILTER_STORE).toBeTruthy();
+    expect(
+      files["core/layer/resolve/filterFeature.ts"],
+      "core/layer/resolve/filterFeature.ts",
+    ).toBeTruthy();
+  });
+
   it("rejects a second filter mirror (death control)", () => {
     const src = sources();
     src["control/LayerControl/probe.ts"] = "const layerFilters = new Map();";
@@ -134,10 +145,9 @@ describe("filter document boundary (T4)", () => {
 
   it("rejects storage access inside the filter store (death control)", () => {
     const src = sources();
-    src["core/layer/filterStore.ts"] +=
-      '\nimport { saveRecord } from "#platform/storage.js";';
+    src[FILTER_STORE] += '\nimport { saveRecord } from "#platform/storage.js";';
     expect(violations(src)).toContain(
-      "core/layer/filterStore.ts: filter store must not touch storage",
+      `${FILTER_STORE}: filter store must not touch storage`,
     );
   });
 
@@ -159,7 +169,7 @@ const probe = (filter: LayerFilter | undefined) => { if (filter === undefined) t
 
 describe("one value predicate for the probe and the full builder", () => {
   const HOST_FILE = "control/LayerControl/domain/filterHost.ts";
-  const BUILDER_FILE = "core/layer/filterFeature.ts";
+  const BUILDER_FILE = "core/layer/resolve/filterFeature.ts";
 
   it("both production call sites use the core predicate", () => {
     const files = sources();

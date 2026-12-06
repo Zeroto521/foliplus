@@ -1,4 +1,4 @@
-// core/layer/filterFeature — generic per-feature attribute snapshot + filter set.
+// core/layer/resolve/filterFeature — generic per-feature attribute snapshot + filter set.
 //
 // The generic filter for ordinary data layers (GeoJSON polygons / lines /
 // circles / markers) needs a per-feature field view that the point snapshot
@@ -27,9 +27,9 @@
 //
 // No DOM, no h3 — `filterLeafSet` is pure over { LayerFilterFeatures,
 // LayerFilter }, so it is unit-testable without a browser.
+import type { LabelAwareLayer } from "../model/layer.js";
+import { walkLeaf } from "../runtime/walkLeaf.js";
 import { type LayerFilter, compiledMatches, filterKey } from "./filter.js";
-import type { LabelAwareLayer } from "./model/layer.js";
-import { walkLeaf } from "./runtime/walkLeaf.js";
 import { isFiniteNumber, isInternalProperty } from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean

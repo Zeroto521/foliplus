@@ -5,8 +5,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const FILTER = "foliplus/js/core/layer/filter.ts";
-const FEATURE = "foliplus/js/core/layer/filterFeature.ts";
+const FILTER = "foliplus/js/core/layer/resolve/filter.ts";
+const FEATURE = "foliplus/js/core/layer/resolve/filterFeature.ts";
 const read = (file: string): string => readFileSync(resolve(ROOT, file), "utf8");
 
 const stripComments = (src: string): string =>

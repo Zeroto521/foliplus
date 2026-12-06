@@ -10,7 +10,7 @@ import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const VOCAB = "foliplus/js/core/layer/filter.ts";
+const VOCAB = "foliplus/js/core/layer/resolve/filter.ts";
 
 /** Exact file|source-line exemptions: only the vocabulary declaration. */
 const ALLOWED_RAW_KINDS: Record<string, string> = {

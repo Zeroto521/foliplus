@@ -14,7 +14,7 @@
 // vocabulary instead of being re-derived per caller.
 //
 // This is the VALUE kind (numeric / category), deliberately NOT:
-//  - the filter field kind (core/layer/filterFeature.ts FieldKind:
+//  - the filter field kind (core/layer/resolve/filterFeature.ts FieldKind:
 //    "numeric" / "string" / "boolean" — how a filter stores a field), and
 //  - the icon source kind (ICON_KIND.GLYPH in core/layer/intent.ts), and
 //  - the style mode (STYLE_MODE solid/value/original in core/layer/intent.ts).

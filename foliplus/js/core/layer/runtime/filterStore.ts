@@ -1,4 +1,4 @@
-// core/layer/filterStore — per-layer, multi-source filter host orchestration.
+// core/layer/runtime/filterStore — per-layer, multi-source filter host orchestration.
 //
 // A map hosts several filter-capable surfaces (a data-layer's feature filter,
 // a measurement type filter, an aggregation include set). Each used to own its
@@ -24,8 +24,7 @@ import {
   clearFilterConditions,
   isFilterConditionOwned,
   writeFilterCondition,
-} from "./command/filter.js";
-import { type LayerFilter, filtersEqual } from "./filter.js";
+} from "../command/filter.js";
 // The barrel is the live-root seam: the build registry folds deep #core/layer
 // imports back into the barrel, so importing the helpers from there is what
 // keeps their re-exports alive.
@@ -39,8 +38,9 @@ import {
   HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
   resolveFilterIntent,
-} from "./index.js";
-import type { FilterStoreAdapter } from "./model/filterSource.js";
+} from "../index.js";
+import type { FilterStoreAdapter } from "../model/filterSource.js";
+import { type LayerFilter, filtersEqual } from "../resolve/filter.js";
 import { ensureMapFoliplus, mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 

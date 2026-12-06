@@ -2,7 +2,6 @@
 // Final ownership follows the runtime split; do not anchor new logic here
 // — add it to the owning runtime module.
 import type { CAP_TIER, PANE_ROLE } from "../const.js";
-import type { LayerFilter, LayerFilterModel } from "../filter.js";
 import type { LabelConfig } from "../intent.js";
 import type {
   AuthorZoomRange,
@@ -10,6 +9,7 @@ import type {
   LayerInfo,
   LayerKind,
 } from "../model/layer.js";
+import type { LayerFilter, LayerFilterModel } from "../resolve/filter.js";
 import type { LayerRole } from "../role.js";
 
 /** Where a layer's paint actually lives. `LayerInfoRegistry.carrierFor` builds it
