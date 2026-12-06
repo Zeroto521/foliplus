@@ -82,19 +82,51 @@ const FORBIDDEN_TAGS = new Set(
   ),
 );
 
-/** A `<style>` inside an SVG must be pure CSS rules — no `javascript:` and no
- *  tag-like content that could break out of the style text. Repository icons
- *  legitimately use `fill:var(--…)`, so var() must survive. */
+/** A `<style>` inside an SVG must be pure CSS rules that cannot fetch.
+ *
+ *  A rule block may still reach the network through CSS: `url(…)` and
+ *  `image-set(…)` load resources, `@import`/`@font-face` load stylesheets and
+ *  fonts, and `expression(…)` executes in legacy engines. The gate therefore
+ *  allows only a block of rules whose every function call is in
+ *  STYLE_SAFE_FUNCTIONS; `url()` is never safe here, not even a local
+ *  `url(#g)` (the allowlist keeps no `id`, so the reference would dangle).
+ *  Repository icons legitimately use `fill:var(--…)`, so var() must survive. */
 const STYLE_RULE_RE = /^[\s\S]*\{[\s\S]*\}$/;
-const STYLE_BAD_RE = /(javascript:|<)/i;
+/** An at-rule can fetch, and a backslash enables the CSS escapes that would
+ *  hide a function name; an icon rule needs neither. */
+const STYLE_BAD_RE = /[@\\<>]|javascript:/i;
+/** The only functions an icon's style block may call: color construction and
+ *  arithmetic. Anything else (url, image-set, expression, …) is rejected. */
+const STYLE_SAFE_FUNCTIONS = new Set([
+  "calc",
+  "clamp",
+  "hsl",
+  "hsla",
+  "max",
+  "min",
+  "rgb",
+  "rgba",
+  "var",
+]);
+const STYLE_FN_RE = /([a-z-]+)\s*\(/gi;
+
+/** Whether a style element's text is a rule block with no fetch channel. */
+const styleIsSafe = (text: string): boolean =>
+  STYLE_RULE_RE.test(text) &&
+  !STYLE_BAD_RE.test(text) &&
+  [...text.matchAll(STYLE_FN_RE)].every(m =>
+    STYLE_SAFE_FUNCTIONS.has(m[1].toLowerCase()),
+  );
 
 /** An attribute value carrying a URL: a `url(…)` wrapper, a bare scheme
  *  (`fill="http://…"`, `data:`), or a protocol-relative ref.
  *
  *  Deliberately narrow. Anything with a colon that is NOT a URL must keep
- *  working — `fill="none"`, `stroke="currentColor"`, `fill="#fff"`, `var()`,
- *  and the unquoted local ref `fill="url(#g)"`. Those have colons because the
- *  CSS value grammar is not a URL, not because they fetch. */
+ *  working — `fill="none"`, `stroke="currentColor"`, `fill="#fff"`, `var()`.
+ *  Those have colons because the CSS value grammar is not a URL, not because
+ *  they fetch. A `url(#id)` local paint reference counts as a URL too: the
+ *  allowlist keeps no `id`, so it can only dangle (or resolve against an
+ *  unrelated page element), and gradients/defs are not supported. */
 const isUrlValue = (v: string): boolean => {
   const s = v.trim().toLowerCase();
   if (s.startsWith("url(")) {
@@ -102,7 +134,7 @@ const isUrlValue = (v: string): boolean => {
       .slice(4, s.length - 1)
       .trim()
       .replace(/^["']|["']$/g, "");
-    return isUrlRef(inner);
+    return isUrlRef(inner) || inner.startsWith("#");
   }
   return isUrlRef(s);
 };
@@ -158,8 +190,7 @@ const sanitizeSubtree = (node: Element): void => {
       continue;
     }
     if (lower === "style") {
-      const text = el.textContent ?? "";
-      if (!STYLE_RULE_RE.test(text) || STYLE_BAD_RE.test(text)) el.remove();
+      if (!styleIsSafe(el.textContent ?? "")) el.remove();
       continue;
     }
     stripAttrs(el);
@@ -188,7 +219,8 @@ const isAllowedAttr = (
   if (!ALLOWED_ATTRS.has(lower)) return false;
   // Presentation attributes must not carry a URL. An external paint server
   // (`fill="url(http://…)"`) is a network fetch and an exfiltration channel;
-  // a local ref (`fill="url(#g)"`) is ordinary SVG and stays.
+  // a local ref (`fill="url(#g)"`) is dropped too because its `id` target is
+  // not allowlisted (see isUrlValue).
   if (isUrlValue(value)) return false;
   return true;
 };

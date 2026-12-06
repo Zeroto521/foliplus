@@ -58,13 +58,18 @@ describe("parseSVG — accepts presentation SVG", () => {
     expect(line.getAttribute("stroke-linecap")).toBe("round");
   });
 
-  it("keeps a gradient + path icon (the repository's typical icon shape)", () => {
+  it("keeps a path icon with its presentation attributes", () => {
     const out = parseSVG(
-      `<svg viewBox="0 0 20 20" width="20" height="20"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f00"/></linearGradient></defs><path d="M2 18 L10 2 L18 18 Z" fill="url(#g)" stroke="#000" stroke-width="1"/></svg>`,
+      `<svg viewBox="0 0 20 20" width="20" height="20"><path d="M2 18 L10 2 L18 18 Z" fill="#f00" stroke="#000" stroke-width="1"/></svg>`,
     );
-    const host = mount(out);
-    expect(host.querySelector("path")!.getAttribute("d")).toBe("M2 18 L10 2 L18 18 Z");
-    expect(host.querySelector("linearGradient")).not.toBeNull();
+    const path = mount(out).querySelector("path")!;
+    expect(path.getAttribute("d")).toBe("M2 18 L10 2 L18 18 Z");
+    expect(path.getAttribute("fill")).toBe("#f00");
+    expect(
+      path.getAttribute("stroke") === "#000" ||
+        path.getAttribute("stroke") === "#000000",
+    ).toBe(true);
+    expect(path.getAttribute("stroke-width")).toBe("1");
   });
 });
 
@@ -131,6 +136,35 @@ describe("parseSVG — strips executable content", () => {
     expect(mount(out).querySelector("style")).toBeNull();
   });
 
+  it("drops a style block that can fetch (url / @import / @font-face / image-set)", () => {
+    // Every one of these makes the browser issue a network request when the
+    // sanitized SVG reaches an innerHTML sink; the allowlist gate must not let
+    // a CSS fetch channel through. `url(#g)` is included: a local paint
+    // reference has no surviving target (id is not allowed), so it is the
+    // same dangling-reference defect as the attribute case below.
+    for (const css of [
+      "a{background:url(https://evil.example/x.png)}",
+      "a{fill:url(#g)}",
+      "@font-face{src:url(https://evil.example/f.woff)}",
+      "@import url(https://evil.example/x.css); a{fill:red}",
+      "a{background-image:image-set('https://evil.example/x.png' 1x)}",
+      "a{width:expression(alert(1))}",
+    ]) {
+      const out = parseSVG(
+        `<svg viewBox="0 0 10 10"><style>${css}</style><rect width="4" height="4"/></svg>`,
+      );
+      expect(mount(out).querySelector("style"), css).toBeNull();
+      expect(mount(out).querySelector("rect"), css).not.toBeNull();
+    }
+  });
+
+  it("keeps a style block built from non-fetching CSS functions", () => {
+    const out = parseSVG(
+      `<svg viewBox="0 0 10 10"><style>.a{fill:var(--icon-color);stroke:rgba(0,0,0,.5);width:calc(100% - 2px)}</style><rect class="a" width="4" height="4"/></svg>`,
+    );
+    expect(mount(out).querySelector("style")).not.toBeNull();
+  });
+
   it("drops <foreignObject> and any nested HTML content", () => {
     const out = parseSVG(
       `<svg viewBox="0 0 10 10"><foreignObject><div>x</div></foreignObject><rect width="4" height="4"/></svg>`,
@@ -180,11 +214,28 @@ describe("parseSVG — drops non-presentation attributes", () => {
     expect(mount(out).querySelector("rect")!.hasAttribute("fill")).toBe(false);
   });
 
-  it("keeps local gradient references (url(#id), not a fetch)", () => {
+  it("drops a local paint reference whose target cannot survive the allowlist", () => {
+    // `id` is not allowlisted, so keeping `url(#g)` would leave a dangling
+    // reference that can resolve against an unrelated page element. The gate
+    // therefore drops the reference too (gradients are not supported; see the
+    // module comment).
     const out = parseSVG(
-      `<svg viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient></defs><rect width="4" height="4" fill="url(#g)"/></svg>`,
+      `<svg viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient></defs><rect width="4" height="4" fill="url(#g)" stroke="url(#g)"/></svg>`,
     );
-    expect(mount(out).querySelector("rect")!.getAttribute("fill")).toBe("url(#g)");
+    const rect = mount(out).querySelector("rect")!;
+    expect(rect.hasAttribute("fill")).toBe(false);
+    expect(rect.hasAttribute("stroke")).toBe(false);
+    // Invariant, not just the two attributes above: every url(#id) that
+    // survives must have a matching id target in the same output.
+    const host = mount(out);
+    const ids = new Set([...host.querySelectorAll("[id]")].map(el => el.id));
+    for (const el of host.querySelectorAll("*")) {
+      for (const attr of [...el.attributes]) {
+        for (const m of attr.value.matchAll(/url\(\s*#([^)]+)\)/g)) {
+          expect(ids.has(m[1]), `${attr.name}=url(#${m[1]}) has no target`).toBe(true);
+        }
+      }
+    }
   });
 
   it("keeps every non-URL value that merely contains a colon", () => {
