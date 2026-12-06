@@ -33,18 +33,14 @@ interface ApplyPorts {
   publish(version: number, hints: readonly ViewChangeHint[]): void;
 }
 
-interface ApplyResult {
-  doc: OrderDoc;
-  view: OrderView;
-}
-
 /** Apply one document. Returns null for a same-reference no-op; the caller
- *  keeps the same doc/view objects and skips every port. */
+ *  keeps the same doc/view objects and skips every port. The result shape is
+ *  inline because no consumer ever named it. */
 const applyOrder = (
   next: OrderDoc,
   opts: ApplyOpts,
   ports: ApplyPorts,
-): ApplyResult | null => {
+): { doc: OrderDoc; view: OrderView } | null => {
   if (next === ports.current && !opts.force) return null;
   // Presence is produced by the resolve, not injected by the command layer:
   // one facade resolve per apply, no second presence set that could drift from the view.
