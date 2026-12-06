@@ -1,5 +1,5 @@
 // test/js/guard/query-api-facade — the read facade stays read-only and the write funnel stays single.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { stripComments, walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,9 +11,6 @@ const CONTROL_DIR = resolve(ROOT, "foliplus/js/control");
 const LAYER_CONTROL_PREFIX = "foliplus/js/control/LayerControl/";
 const MEASURE_MANAGER = "foliplus/js/control/MeasureControl/manager/index.ts";
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
-const stripComments = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\r\n]*/g, "");
-
 const BANNED = [
   { label: "order doc write", re: /\borderDoc\s*=/ },
   { label: "filter write", re: /filterStore\.(setFilter|reset)\s*\(/ },
