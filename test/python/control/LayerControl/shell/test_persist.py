@@ -580,3 +580,65 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 f"reload reverted the third-party component's rename to the "
                 f"author default: {after_reload}"
             )
+
+
+class TestFolderReloadE2E(LayerControlBrowserBase):
+    """A declared folder and its member stay one block across a reload."""
+
+    def test_declared_folder_block_survives_reload(self, browser, tmp_path):
+        """The folder row and its member row are the same block after reload.
+
+        The declaration is reconciled into the LayerDoc before the first
+        render; the reload page has only localStorage, so an equality of the
+        whole row/block shape proves the folder identity and the member's
+        parent survived the persistence funnel, not just that two rows exist.
+        """
+        layer = folium.GeoJson(
+            json.dumps(load_geojson("common", "polygons_fuzhou_3offset")),
+            name="Folder member",
+            foliplus={"folder": "Ops"},
+        )
+
+        def read(page):
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl", state="attached", timeout=10000
+            )
+            # Idempotent: clicks the toggle only while the panel is collapsed.
+            assert page.evaluate(_js("LayerControl/open_panel")) is True
+            page.wait_for_timeout(500)
+            return page.evaluate(_js("LayerControl/folder_reload_read"))
+
+        with use_page(
+            self._make_page, browser, tmp_path, layer, slug="folder_reload"
+        ) as (page, _errors):
+            before = read(page)
+            assert before is not None, "the panel did not render"
+            assert [b["folder"] for b in before["blocks"]] == ["ops"], before
+            assert before["blocks"][0]["name"] == "Ops", before
+            assert before["blocks"][0]["members"], (
+                f"the declared member is not inside the folder block: {before}"
+            )
+
+            # Persist a state that DIFFERS from the declaration: the HTML CONFIG
+            # still declares "Ops", so only a surviving layer_doc can show the
+            # renamed folder after a reload.
+            renamed = page.evaluate(
+                "() => window.__layerCtrl.mgr.renameFolder('overlay', 'ops', 'Renamed')"
+            )
+            assert renamed == {"ok": True}, renamed
+            page.wait_for_timeout(300)
+            page.reload(wait_until="domcontentloaded")
+            after = read(page)
+            # The key is the identity (it survives), and the name is the
+            # persisted one, not the declared fallback.
+            assert [b["folder"] for b in after["blocks"]] == ["ops"], after
+            assert after["blocks"][0]["name"] == "Renamed", (
+                f"the persisted rename did not survive the reload: {after}"
+            )
+
+            # Negative control: with no storage the declaration rebuilds "Ops",
+            # so the assertion above cannot pass on the default document.
+            page.evaluate("() => window.localStorage.clear()")
+            page.reload(wait_until="domcontentloaded")
+            fallback = read(page)
+            assert [b["name"] for b in fallback["blocks"]] == ["Ops"], fallback
