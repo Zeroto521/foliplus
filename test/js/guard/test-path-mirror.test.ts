@@ -64,8 +64,6 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "wall-clock gate for the label replay (control/LayerControl/label/index.ts renderLabels); the -perf suffix marks it a timing gate, not a mirror of a labelReplay-perf module",
   "control/ExportControl/config.type":
     "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
-  "control/ExportControl/renderer/index.paintOrder":
-    "aspect test of the aggregate renderer module (render() pass order); no single module file",
   "control/FullscreenControl/config.type":
     "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
   "control/LayerControl/config.type":

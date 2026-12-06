@@ -1,8 +1,11 @@
-// test/js/control/ExportControl/renderer/index.paintOrder.test.ts
+// test/js/control/ExportControl/renderer/index.compositing.test.ts
 // The export draws layers in painter's order: LayerAPI is top-to-bottom
 // (core/layer/runtime/z.ts: index 0 is the topmost), so the render passes must
 // paint the last registry entry first and the topmost entry last. A forward
 // walk over api.layers paints the bottom layer last and it covers the top one.
+//
+// The fixtures below therefore list layers top-first, exactly like
+// api.layers: the entry at index 0 is the one drawn last.
 import { MockTileLayer, makeRenderer, makeTileLayer } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";

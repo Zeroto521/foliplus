@@ -135,30 +135,40 @@ class ExportRenderer {
     return calcTiles(this.map, tileLayer, bounds, zoom, scaleVal);
   }
 
-  /** Share of the progress range each phase of render() may occupy.
+  /** Share of the progress range each pass may move, in percent.
    *
-   *  Tiles get the most, since they are the only phase that waits on the
+   *  Tiles get the most, since they are the only pass that waits on the
    *  network and therefore dominates real export time; the vector/marker
    *  passes are fast but still happen before the canvas is done.  The top
    *  10 points are deliberately unused here — they belong to the manager,
    *  which owns the blob encoding.  That way 100 means the download has
    *  started, not that tiles have finished loading, which is when the
-   *  download was previously reported as complete. */
-  private static readonly PHASES = {
-    tiles: [0, 70],
-    layers: [71, 90],
-  } as const;
+   *  download was previously reported as complete.
+   *
+   *  These are shares of ONE weighted value, not sequential bands: the passes
+   *  interleave in paint order, so a tile layer that is not at the bottom must
+   *  still move the bar, and a layer drawn before it must not swallow its
+   *  share. */
+  private static readonly PHASES = { tiles: 70, layers: 20 } as const;
 
-  /** Map a [0,1] fraction to the given percent range, monotonically. */
-  private static mapPhase(fraction: number, [lo, hi]: readonly [number, number]) {
-    return Math.min(hi, lo + Math.round(fraction * (hi - lo)));
+  /** Weighted progress over both passes. Each fraction only grows, and the
+   *  value is continuous at the tile ceiling, so it is monotonic whichever
+   *  pass finishes first. While tiles are still loading the bar stays in the
+   *  tile range; once they are done it walks the layer range. */
+  private static progressOf(tileFraction: number, layerFraction: number): number {
+    const { tiles, layers } = ExportRenderer.PHASES;
+    return tileFraction < 1
+      ? Math.round(tiles * tileFraction)
+      : tiles + Math.round(layers * layerFraction);
   }
 
   /** Orchestrate all rendering passes in painter's-algorithm order.
    *  Passes: tiles → SVG → canvas → markers → FA → text → remaining.
-   *  `api.layers` is top-to-bottom (LayerInfoRegistry index 0 is the topmost,
-   *  see core/layer/runtime/z.ts), so `paintOrder` reverses it once and every
-   *  pass draws bottom-to-top: the last draw of a pixel is the layer on top.
+   *  `api.layers` is top-to-bottom: `zFor` prices a layer's slot as
+   *  base + (count - index) * step from the registry index (core/layer/runtime/
+   *  z.ts, fed by controller.computeZIndex), so index 0 is the topmost pane.
+   *  `paintOrder` reverses it once and every pass draws bottom-to-top: the
+   *  last draw of a pixel is the layer on top.
    *
    *  onProgress reports 0..90 over those passes, monotonically.  It never
    *  reports 100: the canvas still has to be encoded before it can be
@@ -320,9 +330,9 @@ class ExportRenderer {
           grandTotal += tiles.length;
         }
         if (grandTotal === 0) {
-          // No tiles to download, so the remaining phases start from the top
-          // of their range instead of from 0.
-          rc.onProgress?.(ExportRenderer.PHASES.layers[0]);
+          // No tiles to download: the tile share is already complete, so the
+          // bar starts at the layer range instead of staying at 0.
+          rc.onProgress?.(ExportRenderer.PHASES.tiles);
         }
       }
 
@@ -370,9 +380,9 @@ class ExportRenderer {
           await this.renderTileLayer(rc, bucket.tiles, bucket.layer, handled => {
             tilesDone += handled;
             rc.onProgress?.(
-              ExportRenderer.mapPhase(
+              ExportRenderer.progressOf(
                 tilesDone / grandTotal,
-                ExportRenderer.PHASES.tiles,
+                passable.length > 0 ? drawn / passable.length : 0,
               ),
             );
           });
@@ -383,7 +393,6 @@ class ExportRenderer {
         // Callback-only layers (e.g. HeatmapControl canvas) — render via stored canvas
         if (surface) {
           await this.renderCanvasElement(rc, surface);
-          drawn++;
         } else if (layer) {
           // The layer's own shadows go down first: a shadow sits one z-step
           // BELOW the icon it belongs to (its pane is under the base pane), so
@@ -467,9 +476,9 @@ class ExportRenderer {
         }
         drawn++;
         rc.onProgress?.(
-          ExportRenderer.mapPhase(
+          ExportRenderer.progressOf(
+            grandTotal > 0 ? tilesDone / grandTotal : 1,
             drawn / passable.length,
-            ExportRenderer.PHASES.layers,
           ),
         );
       }

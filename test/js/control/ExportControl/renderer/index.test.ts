@@ -1271,9 +1271,9 @@ describe("ExportRenderer — render passes", () => {
         onProgress,
       );
 
-      // A zero denominator must not divide by zero: there is still a vector pass
-      // to report, so the bar starts at the layer range instead of staying at 0.
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([71, 90]);
+      // A zero denominator must not divide by zero: the tile share is complete
+      // by definition, so the bar starts at the layer range instead of 0.
+      expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
       expect(renderTileLayer).not.toHaveBeenCalled();
     });
 
@@ -1328,7 +1328,7 @@ describe("ExportRenderer — render passes", () => {
       // layer range to reach 90.
       expect(calcTiles).not.toHaveBeenCalled();
       expect(renderTileLayer).not.toHaveBeenCalled();
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([71, 90]);
+      expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
     });
 
     it("records failing tiles end-to-end and resets stats between renders", async () => {
@@ -1523,9 +1523,11 @@ describe("ExportRenderer — render passes", () => {
       const tileLayer = spy("renderTileLayer");
       // The draw pass reports one step per batch, so the callback is what puts a
       // number on the bar at all.
+      // Report every tile so the tile share completes: the bar only enters
+      // the layer range once the tile fraction is 1.
       tileLayer.mockImplementation(
-        async (_rc: any, _tiles: any, _layer: any, cb: any) => {
-          cb(1);
+        async (_rc: any, tiles: any, _layer: any, cb: any) => {
+          cb(tiles.length);
         },
       );
       const markers = spy("collectPaneRoots");
@@ -1550,12 +1552,13 @@ describe("ExportRenderer — render passes", () => {
       expect(iconPasses).not.toHaveBeenCalled();
       expect(textPasses).not.toHaveBeenCalled();
       expect(remainingPasses).not.toHaveBeenCalled();
-      // The tile pass still runs (it is the middle entry), but the bottom
-      // vector entry already moved the bar into the layer range, so the tile
-      // value is masked by the monotonic guard. The two passable entries walk
-      // the layer range to its top at 90.
+      // The tile pass runs in the middle and completes the tile share, which
+      // is reported with the layer fraction reached so far (one of two
+      // entries): 80. The canvas entry then takes the bar to 90. The vector
+      // entry is drawn first, but while tiles are loading the bar stays in the
+      // tile range, so nothing is reported before that.
       expect(tileLayer).toHaveBeenCalled();
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([81, 90]);
+      expect(onProgress.mock.calls.map(call => call[0])).toEqual([80, 90]);
     });
 
     it("renders a layer's label labels right after its content", async () => {
@@ -1831,7 +1834,7 @@ describe("ExportRenderer — render passes", () => {
       // runs first and finds nothing here, so the marker sweep is the last call.
       expect(markers.mock.results.at(-1)!.value).toHaveLength(1);
       // No tile layer, so the range opens at 71 and the one entry closes it.
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([71, 90]);
+      expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
     });
 
     it("counts a missing pane as drawn and keeps reporting progress", async () => {
@@ -1864,7 +1867,7 @@ describe("ExportRenderer — render passes", () => {
       expect(markers).toHaveBeenCalledWith(["gone-pane"]);
       // No visible tile layer: 71 opens the layer range, and the single entry
       // closes it at 90 even though its pane was missing.
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([71, 90]);
+      expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
     });
 
     it("resolves each entry once and draws the carrier it snapshotted", async () => {
@@ -1907,7 +1910,7 @@ describe("ExportRenderer — render passes", () => {
         // The snapshotted carrier is the one the layer pass walks, and the single
         // unit still closes the range.
         expect(panes).toHaveBeenCalledWith(fakeLayer, expect.anything());
-        expect(onProgress.mock.calls.map(call => call[0])).toEqual([71, 90]);
+        expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
       } finally {
         map.foliplus = previous;
         map.getPane = previousGetPane;
