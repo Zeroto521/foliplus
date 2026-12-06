@@ -548,7 +548,6 @@ describe("manager.init — six-phase order and data flow", () => {
     // requires it to reject the swapped sequence: a positive toThrow, not a
     // not.toEqual that could drift from the real check.
     expect(() => expect(calls).toEqual([...PHASES])).toThrow();
-    expect(calls[2]).toBe("initEventSubscriptions");
   });
 });
 

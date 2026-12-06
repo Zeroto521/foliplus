@@ -10,13 +10,14 @@
   if (!panel) return null;
   const rows = [...panel.querySelectorAll(".foliplus-layer-item")].map(el => ({
     folder: el.getAttribute("data-folder-key"),
+    name: el.getAttribute("data-folder-name"),
     layer: el.getAttribute("data-layer-id"),
   }));
   const blocks = [];
   let current = null;
   for (const row of rows) {
     if (row.folder) {
-      current = { folder: row.folder, members: [] };
+      current = { folder: row.folder, name: row.name, members: [] };
       blocks.push(current);
     } else if (current && row.layer) {
       current.members.push(row.layer);
