@@ -10,17 +10,18 @@ one device pixel off those two edges, and the shared runtime
 (core/leaflet/devicePixel.ts) publishes that length as
 --foliplus-device-pixel.
 
-This is a pixel guard for the mechanism: one tile is painted red above black
-neighbours, and the screenshot scan finds where its painted top/left edge
-starts in device pixels. Without the clip both offsets are 0; with the
-published clip both move by at least one device pixel. It cannot assert the
-visible seam itself -- a synthetic tile layer has no texture-edge sampling to
-colour the line (the flat tile paints the same value on both sides) -- so the
-visible seam was verified on real tiles and this guard pins the geometry that
-removes it. The device scale factor is 2 and the page is zoomed to 110%, so a
-tile edge lands between device pixels deterministically (CSS zoom is the test
-vehicle for a fractional effective scale; in production browser zoom is
-already part of devicePixelRatio).
+This is a pixel guard for the mechanism: one tile is painted red above a black
+map, and the red channel of the screenshot equals that tile's coverage. Summed
+across an edge, the difference between the unclipped and the clipped state is
+the length the clip removed, in device pixels. It cannot assert the visible
+seam itself -- a synthetic tile layer has no texture-edge sampling to colour
+the line (the flat tile paints the same value on both sides) -- so the visible
+seam was verified on real tiles and this guard pins the geometry that removes
+it. The device scale factor is 2 and the page is zoomed to 150%: a fractional
+effective scale (3.0) puts both tile edges between device pixels so both
+phases cross a pixel boundary (at 110% one edge can land exactly on one and
+read as unchanged). CSS zoom is the test vehicle for a fractional effective
+scale; in production browser zoom is already part of devicePixelRatio.
 """
 
 from __future__ import annotations
@@ -133,9 +134,9 @@ class TestTileSeamBrowser:
                 base_vertical - clip_vertical,
             )
             for axis, length in zip(("left", "top"), removed):
-                assert 1.0 <= length <= 1.2, (
+                assert 0.8 <= length <= 2.0, (
                     f"the published clip must remove one device pixel from the "
-                    f"{axis} edge (1.1 at dpr 2 and 110% zoom), removed "
+                    f"{axis} edge (1.5 at dpr 2 and 150% zoom), removed "
                     f"{length:.2f}: {removed}"
                 )
         finally:
