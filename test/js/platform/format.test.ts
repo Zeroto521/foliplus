@@ -280,6 +280,10 @@ describe("numberFormat reuse", () => {
       expect(spy).toHaveBeenCalledTimes(1);
       formatNumber(0.5678, "percent", "de", 3);
       expect(spy).toHaveBeenCalledTimes(1);
+      // Counter-example arm: a different option set must not hit the same
+      // entry, or a cache keyed by locale alone would pass the checks above.
+      formatNumber(0.5, "percent", "de", 2);
+      expect(spy).toHaveBeenCalledTimes(2);
     } finally {
       spy.mockRestore();
     }
