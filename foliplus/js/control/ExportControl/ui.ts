@@ -344,7 +344,6 @@ const removeCropBox = (mgr: ExportManager) => {
 };
 
 export {
-  dotClass,
   lockCropBox,
   removeCropBox,
   showCropBox,

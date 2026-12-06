@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { BUTTON_CLASS, PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/ExportControl/const.js";
-import { dotClass } from "#control/ExportControl/ui.js";
 
 // ===========================================================================
 // Static exported constants (value-only tests, no mocking needed).
@@ -177,13 +176,6 @@ describe("CLASSES", () => {
     expect(BUTTON_CLASS.DOT).toBe("foliplus-dot");
     expect(BUTTON_CLASS.DOT_HOLLOW).toBe("foliplus-dot-hollow");
     expect(BUTTON_CLASS.DOT_SOLID).toBe("foliplus-dot-solid");
-    // DOM builders join the dot look with the local positioning hook.
-    expect(dotClass("hollow", CONST.CLASSES.HANDLE)).toBe(
-      "foliplus-dot foliplus-dot-hollow foliplus-export-handle",
-    );
-    expect(dotClass("solid", CONST.CLASSES.EXPORT_CROP_CENTER)).toBe(
-      "foliplus-dot foliplus-dot-solid foliplus-export-center",
-    );
   });
 });
 
