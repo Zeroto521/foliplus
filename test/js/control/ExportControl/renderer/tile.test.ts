@@ -1,11 +1,12 @@
 import {
   installTileGlobals,
   makeEPSG3857Mock,
+  makeMockCtx,
   makeRenderer,
   makeTileLayer,
 } from "./fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { calcTiles } from "#control/ExportControl/renderer/tile.js";
+import { calcTiles, tilePositions } from "#control/ExportControl/renderer/tile.js";
 
 vi.mock("#control/ExportControl/util.js", async () => {
   const actual = await vi.importActual<any>("#control/ExportControl/util.js");
@@ -353,6 +354,93 @@ describe("calcTiles", () => {
     expect(subdomainSets).toEqual(new Set(["a", "b"]));
   });
 });
+//===========================================================================
+
+/** Composite coverage of the destination rectangles on a device-pixel grid.
+ *  A browser rasterises a fractional destination edge with partial coverage,
+ *  and two partial draws over the same pixel do not add up to full opacity
+ *  (source-over: 1-(1-a)(1-b)). A "seam" is an interior pixel whose composite
+ *  coverage is below 1: it shows the background through the tile join. */
+const seamPixels = (
+  tiles: Array<{ dx: number; dy: number; dw: number; dh: number }>,
+  w: number,
+  h: number,
+): number => {
+  const left = Math.max(0, Math.min(...tiles.map(t => t.dx)));
+  const right = Math.min(w, Math.max(...tiles.map(t => t.dx + t.dw)));
+  const top = Math.max(0, Math.min(...tiles.map(t => t.dy)));
+  const bottom = Math.min(h, Math.max(...tiles.map(t => t.dy + t.dh)));
+  let seams = 0;
+  for (let py = Math.floor(top); py < Math.ceil(bottom); py++) {
+    for (let px = Math.floor(left); px < Math.ceil(right); px++) {
+      const interior = px >= left && px + 1 <= right && py >= top && py + 1 <= bottom;
+      if (!interior) continue;
+      let kept = 1;
+      for (const t of tiles) {
+        const cx = Math.max(0, Math.min(px + 1, t.dx + t.dw) - Math.max(px, t.dx));
+        const cy = Math.max(0, Math.min(py + 1, t.dy + t.dh) - Math.max(py, t.dy));
+        if (cx > 0 && cy > 0) kept *= 1 - cx * cy;
+      }
+      if (1 - kept < 0.999) seams++;
+    }
+  }
+  return seams;
+};
+
+describe("tilePositions", () => {
+  const map = {
+    options: {
+      crs: {
+        infinite: false,
+        latLngToPoint: () => ({ x: 500.3, y: 300.7 }),
+      },
+    },
+    getZoom: () => 0,
+    getCenter: () => ({ lat: 0, lng: 0 }),
+  } as any;
+  const rc = {
+    ctx: makeMockCtx(),
+    rect: { left: 0, top: 0, width: 600, height: 1000 },
+    scale: 2.2,
+    contRect: { width: 800, height: 900 },
+    cw: 600,
+    ch: 1000,
+    sw: 600,
+    sh: 1000,
+  } as any;
+  const tiles = [0, 1].flatMap(k =>
+    [0, 1].map(j => ({
+      x: k,
+      y: j,
+      z: 0,
+      url: "u",
+      size: 256,
+      left: k * 256,
+      top: j * 256,
+    })),
+  );
+
+  it("draws a seamless pixel grid at dpr 2.2 (fractional tile edges)", () => {
+    const out = tilePositions(map, rc, tiles) as Array<{
+      dx: number;
+      dy: number;
+      dw: number;
+      dh: number;
+    }>;
+    expect(out.length).toBeGreaterThanOrEqual(4);
+    expect(seamPixels(out, rc.cw, rc.ch)).toBe(0);
+  });
+
+  it("keeps every destination edge integral", () => {
+    for (const t of tilePositions(map, rc, tiles)) {
+      expect(Number.isInteger(t.dx)).toBe(true);
+      expect(Number.isInteger(t.dy)).toBe(true);
+      expect(Number.isInteger(t.dw)).toBe(true);
+      expect(Number.isInteger(t.dh)).toBe(true);
+    }
+  });
+});
+
 //===========================================================================
 
 describe("calcTiles — branch edges", () => {
