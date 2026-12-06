@@ -34,8 +34,8 @@ const withAttr = (html: string, name: string): Element[] => {
 const decodeCssEscapes = (value: string): string =>
   value.replace(
     /\\([0-9a-fA-F]{1,6})\s?|\\(.)/g,
-    (_m, hex: string | undefined, ch: string | undefined) => {
-      if (hex === undefined) return ch ?? "";
+    (raw: string, hex: string | undefined, ch: string | undefined) => {
+      if (hex === undefined) return ch ?? raw;
       const cp = parseInt(hex, 16);
       return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "\uFFFD";
     },

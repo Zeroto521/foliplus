@@ -126,8 +126,8 @@ const styleIsSafe = (text: string): boolean =>
 const unescapeCss = (value: string): string =>
   value.replace(
     /\\([0-9a-fA-F]{1,6})[ \n\r\t\f]?|\\([^\n\r\f])/g,
-    (_match, hex: string | undefined, ch: string | undefined) => {
-      if (hex === undefined) return ch ?? "";
+    (raw: string, hex: string | undefined, ch: string | undefined) => {
+      if (hex === undefined) return ch ?? raw;
       const cp = parseInt(hex, 16);
       return cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff)
         ? String.fromCodePoint(cp)
