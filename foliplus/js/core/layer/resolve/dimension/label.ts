@@ -8,7 +8,7 @@
 // precedence or re-maps a provider key.
 //
 // The four exports have distinct roles, and only the first is the dimension's
-// registered read seam (DimensionSpec.read → labelOf):
+// registered read seam (core DimensionSpec.read names labelOf):
 //   labelOf                 read: defaults → declared → intent, plus provenance
 //   labelFromProvider       overlay: a delegated provider's own label keys on a
 //                           resolved value (not a second dimension read)
