@@ -26,26 +26,12 @@ const SYNC_FILTER_FRAME: FrameScheduler = {
 // control's own fixture module instead of climbing to test/js.
 export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
 
-/** A CONFIG with the heatmap fields the UI functions read, in English. The
- *  schema defaults come from the generated config fixture; the shortened
- *  scheme list and locale tables are test-specific overrides. */
+/** A CONFIG for the heatmap UI in English. The schema defaults come from the
+ *  generated config fixture; only the shortened scheme list and the locale
+ *  tables are test-specific overrides. */
 const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig =>
   makeControlConfig("HeatmapControl", {
     schemes: ["Reds", "Blues", "Greens"],
-    num_classes: 6,
-    method: "jenks",
-    color_scheme: "Reds",
-    agg: "count",
-    border_color: "#333333",
-    border_weight: 1.5,
-    fill_opacity: 0.7,
-    border_opacity: 0.9,
-    label_color: "#fff",
-    label_size: 11,
-    label_format: "auto",
-    label_show: true,
-    field: null,
-    folder: null,
     // Locale tables normally arrive inside CONFIG from the Python bridge; provide
     // the keys the hint assertions rely on so the scoped translator resolves.
     locale_tables: {
@@ -73,27 +59,7 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
   // on SearchControl and meta keys would resolve to the wrong prefix.
   // `confOverrides` wins last so a test can omit/replace a key (including
   // setting it to undefined to simulate a CONFIG that never sent it).
-  Object.assign(
-    window.CONFIG,
-    {
-      name: "HeatmapControl",
-      color_scheme: "Reds",
-      method: "jenks",
-      num_classes: 6,
-      agg: "count",
-      field: null,
-      fill_opacity: 0.7,
-      border_color: "#333333",
-      border_weight: 1.5,
-      border_opacity: 0.9,
-      label_show: true,
-      label_color: "#fff",
-      label_size: 11,
-      label_format: "auto",
-      folder: null,
-    },
-    confOverrides,
-  );
+  Object.assign(window.CONFIG, makeControlConfig("HeatmapControl"), confOverrides);
 
   globalThis.h3 = {
     latLngToCell: vi.fn(() => "abc123"),
