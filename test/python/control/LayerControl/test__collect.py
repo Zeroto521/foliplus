@@ -20,6 +20,7 @@ import pytest
 from conftest import feature_collection, point_feature
 
 from foliplus import LayerControl
+from foliplus.control.LayerControl import _collect
 from foliplus.control.LayerControl._collect import collect_layer_data
 
 
@@ -93,16 +94,33 @@ def test_collect_layer_data_without_a_parent_map_returns_no_rows() -> None:
     assert data["data"] == [], data
 
 
-def test_collect_layer_data_visits_a_layer_shared_by_two_containers_once() -> None:
+def test_collect_layer_data_visits_a_layer_shared_by_two_containers_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # The same leaf can hang off two containers; the container walk must visit
-    # it once, and both container rows still render.
+    # it once, and both container rows still render. Counting the walk's own
+    # container probe makes the assertion mutation-sensitive: without the
+    # dedupe the leaf is dequeued (and probed) twice, while the row list alone
+    # stays green because a duplicate only repeats a no-op set insert.
     leaf = folium.GeoJson(feature_collection(), name="leaf")
     first = folium.FeatureGroup(name="first")
     second = folium.FeatureGroup(name="second")
     leaf.add_to(first)
     leaf.add_to(second)
+
+    visits: list[object] = []
+    is_container = _collect._is_container
+
+    def counting(candidate: object) -> bool:
+        visits.append(candidate)
+        return is_container(candidate)
+
+    monkeypatch.setattr(_collect, "_is_container", counting)
     data = collect_layer_data(_control_with(first, second))
     assert [row["name"] for row in data["data"]] == ["first", "second"], data
+    assert visits.count(leaf) == 1, (
+        f"the shared leaf must be walked once, probed {visits.count(leaf)} times"
+    )
 
 
 def test_collect_layer_data_carries_the_declared_filter() -> None:
