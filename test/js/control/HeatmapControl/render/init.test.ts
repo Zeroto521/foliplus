@@ -542,12 +542,17 @@ describe("manager.init — six-phase order and data flow", () => {
     // pinned order.
     const canonical = [...PHASES];
     expect(calls).toEqual(canonical);
-    // Sensitivity, without re-implementing init(): feed the same comparison a
-    // swapped copy of the sequence it just accepted. An order-insensitive
-    // assertion (for example a set comparison) would still pass this.
-    const swapped = [...calls];
-    [swapped[2], swapped[3]] = [swapped[3], swapped[2]];
-    expect(swapped).not.toEqual(canonical);
+    // Independent of the mocks: read the REAL init() body and require the
+    // phase calls in PHASES order. A reordered body fails here directly; a
+    // swapped copy of the captured sequence could not show that, it would only
+    // re-check its own data.
+    const body = HeatmapManager.prototype.init.toString();
+    const positions = PHASES.map(name => body.indexOf(`this.${name}(`));
+    expect(
+      positions.every(at => at >= 0),
+      body,
+    ).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 });
 

@@ -88,6 +88,9 @@ describe("Slider width-adaptive end numbers", () => {
     measure(sliderOf(host)!);
     expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
     expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
+    // The stylesheet keys on the literal token: asserting only through the
+    // constant would stay green if the constant itself drifted from the CSS.
+    expect(maxEl.classList.contains("is-edge")).toBe(true);
   });
 
   it("centres a narrow min and clamps a long max", () => {

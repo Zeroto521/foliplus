@@ -234,7 +234,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
 
         The end numbers align by rendered width: a label no wider than the
         thumb (a bare digit) stays dot-centred; a wider label clamps to the
-        control's edge (class is-clamp). A clamped label's content must not
+        control's edge (class is-edge). A clamped label's content must not
         paint past the control's box: a long value ellipsizes (its intrinsic
         scroll width exceeds the box it is given) while a short value keeps
         its full text (it fits its box). Both end labels stay inside the
