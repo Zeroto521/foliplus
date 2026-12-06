@@ -83,13 +83,16 @@ const relaxesStrictness = (cfg: TsConfig): boolean =>
 const ambientIncludeProblems = (cfg: TsConfig): string[] => {
   const dts = (cfg.include ?? []).filter(g => g.endsWith(".d.ts"));
   const problems: string[] = [];
-  if (dts.length !== 1)
+  if (dts.length !== 1) {
     problems.push(`expected exactly one .d.ts include, got ${dts.length}`);
+  }
   for (const entry of dts) {
     if (!entry.endsWith("foliplus/js/type/global.d.ts")) {
       problems.push(`unexpected ambient declaration: ${entry}`);
     }
-    if (/[*?[{]/.test(entry)) problems.push(`ambient declaration is a glob: ${entry}`);
+    if (/[*?[{]/.test(entry)) {
+      problems.push(`ambient declaration is a glob: ${entry}`);
+    }
   }
   return problems;
 };
