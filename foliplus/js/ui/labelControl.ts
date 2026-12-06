@@ -18,8 +18,8 @@ import {
   colorInput as formColorInput,
   numberInput as formNumberInput,
   inlineControls,
-} from "./form.js";
-import { FORM_CLASS } from "./formClassName.js";
+} from "./form/form.js";
+import { FORM_CLASS } from "./form/formClassName.js";
 import { LABEL_CLASS } from "./labelClassName.js";
 import { PANEL_CLASS } from "./panelClassName.js";
 import { writeSelectValue } from "./selectSync.js";

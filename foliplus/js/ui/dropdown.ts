@@ -24,7 +24,7 @@
 //  - standalone (pass `items`, optional `multiple`): the dropdown owns the
 //    value and reports it through `onChange` / `getValue` / `getValues`.
 import { DROPDOWN_CLASS } from "./dropdownClassName.js";
-import { FORM_CLASS } from "./formClassName.js";
+import { FORM_CLASS } from "./form/formClassName.js";
 import { createListbox } from "./listbox.js";
 import { applyOptionRowA11y, applyTriggerA11y } from "./optionRow.js";
 import type { Dropdown, DropdownSurface } from "./type.js";

@@ -126,7 +126,7 @@ const FILE_WHITELIST: readonly {
     reason: "native change listener belongs to the dropdown trigger",
   },
   {
-    file: "foliplus/js/ui/form.ts",
+    file: "foliplus/js/ui/form/form.ts",
     line: 92,
     lines: [92, 93, 183, 187, 202],
     reason: "input focus/blur listeners belong to shared form fields",

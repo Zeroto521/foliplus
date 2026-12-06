@@ -10,7 +10,7 @@
 // to editable inputs), these assertions go red.
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FORM_CLASS } from "#ui/formClassName.js";
+import { FORM_CLASS } from "#ui/form/formClassName.js";
 import { PANEL_CLASS } from "#ui/panelClassName.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { buildFillRow } from "#control/LayerControl/ui/style/fill.js";

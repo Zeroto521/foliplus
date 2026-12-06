@@ -262,7 +262,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "bindPanelPress: the shared row-panel mousedown swallow (one implementation for the attrs / filter / style row panels). The helper is a free-standing function in the panel controller module — the panel owner routes the press through the controller it already holds, and there is no BaseControl instance in scope to thread this.on through",
   },
   {
-    f: "ui/form.ts",
+    f: "ui/form/form.ts",
     n: 2,
     pairedOff: 0,
     reason:

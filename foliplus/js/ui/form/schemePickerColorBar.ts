@@ -1,4 +1,4 @@
-// ui/schemePickerColorBar — the scheme picker's swatch-bar paint.
+// ui/form/schemePickerColorBar — the scheme picker's swatch-bar paint.
 //
 // The picker adapter owns the value model and the engine wiring; this module
 // owns only the bar's DOM: one div per color, full rebuild on every paint so

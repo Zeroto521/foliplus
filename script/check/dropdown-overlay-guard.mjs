@@ -40,7 +40,7 @@ import ts from "typescript";
 const DECLARE_FILES = new Set([
   "foliplus/js/ui/dropdown.ts",
   "foliplus/js/ui/labelControl.ts",
-  "foliplus/js/ui/rampForm.ts",
+  "foliplus/js/ui/form/rampForm.ts",
 ]);
 
 const SKIP_DIR = new Set([
