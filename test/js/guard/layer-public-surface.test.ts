@@ -32,10 +32,13 @@ const FILTER_MODULES = [
   "foliplus/js/core/layer/model/filterIntent.ts",
   "foliplus/js/core/layer/resolve/filter.ts",
 ];
+/** extensions-contract 3.5 names these engine internals explicitly non-public:
+ *  a documentation row can never grant them public status. */
+const DENIED = ["buildFilterFeatures", "filterLeafSet", "normalizeFilter"];
 const CONTROL_ROOT = "foliplus/js/control/";
 const OWNER_PREFIX = `${CONTROL_ROOT}LayerControl/`;
 const MIN_REASON_LENGTH = 30;
-const CARD = /^(?:task-\d+|#\d+)$/;
+const CARD = /^#\d+$/;
 
 type Admission = { reason: string; card: string };
 type Allowlist = Record<string, Record<string, Admission>>;
@@ -69,9 +72,10 @@ const hasExportModifier = (node: ts.Node): boolean =>
   );
 
 /** Names a module exports: export declarations (value, type and re-export
- *  lists) plus exported declarations. The filter modules use explicit lists,
- *  and a documented name must resolve here, so a star re-export can only widen
- *  the set, never fake a name. */
+ *  lists) plus exported declarations. The filter modules use explicit lists.
+ *  A star re-export is NOT resolved: if a module adopts one, its documented
+ *  names report missing (the guard fails closed) rather than silently widening
+ *  the set, so the parser must be extended then. */
 const exportedNames = (rel: string, src: string): string[] => {
   const sf = parse(rel, src);
   const names = new Set<string>();
@@ -200,8 +204,15 @@ describe("layer public surface (G3)", () => {
   const filterExports = new Set(
     FILTER_MODULES.flatMap(rel => exportedNames(rel, read(rel))),
   );
+  const barrelExports = new Set(exportedNames(BARREL, read(BARREL)));
   const documentedFilters = documentedFilterNames(read(DOC));
-  const publicSet = new Set([...publicNames(read(TYPES)), ...documentedFilters]);
+  // Constructive: a documented name enters the public set only after both
+  // checks pass, so deleting the doc test cannot leave an unexported name
+  // public.
+  const filterPublic = documentedFilters.filter(
+    name => filterExports.has(name) && barrelExports.has(name),
+  );
+  const publicSet = new Set([...publicNames(read(TYPES)), ...filterPublic]);
 
   it("scans real control modules, not an empty tree", () => {
     expect(sources.size).toBeGreaterThan(50);
@@ -221,11 +232,21 @@ describe("layer public surface (G3)", () => {
     ).toEqual([]);
     // Controls may only import through the tier barrel, so every documented
     // name must also be reachable there.
-    const barrel = new Set(exportedNames(BARREL, read(BARREL)));
     expect(
-      documentedFilters.filter(name => !barrel.has(name)),
+      documentedFilters.filter(name => !barrelExports.has(name)),
       "a documented filter name must be exported by the barrel",
     ).toEqual([]);
+  });
+
+  it("never documents an engine internal that the contract keeps non-public", () => {
+    expect(documentedFilters.filter(name => DENIED.includes(name))).toEqual([]);
+    const injected = read(DOC).replace(
+      DOC_FILTER_START,
+      [DOC_FILTER_START, "| `normalizeFilter` | helper | injected |", ""].join("\n"),
+    );
+    expect(
+      documentedFilterNames(injected).filter(name => DENIED.includes(name)),
+    ).toEqual(["normalizeFilter"]);
   });
 
   it("turns RED on a filter row that is not a filter export", () => {

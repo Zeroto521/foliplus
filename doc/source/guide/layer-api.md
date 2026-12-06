@@ -84,9 +84,10 @@ and the mode manager).
 
 <!-- layer-filter-surface-end -->
 
-These names are exported from the `#core/layer` barrel; controls import them
-from there (the tier-barrel rule), and third parties read them from
-`window.foliplus.core.layer`. The store's engine internals
+These names are exported from the `#core/layer` barrel for first-party
+controls (the tier-barrel rule). A third party obtains the store from
+`map.foliplus.filterStore` (its type is `FilterStore`); the `window.foliplus.core.*`
+namespace is not a contract and may disappear with a build. The store's engine internals
 (`buildFilterFeatures`, `filterLeafSet`, `normalizeFilter`, `pickFilterField`, ...)
 are not part of this sub-contract: a first-party control that still needs one is
 admitted explicitly in `test/js/guard/layer-public-surface.allowlist.json` with a
