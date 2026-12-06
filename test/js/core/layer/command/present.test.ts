@@ -495,6 +495,9 @@ describe("presentDeclared folder identity", () => {
     const two = presentDeclared(one, "y", "overlay", "Reports");
     expect(two.nodes["layer:x"]?.parent).toBe("folder:overlay:reports");
     expect(two.nodes["layer:y"]?.parent).toBe("folder:overlay:reports");
-    expect(folderKeys(two)).toEqual(["folder:overlay:reports", "folder:overlay:reports#2"]);
+    expect(folderKeys(two)).toEqual([
+      "folder:overlay:reports",
+      "folder:overlay:reports#2",
+    ]);
   });
 });

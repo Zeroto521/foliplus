@@ -156,6 +156,39 @@ describe("order doc: folder identity is the key, the name is display", () => {
     expect(folderKeyByName(doc, "base", "Streets")).toBeNull();
   });
 
+  it("ignores a non-folder node, another role and another name", () => {
+    let doc = emptyOrderDoc();
+    doc = createBranch(doc, "folder", "folder:overlay:roads", "Roads", "overlay");
+    doc = {
+      ...doc,
+      nodes: {
+        ...doc.nodes,
+        "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "b0" },
+      },
+    };
+    // The layer node is skipped, the folder still resolves.
+    expect(folderKeyByName(doc, "overlay", "Roads")).toBe("folder:overlay:roads");
+    // Role and name both scope the match.
+    expect(folderKeyByName(doc, "base", "Roads")).toBeNull();
+    expect(folderKeyByName(doc, "overlay", "Water")).toBeNull();
+    // A folder-prefixed reference that is not in the doc resolves to null.
+    expect(folderKeyOfRef(doc, "overlay", "folder:overlay:missing")).toBeNull();
+    // A malformed branch without a name is still matched by the empty name.
+    doc = {
+      ...doc,
+      nodes: {
+        ...doc.nodes,
+        "folder:overlay:nameless": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "c0",
+          role: "overlay",
+        },
+      },
+    };
+    expect(folderKeyByName(doc, "overlay", "")).toBe("folder:overlay:nameless");
+  });
+
   it("allocates a free key with a deterministic suffix", () => {
     let doc = emptyOrderDoc();
     doc = createBranch(

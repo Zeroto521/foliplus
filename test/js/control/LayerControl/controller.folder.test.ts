@@ -577,6 +577,25 @@ describe("reorderFolder", () => {
     expect(ok).toBe(true);
     expect(manager.folderView.order.overlay ?? []).toEqual(["beta", "alpha"]);
   });
+
+  it("resolves a layer entry on either side of the reorder", () => {
+    const { manager } = initFixture({
+      data: [
+        {
+          id: "a1",
+          name: "A",
+          role: "overlay",
+          folder: "Alpha",
+          layer: polygonLayer(),
+        },
+        { id: "r1", name: "Root", role: "overlay", layer: polygonLayer() },
+      ],
+    });
+    // The target side accepts a root-layer entry: the folder moves after it.
+    expect(manager.reorderFolder("overlay", "alpha", "layer:r1", true)).toBe(true);
+    // The moving side must be a branch: a layer key is a no-op, not a crash.
+    expect(manager.reorderFolder("overlay", "layer:r1", "alpha", false)).toBe(false);
+  });
 });
 
 describe("moveLayerToFolder / moveLayerToRootAt", () => {

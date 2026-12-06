@@ -1,8 +1,8 @@
 // test/js/core/layer/model/persist — saved order documents load through the repair funnel.
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  PLACEMENT_SOURCE,
   type OrderDoc,
+  PLACEMENT_SOURCE,
   assignmentOf,
   folderKeyByName,
   loadOrderDoc,
