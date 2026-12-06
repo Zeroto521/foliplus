@@ -832,6 +832,58 @@ describe("section 14.3 core/layer internal boundary", () => {
 // a real violation still reports the real line. The synthetic teeth above inject
 // line numbers, so they cannot see this drift.
 
+describe("readRealImports", () => {
+  const seen = (src: string) =>
+    readRealImports(src).map(i => [i.spec, i.line, i.typeOnly, i.valueBindings]);
+
+  it("sees side-effect, cross-line dynamic, dynamic and import-equals spellings", () => {
+    expect(seen('import "#core/layer/model/doc.js";')).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+    ]);
+    expect(seen('const p = import(\n  "#core/layer/model/doc.js"\n);')).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+    ]);
+    const src = [
+      'const a = await import("#core/layer/model/doc.js");',
+      'import x = require("#core/layer/command/apply.js");',
+      '// const b = import("#core/nope/comment.js");',
+    ].join("\n");
+    expect(seen(src)).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+      ["#core/layer/command/apply.js", 2, false, []],
+    ]);
+  });
+
+  it("counts lines from the newline index, ignoring comments and strings", () => {
+    const src = [
+      '// import { hidden } from "#core/nope/comment.js";',
+      "",
+      'import { a } from "#core/layer/intent.js";',
+      "const s = \"import z from '#core/string/nope.js'\";",
+      "  import type { B } from '#core/layer/runtime/walkLeaf.js';",
+    ].join("\n");
+    expect(seen(src)).toEqual([
+      ["#core/layer/intent.js", 3, false, ["a"]],
+      ["#core/layer/runtime/walkLeaf.js", 5, true, []],
+    ]);
+  });
+
+  it("sees re-exports and their bindings", () => {
+    const src = [
+      'export { a } from "#core/layer/intent.js";',
+      'export type { B } from "#core/layer/runtime/walkLeaf.js";',
+      'export * from "#core/layer/model/doc.js";',
+      'export { type C, d as e } from "#core/layer/command/apply.js";',
+    ].join("\n");
+    expect(seen(src)).toEqual([
+      ["#core/layer/intent.js", 1, false, ["a"]],
+      ["#core/layer/runtime/walkLeaf.js", 2, true, []],
+      ["#core/layer/model/doc.js", 3, false, ["*"]],
+      ["#core/layer/command/apply.js", 4, false, ["e"]],
+    ]);
+  });
+});
+
 // ── core/layer runtime -> resolve sub-rule ────────────────────
 // Ruling A (2026-12-06): the resolve projection surface is not runtime's to
 // read. The filter AST/evaluator is the data plane and stays importable; a
@@ -968,35 +1020,14 @@ describe("core/layer runtime -> resolve boundary", () => {
     }
   });
 
-  it("a runtime import of a resolve projection module is RED", () => {
-    expect(
-      runtimeResolveViolations({
-        "foliplus/js/core/layer/runtime/panes.ts":
-          'import type { OrderView } from "../resolve/view.js";',
-      }),
-    ).toEqual([
-      [
-        "core/layer/runtime/panes.ts",
-        "../resolve/view.js",
-        "runtime imports the resolve projection surface",
-      ],
-    ]);
-  });
-
-  it("a dynamic import() of a resolve projection module is RED", () => {
+  it.each([
+    ["static", 'import type { OrderView } from "../resolve/view.js";'],
+    ["dynamic", 'const load = () => import("../resolve/tree.js");'],
+    ["import-equals", 'import tree = require("../resolve/tree.js");'],
+    ["re-export", 'export { OrderView } from "../resolve/view.js";'],
+  ])("a %s import of a resolve projection module is RED", (_spelling, source) => {
     const violations = runtimeResolveViolations({
-      "foliplus/js/core/layer/runtime/panes.ts":
-        'const load = () => import("../resolve/tree.js");',
-    });
-    expect(
-      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
-    ).toBe(true);
-  });
-
-  it("an import-equals of a resolve projection module is RED", () => {
-    const violations = runtimeResolveViolations({
-      "foliplus/js/core/layer/runtime/panes.ts":
-        'import tree = require("../resolve/tree.js");',
+      "foliplus/js/core/layer/runtime/panes.ts": source,
     });
     expect(
       violations.some(v => v[2] === "runtime imports the resolve projection surface"),
