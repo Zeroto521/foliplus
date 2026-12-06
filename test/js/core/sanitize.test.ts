@@ -340,6 +340,28 @@ describe("parseSVG — CSS escapes cannot hide a reference", () => {
       expect(rect.hasAttribute("stroke"), val).toBe(false);
     }
   });
+
+  it("drops a value ending in a malformed escape", () => {
+    // A trailing backslash is not a complete escape, so the decoder leaves it
+    // in place; the gate must treat the residue as unsafe rather than judge a
+    // half-decoded value.
+    const out = parseSVG(
+      '<svg viewBox="0 0 4 4"><rect width="2" height="2" fill="url(#g)\\"/></svg>',
+    );
+    expect(mount(out).querySelector("rect")!.hasAttribute("fill")).toBe(false);
+  });
+
+  it("keeps a value whose escape decodes to a replacement character", () => {
+    // \d800 (surrogate), \0 (NUL) and \110000 (out of range) all decode to
+    // U+FFFD; \e000 (private use) decodes to a real character. None is a URL,
+    // so the attribute keeps its raw text.
+    for (const val of ["\\d800", "\\0", "\\110000", "\\e000"]) {
+      const out = parseSVG(
+        `<svg viewBox="0 0 4 4"><rect width="2" height="2" fill="${val}"/></svg>`,
+      );
+      expect(mount(out).querySelector("rect")!.getAttribute("fill"), val).toBe(val);
+    }
+  });
 });
 
 describe("safeSVG", () => {
