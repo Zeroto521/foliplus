@@ -36,7 +36,7 @@ describe("loadOrderDoc", () => {
     expect(assignmentOf(doc!.nodes["layer:a"])).toBe(PLACEMENT_SOURCE.INTENT);
   });
 
-  it("repairs a removed author assignment to declared, never dual-reads it", () => {
+  it("repairs a removed author assignment to intent, never dual-reads it", () => {
     saveRecord(
       orderKeyOf(map),
       { version: 1, order: savedNode("author") },
