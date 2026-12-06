@@ -9,6 +9,8 @@ import {
 } from "./domain/index.js";
 import { createLabelWritePart } from "./domain/labelWrite.js";
 import { createOrderCommands } from "./domain/orderCommand.js";
+import { createPresenceRegister } from "./domain/presence/register.js";
+import { createPresenceRetire } from "./domain/presence/retire.js";
 import { createQueryWalk } from "./domain/queryWalk.js";
 import { createStyleQuery } from "./domain/styleQuery.js";
 import { createVisibilityPart } from "./domain/visibility.js";
@@ -16,14 +18,8 @@ import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
 import { LayerPersistence } from "./persistence.js";
-import { type ProjectionBatch, collectDeltas } from "./ui/apply.js";
+import { type ProjectionBatch } from "./ui/apply.js";
 import { type LayerUI } from "./ui/index.js";
-import {
-  type CursorRef,
-  cursorRef,
-  reconcileCursorByIdentity,
-} from "./ui/listPanel/cursor.js";
-import { clearDragState } from "./ui/listPanel/drag.js";
 import { revealLayer } from "./ui/reveal.js";
 import {
   EVENTS,
@@ -75,7 +71,6 @@ import {
   type LayerViewRow,
   type LayerVisibilityCommand,
   NODE_KEY_PREFIX,
-  ORDER_KIND,
   type OrderDoc,
   type OrderView,
   PaneManager,
@@ -99,7 +94,6 @@ import {
   findLayer,
   folderOf,
   forwardDispatch,
-  invalidateFilterLeafSet,
   layerKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -121,7 +115,6 @@ import {
   createFrameBatch,
 } from "#platform/frameBatch.js";
 import type { Logger } from "#platform/type.js";
-import { finishSlidersIn } from "#ui/index.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 
 // ==================== Core Manager: LayerController ====================
@@ -306,6 +299,10 @@ class LayerController implements LayerAPI {
   private readonly styleQuery: ReturnType<typeof createStyleQuery>;
   /** Label write part: controller keeps only the LayerAPI forwarding. */
   private readonly labelWrite: ReturnType<typeof createLabelWritePart>;
+  /** Registration entry points: controller keeps only the LayerAPI forwarding. */
+  private presenceRegister!: ReturnType<typeof createPresenceRegister>;
+  /** Retirement/delete transaction: controller keeps only the LayerAPI forwarding. */
+  private presenceRetire!: ReturnType<typeof createPresenceRetire>;
   /** Visibility part: controller keeps only the public forwarding. */
   private readonly visibility: ReturnType<typeof createVisibilityPart>;
   /** Per-layer intent store — domain-owned, exposed on
@@ -755,6 +752,60 @@ class LayerController implements LayerAPI {
       label: this.label,
       surfaceIndex: this.surfaceIndex,
       getIntentStore: () => this.intentStore,
+    });
+    this.presenceRegister = createPresenceRegister({
+      factory: this.factory,
+      log: this.log,
+      T: this.T,
+      domain: this.domain,
+      registryOf: () => this.layerRegistry,
+      uiOf: () => this.ui,
+      mapOf: () => this.map,
+      uiContainerOf: () => this.uiContainer,
+      pendingRegistrationsOf: () => this.pendingRegistrations,
+      injectGenericFilterCapability: (target, id) =>
+        this.injectGenericFilterCapability(target, id),
+      debouncedEnforce: this.debouncedEnforce,
+      beginOperation: () => this.beginOperation(),
+      markRetirementReplacement: id => this.markRetirementReplacement(id),
+      announceViewChange: (hints, operation, origin) =>
+        this.announceViewChange(hints, operation, origin),
+      stopOnFailure: operation => this.stopOnFailure(operation),
+      replayStoredState: id => this.replayStoredState(id),
+      invalidateDerived: () => this.invalidateDerived(),
+      emitLayerChange: (id, kind, operation) =>
+        this.emitLayerChange(id, kind, operation),
+      apply: command => this.applyCommand(command),
+      isRetired: (id, entry) => this.isRetired(id, entry),
+    });
+    this.presenceRetire = createPresenceRetire({
+      log: this.log,
+      domain: this.domain,
+      registryOf: () => this.layerRegistry,
+      uiOf: () => this.ui,
+      mapOf: () => this.map,
+      uiContainerOf: () => this.uiContainer,
+      folderViewOf: () => this.folderViewValue,
+      orderDocOf: () => this.orderDoc,
+      retirementReplacementsOf: () => this.retirementReplacements,
+      retirementReplacementsSet: next => (this.retirementReplacements = next),
+      hiddenIndex: this.hiddenIndex,
+      leafClassCache: this.leafClassCache,
+      filterProbe: this.filterProbe,
+      filterFeaturesRev: this.filterFeaturesRev,
+      filterStore: this.filterStore,
+      counts: this.counts,
+      persistence: this.persistence,
+      label: this.label,
+      apply: command => this.applyCommand(command),
+      beginOperation: () => this.beginOperation(),
+      announceViewChange: (hints, operation, origin) =>
+        this.announceViewChange(hints, operation, origin),
+      emitLayerChange: (id, kind, operation) =>
+        this.emitLayerChange(id, kind, operation),
+      invalidateDerived: () => this.invalidateDerived(),
+      dropOrderSlot: id => this.dropOrderSlot(id),
+      clearAllLayers: layer => this.clearAllLayers(layer),
     });
     this.getLayerPanes = layer => this.domain.resolveLayerPanes(layer);
 
@@ -1207,15 +1258,15 @@ class LayerController implements LayerAPI {
 
   // LayerAPI contract: createLayers / createCanvas delegate to the factory.
   createLayers(opts: CreateLayersOpts): CreateLayersAPI {
-    return this.factory.createLayers(opts);
+    return this.presenceRegister.createLayers(opts);
   }
 
   createCanvas(opts: CreateCanvasOpts): CreateCanvasAPI {
-    return this.factory.createCanvas(opts);
+    return this.presenceRegister.createCanvas(opts);
   }
 
   createColor(opts: CreateColorOpts): CreateColorAPI {
-    return this.factory.createColor(opts);
+    return this.presenceRegister.createColor(opts);
   }
 
   /** True while any registered layer that *declares a Leaflet carrier* is
@@ -1529,196 +1580,7 @@ class LayerController implements LayerAPI {
     }
   }
   registerLayer(opts: RegisterLayerOpts): HTMLElement | null {
-    if (!opts?.id) throw new Error(this.log.msg(this.T("id_required")));
-
-    // A deleted layer is refused, not erased: the id has left the registry for
-    // good, so accepting it again would silently undo the user's delete. Null
-    // (not an exception) keeps the caller's rebuild loop alive — throwing here
-    // would take down whatever was registering. Interim behavior: the
-    // reason is logged rather than returned, until registerLayer grows a
-    // RegisterResult union that names "removed".
-    // A user-deleted layer is a hidden doc node (the reversible tombstone), not
-    // a refused id: re-registering the same id RESTORES the node (un-hides it)
-    // below, so the layer returns to its slot rather than being refused.
-
-    // A layer's role is fixed for the id's whole lifetime — it picks the
-    // z ladder, the attribution and basemap semantics, and which panel
-    // role owns the row. Re-registering with a different role would be a
-    // role change, which no code path models: the in-place upsert would
-    // strand the row in the old role with a stale role boundary
-    // (firstBaseIdx) and a partition invariant broken. Refuse before any
-    // mutation — unregister first if the role really must change.
-    const existingRole = this.layerRegistry.get(opts.id);
-    if (existingRole && opts.role !== undefined && opts.role !== existingRole.role) {
-      throw new Error(
-        this.log.msg(
-          `registerLayer: "${opts.id}" is registered as ${existingRole.role}; re-registering with role "${opts.role}" is a role change. Unregister the layer first, or register it under a new id.`,
-        ),
-      );
-    }
-
-    // Inject the generic filter capability for ordinary data layers. The
-    // caller-explicit capability (Heatmap/Measure) wins; see the helper.
-    this.injectGenericFilterCapability(opts, opts.id);
-    // A (re-)registration can carry a different feature set than the one the
-    // filter caches were built from: invalidate so the next probe/model
-    // rebuilds. Cheap (no walk), and a first registration is a no-op bump
-    // against the initial revision 0. Optional-chained: a pre-attach
-    // registration (no ui yet) has no cache to invalidate.
-    this.ui?.runtimeStore?.bumpDataRevision?.(opts.id);
-    const revisionedFeatures = this.ui?.runtimeStore?.getFilterFeatures(opts.id);
-    if (revisionedFeatures) invalidateFilterLeafSet(revisionedFeatures.features);
-
-    const { layerInfo, hidden, mutation } = this.domain.registerEntry(
-      opts,
-      Boolean(this.ui),
-    );
-    // Runtime facts go in as one present command; its run step in
-    // command/dispatch.ts uses the pure builder in command/present.ts. It seeds a declared folder idempotently and
-    // restores a user-deleted tombstone in the same doc chain. The derived
-    // mirror + registry still follow through the one apply funnel; persist:auto
-    // writes only when the builder actually changed the doc.
-    this.applyCommand({
-      type: COMMAND_TYPES.PRESENT,
-      input: {
-        id: layerInfo.id,
-        role: layerInfo.role,
-        folder: layerInfo.folder ?? null,
-        baseInsert: opts.baseInsert ?? "top",
-      },
-      opts: { persist: "auto", force: true },
-    });
-    // The commit token reaches the factory inside `registerEntry`, at the
-    // registry write point — the only place that knows the entry exists before
-    // `materialize()`/pane work can throw. Nothing to forward from here.
-
-    // If the layer was previously hidden by the user, keep it off the map on
-    // re-entry so it isn't silently re-added by runtime re-registration. A
-    // canvas-only hidden layer (no Leaflet layer, HIDDEN class carrier) is
-    // handled by `applyIntentState` further below, which re-projects the hidden
-    // intent and writes the carrier through the executor's single write path.
-    if (!hidden && opts.layer && !this.map.hasLayer(opts.layer)) {
-      this.map.addLayer(opts.layer);
-    }
-
-    const container = this.uiContainer;
-    if (!container) {
-      this.pendingRegistrations.push(layerInfo);
-      this.debouncedEnforce();
-      return null;
-    }
-
-    const operation = this.beginOperation();
-    if (this.ui) {
-      // A replacement registered inside a retirement fan-out must be marked
-      // directly — the old ITEM_ADDED/UPDATED listeners no longer exist.
-      this.markRetirementReplacement(opts.id);
-      if (mutation.kind === "insert") {
-        // New row: the row is inserted by the membership view hint; the
-        // stored-state projection is left to the single applyIntentState below.
-        this.announceViewChange(
-          [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: opts.id }],
-          operation,
-          {
-            kind: ORIGIN_KIND.PROGRAMMATIC,
-            via: PROGRAMMATIC_VIA.INIT,
-          },
-        );
-      } else {
-        // Re-registration is how the API says "this layer's content changed",
-        // so the row's cached field list and resolved field are both stale.
-        // It is not a membership change: the entry swap and the post-replay
-        // refresh are two row hints, never a second insert.
-        this.announceViewChange(
-          [{ kind: VIEW_CHANGE_HINT_KIND.ROW, key: opts.id }],
-          operation,
-          {
-            kind: ORIGIN_KIND.PROGRAMMATIC,
-            via: PROGRAMMATIC_VIA.REFRESH,
-          },
-        );
-      }
-      // That view fan-out is this registration's first side effect: a throw
-      // there dooms it, so stop before projecting state or announcing a layer
-      // that is about to be rolled back.
-      this.stopOnFailure(operation);
-      // A stored dimension must be replayed on first registration too. Heatmap
-      // and Measure register after LayerControl has attached, so this is the only
-      // pass that reaches a late-arriving layer's own visibility, opacity, name
-      // and order. On a re-registration it also re-applies opacity onto the fresh
-      // layer/canvas object (no-op when the user never changed it).
-      // The single replay entry (replay convergence): stored projection + name + order
-      // + style dims + filter, in fixed order. Replaces the old two-site
-      // applyIntentState(id)+filterHost.replay(id) pair so a new dimension cannot
-      // be added to only one path.
-      const moved = this.replayStoredState(opts.id);
-      // Incremental: refresh only the new/updated row's cells instead of
-      // re-scanning every row (initTypesAndVisibility is a full pass used on
-      // attach/fold). Fires after applyIntentState so the row reflects the
-      // fresh map state.
-      this.announceViewChange(
-        [{ kind: VIEW_CHANGE_HINT_KIND.ROW, key: opts.id }],
-        operation,
-        {
-          kind: ORIGIN_KIND.PROGRAMMATIC,
-          via: PROGRAMMATIC_VIA.REFRESH,
-        },
-      );
-      // The registration changed row structure: the derived state (role
-      // count / tri-state / tree connectors) is re-derived through the
-      // barrier after the membership hint, so every view subscriber reads a
-      // consistent panel. There is no second role-count event to publish.
-      this.invalidateDerived();
-      // Defer z-order enforcement so batch registration coalesces into one pass.
-      this.debouncedEnforce();
-      // REFRESHED / GROUP_COUNT consumers can also throw: those failures are
-      // recorded in the same operation, and the projection batch below would
-      // broadcast a CHANGE for a registration that is already rolling back.
-      this.stopOnFailure(operation);
-      // The round goes out last — after the row insert, the count sync and the
-      // order replay — so a subscriber that re-enters reads the settled panel:
-      // full role count, correct row state. The batch carries the entry it ran
-      // against, so a retire inside that notify cannot announce for a
-      // replacement holding the same id.
-      collectDeltas(this.ui, moved, operation);
-      // A projection CHANGE consumer can throw too. The registration CHANGE
-      // below is the last broadcast that claims "this layer now exists", so a
-      // known failure must stop it here rather than after the fact.
-      this.stopOnFailure(operation);
-
-      // A subscriber can retire the entry inside that notify: a destroy takes
-      // the container and the registry with it, and an unregister leaves the id
-      // mapped to a different instance. Either way this registration is over —
-      // the registration CHANGE would announce for an entry that no longer
-      // exists, and the row lookup below would deref a null container.
-      if (this.isRetired(opts.id, layerInfo)) {
-        operation.throwIfFailed();
-        return null;
-      }
-    }
-    // Registration never writes the saved order: the slot this layer just took
-    // is where attach timing put it, not a user order. Only an explicit
-    // user reorder (drag, moveLayerUp/Down, bringLayerToFront) snapshots the
-    // live order. A layer the user *did* arrange still replays here through
-    // insertOverlayAt / applyIntentState above.
-    this.emitLayerChange(opts.id, layerInfo.kind, operation);
-    // The registration CHANGE can retire this registration the same way the
-    // projection notify above can: a destroy takes the container and the
-    // registry with it, an unregister or a re-registration with the same id
-    // leaves the id mapped to a different instance. The retirement is re-checked
-    // after that notify rather than cached before it — a cached node would be
-    // handed back after the entry that produced it is gone, and a re-lookup
-    // would return another instance's row for the same id.
-    if (this.isRetired(opts.id, layerInfo)) {
-      operation.throwIfFailed();
-      return null;
-    }
-    // The row lookup uses the container captured before any notify. A teardown
-    // in the notify above empties that node's content (`destroy` clears
-    // innerHTML), so the lookup returns null the same way a re-read would —
-    // without needing a branch that can never be taken.
-    operation.throwIfFailed();
-    return container.querySelector(`[${CONST.DATA.LAYER_ID}="${CSS.escape(opts.id)}"]`);
+    return this.presenceRegister.registerLayer(opts);
   }
 
   /** Whether the entry a notify was announcing for is gone: the control was
@@ -1900,229 +1762,7 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if layer was found and removed, false otherwise.
    */
   unregisterLayer(id: string): boolean {
-    const retired = this.retireEntry(id);
-    if (!retired) return false;
-
-    // The layer left the registry: its filter caches are stale and must
-    // not answer for a re-registered layer with different data.
-    this.filterProbe.delete(id);
-    this.filterFeaturesRev.delete(id);
-    invalidateFilterLeafSet(this.ui?.runtimeStore?.getFilterFeatures(id)?.features);
-    this.hiddenIndex.delete(id);
-    this.leafClassCache.invalidate();
-    // The count cache must not answer for a re-registered layer either, and
-    // a long session of add/remove must not grow the two count maps forever.
-    this.counts.forgetCount(id);
-
-    const operation = this.beginOperation();
-    // Presence changed (registry dropped the id) but the doc node stays as a
-    // tombstone: re-derive the projection so the folder mirror/rows drop the
-    // retired member. The absent command carries no doc; force re-applies the
-    // unchanged doc so the registry follows the new presence.
-    this.applyCommand({
-      type: COMMAND_TYPES.ABSENT,
-      opts: { persist: false, force: true },
-    });
-    // Flush before any fan-out: the registry is already updated, and a
-    // throwing consumer must not leave the persisted order listing the id.
-    this.persistence.flushAll();
-    this.announceRetirement(retired.layerInfo, operation);
-    // A map-teardown error captured by retireEntry surfaces only after the
-    // local ledger (persistence, events) has converged.
-    if (retired.error) throw retired.error;
-    operation.throwIfFailed();
-    return true;
-  }
-
-  /** The panel row currently carrying this id, or null. */
-  private findRow(id: string): Element | null {
-    return (
-      this.uiContainer?.querySelector(`[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`) ??
-      null
-    );
-  }
-
-  /** Remove one retired layer's panel row: finalise an in-flight slider edit,
-   *  drop the row, and take the role header with it when the role empties.
-   *  Split out of `retireEntry` so the teardown lists it as one named step —
-   *  inline, this segment was the one a try/catch could silently skip.
-   *
-   *  Takes the row element, not the id: the registry entry is already gone when
-   *  the steps run, so a listener inside `clear-layer-tree` can register the
-   *  same id again and mount a second row. Re-querying by id here would delete
-   *  the replacement's row; the element captured before the steps is the one
-   *  this retirement owns. */
-  private retireRow(target: Element | null, layerInfo: LayerInfo): void {
-    if (!target) return;
-    // Finalise an in-flight user edit before its panel leaves the DOM: the
-    // drag value is the user's, not teardown state.
-    finishSlidersIn(target);
-    target.remove();
-    const container = this.uiContainer;
-    if (!container) return;
-    // Check if the role is now empty and remove the toggle-all row if so.
-    const role = layerInfo.role;
-    const anchorSel =
-      role === ROLE.BASE
-        ? `${CONST.SEL.LEAF_ITEM}[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]:not([${CONST.DATA.LAYER_ID}="${CONST.SOLID_BASEMAP_ID}"])`
-        : `${CONST.SEL.LEAF_ITEM}:not([${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"])`;
-    // Keep the header while the role still owns a folder key: the
-    // empty-folder cleanup button must stay reachable after the last layer
-    // goes (hard constraint 1 / builder-4 ④). Only FOLDER keys count — a
-    // root-layer entry (`layer:<id>`) in the order mirror is not a folder.
-    const roleKeys = (this.folderViewValue.order[role] ?? []).filter(
-      key => !key.startsWith(NODE_KEY_PREFIX.LAYER),
-    );
-    if (!container.querySelector(anchorSel) && roleKeys.length === 0) {
-      container
-        .querySelector(`.${CONST.CLASSES.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`)
-        ?.remove();
-    }
-  }
-
-  /** Local retirement as one guaranteed-finalization pass: every throwable
-   *  step runs isolated through `finalize` — a map-removal listener, a
-   *  `clearLayers` `remove` event, a panel read that throws — and all local
-   *  ledgers (drag, map membership, DOM row, cursor, label) converge
-   *  before the first failure is handed back. The caller owes persistence and
-   *  the retirement events; it rethrows after ITS commits have landed. */
-  private retireEntry(id: string): { layerInfo: LayerInfo; error?: unknown } | null {
-    const { layerInfo, layer } = this.domain.unregisterEntry(id);
-    if (!layerInfo) return null;
-
-    // The row is resolved first and by element: the registry entry is already
-    // gone, so a `remove` handler inside `clear-layer-tree` can register this
-    // id again and mount a fresh row — a later id lookup would delete the
-    // replacement's row and leave the dead one behind.
-    let row: Element | null = null;
-    // Cursor identity is captured before the rows move, and re-homed after:
-    // the removal shifts every later row's index, and the ledger must follow
-    // the row it described, not the position. Removing the active row itself
-    // clears the cursor and hands the tab stop to the first visible row —
-    // the roving contract never lapses.
-    let cursor: CursorRef = null;
-    const failed = finalize(
-      [
-        // The hidden Set is a strong reference keyed by id: it must die with
-        // the registry entry even on a retireEntry bypass.
-        [
-          "forget-hidden-set",
-          () => {
-            this.hiddenIndex.delete(id);
-            this.leafClassCache.invalidate();
-          },
-        ],
-        // A drag started with the retiring entry has no future: the source row
-        // is about to leave the panel, and a native dragend off a detached
-        // source cannot be relied on to bubble back. It is a throwable DOM
-        // step like every other one, so it runs inside the pass — a failure
-        // here must not skip the row, map or cursor convergence below. The
-        // identity check re-reads the entry the registry just returned, so a
-        // listener that re-registered the id mid-teardown cannot confuse it.
-        [
-          "cancel-drag",
-          () => {
-            const ui = this.ui;
-            if (ui?.listPanel?.dragEntry === layerInfo) clearDragState(ui);
-          },
-        ],
-        ["snapshot-row", () => (row = this.findRow(id))],
-        [
-          "snapshot-cursor",
-          () => (cursor = this.ui?.listPanel ? cursorRef(this.ui) : null),
-        ],
-        [
-          "detach-from-map",
-          () => {
-            if (layer && this.map.hasLayer(layer)) this.map.removeLayer(layer);
-          },
-        ],
-        // A separate step, not part of the detach: `clearLayers()` fires Leaflet
-        // `remove` events synchronously, so user code can throw here. Bundled,
-        // it would be the one segment inside a step that still short-circuits.
-        ["clear-layer-tree", () => layer && this.clearAllLayers(layer)],
-        ["retire-row", () => this.retireRow(row, layerInfo)],
-        [
-          "reconcile-cursor",
-          () => {
-            if (this.ui?.listPanel) reconcileCursorByIdentity(this.ui, cursor);
-          },
-        ],
-        // Nothing here writes persisted state. The rename and the per-layer
-        // intent both survive this teardown, so a component that unregisters an
-        // empty layer and registers it again comes back with the name and the
-        // settings the user chose. Tear down the label RENDERING state; the
-        // label config stays — it is part of that surviving intent (a flush after
-        // this point must not erase `layers[id].label` from storage).
-        ["unload-label", () => this.label.unloadLayer(id)],
-      ],
-      // Every failure is reported, not just the one handed to the caller: a
-      // second failing step used to be invisible once the first was returned.
-      failure => this.log.warn(`retire step "${failure.name}" threw`, failure.error),
-    );
-    return { layerInfo, error: failed.failures[0]?.error };
-  }
-
-  /** Queue the signals one retirement owes, in their established order.
-   *  LAYER_CHANGE lands first for consumers that drop the layer off their own
-   *  list; LAYER_REMOVED is the teardown signal itself. A user delete routes
-   *  through deleteLayer, which owns the same retirement plus the permanent
-   *  prune; component-owned clears emit LAYER_DELETED instead.
-   *
-   *  Every remaining event is gated on the operation's entry identity. A
-   *  subscriber can re-register the same id inside an earlier event (most
-   *  naturally inside this CHANGE), and can even unregister that replacement
-   *  again before the fan-out ends — existence alone cannot tell the old
-   *  operation that its retirement was consumed. Registration marks that
-   *  replacement directly on the in-flight retirement set; once marked, no
-   *  remaining retirement event fires —
-   *  `LAYER_REMOVED` in particular promises "this entry left the registry"
-   *  and must not be repeated for an id that was re-registered in between.
-   *  Returns whether the full retirement was announced (used to gate the
-   *  caller's post-announcement housekeeping). */
-  private announceRetirement(
-    layerInfo: LayerInfo,
-    operation: SettledOperation,
-  ): boolean {
-    const id = layerInfo.id;
-    const outerReplacements = this.retirementReplacements;
-    const replacements = new Set<string>();
-    this.retirementReplacements = replacements;
-    try {
-      const gate = (): boolean => {
-        const current = this.layerRegistry.get(id);
-        if (current !== undefined && current !== layerInfo) replacements.add(id);
-        return !replacements.has(id) && this.layerRegistry.get(id) === undefined;
-      };
-      // No gate before the first event: retireEntry just removed the entry and
-      // nothing has had a chance to re-register it yet. Every subsequent event
-      // is gated.
-      this.announceViewChange(
-        [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: id }],
-        operation,
-        {
-          kind: ORIGIN_KIND.SYSTEM,
-          via: SYSTEM_VIA.TEARDOWN,
-        },
-      );
-      if (!gate()) return false;
-      // The row was just removed: rescan the role's count so the toggle-all
-      // checkbox reflects the removal in the same frame. The barrier owns the
-      // notification now (see invalidateDerived); a bare emit here would read
-      // aggregates before the removal had settled into the registry.
-      this.invalidateDerived();
-      if (!gate()) return false;
-      this.emitLayerChange(id, layerInfo.kind, operation);
-      if (!gate()) return false;
-      operation.emit(
-        EVENTS.LAYER_REMOVED,
-        { id },
-        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-      );
-      return true;
-    } finally {
-      this.retirementReplacements = outerReplacements;
-    }
+    return this.presenceRetire.unregisterLayer(id);
   }
 
   /**
@@ -2151,146 +1791,7 @@ class LayerController implements LayerAPI {
    *  the folder layout (the caller persists it). */
 
   deleteLayer(id: string): boolean {
-    const layerInfo = this.layerRegistry.get(id);
-    if (!layerInfo) return false;
-
-    // Component-owned layers clear their data instead of being retired —
-    // MeasureControl and HeatmapControl still own a live handle and need the
-    // id to stay registerable for the next draw.
-    if (layerInfo.styleApply) {
-      const operation = this.beginOperation();
-      // The component's LAYER_DELETED handler wipes its own canvas and its own
-      // saved config, and LayerControl prunes what it owns below. Both halves
-      // of a clear must erase, or the next draw inherits the half nobody
-      // pruned. The operation collects the handler failures, so the cleanup
-      // still runs even when an earlier consumer throws.
-      operation.emit(
-        EVENTS.LAYER_DELETED,
-        { id },
-        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-      );
-      const { intentDropped } = this.domain.deleteEntry(id);
-      // A clear drops the previous draw's leaves; keep no strong hidden set.
-      this.hiddenIndex.delete(id);
-      this.leafClassCache.invalidate();
-      // The cleared id stays registerable; drop its doc slot (the doc is the
-      // order source) so a re-add lands by baseInsert rather than a stale rank.
-      const orderDropped = this.dropOrderSlot(id);
-      if (this.ui && (orderDropped || intentDropped)) this.ui.saveState();
-      this.persistence.flushAll();
-      operation.throwIfFailed();
-      return true;
-    }
-
-    // The color basemap is also component-owned: clearing it unregisters the
-    // surface and resets the fill state so the map returns to the grid empty
-    // state. The id stays registerable so the color can be re-picked.
-    if (id === CONST.SOLID_BASEMAP_ID) {
-      const retired = this.retireEntry(id);
-      if (!retired) return false;
-      const operation = this.beginOperation();
-      this.persistence.flushAll();
-      const announced = this.announceRetirement(retired.layerInfo, operation);
-      if (this.ui && announced) {
-        this.ui.resetSolidBasemap();
-        // The base role header's derived state (count / tri-state) is stale
-        // now; the barrier re-derives it and the membership view hint below
-        // lets every subscriber read the re-derived state.
-        this.invalidateDerived();
-        this.announceViewChange(
-          [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: CONST.SOLID_BASEMAP_ID }],
-          operation,
-          { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-        );
-      }
-      this.persistence.flushAll();
-      if (retired.error) throw retired.error;
-      operation.throwIfFailed();
-      return true;
-    }
-
-    // The tree is the single order source: the emptied folder's branch survives
-    // the drop by construction (dropLeaf removes only the leaf), so no freeze
-    // is owed — the branch stays put for the clean button.
-    const retired = this.retireEntry(id);
-    if (!retired) return false;
-
-    // The user delete marks the doc node hidden (the reversible tombstone) —
-    // the ONLY path that hides a layer node; unregister keeps it as a
-    // tombstone so a re-register restores the same slot. The emptied folder's
-    // branch survives by construction (no branch is removed here), so the folder
-    // stays put for the clean button. The hidden marker IS the deleted id
-    // record (no separate removedIds set / removed persistence).
-    const key = layerKeyOf(id);
-    const node = this.orderDoc.nodes[key];
-    // A repeat delete sees the hidden node, so orderDropped stays false and
-    // saveState is skipped — unchanged by this refactor; order persistence is
-    // driven separately by persist:auto on the command.
-    const orderDropped = node?.kind === ORDER_KIND.LAYER && node.hidden !== true;
-    // The hidden marker is written by the request-delete command's pure run
-    // step, not by a caller-built doc; auto-persist only on a real mutation.
-    this.applyCommand({
-      type: COMMAND_TYPES.REQUEST_DELETE,
-      input: { id },
-      opts: { persist: "auto" },
-    });
-
-    // User delete commits every persistent effect before the public fan-out:
-    // once the registry entry is gone a retry cannot re-run the prune, so a
-    // throwing consumer must never leave the delete half-applied. The events
-    // are queued afterwards and all of them are attempted.
-    // retireEntry keeps the label config (a teardown is not a delete); this is
-    // the delete, so forget it here — `configEntries` must stop answering for
-    // a removed id.
-    this.label.destroyLayer(id);
-
-    // Drop every persisted value for this id (stored order + per-layer intent
-    // + name rider) through the domain. `saveState` / `saveNamesState` are
-    // called only when something actually dropped, so a delete of an untuned
-    // layer no longer rewrites the whole `layers` map.
-    const { intentDropped, nameCleared } = this.domain.deleteEntry(id, {
-      clearName: true,
-    });
-
-    if (this.ui) {
-      if (orderDropped || intentDropped) this.ui.saveState();
-      if (nameCleared) this.ui.saveNamesState();
-    }
-    this.persistence.flushAll();
-
-    // Drop the layer's generic filter record: a departed layer must not
-    // leave a persisted filter that a later re-add of the same id would
-    // resurrect. filterStore.drop clears the value AND the declaration
-    // without applying or publishing (the layer's DOM is already gone).
-    this.filterStore.drop(id, FILTER_SOURCE.GENERIC);
-    // Drop the controller-side filter caches with the layer: a departed id
-    // must not leave a probe/features-revision entry behind, or a later
-    // re-add of the same id would hit the stale cached answer (P2 leak:
-    // 50k layers churned through add/drop would grow these maps).
-    this.filterProbe.delete(id);
-    this.filterFeaturesRev.delete(id);
-    this.hiddenIndex.delete(id);
-    this.leafClassCache.invalidate();
-    // A deleted layer's count cache is gone with it; a re-add of the same id
-    // must recompute, and a long session of add/delete must not grow the
-    // two count maps forever.
-    this.counts.forgetCount(id);
-
-    const operation = this.beginOperation();
-    const announced = this.announceRetirement(retired.layerInfo, operation);
-    if (this.ui && announced) {
-      // The deletion changed the role's row structure: the barrier re-derives
-      // the derived state and the membership view hint below carries it.
-      this.invalidateDerived();
-      this.announceViewChange(
-        [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: CONST.SOLID_BASEMAP_ID }],
-        operation,
-        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-      );
-    }
-    if (retired.error) throw retired.error;
-    operation.throwIfFailed();
-    return true;
+    return this.presenceRetire.deleteLayer(id);
   }
   /** Folder and row commands — see domain/orderCommand.ts. */
   createFolder(

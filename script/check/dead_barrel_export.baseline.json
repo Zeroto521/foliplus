@@ -897,31 +897,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/interaction/index.ts",
-      "symbol": "OWNER_KEYS",
-      "line": 3,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/interaction/index.ts",
-      "symbol": "isKeyClaimed",
-      "line": 3,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/interaction/index.ts",
-      "symbol": "nativeClass",
-      "line": 3,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/interaction/inputOwnership.ts",
+      "path": "foliplus/js/platform/inputOwnership.ts",
       "symbol": "OWNER_KEYS",
       "line": 237,
       "kind": "define",
@@ -929,7 +905,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/interaction/inputOwnership.ts",
+      "path": "foliplus/js/platform/inputOwnership.ts",
       "symbol": "isKeyClaimed",
       "line": 237,
       "kind": "define",
@@ -937,7 +913,7 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/interaction/inputOwnership.ts",
+      "path": "foliplus/js/platform/inputOwnership.ts",
       "symbol": "nativeClass",
       "line": 237,
       "kind": "define",
@@ -1937,9 +1913,9 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/ui/placement.ts",
+      "path": "foliplus/js/ui/placement/index.ts",
       "symbol": "isDegenerate",
-      "line": 202,
+      "line": 181,
       "kind": "define",
       "card": 64,
       "reason": "move to live root"

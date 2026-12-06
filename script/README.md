@@ -52,9 +52,11 @@ unless you have a concrete reason not to.
 2. **Mirror test**: every module must have a corresponding test file under
    `test/js/script/check/` (`.mjs`) or `test/python/script/check/` (`.py`). The
    `toolchain-guard` vitest suite enforces this 1:1 mapping.
-3. **Hook registration**: add the guard to `.pre-commit-config.yaml` so it runs
-   in `pre-commit.ci` on every PR. The `smoke_wheel.py` guard is the only
-   exception — it runs in the release workflow instead (see below).
+3. **Gate registration**: a `.py` guard goes to `.pre-commit-config.yaml` so it
+   runs in `pre-commit.ci` on every PR; a `.mjs` guard goes into the `lint`
+   chain in `package.json` so the CI lint job runs it. The `smoke_wheel.py`
+   guard is the only exception — it runs in the release workflow instead (see
+   below).
 4. **Private helpers**: module-private functions take a `_` prefix.
 
 ## Guard runtime matrix
@@ -70,6 +72,30 @@ unless you have a concrete reason not to.
 | `module_size_check.py`  | pre-commit.ci                                                                             |
 | `config_key_style.py`   | pre-commit.ci + `make config-schema-verify` (CI python job)                               |
 | `smoke_wheel.py`        | `release` workflow (sdist + wheel jobs)                                                   |
+
+## Lint-wired JS guards
+
+These `.mjs` guards run in the `lint` chain of `package.json` (and therefore
+in the CI lint job). Each has a CLI that exits 1 on a violation:
+
+| Guard                              | What it checks                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| `check/control-inset.mjs`          | the control horizontal inset has one source (`--foliplus-ctrl-inset-x`)           |
+| `check/dropdown-overlay-guard.mjs` | `createDropdown` overlay is required and supplied, so no second Escape dispatcher |
+| `check/event-origin.mjs`           | every semantic event publish carries an origin or an `origin-exempt:` reason      |
+| `check/filter-source-key.mjs`      | filter source keys come from `FILTER_SOURCE`, never a drifting literal            |
+| `check/value-kind-literal.mjs`     | persisted value-kind literals come from `VALUE_KIND`                              |
+
+## Manual-only tools
+
+- `check/project-coverage.mjs` mirrors codecov's project status locally. Run it
+  after `make test` (it reads the same reports) to see a coverage regression
+  before upload: `node script/check/project-coverage.mjs`. It is deliberately
+  not in CI: the patch gate is `check/patch-coverage.mjs` and codecov judges the
+  project total from the uploaded report.
+- `check/underscore-prefix-scan.mjs` is the scanner behind
+  `test/js/guard/underscore-prefix.test.ts`; the guard is the gate, so the CLI
+  needs no separate wiring.
 
 ## Local/CI coverage boundaries
 

@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 const read = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
 const CONSUMERS = [
-  "foliplus/js/core/interaction/listCursor.ts",
+  "foliplus/js/ui/listCursor.ts",
   "foliplus/js/ui/listbox.ts",
   "foliplus/js/control/SearchControl/logic/panel.ts",
 ];

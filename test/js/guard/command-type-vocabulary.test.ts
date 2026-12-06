@@ -5,6 +5,7 @@
 // here is a drift risk because validation observes instead of rejecting.
 // Test fixtures are intentionally out of scope: they construct legacy stub
 // commands with arbitrary types to pin the observational-validation contract.
+import { staleLineAllowlist } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -27,16 +28,6 @@ const commandDirFiles = (): string[] => {
 };
 
 const scanned = (): string[] => [...commandDirFiles(), CONTROLLER, ORDER_COMMANDS];
-
-const staleAllowlist = (entries: Record<string, string>): string[] =>
-  Object.keys(entries).filter(key => {
-    const cut = key.indexOf("|");
-    const file = key.slice(0, cut);
-    const line = key.slice(cut + 1);
-    return !readFileSync(file, "utf8")
-      .split("\n")
-      .some(actual => actual.trim() === line);
-  });
 
 const rawTypeViolations = (
   file: string,
@@ -101,13 +92,16 @@ describe("command type vocabulary", () => {
   });
 
   it("keeps every exact allowlist entry anchored to a real line", () => {
-    expect(staleAllowlist(ALLOWED_RAW_TYPES)).toEqual([]);
+    expect(
+      staleLineAllowlist(ALLOWED_RAW_TYPES, file => readFileSync(file, "utf8")),
+    ).toEqual([]);
     // Negative control: an entry naming a line that no longer exists must be
     // reported, so the empty live table cannot turn this into a vacuous pass.
     expect(
-      staleAllowlist({
-        [`${COMMAND}|this type is not present in dispatch.ts`]: "retired exemption",
-      }),
+      staleLineAllowlist(
+        { [`${COMMAND}|this type is not present in dispatch.ts`]: "retired exemption" },
+        file => readFileSync(file, "utf8"),
+      ),
     ).toHaveLength(1);
   });
 });

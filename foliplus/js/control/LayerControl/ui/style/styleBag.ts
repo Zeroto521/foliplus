@@ -18,7 +18,7 @@
 import type { LayerUI } from "../surface.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
-import { findLeaf, isArealStyleLeaf, walkLeaf } from "#core/layer/index.js";
+import { DIM, findLeaf, isArealStyleLeaf, walkLeaf } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import { throttleRaf } from "#platform/throttle.js";
 
@@ -67,13 +67,16 @@ type StyleFace = "fill" | "stroke";
  *  frame coalescer (see `SchedulerFace`), and one vocabulary for "what the
  *  coalescer keys on" keeps callers off bare literals. */
 const FACE = {
-  FILL: "fill",
+  FILL: DIM.FILL,
+  // The paint-face spelling of `DIM.BORDER`: Leaflet calls a border's paint the
+  // stroke, and the style bag keys that slice on "stroke". The value is a face
+  // key, not a dimension key, so the one alias is explicit instead of shared.
   STROKE: "stroke",
-  SIZE: "size",
-  ICON: "icon",
-  ICON_COLOR: "iconColor",
-  MARKER_COLOR: "markerColor",
-  LABEL: "label",
+  SIZE: DIM.SIZE,
+  ICON: DIM.ICON,
+  ICON_COLOR: DIM.ICON_COLOR,
+  MARKER_COLOR: DIM.MARKER_COLOR,
+  LABEL: DIM.LABEL,
 } as const;
 
 /** Every face the coalescer keys on, derived from `FACE` so a new member
