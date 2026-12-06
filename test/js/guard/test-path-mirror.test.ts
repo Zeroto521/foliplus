@@ -114,7 +114,7 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
   "core/layer/model/kind":
     "order-kind/key-prefix constants pinned by the order-vocabulary guard + the order engine tests",
   "core/layer/model/layer":
-    "type-only declarations; behaviour is pinned by the resolve/view and LayerFactory suites",
+    "type declarations plus the NO_FEATURE_TREE_KINDS exclusion set; behaviour is pinned by the resolve/view and LayerFactory suites and the layer-kind vocabulary guard",
   "core/layer/model/filterSource":
     "type-only filter store port contracts; behaviour is pinned by filterStore.test and the filter guards",
   "core/layer/model/util":

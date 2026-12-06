@@ -1,6 +1,7 @@
-// core/layer/model/layer — layer identity, authoring and carrier type contracts.
-// Transient type home; no logic. Final ownership follows the runtime split.
-import type { DIM, LAYER_KIND } from "../const.js";
+// core/layer/model/layer — layer identity, authoring and carrier contracts,
+// plus the kind exclusion set that reads them.
+// Transient home; no logic. Final ownership follows the runtime split.
+import { type DIM, LAYER_KIND } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../resolve/filter.js";
 import type { LayerRole } from "../role.js";
 import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
@@ -21,6 +22,19 @@ import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
  *  Shape first, door later: `registerDimension` / third-party docs stay
  *  closed. */
 type LayerKind = (typeof LAYER_KIND)[keyof typeof LAYER_KIND];
+
+/** Layer kinds that own no feature tree — no addressable geometry and no
+ *  `feature.properties`. A tile basemap paints through a renderer, a solid
+ *  face is one flat fill, and a self-drawn canvas is imagery; none of the
+ *  three exposes individual features. One triple so a kind gate elsewhere does
+ *  not restate it (HeatmapControl's point scan, LabelManager's label repaint).
+ *  It lives next to `LayerKind` (its element type) rather than in const.ts, so
+ *  the vocabulary does not import back from its own type home. */
+const NO_FEATURE_TREE_KINDS = new Set<LayerKind>([
+  LAYER_KIND.TILE,
+  LAYER_KIND.SOLID,
+  LAYER_KIND.CANVAS,
+]);
 
 /** Dimension-key names — the shared word face of `LayerDimension.key`,
  *  `DIM_ORDER`, and the capability slots. Derived from `DIM` (const.ts) so the
@@ -205,6 +219,7 @@ interface LabelAwareLayer extends L.Layer {
   isLabel?: boolean;
 }
 
+export { NO_FEATURE_TREE_KINDS };
 export type {
   LayerKind,
   LayerDimKey,

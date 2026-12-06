@@ -1,6 +1,5 @@
 // core/layer/const — shared by LayerInfoRegistry / PaneManager.
 // Pure values, no DOM / CONFIG dependency. Re-exported by LayerControl/const.
-import type { LayerKind } from "./model/layer.js";
 import { BORDER_WEIGHT } from "#platform/format.js";
 
 /** Layer-stack z bases — the "layer z" family. Values are frozen; the
@@ -123,18 +122,6 @@ const LAYER_KIND = {
   CLUSTER: "cluster",
   CUSTOM: "custom",
 } as const;
-
-/** Layer kinds that own no feature tree — no addressable geometry and no
- *  `feature.properties`. A tile basemap paints through a renderer, a solid
- *  face is one flat fill, and a self-drawn canvas is imagery; none of the
- *  three exposes individual features. Defined here so a kind gate elsewhere
- *  reads one triple instead of restating it (HeatmapControl's point scan,
- *  LabelManager's label repaint). */
-const NO_FEATURE_TREE_KINDS = new Set<LayerKind>([
-  LAYER_KIND.TILE,
-  LAYER_KIND.SOLID,
-  LAYER_KIND.CANVAS,
-]);
 
 /** Dimension-key names — the shared word face of `LayerDimension.key`,
  *  `DIM_ORDER`, and the capability slots ("opacity" | "fill" | "size" |
@@ -275,7 +262,6 @@ export {
   GEOM_TYPE,
   HIDDEN,
   LAYER_KIND,
-  NO_FEATURE_TREE_KINDS,
   PANE_NAME_PATTERN,
   PANE_OWNER,
   PANE_ROLE,

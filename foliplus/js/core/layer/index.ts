@@ -12,7 +12,6 @@ export {
   GEOM_TYPE,
   HIDDEN,
   LAYER_KIND,
-  NO_FEATURE_TREE_KINDS,
   PANE_OWNER,
   PANE_ROLE,
   BORDER_WEIGHT,
@@ -309,6 +308,7 @@ export type {
   LoadSource,
   PersistedLayerState,
 } from "./intent.js";
+export { NO_FEATURE_TREE_KINDS } from "./model/layer.js";
 export type {
   AuthorZoomRange,
   LabelAwareLayer,
