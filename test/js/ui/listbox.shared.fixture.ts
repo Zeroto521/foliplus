@@ -1,7 +1,9 @@
 // test/js/ui/listbox.shared.fixture — registry and cleanup helpers shared by the listbox aspect fixtures.
 import type * as L from "leaflet";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import { DROPDOWN_OVERLAY_ID } from "#ui/dropdown.js";
+
+// The overlay id is the module's registry contract (private to dropdown.ts).
+const DROPDOWN_OVERLAY_ID = "foliplus.popup.dropdown";
 
 /** A registry stub for engine tests: the open list registers successfully and
  *  the stub unregisters it; dismissal itself is the real registry's business,

@@ -16,7 +16,7 @@ import {
   orderOf,
 } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
-import { POPUP_ESCAPE_DELTA, POPUP_HOST_RANK, POPUP_OVERLAY_RANK } from "#ui/index.js";
+import { POPUP_OVERLAY_RANK } from "#ui/index.js";
 import {
   DEFAULT_DISMISS,
   type Dismiss,
@@ -869,12 +869,10 @@ describe("OverlayRegistry", () => {
     });
 
     it("a dynamic popup ranks strictly above its host panel (guard)", () => {
-      // The popup band is a derived value: host-panel rank + fixed delta.
-      // If a developer edits POPUP_HOST_RANK / POPUP_ESCAPE_DELTA / the
-      // ESC_PRIORITY table so a popup could rank at or below its host panel,
-      // Escape would close the panel and leave the popup floating half-open.
-      // This guard fails exactly when the invariant drifts.
-      expect(POPUP_OVERLAY_RANK).toBe(POPUP_HOST_RANK + POPUP_ESCAPE_DELTA);
+      // The popup band sits above every host panel. If a developer edits the
+      // popup band or the ESC_PRIORITY table so a popup could rank at or below
+      // its host panel, Escape would close the panel and leave the popup
+      // floating half-open. This guard fails exactly when the invariant drifts.
       // The host band covers every panel a popup can sit in. The highest one
       // is LAYER_MENU (800); if a future panel exceeds POPUP_HOST_RANK this
       // fails and forces the developer to raise the band with it.
@@ -902,9 +900,9 @@ describe("OverlayRegistry", () => {
       // popup rank is set at or below the highest host panel rank, the
       // "strictly above" assertion turns red — this test documents that the
       // red state is reachable (not dead code).
-      const brokenRank = POPUP_HOST_RANK; // at host level, not above
+      const brokenRank = ESC_PRIORITY[OVERLAY_IDS.LAYER_MENU]; // at host level, not above
       expect(brokenRank > ESC_PRIORITY[OVERLAY_IDS.LAYER_MENU]).toBe(false);
-      expect(POPUP_OVERLAY_RANK > POPUP_HOST_RANK).toBe(true);
+      expect(POPUP_OVERLAY_RANK > ESC_PRIORITY[OVERLAY_IDS.LAYER_MENU]).toBe(true);
     });
 
     it("every Escape table id is registered or explicitly exempted", () => {
@@ -1577,7 +1575,6 @@ describe("OverlayRegistry", () => {
     });
 
     it("popup rank exceeds LAYER_MENU (the failure-mode probe stays)", () => {
-      expect(POPUP_OVERLAY_RANK).toBe(POPUP_HOST_RANK + POPUP_ESCAPE_DELTA);
       expect(POPUP_OVERLAY_RANK).toBeGreaterThan(orderOf(OVERLAY_IDS.LAYER_MENU));
     });
 

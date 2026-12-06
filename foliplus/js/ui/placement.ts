@@ -38,10 +38,6 @@
 import { clamp } from "./math.js";
 import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "./type.js";
 
-/** True when a rectangle has zero or negative area. */
-const isDegenerate = (rect: PlacementBox): boolean =>
-  rect.top >= rect.bottom || rect.left >= rect.right;
-
 const widthOf = (r: PlacementBox): number => r.right - r.left;
 const heightOf = (r: PlacementBox): number => r.bottom - r.top;
 
@@ -178,4 +174,4 @@ const computePlacement = (
   return { top, left, side, maxWidth, maxHeight };
 };
 
-export { computePlacement, isDegenerate };
+export { computePlacement };

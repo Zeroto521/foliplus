@@ -434,9 +434,6 @@ const dropdownOf = (select: HTMLSelectElement): Dropdown | null =>
   ownerMap.get(select) ?? null;
 
 export {
-  DROPDOWN_OVERLAY_ID,
-  POPUP_ESCAPE_DELTA,
-  POPUP_HOST_RANK,
   POPUP_OVERLAY_RANK,
   applyOptionRowA11y,
   createDropdown,

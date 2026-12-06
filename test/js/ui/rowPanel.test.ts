@@ -1,14 +1,17 @@
 import { installDomEventStub, resetDom } from "./panelHost.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  ROW_PANEL_EDGE,
-  ROW_PANEL_MIN_HEIGHT,
-  ROW_PANEL_TOP_INSET,
   computePlacement,
   createRowPanel,
   pinRowPanel,
   unpinRowPanel,
 } from "#ui/index.js";
+
+// The row panel's layout policy is private; mirror the module constants so the
+// assertions keep naming the policy instead of bare pixels.
+const ROW_PANEL_EDGE = 8;
+const ROW_PANEL_MIN_HEIGHT = 120;
+const ROW_PANEL_TOP_INSET = 8;
 
 beforeEach(installDomEventStub);
 afterEach(resetDom);
