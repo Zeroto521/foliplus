@@ -103,6 +103,8 @@ const NON_MIRRORED_DIR: Record<string, string> = {
 
 /** Executable modules with no same-named test, keyed by stem under foliplus/js/. */
 const INTENTIONAL_NO_TEST: Record<string, string> = {
+  "control/ExportControl/host":
+    "type-only host slice (interfaces only); the structural contract is enforced by tsc at every part factory, and the composed behavior is pinned by the crop/persistence/session suites",
   "core/layer/command/dimensionRegistry":
     "declarative table; its projections are pinned by the dimension-registry guard, persistence.test and the style registry suite",
   "core/geo/geodesic":
