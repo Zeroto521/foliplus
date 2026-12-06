@@ -1,4 +1,4 @@
-// Multi-map Escape semantics for the interaction manager (task-73 S3a).
+// Multi-map Escape semantics for the interaction manager.
 //
 // These tests are the kill tests for the page-level Escape contract:
 // one keydown is consumed by exactly one handler, and the winner is
