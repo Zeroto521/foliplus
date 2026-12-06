@@ -9,6 +9,7 @@ Task-oriented guides for using foliplus on a map.
    declaration
    folder-layout
    layer-control
+   layer-api
    layer-style-change
    event-bus
    paint

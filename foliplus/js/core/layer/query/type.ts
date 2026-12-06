@@ -209,10 +209,12 @@ interface LayerAPI {
     patch: Partial<{ color: string; weight: number }>,
   ) => boolean;
   /** One read-only projection derived from the same resolveOrderViewOf facade
-   *  as the panel rows. Absent on older runtimes and the lightweight stub. */
-  view?(): LayerView;
-  /** Narrow layer lookup. `null` means the id is not registered. */
-  getLayer?(id: string): LayerViewLayer | null;
+   *  as the panel rows. Both implementations provide it; the lightweight stub
+   *  returns an empty view, so a consumer never has to guard the slot. */
+  view(): LayerView;
+  /** Narrow layer lookup. `null` means the id is not registered; the
+   *  lightweight stub owns no registry and also returns `null`. */
+  getLayer(id: string): LayerViewLayer | null;
   /** The single public visibility write. Returns false for unknown ids,
    *  unsupported commands and pre-attach calls. */
   dispatch?(command: LayerVisibilityCommand): boolean;
