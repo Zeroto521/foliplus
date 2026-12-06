@@ -376,20 +376,18 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
 
     /** Rename one folder branch in one role.
      *
-     *  The rename changes the folder's identity key AND every live member's
-     *  `folder` display spelling, but NEVER moves the branch: the old key is
-     *  replaced by the new key at the same position in `layout.order`. A
-     *  rename of a folder that is not listed (anchor-ordered, never
-     *  frozen) leaves `layout.order` untouched — the branch stays unlisted and
-     *  its members move with it because their `folder` spelling changed.
+     *  The rename rewrites only the branch's display name: the doc key is the
+     *  folder's identity and stays stable, so every member's parent reference
+     *  and the branch's position hold. A caller may pass the stored key or the
+     *  current display name; a stored key wins when both could match.
      *
      *  Returns `{ ok: false, reason }` (and writes nothing) when the old folder
      *  does not exist (`reason: "missing"`), when the new name is blank after
      *  normalisation (`"blank"`), when the new name exceeds the readable cap
-     *  (`"too-long"`), or when a folder with the same normalised new name
-     *  already exists (`"duplicate"`; other than the old folder itself — a
-     *  normalisation-only rename is a no-op that returns `{ ok: true }` without
-     *  writing).
+     *  (`"too-long"`), or when ANOTHER folder in the role already displays the
+     *  same normalised name (`"duplicate"`; the folder itself is not a clash,
+     *  so renaming to its own normalised name still rewrites the spelling and
+     *  returns `{ ok: true }`).
      *
      * @param role - The UI role the folder belongs to.
      * @param key - The folder's stable key (its identity; the display name may

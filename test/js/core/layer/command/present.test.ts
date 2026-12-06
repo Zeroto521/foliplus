@@ -181,7 +181,8 @@ describe("order node placement provenance", () => {
     const doc: OrderDoc = {
       nodes: {
         "folder:overlay:reports": folder("a0"),
-        // Non-standard key: fallback builds folder:<role>:<name> and reads it.
+        // A non-standard key: the node's own role is read, never a key
+        // rebuilt from its name.
         custom: {
           kind: ORDER_KIND.FOLDER,
           parent: null,
@@ -456,22 +457,13 @@ describe("order node placement provenance", () => {
     expect(markIntentPlacement(current, current)).toBe(current);
   });
 
-  it("declaredRoleOf falls back through a role-less folder node and no-name", () => {
-    // The non-folder-key arm builds folder:<role>:<name> from the node's own
-    // role/name; when the looked-up folder exists but has no role, its null
-    // role is returned; when it is missing, the node's role is returned.
+  it("declaredRoleOf reads a role-less folder node as null", () => {
     const doc: OrderDoc = {
       nodes: {
         odd: {
           kind: ORDER_KIND.FOLDER,
           parent: null,
           rank: "a0",
-          name: "x",
-        } as OrderNode,
-        "folder:overlay:x": {
-          kind: ORDER_KIND.FOLDER,
-          parent: null,
-          rank: "a1",
           name: "x",
         } as OrderNode,
         bare: {
@@ -497,10 +489,11 @@ describe("order node placement provenance", () => {
     });
   });
 
-  it("declaredRoleOf handles a non-folder node at the fallback key and a role-less folder", () => {
+  it("declaredRoleOf reads the node's own role, never a key rebuilt from its name", () => {
     const doc: OrderDoc = {
       nodes: {
-        // Fallback key resolves to a LAYER node, not a folder branch.
+        // A name-rebuilt key would resolve to a LAYER node: the node's own role
+        // is the answer.
         wrongKind: {
           kind: ORDER_KIND.FOLDER,
           parent: null,
@@ -509,7 +502,8 @@ describe("order node placement provenance", () => {
           role: "overlay",
         },
         "folder:overlay:dup": { kind: ORDER_KIND.LAYER, parent: null, rank: "a1" },
-        // Fallback key resolves to a folder branch that carries no role.
+        // A name-rebuilt key would resolve to a role-less folder: the node's
+        // own role is still the answer.
         roleless: {
           kind: ORDER_KIND.FOLDER,
           parent: null,
@@ -525,10 +519,8 @@ describe("order node placement provenance", () => {
         } as OrderNode,
       },
     };
-    // folder?.kind !== FOLDER -> node's own role.
     expect(declaredRoleOf(doc, "wrongKind", null)).toBe("overlay");
-    // folder.kind === FOLDER but folder.role is null -> null.
-    expect(declaredRoleOf(doc, "roleless", null)).toBeNull();
+    expect(declaredRoleOf(doc, "roleless", null)).toBe("base");
   });
 
   it("presentDeclared materialises a folder at the role tail when roots exist", () => {

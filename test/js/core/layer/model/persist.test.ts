@@ -1,6 +1,13 @@
 // test/js/core/layer/model/persist — saved order documents load through the repair funnel.
 import { beforeEach, describe, expect, it } from "vitest";
-import { assignmentOf, loadOrderDoc, orderKeyOf } from "#core/layer/index.js";
+import {
+  type OrderDoc,
+  assignmentOf,
+  folderKeyByName,
+  loadOrderDoc,
+  orderKeyOf,
+  saveOrderDoc,
+} from "#core/layer/index.js";
 import { saveRecord } from "#platform/storage.js";
 
 const map = { getContainer: () => ({ id: "persist-probe" }) };
@@ -51,5 +58,38 @@ describe("loadOrderDoc", () => {
       "LayerControl",
     );
     expect(loadOrderDoc(map)).toBeNull();
+  });
+
+  it("round-trips a renamed folder and its suffixed sibling", () => {
+    const doc: OrderDoc = {
+      nodes: {
+        "folder:overlay:alpha": {
+          kind: "folder",
+          parent: null,
+          rank: "a0",
+          name: "Gamma",
+          role: "overlay",
+        },
+        "folder:overlay:alpha#2": {
+          kind: "folder",
+          parent: null,
+          rank: "a1",
+          name: "Alpha",
+          role: "overlay",
+        },
+        "layer:x": {
+          kind: "layer",
+          parent: "folder:overlay:alpha#2",
+          rank: "a2",
+        },
+      },
+    };
+    expect(saveOrderDoc(map, doc)).toBe(true);
+    const loaded = loadOrderDoc(map);
+    expect(loaded).toEqual(doc);
+    // The key survives the round trip as the identity, and the name lookup
+    // still finds each branch (the #N suffix is an ordinary key character).
+    expect(folderKeyByName(loaded!, "overlay", "Gamma")).toBe("folder:overlay:alpha");
+    expect(folderKeyByName(loaded!, "overlay", "Alpha")).toBe("folder:overlay:alpha#2");
   });
 });
