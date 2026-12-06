@@ -136,4 +136,96 @@ describe("pageHub", () => {
     expect(second.handleDocumentEvent).toHaveBeenCalledTimes(1);
     removeDocumentType("keydown");
   });
+
+  // ── Defensive paths: each case drives one branch that the main scenarios
+  // never reach. They pin the contract a late/stray caller relies on.
+  //
+  // pageHub.ts:55 (`if (!h) return;` in untrackHost) is the one branch no test
+  // can reach: untrackHost is module-private and its only caller,
+  // releasePageHub, already returns at pageHub.ts:73 when there is no hub, so
+  // `hub` is non-null inside untrackHost by construction. It is a defensive
+  // guard, not a contract; covering it would require deleting it from the
+  // production code (a follow-up, not a test change).
+  it("a release from a host that never joined is a no-op", () => {
+    // A host built by another module instance (or already released) may call
+    // release late: it must neither throw nor create a hub.
+    releasePageHub(makeHost());
+    const host = join(makeHost());
+    addDocumentType("keydown");
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    // The stray release left refs at zero, so this join is the first host and
+    // the dispatch reaches exactly it.
+    expect(host.handleDocumentEvent).toHaveBeenCalledTimes(1);
+    removeDocumentType("keydown");
+  });
+
+  it("removing a type with no hub and no binding is a no-op", () => {
+    // No hub exists yet: the removal must not create one (and must not throw).
+    removeDocumentType("keydown");
+    const host = join(makeHost());
+    addDocumentType("keydown");
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    expect(host.handleDocumentEvent).toHaveBeenCalledTimes(1);
+    removeDocumentType("keydown");
+  });
+
+  it("removing a type that was never added leaves the bound listener alone", () => {
+    const host = join(makeHost());
+    addDocumentType("keydown");
+    // "mousedown" has no count and no handler: the removal falls through to an
+    // absent handler instead of unbinding the keydown listener.
+    removeDocumentType("mousedown");
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    expect(host.handleDocumentEvent).toHaveBeenCalledTimes(1);
+    removeDocumentType("keydown");
+  });
+
+  it("keeps a tracked element that is still mounted when another node is removed", async () => {
+    const host = join(makeHost());
+    const el = document.createElement("input");
+    document.body.appendChild(el);
+    trackElement(host, el, "A");
+    const other = document.createElement("div");
+    document.body.appendChild(other);
+    other.remove();
+    await Promise.resolve();
+    await Promise.resolve();
+    // The tracked element is still in the document: the observer pass must
+    // skip it, not unregister it.
+    expect(host.unregister).not.toHaveBeenCalled();
+    // It is still tracked, so its real removal still unregisters.
+    el.remove();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(host.unregister).toHaveBeenCalledWith("A");
+  });
+
+  it("a host that leaves during an unregister callback does not abort the observer pass", async () => {
+    const leaving = join(makeHost());
+    const other = join(makeHost());
+    // A host may unload (and thus release the hub) from inside unregister.
+    leaving.unregister.mockImplementation(() => releasePageHub(leaving));
+    const first = document.createElement("input");
+    const second = document.createElement("input");
+    const third = document.createElement("input");
+    document.body.append(first, second, third);
+    trackElement(leaving, first, "A");
+    trackElement(leaving, second, "B");
+    trackElement(other, third, "C");
+    first.remove();
+    second.remove();
+    third.remove();
+    await Promise.resolve();
+    await Promise.resolve();
+    // The re-entrant release untracked the leaving host's remaining element;
+    // the pass skips it and still reaches the next host's element.
+    expect(leaving.unregister).toHaveBeenCalledWith("A");
+    expect(other.unregister).toHaveBeenCalledWith("C");
+  });
 });

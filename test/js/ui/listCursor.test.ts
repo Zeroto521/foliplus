@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ListCursor } from "#core/interaction/index.js";
+import { ListCursor } from "#ui/index.js";
 
 const makeList = (n = 3) => {
   const root = document.createElement("div");

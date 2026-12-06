@@ -5,8 +5,8 @@
 import { owningRow } from "../context.js";
 import type { LayerUI } from "../surface.js";
 import { ROW_KIND } from "./railVocabulary.js";
-import { ListCursor } from "#core/interaction/index.js";
 import { type LayerRole, ORDER_KIND } from "#core/layer/index.js";
+import { ListCursor } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 

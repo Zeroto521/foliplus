@@ -10,7 +10,7 @@
 // burst of edits lands one walk.
 //
 // The Leaflet-facing half (capture / derive / apply / reset walks) lives in
-// core/leaflet/markerIcon.ts; this file keeps only the intent slot, the FACE
+// core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel/trigger/grid DOM.
 import {
   ICON_KIND,
@@ -24,7 +24,6 @@ import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { styleCapability } from "./styleCapability.js";
-import { ListCursor, claimKeys } from "#core/interaction/index.js";
 import { DIM } from "#core/layer/index.js";
 import {
   type AuthorGlyph,
@@ -42,8 +41,10 @@ import {
 } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
+import { claimKeys } from "#platform/inputOwnership.js";
 import {
   FORM_CLASS,
+  ListCursor,
   POPUP_OVERLAY_RANK,
   applyExpandedA11y,
   formRow,

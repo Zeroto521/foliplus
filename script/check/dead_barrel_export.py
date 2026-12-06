@@ -97,10 +97,12 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # present/collision type re-exports leaves 251. Splitting ui/panelHost into
 # ui/panelFold + ui/rowPanel made six more exports live (the fold helpers are
 # now imported by the assembly module), so the merged reviewed ledger is 245.
+# The list-cursor move to ui retired three core re-export entries, leaving 242.
 # The ui route's remaining dead exports were retired (their consumers are
-# internal or gone), leaving 223.
+# internal or gone); the placement move left isDegenerate as the last one,
+# so the merged reviewed ledger is 220.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 223
+BASELINE_MAX_EXPORTS = 220
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

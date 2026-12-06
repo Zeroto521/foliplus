@@ -47,6 +47,7 @@ export {
 export type { DropdownOverlay } from "./dropdown.js";
 export { writeSelectValue } from "./selectSync.js";
 export { createListbox } from "./listbox.js";
+export { ListCursor } from "./listCursor.js";
 export {
   bindLiveColor,
   bindLiveNumber,
@@ -61,8 +62,12 @@ export {
   numberInput,
   selectInput,
 } from "./form.js";
-export { computePlacement } from "./placement.js";
-export { applyPlacement, placeSurface, viewportBounds } from "./placementAdapter.js";
+export {
+  applyPlacement,
+  computePlacement,
+  placeSurface,
+  viewportBounds,
+} from "./placement/index.js";
 export { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 export { createSchemePicker } from "./schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";

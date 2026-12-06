@@ -1,11 +1,11 @@
-// ui/placement — Pure geometry kernel for floating-surface placement.
+// ui/placement/placement — Pure geometry kernel for floating-surface placement.
 /**
  * Pure geometry kernel for floating-surface placement.
  *
  * Every floating surface — the row panel, SearchControl result panel, scheme
  * picker / shared dropdown, slider value bubble, MeasureControl cursor readout
  * and overflow menu — places through this kernel. The shared DOM adapter
- * (`ui/placementAdapter.ts`) writes the result: `placeSurface` measures, calls
+ * (`ui/placement/placementAdapter.ts`) writes the result: `placeSurface` measures, calls
  * `computePlacement` and writes in one step, while `applyPlacement` writes a
  * placement a surface computed first (the row panel's fit step). The kernel
  * stays pure (no DOM), so a unit test can feed rectangles directly.
@@ -35,8 +35,8 @@
  * surface-specific policy (the row panel's comfort floor, the listbox's width
  * preference) is passed in as options, not re-implemented.
  */
-import { clamp } from "./math.js";
-import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "./type.js";
+import { clamp } from "../math.js";
+import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "../type.js";
 
 const widthOf = (r: PlacementBox): number => r.right - r.left;
 const heightOf = (r: PlacementBox): number => r.bottom - r.top;
