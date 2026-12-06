@@ -9,13 +9,15 @@
    Clipping exactly one device pixel off each tile's top/left edge removes
    that blended edge; the neighbour's opaque bottom/right edge shows through
    instead. The length is published by core/leaflet/devicePixel as
-   --foliplus-device-pixel (1 / devicePixelRatio) because it is a device-pixel
-   quantity, not a design token; the 0.5px fallback is the value for dpr 2,
-   the common case when the runtime is absent (a stylesheet-only page).
+   --foliplus-device-pixel because it is a device-pixel quantity, not a design
+   token. The property is 0px at an integer ratio, where tile edges already
+   land on device-pixel boundaries and a clip would cut away an uncovered
+   strip instead of a blended one; the 0px fallback keeps that safe default
+   when the runtime is absent (a stylesheet-only page).
    Only the top/left edge is clipped: clipping all four sides would open the
    very gap this removes. */
 .leaflet-tile {
   clip-path: inset(
-    var(--foliplus-device-pixel, 0.5px) 0 0 var(--foliplus-device-pixel, 0.5px)
+    var(--foliplus-device-pixel, 0px) 0 0 var(--foliplus-device-pixel, 0px)
   );
 }

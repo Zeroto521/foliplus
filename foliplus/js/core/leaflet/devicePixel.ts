@@ -15,6 +15,13 @@
 // (inherited by every map on the page, including maps inside iframes' own
 // documents as long as the runtime runs there).
 //
+// The clip is published ONLY for a fractional ratio. At an integer ratio every
+// tile edge falls on a device-pixel boundary: the neighbouring tile already
+// covers the edge pixel completely, so there is no seam to remove, and clipping
+// would instead cut away a full pixel that nothing overlaps -- opening the very
+// strip the clip exists to close. A ratio that is absent, non-finite or
+// non-positive publishes 0px for the same reason: no clip is the safe default.
+//
 // devicePixelRatio changes when the browser zoom or the display scale changes;
 // there is no dprchange event, so the standard resolution media query is
 // re-armed after each change (a query's condition stops matching once it fired).
@@ -22,10 +29,12 @@
 /** The custom property the stylesheet reads. */
 const DEVICE_PIXEL_PROPERTY = "--foliplus-device-pixel";
 
-/** One device pixel as a CSS length for the given ratio. A non-positive or
- *  non-finite ratio (a stub environment) falls back to 1, i.e. 1px. */
+/** One device pixel as a CSS length for the given ratio, or 0px when the
+ *  ratio is integer (no seam) or unusable (a stub environment). */
 const devicePixelValue = (ratio: number): string =>
-  `${1 / (Number.isFinite(ratio) && ratio > 0 ? ratio : 1)}px`;
+  Number.isFinite(ratio) && ratio > 0 && !Number.isInteger(ratio)
+    ? `${1 / ratio}px`
+    : "0px";
 
 /**
  * Publish --foliplus-device-pixel for the current devicePixelRatio and keep it
