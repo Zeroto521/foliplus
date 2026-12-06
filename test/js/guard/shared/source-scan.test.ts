@@ -29,6 +29,7 @@ const SHARED_SCANNER_GUARDS = [
   "test/js/guard/panel-rank-single-source.test.ts",
   "test/js/guard/query-api-facade.test.ts",
   "test/js/guard/rail-vocabulary.test.ts",
+  "test/js/guard/select-write-single-source.test.ts",
   "test/js/guard/trigger-a11y.test.ts",
 ] as const;
 

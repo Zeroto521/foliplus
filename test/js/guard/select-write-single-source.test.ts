@@ -10,7 +10,8 @@
 // select write. input.value (search prompts, colour/size inputs) and
 // option.value (fresh <option> nodes) are still out of scope. The one helper
 // write is an exact, reasoned exception below.
-import { readFileSync, readdirSync } from "node:fs";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -24,15 +25,10 @@ const ALLOWED: Record<string, string> = {
     "the one programmatic select write home (writeSelectValue)",
 };
 
-const sources = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sources(full));
-    else if (entry.name.endsWith(".ts")) out.push(full);
-  }
-  return out;
-};
+const sources = (dir: string): string[] => [...walkFiles(dir, { extensions: [".ts"] })];
+
+/** Walked once: every assertion below scans the same two roots. */
+const SOURCE_FILES = ROOTS.flatMap(sources);
 
 const REL = (file: string): string =>
   file.replace(/\\/g, "/").replace(/^.*foliplus\/js\//, "");
@@ -82,6 +78,10 @@ const typedSelectNames = (sf: ts.SourceFile): Set<string> => {
 
 /** AST hits for typed receivers that a name-based regex cannot see. */
 const typedViolations = (text: string, rel: string): string[] => {
+  // typedSelectNames matches only annotations whose text is exactly
+  // HTMLSelectElement, so a file without that literal cannot produce a typed
+  // hit. Parsing every file anyway was the guard's dominant cost.
+  if (!text.includes("HTMLSelectElement")) return [];
   const sf = ts.createSourceFile(
     rel,
     text,
@@ -148,17 +148,15 @@ const violationsIn = (text: string, rel: string): string[] => {
 
 const violations = (): string[] => {
   const hits: string[] = [];
-  for (const root of ROOTS) {
-    for (const file of sources(root)) {
-      hits.push(...violationsIn(readFileSync(file, "utf8"), REL(file)));
-    }
+  for (const file of SOURCE_FILES) {
+    hits.push(...violationsIn(readFileSync(file, "utf8"), REL(file)));
   }
   return hits;
 };
 
 describe("programmatic select writes have one home", () => {
   it("names only real exception sites", () => {
-    const files = new Set(ROOTS.flatMap(sources).map(REL));
+    const files = new Set(SOURCE_FILES.map(REL));
     const stale = Object.keys(ALLOWED)
       .map(site => site.split(":")[0])
       .filter(file => !files.has(file));
@@ -177,7 +175,8 @@ describe("programmatic select writes have one home", () => {
   });
 
   it("has no direct select value write or hand-rolled change dispatch", () => {
-    expect(violations(), violations().join("\n")).toEqual([]);
+    const hits = violations();
+    expect(hits, hits.join("\n")).toEqual([]);
   });
 
   it("matches bare and prefix select receivers but not comparisons", () => {
