@@ -217,6 +217,47 @@ function methodRanges(code: string): { name: string; start: number; end: number 
   return ranges;
 }
 
+/** Every ApplyPorts key must be wired to its single source. The key list comes
+ *  from the interface, so a new port forces an assertion here and a stale
+ *  assertion fails too; a port wired to the wrong source is invisible to a
+ *  call-site count. */
+const portViolations = (body: string, applySrc: string): string[] => {
+  const out: string[] = [];
+  const portsBlock = applySrc.match(/interface ApplyPorts \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  const portNames = [...portsBlock.matchAll(/^ {2}([A-Za-z_$][\w$]*)(?:\(|:)/gm)].map(
+    m => m[1],
+  );
+  if (portNames.length === 0) return ["ApplyPorts not found"];
+  const flat = strip(body).replace(/\s+/g, " ");
+  const portWiring: Record<string, RegExp> = {
+    current: /current: this\.orderDoc/,
+    layers: /layers: this\.layerRegistry\.layers/,
+    assign: /assign: doc => \{ this\.orderDoc = doc; \}/,
+    commit:
+      /commit: view => \{ this\.lastView = view; this\.folderViewValue = view\.folderView; this\.ui\?\.bumpPanelVersion\(\); \}/,
+    normalizeGroups: /normalizeGroups: z => this\.layerRegistry\.normalizeGroups\(z\)/,
+    persist: /persist: \(\) => this\.persistOrderDoc\(\)/,
+    nextViewVersion: /nextViewVersion: \(\) => \+\+this\.viewVersion/,
+    hasViewChangedListeners:
+      /hasViewChangedListeners: \(\) => this\.events\.hasListeners\(EVENTS\.LAYER_VIEW_CHANGED\)/,
+    rebuild: /rebuild: version => this\.rebuildPublicView\(version\)/,
+    publish:
+      /publish: \(version, hints\) => \{ void version; this\.publishViewChange\(this\.pendingViewHints \?\? hints\); \}/,
+  };
+  for (const name of portNames) {
+    const re = portWiring[name];
+    if (!re) {
+      out.push(`${name}: port has no body assertion`);
+    } else if (!re.test(flat)) {
+      out.push(`${name}: port body does not match its single source`);
+    }
+  }
+  for (const name of Object.keys(portWiring)) {
+    if (!portNames.includes(name)) out.push(`${name}: stale port assertion`);
+  }
+  return out;
+};
+
 describe("order-source guard: one document model for order/z/blocks", () => {
   it("forbids legacy layer-order identifiers in production code", () => {
     const files = [...walk(JS_ROOT)];
@@ -371,7 +412,33 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     ).toHaveLength(1);
     expect(command).toMatch(/validateCommand\(cmd\)/);
     expect(command).toMatch(/isOrderDoc\(cmd\.doc\)/);
-    expect(body).toMatch(/assign\s*:/);
+
+    const applySrc = readFileSync(
+      join(JS_ROOT, "core", "layer", "command", "apply.ts"),
+      "utf-8",
+    );
+    expect(portViolations(body, applySrc), "every dispatch port body").toEqual([]);
+  });
+
+  it("turns RED when a dispatch port body is rewired", () => {
+    const controller = readFileSync(
+      join(JS_ROOT, "control", "LayerControl", "controller.ts"),
+      "utf-8",
+    );
+    const range = methodRanges(controller).find(r => r.name === "applyCommand")!;
+    const body = controller.slice(range.start, range.end);
+    const applySrc = readFileSync(
+      join(JS_ROOT, "core", "layer", "command", "apply.ts"),
+      "utf-8",
+    );
+    const mutated = body.replace(
+      "persist: () => this.persistOrderDoc()",
+      "persist: () => {}",
+    );
+    expect(mutated).not.toBe(body);
+    expect(portViolations(mutated, applySrc)).toContain(
+      "persist: port body does not match its single source",
+    );
   });
 
   it("writes the order document only at the init seed and in applyCommand", () => {

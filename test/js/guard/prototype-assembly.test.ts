@@ -15,6 +15,12 @@
 // class delegates, so a new assign there is an ordinary violation now.
 // Instance binding (Object.assign(this, {...}) in controllers) is out of scope:
 // it mutates one instance, not the class shape.
+//
+// Known limits: this is an anti-regression scan, not an adversarial one. The
+// direct forms below (identifier.prototype, a prototype alias declared in the
+// same file, element access, a cast first argument) are detected;
+// Object.defineProperties, Reflect.set and a prototype reached through an
+// object field stay review-only. A reviewer still owns those shapes.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import ts from "typescript";
@@ -44,6 +50,61 @@ const CONTROLLED_ASSEMBLY: ControlledAssembly[] = [
 /** Prototype assembly still allowed as named debt, each with its removal condition. */
 const ALLOWLIST: ControlledAssembly[] = [];
 
+/** A `declare` field is a promise the constructor must keep: it typechecks
+ *  while nothing assigns it at runtime, so a class member can exist only on
+ *  paper. The check is on the exact field NAMES, not on a type shape - an alias
+ *  such as `declare run: Debounced` is as much a placeholder as an inline
+ *  function type. Scoped to the Heatmap manager where the prototype table
+ *  lived; every survivor below is constructor-assigned, and a missing name is
+ *  stale and RED. */
+const DECLARE_SCOPE = "foliplus/js/control/HeatmapControl/manager";
+type DeclareAllowance = {
+  file: string;
+  names: readonly string[];
+  reason: string;
+};
+const DECLARE_ALLOWED: DeclareAllowance[] = [
+  {
+    file: "foliplus/js/control/HeatmapControl/manager/core.ts",
+    names: [
+      "events",
+      "declaredLayer",
+      "declaredField",
+      "declarationWarned",
+      "styleProvider",
+      "styleApply",
+      "overlay",
+      "ui",
+      "cachedPoints",
+      "cachedFeatures",
+      "cachedBins",
+      "cachedAgg",
+      "cachedLabelStyle",
+      "cachedSnapshot",
+      "cachedSnapshotLayerId",
+      "filterStore",
+      "filterHost",
+      "declaredFilter",
+      "declaredFilterInvalid",
+      "renderAll",
+      "hasScanned",
+      "mapCleanup",
+      "onZoomEnd",
+      "onLayerChange",
+      "onSourceContentChange",
+      "removeLayerChangeListener",
+      "viewVersion",
+      "removeViewChangeListener",
+      "removeLayerDeletedListener",
+      "removeContentChangeListener",
+      "removeExportListener",
+      "persist",
+    ],
+    reason:
+      "constructor-assigned state, delegates and teardown hooks; a new declare field must be reviewed here",
+  },
+];
+
 const listTs = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = join(dir, entry.name);
@@ -53,6 +114,41 @@ const listTs = (dir: string): string[] =>
 
 const lineOf = (src: string, pos: number): number =>
   src.slice(0, pos).split("\n").length;
+
+/** Identifiers bound to a prototype in one source text: `const P = X.prototype`.
+ *  An alias is still a class-shape write, so the scan follows one hop. */
+const prototypeAliases = (sf: ts.SourceFile): Set<string> => {
+  const aliases = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer !== undefined &&
+      ts.isPropertyAccessExpression(node.initializer) &&
+      node.initializer.name.text === "prototype"
+    ) {
+      aliases.add(node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return aliases;
+};
+
+/** Strip the wrappers a first argument can carry: `(Foo.prototype)` and
+ *  `Foo.prototype as any`. */
+const unwrapArg = (arg: ts.Expression): ts.Expression => {
+  let node = arg;
+  while (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isTypeAssertionExpression(node)
+  ) {
+    node = node.expression;
+  }
+  return node;
+};
 
 /** Object.assign(<X>.prototype, ...) calls in one source text, as line numbers. */
 const prototypeAssigns = (src: string, fileName = "source.ts"): number[] => {
@@ -66,6 +162,7 @@ const prototypeAssigns = (src: string, fileName = "source.ts"): number[] => {
     true,
     ts.ScriptKind.TS,
   );
+  const aliases = prototypeAliases(sf);
   const hits: number[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {
@@ -75,14 +172,47 @@ const prototypeAssigns = (src: string, fileName = "source.ts"): number[] => {
         ts.isIdentifier(callee.expression) &&
         callee.expression.text === "Object" &&
         callee.name.text === "assign";
-      const first = node.arguments[0];
+      const arg = node.arguments[0] && unwrapArg(node.arguments[0]);
       const isPrototype =
-        first !== undefined &&
-        ts.isPropertyAccessExpression(first) &&
-        first.name.text === "prototype";
+        arg !== undefined &&
+        ((ts.isPropertyAccessExpression(arg) && arg.name.text === "prototype") ||
+          (ts.isElementAccessExpression(arg) &&
+            ts.isStringLiteral(arg.argumentExpression) &&
+            arg.argumentExpression.text === "prototype") ||
+          (ts.isIdentifier(arg) && aliases.has(arg.text)));
       if (isAssign && isPrototype) {
         hits.push(lineOf(src, node.getStart(sf)));
       }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
+/** Function-typed `declare` property declarations, as line numbers. Scoped by
+ *  the caller to the Heatmap manager: a declare field that never receives an
+ *  assignment is a method that exists only in the type system. */
+const declareFields = (
+  src: string,
+  fileName = "source.ts",
+): { line: number; name: string }[] => {
+  if (!/\bdeclare\s+[A-Za-z_$][\w$]*\s*[:(]/.test(src)) return [];
+  const sf = ts.createSourceFile(
+    fileName,
+    src,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const hits: { line: number; name: string }[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertyDeclaration(node) &&
+      node.modifiers?.some(m => m.kind === ts.SyntaxKind.DeclareKeyword) &&
+      ts.isIdentifier(node.name)
+    ) {
+      hits.push({ line: lineOf(src, node.getStart(sf)), name: node.name.text });
     }
     ts.forEachChild(node, visit);
   };
@@ -147,6 +277,37 @@ const violations = (sources: Record<string, string> = {}): string[] => {
       );
     }
   }
+  const declareSeen = new Set<string>();
+  for (const file of listTs(resolve(ROOT, DECLARE_SCOPE))) {
+    const rel = relative(ROOT, file).replace(/\\/g, "/");
+    const fields = declareFields(sources[rel] ?? readFileSync(file, "utf8"), file);
+    if (fields.length === 0) continue;
+    declareSeen.add(rel);
+    const entry = DECLARE_ALLOWED.find(e => e.file === rel);
+    if (!entry) {
+      for (const field of fields) {
+        out.push(`${rel}:${field.line}: ${field.name}: unreviewed declare field`);
+      }
+      continue;
+    }
+    for (const field of fields) {
+      if (!entry.names.includes(field.name)) {
+        out.push(
+          `${rel}:${field.line}: ${field.name}: declare field not in the pinned set`,
+        );
+      }
+    }
+    for (const name of entry.names) {
+      if (!fields.some(field => field.name === name)) {
+        out.push(`${rel}: stale declare allowance for ${name}`);
+      }
+    }
+  }
+  for (const entry of DECLARE_ALLOWED) {
+    if (!declareSeen.has(entry.file)) {
+      out.push(`${entry.file}: expected declare entry is stale (no declare fields)`);
+    }
+  }
   return out;
 };
 
@@ -179,7 +340,9 @@ describe("prototype assembly guard", () => {
       "Object.assign(this, { bound: () => undefined });",
     ].join("\n");
     expect(
-      violations({ "foliplus/js/control/HeatmapControl/manager/core.ts": benign }),
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/composition.ts": benign,
+      }),
     ).toEqual([]);
   });
 
@@ -197,6 +360,58 @@ describe("prototype assembly guard", () => {
         v.includes("controlled assembly count changed"),
       ),
     ).toBe(true);
+  });
+
+  it("an unreviewed declare field is RED whatever its type spelling", () => {
+    for (const rogue of [
+      "class Extra { declare run: () => void; }",
+      "class Extra { declare run: Debounced; }",
+      "class Extra { declare run: Set<string>; }",
+    ]) {
+      expect(
+        violations({
+          "foliplus/js/control/HeatmapControl/manager/composition.ts": rogue,
+        }).some(v => v.includes("unreviewed declare field")),
+      ).toBe(true);
+    }
+    expect(
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/core.ts":
+          "class HeatmapManager { declare run: () => void; }",
+      }).some(v => v.includes("declare field not in the pinned set")),
+    ).toBe(true);
+  });
+
+  it("the declare allowance is stale when core.ts loses a pinned field", () => {
+    expect(
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/core.ts": "class HeatmapManager {}",
+      }).some(v => v.includes("expected declare entry is stale")),
+    ).toBe(true);
+  });
+
+  it("a prototype alias or element access does not hide an assembly", () => {
+    const aliased = [
+      "class AliasManager {}",
+      "const P = AliasManager.prototype;",
+      "Object.assign(P, { run: () => undefined });",
+      'Object.assign(AliasManager["prototype"], { stop: () => undefined });',
+    ].join("\n");
+    const hits = violations({
+      "foliplus/js/control/HeatmapControl/manager/composition.ts": aliased,
+    });
+    expect(hits.filter(v => v.includes("Object.assign onto a prototype"))).toHaveLength(
+      2,
+    );
+  });
+
+  it("a string mention of the call is GREEN", () => {
+    const quoted = 'const note = "Object.assign(HeatmapManager.prototype, table);";';
+    expect(
+      violations({
+        "foliplus/js/control/HeatmapControl/manager/composition.ts": quoted,
+      }),
+    ).toEqual([]);
   });
 
   it("the former ExportManager assembly is an ordinary violation now", () => {

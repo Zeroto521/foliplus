@@ -14,9 +14,15 @@ const BARE_WRITE =
  *  site requires lowering or deleting its entry in the same PR. */
 const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
   {
-    file: "foliplus/js/core/leaflet/markerIcon.ts",
-    count: 5,
-    reason: "Leaflet-authorized sprite probes and pixel-identical icon DOM",
+    file: "foliplus/js/core/leaflet/markerIconBuild.ts",
+    count: 3,
+    reason:
+      "Leaflet-authorized icon DOM: URL img factory plus pixel-identical glyph/chassis span",
+  },
+  {
+    file: "foliplus/js/core/leaflet/markerIconSprite.ts",
+    count: 2,
+    reason: "Leaflet-authorized sprite probe and pixel-identical scale wrapper",
   },
   {
     file: "foliplus/js/core/leaflet/glyphSource.ts",

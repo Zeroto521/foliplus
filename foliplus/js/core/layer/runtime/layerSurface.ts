@@ -33,7 +33,6 @@ import {
 } from "../const.js";
 import { getGeometryType } from "../geometry.js";
 import type { LayerKind } from "../model/layer.js";
-import { zFor } from "../z.js";
 import {
   CLUSTER_CAPABILITIES,
   hasMarkerLeaf,
@@ -49,6 +48,7 @@ import type {
   PaneSpec,
   PinnableNode,
 } from "./type.js";
+import { zFor } from "./z.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("LayerSurface");

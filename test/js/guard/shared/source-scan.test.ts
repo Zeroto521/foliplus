@@ -1,5 +1,5 @@
 // test/js/guard/shared/source-scan — the one production tree walk every repo-wide guard reuses.
-import { walkProductionTs } from "./source-scan.js";
+import { stripComments, walkFiles, walkProductionTs } from "./source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -14,6 +14,22 @@ const SHARED_WALK_GUARDS = [
   "test/js/guard/assignment-schema.test.ts",
   "test/js/guard/storage-key-scope.test.ts",
   "test/js/guard/storage-key-vocabulary.test.ts",
+] as const;
+
+/** Guards migrated off a hand-rolled readdir recursion / comment stripper.
+ *  Each must keep importing the shared scanner and keep no local copy. */
+const SHARED_SCANNER_GUARDS = [
+  "test/js/guard/config-contract-keys.test.ts",
+  "test/js/guard/data-attribute-contract.test.ts",
+  "test/js/guard/filter-doc-boundary.test.ts",
+  "test/js/guard/filter-predicate-cache.test.ts",
+  "test/js/guard/filter-write-frame.test.ts",
+  "test/js/guard/finite-predicate-single-source.test.ts",
+  "test/js/guard/option-row-a11y.test.ts",
+  "test/js/guard/panel-rank-single-source.test.ts",
+  "test/js/guard/query-api-facade.test.ts",
+  "test/js/guard/rail-vocabulary.test.ts",
+  "test/js/guard/trigger-a11y.test.ts",
 ] as const;
 
 describe("shared production tree walk", () => {
@@ -36,5 +52,47 @@ describe("shared production tree walk", () => {
         /(?:const|function)\s+walkTs\b/,
       );
     }
+  });
+
+  it("keeps migrated guards on the shared scanner", () => {
+    for (const rel of SHARED_SCANNER_GUARDS) {
+      const src = readFileSync(resolve(ROOT, rel), "utf8");
+      expect(src, `${rel} must import shared/source-scan`).toMatch(
+        /shared\/source-scan\.js/,
+      );
+      expect(src, `${rel} must not keep a local readdir walk`).not.toMatch(
+        /\breaddirSync\b/,
+      );
+      expect(src, `${rel} must not keep a local stripComments`).not.toMatch(
+        /(?:const|function)\s+stripComments\b/,
+      );
+    }
+  });
+
+  it("keeps the underscore guard on the one mjs scanner", () => {
+    const src = readFileSync(
+      resolve(ROOT, "test/js/guard/underscore-prefix.test.ts"),
+      "utf8",
+    );
+    expect(src).toMatch(/from "#script\/check\/underscore-prefix-scan\.mjs"/);
+    expect(src).not.toMatch(/const FORBIDDEN/);
+    expect(src).not.toMatch(/\breaddirSync\b/);
+  });
+
+  it("strips comments without swallowing string content", () => {
+    const src = 'const url = "http://x"; // trailing\nconst n = 1;';
+    const code = stripComments(src);
+    expect(code).toContain('"http://x"');
+    expect(code).not.toContain("trailing");
+    expect(code.split("\n")).toHaveLength(2);
+    expect(stripComments("const x = /* c */ 1;")).toMatch(/^const x =\s+1;$/);
+  });
+
+  it("walks a narrow tree with an extension filter", () => {
+    const files = [
+      ...walkFiles(resolve(ROOT, "test/js/guard/shared"), { extensions: [".ts"] }),
+    ];
+    expect(files.some(f => f.endsWith("source-scan.ts"))).toBe(true);
+    expect(files.every(f => f.endsWith(".ts"))).toBe(true);
   });
 });

@@ -1,5 +1,16 @@
-import { existsSync, readFileSync, readdirSync } from "fs";
-import { dirname, join, posix, relative, resolve } from "path";
+import {
+  JS_ROOT,
+  RELATIVE_RE,
+  REPO_ROOT,
+  aliasForTarget,
+  canonical,
+  readRealImports,
+  resolveRelative,
+  sourceOf,
+  walkOnce,
+} from "./import-boundary.shared.js";
+import { existsSync } from "fs";
+import { dirname, join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 // The bottom tier's directory is not re-spelled here: it must equal the
 // shared-module prefixes build-path derives from ALIAS_TO_REL, so a tier
@@ -35,8 +46,6 @@ import { SHARED_MODULE_PREFIXES } from "#script/build/build-path.mjs";
 // The tier table below is the single place the layer names live: Step 2
 // renames the bottom tier from "platform/" (was "common/") by editing TIER
 // (directory and alias in one entry) and the rules/tests follow.
-const REPO_ROOT = resolve(".");
-const JS_ROOT = resolve(REPO_ROOT, "foliplus/js");
 const TEST_JS_ROOT = resolve(REPO_ROOT, "test/js");
 
 // ── Layer classification ──────────────────────────────────────
@@ -69,11 +78,6 @@ const TIER_DEPS: Record<Tier, readonly string[]> = {
   core: [`#${TIER.platform}/`, `#${TIER.ui}/`, `#${TIER.core}/`],
 };
 
-// "#foliplus/<layer>/x.js" and "#<layer>/x.js" name the same module; fold the
-// longer spelling onto the short one before matching a rule.
-const canonical = (spec: string): string =>
-  spec.startsWith("#foliplus/") ? `#${spec.slice("#foliplus/".length)}` : spec;
-
 const layerOf = (rel: string): Layer => {
   if (rel.startsWith(`foliplus/js/${TIER.platform}/`)) return "platform";
   if (rel.startsWith(`foliplus/js/${TIER.ui}/`)) return "ui";
@@ -89,45 +93,6 @@ const componentOf = (rel: string): string | null => {
 
 // (The old core/leaflet-only #ui exception is gone: every core module may use ui.)
 
-// ── Source walk ───────────────────────────────────────────────
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...walk(full));
-    } else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".d.ts")) {
-      out.push(full);
-    }
-  }
-  return out;
-};
-
-// This file scans the production tree (318 files / 3.2 MB) and test/js
-// (424 files / 7.2 MB) in several tests, and every one of them used to walk +
-// read the trees again. Under --coverage the repeated reads (and the per-import
-// line-number slice below) pushed the test/js deep-import scan past its 10 s
-// ceiling, so the walk and the file reads are cached for the run.
-const walkCache = new Map<string, string[]>();
-const walkOnce = (dir: string): string[] => {
-  let files = walkCache.get(dir);
-  if (!files) {
-    files = walk(dir);
-    walkCache.set(dir, files);
-  }
-  return files;
-};
-
-const sourceCache = new Map<string, string>();
-const sourceOf = (file: string): string => {
-  let src = sourceCache.get(file);
-  if (src === undefined) {
-    src = readFileSync(file, "utf-8");
-    sourceCache.set(file, src);
-  }
-  return src;
-};
-
 // The four spellings of an import edge: `from "..."` (static imports and
 // re-exports), `import "..."` (side-effect, no binding), `import("...")`
 // (dynamic, resolved at call time, possibly across lines) and
@@ -140,7 +105,6 @@ const IMPORT_RE =
 // import edge. It is kept here, not dropped: the tier rules must judge it the
 // same way they judge a "#" alias, or a relative import silently bypasses the
 // boundary matrix (the pre-tightening behaviour).
-const RELATIVE_RE = /^\.{1,2}\//;
 /** The quoted specifier inside one IMPORT_RE match, whatever its wrapper. */
 const specifierOf = (raw: string): string | null => {
   const open = raw.search(/["']/);
@@ -165,168 +129,6 @@ const readImports = (src: string): Set<string> => {
 // literals (fixtures) or comments. The existing IMPORT_RE/readImports catches
 // the latter and would false-positive on build-tooling fixtures that embed
 // #core paths as DATA (global-namespace-plugin, scan-registry).
-/** Newline offsets, built once per source: the old
- *  `src.slice(0, i).split("\n").length` per import is O(source) and made the
- *  walk quadratic on the 7.2 MB test tree once coverage slowed every line down. */
-const newlineIndexes = (src: string): number[] => {
-  const out: number[] = [];
-  for (let k = 0; k < src.length; k++) if (src[k] === "\n") out.push(k);
-  return out;
-};
-
-const lineOf = (newlines: readonly number[], at: number): number => {
-  let lo = 0;
-  let hi = newlines.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (newlines[mid] < at) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo + 1;
-};
-
-const readRealImports = (src: string): Array<{ spec: string; line: number }> => {
-  const out: Array<{ spec: string; line: number }> = [];
-  const newlines = newlineIndexes(src);
-  let i = 0;
-  const n = src.length;
-  while (i < n) {
-    const c = src[i];
-    if (c === "/" && src[i + 1] === "/") {
-      while (i < n && src[i] !== "\n") i++;
-      continue;
-    }
-    if (c === "/" && src[i + 1] === "*") {
-      i += 2;
-      while (i < n && !(src[i] === "*" && src[i + 1] === "/")) i++;
-      i += 2;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === "`") {
-      const q = c;
-      i++;
-      while (i < n) {
-        if (src[i] === "\\") {
-          i += 2;
-          continue;
-        }
-        if (src[i] === q) {
-          i++;
-          break;
-        }
-        i++;
-      }
-      continue;
-    }
-    if (src.startsWith("import", i) && !/[\w$]/.test(src[i - 1] || "")) {
-      let k = i + 6;
-      while (k < n && /\s/.test(src[k])) k++;
-      if (src[k] === '"' || src[k] === "'") {
-        const q2 = src[k];
-        let k2 = k + 1;
-        while (k2 < n && src[k2] !== q2) k2++;
-        const spec = src.slice(k + 1, k2);
-        const line = lineOf(newlines, i);
-        if (spec.startsWith("#")) out.push({ spec, line });
-        i = k2 + 1;
-        continue;
-      }
-      // `import("...")` — dynamic import, resolved at call time.
-      if (src[k] === "(") {
-        let d = k + 1;
-        while (d < n && /\s/.test(src[d])) d++;
-        if (src[d] === '"' || src[d] === "'") {
-          const qd = src[d];
-          let d2 = d + 1;
-          while (d2 < n && src[d2] !== qd) d2++;
-          const spec = src.slice(d + 1, d2);
-          const line = lineOf(newlines, i);
-          if (spec.startsWith("#")) out.push({ spec, line });
-          i = d2 + 1;
-          continue;
-        }
-      }
-      // `import x = require("...")` — import-equals.
-      {
-        let e = k;
-        while (e < n && /[\w$]/.test(src[e])) e++;
-        let eq = e;
-        while (eq < n && /\s/.test(src[eq])) eq++;
-        if (e > k && src[eq] === "=") {
-          let rq = eq + 1;
-          while (rq < n && /\s/.test(src[rq])) rq++;
-          if (src.startsWith("require", rq)) {
-            let p = rq + "require".length;
-            while (p < n && /\s/.test(src[p])) p++;
-            if (src[p] === "(") {
-              p++;
-              while (p < n && /\s/.test(src[p])) p++;
-              if (src[p] === '"' || src[p] === "'") {
-                const qe = src[p];
-                let p2 = p + 1;
-                while (p2 < n && src[p2] !== qe) p2++;
-                const spec = src.slice(p + 1, p2);
-                const line = lineOf(newlines, i);
-                if (spec.startsWith("#")) out.push({ spec, line });
-                i = p2 + 1;
-                continue;
-              }
-            }
-          }
-        }
-      }
-      // `import { ... } from "..."` or `import * as X from "..."`.
-      let f = k;
-      while (f < n) {
-        const cc = src[f];
-        if (cc === '"' || cc === "'" || cc === "`") {
-          const qq = cc;
-          let ff = f + 1;
-          while (ff < n) {
-            if (src[ff] === "\\") {
-              ff += 2;
-              continue;
-            }
-            if (src[ff] === qq) {
-              ff++;
-              break;
-            }
-            ff++;
-          }
-          f = ff;
-          continue;
-        }
-        if (
-          src.startsWith("from", f) &&
-          !/[\w$]/.test(src[f - 1] || "") &&
-          /[\s"']/.test(src[f + 4] || " ")
-        ) {
-          break;
-        }
-        f++;
-      }
-      if (f < n) {
-        let g = f + 4;
-        while (g < n && /\s/.test(src[g])) g++;
-        if (src[g] === '"' || src[g] === "'") {
-          const qq = src[g];
-          let g2 = g + 1;
-          while (g2 < n && src[g2] !== qq) g2++;
-          const spec = src.slice(g + 1, g2);
-          const line = lineOf(newlines, i);
-          if (spec.startsWith("#")) out.push({ spec, line });
-          i = g2 + 1;
-          continue;
-        }
-      }
-      i = k;
-      continue;
-    }
-    i++;
-  }
-  return out;
-};
-
 // ── Whitelist: documented cross-boundary imports ──────────────
 // Each entry names the file (relative to foliplus/js/), the import
 // specifier, and why it is allowed. A new cross-boundary import must be
@@ -502,25 +304,6 @@ const resolveTarget = (fromRel: string, spec: string): string | null => {
     return `${base}/${rest}`;
   }
   return null;
-};
-
-// Resolve a relative specifier to the repo-relative path it names.
-// Returns null when the path climbs out of foliplus/js: it then names no tier
-// and cannot be judged by the layer matrix (reported separately).
-const resolveRelative = (fromRel: string, spec: string): string | null => {
-  const target = posix.normalize(posix.join(posix.dirname(fromRel), spec));
-  return target.startsWith("foliplus/js/") ? target : null;
-};
-
-// The alias an equivalent "#" import would use, so a relative import reaches
-// the SAME rule path (tier direction, control namespace, barrel) as the alias.
-const aliasForTarget = (target: string): string | null => {
-  const control = target.match(/^foliplus\/js\/control\/([A-Za-z0-9]+)\/(.+)$/);
-  if (control) return `#control/${control[1]}/${control[2]}`;
-  const tier = target.match(/^foliplus\/js\/(platform|ui|core)\/(.+)$/);
-  if (tier) return `#${tier[1]}/${tier[2]}`;
-  const root = target.match(/^foliplus\/js\/(.+)$/);
-  return root ? `#foliplus/${root[1]}` : null;
 };
 
 // The barrel rule: which imports must go through a tier barrel.
@@ -1048,26 +831,26 @@ describe("section 14.3 core/layer internal boundary", () => {
 // The line index replaced a per-import \`src.slice(0, i).split("\n")\`: pin that
 // a real violation still reports the real line. The synthetic teeth above inject
 // line numbers, so they cannot see this drift.
-describe("readRealImports line numbers", () => {
-  it("sees side-effect imports and cross-line dynamic imports", () => {
-    expect(readRealImports('import "#core/layer/model/doc.js";')).toEqual([
-      { spec: "#core/layer/model/doc.js", line: 1 },
-    ]);
-    const crossLine = 'const p = import(\n  "#core/layer/model/doc.js"\n);';
-    expect(readRealImports(crossLine)).toEqual([
-      { spec: "#core/layer/model/doc.js", line: 1 },
-    ]);
-  });
 
-  it("sees dynamic import() and import-equals specifiers", () => {
+describe("readRealImports", () => {
+  const seen = (src: string) =>
+    readRealImports(src).map(i => [i.spec, i.line, i.typeOnly, i.valueBindings]);
+
+  it("sees side-effect, cross-line dynamic, dynamic and import-equals spellings", () => {
+    expect(seen('import "#core/layer/model/doc.js";')).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+    ]);
+    expect(seen('const p = import(\n  "#core/layer/model/doc.js"\n);')).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+    ]);
     const src = [
       'const a = await import("#core/layer/model/doc.js");',
       'import x = require("#core/layer/command/apply.js");',
       '// const b = import("#core/nope/comment.js");',
     ].join("\n");
-    expect(readRealImports(src)).toEqual([
-      { spec: "#core/layer/model/doc.js", line: 1 },
-      { spec: "#core/layer/command/apply.js", line: 2 },
+    expect(seen(src)).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+      ["#core/layer/command/apply.js", 2, false, []],
     ]);
   });
 
@@ -1079,9 +862,287 @@ describe("readRealImports line numbers", () => {
       "const s = \"import z from '#core/string/nope.js'\";",
       "  import type { B } from '#core/layer/runtime/walkLeaf.js';",
     ].join("\n");
-    expect(readRealImports(src)).toEqual([
-      { spec: "#core/layer/intent.js", line: 3 },
-      { spec: "#core/layer/runtime/walkLeaf.js", line: 5 },
+    expect(seen(src)).toEqual([
+      ["#core/layer/intent.js", 3, false, ["a"]],
+      ["#core/layer/runtime/walkLeaf.js", 5, true, []],
+    ]);
+  });
+
+  it("sees re-exports and their bindings", () => {
+    const src = [
+      'export { a } from "#core/layer/intent.js";',
+      'export type { B } from "#core/layer/runtime/walkLeaf.js";',
+      'export * from "#core/layer/model/doc.js";',
+      'export { type C, d as e } from "#core/layer/command/apply.js";',
+    ].join("\n");
+    expect(seen(src)).toEqual([
+      ["#core/layer/intent.js", 1, false, ["a"]],
+      ["#core/layer/runtime/walkLeaf.js", 2, true, []],
+      ["#core/layer/model/doc.js", 3, false, ["*"]],
+      ["#core/layer/command/apply.js", 4, false, ["e"]],
+    ]);
+  });
+});
+
+// ── core/layer runtime -> resolve sub-rule ────────────────────
+// Ruling A (2026-12-06): the resolve projection surface is not runtime's to
+// read. The filter AST/evaluator is the data plane and stays importable; a
+// data-plane import must be type-only unless it is the one transitional value
+// edge (filtersEqual), listed below and deleted when the helper moves to a
+// shared module.
+const RUNTIME_REL = "foliplus/js/core/layer/runtime/";
+const RESOLVE_ROOT = "#core/layer/resolve/";
+// Default deny: every resolve module counts as the projection surface except
+// the data plane, so a new resolve module cannot slip past a name allowlist.
+// One list, one predicate: the edge scan and the reverse pin both normalize to
+// the alias form and ask the same question, so a filter module rename or split
+// is a one-line change here.
+const RESOLVE_DATA_PLANE_MODULES = ["filter", "filterFeature"] as const;
+const isResolveDataPlane = (target: string): boolean =>
+  RESOLVE_DATA_PLANE_MODULES.some(m => target === `${RESOLVE_ROOT}${m}.js`);
+const RUNTIME_RESOLVE_TRANSITIONAL: ReadonlyArray<{
+  file: string;
+  spec: string;
+  symbols: readonly string[];
+  reason: string;
+}> = [
+  {
+    file: "core/layer/runtime/filterStore.ts",
+    spec: "#core/layer/resolve/filter.js",
+    symbols: ["filtersEqual"],
+    reason:
+      "transitional: filtersEqual value import stays in the filter AST until it moves to a shared module; delete this entry with the move",
+  },
+];
+
+const runtimeResolveAllowedFor = (rel: string): Map<string, readonly string[]> => {
+  const key = rel.replace(/^foliplus\/js\//, "");
+  const map = new Map<string, readonly string[]>();
+  for (const a of RUNTIME_RESOLVE_TRANSITIONAL) {
+    if (a.file === key) map.set(a.spec, a.symbols);
+  }
+  return map;
+};
+
+type RuntimeResolveEdge = {
+  file: string;
+  rawSpec: string;
+  target: string;
+  typeOnly: boolean;
+  valueBindings: string[];
+};
+
+const runtimeResolveEdges = (sources: Record<string, string>): RuntimeResolveEdge[] => {
+  const edges: RuntimeResolveEdge[] = [];
+  for (const [rel, src] of Object.entries(sources)) {
+    if (!rel.startsWith(RUNTIME_REL)) continue;
+    for (const im of readRealImports(src, { keepRelative: true })) {
+      const target = im.spec.startsWith("#") ? im.spec : resolveRelative(rel, im.spec);
+      const alias =
+        im.spec.startsWith("#") || !target ? target : aliasForTarget(target);
+      if (!alias || !alias.startsWith("#core/layer/resolve/")) continue;
+      edges.push({
+        file: rel.replace("foliplus/js/", ""),
+        rawSpec: im.spec,
+        target: canonical(alias),
+        typeOnly: im.typeOnly,
+        valueBindings: im.valueBindings,
+      });
+    }
+  }
+  return edges;
+};
+
+const runtimeResolveViolations = (
+  sources: Record<string, string>,
+): Array<[string, string, string]> => {
+  const problems: Array<[string, string, string]> = [];
+  for (const edge of runtimeResolveEdges(sources)) {
+    if (!edge.target.startsWith(RESOLVE_ROOT)) continue;
+    if (!isResolveDataPlane(edge.target)) {
+      problems.push([
+        edge.file,
+        edge.rawSpec,
+        "runtime imports the resolve projection surface",
+      ]);
+      continue;
+    }
+    if (edge.typeOnly) continue;
+    const allowed = runtimeResolveAllowedFor(`foliplus/js/${edge.file}`).get(
+      edge.target,
+    );
+    const covered =
+      allowed !== undefined &&
+      edge.valueBindings.length > 0 &&
+      edge.valueBindings.every(binding => allowed.includes(binding));
+    if (!covered) {
+      problems.push([
+        edge.file,
+        edge.rawSpec,
+        "runtime imports a resolve value outside the filtersEqual allowance",
+      ]);
+    }
+  }
+  return problems;
+};
+
+const runtimeSources = (): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walkOnce(JS_ROOT)) {
+    const rel = file
+      .slice(REPO_ROOT.length + 1)
+      .split("\\")
+      .join("/");
+    if (rel.startsWith(RUNTIME_REL)) out[rel] = sourceOf(file);
+  }
+  return out;
+};
+
+describe("core/layer runtime -> resolve boundary", () => {
+  it("scans the runtime tree and sees real resolve edges (not vacuous)", () => {
+    const sources = runtimeSources();
+    expect(Object.keys(sources).length).toBeGreaterThan(0);
+    const edges = runtimeResolveEdges(sources);
+    expect(edges.some(e => e.typeOnly)).toBe(true);
+    expect(edges.some(e => !e.typeOnly)).toBe(true);
+  });
+
+  it("runtime never imports the resolve projection surface", () => {
+    const violations = runtimeResolveViolations(runtimeSources());
+    expect(violations, violations.map(v => v.join(" ")).join("\n")).toEqual([]);
+  });
+
+  it("the filtersEqual transitional allowance is live, exact, not stale", () => {
+    const edges = runtimeResolveEdges(runtimeSources());
+    for (const a of RUNTIME_RESOLVE_TRANSITIONAL) {
+      const edge = edges.find(
+        e => e.file === a.file && e.target === a.spec && !e.typeOnly,
+      );
+      expect(edge, `stale allowance: ${a.file} -> ${a.spec}`).toBeDefined();
+      // Exact, not a subset: an extra value binding is a new edge and must not
+      // hide behind the allowlisted symbol.
+      expect(edge?.valueBindings, `allowance drift: ${a.file}`).toEqual([...a.symbols]);
+    }
+  });
+
+  it.each([
+    ["static", 'import type { OrderView } from "../resolve/view.js";'],
+    ["dynamic", 'const load = () => import("../resolve/tree.js");'],
+    ["import-equals", 'import tree = require("../resolve/tree.js");'],
+    ["re-export", 'export { OrderView } from "../resolve/view.js";'],
+  ])("a %s import of a resolve projection module is RED", (_spelling, source) => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts": source,
+    });
+    expect(
+      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
+    ).toBe(true);
+  });
+
+  it("a type-only data-plane import is allowed", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/type.ts":
+          'import type { LayerFilter } from "../resolve/filter.js";',
+      }),
+    ).toEqual([]);
+  });
+
+  it("a value data-plane import outside the allowance is RED", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/panes.ts":
+          'import { compileFilter } from "../resolve/filter.js";',
+      }),
+    ).toEqual([
+      [
+        "core/layer/runtime/panes.ts",
+        "../resolve/filter.js",
+        "runtime imports a resolve value outside the filtersEqual allowance",
+      ],
+    ]);
+  });
+
+  it("the allowlisted filtersEqual value edge is allowed", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/filterStore.ts":
+          'import { type LayerFilter, filtersEqual } from "../resolve/filter.js";',
+      }),
+    ).toEqual([]);
+  });
+
+  it("an extra value binding next to filtersEqual is RED", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/filterStore.ts":
+          'import { compileFilter, filtersEqual } from "../resolve/filter.js";',
+      }),
+    ).toEqual([
+      [
+        "core/layer/runtime/filterStore.ts",
+        "../resolve/filter.js",
+        "runtime imports a resolve value outside the filtersEqual allowance",
+      ],
+    ]);
+  });
+
+  it("a side-effect import of the data plane is RED", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts": 'import "../resolve/filter.js";',
+    });
+    expect(
+      violations.some(
+        v =>
+          v[2] === "runtime imports a resolve value outside the filtersEqual allowance",
+      ),
+    ).toBe(true);
+  });
+
+  it("a re-export of a projection module is RED", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts":
+        'export { OrderView } from "../resolve/view.js";',
+    });
+    expect(
+      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
+    ).toBe(true);
+  });
+
+  it("an unknown resolve module is treated as projection (default deny)", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts":
+        'import type { Future } from "../resolve/futureModule.js";',
+    });
+    expect(
+      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
+    ).toBe(true);
+  });
+
+  it("resolve keeps only the presence and data-plane leaf edges into runtime", () => {
+    const edges: string[] = [];
+    for (const file of walkOnce(JS_ROOT)) {
+      const rel = file
+        .slice(REPO_ROOT.length + 1)
+        .split("\\")
+        .join("/");
+      const alias = aliasForTarget(rel);
+      if (alias === null || !alias.startsWith(RESOLVE_ROOT)) continue;
+      for (const im of readRealImports(sourceOf(file), { keepRelative: true })) {
+        if (im.spec.startsWith("#")) continue;
+        const target = resolveRelative(rel, im.spec);
+        if (target && target.startsWith("foliplus/js/core/layer/runtime/")) {
+          edges.push(
+            `${rel.replace("foliplus/js/", "")} -> ${target.replace("foliplus/js/", "")}`,
+          );
+        }
+      }
+    }
+    // The projection surface reads presence once; the filter data plane walks
+    // leaves once. Any third edge is RED, whatever module it comes from.
+    expect(edges.sort()).toEqual([
+      "core/layer/resolve/filterFeature.ts -> core/layer/runtime/walkLeaf.js",
+      "core/layer/resolve/view.ts -> core/layer/runtime/presence.js",
     ]);
   });
 });

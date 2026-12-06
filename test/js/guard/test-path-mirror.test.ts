@@ -107,8 +107,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "declarative table; its projections are pinned by the dimension-registry guard, persistence.test and the style registry suite",
   "core/geo/geodesic":
     "turf geodesic wrapper exercised through MeasureControl's unit and browser suites",
-  "core/interaction/interactionManager":
-    "per-map interaction registry exercised through BaseControl and the browser suite",
   "core/layer/model/default":
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/merge":
@@ -124,6 +122,12 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
 
   "core/leaflet/markerColorPreset":
     "preset data table pinned by test/js/script/check/marker-color-preset.test.ts",
+  "core/leaflet/markerIconAuthor":
+    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
+  "core/leaflet/markerIconBuild":
+    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
+  "core/leaflet/markerIconSprite":
+    "split of markerIcon; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon.test.ts",
   "core/lifecycle/component":
     "component lifecycle helpers exercised through the defineControl / controlEnv suites",
   "ui/scrollIntoView":
