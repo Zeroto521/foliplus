@@ -580,3 +580,56 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 f"reload reverted the third-party component's rename to the "
                 f"author default: {after_reload}"
             )
+
+class TestFolderReloadE2E(LayerControlBrowserBase):
+    """A declared folder and its member stay one block across a reload."""
+
+    def test_declared_folder_block_survives_reload(self, browser, tmp_path):
+        """The folder row and its member row are the same block after reload.
+
+        The declaration is reconciled into the LayerDoc before the first
+        render; the reload page has only localStorage, so an equality of the
+        whole row/block shape proves the folder identity and the member's
+        parent survived the persistence funnel, not just that two rows exist.
+        """
+        m = folium.Map(location=[26.08, 119.30], zoom_start=12, tiles=None)
+        LayerControl().add_to(m)
+        folium.GeoJson(
+            json.dumps(load_geojson("common", "polygons_fuzhou_3offset")),
+            name="Folder member",
+            foliplus={"folder": "Ops"},
+        ).add_to(m)
+        _expand_panel(m)
+        html_path = tmp_path / "test_folder_reload.html"
+        _write_html(m, html_path)
+
+        def read(page):
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl", state="attached", timeout=10000
+            )
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=10000,
+            )
+            page.wait_for_timeout(500)
+            return page.evaluate(_js("LayerControl/folder_reload_read"))
+
+        with use_raw_page(browser.new_page) as page:
+            page.goto(f"file://{html_path}", wait_until="domcontentloaded")
+            before = read(page)
+            assert before is not None, "the panel did not render"
+            assert [b["folder"] for b in before["blocks"]] == ["ops"], before
+            assert before["blocks"][0]["members"], (
+                f"the declared member is not inside the folder block: {before}"
+            )
+
+            # Let the debounced layer_doc write settle, then reload -- only
+            # localStorage survives.
+            page.wait_for_timeout(300)
+            page.reload(wait_until="domcontentloaded")
+            after = read(page)
+            assert after == before, (
+                f"folder block changed across reload: {before} -> {after}"
+            )
+
