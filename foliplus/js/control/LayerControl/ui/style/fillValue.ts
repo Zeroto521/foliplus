@@ -11,7 +11,7 @@ import {
 } from "./fillOpacity.js";
 import { layerFields } from "./label.js";
 import { createPickerHolder } from "./pickerHolder.js";
-import { getDimension } from "./registry.js";
+import { getDimension, resolveIntent } from "./registry.js";
 import { FACE, walkFillLeaves } from "./styleBag.js";
 import { type ValueFaceDecl, paintByValue } from "./valuePaint.js";
 import {
@@ -119,6 +119,7 @@ const applyValueFill = (
 };
 
 export {
+  DECLARED_FILL,
   applyValueFill,
   resolveModeByValue,
   resolveFillMode,
@@ -403,7 +404,7 @@ const declaredValue = (ui: LayerUI, layerId: string): ValueConfig | undefined =>
 /** The value config the fill paints and reports when the user has not chosen:
  *  the stored intent, else the author's declared value fill. */
 const effectiveFillValue = (ui: LayerUI, layerId: string): ValueConfig | undefined =>
-  getIntent(ui, layerId, INTENT.FILL_VALUE) ?? declaredValue(ui, layerId);
+  resolveIntent(ui, layerId, INTENT.FILL_VALUE);
 
 /** The value config a first switch to the by-value mode starts from. The field
  *  is the caller's seed field; method/classes/scheme come from the shared
@@ -759,4 +760,14 @@ const bindValueDetail = (ui: LayerUI, layerId: string, detail: HTMLElement): voi
     normalize: pct => Math.round(pct * 10) / 10,
     onCommit: pct => commitFillOpacity(ui, layerId, pct),
   });
+};
+
+/** The author-side default per fill intent key: the one table the FILL
+ *  descriptor's fallback slot reads. A key without a row has no declaration. */
+const DECLARED_FILL: Partial<
+  Record<string, (ui: LayerUI, layerId: string) => unknown>
+> = {
+  [INTENT.FILL_COLOR]: declaredFillColor,
+  [INTENT.FILL_OPACITY]: declaredFillOpacity,
+  [INTENT.FILL_VALUE]: declaredValue,
 };
