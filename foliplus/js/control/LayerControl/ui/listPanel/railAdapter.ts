@@ -24,7 +24,7 @@ import {
   type LayerRole,
   NODE_KEY_PREFIX,
   ORDER_KIND,
-  ROLE,
+  ROLE_ORDER,
   isGroupRow,
 } from "#core/layer/index.js";
 import { throttleRaf } from "#platform/throttle.js";
@@ -75,7 +75,7 @@ const roleSequence = (ui: LayerUI): string[] => {
   for (const layer of ui.c.layers) {
     if (!roles.includes(layer.role)) roles.push(layer.role);
   }
-  for (const role of [ROLE.OVERLAY, ROLE.BASE]) {
+  for (const role of ROLE_ORDER) {
     if (!roles.includes(role)) roles.push(role);
   }
   return roles;

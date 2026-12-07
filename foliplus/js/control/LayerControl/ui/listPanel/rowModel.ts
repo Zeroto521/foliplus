@@ -21,7 +21,7 @@ import {
   ORDER_KIND,
   type OrderView,
   type ProjectedEntry,
-  ROLE,
+  ROLE_ORDER,
   rootLayerEntry,
 } from "#core/layer/index.js";
 import {
@@ -166,7 +166,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
     for (const info of input.layers) {
       if (!orderedRoles.includes(info.role)) orderedRoles.push(info.role);
     }
-    orderedRoles.push(ROLE.OVERLAY, ROLE.BASE);
+    orderedRoles.push(...ROLE_ORDER);
   }
   for (const role of orderedRoles) emitRole(role);
   return out;
