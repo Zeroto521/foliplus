@@ -27,18 +27,16 @@
 //
 // No DOM, no h3 — `filterLeafSet` is pure over { LayerFilterFeatures,
 // LayerFilter }, so it is unit-testable without a browser.
-import type { LabelAwareLayer } from "../model/layer.js";
-import { walkLeaf } from "../runtime/walkLeaf.js";
 import {
   FILTER_KIND,
   type FilterDimension,
   type FilterEnumDimension,
   type FilterRangeDimension,
   type LayerFilter,
-  compiledMatches,
-  filterKey,
-  filterStep,
-} from "./filter.js";
+} from "../model/filter.js";
+import type { LabelAwareLayer } from "../model/layer.js";
+import { walkLeaf } from "../runtime/walkLeaf.js";
+import { compiledMatches, filterKey, filterStep } from "./filter.js";
 import { isFiniteNumber, isInternalProperty } from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean
