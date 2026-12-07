@@ -27,6 +27,8 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("Overlay");
 
+/** Kept exported: it is a field of OverlayEntry and a callback parameter, so a
+ *  consumer typing an entry needs the name. */
 type OverlayPhase = "mousedown" | "click";
 
 /** Only one Escape scope exists today; kept explicit so the Export crop can
@@ -36,6 +38,7 @@ type EscScope = "document";
 /** One press, as seen by the predicates. `consume()` marks the press handled;
  *  the dispatcher then stops walking and the press keeps its native behaviour
  *  (both dispatchers are passive — they never call preventDefault). */
+/** Kept exported: a press callback parameter on OverlayEntry. */
 interface OverlayPress {
   phase: OverlayPhase;
   target: Node;
@@ -96,6 +99,7 @@ interface OverlayEntry {
 }
 
 /** Payload of every Escape the dispatcher finished with, handled or not. */
+/** Kept exported: the payload of the public onEscapeHandled callback. */
 interface EscapeHandled {
   /** True when a surface was closed (or an editor passthrough took the key). */
   handled: boolean;
@@ -174,6 +178,7 @@ const OVERLAY_ESCAPE_EXEMPTIONS: Readonly<Partial<Record<OverlayId, string>>> = 
     "never registers as a floating surface (reserved at M4 per escScope)",
 };
 
+/** Kept exported: the return type of ensureOverlayRegistry. */
 interface OverlayRegistry {
   /** Register one surface. Returns its unregister; calling it twice is a no-op
    *  and a stale unregister cannot remove a newer entry with the same id. A
@@ -541,13 +546,7 @@ const ensureOverlayRegistry = (map: L.Map): OverlayRegistry => {
   return registry;
 };
 
-export {
-  ESC_PRIORITY,
-  OVERLAY_ESCAPE_EXEMPTIONS,
-  OVERLAY_IDS,
-  ensureOverlayRegistry,
-  orderOf,
-};
+export { ESC_PRIORITY, OVERLAY_ESCAPE_EXEMPTIONS, OVERLAY_IDS, ensureOverlayRegistry };
 export type {
   EscapeHandled,
   OverlayEntry,

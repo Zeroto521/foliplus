@@ -7,6 +7,7 @@ import {
   folderBareOf,
   isOrderDoc,
   orderDepth,
+  parsePersistedFilter,
   resolveView,
   sanitizeOrderDoc,
 } from "#core/layer/index.js";
@@ -87,7 +88,12 @@ describe("doc edges", () => {
   });
 
   it("sanitizeOrderDoc returns null for a structurally invalid doc", () => {
-    expect(sanitizeOrderDoc({ nodes: { "layer:a": { kind: "bogus" } } })).toBeNull();
+    expect(
+      sanitizeOrderDoc(
+        { nodes: { "layer:a": { kind: "bogus" } } },
+        parsePersistedFilter,
+      ),
+    ).toBeNull();
   });
 
   it("sanitizeOrderDoc promotes an over-deep leaf to the nearest legal container", () => {
@@ -122,7 +128,7 @@ describe("doc edges", () => {
         rank: "a0",
       },
     });
-    const out = sanitizeOrderDoc(d);
+    const out = sanitizeOrderDoc(d, parsePersistedFilter);
     expect(out).not.toBeNull();
     // The over-deep leaf is preserved and reparented to the nearest legal container.
     const leaf = out!.nodes["layer:x"];
@@ -158,7 +164,7 @@ describe("doc edges", () => {
         rank: "a0",
       },
     });
-    expect(sanitizeOrderDoc(d)).toEqual(d);
+    expect(sanitizeOrderDoc(d, parsePersistedFilter)).toEqual(d);
   });
 
   it("resolveView rows after the clamp never exceed depth 3", () => {
@@ -217,7 +223,7 @@ describe("doc edges", () => {
       },
       "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:h", rank: "a0" },
     });
-    const out = sanitizeOrderDoc(d)!;
+    const out = sanitizeOrderDoc(d, parsePersistedFilter)!;
     expect(out.nodes["layer:x"].parent).toBe("folder:overlay:g");
     expect(out.nodes["layer:x"].rank > "a1").toBe(true);
   });
@@ -249,7 +255,7 @@ describe("doc edges", () => {
       "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:h", rank: "a1" },
       "layer:y": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:h", rank: "a0" },
     });
-    const out = sanitizeOrderDoc(d)!;
+    const out = sanitizeOrderDoc(d, parsePersistedFilter)!;
     expect(out.nodes["layer:x"].parent).toBe("folder:overlay:g");
     expect(out.nodes["layer:y"].parent).toBe("folder:overlay:g");
     expect(out.nodes["layer:x"].rank < out.nodes["layer:y"].rank).toBe(true);
@@ -285,6 +291,6 @@ describe("order doc structural contract", () => {
       "layer:group:g2::a": { kind: ORDER_KIND.LAYER, parent: "group:g2", rank: "a0" },
     });
     expect(isOrderDoc(d)).toBe(true);
-    expect(sanitizeOrderDoc(d)).toEqual(d);
+    expect(sanitizeOrderDoc(d, parsePersistedFilter)).toEqual(d);
   });
 });

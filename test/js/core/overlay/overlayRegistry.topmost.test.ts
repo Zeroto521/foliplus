@@ -11,13 +11,18 @@ import {
 } from "./overlayRegistry.fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  ESC_PRIORITY,
   type EscapeHandled,
   OVERLAY_ESCAPE_EXEMPTIONS,
   OVERLAY_IDS,
-  orderOf,
 } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { POPUP_OVERLAY_RANK } from "#ui/index.js";
+
+/** Local mirror of the retired helper: the registry ranks by ESC_PRIORITY and
+ *  unknown ids sort last. */
+const orderOf = (id: string): number =>
+  (ESC_PRIORITY as Record<string, number>)[id] ?? Number.NEGATIVE_INFINITY;
 
 beforeEach(installRegistry);
 afterEach(restoreRegistry);

@@ -8,7 +8,11 @@
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
 import type { LayerRole } from "../role.js";
-import { type FilterRecord, sanitizeFilterRecord } from "./filterIntent.js";
+import {
+  type FilterRecord,
+  type ParseFilter,
+  sanitizeFilterRecord,
+} from "./filterIntent.js";
 import { normalizeFolderName } from "./folderName.js";
 import {
   NODE_KEY_PREFIX,
@@ -260,7 +264,10 @@ const rankAfterLast = (doc: OrderDoc, parent: string): string => {
  *  leaves to the nearest legal container (console.warn) and dropping the
  *  over-deep container itself; return null when the shape is structurally invalid
  *  (kind/parent/cycle) and the caller must fall back to the default document. */
-const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
+const sanitizeOrderDoc = (
+  value: unknown,
+  parseFilter: ParseFilter,
+): OrderDoc | null => {
   // An unknown assignment provenance is repaired, not fatal: drop the field so
   // assignmentOf reads the legacy default (intent) and the rest of the saved
   // arrangement survives. isOrderDoc itself stays strict for direct callers.
@@ -289,7 +296,7 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
   }
   if (!isOrderDoc(normalized)) return null;
   const doc: OrderDoc = { nodes: { ...normalized.nodes } };
-  const filters = sanitizeFilterRecord(normalized.filters);
+  const filters = sanitizeFilterRecord(normalized.filters, parseFilter);
   if (filters !== undefined) doc.filters = filters;
   const overDeep = Object.keys(doc.nodes)
     .filter(k => orderDepth(doc, k) > ORDER_MAX_DEPTH)
