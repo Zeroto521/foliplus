@@ -62,6 +62,24 @@ class TestBaseControlConstructor:
     def test_panel_open_defaults_to_false(self):
         assert BaseControl().panel_open is False
 
+    def test_panel_open_default_has_one_source(self):
+        # Every signature refers to the same value object, so changing
+        # BaseControl's default changes every control instead of drifting.
+        import inspect
+
+        from foliplus import HeatmapControl, MeasureControl
+        from foliplus.BaseControl import PANEL_OPEN_DEFAULT
+
+        for ctrl in (
+            BaseControl,
+            LayerControl,
+            HeatmapControl,
+            SearchControl,
+            MeasureControl,
+        ):
+            default = inspect.signature(ctrl.__init__).parameters["panel_open"].default
+            assert default is PANEL_OPEN_DEFAULT, ctrl.__name__
+
     def test_panel_open_is_stored(self):
         # BaseControl has no schema entry, so it carries the attribute but no
         # CONFIG key; every shipped control derives the key from its signature.

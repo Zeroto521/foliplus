@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from foliplus._config_schema import FieldSpec
 from foliplus._typing import ControlPosition
-from foliplus.BaseControl import BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 from ._collect import collect_layer_data
@@ -293,7 +293,7 @@ class LayerControl(BaseControl):
                 ),
             ),
         ] = None,
-        panel_open: bool = False,
+        panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
         super().__init__(position=position, panel_open=panel_open, locale=locale)
