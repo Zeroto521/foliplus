@@ -67,8 +67,8 @@ class TestBaseControlConstructor:
         # BaseControl's default changes every control instead of drifting.
         import inspect
 
-        from foliplus.BaseControl import PANEL_OPEN_DEFAULT
         from foliplus import HeatmapControl, MeasureControl
+        from foliplus.BaseControl import PANEL_OPEN_DEFAULT
 
         for ctrl in (
             BaseControl,
@@ -77,9 +77,7 @@ class TestBaseControlConstructor:
             SearchControl,
             MeasureControl,
         ):
-            default = inspect.signature(ctrl.__init__).parameters[
-                "panel_open"
-            ].default
+            default = inspect.signature(ctrl.__init__).parameters["panel_open"].default
             assert default is PANEL_OPEN_DEFAULT, ctrl.__name__
 
     def test_panel_open_is_stored(self):

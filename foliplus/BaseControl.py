@@ -47,7 +47,6 @@ from ._typing import ControlPosition
 from ._validate import validate
 from .locale import LocaleConfig, _load_component_tables, _load_tables, resolve_locale
 
-
 #: Default initial open state of a control's panel. One definition shared by
 #: every control signature (see :attr:`BaseControl.panel_open`), so changing the
 #: default is one edit rather than five.
