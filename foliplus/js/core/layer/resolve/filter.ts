@@ -453,11 +453,13 @@ const filtersEqual = (a: LayerFilter, b: LayerFilter): boolean =>
 /** A filter survives a field change only while it is still bound to that
  *  field; a different effective field drops it. A boolean tree has no field
  *  of its own and survives; every leaf (a range atom or an enum atom) is
- *  bound to its dimension field and must match it. */
+ *  bound to its dimension field and must match it.
+ *
+ *  `"field" in prev` asks the union itself instead of naming kinds: the
+ *  branch narrows to the members that carry a field, so a future node with a
+ *  field is treated as a leaf without a second string comparison to update. */
 const dropStaleFilter = (prev: LayerFilter, field: string): LayerFilter =>
-  prev && (prev.kind === "and" || prev.kind === "or" || prev.field === field)
-    ? prev
-    : undefined;
+  prev && (!("field" in prev) || prev.field === field) ? prev : undefined;
 
 /** Project a generic feature snapshot into panel dimensions: one range per
  *  numeric field, one enum per string/boolean field. The enum option cap is a
