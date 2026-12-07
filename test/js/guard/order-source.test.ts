@@ -536,14 +536,26 @@ describe("z-slot single source", () => {
   const LAYER_CONTROL = join(JS_ROOT, "control", "LayerControl");
 
   const scanPricing = (sources: Record<string, string>) => {
+    const slotAtFiles: string[] = [];
     const slotHits: string[] = [];
     const zForFiles: string[] = [];
+    const zForImports: string[] = [];
     for (const [rel, src] of Object.entries(sources)) {
       const code = strip(src);
+      // The slot constructor and everyone who reads it live in one file.
+      if (/\bslotAt\s*\(/.test(code)) slotAtFiles.push(rel);
       if (code.includes("count: this.layers.length")) slotHits.push(rel);
       if (/\bzFor\s*\(/.test(code)) zForFiles.push(rel);
+      // The call scan cannot see an import that is not called yet; the
+      // controller must not even gain the pricing entry point.
+      if (/import[^;]*\bzFor\b[^;]*from/.test(code)) zForImports.push(rel);
     }
-    return { slotHits: slotHits.sort(), zForFiles: zForFiles.sort() };
+    return {
+      slotAtFiles: slotAtFiles.sort(),
+      slotHits: slotHits.sort(),
+      zForFiles: zForFiles.sort(),
+      zForImports: zForImports.sort(),
+    };
   };
 
   const realSources = (): Record<string, string> => {
@@ -559,8 +571,13 @@ describe("z-slot single source", () => {
 
   it("keeps the slot formula and its zFor callers to one owner", () => {
     expect(scanPricing(realSources())).toEqual({
+      slotAtFiles: ["control/LayerControl/domain/orchestration.ts"],
       slotHits: ["control/LayerControl/domain/orchestration.ts"],
       zForFiles: [
+        "control/LayerControl/domain/orchestration.ts",
+        "control/LayerControl/ui/focus/pane.ts",
+      ],
+      zForImports: [
         "control/LayerControl/domain/orchestration.ts",
         "control/LayerControl/ui/focus/pane.ts",
       ],
@@ -580,5 +597,19 @@ describe("z-slot single source", () => {
     const controller = "control/LayerControl/controller.ts";
     sources[controller] += "\nconst z = zFor({ index: 0, count: 1, role });\n";
     expect(scanPricing(sources).zForFiles).toContain(controller);
+  });
+
+  it("a second slotAt caller is RED", () => {
+    const sources = realSources();
+    const controller = "control/LayerControl/controller.ts";
+    sources[controller] += "\nconst z = this.slotAt(0, role);\n";
+    expect(scanPricing(sources).slotAtFiles).toContain(controller);
+  });
+
+  it("a zFor import in the controller is RED even without a call", () => {
+    const sources = realSources();
+    const controller = "control/LayerControl/controller.ts";
+    sources[controller] += '\nimport { zFor } from "#core/layer/index.js";\n';
+    expect(scanPricing(sources).zForImports).toContain(controller);
   });
 });
