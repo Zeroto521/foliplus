@@ -423,6 +423,43 @@ describe("LayerController", () => {
     expect(api.view).toBeTypeOf("function");
   });
 
+  it("forwards every LayerAPI contract member to the controller", () => {
+    const api = map.foliplus.LayerAPI;
+    const tile = new window.L.TileLayer();
+    const id = "facade_probe";
+    api.registerLayer({ id, name: "Facade", layer: tile });
+    // Getters and reads.
+    expect(api.isLayerControl).toBe(true);
+    expect(api.capabilities).toBe(manager.capabilities);
+    expect(api.layers).toEqual(manager.layers);
+    expect(api.visibilityOf(id)).toEqual(manager.visibilityOf(id));
+    expect(api.view()).toEqual(manager.view());
+    expect(api.getLayer(id)).toEqual(manager.getLayer(id));
+    expect(api.intentVisible(id)).toBe(manager.intentVisible(id));
+    expect(api.extractPoints(id)).toEqual(manager.extractPoints(id));
+    api.forEachPoint(id, () => {});
+    expect(api.getLayersByType("tile")).toEqual(manager.getLayersByType("tile"));
+    expect(api.getFeatureCount(id)).toBe(manager.getFeatureCount(id));
+    expect(api.getStyle(id)).toEqual(manager.getStyle(id));
+    expect(api.getLayerPanes(tile)).toEqual(manager.getLayerPanes(tile));
+    // Writes and lifecycle.
+    expect(typeof api.setVisible(id, false)).toBe("boolean");
+    expect(typeof api.setLabel(id, {})).toBe("boolean");
+    expect(typeof api.setBorder(id, {})).toBe("boolean");
+    expect(typeof api.touchLayer(id)).toBe("boolean");
+    expect(typeof api.dispatch({ kind: "visibility", id })).toBe("boolean");
+    expect(typeof api.reveal(id)).toBe("boolean");
+    expect(typeof api.forgetSavedOrder(id)).toBe("boolean");
+    expect(typeof api.dropPersistedLayerState(id)).toBe("boolean");
+    expect(api.bringLayerToFront(id)).toBeUndefined();
+    expect(typeof api.moveLayerUp(id)).toBe("boolean");
+    expect(typeof api.moveLayerDown(id)).toBe("boolean");
+    expect(api.dataChanged(id)).toBeUndefined();
+    // Registered ids leave through the same contract.
+    expect(typeof api.unregisterLayer(id)).toBe("boolean");
+    expect(typeof api.deleteLayer("facade_layers")).toBe("boolean");
+  });
+
   it("destroy reverts to lightweight LayerAPI", () => {
     expect(map.foliplus.LayerAPI).toBeDefined();
     expect(map.foliplus.LayerAPI.layers.length).toBe(2);
