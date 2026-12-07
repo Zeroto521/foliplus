@@ -744,6 +744,35 @@ describe("compiled predicate parity with the interpreter", () => {
         { kind: "atom", field: "w", op: "between", range: [0, 100] },
       ],
     },
+    // The reverse nesting (or containing and) and a nested empty tree: a
+    // one-sided and/or grouping error or an empty-child change must differ.
+    {
+      kind: "or",
+      children: [
+        {
+          kind: "and",
+          children: [
+            { kind: "atom", field: "v", op: "between", range: [1, 4] },
+            { kind: "enum", field: "type", values: ["b"] },
+          ],
+        },
+        { kind: "atom", field: "w", op: "between", range: [0, 100] },
+      ],
+    },
+    {
+      kind: "and",
+      children: [
+        { kind: "atom", field: "v", op: "eq", value: 2 },
+        { kind: "or", children: [] },
+      ],
+    },
+    {
+      kind: "or",
+      children: [
+        { kind: "and", children: [] },
+        { kind: "enum", field: "type", values: ["a"] },
+      ],
+    },
   ];
   const BAGS: Readonly<Record<string, unknown>>[] = [
     {},
@@ -753,6 +782,9 @@ describe("compiled predicate parity with the interpreter", () => {
     { v: Infinity, w: 4, type: "a" },
     { v: "3", w: 0, type: 1 },
     { v: 4, w: 4, type: "b" },
+    // Distinguishes grouped from flattened and/or: (true||false)&&true is
+    // true here, while a flattened a&&b&&c is false.
+    { v: 2, type: "a", w: 50 },
   ];
 
   it("matches the interpreter on every filter and field bag", () => {
