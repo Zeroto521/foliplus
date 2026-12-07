@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { publishScrollbarLane } from "#ui/scrollbarLane.js";
+import { publishScrollbarLane } from "#ui/listbox/scrollbarLane.js";
 
 /** The CSS custom property token.css defines and both consumers read. */
 const SCROLLBAR_LANE_PROPERTY = "--foliplus-scrollbar-lane";

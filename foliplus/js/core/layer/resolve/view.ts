@@ -22,7 +22,6 @@ import {
   type ParentView,
   type Present,
   type ResolvedView,
-  childrenOf,
   resolveView,
 } from "./tree.js";
 
@@ -59,80 +58,6 @@ type ProjectedEntry =
 
 /** The roles in the fixed panel/z order: overlay first, then base. */
 const ROLE_ORDER: readonly LayerRole[] = [ROLE.OVERLAY, ROLE.BASE];
-
-/** The typed rows for one role (panel order), in DFS order. The role header
- *  is a UI concern rendered separately; a branch row appears in a role when any
- *  of its subtree leaves belongs to that role. */
-const projectRows = (v: ResolvedView, roleOf: RoleOf, role: LayerRole): OrderRow[] => {
-  const rows: OrderRow[] = [];
-  const leafRole = new Map<string, LayerRole>();
-  for (const r of v.rows) {
-    const id = layerIdOf(r.key);
-    if (id !== null) {
-      const roleOfLeaf = roleOf(id);
-      if (roleOfLeaf !== null) leafRole.set(r.key, roleOfLeaf);
-    }
-  }
-  for (const r of v.rows) {
-    if (r.kind === ORDER_KIND.LAYER) {
-      if (leafRole.get(r.key) === role) rows.push(r);
-      continue;
-    }
-    const branch = v.branches.find(b => b.key === r.key);
-    const any = branch?.children.some(c => leafRole.get(c) === role) ?? false;
-    if (any) rows.push(r);
-  }
-  return rows;
-};
-
-/** The z ladder for one role: leaf ids in DFS order (overlays before base). */
-const projectZ = (v: ResolvedView, roleOf: RoleOf, role: LayerRole): string[] => {
-  return v.leaves
-    .filter(key => {
-      const id = layerIdOf(key);
-      return id !== null && roleOf(id) === role;
-    })
-    .map(key => layerIdOf(key) as string);
-};
-
-/** The display entries for one role (panel row sequence) with live members. */
-const projectBlocks = (
-  v: ResolvedView,
-  registry: readonly LayerInfo[],
-  role: LayerRole,
-): ProjectedEntry[] => {
-  const byId = new Map(registry.map(info => [info.id, info]));
-  const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
-  const out: ProjectedEntry[] = [];
-  for (const r of v.rows) {
-    if (r.kind === ORDER_KIND.LAYER) {
-      const id = layerIdOf(r.key);
-      if (id !== null && roleOf(id) === role) {
-        const info = byId.get(id);
-        if (info) out.push({ kind: ORDER_KIND.LAYER, layer: info });
-      }
-      continue;
-    }
-    const branch = v.branches.find(b => b.key === r.key);
-    if (!branch) continue;
-    const members = branch.children
-      .map(c => byId.get(layerIdOf(c) as string))
-      .filter((i): i is LayerInfo => i?.role === role);
-    if (members.length === 0) continue;
-    out.push({
-      kind: branch.kind,
-      key: panelFolderKey(branch.key),
-      name: branch.name,
-      depth: branch.depth,
-      members,
-    });
-  }
-  return out;
-};
-
-/** Convenience: the engine view for one role (rows + leaves + branches raw). */
-/** @internal compatibility identity: pass the already-resolved view. */
-const projectView = (v: ResolvedView): ResolvedView => v;
 
 /** The single controller-facing projection: one resolve, three derived views.
  *
@@ -246,13 +171,6 @@ const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderV
   };
 };
 
-/** The ordered child keys of one parent (root when null) — engine childrenOf. */
-const childrenOfView = (
-  doc: OrderDoc,
-  parent: string | null,
-  order: string[] = [],
-): ParentView => ({ children: childrenOf(doc, parent, order) });
-
 /** Derive the folder-view mirror (FolderView) (folders + branch order + member assignment)
  *  from the doc. The doc is the single order source; this mirror is derived
  *  (setDerived) and never persisted. Groups are excluded — the folder domain
@@ -319,7 +237,6 @@ const projectFolderViewFrom = (
 };
 
 export type {
-  RoleOf,
   ProjectedEntry,
   BranchRow,
   OrderRow,
@@ -328,12 +245,4 @@ export type {
   OrderView,
 };
 
-export {
-  ROLE_ORDER,
-  projectRows,
-  projectZ,
-  projectBlocks,
-  projectView,
-  resolveOrderView,
-  childrenOfView,
-};
+export { ROLE_ORDER, resolveOrderView };

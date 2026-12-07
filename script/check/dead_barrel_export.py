@@ -103,8 +103,10 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # so the merged reviewed ledger is 220.
 # The second main merge retired three more entries, leaving the reviewed
 # ledger at 217.
+# The B5+B6 P1 slice retired the resolve/view, tree, filter, snapshot and
+# operation entries whose only consumer was the core/layer barrel, leaving 183.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 214
+BASELINE_MAX_EXPORTS = 180
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

@@ -16,8 +16,34 @@
         width: Math.round(r.width),
       };
     };
+    const cs = getComputedStyle(row);
+    // Resolve the padding tokens through a probe: the assertion then names the
+    // recipe (tokens), not magic pixels.
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:absolute;visibility:hidden;padding:" +
+      "var(--foliplus-space-md) var(--foliplus-layer-item-pad-x) " +
+      "var(--foliplus-space-md) var(--foliplus-space-sm)";
+    document.body.appendChild(probe);
+    const probeStyle = getComputedStyle(probe);
+    const expectedPadding = [
+      probeStyle.paddingTop,
+      probeStyle.paddingRight,
+      probeStyle.paddingBottom,
+      probeStyle.paddingLeft,
+    ];
+    probe.remove();
     return {
       role: row.getAttribute("data-role"),
+      style: {
+        display: cs.display,
+        padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft],
+        cursor: cs.cursor,
+        background: cs.backgroundColor,
+        boxShadow: cs.boxShadow,
+        interaction: row.getAttribute("data-foliplus-rail-interaction"),
+      },
+      expectedPadding,
       divider: pick(".foliplus-role-divider"),
       count: pick(".foliplus-layer-count"),
       icon: pick(".foliplus-type-icon-col"),
