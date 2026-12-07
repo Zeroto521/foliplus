@@ -126,8 +126,12 @@ describe.skipIf(!distReady)("build artifacts", () => {
     // foliplus.BaseControl IS the class (not a { BaseControl } wrapper), so a
     // component can write `class X extends foliplus.BaseControl`. The wrapper
     // form would make that a TypeError at runtime.
-    expect(content).toMatch(/foliplus\.BaseControl\s*=\s*[A-Za-z_$][\w$]*/);
-    expect(content).not.toMatch(/foliplus\.BaseControl\s*=\s*\{\s*BaseControl\s*\}/);
+    expect(content).toMatch(
+      /foliplus\.BaseControl\s*(?:\?\?=|=)\s*[A-Za-z_$][\w$]*/,
+    );
+    expect(content).not.toMatch(
+      /foliplus\.BaseControl\s*(?:\?\?=|=)\s*\{\s*BaseControl\s*\}/,
+    );
   });
 
   it("common JS no longer publishes the manual core.component/core.mode entries", () => {
