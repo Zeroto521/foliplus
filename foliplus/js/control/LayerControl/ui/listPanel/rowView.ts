@@ -421,13 +421,20 @@ const writeRoleCount = (
   total: number,
   on: number,
   tooltip?: string,
+  label?: string,
 ): void => {
   const countEl = row.querySelector<HTMLElement>(CONST.SEL.COUNT_COL);
   if (!countEl) return;
-  countEl.textContent = roleCountText(total, on);
+  const countText = roleCountText(total, on);
+  countEl.textContent = countText;
   // A group row that carries no tooltip keeps none: writing an empty title
   // would suppress the row's own tooltip bubbling.
   if (tooltip !== undefined) countEl.setAttribute("title", tooltip);
+  // The type cell carries the same sentence ("count · what it is"). Both halves
+  // are recomputed from one aggregate so a count change after render cannot
+  // leave the icon title on the old number.
+  const typeEl = row.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`);
+  if (typeEl && label !== undefined) typeEl.title = countLabelTitle(countText, label);
 };
 
 export {

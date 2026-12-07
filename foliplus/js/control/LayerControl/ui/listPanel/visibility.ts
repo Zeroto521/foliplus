@@ -167,7 +167,16 @@ const syncFolderRows = (
     // freshly built header.
     if (box) setCheckboxState(box, triStateOf(vis.total, vis.on));
     row.classList.toggle(CONST.CLASSES.ACTIVE, vis.on > 0);
-    writeRoleCount(row, vis.total, vis.on);
+    // The type cell's sentence carries the same count: recompute it from the
+    // same aggregate so a member toggle cannot leave the icon title stale.
+    writeRoleCount(
+      row,
+      vis.total,
+      vis.on,
+      undefined,
+      row.querySelector<HTMLElement>(`.${CONST.CLASSES.LAYER_LABEL}`)?.textContent ??
+        "",
+    );
   }
 };
 
@@ -223,6 +232,7 @@ const writeToggleAllCheckbox = (
       c.total,
       c.on,
       countTooltip(ui, "layers_count_tooltip", c.on, c.total),
+      ui.T(role === ROLE.BASE ? "base_map_label" : "data_layer_label"),
     );
   }
   // Every group row of the role repaints on the same cadence: both the click

@@ -5,10 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { toggleFolderFold } from "#control/LayerControl/ui/listPanel/drag.js";
-import {
-  renderInitialList,
-  toggleFold,
-} from "#control/LayerControl/ui/listPanel/index.js";
+import { rebuildList, toggleFold } from "#control/LayerControl/ui/listPanel/index.js";
 import { RAIL_ATTRIBUTE } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
@@ -17,6 +14,34 @@ const data = [
   { id: "b", name: "B", role: ROLE.OVERLAY },
   { id: "m", name: "M", role: ROLE.BASE },
 ];
+
+/** Content attributes of every mounted row, read from the DOM alone.
+ *  Order is covered by the key assertion, so the index is the row identity here. */
+const contentSnapshot = (panel: HTMLElement) =>
+  Array.from(panel.children).map((child, idx) => {
+    const el = child as HTMLElement;
+    const label = el.querySelector<HTMLElement>(`.${CONST.CLASSES.LAYER_LABEL}`);
+    const count = el.querySelector<HTMLElement>(CONST.SEL.COUNT_COL);
+    const type = el.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`);
+    const toggle = el.querySelector<HTMLInputElement>(
+      'input[type="checkbox"], input[type="color"]',
+    );
+    return {
+      idx,
+      label: label?.textContent ?? null,
+      labelTitle: label?.getAttribute("title") ?? null,
+      count: count?.textContent ?? null,
+      countTitle: count?.getAttribute("title") ?? null,
+      countAria: count?.getAttribute("aria-label") ?? null,
+      typeSvg: type?.innerHTML ?? null,
+      typeTitle: type?.getAttribute("title") ?? null,
+      rowTitle: el.title || null,
+      dataTitle: el.getAttribute(CONST.DATA.TITLE),
+      checked: toggle ? toggle.checked : null,
+      toggleAria: toggle?.getAttribute("aria-label") ?? null,
+      ariaExpanded: el.getAttribute("aria-expanded"),
+    };
+  });
 
 const expectGolden = (ui: Parameters<typeof modelInputOf>[0]): void => {
   const panel = attachedPanel(ui);
@@ -58,6 +83,13 @@ const expectGolden = (ui: Parameters<typeof modelInputOf>[0]): void => {
       }
     }
   });
+  // Content parity: the incremental (keyed commit) DOM must equal a full
+  // rebuild of the same state. This is the half the key/fold checks above
+  // cannot see - a count, label, checkbox or type-cell sentence that one
+  // path writes and the other does not.
+  const committed = contentSnapshot(panel);
+  rebuildList(ui);
+  expect(contentSnapshot(panel)).toEqual(committed);
 };
 
 describe("row model golden DOM parity", () => {
@@ -71,20 +103,20 @@ describe("row model golden DOM parity", () => {
 
   it("matches the initial render", () => {
     const { ui } = initFixture({ data });
-    renderInitialList(ui);
+    rebuildList(ui);
     expectGolden(ui);
   });
 
   it("late registration follows the same pure frame as the initial render", () => {
     const { manager, ui } = initFixture({ data });
-    renderInitialList(ui);
+    rebuildList(ui);
     manager.registerLayer({ id: "late", name: "Late", role: ROLE.OVERLAY });
     expectGolden(ui);
   });
 
   it("matches a folded role and a folded folder", () => {
     const { ui } = initFixture({ data });
-    renderInitialList(ui);
+    rebuildList(ui);
     toggleFolderFold(ui, ROLE.OVERLAY, "Roads");
     expectGolden(ui);
     toggleFold(ui, ROLE.OVERLAY);
@@ -98,7 +130,7 @@ describe("row model golden DOM parity", () => {
         { id: "y", name: "Y", role: ROLE.OVERLAY },
       ],
     });
-    renderInitialList(ui);
+    rebuildList(ui);
     manager.moveLayerUp("y");
     expectGolden(ui);
   });
