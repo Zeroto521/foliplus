@@ -16,7 +16,7 @@ const read = (rel: string): string => readFileSync(resolve(process.cwd(), rel), 
 
 const ADAPTERS = [
   "foliplus/js/ui/listbox/dropdown.ts",
-  "foliplus/js/ui/form/schemePicker.ts",
+  "foliplus/js/ui/scheme/schemePicker.ts",
   "foliplus/js/ui/listbox/listbox.ts",
 ];
 const HELPER = "foliplus/js/ui/listbox/optionRow.ts";

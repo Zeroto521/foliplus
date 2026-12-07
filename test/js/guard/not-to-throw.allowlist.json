@@ -685,7 +685,7 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/ui/form/schemePicker.test.ts",
+    "file": "test/js/ui/scheme/schemePicker.test.ts",
     "count": 16,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },

@@ -1,4 +1,4 @@
-// ui/form/schemePicker — shared color-scheme picker: a thin adapter over the one listbox engine.
+// ui/scheme/schemePicker — shared color-scheme picker: a thin adapter over the one listbox engine.
 //
 // The engine (ui/listbox.ts) owns the dropdown lifecycle, keyboard
 // navigation, outside-click dismissal, focus return, portal/inline mounting

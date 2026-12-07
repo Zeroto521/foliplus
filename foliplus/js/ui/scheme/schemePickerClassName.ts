@@ -1,8 +1,8 @@
-// ui/form/schemePickerClassName — the scheme-picker vocabulary: one owner for
+// ui/scheme/schemePickerClassName — the scheme-picker vocabulary: one owner for
 // every class name the shared picker and the shared row builder spell.
 //
 // The picker has two shapes in the product: the full dropdown/inline picker
-// (ui/schemePicker.ts) and the compact hidden select baked into the Field/
+// (ui/scheme/schemePicker.ts) and the compact hidden select baked into the Field/
 // Classes row (ui/rampForm.ts). Both render the same CSS contract
 // (common/scheme-picker.css), so the names belong to one list rather than
 // one const in each caller — two spellings drift independently and the

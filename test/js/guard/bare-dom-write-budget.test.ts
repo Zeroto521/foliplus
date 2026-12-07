@@ -31,12 +31,12 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
     reason: "hidden glyph availability probe, removed after read",
   },
   {
-    file: "foliplus/js/ui/form/schemePicker.ts",
+    file: "foliplus/js/ui/scheme/schemePicker.ts",
     count: 1,
     reason: "clear owned hidden select before dom.el rebuild",
   },
   {
-    file: "foliplus/js/ui/form/schemePickerColorBar.ts",
+    file: "foliplus/js/ui/scheme/schemePickerColorBar.ts",
     count: 1,
     reason: "clear owned bar container before dom.el swatch rebuild",
   },

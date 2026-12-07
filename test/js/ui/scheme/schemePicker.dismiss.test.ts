@@ -1,4 +1,4 @@
-// test/js/ui/schemePicker.dismiss — dismissal belongs to the overlay registry,
+// test/js/ui/scheme/schemePicker.dismiss — dismissal belongs to the overlay registry,
 // one layer at a time.
 //
 // The picker used to declare `dismiss: { kind: "local" }` while the listbox

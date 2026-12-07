@@ -68,8 +68,8 @@ export {
 } from "./form/form.js";
 export { computePlacement } from "./placement/index.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
-export { SCHEME_PICKER_CLASS } from "./form/schemePickerClassName.js";
-export { createSchemePicker } from "./form/schemePicker.js";
+export { SCHEME_PICKER_CLASS } from "./scheme/schemePickerClassName.js";
+export { createSchemePicker } from "./scheme/schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";
 export { SLIDER_CLASS } from "./sliderClassName.js";
 export { CHECKBOX_CLASS } from "./checkboxClassName.js";
