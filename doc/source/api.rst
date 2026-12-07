@@ -1,12 +1,15 @@
 API Reference
 =============
 
-.. automodule:: foliplus
-   :no-members:
+.. py:module:: foliplus
+
+.. currentmodule:: foliplus
+
+.. No :recursive: here: the locale entry resolves to the stdlib module and
+   used to generate a stray api/locale.rst outside the toctree.
 
 .. autosummary::
    :toctree: api
-   :recursive:
 
    BaseControl
    ExportControl
@@ -19,3 +22,9 @@ API Reference
    ScaleControl
    SearchControl
    locale
+
+.. toctree::
+   :hidden:
+   :glob:
+
+   api/*

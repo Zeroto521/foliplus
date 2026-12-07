@@ -33,7 +33,16 @@ extensions = [
 
 source_suffix = {".rst": "restructuredtext", ".md": "myst-nb", ".ipynb": "myst-nb"}
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "**.ipynb_checkpoints"]
+exclude_patterns = [
+    "_build",
+    "Thumbs.db",
+    ".DS_Store",
+    "**.ipynb_checkpoints",
+    # myst-nb writes executed notebooks here; without the exclusion the next
+    # build reads them as source and re-executes into nested copies.
+    "jupyter_execute",
+    ".jupyter_cache",
+]
 
 language = "en"
 
