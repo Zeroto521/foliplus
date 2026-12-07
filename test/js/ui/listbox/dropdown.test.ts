@@ -1,6 +1,6 @@
-// Tests for the shared select replacement (ui/dropdown.ts).
+// Tests for the shared select replacement (ui/listbox/dropdown.ts).
 import { repoPath } from "#test/path.js";
-import { makeCell } from "./fixture.js";
+import { makeCell } from "../fixture.js";
 import type * as L from "leaflet";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";

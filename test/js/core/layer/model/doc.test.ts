@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,
   createBranch,
-  emptyOrderDoc,
+  defaultDoc,
   folderDocKey,
   folderKeyByName,
   folderKeyOfRef,
@@ -28,7 +28,7 @@ const folderKey = folderDocKey("overlay", "roads");
 
 describe("order doc: empty folder keeps role and stays after its last member", () => {
   it("a folder node owns a role and survives the last member's suppression", () => {
-    let doc = emptyOrderDoc();
+    let doc = defaultDoc([]);
     doc = createBranch(doc, "folder", folderKey, "Roads", "overlay");
     const layerKey = layerKeyOf("a");
     // A freshly registered layer node sits at the root level.
@@ -62,7 +62,7 @@ describe("order doc: empty folder keeps role and stays after its last member", (
   });
 
   it("a folder branch is role-scoped: the same name in two roles is two folders", () => {
-    let doc = emptyOrderDoc();
+    let doc = defaultDoc([]);
     const overlayKey = folderDocKey("overlay", "roads");
     const baseKey = folderDocKey("base", "roads");
     doc = createBranch(doc, "folder", overlayKey, "Roads", "overlay");
@@ -77,7 +77,7 @@ describe("order doc: filter intents ride on the same document", () => {
   const ATOM = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
 
   it("sanitize preserves valid filter intents and tombstones", () => {
-    const doc = emptyOrderDoc();
+    const doc = defaultDoc([]);
     doc.filters = setFilterIntent(doc.filters, "a", "generic", ATOM);
     doc.filters = setFilterIntent(doc.filters, "a", "heatmap:pts", null);
     const clean = sanitizeOrderDoc(JSON.parse(JSON.stringify(doc)));
@@ -105,7 +105,7 @@ describe("order doc: filter intents ride on the same document", () => {
 
 describe("order doc: folder identity is the key, the name is display", () => {
   it("resolves a display name to the branch that displays it, not to a key derived from it", () => {
-    let doc = emptyOrderDoc();
+    let doc = defaultDoc([]);
     doc = createBranch(
       doc,
       "folder",
@@ -120,7 +120,7 @@ describe("order doc: folder identity is the key, the name is display", () => {
   });
 
   it("is total for same-name branches: canonical key first, then the smallest key, never merged", () => {
-    let doc = emptyOrderDoc();
+    let doc = defaultDoc([]);
     doc = createBranch(doc, "folder", "folder:overlay:zeta", "Gamma", "overlay");
     doc = createBranch(doc, "folder", "folder:overlay:alpha", "Gamma", "overlay");
     expect(folderKeyByName(doc, "overlay", "Gamma")).toBe("folder:overlay:alpha");
@@ -138,7 +138,7 @@ describe("order doc: folder identity is the key, the name is display", () => {
   });
 
   it("scopes by role and lets a stored key win over a name", () => {
-    let doc = emptyOrderDoc();
+    let doc = defaultDoc([]);
     doc = createBranch(
       doc,
       "folder",
@@ -157,7 +157,7 @@ describe("order doc: folder identity is the key, the name is display", () => {
   });
 
   it("ignores a non-folder node, another role and another name", () => {
-    let doc = emptyOrderDoc();
+    let doc = defaultDoc([]);
     doc = createBranch(doc, "folder", "folder:overlay:roads", "Roads", "overlay");
     doc = {
       ...doc,
@@ -190,7 +190,7 @@ describe("order doc: folder identity is the key, the name is display", () => {
   });
 
   it("allocates a free key with a deterministic suffix", () => {
-    let doc = emptyOrderDoc();
+    let doc = defaultDoc([]);
     doc = createBranch(
       doc,
       "folder",

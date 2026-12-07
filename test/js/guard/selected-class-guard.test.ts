@@ -11,15 +11,15 @@
 import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DROPDOWN_CLASS } from "#ui/dropdownClassName.js";
+import { DROPDOWN_CLASS } from "#ui/listbox/dropdownClassName.js";
 import { PANEL_CLASS } from "#ui/panelClassName.js";
 
 const readSrc = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
-const DROPDOWN_SRC = "foliplus/js/ui/dropdown.ts";
-const LISTBOX_SRC = "foliplus/js/ui/listbox.ts";
-const OPTION_ROW_SRC = "foliplus/js/ui/optionRow.ts";
-const DROPDOWN_CLS_SRC = "foliplus/js/ui/dropdownClassName.ts";
+const DROPDOWN_SRC = "foliplus/js/ui/listbox/dropdown.ts";
+const LISTBOX_SRC = "foliplus/js/ui/listbox/listbox.ts";
+const OPTION_ROW_SRC = "foliplus/js/ui/listbox/optionRow.ts";
+const DROPDOWN_CLS_SRC = "foliplus/js/ui/listbox/dropdownClassName.ts";
 const PANEL_CLS_SRC = "foliplus/js/ui/panelClassName.ts";
 
 describe("selected-class vocabulary stays split", () => {
