@@ -52,6 +52,17 @@ describe("LayerAPI view contract", () => {
     expect(manager.getLayer("not-registered")).toBeNull();
   });
 
+  it("the lookup path is immutable at runtime, not only in its type", () => {
+    const { manager } = initFixture({});
+    const row = manager.view().rows.find(r => r.id !== undefined)!;
+    const layer = manager.getLayer(row.id!)!;
+    expect(Object.isFrozen(layer.path)).toBe(true);
+    expect(() => (layer.path as string[]).push("polluted")).toThrow(TypeError);
+    expect(manager.view().rows.find(r => r.id === row.id)!.path).not.toContain(
+      "polluted",
+    );
+  });
+
   it("dispatch reuses visibility write and never stores uiIntent", () => {
     const { manager } = initFixture({});
     const id = manager.view().rows.find(r => r.id !== undefined)!.id!;
