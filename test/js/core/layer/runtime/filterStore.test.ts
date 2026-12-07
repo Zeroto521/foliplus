@@ -544,6 +544,44 @@ describe("filterStore — invariants", () => {
     });
   });
 
+  it("releaseAdapter restores the in-memory seam only for the current adapter", () => {
+    const a = createMemoryStore();
+    const b = createMemoryStore();
+    a.store.registerHost(
+      "L1",
+      FILTER_SOURCE.GENERIC,
+      makeEnumHost(["marker", "distance"]),
+    );
+    const adapterA = {
+      read: () => a.snapshot(),
+      write: (filters: FilterRecord | undefined, layerId: string) => {
+        a.seed(filters);
+        a.writes.push({ filters, layerId });
+      },
+    };
+    const adapterB = {
+      read: () => b.snapshot(),
+      write: (filters: FilterRecord | undefined, layerId: string) => {
+        b.seed(filters);
+        b.writes.push({ filters, layerId });
+      },
+    };
+    a.store.setAdapter(adapterA);
+    a.store.setAdapter(adapterB);
+    // A stale release (the first controller tearing down after the second
+    // rebound the store) must not cut the current controller off.
+    a.store.releaseAdapter(adapterA);
+    a.store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(b.writes).toHaveLength(1);
+    // Releasing the current adapter falls back to memory: writes stay local.
+    a.store.releaseAdapter(adapterB);
+    a.store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
+    expect(b.writes).toHaveLength(1);
+    expect(a.store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("distance"),
+    );
+  });
+
   it("generic and measure sources on the same layer never cross-affect", () => {
     const { store } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {

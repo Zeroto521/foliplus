@@ -176,7 +176,7 @@ const renderRangeBody = (
   const conditionLabel = deps.T("filter_range");
   const host = dom.el("div", { class: CONST.CLASSES.FILTER_SLIDER });
   // The stable value identity: the slider host answers "over what range".
-  host.dataset.filterValue = "range";
+  host.dataset.filterValue = FILTER_KIND.RANGE;
   const slider = new Slider(host, {
     min: dim.range[0],
     max: dim.range[1],
@@ -309,7 +309,7 @@ const renderEnumBody = (
   const conditionLabel = deps.T("filter_enum");
   const { row, control } = buildDimensionRow(conditionLabel);
   control.classList.add(CONST.CLASSES.FILTER_ENUM);
-  control.dataset.filterValue = "enum";
+  control.dataset.filterValue = FILTER_KIND.ENUM;
   control.setAttribute("role", "group");
   control.setAttribute("aria-label", conditionLabel);
 
