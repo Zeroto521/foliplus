@@ -9,7 +9,7 @@ import { createRailInteractionState } from "#control/LayerControl/ui/listPanel/r
 
 const ROOT = resolve(process.cwd(), "foliplus/js/control/LayerControl");
 const recordSrc = readFileSync(resolve(ROOT, "type.ts"), "utf-8");
-const persistenceSrc = readFileSync(resolve(ROOT, "persistence.ts"), "utf-8");
+const persistenceSrc = readFileSync(resolve(ROOT, "persistence/index.ts"), "utf-8");
 const controlSrc = readFileSync(resolve(ROOT, "controlState.ts"), "utf-8");
 
 const forbidden =
@@ -103,7 +103,10 @@ describe("UI state is not persisted", () => {
       "controlState.ts",
       "emptyControlStateRecord",
     ).sort();
-    expect(control).toEqual([...controlWhitelist].sort());
+    // panelOpen is an optional opinion: an empty record means "the user never
+    // said", so the panel can fall back to the author default. Every other
+    // whitelisted intent must be written eagerly.
+    expect(control).toEqual(controlWhitelist.filter(key => key !== "panelOpen").sort());
     expect(control.filter(key => forbidden.test(key))).toEqual([]);
     expect(layer.filter(key => controlWhitelist.includes(key))).toEqual([]);
   });

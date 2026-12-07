@@ -22,7 +22,7 @@ export { cancelMapPaneTranslate } from "./domAdapter.js";
 export { bindMapEvents, unbindMapEvents } from "./mapEvent.js";
 export type { MapEventHandlers } from "./type.js";
 // Kept as a core-barrel alias: main moved this symbol here in #1499; its
-// implementation now lives in ui/panelHost.ts (core may read the ui tier).
+// implementation now lives in ui/panel/host.ts (core may read the ui tier).
 export { adjustPanelZIndex } from "#ui/index.js";
 export { bindMapSync } from "./mapSync.js";
 export { ensureTileSnap } from "./tileSnap.js";

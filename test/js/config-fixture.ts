@@ -35,6 +35,7 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
     layer: null,
     method: "jenks",
     num_classes: 6,
+    panel_open: false,
     schemes: ["Blues", "Greens", "Reds", "Oranges", "Purples", "YlOrRd", "Viridis"],
     zoom_range: null,
   },
@@ -44,6 +45,7 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
     folders: null,
     icon_prefix: "fa-solid",
     label_collide: true,
+    panel_open: false,
     roles: null,
   },
   LocateControl: {
@@ -57,6 +59,7 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
     folder: null,
     label_collide: true,
     label_show: true,
+    panel_open: false,
     show_bearing: true,
     show_live_coords: true,
     zoom_range: null,
@@ -67,6 +70,7 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
   SearchControl: {
     collapse_on_outside: true,
     mode: "coord",
+    panel_open: false,
     provider: "nominatim",
     provider_config: null,
     zoom: 15,

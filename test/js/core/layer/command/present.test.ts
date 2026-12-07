@@ -421,6 +421,33 @@ describe("order node placement provenance", () => {
     expect(markIntentPlacement(current, current)).toBe(current);
   });
 
+  it("markIntentPlacement leaves a hidden tombstone's provenance alone", () => {
+    // A hidden node is suppressed, not placed: suppress/restore flip the
+    // marker only. If a move ever touches one, it must not become intent --
+    // a later declaration would then treat the tombstone as user-owned.
+    const current = defaultDoc([
+      { id: "a", role: "overlay", folder: null },
+      { id: "b", role: "overlay", folder: null },
+    ]);
+    const hidden: OrderDoc = {
+      nodes: {
+        ...current.nodes,
+        "layer:a": { ...current.nodes["layer:a"]!, hidden: true },
+      },
+    };
+    const next: OrderDoc = {
+      nodes: {
+        ...hidden.nodes,
+        "layer:a": { ...hidden.nodes["layer:a"]!, rank: "a9" },
+        "layer:b": { ...hidden.nodes["layer:b"]!, rank: "b9" },
+      },
+    };
+    const stamped = markIntentPlacement(next, hidden);
+    expect(stamped.nodes["layer:a"]?.assignment).toBe("declared");
+    expect(stamped.nodes["layer:a"]?.hidden).toBe(true);
+    expect(stamped.nodes["layer:b"]?.assignment).toBe("intent");
+  });
+
   it("presentDeclared treats an empty folder string as a root placement", () => {
     const doc: OrderDoc = {
       nodes: {

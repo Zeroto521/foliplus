@@ -219,6 +219,7 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
     // node whose placement actually moved is a user placement.
     if (
       prev !== undefined &&
+      !node.hidden &&
       (prev.parent !== node.parent || prev.rank !== node.rank)
     ) {
       nodes[key] = { ...node, assignment: PLACEMENT_SOURCE.INTENT };

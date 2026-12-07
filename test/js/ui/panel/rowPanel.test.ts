@@ -1,4 +1,4 @@
-import { installDomEventStub, resetDom } from "./panelHost.fixture.js";
+import { installDomEventStub, resetDom } from "./host.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   computePlacement,

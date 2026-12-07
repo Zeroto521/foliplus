@@ -39,6 +39,7 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
       toggleTitle: this.T("tool_toggle"),
       toggleSvg: SVGs.ICON_RULER,
       position: this.config.position,
+      initialOpen: this.config.panel_open,
     });
     const btnConfigs: Array<{ mode?: string; title: string; svg: string }> = [
       {

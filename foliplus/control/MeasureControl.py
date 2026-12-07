@@ -11,7 +11,7 @@ from foliplus._declaration import (
 )
 from foliplus._typing import ControlPosition
 from foliplus._validate import validate
-from foliplus.BaseControl import BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 ExportFormat = Literal["geojson", "csv"]
@@ -137,6 +137,10 @@ class MeasureControl(BaseControl):
         map's own zoom range, warns once and is treated as undeclared (the
         toolbar stays visible). Measurements are never hidden or deleted by
         this declaration — it gates the toolbar, not the data.
+
+    panel_open : bool, default False
+        Initial open state of the panel, when the control has one. A stored
+        user choice wins over it (intent > declared > author).
 
     locale : str or LocaleConfig, optional
         Language code ("en", "zh") or a LocaleConfig instance.
@@ -275,9 +279,10 @@ class MeasureControl(BaseControl):
                 ),
             ),
         ] = None,
+        panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, locale=locale)
+        super().__init__(position=position, panel_open=panel_open, locale=locale)
         self.show_bearing = show_bearing
         # The author's folder declaration is normalised once, at construction, so
         # CONF carries the cleaned spelling the runtime groups on (NFC + trim +

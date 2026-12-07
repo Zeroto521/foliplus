@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/ExportControl/const.js";
 import * as CANVAS from "#control/ExportControl/renderer/canvas.js";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
+import * as MARKER from "#control/ExportControl/renderer/marker.js";
 import * as UTIL from "#control/ExportControl/util.js";
 
 // index.ts binds its logger and translator to CONFIG.name at module-import
@@ -762,19 +763,36 @@ describe("ExportRenderer — render passes", () => {
     });
   });
 
-  describe("ExportRenderer — marker pass wrappers delegate without throwing", () => {
-    it("runs each marker pass wrapper with an empty root list", async () => {
+  describe("ExportRenderer — marker pass wrappers delegate", () => {
+    it("calls each marker module function once with the ctx and roots", async () => {
       const renderer = makeRenderer();
       const rc = makeRC(100, 100);
+      const roots: HTMLElement[] = [];
+      const markers = vi.spyOn(MARKER, "renderMarkers").mockResolvedValue([]);
+      const awesome = vi
+        .spyOn(MARKER, "renderFontAwesome")
+        .mockResolvedValue(undefined);
+      const labels = vi.spyOn(MARKER, "renderTextLabels").mockResolvedValue(undefined);
+      const remaining = vi
+        .spyOn(MARKER, "renderRemaining")
+        .mockResolvedValue(undefined);
 
-      // These four wrappers delegate to module functions. Calling them with an
-      // empty markerRoots list exercises the method body (the delegation itself)
-      // without needing marker fixtures; the delegated functions return
-      // undefined for an empty list, so the assertion is "does not throw".
-      await expect(renderer.renderMarkers(rc, [])).resolves.not.toThrow();
-      await expect(renderer.renderFontAwesome(rc, [])).resolves.not.toThrow();
-      await expect(renderer.renderTextLabels(rc, [])).resolves.not.toThrow();
-      await expect(renderer.renderRemaining(rc, [])).resolves.not.toThrow();
+      const onError = vi.fn();
+
+      await renderer.renderMarkers(rc, roots);
+      await renderer.renderFontAwesome(rc, roots);
+      await renderer.renderTextLabels(rc, roots);
+      await renderer.renderRemaining(rc, roots, onError);
+
+      // Each wrapper is the delegation itself: the module function runs exactly
+      // once with the renderer's container, the ctx and the roots.
+      for (const spy of [markers, awesome, labels]) {
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spy).toHaveBeenCalledWith(expect.anything(), rc, roots);
+      }
+      // The remaining pass also forwards its load-error reporter.
+      expect(remaining).toHaveBeenCalledTimes(1);
+      expect(remaining).toHaveBeenCalledWith(expect.anything(), rc, roots, onError);
     });
   });
 

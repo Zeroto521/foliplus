@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/order-vocabulary - the order-domain vocabulary is single-sourced
 // in core/layer/model/kind.ts (ORDER_KIND, NODE_KEY_PREFIX) and core/layer/const.ts
 // (ROLE). A bare "layer"/"folder"/"group"/"overlay"/"base" literal or a
@@ -11,7 +12,7 @@
 // roles, dimension roles, the focus-disabled reason code "base", the row-noun
 // single source, HeatmapControl T("layer") / warnDeclaration("layer")) are
 // registered in ALLOW_ENTRIES with a reason, so a NEW bare literal still fails.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -189,7 +190,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
     nearLine: 312,
     lineAnchor: 'control.setAttribute("role", "group");',
     contextAnchor:
-      'control.dataset.filterValue = "enum"; control.setAttribute("role", "group");',
+      'control.dataset.filterValue = FILTER_KIND.ENUM; control.setAttribute("role", "group");',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
   },
   {
@@ -303,16 +304,6 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
 ];
 
-const listTs = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) out.push(...listTs(full));
-    else if (entry.endsWith(".ts")) out.push(full);
-  }
-  return out;
-};
-
 const stripComments = (src: string): string =>
   src.replace(
     /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
@@ -381,7 +372,7 @@ describe("order-vocabulary guard", () => {
   for (const root of ROOTS) {
     for (const dir of root.dirs) {
       const scanBase = join(root.base, dir);
-      for (const file of listTs(scanBase)) {
+      for (const file of walkFiles(scanBase, { extensions: [".ts"] })) {
         fileCount += 1;
         const rel = relative(root.base, file).replace(/\\/g, "/");
         const keyBase = root.name === "layer" ? `layer/${rel}` : `${root.name}/${rel}`;
@@ -431,7 +422,7 @@ describe("order-vocabulary guard", () => {
 
   it("node-key prefixes have exactly one owner (model/kind.ts)", () => {
     const base = join(process.cwd(), "foliplus/js/core/layer");
-    const sources = listTs(base).map(file => ({
+    const sources = [...walkFiles(base, { extensions: [".ts"] })].map(file => ({
       rel: `layer/${relative(base, file).replace(/\\/g, "/")}`,
       src: readFileSync(file, "utf8"),
     }));
@@ -497,7 +488,7 @@ describe("order-vocabulary guard", () => {
     const linesByRel = new Map<string, string[]>();
     for (const root of ROOTS) {
       for (const dir of root.dirs) {
-        for (const file of listTs(join(root.base, dir))) {
+        for (const file of walkFiles(join(root.base, dir), { extensions: [".ts"] })) {
           const rel = relative(root.base, file).replace(/\\/g, "/");
           const keyBase =
             root.name === "layer" ? `layer/${rel}` : `${root.name}/${rel}`;

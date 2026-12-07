@@ -2,8 +2,10 @@
 import type { HeatmapManager } from "../manager/index.js";
 import {
   FILTER_KIND,
+  FILTER_SOURCE,
   type LayerFilter,
   dropStaleFilter,
+  isBuiltinFilterSource,
   normalizeFilter,
   pickFilterField,
 } from "#core/layer/index.js";
@@ -17,6 +19,15 @@ import {
  *  registered under. Idempotent: re-selecting a source re-registers the
  *  same host (a no-op after the first call). */
 const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
+  // A heatmap source id is caller-supplied (a layer id). The built-in filter
+  // slots own the bare names "generic"/"measure", so a source with one of
+  // those ids would silently read and write the built-in persisted slot.
+  // Refuse loudly instead of sharing it.
+  if (isBuiltinFilterSource(sourceId)) {
+    throw new Error(
+      `HeatmapControl: filter source "${sourceId}" is reserved (built-in slots: ${Object.values(FILTER_SOURCE).join(", ")})`,
+    );
+  }
   m.filterStore.registerHost(m.layerId, sourceId, m.filterHost);
 };
 

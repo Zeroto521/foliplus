@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/order-source - guard that the layer-order document model
 // (sections 4-7 of the layer-order design note) is the single source of
 // panel order / map z / panel blocks in production code. Three legacy
@@ -18,7 +19,7 @@
 // tokens are deliberately NOT forbidden: forgetSavedOrder (kept public API,
 // section 13), RECORD_VERSION (the control's own record, unrelated to layout), jsonv2 (nominatim
 // format string) and SVG path v instructions are not version numbers.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -41,15 +42,6 @@ const FORBIDDEN_IDENTIFIERS: { token: string; why: string }[] = [
 const FORBIDDEN_STORAGE_KEYS: { token: string; why: string }[] = [
   { token: "layer_layout", why: "legacy v2 folder-layout storage key (section 8)" },
 ];
-
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (EXEMPT_DIRS.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (/.ts$/.test(entry.name) || /.js$/.test(entry.name)) yield full;
-  }
-}
 
 // Manual scanner: replace comments and string literals with spaces so only
 // identifiers remain. No regex, so the guard cannot be fooled by a string that
@@ -236,7 +228,7 @@ const portViolations = (body: string, applySrc: string): string[] => {
     commit:
       /commit: view => \{ this\.lastView = view; this\.folderViewValue = view\.folderView; this\.ui\?\.bumpPanelVersion\(\); \}/,
     normalizeGroups: /normalizeGroups: z => this\.layerRegistry\.normalizeGroups\(z\)/,
-    persist: /persist: \(\) => this\.persistOrderDoc\(\)/,
+    persist: /persist: \(\) => this\.persistenceOrderDoc\.persistOrderDoc\(\)/,
     nextViewVersion: /nextViewVersion: \(\) => \+\+this\.viewVersion/,
     hasViewChangedListeners:
       /hasViewChangedListeners: \(\) => this\.events\.hasListeners\(EVENTS\.LAYER_VIEW_CHANGED\)/,
@@ -260,7 +252,9 @@ const portViolations = (body: string, applySrc: string): string[] => {
 
 describe("order-source guard: one document model for order/z/blocks", () => {
   it("forbids legacy layer-order identifiers in production code", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const code = strip(readFileSync(file, "utf-8"));
@@ -278,7 +272,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("forbids legacy localStorage keys in production code", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const raw = readFileSync(file, "utf-8");
@@ -296,7 +292,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("forbids registry reorder mutations", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const code = strip(readFileSync(file, "utf-8"));
@@ -325,7 +323,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("forbids kind filter-drops in projections", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const code = stripComments(readFileSync(file, "utf-8"));
@@ -362,7 +362,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("keeps the first-rank literal and the order storage suffix single-sourced", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const allowRank = "core/layer/model/order.ts";
     const allowStorage = "core/layer/model/layerDoc.ts";
     const hits: string[] = [];
@@ -399,7 +401,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     expect(body).toMatch(/normalizeGroups\s*:/);
     const calls = body.match(/\b(?:resolveOrderViewOf|presentOf)\s*\(/g) ?? [];
     expect(calls, "no direct resolver call in control").toEqual([]);
-    expect(body).toMatch(/persist\s*:\s*\(\)\s*=>\s*this\.persistOrderDoc/);
+    expect(body).toMatch(
+      /persist\s*:\s*\(\)\s*=>\s*this\.persistenceOrderDoc\.persistOrderDoc/,
+    );
     expect(body).toMatch(/nextViewVersion\s*:\s*\(\)\s*=>\s*\+\+this\.viewVersion/);
     expect(body).toMatch(/rebuild\s*:\s*version\s*=>\s*this\.rebuildPublicView/);
     const command = readFileSync(
@@ -432,7 +436,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       "utf-8",
     );
     const mutated = body.replace(
-      "persist: () => this.persistOrderDoc()",
+      "persist: () => this.persistenceOrderDoc.persistOrderDoc()",
       "persist: () => {}",
     );
     expect(mutated).not.toBe(body);
@@ -443,7 +447,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
 
   it("writes the order document only at the init seed and in applyCommand", () => {
     // The doc is the single order source: the only legitimate writes are the
-    // init's one-shot seed from storage and the dispatch funnel's post-command
+    // setOrderDoc storage seed port and the dispatch funnel's post-command
     // assignment. A derived cache writing the doc back (saveOrder's old
     // registry → doc rerank) is a second truth and must stay red.
     const controller = readFileSync(
@@ -460,14 +464,14 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       const owner = ranges
         .filter(r => r.start <= at && at <= r.end)
         .sort((a, b) => a.end - a.start - (b.end - b.start))[0]?.name;
-      if (owner === "init" || owner === "applyCommand") continue;
+      if (owner === "setOrderDoc" || owner === "applyCommand") continue;
       const line = code.slice(0, at).split("\n").length;
       const text = code.slice(at, code.indexOf("\n", at)).trim();
       hits.push(`line ${line} in ${owner ?? "<top-level>"}(): ${text}`);
     }
     expect(
       hits,
-      `the order doc has exactly two write sites (init seed + applyCommand):\n  ${hits.join("\n  ")}`,
+      `the order doc has exactly two write funnels (setOrderDoc seed + applyCommand):\n  ${hits.join("\n  ")}`,
     ).toEqual([]);
   });
 
@@ -544,7 +548,10 @@ describe("z-slot single source", () => {
 
   const realSources = (): Record<string, string> => {
     const out: Record<string, string> = {};
-    for (const file of walk(LAYER_CONTROL)) {
+    for (const file of walkFiles(LAYER_CONTROL, {
+      skip: EXEMPT_DIRS,
+      extensions: [".ts", ".js"],
+    })) {
       out[relative(JS_ROOT, file).replaceAll("\\", "/")] = readFileSync(file, "utf8");
     }
     return out;

@@ -118,9 +118,9 @@ const getSelectedPoints = (m: HeatmapManager) => {
   m.cachedPoints = { key, pts };
   // Build/cache the snapshot from the already-extracted points — same
   // order as `pts`, so filter indices align. We do NOT walk the layer
-  // tree (buildLayerSnapshot uses `instanceof L.Marker`, which fails
-  // under vitest's plain-object mocks). Instead we extract fields
-  // directly from each marker's folium contract.
+  // tree (that walk uses `instanceof L.Marker`, which fails under
+  // vitest's plain-object mocks). Instead we extract fields directly
+  // from each marker's folium contract.
   if (m.cachedSnapshotLayerId !== m.selectedLayerId) {
     m.cachedSnapshot = snapshotFromPoints(rawPts, m.log);
     m.cachedSnapshotLayerId = m.selectedLayerId;

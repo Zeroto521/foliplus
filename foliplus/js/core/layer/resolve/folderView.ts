@@ -70,7 +70,16 @@ const folderEntries = (order: readonly string[]): string[] =>
 /** Resolve a layer's effective folder assignment from the layout. A derived
  *  members entry is the single source of truth (an empty string = materialised
  *  root); only when NO members entry exists does the author's declaration seed
- *  the assignment. */
+ *  the assignment.
+ *
+ *  The fallback is a SEED, not a branch lookup: it returns the normalised
+ *  declaration spelling, i.e. the key a folder created under that name would
+ *  have. It deliberately does not resolve by current display name (a renamed
+ *  branch keeps its old key, so declaring the NEW name yields a key no branch
+ *  holds) and does not apply folderKeyByName's duplicate tie-break. Once the
+ *  doc has a members entry for the layer, that entry wins and these cases are
+ *  gone; the panel's reference resolution (folderKeyOfRef) owns the by-name
+ *  question. */
 const folderOf = (layout: FolderView, layer: LayerInfo): string | null => {
   const assigned = layout.members[layer.id];
   const folder = assigned !== undefined ? assigned.folder : (layer.folder ?? "");

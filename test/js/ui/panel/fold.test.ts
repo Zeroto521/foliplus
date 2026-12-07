@@ -1,9 +1,4 @@
-import {
-  blurActive,
-  domEvent,
-  installDomEventStub,
-  resetDom,
-} from "./panelHost.fixture.js";
+import { blurActive, domEvent, installDomEventStub, resetDom } from "./host.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
 import {
@@ -176,6 +171,22 @@ describe("createFoldControl", () => {
     expect(result.toolBar).not.toBeNull();
     expect(isolate).toHaveBeenCalledWith(result.container);
     expect(domEvent.disableClickPropagation).not.toHaveBeenCalled();
+  });
+
+  it("starts expanded only when initialOpen is set", () => {
+    const collapsed = createFoldControl({
+      cssClass: "measure-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+    });
+    expect(collapsed.ctrl.className).toContain("foliplus-is-collapsed");
+    const expanded = createFoldControl({
+      cssClass: "measure-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+      initialOpen: true,
+    });
+    expect(expanded.ctrl.className).not.toContain("foliplus-is-collapsed");
   });
 
   it("adds align-right class when not left", () => {

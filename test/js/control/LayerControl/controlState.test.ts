@@ -18,7 +18,9 @@ const seedControl = (data: unknown) => {
       ui: {
         foldedRoles: (data as any).foldedRoles ?? {},
         foldedFolders: (data as any).foldedFolders ?? {},
-        panelOpen: (data as any).panelOpen ?? false,
+        ...("panelOpen" in (data as object)
+          ? { panelOpen: (data as any).panelOpen }
+          : {}),
       },
     }),
   );
@@ -46,12 +48,12 @@ describe("ControlStatePersistence", () => {
     it("reads the control record and drops non-boolean opinions", () => {
       seedControl({
         foldedRoles: { overlay: true, base: false, bogus: 7 },
-        foldedFolders: { "overlay::roads": true, "overlay::water": "yes" },
+        foldedFolders: { "folder:overlay:roads": true, "folder:overlay:water": "yes" },
       });
       expect(makePersistence().load()).toEqual({
         foldedRoles: { overlay: true, base: false },
-        foldedFolders: { "overlay::roads": true },
-        panelOpen: false,
+        foldedFolders: { "folder:overlay:roads": true },
+        panelOpen: undefined,
       });
     });
 
@@ -60,7 +62,7 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load()).toEqual({
         foldedRoles: {},
         foldedFolders: {},
-        panelOpen: false,
+        panelOpen: undefined,
       });
     });
 
@@ -69,7 +71,7 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load()).toEqual({
         foldedRoles: {},
         foldedFolders: {},
-        panelOpen: false,
+        panelOpen: undefined,
       });
     });
 
@@ -80,12 +82,13 @@ describe("ControlStatePersistence", () => {
       // A persisted scalar is trusted only in its exact type: a coercible
       // string is a corrupt value, not an intent the user expressed.
       seedControl({ panelOpen: "yes" });
-      expect(makePersistence().load().panelOpen).toBe(false);
+      expect(makePersistence().load().panelOpen).toBeUndefined();
     });
 
-    it("reads a record without panelOpen as closed and keeps its fold opinions", () => {
+    it("reads a record without panelOpen as no intent and keeps its fold opinions", () => {
       // The field parser owns the fallback, not a version branch: an absent
-      // scalar takes the default and the stored folds survive.
+      // scalar is "no opinion" (the panel then uses the author default) and
+      // the stored folds survive.
       window.localStorage.setItem(
         CONTROL_STORAGE.KEY,
         JSON.stringify({ version: 1, ui: { foldedRoles: { overlay: true } } }),
@@ -93,7 +96,7 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load()).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},
-        panelOpen: false,
+        panelOpen: undefined,
       });
     });
   });
@@ -111,7 +114,7 @@ describe("ControlStatePersistence", () => {
       expect(lastData(save)).toEqual({
         foldedRoles: { base: false },
         foldedFolders: { a: true },
-        panelOpen: false,
+        panelOpen: undefined,
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -128,7 +131,7 @@ describe("ControlStatePersistence", () => {
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: { b: false },
-        panelOpen: false,
+        panelOpen: undefined,
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -177,7 +180,7 @@ describe("ControlStatePersistence", () => {
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: { a: false },
-        panelOpen: false,
+        panelOpen: undefined,
       });
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       expect(save).toHaveBeenCalledTimes(1);

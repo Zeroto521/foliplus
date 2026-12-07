@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/state-class-vocabulary — state class tokens are single-sourced.
 //
 // The generic class-owner guard only sees foliplus-* tokens. This guard uses
@@ -6,14 +7,7 @@
 // alias is recognised, while comments, URLs and code-looking strings are not.
 // Owner declarations are read structurally too: a comment mentioning the word
 // does not count, and a second owner declaration fails the guard.
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -44,14 +38,6 @@ const CSS: Record<Token, { file: string; selector: string }> = {
 };
 
 const TOKEN_WORD = /(is-on|loading|visible|open)/g;
-
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (/\.ts$/.test(entry.name)) yield full;
-  }
-}
 
 const sourceFile = (src: string, file: string): ts.SourceFile =>
   ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
@@ -102,7 +88,7 @@ const collect = (
 ): string[] => {
   const hits: string[] = [];
   const ownerPaths = new Set(Object.values(OWNERS));
-  for (const file of walk(join(root, dir))) {
+  for (const file of walkFiles(join(root, dir), { extensions: [".ts"] })) {
     const rel = relative(root, file).replace(/\\/g, "/");
     if (excludeOwners && ownerPaths.has(rel)) continue;
     if (!suffix.test(file)) continue;
