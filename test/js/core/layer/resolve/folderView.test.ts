@@ -78,8 +78,9 @@ describe("folderOf", () => {
   });
 
   it("the fallback takes the canonical key for a duplicated display name", () => {
-    // Same tie-break as folderKeyByName's canonical priority: the folder created
-    // under the name owns "roads", the suffixed one is "roads#2".
+    // The seed equals the canonical folder's key: the folder created under the
+    // name owns "roads", the suffixed one is "roads#2"; the tie-break itself
+    // lives in folderKeyByName.
     const l = layout({
       folders: [
         { key: "roads", name: "Roads" },
