@@ -107,8 +107,9 @@ const dispatchCommand = (cmd: Command, ports: ApplyPorts): void => {
   // Validation is a guard-visible contract, not a runtime rejection: the old
   // applyDoc accepted whatever the caller derived, and tests drive it with a
   // minimal stub doc (dispatch.test.ts pins the legacy no-throw case). The
-  // result is deliberately not consumed here; a real rejection belongs to the
-  // public write bridge (forwardDispatch), never this funnel.
+  // result is deliberately not consumed here; a real rejection, if ever added,
+  // belongs to the public write bridge (forwardDispatch), which forwards
+  // verbatim today.
   void validateCommand(cmd);
   const next = runCommand(cmd, ports.current);
   const stamped =
