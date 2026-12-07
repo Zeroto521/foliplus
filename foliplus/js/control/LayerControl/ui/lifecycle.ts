@@ -796,6 +796,66 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
 const unbindEvents = (ui: LayerUI): void => {
   createTeardownScope(ui).dispose().throwIfFailed();
 };
+/** The destroy transaction's steps in execution order. Registration order IS
+ *  execution order and the order is contract: five adjacent pairs are
+ *  non-swappable (flush-persistence < destroy-persistence, flush-control-state
+ *  < destroy-control-state, detach-layeradd/remove < cancel-enforce <
+ *  off-count-change, unbind-ui < destroy-persistence/destroy-control-state,
+ *  install-stub-api last). The order test pins the full list.
+ *
+ *  Kept as a plain array builder so the test can assert the names without
+ *  running a teardown; the host has no other copy of the order. */
+const panelTeardownSteps = (
+  deps: PanelHostDeps,
+  handlers: {
+    onLayerAdd: (event: L.LeafletEvent) => void;
+    onLayerRemove: (event: L.LeafletEvent) => void;
+  },
+): Array<[string, () => void]> => {
+  const { onLayerAdd, onLayerRemove } = handlers;
+  return [
+    // Drop every style-apply frame this UI owns before the pieces it might
+    // touch go away: the UI's ownership scope dies here, so no trailing
+    // frame can outlive the control and no failure can be reported for a
+    // dead UI. Scoped to this UI — another map's pending writes stand.
+    ["release-style-applies", () => deps.uiOf()?.releaseStyleApplies()],
+    [
+      "detach-layeradd",
+      // No guards: the handler is bound unconditionally in init, and the
+      // map is a constructor argument.
+      () => deps.mapOf().off("layeradd", onLayerAdd),
+    ],
+    ["detach-layerremove", () => deps.mapOf().off("layerremove", onLayerRemove)],
+    ["cancel-enforce", () => deps.debouncedEnforceOf()?.cancel()],
+    ["off-count-change", () => deps.countsOf().dispose()],
+    // Flush before destroy: the writes are debounced at 100ms, wide enough
+    // for the control to be removed before the timer fires. unbindEvents
+    // also flushes, but it only runs when a panel is attached.
+    ["flush-filter-frame", () => deps.filterFrameOf().flushNow()],
+    ["dispose-filter-frame", () => deps.filterFrameOf().dispose()],
+    ["flush-persistence", () => deps.persistenceOf().flushAll()],
+    ["flush-control-state", () => deps.controlStateOf().flushAll()],
+    ["destroy-label", () => deps.labelOf().destroy()],
+    ["unbind-ui", () => deps.uiOf()?.unbindEvents()],
+    ["destroy-persistence", () => deps.persistenceOf().destroy()],
+    ["destroy-control-state", () => deps.controlStateOf().destroy()],
+    [
+      "clear-container",
+      () => {
+        // dom-exempt: teardown clear of owned panel subtree
+        const container = deps.uiContainerOf();
+        if (container) container.innerHTML = "";
+      },
+    ],
+    ["destroy-panes", () => deps.panesOf().destroy()],
+    // Last: the map must end with a valid LayerAPI even when every step
+    // above failed, or consumers keep holding this destroyed manager.
+    // `force` is required: without it the existing (destroyed) manager
+    // would short-circuit the stub replacement and stay live on the map.
+    ["install-stub-api", () => ensureLayerAPI(deps.mapOf(), true)],
+  ];
+};
+
 /** The panel-facing surface of the UI shell: the members the host drives. */
 type PanelUI = LayerUI & {
   attachUI: (containerDiv: HTMLElement) => void;
@@ -1010,58 +1070,14 @@ const createPanelHost = (deps: PanelHostDeps) => {
   };
 
   /** The ordered teardown transaction. Every step runs even if an earlier one
-   *  throws; the failure only warns. The step order is contract (five
-   *  non-swappable adjacent pairs are pinned by tests), so this stays one list
-   *  in one host. */
+   *  throws; the failure only warns. */
   const teardown = (): void => {
     // First: map listeners, the debounce, counts and UI callbacks all
     // short-circuit on it; a re-entrant listener during teardown must see
     // "already destroyed".
     deps.markDestroyed();
-    finalize(
-      [
-        // Drop every style-apply frame this UI owns before the pieces it might
-        // touch go away: the UI's ownership scope dies here, so no trailing
-        // frame can outlive the control and no failure can be reported for a
-        // dead UI. Scoped to this UI — another map's pending writes stand.
-        ["release-style-applies", () => deps.uiOf()?.releaseStyleApplies()],
-        [
-          "detach-layeradd",
-          // No guards: the handler is bound unconditionally in init, and the
-          // map is a constructor argument.
-          () => deps.mapOf().off("layeradd", onLayerAdd),
-        ],
-        ["detach-layerremove", () => deps.mapOf().off("layerremove", onLayerRemove)],
-        ["cancel-enforce", () => deps.debouncedEnforceOf()?.cancel()],
-        ["off-count-change", () => deps.countsOf().dispose()],
-        // Flush before destroy: the writes are debounced at 100ms, wide enough
-        // for the control to be removed before the timer fires. unbindEvents
-        // also flushes, but it only runs when a panel is attached.
-        ["flush-filter-frame", () => deps.filterFrameOf().flushNow()],
-        ["dispose-filter-frame", () => deps.filterFrameOf().dispose()],
-        ["flush-persistence", () => deps.persistenceOf().flushAll()],
-        ["flush-control-state", () => deps.controlStateOf().flushAll()],
-        ["destroy-label", () => deps.labelOf().destroy()],
-        ["unbind-ui", () => deps.uiOf()?.unbindEvents()],
-        ["destroy-persistence", () => deps.persistenceOf().destroy()],
-        ["destroy-control-state", () => deps.controlStateOf().destroy()],
-        [
-          "clear-container",
-          () => {
-            // dom-exempt: teardown clear of owned panel subtree
-            const container = deps.uiContainerOf();
-            if (container) container.innerHTML = "";
-          },
-        ],
-        ["destroy-panes", () => deps.panesOf().destroy()],
-        // Last: the map must end with a valid LayerAPI even when every step
-        // above failed, or consumers keep holding this destroyed manager.
-        // `force` is required: without it the existing (destroyed) manager
-        // would short-circuit the stub replacement and stay live on the map.
-        ["install-stub-api", () => ensureLayerAPI(deps.mapOf(), true)],
-      ],
-      failure =>
-        deps.logOf().warn(`destroy step "${failure.name}" threw`, failure.error),
+    finalize(panelTeardownSteps(deps, { onLayerAdd, onLayerRemove }), failure =>
+      deps.logOf().warn(`destroy step "${failure.name}" threw`, failure.error),
     );
     unregisterIconReplay(deps.onIconReplayOf());
     // Plain field resets — they cannot throw, and deciding them by step success
