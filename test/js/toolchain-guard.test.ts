@@ -517,6 +517,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the drag path resolves row identity, ownership and order from the committed row frame; drag.ts reads no DOM attribute and scans no DOM rows",
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
+  "controller-size":
+    "controller.ts raw lines only ratchet down; every I10a split batch lowers the pin and regrowth fails",
   "underscore-prefix":
     "own JS identifiers do not use a leading underscore reserved for Leaflet private APIs",
   "async-liveness":
