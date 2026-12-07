@@ -51,17 +51,18 @@ const snapTiles = (map: L.Map): void => {
   // Pass 2: write. Margins shift the tile (Leaflet owns transform, so it never
   // fights these), width/height put the far edge on the grid as well.
   //
-  // Outward, never nearest: the near edge rounds down and the far edge up, so a
-  // tile can only grow by less than one device pixel, never shrink. Two
-  // neighbours then share at least one full device pixel instead of leaving a
-  // gap -- nearest-rounding would leave a gap whenever both edges round away
-  // from each other, which is exactly the seam at half the phases.
+  // Nearest, not outward: a shared edge is ONE real coordinate, so both tiles
+  // round it to the same integer and end up exactly adjacent -- no gap and no
+  // overlap. Outward rounding (floor left, ceil right) would overlap each pair
+  // by up to two device pixels; the edge pixels are the semi-transparent ones
+  // that cause the seam, so compositing two of them on top of each other makes
+  // the line stronger instead of removing it (the reported "worse than main").
   for (const { tile, rect } of boxes) {
     if (rect.width === 0 || rect.height === 0) continue;
-    const left = Math.floor(rect.left * ratio) / ratio;
-    const top = Math.floor(rect.top * ratio) / ratio;
-    const right = Math.ceil(rect.right * ratio) / ratio;
-    const bottom = Math.ceil(rect.bottom * ratio) / ratio;
+    const left = Math.round(rect.left * ratio) / ratio;
+    const top = Math.round(rect.top * ratio) / ratio;
+    const right = Math.round(rect.right * ratio) / ratio;
+    const bottom = Math.round(rect.bottom * ratio) / ratio;
     const marginLeft =
       (Number.parseFloat(tile.style.marginLeft) || 0) + (left - rect.left) / scale;
     const marginTop =

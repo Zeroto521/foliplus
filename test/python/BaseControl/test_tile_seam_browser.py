@@ -129,8 +129,12 @@ class TestTileSnapBrowser:
             # Outward rounding can only make neighbours overlap: a positive
             # gap (uncovered surface) is the exact defect the snap removes.
             assert snapped["gaps"], "no neighbouring tile pair measured"
-            assert max(snapped["gaps"]) <= _LAYOUT_UNIT_DEVICE, (
-                f"neighbours must not leave a gap: {sorted(snapped['gaps'], reverse=True)[:6]}"
+            # Nearest rounding puts both tiles of a pair on the SAME device
+            # pixel boundary: no gap, and no overlap either (overlapping the
+            # semi-transparent edge pixels strengthens the seam).
+            assert max(abs(gap) for gap in snapped["gaps"]) <= _LAYOUT_UNIT_DEVICE, (
+                f"neighbours must be exactly adjacent: "
+                f"{sorted(snapped['gaps'], key=abs, reverse=True)[:6]}"
             )
         finally:
             page.close()
@@ -182,9 +186,12 @@ class TestTileSnapCssZoomBrowser:
                 f"{_fractional_edges(geometry, tolerance=0.2)[:6]}"
             )
             assert geometry["gaps"], "no neighbouring tile pair measured"
-            assert max(geometry["gaps"]) <= _LAYOUT_UNIT_DEVICE, (
-                f"neighbours must not leave a gap: "
-                f"{sorted(geometry['gaps'], reverse=True)[:6]}"
+            # The zoom is estimated from integer-rounded layout widths, so the
+            # residual can be a fraction of a device pixel larger than one
+            # LayoutUnit here; 0.14 measured.
+            assert max(abs(gap) for gap in geometry["gaps"]) <= 0.2, (
+                f"neighbours must be exactly adjacent: "
+                f"{sorted(geometry['gaps'], key=abs, reverse=True)[:6]}"
             )
         finally:
             page.close()

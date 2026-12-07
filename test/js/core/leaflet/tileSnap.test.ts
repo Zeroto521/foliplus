@@ -106,31 +106,39 @@ describe("ensureTileSnap", () => {
     ensureTileSnap(map);
     settle();
 
-    // left 22.66 -> 22, top 45.54 -> 45, right 585.86 -> 586, bottom 608.74 -> 609
+    // left 22.66 -> 23, top 45.54 -> 46, right 585.86 -> 586, bottom 608.74 -> 609
     // (jsdom normalizes the written px strings, so compare numerically)
     const style = applied(elements[0]);
-    expect(parseFloat(style.marginLeft)).toBeCloseTo(22 / 2.2 - 10.3, 3);
-    expect(parseFloat(style.marginTop)).toBeCloseTo(45 / 2.2 - 20.7, 3);
-    expect(parseFloat(style.width)).toBeCloseTo((586 - 22) / 2.2, 3);
-    expect(parseFloat(style.height)).toBeCloseTo((609 - 45) / 2.2, 3);
+    expect(parseFloat(style.marginLeft)).toBeCloseTo(23 / 2.2 - 10.3, 3);
+    expect(parseFloat(style.marginTop)).toBeCloseTo(46 / 2.2 - 20.7, 3);
+    expect(parseFloat(style.width)).toBeCloseTo((586 - 23) / 2.2, 3);
+    expect(parseFloat(style.height)).toBeCloseTo((609 - 46) / 2.2, 3);
   });
 
-  it("never shrinks a tile: both edges round outward", () => {
+  it("keeps neighbours exactly adjacent: no gap and no overlap", () => {
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
       value: 2.2,
     });
-    // Device edges 22.66 and 585.86: nearest would give 23..586 (width 563),
-    // outward gives 22..586 (width 564) -- the overlap that closes a seam.
-    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    // A shared edge is one real coordinate, so nearest rounding gives both
+    // tiles the same integer. Outward rounding would overlap them by up to
+    // two device pixels -- and the overlapped pixels are exactly the
+    // semi-transparent edge pixels the seam comes from.
+    const { map, elements, settle } = makeMap([
+      makeTile(10.3, 20.7),
+      makeTile(10.3 + 256, 20.7),
+    ]);
 
     ensureTileSnap(map);
     settle();
 
-    const width = parseFloat(elements[0].style.width);
-    const height = parseFloat(elements[0].style.height);
-    expect(width * 2.2).toBeGreaterThanOrEqual(563.2);
-    expect(height * 2.2).toBeGreaterThanOrEqual(563.2);
+    const bases = [10.3, 10.3 + 256];
+    const boxes = elements.map((el, index) => ({
+      left: bases[index] + parseFloat(el.style.marginLeft),
+      right:
+        bases[index] + parseFloat(el.style.marginLeft) + parseFloat(el.style.width),
+    }));
+    expect(boxes[1].left - boxes[0].right).toBeCloseTo(0, 3);
   });
 
   it("waits for zoomend instead of snapping during a zoom animation", () => {
@@ -244,9 +252,12 @@ describe("ensureTileSnap", () => {
     ensureTileSnap(map);
     settle();
 
-    expect(parseFloat(elements[0].style.marginLeft)).toBeCloseTo(-0.3 / 1.1, 3);
+    expect(parseFloat(elements[0].style.marginLeft)).toBeCloseTo(
+      (23 / 2.2 - 10.3) / 1.1,
+      3,
+    );
     expect(parseFloat(elements[0].style.marginTop)).toBeCloseTo(
-      -0.24545454545454604 / 1.1,
+      (46 / 2.2 - 20.7) / 1.1,
       3,
     );
   });
