@@ -436,7 +436,14 @@ describe("production type-system bypasses", () => {
 // subjects. Each case is a real shape — prose in a comment, data in a string,
 // code in a template interpolation — and a regression to raw-text scanning
 // turns the false-positive cases red while the escape cases stay green.
-const TS_DIRECTIVE = /@ts-(?:ignore|expect-error|nocheck)/g;
+// Derived from BANNED, not restated: a directive pattern change must reach the
+// teeth, or they would keep testing a stale copy.
+const TS_DIRECTIVE = new RegExp(
+  BANNED.filter(p => p.surface === "comments")
+    .map(p => p.re.source)
+    .join("|"),
+  "g",
+);
 const countOn = (source: string, re: RegExp, surface: Surface = "code"): number =>
   (sourceViews(source)[surface].match(re) || []).length;
 
