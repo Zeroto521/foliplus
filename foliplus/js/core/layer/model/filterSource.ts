@@ -51,6 +51,12 @@ interface FilterStore {
    *  map gets the cached store but owns a different order doc — rebinding is
    *  what keeps multi-instance pages from reading the first controller's doc. */
   setAdapter(adapter: FilterStoreAdapter): void;
+  /** Release an adapter bound by `setAdapter`: when it is still the current
+   *  one, the store falls back to its in-memory seam (no persistence). A
+   *  second controller that has since rebound the store keeps its own adapter,
+   *  so tearing down one control cannot cut another one off. Control teardown
+   *  calls this; the store itself has no lifecycle. */
+  releaseAdapter(adapter: FilterStoreAdapter): void;
   /** Register (or re-register) a surface's variant bits for one layer. Keyed
    *  by (layerId, name), so two surfaces sharing a name on different layers
    *  never collide; re-registering the same (layerId, name) replaces the host
