@@ -226,6 +226,19 @@ def test_declared_zoom_does_not_touch_leaflet_zoom_options():
     assert layer.options["foliplus"] == {"zoom_range": {"min": 8, "max": 12}}
 
 
+@pytest.mark.parametrize("key", ["fill", "label", "filter", "border"])
+def test_a_non_mapping_mapping_valued_key_warns_once(key):
+    # Each key's own reader owns the value-shape warning; the namespace gate
+    # only reports the namespace itself, so one mistake is reported once.
+    # Before the ownership split the gate added a second, identical warning.
+    # One layer name per key: the warning family de-duplicates per process, so
+    # a shared name would let an earlier test's identical warning hide this one.
+    with pytest.warns(UserWarning, match="expected a mapping") as record:
+        _render(_geo(name=f"Param{key}", foliplus={key: "nope"}))
+
+    assert len(record) == 1, [str(w.message) for w in record]
+
+
 def test_non_mapping_fill_namespace_warns_and_is_ignored():
     # fill / label are the JS panel's namespace: a non-mapping value cannot
     # be a config object, so it is reported once and left to the panel.

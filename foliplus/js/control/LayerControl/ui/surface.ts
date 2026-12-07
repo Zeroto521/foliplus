@@ -84,7 +84,7 @@ interface LayerUI {
 
   // ── delegates the modules call on the shell ──
   activeLayerItem(): HTMLElement | null;
-  refreshAllCounts(): void;
+  repaintRowContent(layers?: ReadonlySet<string>): void;
   refreshTreeConnectors(): void;
   syncToggleAll(role: string): void;
   saveState(): void;

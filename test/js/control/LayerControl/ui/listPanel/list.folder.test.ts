@@ -11,9 +11,9 @@ import {
   applyVisibility,
   colorLayerName,
   rebuildList,
+  repaintRowContent,
   syncRowOrder,
   toggleFold,
-  updateLayerItemLabel,
 } from "#control/LayerControl/ui/listPanel/index.js";
 import { emptyFolderKeys } from "#control/LayerControl/ui/listPanel/list.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
@@ -771,7 +771,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     expect(emptyFolderKeys(ui, "overlay")).toEqual(["roads"]);
   });
 
-  it("updateLayerItemLabel refreshes a live row's label after a re-registration", () => {
+  it("repaintRowContent refreshes a live row's label after a re-registration", () => {
     // The bail path (row gone) is covered above; this covers the live-row path
     // where the label is rewritten from the re-registered layer info.
     const { ui } = initFixture({
@@ -789,8 +789,8 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     ) as HTMLElement;
     expect(row).not.toBeNull();
     const info = ui.c.layerRegistry.get("rd1") as LayerInfo;
-    // No throw: the live row is found and its label refreshed.
-    expect(() => updateLayerItemLabel(ui, info)).not.toThrow();
+    // No throw: the live row is found and its content repainted.
+    expect(() => repaintRowContent(ui, new Set([info.id]))).not.toThrow();
   });
 
   it("colorLayerName returns the basemap's current display name", () => {
