@@ -71,7 +71,8 @@ const makeMap = (
   const settle = (event = "moveend", payload?: unknown) => {
     for (const fn of handlers.get(event) ?? []) fn(payload);
   };
-  return { map, elements, settle };
+  const handlerCount = (event: string) => (handlers.get(event) ?? []).length;
+  return { map, elements, settle, handlerCount };
 };
 
 const applied = (el: HTMLElement) => ({
@@ -141,7 +142,7 @@ describe("ensureTileSnap", () => {
     expect(boxes[1].left - boxes[0].right).toBeCloseTo(0, 3);
   });
 
-  it("waits for zoomend instead of snapping during a zoom animation", () => {
+  it("waits for the zoom animation instead of snapping mid-flight", () => {
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
       value: 2.2,
@@ -149,7 +150,9 @@ describe("ensureTileSnap", () => {
     const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
 
     ensureTileSnap(map);
-    settle("zoomstart");
+    // Leaflet's own animation flag is the gate; it is always cleared when the
+    // animation ends or is stopped, so the gate cannot stay shut.
+    (map as unknown as { _animatingZoom: boolean })._animatingZoom = true;
     settle("moveend");
     expect(applied(elements[0])).toEqual({
       marginLeft: "",
@@ -158,8 +161,26 @@ describe("ensureTileSnap", () => {
       height: "",
     });
 
-    settle("zoomend");
+    (map as unknown as { _animatingZoom: boolean })._animatingZoom = false;
+    settle("moveend");
     expect(applied(elements[0]).marginLeft).not.toBe("");
+  });
+
+  it("installs once per map", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, handlerCount } = makeMap([makeTile(10.3, 20.7)]);
+
+    ensureTileSnap(map);
+    const counts = ["moveend", "zoomend", "layeradd", "unload"].map(handlerCount);
+    ensureTileSnap(map);
+
+    expect(["moveend", "zoomend", "layeradd", "unload"].map(handlerCount)).toEqual(
+      counts,
+    );
+    expect(handlerCount("moveend")).toBe(1);
   });
 
   it("skips a tile with no layout box", () => {

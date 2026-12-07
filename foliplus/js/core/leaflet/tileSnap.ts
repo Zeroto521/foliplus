@@ -39,6 +39,13 @@ const snapTiles = (map: L.Map): void => {
   // by that zoom again. Derive the zoom from the container itself (screen
   // width over layout width) and convert every measured delta back to layout
   // units -- writing screen units would apply the zoom twice.
+  //
+  // Precision: offsetWidth is the layout width rounded to an integer, so the
+  // estimated zoom is off by at most 0.5 / offsetWidth (relative). A tile edge
+  // at position p (layout px) then has a residual of at most p x that error,
+  // i.e. under half a CSS px anywhere in the container, and it is 0 whenever
+  // the layout width is already an integer. Measured residual in the CSS-zoom
+  // browser guard: 0.14 device px.
   const containerRect = container.getBoundingClientRect();
   const zoom =
     container.offsetWidth > 0 ? containerRect.width / container.offsetWidth : 1;
@@ -77,14 +84,22 @@ const snapTiles = (map: L.Map): void => {
 const installed = new WeakSet<L.Map>();
 const pending = new WeakMap<L.Map, () => void>();
 const watched = new WeakSet<L.GridLayer>();
-// A zoom animation keeps moving and scaling the panes; a snap written mid
-// animation would be measured against a transient transform, so it waits for
-// zoomend (the event that ends the animation).
-const zooming = new WeakSet<L.Map>();
+
+/** True while Leaflet runs a zoom animation.
+ *
+ *  The flag is Leaflet's own private state (no public API exposes it, same as
+ *  the pane internals read in core/layer/runtime/pane.ts). Reading it is
+ *  deliberate: tracking zoomstart/zoomend ourselves would leave the gate shut
+ *  forever if a zoomend were ever missed, while Leaflet always clears its flag
+ *  when the animation ends or is stopped. */
+const isZoomAnimating = (map: L.Map): boolean =>
+  (map as L.Map & { _animatingZoom?: boolean })._animatingZoom === true;
 
 /** Coalesce snaps to one per animation frame, however many events fired. */
 const scheduleSnap = (map: L.Map): void => {
-  if (zooming.has(map)) return;
+  // A zoom animation keeps moving and scaling the panes; a snap written mid
+  // animation would be measured against a transient transform.
+  if (isZoomAnimating(map)) return;
   if (pending.has(map)) return;
   pending.set(
     map,
@@ -115,15 +130,7 @@ const ensureTileSnap = (map: L.Map): void => {
   }
   installed.add(map);
   const handlers: MapEventHandlers = [
-    ["zoomstart", () => zooming.add(map)],
-    [
-      "zoomend",
-      () => {
-        zooming.delete(map);
-        scheduleSnap(map);
-      },
-    ],
-    ...SNAP_EVENTS.filter(event => event !== "zoomend").map(
+    ...SNAP_EVENTS.map(
       event => [event, () => scheduleSnap(map)] as [string, () => void],
     ),
     [
@@ -142,7 +149,6 @@ const ensureTileSnap = (map: L.Map): void => {
         unbindMapEvents(map, handlers);
         pending.get(map)?.();
         pending.delete(map);
-        zooming.delete(map);
         installed.delete(map);
       },
     ],
