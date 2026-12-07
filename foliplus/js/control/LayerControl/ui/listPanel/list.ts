@@ -134,10 +134,6 @@ const initTypesAndVisibility = (
   // state is erased only by an explicit delete.
   const moved = opts.replay === false ? [] : ui.c.replayStoredStateAll();
 
-  // Content follows the replayed state: every row repaints from the same
-  // cell projection the full render used, including the rows a late control
-  // registration added after the last rebuild.
-  repaintRowContent(ui);
   // First-load visibility is the author's `show=`: no code fallback for
   // "no basemap visible" — the A′ hatch (see paintNoBasemapHatch) is the
   // honest empty state. Adding a color layer here would violate the
@@ -149,6 +145,10 @@ const initTypesAndVisibility = (
   syncNoBasemap(ui);
   // enforceOrder may have moved rows; keep roving tabindex aligned.
   syncListCursor(ui);
+  // Content last, from the settled state: the old incremental sweep ran here
+  // too, after order/visibility/cursor had their say, so a count or label
+  // painted from a filter model sees the final one. The commit never reorders.
+  repaintRowContent(ui);
   return moved;
 };
 

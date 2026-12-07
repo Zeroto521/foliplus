@@ -363,6 +363,9 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
       }
     } else if (countCol.textContent !== view.countText) {
       countCol.textContent = view.countText;
+      // The plain-text write invalidates the markup cache: a later filtered
+      // paint with the same html as an older one must still re-render.
+      paintedMarkup.delete(countCol);
     }
     // The count cell is label, but its sentence is the filtered fact:
     // mirror the row title so hover/AT read the same numbers. Set the
