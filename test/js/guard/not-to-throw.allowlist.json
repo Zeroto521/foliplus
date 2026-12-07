@@ -540,7 +540,7 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/core/layer/runtime/layerSurface.test.ts",
+    "file": "test/js/core/layer/runtime/layerSurface.materialize.test.ts",
     "count": 3,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },

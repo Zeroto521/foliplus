@@ -6,7 +6,7 @@
 // user chose no filter); a missing namespace means no user choice and the
 // declaration/author default applies. No DOM, no storage, no events: callers
 // own apply, publish and persistence.
-import { type LayerFilter, parsePersistedFilter } from "../resolve/filter.js";
+import { type LayerFilter } from "../resolve/filter.js";
 
 /** The two built-in filter slots. Kept here (not in filterStore) so the pure
  *  model never depends on the host orchestration module. */
@@ -92,9 +92,17 @@ const resetFilterIntent = (
   return next;
 };
 
+/** Parse one persisted filter value into the AST. The model owns the
+ *  persisted shape, resolve owns the AST parser, so the parser is injected by
+ *  the caller that crosses the read boundary instead of imported here. */
+type ParseFilter = (raw: unknown) => LayerFilter;
+
 /** Drop invalid entries instead of discarding the whole order document. An
  *  absent or empty record is represented as `undefined`. */
-const sanitizeFilterRecord = (raw: unknown): FilterRecord | undefined => {
+const sanitizeFilterRecord = (
+  raw: unknown,
+  parseFilter: ParseFilter,
+): FilterRecord | undefined => {
   if (!isRecord(raw)) return undefined;
   const out: FilterRecord = {};
   for (const [layerId, byNamespace] of Object.entries(raw)) {
@@ -106,7 +114,7 @@ const sanitizeFilterRecord = (raw: unknown): FilterRecord | undefined => {
         namespaces[namespace] = { touched: true, value: null };
         continue;
       }
-      const value = parsePersistedFilter(intent.value);
+      const value = parseFilter(intent.value);
       if (value === undefined) continue;
       namespaces[namespace] = { touched: true, value };
     }
@@ -126,4 +134,4 @@ export {
   sanitizeFilterRecord,
   setFilterIntent,
 };
-export type { FilterNamespace, FilterRecord, FilterValue };
+export type { FilterNamespace, FilterRecord, FilterValue, ParseFilter };

@@ -12,6 +12,7 @@
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
+import type { ParseFilter } from "./filterIntent.js";
 import {
   clearLayerDocDomain,
   layerDocKeyOf,
@@ -26,13 +27,13 @@ const orderKeyOf = (map: MapLike): string => layerDocKeyOf(map);
 
 /** Load the saved order document. Returns null when absent/unreadable/invalid
  *  (the caller then uses defaultDoc()). Over-depth subtrees are dropped, not fatal. */
-const loadOrderDoc = (map: MapLike): OrderDoc | null => {
+const loadOrderDoc = (map: MapLike, parseFilter: ParseFilter): OrderDoc | null => {
   const value = readLayerDoc(map)?.order;
   if (value === undefined) return null;
   // Repairable fields (today: unknown placement provenance) must be
   // normalized BEFORE the strict structural check; an early isOrderDoc here
   // would make every repair path in sanitizeOrderDoc unreachable.
-  return sanitizeOrderDoc(value);
+  return sanitizeOrderDoc(value, parseFilter);
 };
 
 /** Persist the order document (raw JSON, no version). Returns whether written. */
