@@ -623,7 +623,8 @@ class TestFolderReloadE2E(LayerControlBrowserBase):
             # still declares "Ops", so only a surviving layer_doc can show the
             # renamed folder after a reload.
             renamed = page.evaluate(
-                "() => window.__layerCtrl.mgr.renameFolder('overlay', 'ops', 'Renamed')"
+                snippet("LayerControl/rename_folder"),
+                ["overlay", "ops", "Renamed"],
             )
             assert renamed == {"ok": True}, renamed
             page.wait_for_timeout(300)
@@ -638,7 +639,7 @@ class TestFolderReloadE2E(LayerControlBrowserBase):
 
             # Negative control: with no storage the declaration rebuilds "Ops",
             # so the assertion above cannot pass on the default document.
-            page.evaluate("() => window.localStorage.clear()")
+            page.evaluate(snippet("LayerControl/clear_storage"))
             page.reload(wait_until="domcontentloaded")
             fallback = read(page)
             assert [b["name"] for b in fallback["blocks"]] == ["Ops"], fallback
