@@ -16,7 +16,7 @@ import { LayerRuntimeStore, getLayerAlpha, orderKeyOf } from "#core/layer/index.
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
-import { LayerPersistence } from "#control/LayerControl/persistence.js";
+import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import { applyIntentState } from "#control/LayerControl/ui/state.js";
 
 describe("retireEntry finalization", () => {

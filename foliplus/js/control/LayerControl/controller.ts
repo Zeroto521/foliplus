@@ -17,7 +17,10 @@ import { createVisibilityPart } from "./domain/visibility.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
-import { LayerPersistence } from "./persistence.js";
+import { createPersistenceFilterDoc } from "./persistence/filterDoc.js";
+import { LayerPersistence } from "./persistence/index.js";
+import { createPersistenceOrderDoc } from "./persistence/orderDoc.js";
+import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
 import { type ProjectionBatch } from "./ui/apply.js";
 import { type LayerUI } from "./ui/index.js";
 import { revealLayer } from "./ui/reveal.js";
@@ -46,7 +49,6 @@ import {
   type CreateLayersOpts,
   DIM,
   FILTER_SOURCE,
-  type FilterRecord,
   type FilterStore,
   type FolderView,
   HIDDEN_BIT,
@@ -87,7 +89,6 @@ import {
   createHiddenFilterQuery,
   createLeafElementCache,
   createLeafHiddenIndex,
-  defaultDoc,
   dispatchCommand,
   ensureFilterStore,
   ensureLayerAPI,
@@ -95,10 +96,7 @@ import {
   folderOf,
   forwardDispatch,
   layerKeyOf,
-  loadOrderDoc,
-  mergeOrderDocs,
   normalizeFolderName,
-  saveOrderDoc,
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
@@ -347,6 +345,13 @@ class LayerController implements LayerAPI {
   private readonly filterFrame: FrameBatch<string, LayerFilter | undefined>;
   /** Generic filter host: all stateful filter work is delegated here. */
   private filterHost!: ReturnType<typeof createFilterHost>;
+  /** Order-document storage half: the doc itself stays on the controller and
+   *  the part reads/writes it through docOf/setDoc ports. */
+  private persistenceOrderDoc!: ReturnType<typeof createPersistenceOrderDoc>;
+  /** The single filter-document write funnel. */
+  private persistenceFilterDoc!: ReturnType<typeof createPersistenceFilterDoc>;
+  /** Saved-order replay and stored-state replay. */
+  private persistenceSavedOrder!: ReturnType<typeof createPersistenceSavedOrder>;
   /** G6 type/count cache and its one invalidation funnel, owned by the domain
    *  part; the orchestrator keeps the derived-state barrier call sites. */
   private readonly counts: ReturnType<typeof createCounts>;
@@ -439,7 +444,8 @@ class LayerController implements LayerAPI {
     });
     this.filterStore = ensureFilterStore(this.map, {
       read: () => this.orderDoc?.filters,
-      write: (filters, layerId) => this.writeFilterDoc(filters, layerId),
+      write: (filters, layerId) =>
+        this.persistenceFilterDoc.writeFilterDoc(filters, layerId),
     });
     this.filterFrame = createFrameBatch(
       (id, filter) => this.setLayerFilter(id, filter),
@@ -447,6 +453,24 @@ class LayerController implements LayerAPI {
     );
     this.persistence = new LayerPersistence();
     this.controlState = new ControlStatePersistence();
+    this.persistenceOrderDoc = createPersistenceOrderDoc({
+      mapOf: () => this.map,
+      docOf: () => this.orderDoc,
+      setDoc: doc => this.setOrderDoc(doc),
+      declarationsOf: () => this.declarations,
+    });
+    this.persistenceFilterDoc = createPersistenceFilterDoc({
+      docOf: () => this.orderDoc,
+      apply: cmd => this.applyCommand(cmd),
+      dataChanged: id => this.dataChanged(id),
+    });
+    this.persistenceSavedOrder = createPersistenceSavedOrder({
+      docOf: () => this.orderDoc,
+      apply: cmd => this.applyCommand(cmd),
+      uiOf: () => this.ui,
+      filterHostOf: () => this.filterHost,
+      registryOf: () => this.layerRegistry,
+    });
     // Delegates to `init` so storage recovery, factory assembly, application
     // tail, and LayerAPI mounting live in a separate phase (mirrors
     // MeasureManager). Constructor return completes with init done; external
@@ -470,7 +494,7 @@ class LayerController implements LayerAPI {
     // The single order source is read FIRST (before the registry build) so a
     // user-deleted layer (doc node hidden:true) is excluded from the registry
     // at construction — the old `saved.removed` set is superseded by the doc.
-    this.orderDoc = this.readOrderDoc();
+    this.persistenceOrderDoc.restoreOrderDoc();
     // A deleted id must leave the panel *and* the map: folium emits `addTo(map)`
     // for every layer at page load, so gating the registry alone would drop the
     // row while the map kept painting it across a reload. One pass does both.
@@ -989,33 +1013,10 @@ class LayerController implements LayerAPI {
   get folderView(): FolderView {
     return this.folderViewValue;
   }
-  /** Read the persisted doc: the saved record merged over the default built
-   *  from CONF.data declaration order when it exists, else the default. An
-   *  unknown/incomplete shape is DROPPED (loadOrderDoc returns null) and the
-   *  default is used — no version, no migrate, no error. */
-  private readOrderDoc(): OrderDoc {
-    const saved = loadOrderDoc(this.map);
-    const defaults = defaultDoc(this.declarations);
-    return saved ? mergeOrderDocs(saved, defaults) : defaults;
-  }
-
-  /** Persist the doc as a bare record (raw JSON, no version). */
-  private persistOrderDoc(): void {
-    saveOrderDoc(this.map, this.orderDoc);
-  }
-
-  /** The single filter-write funnel. The filter store hands back a whole new
-   *  FilterRecord; the order doc is the only persisted intent home, so the
-   *  write goes through applyCommand (the same funnel as reorder/rename) and the
-   *  layer's content revision moves once. No filter module calls storage. */
-  private writeFilterDoc(filters: FilterRecord | undefined, layerId: string): void {
-    const next: OrderDoc = { ...this.orderDoc, filters };
-    this.applyCommand({
-      type: COMMAND_TYPES.FILTER_WRITE,
-      doc: next,
-      opts: { persist: true },
-    });
-    this.dataChanged(layerId);
+  /** The one write port for the order document: the persistence parts never
+   *  hold the doc itself, they read it through docOf and replace it here. */
+  private setOrderDoc(doc: OrderDoc): void {
+    this.orderDoc = doc;
   }
 
   /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call
@@ -1051,7 +1052,7 @@ class LayerController implements LayerAPI {
           this.ui?.bumpPanelVersion();
         },
         normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
-        persist: () => this.persistOrderDoc(),
+        persist: () => this.persistenceOrderDoc.persistOrderDoc(),
         nextViewVersion: () => ++this.viewVersion,
         hasViewChangedListeners: () =>
           this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
@@ -1279,38 +1280,15 @@ class LayerController implements LayerAPI {
   // Order-domain forward: re-apply the persisted order document so the
   // registry follows the persisted ranks.
   loadSavedOrder() {
-    // The doc is the single order source (read at boot in readOrderDoc); the
-    // old savedOrder string[] protocol is gone. Re-apply the doc so the
-    // registry follows the persisted ranks (a no-op on an already-synced doc).
-    this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
-      opts: { persist: false, force: true },
-    });
+    this.persistenceSavedOrder.loadSavedOrder();
   }
 
   saveOrder() {
-    // The doc is the single order source. The registry is a derived cache, so
-    // a raw registry reorder never writes back into the doc; every real order
-    // change goes through applyCommand with its own command. This hook remains as
-    // a commit step for callers that expect a save boundary (it re-applies the
-    // current doc without changing ranks and without a fresh write).
-    this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
-      opts: { persist: false, force: true },
-    });
+    this.persistenceSavedOrder.saveOrder();
   }
 
   replaySavedOrder() {
-    // The tree is the single order source: re-derive the registry from the
-    // doc (force so an unchanged doc still re-applies the ranks a prior
-    // user reorder may have drifted from).
-    this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
-      opts: { persist: false, force: true },
-    });
+    this.persistenceSavedOrder.replaySavedOrder();
   }
 
   /** The single replay entry for every stored dimension of one layer.
@@ -1325,9 +1303,7 @@ class LayerController implements LayerAPI {
    *  settle its own rows/counts before announcing — same contract as
    *  applyIntentState. */
   replayStoredState(id: string): ProjectionBatch {
-    const moved = this.ui?.applyIntentState(id) ?? [];
-    this.filterHost.replay(id);
-    return moved;
+    return this.persistenceSavedOrder.replayStoredState(id);
   }
 
   /** Replay every registered layer's stored state — the A-path (attach) sweep.
@@ -1338,15 +1314,7 @@ class LayerController implements LayerAPI {
    *  filter replay that would otherwise only reach seed layers via a separate
    *  pass. Returns the combined projection batch for the caller's notify. */
   replayStoredStateAll(): ProjectionBatch {
-    // this.ui is always set before the attach sweep runs (lifecycle.ts calls
-    // replayStoredStateAll after ui exists); the ?? [] is a defensive read.
-    // unreachable: the null side of this.ui?.applyIntentState() cannot run.
-    /* v8 ignore next */
-    const moved = this.ui?.applyIntentState() ?? [];
-    for (const layerInfo of this.layerRegistry.items) {
-      this.filterHost.replay(layerInfo.id);
-    }
-    return moved;
+    return this.persistenceSavedOrder.replayStoredStateAll();
   }
 
   // ==================== Public API Methods ====================

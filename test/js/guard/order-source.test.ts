@@ -236,7 +236,7 @@ const portViolations = (body: string, applySrc: string): string[] => {
     commit:
       /commit: view => \{ this\.lastView = view; this\.folderViewValue = view\.folderView; this\.ui\?\.bumpPanelVersion\(\); \}/,
     normalizeGroups: /normalizeGroups: z => this\.layerRegistry\.normalizeGroups\(z\)/,
-    persist: /persist: \(\) => this\.persistOrderDoc\(\)/,
+    persist: /persist: \(\) => this\.persistenceOrderDoc\.persistOrderDoc\(\)/,
     nextViewVersion: /nextViewVersion: \(\) => \+\+this\.viewVersion/,
     hasViewChangedListeners:
       /hasViewChangedListeners: \(\) => this\.events\.hasListeners\(EVENTS\.LAYER_VIEW_CHANGED\)/,
@@ -399,7 +399,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     expect(body).toMatch(/normalizeGroups\s*:/);
     const calls = body.match(/\b(?:resolveOrderViewOf|presentOf)\s*\(/g) ?? [];
     expect(calls, "no direct resolver call in control").toEqual([]);
-    expect(body).toMatch(/persist\s*:\s*\(\)\s*=>\s*this\.persistOrderDoc/);
+    expect(body).toMatch(
+      /persist\s*:\s*\(\)\s*=>\s*this\.persistenceOrderDoc\.persistOrderDoc/,
+    );
     expect(body).toMatch(/nextViewVersion\s*:\s*\(\)\s*=>\s*\+\+this\.viewVersion/);
     expect(body).toMatch(/rebuild\s*:\s*version\s*=>\s*this\.rebuildPublicView/);
     const command = readFileSync(
@@ -432,7 +434,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       "utf-8",
     );
     const mutated = body.replace(
-      "persist: () => this.persistOrderDoc()",
+      "persist: () => this.persistenceOrderDoc.persistOrderDoc()",
       "persist: () => {}",
     );
     expect(mutated).not.toBe(body);
@@ -443,7 +445,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
 
   it("writes the order document only at the init seed and in applyCommand", () => {
     // The doc is the single order source: the only legitimate writes are the
-    // init's one-shot seed from storage and the dispatch funnel's post-command
+    // setOrderDoc storage seed port and the dispatch funnel's post-command
     // assignment. A derived cache writing the doc back (saveOrder's old
     // registry → doc rerank) is a second truth and must stay red.
     const controller = readFileSync(
@@ -460,14 +462,14 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       const owner = ranges
         .filter(r => r.start <= at && at <= r.end)
         .sort((a, b) => a.end - a.start - (b.end - b.start))[0]?.name;
-      if (owner === "init" || owner === "applyCommand") continue;
+      if (owner === "setOrderDoc" || owner === "applyCommand") continue;
       const line = code.slice(0, at).split("\n").length;
       const text = code.slice(at, code.indexOf("\n", at)).trim();
       hits.push(`line ${line} in ${owner ?? "<top-level>"}(): ${text}`);
     }
     expect(
       hits,
-      `the order doc has exactly two write sites (init seed + applyCommand):\n  ${hits.join("\n  ")}`,
+      `the order doc has exactly two write funnels (setOrderDoc seed + applyCommand):\n  ${hits.join("\n  ")}`,
     ).toEqual([]);
   });
 
