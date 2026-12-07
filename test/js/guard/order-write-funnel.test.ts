@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const JS = resolve(ROOT, "foliplus/js");
-const DOC_FUNNELS = new Set(["init", "applyDoc", "applyCommand"]);
+// setOrderDoc is the controller's one storage-seed port: the persistence parts
+// never hold the doc, they replace it through that port.
+const DOC_FUNNELS = new Set(["init", "applyDoc", "applyCommand", "setOrderDoc"]);
 const REGISTRY_FUNNELS = new Set(["registerEntry"]);
 
 // Known blind spots (accepted P3): this AST scan recognizes plain `=` writes
