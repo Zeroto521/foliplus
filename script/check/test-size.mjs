@@ -41,17 +41,14 @@ const LIMIT = 1200;
 const OVERSIZED = {
   "control/LayerControl/persistence.test.ts": "split pending — blocked by #1284",
   "core/layer/runtime/layerFactory.test.ts": "split pending",
-  "core/layer/runtime/pane.test.ts": "split pending",
   "core/layer/runtime/layerSurface.test.ts": "split pending",
   "control/LayerControl/label/index.test.ts": "split pending — blocked by #1284",
-  "core/overlay/overlayRegistry.test.ts": "split pending",
   "control/LayerControl/ui/listPanel/visibility.test.ts":
     "split pending — blocked by #1284",
   "script/build/bundle-size-check.test.ts":
     "split pending (build-gate fixture-heavy; split card TBD)",
   "ui/form/schemePicker.test.ts": "split pending",
   "control/LayerControl/ui/style/icon.test.ts": "split pending — blocked by #1284",
-  "control/SearchControl/logic/history.test.ts": "split pending",
   "core/leaflet/markerIcon/index.test.ts": "split pending",
   "control/SearchControl/logic/search.test.ts": "split pending",
   "control/HeatmapControl/ui/index.test.ts": "split pending",

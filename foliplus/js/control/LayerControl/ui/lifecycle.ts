@@ -33,19 +33,17 @@ import {
 } from "./listPanel/drag.js";
 import { handleDblClick } from "./listPanel/keyboard.js";
 import {
-  initLayerItem,
   insertLayerItem,
   markSettled,
   renderInitialList,
+  repaintRowContent,
   syncRowOrder,
-  updateLayerItemLabel,
 } from "./listPanel/list.js";
 import {
   bindRailAdapter,
   handleRailFocusIn,
   handleRailFocusOut,
 } from "./listPanel/railAdapter.js";
-import { applyRowView, buildRowCell } from "./listPanel/rowView.js";
 import {
   getLayerItems,
   handleChange,
@@ -143,7 +141,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // and the user should not see an empty count column while we wait.
   // Heatmap in particular publishes its final count during initScan, so the
   // column may update a second time — that is driven by the event bus.
-  refreshAllCounts(ui);
+  repaintRowContent(ui);
 
   // Init pass, driven by a ready signal instead of a fixed timer: run once
   // right after the synchronous attach sequence (setTimeout 0 — every
@@ -464,18 +462,13 @@ const bindLayerEvents = (ui: LayerUI): void => {
         `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
       );
     }
-    // The two hint kinds keep the old fan-out order: membership (insert,
-    // label + field-cache invalidation) precedes the row refresh. A row that
-    // was just inserted is already keyed/painted by insertLayerItem — a
-    // second initLayerItem in the same pass re-walks the layer and writes the
-    // filter cache twice (measured by the cost pins).
-    if (membershipHint && item && !inserted) {
-      updateLayerItemLabel(ui, layerInfo);
-      invalidateFields(ui, id);
-    }
-    if (rowHint && item && !inserted) {
-      updateLayerItemLabel(ui, layerInfo);
-      initLayerItem(ui, layerInfo);
+    // Membership and row hints share one content repaint: the keyed commit
+    // narrows it to this row, so label, box, count and title move together and
+    // the filter cache is invalidated once. A row that was just inserted is
+    // already painted by insertLayerItem.
+    if ((membershipHint || rowHint) && item && !inserted) {
+      repaintRowContent(ui, new Set([id]));
+      if (membershipHint) invalidateFields(ui, id);
     }
   };
   const signalHandlers: ScopeSubscription[] = [];
@@ -534,7 +527,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
       const item = ui.uiContainer.querySelector<HTMLElement>(
         `[${CONST.DATA.LAYER_ID}="${CSS.escape(payload.id)}"]`,
       );
-      if (item) applyRowView(ui, item, buildRowCell(ui, layerInfo));
+      if (item) repaintRowContent(ui, new Set([payload.id]));
     }),
     // Overlay mutual exclusion — one surface can be open, so one call answers
     // the signal: the state machine dispatches to the open kind's closer (each
@@ -568,7 +561,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   // repaint), so it is coalesced with the other faces further down.
   invalidateFieldCache(ui, id);
 
-  applyRowView(ui, item, buildRowCell(ui, layerInfo));
+  repaintRowContent(ui, new Set([id]));
 
   // Re-apply the layer's current opacity to the newly-finalized geometry.
   // The panes were painted at full opacity while the preview was live; the
@@ -619,20 +612,6 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
     });
   }
   notifyDelta(ui, layerInfo, opacityDelta);
-};
-
-/** Repaint every layer row from its cell — count, type, tooltip and box. */
-const refreshAllCounts = (ui: LayerUI): void => {
-  if (!ui.uiContainer) return;
-  const items = ui.uiContainer.querySelectorAll(
-    `${CONST.SEL.LAYER_ITEM}:not(${CONST.SEL.TOGGLE_ALL})`,
-  );
-  items.forEach((item: Element) => {
-    const id = item.getAttribute(CONST.DATA.LAYER_ID);
-    const layerInfo = id ? ui.c.layerRegistry.get(id) : undefined;
-    if (!layerInfo) return;
-    applyRowView(ui, item as HTMLElement, buildRowCell(ui, layerInfo));
-  });
 };
 
 /** The panel's teardown as one ordered, named step list.
@@ -798,6 +777,5 @@ export {
   createTeardownScope,
   teardownStepName,
   onLayerItemCountChange,
-  refreshAllCounts,
   unbindEvents,
 };

@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/listPanel/rowFrame — keyed patch commit.
-import { attachedPanel, initFixture } from "../fixture.js";
+import { attachedPanel, initFixture, polygonLayer } from "../fixture.js";
 import { folderFixture } from "./drag.fixture.js";
 import { benchData, rowOf } from "./list.fixture.js";
 import { readFileSync } from "node:fs";
@@ -201,6 +201,40 @@ describe("commitRowFrame", () => {
     const fallback = duplicate.querySelector<HTMLElement>("input, button, [tabindex]");
     expect(fallback).not.toBeNull();
     expect(document.activeElement).toBe(fallback);
+  });
+
+  it("carries a zero count for a folder row the aggregate table omits", () => {
+    // An empty folder (declared in the layout, no live member) has a row but no
+    // entry in buildRoleAggregates' folder table. The frame must still carry a
+    // complete paint payload for it instead of leaving the count cell stale.
+    const { ui } = initFixture({
+      seedLayout: {
+        version: 2,
+        folders: [{ key: "roads", name: "roads" }],
+        order: { overlay: ["roads"] },
+        members: {},
+      },
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    // Retire the only member: the folder branch stays, its aggregate entry goes.
+    ui.c.unregisterLayer("rd1");
+
+    const frame = buildRowFrame(ui);
+    const folderRow = frame.find(row => row.kind === ROW_KIND.FOLDER);
+    expect(folderRow).toBeDefined();
+    expect(folderRow!.paint?.()).toMatchObject({
+      kind: ROW_KIND.FOLDER,
+      total: 0,
+      on: 0,
+    });
   });
 
   it("paints, orders and removes keyed nodes through every applier branch", () => {

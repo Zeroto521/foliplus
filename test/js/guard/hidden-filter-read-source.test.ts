@@ -1,5 +1,6 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/hidden-filter-read-source — the hidden mask has one read facade and the visibility verdict one assembly point.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -9,18 +10,9 @@ const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
 const READ_FACADE = "core/layer/query/hidden.ts";
 const INDEX_OWNER = "core/layer/runtime/leafHiddenState.ts";
 
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (entry.name.endsWith(".ts")) yield full;
-  }
-}
-
 const sources = (): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const file of walk(JS_ROOT)) {
+  for (const file of walkFiles(JS_ROOT, { skip: SKIP, extensions: [".ts"] })) {
     out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
   }
   return out;

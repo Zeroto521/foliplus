@@ -1,17 +1,17 @@
-// Guard test for `script/check/core-class-literal.mjs` — no scheme-picker
-// class literal in core production code.
+// Guard test for `script/check/core-class-literal.mjs` — no bare
+// `foliplus-*` class literal in core production code unless a named core
+// owner module defines it.
 //
-// The red case manufactures a bare `foliplus-scheme-picker-*` literal in a
-// throwaway core tree and proves the scanner finds it. The green cases
-// exercise the two-sided boundary: `data-foliplus-scheme-picker-x` (an
-// attribute) and `--foliplus-scheme-picker-x` (a CSS variable) share the
-// name but are not class tokens, and the left-side negative lookbehind must
-// keep them out of the hit list.
+// The red cases manufacture bare literals in a throwaway core tree and prove
+// the scanner finds them for more than one prefix. The green cases exercise
+// the two-sided boundary (`data-foliplus-...` attribute, `--foliplus-...`
+// CSS variable, `.foliplus-...` selector string, comment mention) and the
+// exact core-owner allowlist, which is asserted non-stale against the real tree.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { main, scan, walk } from "#script/check/core-class-literal.mjs";
+import { main, scan, staleAllowlist, walk } from "#script/check/core-class-literal.mjs";
 
 /** Build a throwaway `foliplus/js/core` tree with the given files, so a
  *  hit can be injected without touching production. */
@@ -40,6 +40,49 @@ describe("scan", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it("finds a bare class literal from any foliplus-* prefix", () => {
+    const root = tempRoot({
+      "foliplus/js/core/value/scratch.ts":
+        'const sel = `<div class="foliplus-slider-track"></div>`;',
+    });
+    try {
+      const hits = scan(root);
+      expect(hits).toHaveLength(1);
+      expect(hits[0].token).toBe("foliplus-slider-track");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not report an allowlisted core-owner token", () => {
+    const root = tempRoot({
+      "foliplus/js/core/leaflet/markerClassName.ts":
+        'const MARKER = { DEFAULT: "foliplus-marker-default" };',
+    });
+    try {
+      expect(scan(root)).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reports an allowlist entry whose token disappeared", () => {
+    const root = tempRoot({
+      "foliplus/js/core/leaflet/markerClassName.ts": "const x = 1;",
+    });
+    try {
+      expect(staleAllowlist(root)).toContain(
+        "foliplus/js/core/leaflet/markerClassName.ts|foliplus-marker-default",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps the real allowlist exact (no stale entry on the production tree)", () => {
+    expect(staleAllowlist(process.cwd())).toEqual([]);
   });
 
   it("finds a bare class literal in a core file", () => {

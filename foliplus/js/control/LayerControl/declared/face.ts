@@ -295,7 +295,6 @@ const readDeclaredMarkerColorOpacity = (
 export {
   readDeclaredIcon,
   readDeclaredIconColorOpacity,
-  readDeclaredMarker,
   readDeclaredMarkerColorOpacity,
 };
 export type { DeclaredIconFace };
