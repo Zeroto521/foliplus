@@ -1,46 +1,6 @@
 {
   "exports": [
     {
-      "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
-      "symbol": "SAVED_FIELDS",
-      "line": 244,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
-      "symbol": "parseSavedConfig",
-      "line": 244,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
-      "symbol": "toSavedConfig",
-      "line": 244,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/scan/data.ts",
-      "symbol": "aggregateBins",
-      "line": 216,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/scan/index.ts",
-      "symbol": "aggregateBins",
-      "line": 4,
-      "kind": "star-re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/declared/face.ts",
       "symbol": "readDeclaredMarker",
       "line": 295,
