@@ -29,11 +29,27 @@
 // least-contended sample is the closest thing a loaded machine has to it — the
 // estimator `test/js/perf/collision.test.ts` already uses for its absolute
 // bars); the residual variance is the gap between the fastest and the
-// next-fastest rebuild, which the headroom absorbs. REBUILD_DIVISOR = 8 leaves
-// ~3× headroom on the worst measured ratio (1/25 under 40 saturated cores), and
-// a regression that rebuilds the list per move — ~2.4 rebuilds for the up+down
-// round — measures 0.4×, i.e. ~20× past the gate. The other two tests pin the
-// operation counts, so the ratio is never the only evidence.
+// next-fastest rebuild, which the headroom absorbs.
+//
+// The ratio is a coarse sanity bound, never the exact guard: the two tests
+// below pin operation counts (one insertBefore per single-step move, no
+// rebuild pass), which are machine-independent. What the ratio adds is a
+// wall-clock shadow that can catch a whole-path regression before the counts
+// are read. A regression that rebuilds per move performs ~2.4 rebuilds for
+// the up+down round, so it measures 1/2.4 = 0.4×. After the row-content
+// migration the full rebuild got ~3.6× faster (one content commit instead of
+// the init sweep plus a counts sweep), so the healthy ratio moved from
+// 1/25-1/115 to ~6.2× on CI (2.7× on a loaded 22-core Windows box).
+//
+// The threshold is derived from the two populations, not from the old number:
+// the regression population is 1/2.4 = 0.42× (one round does ~2.4 rebuilds),
+// the healthy population observed so far is >= 2.7×. REBUILD_DIVISOR = 2 is
+// 4.8× above the regression ceiling and 2× above 1 (the line where a round
+// costs a whole rebuild), while staying 1.35× below the worst healthy sample.
+// The margin on the healthy side is deliberately modest: the ratio is the
+// coarse shadow, and the operation-count test below is the exact,
+// machine-independent guard. A faster rebuild must not make an unchanged
+// round look worse, so the threshold must not track the rebuild's speed.
 import { attachedPanel, initFixture } from "../control/LayerControl/ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 
@@ -50,10 +66,11 @@ const benchData = (overlays: number, bases: number) => [
   })),
 ];
 
-/** How much cheaper than one full rebuild a reorder round has to be. Chosen
- *  from the measured spread (1/25 under 40 saturated cores) with ~3× headroom;
- *  a regression to the per-move rebuild path measures 0.4×. */
-const REBUILD_DIVISOR = 8;
+/** How much cheaper than one full rebuild a reorder round has to be. The
+ *  regression it must catch measures 0.42× (2.4 rebuilds per round); 2 is
+ *  4.8× above that and 1.35× below the worst healthy sample (2.7×). The exact
+ *  guard is the operation-count test below. */
+const REBUILD_DIVISOR = 2;
 
 /** Rebuild samples per run. The baseline takes the fastest of three because its
  *  own cost swings up to ~7× between samples under load; see the header. */
@@ -133,7 +150,7 @@ describe("perf/list syncRowOrder", () => {
     const { manager, ui } = initFixture({ data: benchData(198, 2) });
     const insertBefore = vi.spyOn(attachedPanel(ui), "insertBefore");
     const applyIntentState = vi.spyOn(ui, "applyIntentState");
-    const refreshAllCounts = vi.spyOn(ui, "refreshAllCounts");
+    const repaintRowContent = vi.spyOn(ui, "repaintRowContent");
     const target = "overlay_99";
 
     manager.moveLayerUp(target);
@@ -144,7 +161,7 @@ describe("perf/list syncRowOrder", () => {
     // No projection sweep, no count repaint: a position change touches
     // neither row state nor membership.
     expect(applyIntentState).not.toHaveBeenCalled();
-    expect(refreshAllCounts).not.toHaveBeenCalled();
+    expect(repaintRowContent).not.toHaveBeenCalled();
   }, 120_000);
 
   it("pins the long-forward reconcile ceiling at one write per sibling", () => {

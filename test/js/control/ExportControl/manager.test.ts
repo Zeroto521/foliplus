@@ -1,3 +1,8 @@
+// test/js/control/ExportControl/manager.test.ts - assembly-level integration
+// bucket for ExportManager: cases that cross manager mixins (export lifecycle,
+// mode locks, progress and blocked paths) live here; a single concern belongs
+// in its own mirrored test (crop/session/persistence/interaction/...). Close to
+// the 1200-line cap by design - split by concern, not by line count.
 import { makeManager, makeMapMock } from "./fixture.js";
 import { readFileSync } from "fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";

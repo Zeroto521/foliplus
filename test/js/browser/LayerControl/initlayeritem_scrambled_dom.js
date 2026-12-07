@@ -1,10 +1,10 @@
-// Row lookup: initLayerItem must resolve the row by data-layer-id, not by the
-// layer's registry index.
+// Row lookup: the content repaint must resolve the row by data-layer-id, not
+// by the layer's registry index.
 //
-// initLayerItem writes the layer name into the row's checkbox aria-label.
-// Reorder the registry so a neighbor sits at alpha's registry index, then run
-// initLayerItem for alpha: an index-based lookup would have stamped alpha's
-// name into the checkbox of whatever layer is at that position.
+// repaintRowContent writes the layer name into the row's checkbox aria-label.
+// Reorder the registry so a neighbor sits at alpha's registry index, then
+// repaint alpha: an index-based lookup would have stamped alpha's name into
+// the checkbox of whatever layer is at that position.
 () => {
   const m = window.__layerCtrl.mgr;
   if (!m || !m.ui) throw new Error("__layerCtrl / manager ui missing");
@@ -41,7 +41,7 @@
     );
   }
 
-  ui.initLayerItem(m.layerRegistry.byId.get("alpha"));
+  ui.repaintRowContent(new Set(["alpha"]));
 
   return {
     alphaRegistryIndex: alphaIdx,
@@ -54,7 +54,10 @@
     // The layer whose row sat at alpha's registry index — the one an
     // index-based lookup would have rewritten.
     staleIndexWouldHaveHit: boxOf(domOrder[alphaIdx])?.getAttribute("aria-label"),
-    // initLayerItem declines ids the registry does not know about.
-    unknownReturnsFalse: ui.initLayerItem({ id: "__no_such_layer__" }),
+    // An id the registry does not know about is declined: no row appears.
+    unknownRowAbsent: (() => {
+      ui.repaintRowContent(new Set(["__no_such_layer__"]));
+      return !rowById("__no_such_layer__");
+    })(),
   };
 };

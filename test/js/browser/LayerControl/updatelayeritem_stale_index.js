@@ -1,5 +1,5 @@
-// Row lookup: updateLayerItemLabel must resolve the row by data-layer-id, not by the
-// layer's registry index.
+// Row lookup: the content repaint must resolve the row by data-layer-id, not
+// by the layer's registry index.
 //
 // Reorder the registry so a neighbor sits at alpha's registry index, then
 // rename alpha in place. An index-based lookup would have written the new name
@@ -37,7 +37,7 @@
   }
 
   m.layerRegistry.byId.get("alpha").name = "A2";
-  ui.updateLayerItemLabel(m.layerRegistry.byId.get("alpha"));
+  ui.repaintRowContent(new Set(["alpha"]));
 
   return {
     alphaRegistryIndex: alphaIdx,
