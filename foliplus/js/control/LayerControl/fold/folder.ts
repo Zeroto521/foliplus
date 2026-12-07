@@ -17,20 +17,23 @@
 // the role fold uses: an explicit EXPAND over an author default fold has to be
 // distinguishable from "never touched", or an author-folded folder can never
 // be opened by hand.
-import { ROLE_ORDER, normalizeFolderName } from "#core/layer/index.js";
+import { NODE_KEY_PREFIX, ROLE_ORDER, normalizeFolderName } from "#core/layer/index.js";
 import type { FolderDefaults } from "#foliplus/config-schema.js";
 
-/** The key separator between the role and the normalized folder name. The
- *  folder's identity is its role plus its normalized name (a rename is a new
- *  folder, matching the layout model), so the persisted fold state keys on
- *  that identity. This is the ONE place the separator lives: the toggle
- *  primitive and this derivation must agree, or a toggle writes a key the
- *  renderer never reads. */
-const FOLDER_FOLD_KEY_SEP = "::";
+/** Build the persisted folder-fold key from the folder's stable identity.
+ *  The identity is the order doc's node key (`folder:<role>:<bare key>`):
+ *  the rename command rewrites only the display name and keeps the key, so
+ *  keying on the name would drop the user's opinion on every rename. The bare
+ *  key still folds case/whitespace for the author-default fallback, where a
+ *  CONF name may not name a stored folder yet. This is the ONE place the key
+ *  is built: the toggle primitive and the author derivation must agree, or a
+ *  toggle writes a key the renderer never reads. */
+const folderFoldKey = (role: string, key: string): string =>
+  `${NODE_KEY_PREFIX.FOLDER}${role}:${normalizeFolderName(key)}`;
 
-/** Build the persisted folder-fold key: `role::normalizedFolderName`. */
-const folderFoldKey = (role: string, name: string): string =>
-  role + FOLDER_FOLD_KEY_SEP + normalizeFolderName(name);
+/** Resolve a declared folder (role + display name) to the bare doc key it
+ *  currently renders as, or null when no branch displays that name. */
+type FolderIdentityOf = (role: string, name: string) => string | null;
 
 /** Derive the author's default folded-folder key set from the CONF payload.
  *
@@ -39,15 +42,25 @@ const folderFoldKey = (role: string, name: string): string =>
  *  impossible (the Python normaliser drops it), but the type is the contract
  *  and this derivation is tolerant: an unknown section is skipped, an entry
  *  without `folded: true` is expanded (the built-in default), and a
- *  missing name is skipped. The returned set uses the same
- *  `role::normalizedFolderName` keys the toggle primitive writes, so the
- *  author default and the user override compare on one vocabulary.
+ *  missing name is skipped. The returned set uses the same doc-key identity
+ *  the toggle primitive writes, so the author default and the user override
+ *  compare on one vocabulary.
+ *
+ *  A CONF entry names a folder by its DISPLAY name, while the record is keyed
+ *  by identity. `identityOf` resolves the name to the bare doc key the panel
+ *  renders (a rename leaves the two apart); when it answers null the name is
+ *  used as the canonical candidate, so a declared folder that does not exist
+ *  yet still matches the key a later creation under that name will take.
  *
  *  @param {FolderDefaults | null | undefined} folders - The CONF.folders
  *    payload, or null when the author declared none.
+ *  @param {FolderIdentityOf} identityOf - Display name -> bare doc key.
  *  @returns {Set<string>} The author-folded key set (empty when none).
  */
-const authorFoldedKeys = (folders: FolderDefaults | null | undefined): Set<string> => {
+const authorFoldedKeys = (
+  folders: FolderDefaults | null | undefined,
+  identityOf?: FolderIdentityOf,
+): Set<string> => {
   const keys = new Set<string>();
   if (!folders) return keys;
   // Only the two declared sections are folder roles; the Python normaliser
@@ -58,7 +71,7 @@ const authorFoldedKeys = (folders: FolderDefaults | null | undefined): Set<strin
     if (!Array.isArray(entries)) continue;
     for (const entry of entries) {
       if (!entry || typeof entry.name !== "string" || entry.folded !== true) continue;
-      keys.add(folderFoldKey(role, entry.name));
+      keys.add(folderFoldKey(role, identityOf?.(role, entry.name) ?? entry.name));
     }
   }
   return keys;
@@ -76,7 +89,7 @@ const authorFoldedKeys = (folders: FolderDefaults | null | undefined): Set<strin
  *  @param {ReadonlySet<string>} authorKeys - The author default folded keys.
  *  @param {Readonly<Record<string, boolean>>} intentOpinion - The user override.
  *  @param {string} role - A LayerRole ("base" | "overlay").
- *  @param {string} name - The folder display name.
+ *  @param {string} name - The folder's bare doc key (its stable identity).
  *  @returns {boolean} True when the folder renders folded.
  */
 const effectiveFolderFolded = (

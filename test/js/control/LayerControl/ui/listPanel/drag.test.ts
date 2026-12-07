@@ -47,7 +47,7 @@ describe("ui/drag", () => {
       expect(row.classList.contains(CONST.CLASSES.DRAGGING)).toBe(true);
       // The gesture is not a fold decision: nothing persisted.
       const saved = window.localStorage.getItem(CONST.STORAGE.KEY) ?? "";
-      expect(saved).not.toContain("overlay::a");
+      expect(saved).not.toContain("folder:overlay:a");
     });
 
     it("drops a folder branch after another folder", () => {
@@ -62,10 +62,10 @@ describe("ui/drag", () => {
 
     it("leaves the fold state alone across a folder drag", () => {
       const { ui } = folderFixture(["a", "b"]);
-      ui.listPanel.foldedFolders["overlay::a"] = true;
+      ui.listPanel.foldedFolders["folder:overlay:a"] = true;
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       handleDragEnd(ui);
-      expect(ui.listPanel.foldedFolders["overlay::a"]).toBe(true);
+      expect(ui.listPanel.foldedFolders["folder:overlay:a"]).toBe(true);
     });
 
     it("refuses a drop onto a layer row or the other role", () => {

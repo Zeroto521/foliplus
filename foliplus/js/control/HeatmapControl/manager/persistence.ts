@@ -40,6 +40,31 @@ const LABEL_FORMATS: Record<NumberStyle, true> = {
 const resolveClassifyMethod = (value: unknown): ClassifyMethod =>
   isClassifyMethod(value) ? value : CLASSIFY_METHOD.JENKS;
 
+/** Every key the persisted record carries. The runtime single source of the
+ *  field list: `parseSavedConfig` uses it as the entry whitelist (a key it
+ *  does not name never reaches the record), and `toSavedConfig` writes exactly
+ *  these fields. A field added to one side and forgotten on the other is
+ *  caught by the round-trip guard in `persistence.test.ts`, not by a silent
+ *  drop on reload.
+ *
+ *  This is the *field list*, not the value rules - a rule that must survive
+ *  is a parser rule below, which keeps its own per-field validation. */
+const SAVED_FIELDS: readonly (keyof SavedConfig)[] = [
+  "version",
+  "layerId",
+  "agg",
+  "method",
+  "scheme",
+  "numClasses",
+  "borderWeight",
+  "borderColor",
+  "labelShow",
+  "labelColor",
+  "labelSize",
+  "labelFormat",
+  "field",
+] as const;
+
 /** Read one saved record through a runtime schema.
  *
  *  `Storage.loadRecord<SavedConfig>` is a static assertion, not a check: a
@@ -55,7 +80,14 @@ const resolveClassifyMethod = (value: unknown): ClassifyMethod =>
  *  fallback color, which is the one place that knowledge lives. */
 const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const data = raw as Record<string, unknown>;
+  const source = raw as Record<string, unknown>;
+  // The field list is the entry whitelist: a record from an older build, a
+  // hand-edited one, or one written by a future version can carry keys this
+  // build does not know, and none of them may reach the manager.
+  const data: Record<string, unknown> = {};
+  for (const key of SAVED_FIELDS) {
+    if (Object.hasOwn(source, key)) data[key] = source[key];
+  }
   const out: SavedConfig = {};
   const str = (v: unknown): string | undefined =>
     typeof v === "string" && v.length > 0 ? v : undefined;
@@ -124,30 +156,6 @@ interface ManagerLike {
   hasScanned: boolean;
 }
 
-/** Every key the persisted record carries. The runtime single source of the
- *  field list: the round-trip guard iterates it, and a field added to (or
- *  dropped from) `toSavedConfig` without updating this list fails the
- *  counterexample guard instead of silently drifting.
- *
- *  This is the *field list*, not the value rules — a rule that must survive
- *  is a parser rule in `parseSavedConfig` (the read-side twin), which
- *  keeps its own per-field validation. */
-const SAVED_FIELDS: readonly (keyof SavedConfig)[] = [
-  "version",
-  "layerId",
-  "agg",
-  "method",
-  "scheme",
-  "numClasses",
-  "borderWeight",
-  "borderColor",
-  "labelShow",
-  "labelColor",
-  "labelSize",
-  "labelFormat",
-  "field",
-] as const;
-
 /** Build the persisted record from the live manager state. The single
  *  write-side home of the field list — `parseSavedConfig` is the read-side
  *  twin, and the round-trip guard pins the two together so a field added on
@@ -156,21 +164,22 @@ const SAVED_FIELDS: readonly (keyof SavedConfig)[] = [
  *  `version` comes from the shape stamp (same value the inline write used);
  *  `field` is written bare — the manager holds the user's bare pick, and the
  *  reader applies it verbatim (no legacy `properties.` re-namespacing). */
-const toSavedConfig = (mgr: ManagerLike): SavedConfig => ({
-  version: CONST.RECORD_VERSION,
-  layerId: mgr.selectedLayerId,
-  agg: mgr.agg,
-  method: mgr.method,
-  scheme: mgr.scheme,
-  numClasses: mgr.numClasses,
-  borderWeight: mgr.borderWeight,
-  borderColor: mgr.borderColor,
-  labelShow: mgr.labelShow,
-  labelColor: mgr.labelColor,
-  labelSize: mgr.labelSize,
-  labelFormat: mgr.labelFormat,
-  field: mgr.field,
-});
+const toSavedConfig = (mgr: ManagerLike): SavedConfig =>
+  ({
+    version: CONST.RECORD_VERSION,
+    layerId: mgr.selectedLayerId,
+    agg: mgr.agg,
+    method: mgr.method,
+    scheme: mgr.scheme,
+    numClasses: mgr.numClasses,
+    borderWeight: mgr.borderWeight,
+    borderColor: mgr.borderColor,
+    labelShow: mgr.labelShow,
+    labelColor: mgr.labelColor,
+    labelSize: mgr.labelSize,
+    labelFormat: mgr.labelFormat,
+    field: mgr.field,
+  }) satisfies Record<(typeof SAVED_FIELDS)[number], unknown>;
 
 /** Load saved configuration from localStorage, through the runtime schema.
  *
@@ -241,9 +250,6 @@ export {
   applySavedConfig,
   clearSavedConfig,
   loadSavedConfig,
-  parseSavedConfig,
   resolveClassifyMethod,
-  SAVED_FIELDS,
   saveSavedConfig,
-  toSavedConfig,
 };
