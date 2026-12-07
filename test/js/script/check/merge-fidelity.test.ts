@@ -1067,6 +1067,22 @@ describe("argument and environment errors", () => {
     }
   });
 
+  it("returns 2 when the allowlist cannot be read", () => {
+    const { repo } = makeErrorRepo();
+    // A directory at the allowlist path makes readFileSync throw a non-ENOENT
+    // error, which main must report instead of scanning with a partial list.
+    mkdirSync(join(repo, "allow.json"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(main(parseArgs([`--cwd=${repo}`, "--allowlist=allow.json"]))).toBe(2);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("[merge-fidelity] cannot read allowlist:"),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it("warns but does not fail when the allowlist file is missing", () => {
     const { repo } = makeErrorRepo();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
