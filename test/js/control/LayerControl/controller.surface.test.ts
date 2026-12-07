@@ -168,6 +168,28 @@ describe("LayerController", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("suppresses LAYER_REMOVED when a subscriber re-registers the id mid-fan-out", () => {
+    // The retirement fan-out gates every event after the first on entry
+    // identity: a subscriber may re-register the same id inside an earlier
+    // event, and LAYER_REMOVED then must not claim "this entry left the
+    // registry" for an id that is live again.
+    const bus = map.foliplus!.events;
+    manager.registerLayer({ id: "race", name: "Race" });
+    const removed = vi.fn();
+    bus.on(EVENTS.LAYER_REMOVED, removed);
+    let reRegistered = false;
+    bus.on(EVENTS.LAYER_CHANGE, () => {
+      if (reRegistered) return;
+      reRegistered = true;
+      manager.registerLayer({ id: "race", name: "Race again" });
+    });
+
+    manager.unregisterLayer("race");
+
+    expect(reRegistered).toBe(true);
+    expect(removed).not.toHaveBeenCalled();
+  });
+
   // ── SurfaceIndex: the two directions are one write ──
 
   it("books a surface in both directions and drops them together", () => {
