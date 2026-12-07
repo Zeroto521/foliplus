@@ -113,6 +113,23 @@ describe("parseColorAlpha", () => {
     });
   });
 
+  it("parses the CSS Color 4 space/slash form", () => {
+    // The space-separated syntax is valid CSS (Color 4); a parser that only
+    // knows the legacy comma form silently returns null for it.
+    expect(parseColorAlpha("rgb(255 0 0)")).toEqual({
+      hex: "#ff0000",
+      alpha: 100,
+    });
+    expect(parseColorAlpha("rgb(18 171 239 / 0.33)")).toEqual({
+      hex: "#12abef",
+      alpha: 33,
+    });
+    expect(parseColorAlpha("rgba(255 0 0 / 0.5)")).toEqual({
+      hex: "#ff0000",
+      alpha: 50,
+    });
+  });
+
   it("returns null for values it cannot turn into hex+alpha", () => {
     expect(parseColorAlpha("blue")).toBeNull();
     expect(parseColorAlpha("var(--x)")).toBeNull();

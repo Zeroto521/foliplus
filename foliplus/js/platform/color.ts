@@ -41,9 +41,12 @@ const parseColorAlpha = (css: string): { hex: string; alpha: number } | null => 
     return { hex: hex.toLowerCase(), alpha: 100 };
   }
   // The browser normalizes style.color to rgb(r, g, b) / rgba(r, g, b, a)
-  // with a as a 0-1 float. Parse both; a missing alpha is opaque.
+  // with a as a 0-1 float. Parse both; a missing alpha is opaque. The
+  // separator is a comma (legacy) or whitespace (CSS Color 4), and the alpha
+  // is introduced by either a comma or a slash, so the one parser reads
+  // `rgb(1 2 3 / 0.5)` as well as `rgba(1, 2, 3, 0.5)`.
   m =
-    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/.exec(
+    /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*(?:[,/]\s*([\d.]+))?\s*\)$/.exec(
       value,
     );
   if (m) {
