@@ -2,9 +2,9 @@
 //
 // An assertion that only says "did not throw" proves the absence of one failure
 // mode, not the presence of a behaviour: it passes for a no-op, a wrong early
-// return and a swallowed error alike. The design note
-// (.foliplus/notes/not-to-throw-ban-plan.md) measured 486 of them across 143
-// files. This guard stops the number growing while the burn-down rewrites them:
+// return and a swallowed error alike. The ban plan measured hundreds of them
+// across the tree. This guard stops the number growing while the burn-down
+// rewrites them:
 //
 //   1. File-level burn-down allowlist (not-to-throw.allowlist.json): every
 //      listed file carries its measured ceiling. An unlisted file with an

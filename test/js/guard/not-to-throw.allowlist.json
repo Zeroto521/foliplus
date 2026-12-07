@@ -176,12 +176,12 @@
   },
   {
     "file": "test/js/control/LayerControl/ui/index.test.ts",
-    "count": 7,
+    "count": 6,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
     "file": "test/js/control/LayerControl/ui/lifecycle.test.ts",
-    "count": 16,
+    "count": 9,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
@@ -221,7 +221,7 @@
   },
   {
     "file": "test/js/control/LayerControl/ui/listPanel/list.test.ts",
-    "count": 7,
+    "count": 10,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
@@ -540,8 +540,18 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/core/layer/runtime/pane.test.ts",
-    "count": 14,
+    "file": "test/js/core/layer/runtime/pane.discovery.test.ts",
+    "count": 1,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
+    "file": "test/js/core/layer/runtime/pane.ownership.test.ts",
+    "count": 4,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
+    "file": "test/js/core/layer/runtime/pane.pinning.test.ts",
+    "count": 9,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
