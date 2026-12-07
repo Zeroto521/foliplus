@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerFilter, type LayerFilterModel } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { SLIDER_CLASS } from "#ui/index.js";
-import { PANEL_CLASS } from "#ui/panel/panelClassName.js";
+import { PANEL_CLASS } from "#ui/panel/className.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";

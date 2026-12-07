@@ -29,7 +29,16 @@
 // LayerFilter }, so it is unit-testable without a browser.
 import type { LabelAwareLayer } from "../model/layer.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
-import { type LayerFilter, compiledMatches, filterKey } from "./filter.js";
+import {
+  FILTER_KIND,
+  type FilterDimension,
+  type FilterEnumDimension,
+  type FilterRangeDimension,
+  type LayerFilter,
+  compiledMatches,
+  filterKey,
+  filterStep,
+} from "./filter.js";
 import { isFiniteNumber, isInternalProperty } from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean
@@ -234,8 +243,34 @@ const filterLeafSet = (
   return hidden;
 };
 
+/** Project a generic feature snapshot into panel dimensions: one range per
+ *  numeric field, one enum per string/boolean field. The enum option cap is a
+ *  host policy parameter, not a core constant — matching semantics never
+ *  truncate, only the rendered option list does. */
+const featuresToDimensions = (
+  features: LayerFilterFeatures,
+  opts: { enumOptionLimit: number },
+): FilterDimension[] => {
+  const range: FilterRangeDimension[] = features.numericFields.map(field => ({
+    kind: FILTER_KIND.RANGE,
+    field,
+    range: features.ranges[field],
+    step: filterStep(features.ranges[field]),
+  }));
+  const enums: FilterEnumDimension[] = features.enumFields.map(field => {
+    const all = features.enumValues[field] ?? [];
+    const truncated = all.length > opts.enumOptionLimit;
+    const options = (truncated ? all.slice(0, opts.enumOptionLimit) : all).map(
+      value => ({ value, label: value }),
+    );
+    return { kind: FILTER_KIND.ENUM, field, options, multi: true, truncated };
+  });
+  return [...range, ...enums];
+};
+
 export {
   buildFilterFeatures,
+  featuresToDimensions,
   filterLeafSet,
   invalidateFilterLeafSet,
   isFilterableValue,

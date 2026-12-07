@@ -12,7 +12,7 @@ import { createListbox } from "../listbox/listbox.js";
 import { applyTriggerA11y } from "../listbox/optionRow.js";
 import { publishScrollbarLane } from "../listbox/scrollbarLane.js";
 import { writeSelectValue } from "../listbox/selectSync.js";
-import { PANEL_CLASS } from "../panel/panelClassName.js";
+import { PANEL_CLASS } from "../panel/className.js";
 import type { SchemePicker } from "../type.js";
 import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
 import { renderColorBar } from "./schemePickerColorBar.js";

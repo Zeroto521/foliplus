@@ -6,13 +6,8 @@
 // not ripple through call sites. The index *is* the directory's export point;
 // a re-export layer beyond it (an alias module forwarding another file, or a
 // second barrel) is what the layering keeps out.
-export {
-  buttonRow,
-  closeButton,
-  panelButton,
-  sectionDivider,
-} from "./panel/panelChrome.js";
-export { createPanelControl } from "./panel/panelHost.js";
+export { buttonRow, closeButton, panelButton, sectionDivider } from "./panel/chrome.js";
+export { createPanelControl } from "./panel/host.js";
 export {
   adjustPanelZIndex,
   bindFoldOverlay,
@@ -21,7 +16,7 @@ export {
   bindPanelToggle,
   createFoldControl,
   createPanelHeader,
-} from "./panel/panelFold.js";
+} from "./panel/fold.js";
 export { createRowPanel, pinRowPanel, unpinRowPanel } from "./panel/rowPanel.js";
 export {
   drawCanvasLabel,
@@ -36,13 +31,13 @@ export {
   paintOptionRowContract,
   paintOptionRowSelected,
 } from "./listbox/optionRow.js";
-export { PANEL_CLASS } from "./panel/panelClassName.js";
+export { PANEL_CLASS } from "./panel/className.js";
 export { BUTTON_CLASS } from "./buttonClassName.js";
 export {
   finishPanelReset,
   firstUsableControl,
   syncPanelAction,
-} from "./panel/panelReset.js";
+} from "./panel/reset.js";
 export { SCALE_CLASS } from "./scaleClassName.js";
 export { FORM_CLASS } from "./form/formClassName.js";
 export { GLYPH_CLASS } from "./glyphClassName.js";

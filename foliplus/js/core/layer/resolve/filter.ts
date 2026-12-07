@@ -11,7 +11,6 @@
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
 import type { LayerSnapshot } from "../query/type.js";
-import type { LayerFilterFeatures } from "./filterFeature.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
 /** The three leaf/dimension kinds persisted in filters and offered to panels.
@@ -459,36 +458,10 @@ const dropStaleFilter = (prev: LayerFilter, field: string): LayerFilter =>
     ? prev
     : undefined;
 
-/** Project a generic feature snapshot into panel dimensions: one range per
- *  numeric field, one enum per string/boolean field. The enum option cap is a
- *  host policy parameter, not a core constant — matching semantics never
- *  truncate, only the rendered option list does. */
-const featuresToDimensions = (
-  features: LayerFilterFeatures,
-  opts: { enumOptionLimit: number },
-): FilterDimension[] => {
-  const range: FilterRangeDimension[] = features.numericFields.map(field => ({
-    kind: FILTER_KIND.RANGE,
-    field,
-    range: features.ranges[field],
-    step: filterStep(features.ranges[field]),
-  }));
-  const enums: FilterEnumDimension[] = features.enumFields.map(field => {
-    const all = features.enumValues[field] ?? [];
-    const truncated = all.length > opts.enumOptionLimit;
-    const options = (truncated ? all.slice(0, opts.enumOptionLimit) : all).map(
-      value => ({ value, label: value }),
-    );
-    return { kind: FILTER_KIND.ENUM, field, options, multi: true, truncated };
-  });
-  return [...range, ...enums];
-};
-
 export {
   FILTER_KIND,
   FILTER_OP,
   compiledMatches,
-  featuresToDimensions,
   dropStaleFilter,
   filterKey,
   filterStep,

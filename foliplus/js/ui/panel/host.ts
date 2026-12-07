@@ -1,11 +1,11 @@
-// ui/panel/panelHost — fold-panel assembly: builds one panel control out of the
-// fold shell (ui/panelFold) and the shared header it renders there.
+// ui/panel/host — fold-panel assembly: builds one panel control out of the
+// fold shell (ui/panel/fold) and the shared header it renders there.
 //
 // This module is the thin assembly layer: the fold behaviour lives in
-// ui/panelFold and the row-anchored card in ui/rowPanel. It owns no Leaflet
+// ui/panel/fold and the row-anchored card in ui/panel/rowPanel. It owns no Leaflet
 // global and no core-tier import: overlay registration and Leaflet element
 // isolation arrive as ports from the core/leaflet adapters.
-import { PANEL_CLASS } from "./panelClassName.js";
+import { PANEL_CLASS } from "./className.js";
 import {
   type IsolateElement,
   LEAFLET_BAR,
@@ -14,7 +14,7 @@ import {
   bindPanelToggle,
   createPanelHeader,
   setPanelExpanded,
-} from "./panelFold.js";
+} from "./fold.js";
 import { dom } from "#platform/dom.js";
 import { bindFloatingGestures } from "#platform/floating.js";
 
