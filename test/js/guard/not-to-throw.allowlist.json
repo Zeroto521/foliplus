@@ -590,8 +590,13 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/core/leaflet/markerIcon/index.test.ts",
-    "count": 5,
+    "file": "test/js/core/leaflet/markerIcon/index.apply.test.ts",
+    "count": 3,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
+    "file": "test/js/core/leaflet/markerIcon/index.author.test.ts",
+    "count": 2,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {

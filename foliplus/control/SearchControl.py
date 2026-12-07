@@ -179,6 +179,10 @@ class SearchControl(BaseControl):
     collapse_on_outside : bool, default True
         Whether a press outside the panel collapses it.
 
+    panel_open : bool, default False
+        Initial open state of the panel, when the control has one. A stored
+        user choice wins over it (intent > declared > author).
+
     locale : str or LocaleConfig, optional
         Language code ("en", "zh") or a LocaleConfig instance.
         Defaults to auto-detection, falling back to English.
@@ -223,6 +227,7 @@ class SearchControl(BaseControl):
             ),
         ] = None,
         collapse_on_outside: bool = True,
+        panel_open: bool = False,
         locale: str | LocaleConfig | None = None,
     ):
         if isinstance(provider, str):
@@ -241,7 +246,7 @@ class SearchControl(BaseControl):
                 )
         else:
             raise ValueError(f"provider must be a str or dict, got {provider!r}")
-        super().__init__(position=position, locale=locale)
+        super().__init__(position=position, panel_open=panel_open, locale=locale)
         self.mode = mode
         self.zoom = zoom
         self.provider = provider

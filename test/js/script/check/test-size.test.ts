@@ -202,15 +202,21 @@ describe("the real tree", () => {
   it("fails --list too when an entry is stale", () => {
     // --list is a report, not a loophole: a stale row still fails it, and the
     // row is named so the reader deletes that line.
+    //
+    // The sample is a real allowlisted file, not a name: a split deletes its
+    // entry, and a hard-coded name would turn this test red for the wrong
+    // reason on every split PR.
+    const sample = listTestFiles().find(entry => entry.lines > LIMIT);
+    expect(sample, "no oversized file left to sample").toBeDefined();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const code = main(
-      [{ file: "test/js/core/layer/runtime/layerFactory.test.ts", lines: LIMIT }],
+      [{ ...sample!, lines: LIMIT }],
       ["node", "test-size.mjs", "--list"],
     );
     expect(code).toBe(1);
-    expect(log.mock.calls.flat().join(" ")).toContain(
-      "STALE core/layer/runtime/layerFactory.test.ts",
-    );
+    // The report names entries by their test/js-relative key.
+    const sampleKey = sample!.file.replace(/\\/g, "/").split("/test/js/")[1];
+    expect(log.mock.calls.flat().join(" ")).toContain(`STALE ${sampleKey}`);
     log.mockRestore();
   });
 
@@ -219,10 +225,12 @@ describe("the real tree", () => {
     // stale makes the identity trivial): shrink one real allowlisted file in
     // the injected tree and keep the rest as the walk found them.
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    // Shrink one real allowlisted file (see the stale case above) instead of
+    // naming a file that a split may remove.
+    const sample = listTestFiles().find(entry => entry.lines > LIMIT);
+    expect(sample, "no oversized file left to sample").toBeDefined();
     const entries = listTestFiles().map(entry =>
-      /[\\/]core[\\/]layer[\\/]runtime[\\/]layerFactory\.test\.ts$/.test(entry.file)
-        ? { ...entry, lines: LIMIT }
-        : entry,
+      entry.file === sample!.file ? { ...entry, lines: LIMIT } : entry,
     );
     expect(main(entries, ["node", "test-size.mjs", "--list"])).toBe(1);
     const lines = log.mock.calls.flat().map(String);

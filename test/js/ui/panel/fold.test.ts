@@ -173,6 +173,22 @@ describe("createFoldControl", () => {
     expect(domEvent.disableClickPropagation).not.toHaveBeenCalled();
   });
 
+  it("starts expanded only when initialOpen is set", () => {
+    const collapsed = createFoldControl({
+      cssClass: "measure-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+    });
+    expect(collapsed.ctrl.className).toContain("foliplus-is-collapsed");
+    const expanded = createFoldControl({
+      cssClass: "measure-ctrl",
+      toggleTitle: "Toggle",
+      toggleSvg: "<svg/>",
+      initialOpen: true,
+    });
+    expect(expanded.ctrl.className).not.toContain("foliplus-is-collapsed");
+  });
+
   it("adds align-right class when not left", () => {
     const result = createFoldControl({
       cssClass: "export-ctrl",

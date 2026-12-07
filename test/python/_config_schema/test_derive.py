@@ -249,6 +249,7 @@ class TestRuntimeZeroChange:
             "icon_prefix",
             "folders",
             "roles",
+            "panel_open",
         )
         # The full tuple for MeasureControl is asserted in the parametrized
         # derivation test above; this is a targeted snapshot for spot-check.
