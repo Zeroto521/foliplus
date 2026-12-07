@@ -26,16 +26,34 @@ describe("resolveIntent: the one intent > declared merge", () => {
     }
     return sources;
   };
-  /** Raw intent > declared merges outside the resolver: the stored value
-   *  followed by a declared reader. Newlines are flattened first so a wrapped
-   *  merge cannot hide from the scan. A merge onto a non-declared derived value
-   *  (size's firstAuthorRadius) is out of this guard's contract. */
-  const rawMerges = (sources: Record<string, string>): string[] =>
-    Object.entries(sources).flatMap(([file, src]) =>
-      [
-        ...src.replace(/\s+/g, " ").matchAll(/\bgetIntent\([^)]*\)\s*\?\?\s*declared/g),
-      ].map(match => `${file}: ${match[0]}`),
-    );
+  /** Raw intent > declared merges outside the resolver: a getIntent(...) call
+   *  followed by ?? or || and a declared fallback. The call is read with
+   *  balanced parentheses (an argument may contain ')'), newlines are flattened
+   *  first, and both the camelCase readers and the DECLARED_ table count. A
+   *  merge onto a non-declared derived value (size's firstAuthorRadius) and one
+   *  hidden behind an intermediate variable are out of this guard's contract. */
+  const rawMerges = (sources: Record<string, string>): string[] => {
+    const hits: string[] = [];
+    for (const [file, src] of Object.entries(sources)) {
+      const flat = src.replace(/\s+/g, " ");
+      for (const match of flat.matchAll(/\bgetIntent\s*\(/g)) {
+        let i = (match.index ?? 0) + match[0].length;
+        let depth = 1;
+        while (i < flat.length && depth > 0) {
+          if (flat[i] === "(") depth += 1;
+          else if (flat[i] === ")") depth -= 1;
+          i += 1;
+        }
+        const after = flat.slice(i, i + 60);
+        if (/^\s*(?:\?\?|\|\|)\s*(?:DECLARED_|declared)/.test(after)) {
+          hits.push(
+            `${file}: ${flat.slice(match.index, i)}${after.trim().split(/[ (]/)[0]}`,
+          );
+        }
+      }
+    }
+    return hits;
+  };
 
   it("prefers a stored intent over the declared fallback", () => {
     const { ui } = initFixture();
@@ -56,12 +74,21 @@ describe("resolveIntent: the one intent > declared merge", () => {
 
   it("spells the merge only in resolveIntent", () => {
     expect(rawMerges(styleSources())).toEqual([]);
-    // Teeth: a raw merge in a consumer is caught, never silently allowed.
+    // Teeth: every spelling shape is caught, never silently allowed.
+    expect(
+      rawMerges({
+        "probe.ts": [
+          "const a = getIntent(ui, id, INTENT.FILL_COLOR) ?? declaredFillColor(ui, id);",
+          "const b = getIntent(fn(x), INTENT.FILL_OPACITY) || DECLARED_FILL[INTENT.FILL_OPACITY];",
+        ].join("\n"),
+      }),
+    ).toHaveLength(2);
+    // Out of contract: a derived (non-declared) fallback is not a raw merge.
     expect(
       rawMerges({
         "probe.ts":
-          "const x = getIntent(ui, id, INTENT.FILL_COLOR) ?? declaredFillColor(ui, id);",
+          "const c = getIntent(ui, id, INTENT.SIZE) ?? firstAuthorRadius(ui, id);",
       }),
-    ).toHaveLength(1);
+    ).toEqual([]);
   });
 });
