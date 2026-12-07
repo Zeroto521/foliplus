@@ -248,6 +248,22 @@ describe("filterLeafSet — hidden set", () => {
     expect(hidden.has(c)).toBe(true);
   });
 
+  it("filters a boolean field through its enum option", () => {
+    const on = makeLeaf("marker", { flag: true });
+    const off = makeLeaf("marker", { flag: false });
+    const feat = buildFilterFeatures(group(on, off));
+    // The panel offers the labels, the bag keeps the raw boolean.
+    expect(feat.enumFields).toContain("flag");
+    expect(feat.enumValues.flag).toEqual(["true", "false"]);
+    const hidden = filterLeafSet(feat.features, {
+      kind: "enum",
+      field: "flag",
+      values: ["true"],
+    });
+    expect(hidden.has(off)).toBe(true);
+    expect(hidden.has(on)).toBe(false);
+  });
+
   it("hides a non-filterable leaf (empty bag) when a filter is active", () => {
     const bare = makeLeaf("marker");
     const a = makeLeaf("marker", { score: 10 });
