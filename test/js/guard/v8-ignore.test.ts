@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync, statSync } from "fs";
-import { join, relative, resolve } from "path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "fs";
+import { relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 // v8-ignore drift guard.
@@ -28,16 +29,6 @@ const SKIP_DIR = new Set(["node_modules", "dist", "coverage", ".git"]);
 const PER_FILE_MAX = 3;
 const REPO_MAX = 30;
 
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIR.has(name)) continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-}
-
 /** Is a candidate label line semantically meaningful? A label must name a
  *  reason, not a placeholder: `// unreachable: TODO` is a label in name only. */
 export function isLabelMeaningful(line: string): boolean {
@@ -64,7 +55,7 @@ function collectDirectives(file: string): { line: number; labeled: boolean }[] {
 }
 
 describe("v8 ignore comments are labeled and bounded", () => {
-  const files = walk(JS_DIR, []);
+  const files = [...walkFiles(JS_DIR, { skip: SKIP_DIR, extensions: [".ts"] })];
   const perFile = new Map<string, { line: number; labeled: boolean }[]>();
   let total = 0;
   for (const file of files) {

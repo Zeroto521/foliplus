@@ -251,6 +251,36 @@ class TestFolderRowBrowser(LayerControlBrowserBase):
                 assert icon["right"] <= more["left"], (
                     f"icon overlaps more: icon right={icon['right']} more left={more['left']}"
                 )
+                # Computed style, not only geometry: the role header is a grid
+                # row with the toggle-all padding recipe and a pointer cursor.
+                style = row["style"]
+                assert style["display"] == "grid", (
+                    f"role row must be a grid, got {style['display']}"
+                )
+                assert style["padding"] == row["expectedPadding"], (
+                    f"role row padding {style['padding']} != token recipe "
+                    f"{row['expectedPadding']}"
+                )
+                assert style["cursor"] == "pointer", (
+                    f"role row is clickable, got cursor {style['cursor']}"
+                )
+            # Hover: the row recipe is keyed on the rail's interaction
+            # attribute, so the paint and the state cannot disagree. Assert
+            # the relation instead of a magic colour.
+            before_hover = page.evaluate(_js("LayerControl/read_role_row_layout"))[0][
+                "style"
+            ]
+            page.hover(".foliplus-layer-role")
+            page.wait_for_timeout(150)
+            after_hover = page.evaluate(_js("LayerControl/read_role_row_layout"))[0][
+                "style"
+            ]
+            assert after_hover["interaction"] == "hover", (
+                f"hover did not reach the role row: {before_hover} -> {after_hover}"
+            )
+            assert after_hover["boxShadow"] != "none", (
+                "role row carries the hover state but paints no glow"
+            )
             assert not errors, f"console errors: {errors}"
 
     def _page_two_folders(self, browser, tmp_path):

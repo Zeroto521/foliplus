@@ -430,20 +430,24 @@
       opacity: var(--foliplus-alpha-70);
       cursor: grabbing;
     }
-    &[data-foliplus-drop="before"] {
-      border-top: var(--foliplus-drag-border-width) solid var(--foliplus-accent-primary);
+    /* The insertion gap's shared paint: one wash and one pulse for both
+       directions; the edge and its shadow stay per direction below. No
+       declaration is common to all five drop states, so a single base block
+       would have to invent one and change the computed style. */
+    &[data-foliplus-drop="before"],
+    &[data-foliplus-drop="after"] {
       background: var(--foliplus-accent-soft-bg);
-      box-shadow: var(--foliplus-drag-top-shadow);
       animation: foliplus-drag-pulse var(--foliplus-motion-slow) ease-in-out
         var(--foliplus-drag-pulse-count);
+    }
+    &[data-foliplus-drop="before"] {
+      border-top: var(--foliplus-drag-border-width) solid var(--foliplus-accent-primary);
+      box-shadow: var(--foliplus-drag-top-shadow);
     }
     &[data-foliplus-drop="after"] {
       border-bottom: var(--foliplus-drag-border-width) solid
         var(--foliplus-accent-primary);
-      background: var(--foliplus-accent-soft-bg);
       box-shadow: var(--foliplus-drag-bottom-shadow);
-      animation: foliplus-drag-pulse var(--foliplus-motion-slow) ease-in-out
-        var(--foliplus-drag-pulse-count);
     }
     &[data-foliplus-drop="join"] {
       background: var(--foliplus-accent-soft-bg);

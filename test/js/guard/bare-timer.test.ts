@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync, statSync } from "fs";
-import { join, relative, resolve } from "path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "fs";
+import { relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 // Bare-timer drift guard.
@@ -126,16 +127,6 @@ const ALLOWED: AllowedSite[] = [
   },
 ];
 
-function walk(dir: string, out: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIR.has(name)) continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-}
-
 /** Drop line comments before matching, so prose about setTimeout is not a call. */
 function codeOnly(line: string): string {
   const trimmed = line.trim();
@@ -157,12 +148,43 @@ interface CodeSite {
 
 const squash = (src: string): string => src.replace(/\s+/g, " ").trim();
 
+/** Code tokens: whitespace and line shape are gone, punctuation stays. */
+const tokenize = (src: string): string[] =>
+  src.match(/[A-Za-z_$][\w$]*|\d+(?:\.\d+)?|\S/g) ?? [];
+
+/** The token sequence a fingerprint compares. A trailing comma before a
+ *  closer is dropped: prettier adds exactly that comma when it wraps
+ *  arguments, so the same call must match in both spellings. */
+const fingerprint = (src: string): string[] => {
+  const tokens = tokenize(src);
+  return tokens.filter(
+    (token, i) => !(token === "," && /^[)\]}]$/.test(tokens[i + 1] ?? "")),
+  );
+};
+
+/** Token-aligned containment: a fingerprint matches a whole token run, never
+ *  half of a longer identifier. */
+const containsFingerprint = (haystack: string, needle: string): boolean => {
+  const want = fingerprint(needle);
+  if (want.length === 0) return false;
+  const have = fingerprint(haystack);
+  outer: for (let i = 0; i + want.length <= have.length; i++) {
+    for (let j = 0; j < want.length; j++) {
+      if (have[i + j] !== want[j]) continue outer;
+    }
+    return true;
+  }
+  return false;
+};
+
 /** Code from one call site onward, normalised for fingerprint matching.
  *
  *  A fingerprint is code, not a line: a call prettier wraps over several lines
  *  must match the same entry as its one-line form. The window starts at the
  *  call line and stops when the call's parentheses balance (or at a cap, so a
- *  malformed line cannot swallow the file). */
+ *  malformed line cannot swallow the file). The window starts at the call
+ *  line: an expression prefix left on the previous line (a `return` or an
+ *  arrow body) cannot be read back, and no normalization can recover it. */
 function codeWindow(lines: string[], start: number): string {
   const parts: string[] = [];
   let depth = 0;
@@ -180,7 +202,7 @@ function codeWindow(lines: string[], start: number): string {
 
 function codeSites(): CodeSite[] {
   const sites: CodeSite[] = [];
-  for (const abs of walk(JS_DIR, [])) {
+  for (const abs of walkFiles(JS_DIR, { skip: SKIP_DIR, extensions: [".ts"] })) {
     const file = relative(REPO_ROOT, abs).split("\\").join("/");
     const lines = readFileSync(abs, "utf-8").split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
@@ -196,7 +218,7 @@ function codeSites(): CodeSite[] {
 /** A site is covered when a whitelist entry names its file and code fragment. */
 function isAllowed(site: CodeSite): boolean {
   return ALLOWED.some(
-    entry => entry.file === site.file && site.window.includes(squash(entry.code)),
+    entry => entry.file === site.file && containsFingerprint(site.window, entry.code),
   );
 }
 
@@ -217,7 +239,8 @@ describe("bare-timer guard", () => {
     const stale = ALLOWED.filter(
       entry =>
         !sites.some(
-          site => site.file === entry.file && site.window.includes(squash(entry.code)),
+          site =>
+            site.file === entry.file && containsFingerprint(site.window, entry.code),
         ),
     );
     expect(
@@ -237,9 +260,30 @@ describe("bare-timer guard", () => {
       "  100,",
       ");",
     ];
-    expect(codeWindow(lines, 0)).toContain(
-      squash("setTimeout( () => { tick(); }, 100, );"),
-    );
+    expect(
+      containsFingerprint(codeWindow(lines, 0), "setTimeout(() => { tick(); }, 100);"),
+    ).toBe(true);
+    // The real wrapped shape: one argument per line plus a trailing comma must
+    // still match the entry written on one line.
+    const wrapped = [
+      "const timeoutHandle = setTimeout(",
+      "  onTimeout,",
+      "  timeoutMs,",
+      ");",
+    ];
+    expect(
+      containsFingerprint(
+        codeWindow(wrapped, 0),
+        "const timeoutHandle = setTimeout(onTimeout, timeoutMs);",
+      ),
+    ).toBe(true);
+    // Token alignment: a different argument is not a match.
+    expect(
+      containsFingerprint(
+        codeWindow(wrapped, 0),
+        "const timeoutHandle = setTimeout(otherFn, timeoutMs);",
+      ),
+    ).toBe(false);
   });
 
   it("every whitelist entry names a real reason", () => {

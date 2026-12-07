@@ -17,14 +17,7 @@ export {
   createFoldControl,
   createPanelHeader,
 } from "./panelFold.js";
-export {
-  ROW_PANEL_EDGE,
-  ROW_PANEL_MIN_HEIGHT,
-  ROW_PANEL_TOP_INSET,
-  createRowPanel,
-  pinRowPanel,
-  unpinRowPanel,
-} from "./rowPanel.js";
+export { createRowPanel, pinRowPanel, unpinRowPanel } from "./rowPanel.js";
 export {
   drawCanvasLabel,
   prepareCanvasLabel,
@@ -37,31 +30,23 @@ export {
   nextOptionId,
   paintOptionRowContract,
   paintOptionRowSelected,
-} from "./optionRow.js";
+} from "./listbox/optionRow.js";
 export { PANEL_CLASS } from "./panelClassName.js";
 export { BUTTON_CLASS } from "./buttonClassName.js";
-export {
-  createPanelResetOutcome,
-  finishPanelReset,
-  firstUsableControl,
-  runResetSteps,
-  syncPanelAction,
-} from "./panelReset.js";
+export { finishPanelReset, firstUsableControl, syncPanelAction } from "./panelReset.js";
 export { SCALE_CLASS } from "./scaleClassName.js";
 export { FORM_CLASS } from "./form/formClassName.js";
 export { GLYPH_CLASS } from "./glyphClassName.js";
 export {
-  POPUP_ESCAPE_DELTA,
-  POPUP_HOST_RANK,
   POPUP_OVERLAY_RANK,
   applyOptionRowA11y,
   createDropdown,
   dropdownOf,
   dropdownOverlay,
-} from "./dropdown.js";
-export type { DropdownOverlay } from "./dropdown.js";
-export { writeSelectValue } from "./selectSync.js";
-export { createListbox } from "./listbox.js";
+} from "./listbox/dropdown.js";
+export type { DropdownOverlay } from "./listbox/dropdown.js";
+export { writeSelectValue } from "./listbox/selectSync.js";
+export { createListbox } from "./listbox/listbox.js";
 export { ListCursor } from "./listCursor.js";
 export {
   bindLiveColor,
@@ -77,7 +62,7 @@ export {
   numberInput,
   selectInput,
 } from "./form/form.js";
-export { computePlacement, isDegenerate } from "./placement/index.js";
+export { computePlacement } from "./placement/index.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
 export { SCHEME_PICKER_CLASS } from "./form/schemePickerClassName.js";
 export { createSchemePicker } from "./form/schemePicker.js";
@@ -85,13 +70,12 @@ export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";
 export { SLIDER_CLASS } from "./sliderClassName.js";
 export { CHECKBOX_CLASS } from "./checkboxClassName.js";
 export { createCheckbox, setCheckboxState, triStateOf } from "./checkbox.js";
-export type { TriState } from "./checkbox.js";
 export { LABEL_CLASS } from "./labelClassName.js";
 export { numberFormatOptions, renderLabelControls } from "./labelControl.js";
 export type { LabelStyleValues } from "./labelControl.js";
 export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./form/rampForm.js";
-export { ensureActiveVisible } from "./scrollIntoView.js";
-export { measureScrollbarLane, publishScrollbarLane } from "./scrollbarLane.js";
+export { ensureActiveVisible } from "./listbox/scrollIntoView.js";
+export { publishScrollbarLane } from "./listbox/scrollbarLane.js";
 export type {
   CanvasLabelStyle,
   Dropdown,
