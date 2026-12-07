@@ -53,11 +53,12 @@ FOLIPLUS_KEYS = frozenset(
 def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None:
     """Read one layer's foliplus={...} namespace, or None when unusable.
 
-    Returns the raw mapping when the layer declares one, else ``None``: "no
+    Returns the declared mapping when the layer has one, else ``None``: "no
     declaration" and "declared but not a mapping" are the same downstream state
     (each caller keeps its own fact undeclared). Unknown keys and non-mapping
-    ``fill``/``label`` values are warned here so every reader reports the same
-    shape errors; the caller then normalises the key it owns.
+    values of the mapping-valued keys are warned here so every reader reports
+    the same shape errors once; those values are then dropped from the returned
+    mapping, and the caller normalises the key it owns.
     """
     # Two declaration channels are accepted so third-party/custom layers
     # declare a folder the same way foliplus layers do:
@@ -89,6 +90,7 @@ def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None
         )
         return None
 
+    shape_keys = {FILL_KEY, LABEL_KEY, FILTER_KEY, BORDER_KEY, ICON_KEY, MARKER_KEY}
     for key, value in raw.items():
         if key not in FOLIPLUS_KEYS:
             warn_foliplus(
@@ -97,21 +99,22 @@ def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None
                 f"foliplus key {key!r}; expected one of "
                 f"{sorted(FOLIPLUS_KEYS)} - ignored",
             )
-        elif key in {
-            FILL_KEY,
-            LABEL_KEY,
-            FILTER_KEY,
-            BORDER_KEY,
-            ICON_KEY,
-            MARKER_KEY,
-        } and not isinstance(value, dict):
+        elif key in shape_keys and not isinstance(value, dict):
             warn_foliplus(
                 f"{layer_name}:shape:{key}:{type(value).__name__}",
                 f"LayerControl: layer {layer_name!r} declares "
                 f"foliplus[{key!r}] as {type(value).__name__}; expected a "
                 "mapping - ignored",
             )
-    return raw
+    # A shape error is already reported above; hand the per-key readers only
+    # well-shaped values so the same fact is not warned twice (each reader
+    # treats an absent value as "not declared", the same state as an invalid
+    # one). Unknown keys stay in the mapping for callers that inspect them.
+    return {
+        key: value
+        for key, value in raw.items()
+        if key not in shape_keys or isinstance(value, dict)
+    }
 
 
 def declared_zoom_range(item: Layer, layer_name: str) -> dict[str, int] | None:

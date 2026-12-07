@@ -573,6 +573,26 @@ def test_third_source_reuses_shared_normaliser():
     assert demo_declared_filter(layer, "Pop") == declared_filter(layer, "Pop")
 
 
+@pytest.mark.parametrize("key", ["fill", "label", "filter", "border"])
+def test_non_mapping_declaration_warns_once(key: str) -> None:
+    # The namespace shape gate is the single owner of the shape warning; the
+    # per-key reader runs on the dropped value and must stay quiet, so one typo
+    # prints one attributable line, not two identical ones.
+    # A unique layer name keeps the process-wide warning de-dupe from having
+    # seen this note in an earlier test of the same file.
+    layer = _geo(name=f"shape-once-{key}", foliplus={key: "nope"})
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        _render(layer)
+    messages = [str(w.message) for w in caught]
+    matching = [
+        message
+        for message in messages
+        if f"foliplus[{key!r}]" in message and "expected a mapping" in message
+    ]
+    assert len(matching) == 1, messages
+
+
 def test_declared_border_follow_fill_is_read():
     layer = _geo(foliplus={"border": {"mode": "follow_fill"}})
     assert declared_border(layer, "Declared") == {"mode": "follow_fill"}
