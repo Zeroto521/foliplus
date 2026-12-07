@@ -5,7 +5,6 @@ import { Cache } from "#foliplus/platform/cache.js";
 import { createTimers } from "#platform/timer.js";
 import { AUTOCOMPLETE, MODE } from "#control/SearchControl/const.js";
 import {
-  buildSearchUrl,
   fetchSuggestions,
   initDebouncedFetch,
   searchAddress,
@@ -131,27 +130,41 @@ describe("initDebouncedFetch", () => {
   });
 });
 
-describe("buildSearchUrl", () => {
+describe("fetchSuggestions request URL", () => {
+  /** Call fetchSuggestions and return the URL it hands to fetch. The response
+   *  never settles: these cases assert the request, not the rendered result. */
+  const urlFor = (ctrl: any, q: string): string => {
+    const calls: unknown[] = [];
+    globalThis.fetch = vi.fn((url: unknown) => {
+      calls.push(url);
+      return new Promise(() => {});
+    }) as unknown as typeof fetch;
+    fetchSuggestions(ctrl, q);
+    return String(calls[0]);
+  };
+
   it("includes query, limit, and center coordinates", () => {
-    const ctrl: any = { ...ctx() };
-    const url = buildSearchUrl(ctrl, "test query", 5);
+    const url = urlFor(makeFixture(), "test query");
     expect(url).toContain("q=test+query");
-    expect(url).toContain("limit=5");
+    expect(url).toContain(`limit=${AUTOCOMPLETE.MAX_ITEMS}`);
     expect(url).toContain("lon=119.3");
     expect(url).toContain("lat=26.08");
     expect(url).toContain("nominatim.openstreetmap.org");
   });
 
   it("sends the active locale as accept-language so results match the UI language", () => {
-    const ctrl: any = { ...ctx(), config: { ...ctx().config, locale_code: "zh" } };
-    const url = buildSearchUrl(ctrl, "test", 5);
-    expect(url).toContain("accept-language=zh");
+    const ctrl = makeFixture({ config: { ...ctx().config, locale_code: "zh" } });
+    expect(urlFor(ctrl, "test")).toContain("accept-language=zh");
   });
 
   it("falls back to en when no locale is configured", () => {
-    const ctrl: any = { ...ctx(), config: { ...ctx().config, locale_code: undefined } };
-    const url = buildSearchUrl(ctrl, "test", 5);
-    expect(url).toContain("accept-language=en");
+    const ctrl = makeFixture({ config: { ...ctx().config, locale_code: undefined } });
+    expect(urlFor(ctrl, "test")).toContain("accept-language=en");
+  });
+
+  it("falls back to Nominatim when the configured provider id is unknown", () => {
+    const ctrl = makeFixture({ config: { ...ctx().config, provider: "bogus" } });
+    expect(urlFor(ctrl, "Paris")).toContain("nominatim.openstreetmap.org/search");
   });
 });
 
@@ -478,12 +491,6 @@ describe("fetchSuggestions", () => {
       undefined,
       "en",
     );
-  });
-
-  it("falls back to Nominatim when the configured provider id is unknown", () => {
-    const ctrl: any = { ...ctx(), config: { ...ctx().config, provider: "bogus" } };
-    const url = buildSearchUrl(ctrl, "Paris", 5);
-    expect(url).toContain("nominatim.openstreetmap.org/search");
   });
 
   it("discards a suggestion response when the query changed meanwhile", async () => {

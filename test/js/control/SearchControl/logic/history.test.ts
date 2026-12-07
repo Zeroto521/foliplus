@@ -4,9 +4,6 @@ import { ensureModes } from "#core/lifecycle/index.js";
 import { createTimers } from "#platform/timer.js";
 import { HISTORY, MODE, RECORD_VERSION } from "#control/SearchControl/const.js";
 import {
-  addHistoryEntry,
-  clearHistory,
-  deleteHistoryEntry,
   flushHistory,
   loadHistory,
   recordHistorySearch,
@@ -240,16 +237,7 @@ describe("searchAddress — history recording", () => {
 describe("addHistoryEntry", () => {
   it("prepends a new entry and persists", () => {
     const ctrl: any = { ...ctx(), searchHistory: [] };
-    addHistoryEntry(ctrl, {
-      query: "Paris",
-      type: "addr",
-      coordDisplay: "121.4700, 31.2300",
-      addrDisplay: "Paris",
-      lng: 2.3,
-      lat: 48.8,
-      ts: 1000,
-      count: 1,
-    });
+    recordHistorySearch(ctrl, "Paris", "addr", "121.4700, 31.2300", "Paris", 2.3, 48.8);
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].query).toBe("Paris");
     expect(ctrl.searchHistory[0].count).toBe(1);
@@ -292,16 +280,7 @@ describe("addHistoryEntry", () => {
         },
       ],
     };
-    addHistoryEntry(ctrl, {
-      query: "Paris",
-      type: "addr",
-      coordDisplay: "1.5, 2.5",
-      addrDisplay: "Paris, France",
-      lng: 1.5,
-      lat: 2.5,
-      ts: 9999,
-      count: 1, // will be ignored; existing count is incremented
-    });
+    recordHistorySearch(ctrl, "Paris", "addr", "1.5, 2.5", "Paris, France", 1.5, 2.5);
     expect(ctrl.searchHistory).toHaveLength(3);
     // Paris moved to front with updated displays and incremented count
     expect(ctrl.searchHistory[0].query).toBe("Paris");
@@ -329,16 +308,7 @@ describe("addHistoryEntry", () => {
         },
       ],
     };
-    addHistoryEntry(ctrl, {
-      query: "Paris",
-      type: "addr",
-      coordDisplay: "2.3, 48.8",
-      addrDisplay: "Paris, France",
-      lng: 2.3,
-      lat: 48.8,
-      ts: 2000,
-      count: 1,
-    });
+    recordHistorySearch(ctrl, "Paris", "addr", "2.3, 48.8", "Paris, France", 2.3, 48.8);
     const stored = JSON.parse(localStorage.getItem(HISTORY.STORAGE_KEY)!);
     expect(stored.version).toBe(RECORD_VERSION);
     expect(stored.entries[0].addrDisplay).toBe("Paris, France");
@@ -360,16 +330,7 @@ describe("addHistoryEntry", () => {
         count: 1,
       })),
     };
-    addHistoryEntry(ctrl, {
-      query: "new",
-      type: "addr",
-      coordDisplay: "1.0, 1.0",
-      addrDisplay: "New",
-      lng: 1,
-      lat: 1,
-      ts: 9999,
-      count: 1,
-    });
+    recordHistorySearch(ctrl, "new", "addr", "1.0, 1.0", "New", 1, 1);
     expect(ctrl.searchHistory).toHaveLength(HISTORY.MAX_ENTRIES);
     expect(ctrl.searchHistory[0].query).toBe("new");
     expect(
@@ -394,137 +355,10 @@ describe("addHistoryEntry", () => {
         count: 1,
       })),
     };
-    addHistoryEntry(ctrl, {
-      query: "new",
-      type: "addr",
-      coordDisplay: "1.0, 1.0",
-      addrDisplay: "New",
-      lng: 1,
-      lat: 1,
-      ts: 9999,
-      count: 1,
-    });
+    recordHistorySearch(ctrl, "new", "addr", "1.0, 1.0", "New", 1, 1);
     const stored = JSON.parse(localStorage.getItem(HISTORY.STORAGE_KEY)!);
     expect(stored.entries).toHaveLength(HISTORY.MAX_ENTRIES);
     expect(stored.entries[0].query).toBe("new");
-  });
-});
-
-describe("deleteHistoryEntry", () => {
-  it("removes a matching entry and persists", () => {
-    const ctrl: any = {
-      ...ctx(),
-      searchHistory: [
-        {
-          query: "A",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "A",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-        {
-          query: "B",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "B",
-          lng: 0,
-          lat: 0,
-          ts: 2,
-          count: 1,
-        },
-      ],
-    };
-    deleteHistoryEntry(ctrl, "A");
-    expect(ctrl.searchHistory).toHaveLength(1);
-    expect(ctrl.searchHistory[0].query).toBe("B");
-    const stored = JSON.parse(localStorage.getItem(HISTORY.STORAGE_KEY)!);
-    expect(stored.entries).toHaveLength(1);
-    expect(stored.entries[0].query).toBe("B");
-  });
-
-  it("does nothing for unknown query", () => {
-    const ctrl: any = {
-      ...ctx(),
-      searchHistory: [
-        {
-          query: "A",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "A",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-      ],
-    };
-    deleteHistoryEntry(ctrl, "Z");
-    expect(ctrl.searchHistory).toHaveLength(1);
-  });
-
-  it("empties history when last entry is deleted", () => {
-    const ctrl: any = {
-      ...ctx(),
-      searchHistory: [
-        {
-          query: "Only",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "Only",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-      ],
-    };
-    deleteHistoryEntry(ctrl, "Only");
-    expect(ctrl.searchHistory).toEqual([]);
-    const stored = JSON.parse(localStorage.getItem(HISTORY.STORAGE_KEY)!);
-    expect(stored.entries).toEqual([]);
-  });
-});
-
-describe("clearHistory", () => {
-  it("empties the history array and persists", () => {
-    const ctrl: any = {
-      ...ctx(),
-      searchHistory: [
-        {
-          query: "A",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "A",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-        {
-          query: "B",
-          type: "addr",
-          coordDisplay: "",
-          addrDisplay: "B",
-          lng: 0,
-          lat: 0,
-          ts: 2,
-          count: 1,
-        },
-      ],
-    };
-    clearHistory(ctrl);
-    expect(ctrl.searchHistory).toEqual([]);
-    const loaded = loadHistory(ctx());
-    expect(loaded).toEqual([]);
-  });
-
-  it("is a no-op when history is already empty", () => {
-    const ctrl: any = { ...ctx(), searchHistory: [] };
-    clearHistory(ctrl);
-    expect(ctrl.searchHistory).toEqual([]);
   });
 });
 

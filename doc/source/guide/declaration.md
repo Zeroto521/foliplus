@@ -401,6 +401,11 @@ starting point while keeping the map clean. Labels from different layers never
 avoid each other — the layers are stacked, so an upper layer simply covers the
 lower one's; the style panel overrides this per layer.
 
+The declaration applies to the layer that carries it, and only to that layer's
+row: a container row does not inherit a child's `label` block, and a child does
+not inherit its container's. To give a layer inside a container its own label
+defaults, declare them on that layer (see the container example above).
+
 The block is normalised once on the Python side and the panel reads the
 normalised record from CONF (not the raw namespace). A wrong type, an unknown
 key or an unknown `format` warns once and is ignored; a `color` that is not a
