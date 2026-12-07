@@ -103,7 +103,6 @@ export {
 // The plain childrenOf name comes from the order resolve engine (re-exported
 // below from ./resolve/tree.js). The leaf-tree variant is aliased so tests reach
 // it through the barrel without shadowing the document query.
-export { childrenOf as childrenOfTree } from "./runtime/walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
 export { buildRoleAggregates } from "./resolve/aggregate.js";

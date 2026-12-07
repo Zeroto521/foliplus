@@ -959,7 +959,12 @@ def build_graph(
     for fp, fa in analyses.items():
         for local_sym, (source, source_sym) in fa.named_re_exports.items():
             graph[(source, source_sym)].append((fp, local_sym))
-            graph[(fp, local_sym)].append((source, source_sym))
+            # Forward to the source only for an unaliased re-export: an alias
+            # (export { live as alias }) must earn its own consumers, or it
+            # silently inherits the source symbol's liveness and can never be
+            # reported dead (the childrenOfTree blind spot).
+            if local_sym == source_sym:
+                graph[(fp, local_sym)].append((source, source_sym))
 
         for source in fa.star_re_exports:
             if source in file_exports:
