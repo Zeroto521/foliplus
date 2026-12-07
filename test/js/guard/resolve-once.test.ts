@@ -61,6 +61,9 @@ describe("resolve-once", () => {
     // The pre-alias name: a direct import would bypass the facade pin above.
     const facadeOldName = countCalls(COMMAND_DIR, "resolveOrderView(");
     const facadeInControl = countCalls(CONTROL_DIR, "resolveOrderViewOf(");
+    // The pre-alias name is the bypass the facade pin above cannot see: a raw
+    // import in control would skip apply.ts entirely, so scan for it there too.
+    const facadeOldNameInControl = countCalls(CONTROL_DIR, "resolveOrderView(");
     // The effect sequence must consume the resolve callback once: a second
     // ctx.resolve() is a second full projection the facade count cannot see.
     const effectResolve = countCalls(COMMAND_DIR, "ctx.resolve()");
@@ -76,6 +79,7 @@ describe("resolve-once", () => {
       [],
     );
     expect(facadeInControl.files).toEqual([]);
+    expect(facadeOldNameInControl.files).toEqual([]);
     expect(effectResolve.files, "effect.ts consumes resolve exactly once").toEqual([
       "foliplus/js/core/layer/command/effect.ts x1",
     ]);
