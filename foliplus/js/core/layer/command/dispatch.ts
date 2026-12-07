@@ -6,10 +6,10 @@
 // exactly one assignment site outside the controller's boot seed.
 import { layerKeyOf } from "../model/default.js";
 import { type OrderDoc, isOrderDoc } from "../model/doc.js";
+import type { LayerRole } from "../role.js";
 import { type ApplyPorts, applyOrder } from "./apply.js";
 import { restore, suppress } from "./operation.js";
 import { markIntentPlacement, presentDeclared } from "./present.js";
-import type { LayerRole } from "#core/layer/index.js";
 
 type CommandOpts = { persist: boolean | "auto"; force?: boolean };
 

@@ -7,6 +7,7 @@
 // no version field and no migrator: an unknown or incomplete shape fails isOrderDoc
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
+import type { LayerRole } from "../role.js";
 import { type FilterRecord, sanitizeFilterRecord } from "./filterIntent.js";
 import { normalizeFolderName } from "./folderName.js";
 import {
@@ -19,7 +20,6 @@ import {
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
 import { isNonEmptyString } from "./util.js";
-import type { LayerRole } from "#core/layer/index.js";
 
 /** One node of the order document. `name` is only set on folder/group nodes. */
 interface OrderNode {

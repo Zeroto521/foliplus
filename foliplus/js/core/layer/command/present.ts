@@ -17,7 +17,7 @@ import {
 import { ORDER_KIND } from "../model/kind.js";
 import { rankBetween, rankStart } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
-import type { LayerRole } from "#core/layer/index.js";
+import type { LayerRole } from "../role.js";
 
 type ReconcileState = "hidden" | "role-changed" | "no-op" | "present";
 
