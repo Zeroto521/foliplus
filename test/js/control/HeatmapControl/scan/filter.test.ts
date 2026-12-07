@@ -1176,3 +1176,15 @@ describe("HeatmapControl filter owner", () => {
 });
 
 // ── Field linkage (first batch of the #724 review) ──
+
+describe("HeatmapManager — reserved filter source ids", () => {
+  it("refuses a source id that reuses a built-in filter slot", () => {
+    const manager = seedable({ ...RANGE });
+    // Built-in slots own the bare names; a heatmap source with one of those
+    // ids would silently share their persisted namespace.
+    expect(() => manager.ensureFilterHost("measure")).toThrow(/reserved/);
+    expect(() => manager.ensureFilterHost("generic")).toThrow(/reserved/);
+    // An ordinary layer id still registers.
+    expect(() => manager.ensureFilterHost("pts")).not.toThrow();
+  });
+});

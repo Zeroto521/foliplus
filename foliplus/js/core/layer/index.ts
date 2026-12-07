@@ -217,6 +217,7 @@ export {
   FILTER_SOURCE,
   HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
+  isBuiltinFilterSource,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
