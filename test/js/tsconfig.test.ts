@@ -580,7 +580,7 @@ describe("bypass scan teeth", () => {
     // rejects it on purpose; this pins the difference so a future `\b`-based
     // rewrite does not silently start parsing every file to chase it.
     const source = "const x = y as any$Foo;";
-    expect((sourceViews(source).code.match(/\bas\s+any\b/g) || []).length).toBe(1);
+    expect((sourceViews(source).code.match(AS_ANY) || []).length).toBe(1);
     expect(hasTokenSequence(source, /\bas\b/g, ["any"])).toBe(false);
   });
 
