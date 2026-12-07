@@ -11,7 +11,6 @@ import { walkFiles } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GLYPH_PREFIXES } from "#core/leaflet/index.js";
 
 const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
@@ -77,6 +76,12 @@ describe("glyph prefix parameterization", () => {
     const block = src.match(/  LayerControl: \{\n((?:^    .*\n)*)^  \},/m);
     expect(block).not.toBeNull();
     const field = block?.[1].match(/icon_prefix: "([^"]+)"/);
-    expect(field?.[1]).toBe(GLYPH_PREFIXES.solid);
+    // Read the family from the one declaration the first case pins, instead of
+    // the retired export: the source line IS the single source.
+    const solid = /solid:\s*"([^"]+)"/.exec(
+      readFileSync(resolve(REPO_ROOT, PREFIX_TABLE_FILE), "utf8"),
+    )?.[1];
+    expect(solid).toBeDefined();
+    expect(field?.[1]).toBe(solid);
   });
 });
