@@ -666,6 +666,19 @@ describe("DNF-lite and empty-selection invariants", () => {
     expect(kept({ kind: "and", children: [emptyEnum, r] })).toEqual(kept(r));
     expect(kept({ kind: "or", children: [emptyEnum, r] })).toEqual(all);
   });
+
+  it("a boolean field matches through its enum option label", () => {
+    // The bag keeps the raw boolean (so it stays distinct from the string
+    // "true"), but the panel offers the "true"/"false" labels: matching must
+    // spell the value the same way or a boolean dimension can never match.
+    const flagOn: LayerFilter = { kind: "enum", field: "flag", values: ["true"] };
+    expect(matchesValues({ flag: true }, flagOn)).toBe(true);
+    expect(matchesValues({ flag: false }, flagOn)).toBe(false);
+    expect(compiledMatches({ flag: true }, flagOn)).toBe(true);
+    expect(compiledMatches({ flag: false }, flagOn)).toBe(false);
+    // A real string "true" carries the same option label and still matches.
+    expect(matchesValues({ flag: "true" }, flagOn)).toBe(true);
+  });
 });
 
 describe("parsePersistedFilter enum", () => {

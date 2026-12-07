@@ -144,7 +144,11 @@ const matchesValues = (
     case "enum": {
       if (expr.values.length === 0) return true;
       const v = fields[expr.field];
-      return typeof v === "string" && expr.values.includes(v);
+      // A boolean field carries the raw value in the bag but is offered to the
+      // panel as the "true"/"false" enum options, so matching spells it the
+      // same way the option label does.
+      const word = typeof v === "boolean" ? String(v) : v;
+      return typeof word === "string" && expr.values.includes(word);
     }
     case "atom": {
       const v = fields[expr.field];
@@ -197,7 +201,9 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
       return fields => {
         if (values.length === 0) return true;
         const v = fields[field];
-        return typeof v === "string" && set.has(v);
+        // Same boolean spelling as the interpreter (see matchesValues).
+        const word = typeof v === "boolean" ? String(v) : v;
+        return typeof word === "string" && set.has(word);
       };
     }
     case FILTER_KIND.ATOM: {
