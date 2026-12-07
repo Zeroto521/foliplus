@@ -73,7 +73,6 @@ _DYNAMIC_SUPPLEMENT: set[str] = {
     "LayerControl.sub_layers_count_tooltip",
     "LayerControl.layers_count_tooltip",
     # labelKey / titleKey passed as function parameters.
-    "LayerControl.data_layer_label",
     "LocateControl.popup_title_geo",
     # localeFallback() in core/geocode/geocoder.ts — dynamic key lookup.
     "MeasureControl.geo_fail",
