@@ -1,6 +1,6 @@
 // core/layer/runtime/presence — registry-derived presence and per-layer runtime rows.
 // One runtime module for the registry projection and its derived/transient state.
-import { NODE_KEY_PREFIX } from "../model/kind.js";
+import { layerIdOf } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
 import type { LayerSnapshot } from "../query/type.js";
 import type { LayerFilterFeatures } from "../resolve/filterFeature.js";
@@ -24,11 +24,6 @@ interface PresenceIndex {
   byId: ReadonlyMap<string, LayerInfo>;
   present: (key: string) => boolean;
 }
-
-const layerIdOf = (key: string): string | null =>
-  key.startsWith(NODE_KEY_PREFIX.LAYER)
-    ? key.slice(NODE_KEY_PREFIX.LAYER.length)
-    : null;
 
 /** Derive the presence index from a registry snapshot. Two walks (ids, then
  *  id-to-info) are intentional: each is a one-purpose projection and callers that

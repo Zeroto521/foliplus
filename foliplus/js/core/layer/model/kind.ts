@@ -74,6 +74,11 @@ const NODE_KEY_PREFIX = {
 const kindOfKey = (key: string): OrderKind | null =>
   ORDER_KINDS.find(kind => key.startsWith(ORDER_KIND_DESCRIPTOR[kind].prefix)) ?? null;
 
+/** The layer id encoded in a layer node key, or null when the key is not a
+ *  layer key. The one decoder: no caller slices the layer prefix by hand. */
+const layerIdOf = (key: string): string | null =>
+  kindOfKey(key) === ORDER_KIND.LAYER ? key.slice(NODE_KEY_PREFIX.LAYER.length) : null;
+
 /** A branch is a kind whose descriptor accepts at least one child kind. */
 const isBranchKind = (kind: OrderKind): kind is BranchKind =>
   ORDER_KIND_DESCRIPTOR[kind]?.canContain.length > 0;
@@ -85,5 +90,6 @@ export {
   ORDER_KIND_DESCRIPTOR,
   isBranchKind,
   kindOfKey,
+  layerIdOf,
 };
 export type { BranchKind, OrderKind };

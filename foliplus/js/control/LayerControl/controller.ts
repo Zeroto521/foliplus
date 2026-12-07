@@ -70,7 +70,6 @@ import {
   type LayerViewLayer,
   type LayerViewRow,
   type LayerVisibilityCommand,
-  NODE_KEY_PREFIX,
   type OrderDoc,
   type OrderView,
   PaneManager,
@@ -95,6 +94,7 @@ import {
   findLayer,
   folderOf,
   forwardDispatch,
+  layerIdOf,
   layerKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -1130,9 +1130,7 @@ class LayerController implements LayerAPI {
     const nameByKey = new Map<string, string>();
     for (const role of roles) {
       for (const row of this.lastView.rows[role]) {
-        const id = row.key.startsWith(NODE_KEY_PREFIX.LAYER)
-          ? row.key.slice(NODE_KEY_PREFIX.LAYER.length)
-          : undefined;
+        const id = layerIdOf(row.key) ?? undefined;
         const info = id === undefined ? undefined : this.layerRegistry.get(id);
         nameByKey.set(row.key, info?.name ?? row.name ?? "");
       }
@@ -1142,9 +1140,7 @@ class LayerController implements LayerAPI {
     let order = 0;
     for (const role of roles) {
       for (const row of this.lastView.rows[role]) {
-        const id = row.key.startsWith(NODE_KEY_PREFIX.LAYER)
-          ? row.key.slice(NODE_KEY_PREFIX.LAYER.length)
-          : undefined;
+        const id = layerIdOf(row.key) ?? undefined;
         const info = id === undefined ? undefined : this.layerRegistry.get(id);
         const parentKey = this.orderDoc.nodes[row.key]?.parent ?? null;
         const path: string[] = [];

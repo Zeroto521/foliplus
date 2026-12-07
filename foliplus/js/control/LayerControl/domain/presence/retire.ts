@@ -24,13 +24,13 @@ import {
   type LayerInfo,
   type LayerInfoRegistry,
   type LayerKind,
-  NODE_KEY_PREFIX,
   ORDER_KIND,
   type OrderDoc,
   ROLE,
   type createLeafElementCache,
   type createLeafHiddenIndex,
   invalidateFilterLeafSet,
+  layerIdOf,
   layerKeyOf,
 } from "#core/layer/index.js";
 import { finalize } from "#platform/finalize.js";
@@ -219,7 +219,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // goes (hard constraint 1 / builder-4 ④). Only FOLDER keys count — a
     // root-layer entry (`layer:<id>`) in the order mirror is not a folder.
     const roleKeys = (host.folderView.order[role] ?? []).filter(
-      key => !key.startsWith(NODE_KEY_PREFIX.LAYER),
+      key => layerIdOf(key) === null,
     );
     if (!container.querySelector(anchorSel) && roleKeys.length === 0) {
       container

@@ -15,7 +15,6 @@ import {
   type LayerInfoRegistry,
   type LayerKind,
   type LayerRole,
-  NODE_KEY_PREFIX,
   ORDER_KIND,
   type OrderDoc,
   ROLE,
@@ -26,6 +25,7 @@ import {
   folderNameTooLong,
   folderOf,
   freeFolderDocKey,
+  layerIdOf,
   layerKeyOf,
   normalizeFolderName,
   childrenOf as orderChildrenOf,
@@ -296,12 +296,11 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       // The drag passes panel-facing keys (bare stored folder keys); the doc
       // is role-namespaced. Resolve both sides to doc keys: a stored key wins,
       // a display name is the fallback for a reference that predates it.
-      const docKey = key.startsWith(NODE_KEY_PREFIX.LAYER)
-        ? key
-        : folderKeyOfRef(docOf(), role, key);
-      const docTarget = targetKey.startsWith(NODE_KEY_PREFIX.LAYER)
-        ? targetKey
-        : folderKeyOfRef(docOf(), role, targetKey);
+      const docKey = layerIdOf(key) !== null ? key : folderKeyOfRef(docOf(), role, key);
+      const docTarget =
+        layerIdOf(targetKey) !== null
+          ? targetKey
+          : folderKeyOfRef(docOf(), role, targetKey);
       if (docKey === null || docTarget === null) return false;
       const next = orderMoveBranch(docOf(), docKey, docTarget, after);
       if (next === docOf()) return false;
@@ -356,7 +355,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const entryKey =
         beforeEntry === null
           ? null
-          : beforeEntry.startsWith(NODE_KEY_PREFIX.LAYER)
+          : layerIdOf(beforeEntry) !== null
             ? beforeEntry
             : (folderKeyOfRef(docOf(), layerInfo.role, beforeEntry) ?? beforeEntry);
       const siblings = orderChildrenOf(docOf(), null).filter(
@@ -539,15 +538,15 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const node = docOf().nodes[key];
       if (node === undefined) return null;
       if (node.kind === ORDER_KIND.LAYER) {
-        return registryOf().get(key.slice(NODE_KEY_PREFIX.LAYER.length))?.role ?? null;
+        const id = layerIdOf(key);
+        return id === null ? null : (registryOf().get(id)?.role ?? null);
       }
       const member = orderChildrenOf(docOf(), key)[0];
       if (member !== undefined) {
         const mn = docOf().nodes[member];
         if (mn?.kind === ORDER_KIND.LAYER) {
-          return (
-            registryOf().get(member.slice(NODE_KEY_PREFIX.LAYER.length))?.role ?? null
-          );
+          const id = layerIdOf(member);
+          return id === null ? null : (registryOf().get(id)?.role ?? null);
         }
       }
       return node.kind === ORDER_KIND.FOLDER ? (node.role ?? null) : null;
@@ -575,7 +574,8 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const next = orderStepNode(docOf(), rowKey, up ? -1 : 1);
       if (next === docOf()) return false;
       if (node.kind === ORDER_KIND.LAYER) {
-        const id = rowKey.slice(NODE_KEY_PREFIX.LAYER.length);
+        const id = layerIdOf(rowKey);
+        if (id === null) return false;
         const item = registryOf().get(id);
         if (!item) return false;
         return this.commitReorder(id, item, () =>

@@ -78,7 +78,7 @@ import {
   VIEW_CHANGE_HINT_KIND,
   ensureEvents,
 } from "#core/event/index.js";
-import { NODE_KEY_PREFIX, ROLE } from "#core/layer/index.js";
+import { ROLE, layerIdOf } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 
 /**
@@ -434,10 +434,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // effect helpers to run — every value is read back from the registry or
   // LayerAPI.view(), never from the payload.
   let appliedViewVersion = -1;
-  const viewIdOf = (key: string): string =>
-    key.startsWith(NODE_KEY_PREFIX.LAYER)
-      ? key.slice(NODE_KEY_PREFIX.LAYER.length)
-      : key;
+  const viewIdOf = (key: string): string => layerIdOf(key) ?? key;
   const applyRowEffects = (
     id: string,
     membershipHint: boolean,
