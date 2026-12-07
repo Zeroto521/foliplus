@@ -111,6 +111,9 @@ describe("row model golden DOM parity", () => {
     const { manager, ui } = initFixture({ data });
     rebuildList(ui);
     manager.registerLayer({ id: "late", name: "Late", role: ROLE.OVERLAY });
+    // A base-role late row repaints the base role header too: its sentence label
+    // is the one branch the overlay registration never reaches.
+    manager.registerLayer({ id: "lateBase", name: "Late Base", role: ROLE.BASE });
     expectGolden(ui);
   });
 
