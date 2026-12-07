@@ -73,7 +73,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing helpers with no control instance in scope: the input-commit helper; the caller owns teardown, and BaseControl can't be reached from the helper's signature (the wheel containment moved to the unified bindFloatingGestures entry in platform/floating.ts)",
   },
   {
-    f: "ui/panel/panelFold.ts",
+    f: "ui/panel/fold.ts",
     n: 5,
     pairedOff: 0,
     reason:
@@ -773,7 +773,7 @@ describe("floating gesture containment", () => {
     //    (content, panelContent); ui/listbox/listbox.ts binds the inline-listbox
     //    root (the portalled listbox goes through mountFloating).
     expect(
-      gesturesByFile.get("ui/panel/panelHost.ts"),
+      gesturesByFile.get("ui/panel/host.ts"),
       "panel control factory binds its resident root",
     ).toBe(1);
     expect(

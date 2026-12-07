@@ -525,6 +525,16 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
+    "file": "test/js/core/layer/runtime/layerFactory.canvas.test.ts",
+    "count": 2,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
+    "file": "test/js/core/layer/runtime/layerFactory.surface.test.ts",
+    "count": 1,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
     "file": "test/js/core/layer/runtime/layerFactory.test.ts",
     "count": 7,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
@@ -700,17 +710,17 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/ui/panel/panelFold.test.ts",
+    "file": "test/js/ui/panel/fold.test.ts",
     "count": 3,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/ui/panel/panelHost.test.ts",
+    "file": "test/js/ui/panel/host.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/ui/panel/panelReset.test.ts",
+    "file": "test/js/ui/panel/reset.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },

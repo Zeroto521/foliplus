@@ -23,7 +23,7 @@
 // Direction 2 (module -> test): every executable module under the shared tiers
 // (platform/, ui/, core/) must have a same-named test, unless named in
 // INTENTIONAL_NO_TEST. Barrels and declaration-only files (index.ts, type.ts,
-// const.ts, *ClassName.ts, *.d.ts) are exempt by kind: they carry no behaviour
+// const.ts, className.ts / *ClassName.ts, *.d.ts) are exempt by kind: they carry no behaviour
 // of their own. Component internals (control/) are covered by the integration
 // and browser suites rather than same-named unit tests, so that tier is out of
 // scope for this direction.
@@ -43,7 +43,15 @@ const ROOT = resolve(".");
 const TIERS = ["platform", "ui", "core"] as const;
 
 /** Files that declare a shape but hold no behaviour: no same-named test needed. */
-const DECLARATION_ONLY = [/^index$/, /^type$/, /^const$/, /ClassName$/, /\.d$/];
+const DECLARATION_ONLY = [
+  /^index$/,
+  /^type$/,
+  /^const$/,
+  // A class-name vocabulary table: the older `*ClassName.ts` spelling and the
+  // de-stuttered `className.ts` (ui/panel/className.ts) are the same kind.
+  /^className$|ClassName$/,
+  /\.d$/,
+];
 
 /** Tests with no single production module, keyed by stem under test/js/. */
 const NON_MIRRORED_TEST: Record<string, string> = {
