@@ -34,6 +34,8 @@ const JS_COLOR = "foliplus/js/platform/color.ts";
 const JS_ROLE = "foliplus/js/core/layer/const.ts";
 const JS_FORMAT = "foliplus/js/platform/format.ts";
 const TS_SCHEMA = "foliplus/js/config-schema.ts";
+const PY_FACE = "foliplus/_declaration/face.py";
+const JS_FACE = "foliplus/js/control/LayerControl/declared/face.ts";
 
 /** LABEL_SIZE_MIN / LABEL_SIZE_MAX in the Python declaration, as text. */
 const pyLabelBound = (name: "LABEL_SIZE_MIN" | "LABEL_SIZE_MAX"): RegExp =>
@@ -151,6 +153,37 @@ const jsFormats = (literal: string): string[] =>
 /** Format words out of the generated NumberStyle union alias, in order. */
 const schemaFormats = (literal: string): string[] =>
   literal.split("|").map(bareWord).filter(Boolean);
+
+/** The Python _ICON_FACE_KEYS table body, as text. */
+const pyIconFaceBlock = (src: string): string =>
+  /_ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
+/** The Python _MARKER_FACE_KEYS table body, as text. */
+const pyMarkerFaceBlock = (src: string): string =>
+  /_MARKER_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
+/** Face sub-key vocabulary out of a Python table body: canonical key ->
+ *  accepted spellings, read as data rather than by line shape. */
+const pyFaceKeys = (block: string): Record<string, string[]> => {
+  const out: Record<string, string[]> = {};
+  for (const m of block.matchAll(/"([^"]+)":\s*\(([^)]*)\)/g)) {
+    out[m[1]] = [...m[2].matchAll(/"([^"]+)"/g)].map(x => x[1]);
+  }
+  return out;
+};
+/** The same vocabulary out of the JS ICON_FACE_KEYS record body. */
+const jsFaceKeys = (block: string): Record<string, string[]> => {
+  const out: Record<string, string[]> = {};
+  for (const m of block.matchAll(/(\w+):\s*\{[^}]*?spellings:\s*\[([^\]]*)\]/g)) {
+    out[m[1]] = [...m[2].matchAll(/"([^"]+)"/g)].map(x => x[1]);
+  }
+  return out;
+};
+/** Key-sorted JSON so a table reorder is not a vocabulary change. */
+const sortedRecord = (record: Record<string, string[]>): string =>
+  JSON.stringify(
+    Object.keys(record)
+      .sort()
+      .map(key => [key, record[key]]),
+  );
 
 /** True when name is imported from module, whatever the import style: one
  *  line, parenthesised multi-line, reordered names, or aliased. Pinning one
@@ -469,6 +502,52 @@ const TWIN_SUBJECTS: TwinSubject[] = [
           expect(importsName(source, "foliplus._declaration", "NUMBER_FORMATS")).toBe(
             true,
           );
+        },
+      },
+    ],
+  },
+  {
+    name: "face sub-key vocabulary",
+    reason:
+      "the Python declaration normaliser and the JS face reader accept one spelling set",
+    py: {
+      file: PY_FACE,
+      locator: /_ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\}/,
+    },
+    js: {
+      file: JS_FACE,
+      locator: /const ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/,
+    },
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        sortedRecord(pyFaceKeys(py)),
+        sortedRecord(jsFaceKeys(js)),
+        "face sub-key vocabulary",
+      );
+    },
+    extras: [
+      {
+        name: "every multi-word face key accepts its snake spelling on both sides",
+        run: () => {
+          const py = pyFaceKeys(pyIconFaceBlock(readSource(PY_FACE)));
+          const js = jsFaceKeys(readSource(JS_FACE));
+          expect(py.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
+          expect(js.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
+        },
+      },
+      {
+        name: "the marker face carries exactly the alpha key on both sides",
+        run: () => {
+          expect(
+            Object.keys(pyFaceKeys(pyMarkerFaceBlock(readSource(PY_FACE)))),
+          ).toEqual(["colorOpacity"]);
+          const marker =
+            /const MARKER_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(
+              readSource(JS_FACE),
+            )?.[1] ?? "";
+          expect([...marker.matchAll(/(\w+):/g)].map(m => m[1])).toEqual([
+            "colorOpacity",
+          ]);
         },
       },
     ],

@@ -437,6 +437,10 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
         doc: next,
         opts: { persist: opts?.persist !== false },
       });
+      // The row label is display-only, not part of the versioned view payload,
+      // so a rename still rebuilds the panel once. Renames are human-frequency
+      // (not per frame); keeping the rebuild avoids a second, label-only patch
+      // path that would need its own tests.
       uiOf()?.rebuildAfterLayoutChange();
       return { ok: true };
     },

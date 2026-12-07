@@ -22,7 +22,6 @@ import type {
 
 export type {
   LabelConfig,
-  AppliedProjection,
   IntentRow,
   LayerIntent,
   LayerOverride,
@@ -172,9 +171,10 @@ type ControlStateRecord = {
   foldedRoles: Record<string, boolean>;
   /** Folded folder identities the user collapsed: `role::normalizedFolderName`. */
   foldedFolders: Record<string, boolean>;
-  /** The user's open/closed intent for the LayerControl panel. Missing reads
-   *  as `false` (closed, the built default). */
-  panelOpen: boolean;
+  /** The user's open/closed intent for the LayerControl panel. `undefined` =
+   *  the user never expressed one, so mounting falls back to the author's
+   *  `CONFIG.panel_open` (intent > declared > author). */
+  panelOpen?: boolean;
 };
 
 export type {

@@ -13,6 +13,10 @@
  * --base is an optional override; by default the guard computes
  * merge-base(main, HEAD). --allowlist points to a JSON array of
  * { file, reason } entries. Reasons are required so an exception is reviewable.
+ * Entries ADDED by the branch (relative to the merge-base) must suppress a
+ * real violation; an entry that suppresses nothing is a silent permanent
+ * exemption and fails the check. Entries inherited from main are not
+ * re-checked: after their PR merged they can never be hit again.
  * With no --allowlist flag this repo uses the checked-in reviewed exceptions
  * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
@@ -258,10 +262,13 @@ const mainPatch = (base, main, file, repo) =>
  * head. File-level differences alone are not violations: the PR may legally
  * edit a file after carrying main's change forward.
  *
+ * Every allowlist entry that suppresses a violation is recorded in `hits`,
+ * so a caller can tell a live exception from a silent permanent exemption.
+ *
  * @param {{ repo: string, base?: string | null, main?: string, branch?: string, allowlist?: string[] | Set<string> }} options
- * @returns {Array<{ commit: string, file: string, summary: string, kind: string }> | { error: string }}
+ * @returns {{ violations: Array<{ commit: string, file: string, summary: string, kind: string }>, hits: Set<string> } | { error: string }}
  */
-const findMergeReverts = ({
+const scanMergeReverts = ({
   repo,
   base = null,
   main = DEFAULT_MAIN,
@@ -278,13 +285,20 @@ const findMergeReverts = ({
     return { error: `git rev-list --merges failed for ${baseRef}..${branch}` };
   }
   const merges = mergesText.split("\n").filter(Boolean);
-  if (merges.length === 0) return [];
-
   const allowed = allowlistSet(allowlist);
   const violations = [];
+  const hits = new Set();
+  if (merges.length === 0) return { violations, hits };
   const seen = new Set();
   let latestMainParent = null;
   const addViolation = (file, commit, summary, kind) => {
+    // Record the hit before dropping the violation: a reviewed exception that
+    // suppresses nothing is a silent permanent exemption (see
+    // staleAllowlist), so the scan must report which entries did real work.
+    if (allowed.has(normalizeRepoPath(file))) {
+      hits.add(normalizeRepoPath(file));
+      return;
+    }
     if (seen.has(file)) return;
     seen.add(file);
     violations.push({ commit, file, summary, kind });
@@ -323,7 +337,6 @@ const findMergeReverts = ({
       };
     }
     for (const file of changedBeforeMerge) {
-      if (allowed.has(normalizeRepoPath(file))) continue;
       // A merge may have dropped a main hunk that a later branch commit has
       // already restored. When the PR head and current main carry the exact
       // same blob, no main content is missing and the historical revert is a
@@ -361,14 +374,14 @@ const findMergeReverts = ({
     }
   }
 
-  if (latestMainParent === null) return violations;
+  if (latestMainParent === null) return { violations, hits };
   const changedOnMain = filesChanged(latestMainParent, main, repo);
   /* v8 ignore next 3 -- both refs were resolved; defensive git failure */
   if (changedOnMain === null) {
     return { error: `git diff --name-only failed for ${latestMainParent}..${main}` };
   }
   for (const file of changedOnMain) {
-    if (seen.has(file) || allowed.has(normalizeRepoPath(file))) continue;
+    if (seen.has(file)) continue;
     const patch = mainPatch(latestMainParent, main, file, repo);
     /* v8 ignore next 5 -- file came from a successful diff of the same refs */
     if (patch === null) {
@@ -391,7 +404,48 @@ const findMergeReverts = ({
     /* v8 ignore next -- numstat for a changed file always has a first line */
     if (firstLine) addViolation(file, latestMainParent, firstLine, "head-diff");
   }
-  return violations;
+  return { violations, hits };
+};
+
+/** The violations only, for callers that do not inspect allowlist hits. */
+const findMergeReverts = options => {
+  const result = scanMergeReverts(options);
+  return "error" in result ? result : result.violations;
+};
+
+/** Allowlist entries that suppressed no violation in a scan: either the file
+ *  no longer diverges from main, or the entry never needed to exist. Reported
+ *  so a permanent exemption cannot hide a future revert unnoticed. */
+const staleAllowlist = (allowlist, hits) =>
+  [...allowlistSet(allowlist)].filter(file => !hits.has(file)).sort();
+
+/** Entries this branch ADDED since `previous` and that suppressed nothing in
+ *  the scan. Only new entries are enforced: the checked-in allowlist is
+ *  append-only, so an entry from an already-merged PR is never hit again and a
+ *  global check would fail every branch forever. */
+const staleNewEntries = (allowlist, previous, hits) =>
+  staleAllowlist(
+    [...allowlistSet(allowlist)].filter(file => !previous.has(file)),
+    hits,
+  );
+
+/** The allowlist files at `ref`, or an empty set when the path has no history
+ *  there (a brand-new allowlist: every entry counts as new). */
+const allowlistAtRef = (ref, allowlistPath, repo) => {
+  const resolved = path.isAbsolute(allowlistPath)
+    ? allowlistPath
+    : path.resolve(repo, allowlistPath);
+  const rel = path.relative(repo, resolved).split(path.sep).join("/");
+  if (rel === "" || rel.startsWith("..")) return new Set();
+  const document = tryGit(["show", `${ref}:${rel}`], repo);
+  if (document === null) return new Set();
+  const parsed = JSON.parse(document);
+  if (!Array.isArray(parsed)) return new Set();
+  return new Set(
+    parsed
+      .filter(entry => entry && typeof entry.file === "string")
+      .map(entry => normalizeRepoPath(entry.file)),
+  );
 };
 
 const parseArgs = argv => {
@@ -447,33 +501,53 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
     console.error(`[merge-fidelity] cannot read allowlist: ${error.message}`);
     return 2;
   }
-  const violations = findMergeReverts({
+  const scan = scanMergeReverts({
     repo: opts.cwd,
     base: opts.base,
     main: opts.main,
     allowlist,
   });
-  if (violations.error) {
-    console.error(`[merge-fidelity] ${violations.error} in ${opts.cwd}`);
+  if (scan.error) {
+    console.error(`[merge-fidelity] ${scan.error} in ${opts.cwd}`);
     return 2;
   }
-  if (violations.length === 0) {
+  // Only entries this branch added are enforced: an entry from an already
+  // merged PR can never suppress anything again (the merge-base moved past
+  // it), so a global check would fail every branch forever.
+  const baseRef = opts.base || mergeBaseOf(opts.main, "HEAD", opts.cwd)?.trim();
+  const previous =
+    baseRef && opts.allowlist !== "none"
+      ? allowlistAtRef(baseRef, opts.allowlist || DEFAULT_ALLOWLIST, opts.cwd)
+      : new Set();
+  const stale = staleNewEntries(allowlist, previous, scan.hits);
+  if (scan.violations.length === 0 && stale.length === 0) {
     console.log(
       "[merge-fidelity] OK: every merge of main carries main's changes forward",
     );
     return 0;
   }
-  for (const violation of violations) {
+  for (const violation of scan.violations) {
     console.log(
       `[merge-fidelity] ${violation.commit} ${violation.file}: ${violation.summary}`,
     );
   }
-  console.error(
-    `[merge-fidelity] FAIL: ${
-      violations.length
-    } file(s) differ from main after a merge; ` +
-      "restore main's version or add a reviewed { file, reason } allowlist entry",
-  );
+  for (const file of stale) {
+    console.error(`[merge-fidelity] allowlist entry suppresses nothing: ${file}`);
+  }
+  if (scan.violations.length > 0) {
+    console.error(
+      `[merge-fidelity] FAIL: ${
+        scan.violations.length
+      } file(s) differ from main after a merge; ` +
+        "restore main's version or add a reviewed { file, reason } allowlist entry",
+    );
+  }
+  if (stale.length > 0) {
+    console.error(
+      `[merge-fidelity] FAIL: ${stale.length} allowlist entry(ies) added by ` +
+        "this branch never suppressed a violation; remove them or widen the reason",
+    );
+  }
   return 1;
 };
 
@@ -486,6 +560,7 @@ const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
 runCli(process.argv.slice(2), process.argv[1]);
 
 export {
+  allowlistAtRef,
   blobId,
   diffSummary,
   fileContent,
@@ -501,4 +576,7 @@ export {
   patchPreservesMain,
   printHelp,
   runCli,
+  scanMergeReverts,
+  staleAllowlist,
+  staleNewEntries,
 };

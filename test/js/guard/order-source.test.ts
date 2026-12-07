@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/order-source - guard that the layer-order document model
 // (sections 4-7 of the layer-order design note) is the single source of
 // panel order / map z / panel blocks in production code. Three legacy
@@ -18,7 +19,7 @@
 // tokens are deliberately NOT forbidden: forgetSavedOrder (kept public API,
 // section 13), RECORD_VERSION (the control's own record, unrelated to layout), jsonv2 (nominatim
 // format string) and SVG path v instructions are not version numbers.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -41,15 +42,6 @@ const FORBIDDEN_IDENTIFIERS: { token: string; why: string }[] = [
 const FORBIDDEN_STORAGE_KEYS: { token: string; why: string }[] = [
   { token: "layer_layout", why: "legacy v2 folder-layout storage key (section 8)" },
 ];
-
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (EXEMPT_DIRS.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (/.ts$/.test(entry.name) || /.js$/.test(entry.name)) yield full;
-  }
-}
 
 // Manual scanner: replace comments and string literals with spaces so only
 // identifiers remain. No regex, so the guard cannot be fooled by a string that
@@ -260,7 +252,9 @@ const portViolations = (body: string, applySrc: string): string[] => {
 
 describe("order-source guard: one document model for order/z/blocks", () => {
   it("forbids legacy layer-order identifiers in production code", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const code = strip(readFileSync(file, "utf-8"));
@@ -278,7 +272,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("forbids legacy localStorage keys in production code", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const raw = readFileSync(file, "utf-8");
@@ -296,7 +292,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("forbids registry reorder mutations", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const code = strip(readFileSync(file, "utf-8"));
@@ -325,7 +323,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("forbids kind filter-drops in projections", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const hits: string[] = [];
     for (const file of files) {
       const code = stripComments(readFileSync(file, "utf-8"));
@@ -362,7 +362,9 @@ describe("order-source guard: one document model for order/z/blocks", () => {
   });
 
   it("keeps the first-rank literal and the order storage suffix single-sourced", () => {
-    const files = [...walk(JS_ROOT)];
+    const files = [
+      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
+    ];
     const allowRank = "core/layer/model/order.ts";
     const allowStorage = "core/layer/model/layerDoc.ts";
     const hits: string[] = [];
@@ -544,7 +546,10 @@ describe("z-slot single source", () => {
 
   const realSources = (): Record<string, string> => {
     const out: Record<string, string> = {};
-    for (const file of walk(LAYER_CONTROL)) {
+    for (const file of walkFiles(LAYER_CONTROL, {
+      skip: EXEMPT_DIRS,
+      extensions: [".ts", ".js"],
+    })) {
       out[relative(JS_ROOT, file).replaceAll("\\", "/")] = readFileSync(file, "utf8");
     }
     return out;

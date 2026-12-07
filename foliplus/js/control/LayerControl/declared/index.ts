@@ -11,7 +11,6 @@
 export {
   readDeclaredIcon,
   readDeclaredIconColorOpacity,
-  readDeclaredMarker,
   readDeclaredMarkerColorOpacity,
 } from "./face.js";
 export type { DeclaredIconFace } from "./face.js";
