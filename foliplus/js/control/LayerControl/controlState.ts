@@ -25,7 +25,6 @@ type ControlLiveState = {
 const emptyControlStateRecord = (): ControlStateRecord => ({
   foldedRoles: {},
   foldedFolders: {},
-  panelOpen: false,
 });
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
@@ -49,10 +48,10 @@ const parseOpinions = (raw: unknown): Record<string, boolean> => {
 };
 
 /** A scalar opinion is only trusted in its exact type: a persisted string,
- *  number or object is a corrupt value, so it reads as the default instead of
+ *  number or object is a corrupt value, so it reads as "no opinion" instead of
  *  being coerced into an intent the user never expressed. */
-const parseBoolean = (raw: unknown, fallback: boolean): boolean =>
-  typeof raw === "boolean" ? raw : fallback;
+const parseBoolean = (raw: unknown): boolean | undefined =>
+  typeof raw === "boolean" ? raw : undefined;
 
 const parseRecord = (raw: unknown): ControlStateRecord => {
   const data = asObject(raw);
@@ -60,9 +59,9 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
   return {
     foldedRoles: parseOpinions(data.foldedRoles),
     foldedFolders: parseOpinions(data.foldedFolders),
-    // Absent reads as the default: closed, matching the state the panel is
-    // built in before the first toggle.
-    panelOpen: parseBoolean(data.panelOpen, false),
+    // Absent reads as "no user intent": the panel falls back to the author's
+    // CONFIG.panel_open rather than inventing a closed opinion.
+    panelOpen: parseBoolean(data.panelOpen),
   };
 };
 

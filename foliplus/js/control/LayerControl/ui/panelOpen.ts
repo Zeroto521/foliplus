@@ -14,10 +14,13 @@ type PanelOpenOptions = {
   onCollapse: () => void;
 };
 
-/** Read the stored open intent. `load()` owns the field validation, so a
- *  corrupt or v1 record answers the default (closed) instead of throwing. */
-const readPanelOpen = (controlState: ControlStatePersistence): boolean =>
-  controlState.load().panelOpen;
+/** Read the stored open intent, falling back to the author's declared
+ *  default. `load()` owns the field validation, so a corrupt record answers
+ *  "no intent" (not a fabricated closed opinion) instead of throwing. */
+const readPanelOpen = (
+  controlState: ControlStatePersistence,
+  authorDefault: boolean,
+): boolean => controlState.load().panelOpen ?? authorDefault;
 
 /** Schedule the open intent. Callers are the transition-only toggle callbacks,
  *  so mounting a restored panel never writes and a no-op click never schedules
@@ -28,8 +31,11 @@ const savePanelOpen = (controlState: ControlStatePersistence, open: boolean): vo
 
 /** The panel's persistence binding: one call site for the restore read and the
  *  flip writes, so the two directions cannot drift apart. */
-const panelOpenOptions = (controlState: ControlStatePersistence): PanelOpenOptions => ({
-  initialOpen: readPanelOpen(controlState),
+const panelOpenOptions = (
+  controlState: ControlStatePersistence,
+  authorDefault: boolean,
+): PanelOpenOptions => ({
+  initialOpen: readPanelOpen(controlState, authorDefault),
   onExpand: () => savePanelOpen(controlState, true),
   onCollapse: () => savePanelOpen(controlState, false),
 });
