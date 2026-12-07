@@ -124,17 +124,6 @@ const addHistoryEntry = (ctrl: SearchControlCtx, entry: SearchHistoryEntry): voi
   saveHistory(ctrl, updated);
 };
 
-const deleteHistoryEntry = (ctrl: SearchControlCtx, query: string): void => {
-  const updated = ctrl.searchHistory.filter(e => e.query !== query);
-  ctrl.searchHistory = updated;
-  saveHistory(ctrl, updated);
-};
-
-const clearHistory = (ctrl: SearchControlCtx): void => {
-  ctrl.searchHistory = [];
-  saveHistory(ctrl, []);
-};
-
 const recordHistorySearch = (
   ctrl: SearchControlCtx,
   query: string,
@@ -222,13 +211,4 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
   renderResults(ctrl, items);
 };
 
-export {
-  addHistoryEntry,
-  clearHistory,
-  deleteHistoryEntry,
-  flushHistory,
-  loadHistory,
-  recordHistorySearch,
-  renderHistory,
-  saveHistory,
-};
+export { flushHistory, loadHistory, recordHistorySearch, renderHistory, saveHistory };

@@ -4,7 +4,7 @@ import { makeEnumOwner, makeOwner, mkPointLayer } from "./filter.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { type LayerFilterModel } from "#core/layer/index.js";
-import { PANEL_CLASS } from "#ui/panelClassName.js";
+import { PANEL_CLASS } from "#ui/panel/panelClassName.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
