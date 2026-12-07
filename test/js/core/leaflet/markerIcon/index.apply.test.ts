@@ -15,7 +15,6 @@ import {
   applyIconColorToLeaves,
   applyIconToLeaves,
   applyMarkerColorToLeaves,
-  buildMarkerIcon,
 } from "#core/leaflet/index.js";
 
 beforeEach(setupMarkerIconDom);
