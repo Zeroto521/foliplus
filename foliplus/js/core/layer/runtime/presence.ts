@@ -2,7 +2,6 @@
 // One runtime module for the registry projection and its derived/transient state.
 import { layerIdOf } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
-import type { LayerSnapshot } from "../query/type.js";
 import type { LayerFilterFeatures } from "../resolve/filterFeature.js";
 import type { Projection } from "./type.js";
 import type { LabelField } from "#core/label/index.js";
@@ -65,13 +64,10 @@ interface LayerRuntime {
   applied?: AppliedProjection;
   /** Per-layer label-field cache (collectFields walks every feature). */
   fields?: LabelField[];
-  /** Per-layer point snapshot — geometry + normalised numeric fields, built
-   *  once on first read, invalidated at the same points as `fields`. */
-  snapshot?: LayerSnapshot;
   /** Per-layer generic feature snapshot — every geometry leaf + its
    *  attribute bag, built once on first read for the generic data-layer
    *  filter (filterFeature.ts), invalidated at the same points as
-   *  `fields` / `snapshot`. */
+   *  `fields`. */
   filterFeatures?: LayerFilterFeatures;
   /** The author's declared default per layer id, seeded from CONFIG
    *  `data[].show` at attach time for initial layers, or to `true` for
@@ -144,23 +140,6 @@ class LayerRuntimeStore {
     const row = this.rows.get(id);
     if (!row) return;
     delete row.fields;
-    this.prune(id);
-  }
-
-  // ── snapshot (point snapshot cache) ────────────────────────────────
-
-  getSnapshot(id: string): LayerSnapshot | undefined {
-    return this.rows.get(id)?.snapshot;
-  }
-
-  setSnapshot(id: string, snapshot: LayerSnapshot): void {
-    this.ensure(id).snapshot = snapshot;
-  }
-
-  deleteSnapshot(id: string): void {
-    const row = this.rows.get(id);
-    if (!row) return;
-    delete row.snapshot;
     this.prune(id);
   }
 
