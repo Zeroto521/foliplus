@@ -521,3 +521,57 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     ).toEqual([]);
   });
 });
+
+//===========================================================================
+
+// Pricing has one owner: the slot formula (index, count, role) is built only
+// in domain/orchestration, and controller no longer calls zFor itself. A
+// second slot literal or a new zFor entry in control/LayerControl is the
+// "second pricing entry" this pins out.
+describe("z-slot single source", () => {
+  const LAYER_CONTROL = join(JS_ROOT, "control", "LayerControl");
+
+  const scanPricing = (sources: Record<string, string>) => {
+    const slotHits: string[] = [];
+    const zForFiles: string[] = [];
+    for (const [rel, src] of Object.entries(sources)) {
+      const code = strip(src);
+      if (code.includes("count: this.layers.length")) slotHits.push(rel);
+      if (/\bzFor\s*\(/.test(code)) zForFiles.push(rel);
+    }
+    return { slotHits: slotHits.sort(), zForFiles: zForFiles.sort() };
+  };
+
+  const realSources = (): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const file of walk(LAYER_CONTROL)) {
+      out[relative(JS_ROOT, file).replaceAll("\\", "/")] = readFileSync(file, "utf8");
+    }
+    return out;
+  };
+
+  it("keeps the slot formula and its zFor callers to one owner", () => {
+    expect(scanPricing(realSources())).toEqual({
+      slotHits: ["control/LayerControl/domain/orchestration.ts"],
+      zForFiles: [
+        "control/LayerControl/domain/orchestration.ts",
+        "control/LayerControl/ui/focus/pane.ts",
+      ],
+    });
+  });
+
+  it("a second slot formula is RED", () => {
+    const sources = realSources();
+    const controller = "control/LayerControl/controller.ts";
+    sources[controller] +=
+      "\nconst slot = { index: 0, count: this.layers.length, role };\n";
+    expect(scanPricing(sources).slotHits).toContain(controller);
+  });
+
+  it("a second zFor pricing entry is RED", () => {
+    const sources = realSources();
+    const controller = "control/LayerControl/controller.ts";
+    sources[controller] += "\nconst z = zFor({ index: 0, count: 1, role });\n";
+    expect(scanPricing(sources).zForFiles).toContain(controller);
+  });
+});

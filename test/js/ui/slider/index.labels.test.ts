@@ -86,8 +86,11 @@ describe("Slider width-adaptive end numbers", () => {
     stubLabel(minEl, 10);
     stubLabel(maxEl, 20);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(false);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
+    // The stylesheet keys on the literal token: asserting only through the
+    // constant would stay green if the constant itself drifted from the CSS.
+    expect(maxEl.classList.contains("is-edge")).toBe(true);
   });
 
   it("centres a narrow min and clamps a long max", () => {
@@ -106,8 +109,8 @@ describe("Slider width-adaptive end numbers", () => {
     stubLabel(minEl, 10);
     stubLabel(maxEl, 90);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(false);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
   });
 
   it("keeps a narrow label centred whatever the row's width", () => {
@@ -127,16 +130,16 @@ describe("Slider width-adaptive end numbers", () => {
     stubLabel(minEl, 10);
     stubLabel(maxEl, 20);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(false);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
     stubRow(host, 40);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(false);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
     stubRow(host, 240);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(false);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
   });
 
   it("clamps a text bound to its edge even when it fits on its half", () => {
@@ -155,8 +158,8 @@ describe("Slider width-adaptive end numbers", () => {
     stubLabel(minEl, 20);
     stubLabel(maxEl, 20);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
   });
 
   it("clamps a percent bound to its edge", () => {
@@ -175,8 +178,8 @@ describe("Slider width-adaptive end numbers", () => {
     stubLabel(minEl, 17);
     stubLabel(maxEl, 28);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
   });
   it("clamps a long numeric label (like 5860 / 28654) to its edge", () => {
     // The user's report: 5860 / 28654 must read as the control's two ends,
@@ -194,8 +197,8 @@ describe("Slider width-adaptive end numbers", () => {
     stubLabel(minEl, 40);
     stubLabel(maxEl, 60);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
   });
 
   it("clamps a wide glyph (a CJK bound) to its edge", () => {
@@ -215,8 +218,8 @@ describe("Slider width-adaptive end numbers", () => {
     stubLabel(minEl, 20);
     stubLabel(maxEl, 20);
     measure(sliderOf(host)!);
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
   });
 
   it("clamps every wide-glyph range to its edge", () => {
@@ -246,8 +249,8 @@ describe("Slider width-adaptive end numbers", () => {
       stubLabel(minEl, 20);
       stubLabel(maxEl, 20);
       measure(sliderOf(host)!);
-      expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
-      expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+      expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
+      expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
     }
   });
 
@@ -274,8 +277,8 @@ describe("Slider width-adaptive end numbers", () => {
     maxEl.getBoundingClientRect = () => fakeRect({ width: 20 });
     measure(sliderOf(host)!);
     // Width rule: 20 > 14 → both clamp.
-    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
-    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(true);
+    expect(minEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
+    expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
   });
 });
 
@@ -347,7 +350,7 @@ describe("Slider width-adaptive current label", () => {
     // The min/max labels are dot-centred, so their boxes are the stubs' rects
     // (0x0 unless stubbed); the current label fits, so no clamp.
     measure(sliderOf(host)!);
-    expect(cur.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(false);
+    expect(cur.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
     expect(cur.style.maxWidth).toBe("");
   });
 
@@ -359,7 +362,7 @@ describe("Slider width-adaptive current label", () => {
     const cur = currentEl(host);
     stubLabel(cur, 200);
     measure(sliderOf(host)!);
-    expect(cur.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(false);
+    expect(cur.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
     expect(cur.style.maxWidth).not.toBe("");
     expect(parseFloat(cur.style.maxWidth)).toBeGreaterThan(0);
   });
@@ -370,7 +373,7 @@ describe("Slider width-adaptive current label", () => {
     const cur = currentEl(host);
     stubLabel(cur, 200);
     measure(sliderOf(host)!);
-    expect(cur.classList.contains(SLIDER_CLASS.VALUE_CLAMP)).toBe(false);
+    expect(cur.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
   });
   it("defers the current label while its dot has no laid-out box", () => {
     const { host } = makeCurrent();

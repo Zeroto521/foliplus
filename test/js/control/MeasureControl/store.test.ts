@@ -131,6 +131,16 @@ describe("MeasureStore — hydrate + all + count", () => {
     expect(store.all()).toBe(store.all());
   });
 
+  it("hydrating the same data twice is idempotent and keeps the backing array", () => {
+    const store = makeStore().store;
+    const entries = [{ id: "a" }, { id: "b" }];
+    store.hydrate(entries);
+    const backing = store.all();
+    store.hydrate(entries);
+    expect(store.all()).toBe(backing);
+    expect(store.all()).toEqual(entries);
+  });
+
   it("starts empty", () => {
     const store = makeStore().store;
     expect(store.count()).toBe(0);

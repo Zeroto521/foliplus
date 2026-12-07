@@ -14,12 +14,13 @@ it. The rule mirrors `camelize` in the JS declared-key reader, which does the
 same translation for the top-level keys - the two stacks must agree on exactly
 one spelling, or a declaration that works in one is dead in the other.
 
-A face declaration that is not a mapping is read as "not declared" WITHOUT a
-warning here: the namespace shape gate
-(`foliplus.control.LayerControl._layer.foliplus_namespace`) already reports that
-defect once, and a second report for one mistake is noise. An unknown or
-duplicated sub-key, and an unusable value, warn once and are dropped alone - the
-rest of the face survives, so one typo never disables the other sub-dimensions.
+A face declaration that is not a mapping is read as "not declared" and reported
+once here: the namespace gate
+(`foliplus.control.LayerControl._layer.foliplus_namespace`) owns only the
+namespace shape, and each key's reader owns its own value shape - one mistake,
+one warning. An unknown or duplicated sub-key, and an unusable value, warn once
+and are dropped alone - the rest of the face survives, so one typo never
+disables the other sub-dimensions.
 """
 
 from __future__ import annotations
@@ -74,9 +75,17 @@ def normalise_face_keys(
     depends on which spelling the author happened to write first while both are
     present in an ambiguous order.
     """
-    if raw is None or not isinstance(raw, Mapping):
-        # The namespace shape gate owns the non-mapping warning (see the module
-        # docstring); this reader reports "not declared" and stays silent.
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        # This reader owns its face's value shape: a non-mapping face is
+        # reported here, once, and read as "not declared".
+        warn_foliplus(
+            f"{owner}:{subject or '-'}:{name}:shape",
+            f"{_where(owner, subject)} declares "
+            f"{source or f'foliplus[{name!r}]'} as {type(raw).__name__}; "
+            "expected a mapping - ignored",
+        )
         return None
 
     spellings = {

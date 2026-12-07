@@ -73,14 +73,14 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing helpers with no control instance in scope: the input-commit helper; the caller owns teardown, and BaseControl can't be reached from the helper's signature (the wheel containment moved to the unified bindFloatingGestures entry in platform/floating.ts)",
   },
   {
-    f: "ui/panelFold.ts",
+    f: "ui/panel/panelFold.ts",
     n: 5,
     pairedOff: 0,
     reason:
       "two calls are in bindOutsideCollapse, which binds a capture + bubble click pair on document and returns its own unbind closure — that is exactly the `effect` case, but the factory takes a container, not a BaseControl instance, so the control must register the closure itself. The other three are per-element click listeners on the toggle button, the header and the toggle binding; those factories are free-standing too (no BaseControl instance in scope)",
   },
   {
-    f: "ui/rowPanel.ts",
+    f: "ui/panel/rowPanel.ts",
     n: 2,
     pairedOff: 0,
     reason:
@@ -234,14 +234,14 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "dash-sweep animationend on a finalized geometry's own SVG element: one-shot and self-terminating (paired removeEventListener in the handler), and collected with the element when the measurement is deleted. animateDashSweep is a free-standing function whose callers are MeasureMode subclasses — threading a signal would cross MeasureManager → MeasureMode → both call sites, which is not worth a listener that can never outlive its animation",
   },
   {
-    f: "ui/dropdown.ts",
+    f: "ui/listbox/dropdown.ts",
     n: 1,
     pairedOff: 0,
     reason:
-      "the bridged select's own change bridge: a programmatic `change` is the one signal that the select moved (a preset loader, another control), so the adapter re-reads the value and refreshes its label and the open popup. The adapter owns the value model and the trigger label; every popup/lifecycle listener lives in ui/listbox.ts (the engine owns all dropdown mechanism)",
+      "the bridged select's own change bridge: a programmatic `change` is the one signal that the select moved (a preset loader, another control), so the adapter re-reads the value and refreshes its label and the open popup. The adapter owns the value model and the trigger label; every popup/lifecycle listener lives in ui/listbox/listbox.ts (the engine owns all dropdown mechanism)",
   },
   {
-    f: "ui/listbox.ts",
+    f: "ui/listbox/listbox.ts",
     n: 5,
     pairedOff: 0,
     reason:
@@ -770,18 +770,18 @@ describe("floating gesture containment", () => {
     }
     // B. Non-mountFloating floating roots pin their bindFloatingGestures.
     //    ui/panelHost.ts binds the two resident panel-factory bodies
-    //    (content, panelContent); ui/listbox.ts binds the inline-listbox
+    //    (content, panelContent); ui/listbox/listbox.ts binds the inline-listbox
     //    root (the portalled listbox goes through mountFloating).
     expect(
-      gesturesByFile.get("ui/panelHost.ts"),
+      gesturesByFile.get("ui/panel/panelHost.ts"),
       "panel control factory binds its resident root",
     ).toBe(1);
     expect(
-      gesturesByFile.get("ui/rowPanel.ts"),
+      gesturesByFile.get("ui/panel/rowPanel.ts"),
       "row panel factory binds its resident root",
     ).toBe(1);
     expect(
-      gesturesByFile.get("ui/listbox.ts"),
+      gesturesByFile.get("ui/listbox/listbox.ts"),
       "listbox binds its inline root via the unified entry",
     ).toBe(1);
     // floating.ts is the only place the unified gesture entry exists

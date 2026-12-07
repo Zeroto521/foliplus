@@ -1,4 +1,4 @@
-// ui/panelFold — fold/expand panel shell: toggle bindings, outside-press
+// ui/panel/panelFold — fold/expand panel shell: toggle bindings, outside-press
 // collapse, overlay entry, fold control and the shared panel header.
 //
 // Statically imported by panelHost and rowPanel; it owns no Leaflet global and

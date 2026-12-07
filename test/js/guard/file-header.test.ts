@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 import { readFileSync, readdirSync, statSync } from "fs";
 import { join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
@@ -150,18 +151,14 @@ describe("file headers follow the canonical form", () => {
     // drift red.
     const registry = new Set(readRegistry());
     const missing: string[] = [];
-    const walkModules = (dir: string, prefix: string): void => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.isDirectory()) {
-          walkModules(join(dir, entry.name), `${prefix}${entry.name}/`);
-          continue;
-        }
-        if (!entry.name.endsWith(".ts") || entry.name === "index.ts") continue;
-        const rel = `${prefix}${entry.name.replace(/\.ts$/, "")}`;
-        if (!registry.has(rel)) missing.push(rel);
-      }
-    };
-    walkModules(join(JS_DIR, "core"), "core/");
+    for (const file of walkFiles(join(JS_DIR, "core"), { extensions: [".ts"] })) {
+      if (file.split(/[\\/]/).pop() === "index.ts") continue;
+      const rel = `core/${relative(join(JS_DIR, "core"), file)
+        .split("\\")
+        .join("/")
+        .replace(/\.ts$/, "")}`;
+      if (!registry.has(rel)) missing.push(rel);
+    }
     expect(missing).toEqual([]);
   });
 
@@ -281,17 +278,15 @@ const FOREIGN_HEADER_OWNERS: Record<string, string> = {
 /** Every non-barrel module under control/, as control/-prefixed rel paths. */
 function controlModules(): string[] {
   const found: string[] = [];
-  const walk = (dir: string, prefix: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        walk(join(dir, entry.name), `${prefix}${entry.name}/`);
-        continue;
-      }
-      if (!entry.name.endsWith(".ts") || entry.name === "index.ts") continue;
-      found.push(prefix + entry.name.replace(/\.ts$/, ""));
-    }
-  };
-  walk(CONTROL_DIR, "control/");
+  for (const file of walkFiles(CONTROL_DIR, { extensions: [".ts"] })) {
+    if (file.split(/[\\/]/).pop() === "index.ts") continue;
+    found.push(
+      `control/${relative(CONTROL_DIR, file)
+        .split("\\")
+        .join("/")
+        .replace(/\.ts$/, "")}`,
+    );
+  }
   return found.sort();
 }
 

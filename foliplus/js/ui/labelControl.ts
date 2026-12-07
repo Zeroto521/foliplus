@@ -9,7 +9,6 @@
 // (`foliplus.label*`), which is why `T` here must be an *unscoped* translator
 // (createTranslator) — both callers pass their own `_` rather than their
 // component-scoped `T`, so no component carries a private copy of the keys.
-import { type DropdownOverlay, createDropdown, dropdownOf } from "./dropdown.js";
 import {
   DEFAULT_LABEL_COLOR,
   LABEL_SIZE,
@@ -21,8 +20,13 @@ import {
 } from "./form/form.js";
 import { FORM_CLASS } from "./form/formClassName.js";
 import { LABEL_CLASS } from "./labelClassName.js";
-import { PANEL_CLASS } from "./panelClassName.js";
-import { writeSelectValue } from "./selectSync.js";
+import {
+  type DropdownOverlay,
+  createDropdown,
+  dropdownOf,
+} from "./listbox/dropdown.js";
+import { writeSelectValue } from "./listbox/selectSync.js";
+import { PANEL_CLASS } from "./panel/panelClassName.js";
 import type { DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { NUMBER_FORMAT } from "#platform/format.js";

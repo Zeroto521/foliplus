@@ -13,6 +13,7 @@
 import { type RailRow } from "./railState.js";
 import { ROW_KIND, type RowKind } from "./railVocabulary.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
+import type { RowCell } from "./rowView.js";
 import {
   type FolderView,
   type LayerInfo,
@@ -21,7 +22,7 @@ import {
   ORDER_KIND,
   type OrderView,
   type ProjectedEntry,
-  ROLE,
+  ROLE_ORDER,
   rootLayerEntry,
 } from "#core/layer/index.js";
 import {
@@ -36,6 +37,18 @@ interface FoldFacts {
   readonly intentFolders: Readonly<Record<string, boolean>>;
 }
 
+/** Content one row paints. Layer rows carry the panel's existing cell
+ *  projection; role/folder rows carry the aggregate the count cell shows.
+ *  Absent on a fold/order-only commit: those passes change no content. */
+type RowPaint =
+  | { readonly kind: typeof ROW_KIND.LAYER; readonly cell: RowCell }
+  | {
+      readonly kind: typeof ROW_KIND.ROLE | typeof ROW_KIND.FOLDER;
+      readonly total: number;
+      readonly on: number;
+      readonly tooltip?: string;
+    };
+
 interface RowsModelInput {
   readonly entries: OrderView["entries"];
   readonly layers: readonly LayerInfo[];
@@ -43,6 +56,20 @@ interface RowsModelInput {
   readonly fold: FoldFacts;
   /** Explicit role order for callers that own a fixed header sequence. */
   readonly roleOrder?: readonly LayerRole[];
+  /** Layer content, injected by the panel's existing cell builder. */
+  readonly contentOf?: (layer: LayerInfo) => RowCell;
+  /** Narrow a content paint to these rows (a single-row update) instead of
+   *  every row (a full counts refresh). */
+  readonly contentFor?: {
+    readonly layers?: ReadonlySet<string>;
+    readonly roles?: ReadonlySet<string>;
+  };
+  /** Role/folder counts, injected by the panel's existing aggregate read. */
+  readonly countsOf?: (row: {
+    readonly kind: typeof ROW_KIND.ROLE | typeof ROW_KIND.FOLDER;
+    readonly role: LayerRole;
+    readonly key: string | null;
+  }) => { readonly total: number; readonly on: number; readonly tooltip?: string };
 }
 
 interface RowModel extends Pick<RailRow, "depth" | "parentKey" | "isLastSibling"> {
@@ -68,6 +95,10 @@ interface RowModel extends Pick<RailRow, "depth" | "parentKey" | "isLastSibling"
   readonly entryKey: string | null;
   readonly entry?: ProjectedEntry;
   readonly layer?: LayerInfo;
+  /** Content to paint; absent when this pass only moves/folds rows. A thunk
+   *  so a row that is not painted (unmounted, or outside contentFor) never
+   *  pays for building its cell. */
+  readonly paint?: () => RowPaint | undefined;
 }
 
 /** The one projection. Role order follows the layer sequence, with the two
@@ -76,6 +107,26 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
   const out: RowModel[] = [];
   const seenRoles = new Set<LayerRole>();
   const gateInput = { layers: input.layers, folderView: input.folderView };
+  const paintOfLayer = (layer: LayerInfo): (() => RowPaint | undefined) | undefined => {
+    const contentOf = input.contentOf;
+    if (!contentOf) return undefined;
+    if (input.contentFor?.layers && !input.contentFor.layers.has(layer.id)) {
+      return undefined;
+    }
+    return () => ({ kind: ROW_KIND.LAYER, cell: contentOf(layer) });
+  };
+  const paintOfCount = (
+    kind: typeof ROW_KIND.ROLE | typeof ROW_KIND.FOLDER,
+    role: LayerRole,
+    key: string | null,
+  ): (() => RowPaint | undefined) | undefined => {
+    const countsOf = input.countsOf;
+    if (!countsOf) return undefined;
+    if (input.contentFor?.roles && !input.contentFor.roles.has(role)) {
+      return undefined;
+    }
+    return () => ({ kind, ...countsOf({ kind, role, key }) });
+  };
   const emitRole = (role: LayerRole): void => {
     if (seenRoles.has(role) || !rolesWithHeader(gateInput, role)) return;
     seenRoles.add(role);
@@ -96,6 +147,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
       hiddenByAncestor: false,
       ariaExpanded: !roleFolded,
       entryKey: null,
+      paint: paintOfCount(ROW_KIND.ROLE, role, null),
     });
     const entries = input.entries[role] ?? [];
     entries.forEach((entry, entryIndex) => {
@@ -113,6 +165,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
           hiddenByAncestor: roleFolded,
           ariaExpanded: null,
           entryKey: rootLayerEntry(entry.layer.id),
+          paint: paintOfLayer(entry.layer),
         });
         return;
       }
@@ -141,6 +194,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         hiddenByAncestor: roleFolded,
         ariaExpanded: !branchFolded,
         entryKey: entry.key,
+        paint: paintOfCount(ROW_KIND.FOLDER, role, entry.key),
       });
       entry.members.forEach((member, memberIndex) => {
         out.push({
@@ -155,6 +209,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
           hiddenByAncestor: roleFolded || branchFolded,
           ariaExpanded: null,
           entryKey: entry.key,
+          paint: paintOfLayer(member),
         });
       });
     });
@@ -166,7 +221,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
     for (const info of input.layers) {
       if (!orderedRoles.includes(info.role)) orderedRoles.push(info.role);
     }
-    orderedRoles.push(ROLE.OVERLAY, ROLE.BASE);
+    orderedRoles.push(...ROLE_ORDER);
   }
   for (const role of orderedRoles) emitRole(role);
   return out;

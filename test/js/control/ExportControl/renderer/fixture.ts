@@ -193,6 +193,20 @@ export const stubFonts = () => {
   });
 };
 
+/** A LayerAPI mock whose intentVisible derives from each entry's `visible`
+ *  field (defaulting to true) and whose pane answer is the caller's function. */
+export const withApi = (
+  layers: Array<{ id: string; visible?: boolean; layer?: unknown; canvas?: unknown }>,
+  getLayerPanes: (layer: unknown) => string[] = () => [],
+) => ({
+  layers,
+  getLayerPanes,
+  intentVisible: (id: string) => {
+    const entry = layers.find(l => l.id === id);
+    return entry?.visible ?? true;
+  },
+});
+
 export const withStyle = (props: Record<string, string>) => {
   const real = window.getComputedStyle;
   vi.spyOn(window, "getComputedStyle").mockImplementation(() =>

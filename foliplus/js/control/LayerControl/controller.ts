@@ -75,6 +75,7 @@ import {
   type OrderView,
   PaneManager,
   ROLE,
+  ROLE_ORDER,
   type RegisterLayerOpts,
   type StyleApply,
   SurfaceIndex,
@@ -101,7 +102,6 @@ import {
   saveOrderDoc,
   visibleDomOf,
   walkLeaf,
-  zFor,
 } from "#core/layer/index.js";
 import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
 import { isGroupLike } from "#core/leafletAdapter.js";
@@ -603,13 +603,7 @@ class LayerController implements LayerAPI {
       // has inserted, so the lookup is exact.
       slotOf: id => {
         const layerInfo = this.layerRegistry.get(id);
-        return layerInfo
-          ? {
-              index: this.layerRegistry.indexOf(layerInfo),
-              count: this.layers.length,
-              role: layerInfo.role,
-            }
-          : null;
+        return layerInfo ? this.domain.slotOf(layerInfo) : null;
       },
       // Runtime content changes (createLayers add/remove/clear) refresh the
       // count column live. No-op until a UI row subscribes.
@@ -1132,7 +1126,7 @@ class LayerController implements LayerAPI {
    *  facade's own index and `path` walks the doc parent chain through names
    *  taken from that same result. */
   private rebuildPublicView(version: number): void {
-    const roles: readonly LayerRole[] = [ROLE.OVERLAY, ROLE.BASE];
+    const roles: readonly LayerRole[] = ROLE_ORDER;
     const nameByKey = new Map<string, string>();
     for (const role of roles) {
       for (const row of this.lastView.rows[role]) {
@@ -1445,7 +1439,7 @@ class LayerController implements LayerAPI {
     ui.syncToggleAll(ROLE.OVERLAY);
     ui.syncToggleAll(ROLE.BASE);
     // 2. Every layer row's count column (a layer count may have shifted).
-    ui.refreshAllCounts();
+    ui.repaintRowContent();
     // 3. The tree connectors: a member may have become / stopped being the
     //    last of its branch.
     ui.refreshTreeConnectors();
@@ -1910,7 +1904,7 @@ class LayerController implements LayerAPI {
    *  LayerAPI entry point — removing it would break the contract. Tests and
    *  probes may still call it. Do not grow this into real logic. */
   computeZIndex(i: number, role: LayerRole): number {
-    return zFor({ index: i, count: this.layers.length, role });
+    return this.domain.zForSlot(i, role);
   }
 
   /** The surface for a registry entry, built on first use. Registration builds

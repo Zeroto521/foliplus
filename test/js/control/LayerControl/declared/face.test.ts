@@ -9,7 +9,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   readDeclaredIcon,
   readDeclaredIconColorOpacity,
-  readDeclaredMarker,
   readDeclaredMarkerColorOpacity,
 } from "#control/LayerControl/declared/index.js";
 
@@ -314,19 +313,21 @@ describe("readDeclaredIcon", () => {
   });
 });
 
-describe("readDeclaredMarker", () => {
+describe("readDeclaredMarkerColorOpacity", () => {
   it("reads the chassis alpha off the marker face (both spellings)", () => {
     expect(
-      readDeclaredMarker(layerWith({ marker: { colorOpacity: 40 } }), "L").declared,
-    ).toEqual({ colorOpacity: 40 });
+      readDeclaredMarkerColorOpacity(layerWith({ marker: { colorOpacity: 40 } }), "L")
+        .declared,
+    ).toBe(40);
     expect(
-      readDeclaredMarker(layerWith({ marker: { color_opacity: 40 } }), "M").declared,
-    ).toEqual({ colorOpacity: 40 });
+      readDeclaredMarkerColorOpacity(layerWith({ marker: { color_opacity: 40 } }), "M")
+        .declared,
+    ).toBe(40);
   });
 
   it("warns on a glyph sub-key (the marker face carries no glyph)", () => {
     const warn = vi.fn();
-    const { declared, invalid } = readDeclaredMarker(
+    const { declared, invalid } = readDeclaredMarkerColorOpacity(
       layerWith({ marker: { glyph: "star" } }),
       "L",
       warn,
@@ -337,7 +338,7 @@ describe("readDeclaredMarker", () => {
   });
 
   it("warns on a face-level colour (the chassis colour is marker_color)", () => {
-    const { declared, invalid } = readDeclaredMarker(
+    const { declared, invalid } = readDeclaredMarkerColorOpacity(
       layerWith({ marker: { color: "#ff0000" } }),
       "L",
       vi.fn(),

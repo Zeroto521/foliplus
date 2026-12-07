@@ -57,7 +57,12 @@ const refOf = (el: HTMLElement): CursorRef => {
 
 /** The one row lookup both re-home paths share (the rebuild-grade restore
  *  and the incremental reconcile): kind-keyed, so a layer named "overlay"
- *  never resolves to the overlay role header and back. */
+ *  never resolves to the overlay role header and back.
+ *
+ *  Linear over the panel rows on purpose: the row count is the visible
+ *  panel (hundreds at most), a re-home runs only on a move/rebuild (not per
+ *  frame), and a Map index would be a second cache to keep in sync with the
+ *  DOM the rows own. Revisit if the row count or re-home frequency grows. */
 const rowByRef = (items: HTMLElement[], ref: Exclude<CursorRef, null>): number => {
   if (ref.kind === ORDER_KIND.LAYER) {
     return items.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === ref.id);
