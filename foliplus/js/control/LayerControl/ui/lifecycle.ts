@@ -90,7 +90,6 @@ import {
   type LayerFilter,
   type LayerInfoRegistry,
   type LayerKind,
-  NODE_KEY_PREFIX,
   type OrderDoc,
   type PaneManager,
   ROLE,

@@ -538,15 +538,14 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const node = docOf().nodes[key];
       if (node === undefined) return null;
       if (node.kind === ORDER_KIND.LAYER) {
-        const id = layerIdOf(key);
-        return id === null ? null : (registryOf().get(id)?.role ?? null);
+        // The node kind already proves the prefix, so the decode is total.
+        return registryOf().get(layerIdOf(key) as string)?.role ?? null;
       }
       const member = orderChildrenOf(docOf(), key)[0];
       if (member !== undefined) {
         const mn = docOf().nodes[member];
         if (mn?.kind === ORDER_KIND.LAYER) {
-          const id = layerIdOf(member);
-          return id === null ? null : (registryOf().get(id)?.role ?? null);
+          return registryOf().get(layerIdOf(member) as string)?.role ?? null;
         }
       }
       return node.kind === ORDER_KIND.FOLDER ? (node.role ?? null) : null;
@@ -574,8 +573,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const next = orderStepNode(docOf(), rowKey, up ? -1 : 1);
       if (next === docOf()) return false;
       if (node.kind === ORDER_KIND.LAYER) {
-        const id = layerIdOf(rowKey);
-        if (id === null) return false;
+        const id = layerIdOf(rowKey) as string;
         const item = registryOf().get(id);
         if (!item) return false;
         return this.commitReorder(id, item, () =>
