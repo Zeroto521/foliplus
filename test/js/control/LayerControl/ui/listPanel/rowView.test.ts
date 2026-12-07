@@ -53,21 +53,26 @@ describe("writeRoleCount", () => {
   const typeOf = (row: HTMLElement): HTMLElement =>
     row.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`)!;
 
-  it("writes the count and, when a label is given, the matching icon sentence", () => {
+  it("rewrites the count half of the icon sentence", () => {
     const row = groupRow();
-    writeRoleCount(row, 3, 2, "2 of 3 shown", "Data Layers");
+    typeOf(row).title = "1 · Data Layers";
+    writeRoleCount(row, 3, 2, "2 of 3 shown");
     expect(countOf(row).textContent).toBe("2/3");
     expect(countOf(row).title).toBe("2 of 3 shown");
     expect(typeOf(row).title).toBe("2/3 · Data Layers");
-    // No label: the icon sentence belongs to the render path and must stay put.
-    writeRoleCount(row, 3, 3, "all shown");
-    expect(countOf(row).textContent).toBe("3");
-    expect(typeOf(row).title).toBe("2/3 · Data Layers");
+  });
+
+  it("leaves an icon sentence without the count separator alone", () => {
+    const row = groupRow();
+    typeOf(row).title = "polygon";
+    writeRoleCount(row, 2, 1);
+    expect(countOf(row).textContent).toBe("1/2");
+    expect(typeOf(row).title).toBe("polygon");
   });
 
   it("still writes the count when the row carries no type cell", () => {
     const row = groupRow(false);
-    writeRoleCount(row, 2, 1, "1 of 2 shown", "Data Layers");
+    writeRoleCount(row, 2, 1, "1 of 2 shown");
     expect(countOf(row).textContent).toBe("1/2");
   });
 });

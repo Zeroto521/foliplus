@@ -18,7 +18,6 @@ import {
   NODE_KEY_PREFIX,
   ORDER_KIND,
   type ProjectedEntry,
-  ROLE,
   ROLE_ORDER,
   layerIdOf,
 } from "#core/layer/index.js";
@@ -315,15 +314,7 @@ const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void =>
     applyRowView(ui, node, paint.cell);
     return;
   }
-  // The type cell's sentence names the row the same way its render path does:
-  // role headers by their role label, folder rows by the folder name.
-  const label =
-    row.kind === ROW_KIND.ROLE
-      ? ui.T(row.role === ROLE.BASE ? "base_map_label" : "data_layer_label")
-      : row.kind === ROW_KIND.FOLDER && row.entry && "name" in row.entry
-        ? row.entry.name
-        : undefined;
-  writeRoleCount(node, paint.total, paint.on, paint.tooltip, label);
+  writeRoleCount(node, paint.total, paint.on, paint.tooltip);
 };
 
 /** The single DOM applier: create, paint, remove and move for one frame. */
