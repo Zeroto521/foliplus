@@ -25,7 +25,9 @@ const FILTER_KIND = {
 type FilterKind = (typeof FILTER_KIND)[keyof typeof FILTER_KIND];
 
 /** The four atom ops persisted in filters. Only this table spells the strings;
- *  the union type and the runtime validator both derive from it. */
+ *  the union type and the runtime validator both derive from it. Both
+ *  evaluator switches assert exhaustiveness with `never`, so adding a value
+ *  here is a compile error until each switch decides how it matches. */
 const FILTER_OP = {
   BETWEEN: "between",
   EQ: "eq",
@@ -161,6 +163,12 @@ const matchesValues = (
           return v !== expr.value;
         case FILTER_OP.IN:
           return expr.values?.includes(v) ?? false;
+        default: {
+          // Exhaustiveness: a new FILTER_OP value fails the assignment until
+          // this switch decides how it matches.
+          const _exhaustive: never = expr.op;
+          return _exhaustive;
+        }
       }
     }
   }
@@ -232,6 +240,12 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
             const v = fields[field];
             return isFiniteNumber(v) && set.has(v);
           };
+        }
+        default: {
+          // Exhaustiveness: a new FILTER_OP value fails the assignment until
+          // this switch builds its compiled predicate.
+          const _exhaustive: never = expr.op;
+          return _exhaustive;
         }
       }
     }
