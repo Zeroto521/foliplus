@@ -299,7 +299,9 @@ it("fresh-layer-read: a first read on an un-built id builds filterFeatures from 
   expect(model!.dimensions).toEqual([
     { kind: "range", field: "mag", range: [3, 3], step: 1 },
   ]);
-  expect(writeSpy).toHaveBeenCalledTimes(1);
+  // Two revisions painted (membership, then row hint) = one build each.
+  expect(manager.genericFilterModel("fresh1")).not.toBeNull();
+  expect(writeSpy).toHaveBeenCalledTimes(2);
   writeSpy.mockRestore();
 });
 
@@ -381,16 +383,16 @@ it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevisio
   const { manager, ui } = initFixture({ data: [] });
   const writeSpy = vi.spyOn(ui.runtimeStore, "setFilterFeatures");
   manager.registerLayer({ id: "t2", name: "T", role: "overlay", layer: layer as any });
-  // First read: build + write (1).
+  const afterRegister = writeSpy.mock.calls.length;
+  expect(afterRegister).toBeGreaterThanOrEqual(1);
+  // Same revision: both reads are cache hits, no re-walk / no re-write.
   expect(manager.genericFilterModel("t2")).not.toBeNull();
-  expect(writeSpy).toHaveBeenCalledTimes(1);
-  // Same revision: cache hit, no re-walk / no re-write.
   expect(manager.genericFilterModel("t2")).not.toBeNull();
-  expect(writeSpy).toHaveBeenCalledTimes(1);
-  // Revision moved: the next read re-walks and re-writes.
+  expect(writeSpy).toHaveBeenCalledTimes(afterRegister);
+  // Revision moved: exactly one more build, then hits again.
   ui.runtimeStore.bumpDataRevision("t2");
   expect(manager.genericFilterModel("t2")).not.toBeNull();
-  expect(writeSpy).toHaveBeenCalledTimes(2);
+  expect(writeSpy).toHaveBeenCalledTimes(afterRegister + 1);
   writeSpy.mockRestore();
 });
 

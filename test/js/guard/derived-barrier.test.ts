@@ -52,7 +52,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
 }> = [
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
-    call: "return refreshAllCounts(this);",
+    call: "return repaintRowContent(this, layers);",
     count: 1,
     reason:
       "the LayerUI method body delegates to the module function (the barrier's entry point)",
@@ -73,11 +73,24 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 142,
-    call: "refreshAllCounts(ui);",
+    line: 146,
+    call: "repaintRowContent(ui);",
     count: 1,
     reason:
-      "right after the synchronous attach sequence (replayStoredStateAll): the initial counts pass, not a structural change",
+      "right after the synchronous attach sequence (replayStoredStateAll): the initial content pass, not a structural change",
+  },
+  {
+    file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
+    call: "repaintRowContent(ui, new Set([id]));",
+    count: 2,
+    reason:
+      "LAYER_VIEW_CHANGED row/membership effect and item-count change: the touched row repaints from the settled View",
+  },
+  {
+    file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
+    call: "repaintRowContent(ui, new Set([payload.id]));",
+    count: 1,
+    reason: "LAYER_FILTER_CHANGE: the owner row repaints after its render settled",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
@@ -97,11 +110,10 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    line: 121,
-    call: "ui.refreshAllCounts();",
+    call: "repaintRowContent(ui);",
     count: 1,
     reason:
-      "rebuildList full rebuild path: the counts are refreshed once after the rows are painted (the data-ready round)",
+      "initTypesAndVisibility full pass: content is repainted from the replayed state once per rebuild",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
@@ -185,7 +197,7 @@ function collectCallSites(): { file: string; line: number; name: string }[] {
   const out: { file: string; line: number; name: string }[] = [];
   const srcRoot = join(REPO_ROOT, "foliplus", "js");
   const callRe =
-    /\b(?:ui\.)?(syncToggleAll|refreshAllCounts|refreshTreeConnectors)\s*\(([^)]*)\)/;
+    /\b(?:ui\.)?(syncToggleAll|refreshAllCounts|refreshTreeConnectors|repaintRowContent)\s*\(([^)]*)\)/;
   for (const file of walkFiles(srcRoot, { skip: EXEMPT_DIRS, extensions: [".ts"] })) {
     const rel = file.slice(REPO_ROOT.length + 1).replace(/\\/g, "/");
     const lines = readFileSync(file, "utf-8").split(/\r?\n/);
