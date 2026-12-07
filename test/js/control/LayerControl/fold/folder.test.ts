@@ -7,11 +7,13 @@ import {
 } from "#control/LayerControl/fold/index.js";
 
 describe("folderFoldKey", () => {
-  it("builds role::normalizedFolderName keys", () => {
-    // The key is the folder's identity: role + normalized name. Case and
-    // surrounding whitespace fold so "业务数据" and "  业务数据  " are one key.
-    expect(folderFoldKey("overlay", "业务数据")).toBe("overlay::业务数据");
-    expect(folderFoldKey("base", "  Roads  ")).toBe("base::roads");
+  it("builds the folder's doc-key identity", () => {
+    // The folder's identity is its order-doc node key: the rename command
+    // rewrites only the display name, so the fold state must key on the key,
+    // never the name. Case and surrounding whitespace still fold for the
+    // author-default fallback, where a CONF name may not be a stored key yet.
+    expect(folderFoldKey("overlay", "业务数据")).toBe("folder:overlay:业务数据");
+    expect(folderFoldKey("base", "  Roads  ")).toBe("folder:base:roads");
   });
 });
 
@@ -24,7 +26,21 @@ describe("authorFoldedKeys", () => {
       ],
       base: [{ name: "底图", folded: true }],
     });
-    expect(keys).toEqual(new Set(["overlay::业务数据", "base::底图"]));
+    expect(keys).toEqual(new Set(["folder:overlay:业务数据", "folder:base:底图"]));
+  });
+
+  it("resolves a CONF display name to the folder's stable identity", () => {
+    // The author declares a folder by the name the panel shows; after a rename
+    // that name no longer spells the doc key. The resolver maps it to the
+    // identity the fold record is stored under, so the author default survives
+    // the rename instead of silently stopping to apply.
+    const identityOf = (role: string, name: string): string | null =>
+      role === "overlay" && name === "streets" ? "roads" : null;
+    const keys = authorFoldedKeys(
+      { overlay: [{ name: "streets", folded: true }], base: [] },
+      identityOf,
+    );
+    expect(keys).toEqual(new Set(["folder:overlay:roads"]));
   });
 
   it("treats folded:false and missing folded as expanded (built-in default)", () => {
@@ -46,8 +62,8 @@ describe("authorFoldedKeys", () => {
       overlay: [{ name: "  Roads  ", folded: true }],
       base: [],
     });
-    expect(keys.has("overlay::roads")).toBe(true);
-    expect(keys.has("overlay::  Roads  ")).toBe(false);
+    expect(keys.has("folder:overlay:roads")).toBe(true);
+    expect(keys.has("folder:overlay:  Roads  ")).toBe(false);
   });
 
   it("skips entries with a non-string name (tolerant derivation)", () => {
@@ -67,7 +83,7 @@ describe("authorFoldedKeys", () => {
       base: [],
       unknownRole: [{ name: "幽灵", folded: true }],
     } as unknown as FolderDefaults);
-    expect(keys).toEqual(new Set(["overlay::边界"]));
+    expect(keys).toEqual(new Set(["folder:overlay:边界"]));
   });
 
   // The two role sections are read only when they hold an array: a stray value of
@@ -78,14 +94,14 @@ describe("authorFoldedKeys", () => {
       overlay: "业务数据" as unknown as { name: string; folded?: boolean }[],
       base: [{ name: "底图", folded: true }],
     } as unknown as FolderDefaults);
-    expect(keys).toEqual(new Set(["base::底图"]));
+    expect(keys).toEqual(new Set(["folder:base:底图"]));
   });
 });
 
 describe("effectiveFolderFolded", () => {
   it("lets the user override (folded) win over the author default", () => {
-    const author = new Set(["overlay::业务数据"]);
-    const user = { "overlay::业务数据": true };
+    const author = new Set(["folder:overlay:业务数据"]);
+    const user = { "folder:overlay:业务数据": true };
     // Author default folded, user keeps it folded → folded.
     expect(effectiveFolderFolded(author, user, "overlay", "业务数据")).toBe(true);
   });
@@ -93,26 +109,26 @@ describe("effectiveFolderFolded", () => {
   it("lets an explicit EXPAND win over the author default", () => {
     // The whole point of the tri-state: an author-folded folder has to be
     // openable by hand, and the choice has to survive a reload.
-    const author = new Set(["overlay::业务数据"]);
-    const user = { "overlay::业务数据": false };
+    const author = new Set(["folder:overlay:业务数据"]);
+    const user = { "folder:overlay:业务数据": false };
     expect(effectiveFolderFolded(author, user, "overlay", "业务数据")).toBe(false);
   });
 
   it("falls back to the author default when the user has no opinion", () => {
-    const author = new Set(["overlay::业务数据"]);
+    const author = new Set(["folder:overlay:业务数据"]);
     const user: Record<string, boolean> = {};
     // No user opinion → author default applies.
     expect(effectiveFolderFolded(author, user, "overlay", "业务数据")).toBe(true);
   });
 
   it("returns expanded when neither the user nor the author folds it", () => {
-    const author = new Set(["overlay::业务数据"]);
+    const author = new Set(["folder:overlay:业务数据"]);
     const user: Record<string, boolean> = {};
     expect(effectiveFolderFolded(author, user, "overlay", "未声明组")).toBe(false);
   });
 
   it("normalizes the name before the key lookup", () => {
-    const author = new Set(["overlay::业务数据"]);
+    const author = new Set(["folder:overlay:业务数据"]);
     const user: Record<string, boolean> = {};
     expect(effectiveFolderFolded(author, user, "overlay", "  业务数据  ")).toBe(true);
   });
