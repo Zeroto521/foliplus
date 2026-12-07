@@ -17,9 +17,13 @@ import { createVisibilityPart } from "./domain/visibility.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
-import { LayerPersistence } from "./persistence.js";
+import { createPersistenceFilterDoc } from "./persistence/filterDoc.js";
+import { LayerPersistence } from "./persistence/index.js";
+import { createPersistenceOrderDoc } from "./persistence/orderDoc.js";
+import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
 import { type ProjectionBatch } from "./ui/apply.js";
 import { type LayerUI } from "./ui/index.js";
+import { createPanelHost } from "./ui/lifecycle.js";
 import { revealLayer } from "./ui/reveal.js";
 import {
   EVENTS,
@@ -46,7 +50,6 @@ import {
   type CreateLayersOpts,
   DIM,
   FILTER_SOURCE,
-  type FilterRecord,
   type FilterStore,
   type FolderView,
   HIDDEN_BIT,
@@ -88,27 +91,19 @@ import {
   createHiddenFilterQuery,
   createLeafElementCache,
   createLeafHiddenIndex,
-  defaultDoc,
   dispatchCommand,
   ensureFilterStore,
-  ensureLayerAPI,
   findLayer,
   folderOf,
   forwardDispatch,
   layerKeyOf,
-  loadOrderDoc,
-  mergeOrderDocs,
   normalizeFolderName,
-  saveOrderDoc,
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
-import { registerIconReplay, unregisterIconReplay } from "#core/leaflet/index.js";
-import { isGroupLike } from "#core/leafletAdapter.js";
-import { mountMapApi } from "#core/mapApi.js";
+import { registerIconReplay } from "#core/leaflet/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
-import { finalize } from "#platform/finalize.js";
 import {
   type FrameBatch,
   type FrameScheduler,
@@ -348,6 +343,15 @@ class LayerController implements LayerAPI {
   private readonly filterFrame: FrameBatch<string, LayerFilter | undefined>;
   /** Generic filter host: all stateful filter work is delegated here. */
   private filterHost!: ReturnType<typeof createFilterHost>;
+  /** Order-document storage half: the doc itself stays on the controller and
+   *  the part reads/writes it through docOf/setDoc ports. */
+  private persistenceOrderDoc!: ReturnType<typeof createPersistenceOrderDoc>;
+  /** The single filter-document write funnel. */
+  private persistenceFilterDoc!: ReturnType<typeof createPersistenceFilterDoc>;
+  /** Saved-order replay and stored-state replay. */
+  private persistenceSavedOrder!: ReturnType<typeof createPersistenceSavedOrder>;
+  /** Panel half of the lifecycle: map listeners, mount tail, attach, teardown. */
+  private panelHost!: ReturnType<typeof createPanelHost>;
   /** G6 type/count cache and its one invalidation funnel, owned by the domain
    *  part; the orchestrator keeps the derived-state barrier call sites. */
   private readonly counts: ReturnType<typeof createCounts>;
@@ -440,7 +444,8 @@ class LayerController implements LayerAPI {
     });
     this.filterStore = ensureFilterStore(this.map, {
       read: () => this.orderDoc?.filters,
-      write: (filters, layerId) => this.writeFilterDoc(filters, layerId),
+      write: (filters, layerId) =>
+        this.persistenceFilterDoc.writeFilterDoc(filters, layerId),
     });
     this.filterFrame = createFrameBatch(
       (id, filter) => this.setLayerFilter(id, filter),
@@ -448,6 +453,74 @@ class LayerController implements LayerAPI {
     );
     this.persistence = new LayerPersistence();
     this.controlState = new ControlStatePersistence();
+    this.persistenceOrderDoc = createPersistenceOrderDoc({
+      mapOf: () => this.map,
+      docOf: () => this.orderDoc,
+      setDoc: doc => this.setOrderDoc(doc),
+      declarationsOf: () => this.declarations,
+    });
+    this.persistenceFilterDoc = createPersistenceFilterDoc({
+      docOf: () => this.orderDoc,
+      apply: cmd => this.applyCommand(cmd),
+      dataChanged: id => this.dataChanged(id),
+    });
+    this.persistenceSavedOrder = createPersistenceSavedOrder({
+      docOf: () => this.orderDoc,
+      apply: cmd => this.applyCommand(cmd),
+      uiOf: () => this.ui,
+      filterHostOf: () => this.filterHost,
+      registryOf: () => this.layerRegistry,
+    });
+    this.panelHost = createPanelHost({
+      mapOf: () => this.map,
+      uiOf: () => this.ui,
+      uiContainerOf: () => this.uiContainer,
+      clearUi: () => {
+        this.ui = null;
+      },
+      clearUiContainer: () => {
+        this.uiContainer = null;
+      },
+      markDestroyed: () => {
+        this.isDestroyed = true;
+      },
+      isDestroyedOf: () => this.isDestroyed,
+      isEnforcingOf: () => this.isEnforcing,
+      debouncedEnforceOf: () => this.debouncedEnforce,
+      leafClassCacheOf: () => this.leafClassCache,
+      registryOf: () => this.layerRegistry,
+      panesOf: () => this.panes,
+      countsOf: () => this.counts,
+      labelOf: () => this.label,
+      filterFrameOf: () => this.filterFrame,
+      persistenceOf: () => this.persistence,
+      controlStateOf: () => this.controlState,
+      eventsOf: () => this.events,
+      logOf: () => this.log,
+      layerApiOf: () => this,
+      onIconReplayOf: () => this.onIconReplay,
+      markOwningSurfaceDirty: (layer, opts) => this.markOwningSurfaceDirty(layer, opts),
+      hasUnresolvedLayers: () => this.hasUnresolvedLayers(),
+      beginOperation: () => this.beginOperation(),
+      emitLayerChange: (id, kind, operation) =>
+        this.emitLayerChange(id, kind, operation),
+      replayStoredState: id => this.replayStoredState(id),
+      installGetLayerPanes: () => {
+        this.getLayerPanes = layer => this.domain.resolveLayerPanes(layer);
+      },
+      loadSavedOrder: () => this.loadSavedOrder(),
+      applyCommand: cmd => this.applyCommand(cmd),
+      orderDocOf: () => this.orderDoc,
+      enforceOrder: () => this.enforceOrder(),
+      clearRegistry: () => this.layerRegistry.clear(),
+      resetPendingRegistrations: () => {
+        this.pendingRegistrations = [];
+      },
+      clearSurfaceIndex: () => this.surfaceIndex.clear(),
+      clearCapabilitySnapshot: () => this.capabilitySnapshot.clear(),
+    });
+    this.onLayerAdd = this.panelHost.onLayerAdd;
+    this.onLayerRemove = this.panelHost.onLayerRemove;
     // Delegates to `init` so storage recovery, factory assembly, application
     // tail, and LayerAPI mounting live in a separate phase (mirrors
     // MeasureManager). Constructor return completes with init done; external
@@ -471,7 +544,7 @@ class LayerController implements LayerAPI {
     // The single order source is read FIRST (before the registry build) so a
     // user-deleted layer (doc node hidden:true) is excluded from the registry
     // at construction — the old `saved.removed` set is superseded by the doc.
-    this.orderDoc = this.readOrderDoc();
+    this.persistenceOrderDoc.restoreOrderDoc();
     // A deleted id must leave the panel *and* the map: folium emits `addTo(map)`
     // for every layer at page load, so gating the registry alone would drop the
     // row while the map kept painting it across a reload. One pass does both.
@@ -624,106 +697,8 @@ class LayerController implements LayerAPI {
     // Attach and reorder deliberately do NOT go through here (attach is a
     // one-time full scan, reorder only moves rows without changing any count).
 
-    this.onLayerAdd = event => {
-      // Only a container can change its descendant leaves' elements; a
-      // single joining layer only replaces its own.
-      if (isGroupLike(event.layer)) this.leafClassCache.invalidate();
-      else this.leafClassCache.forget(event.layer);
-      if (
-        this.isDestroyed ||
-        event.layer === this.map ||
-        event.layer instanceof L.Renderer
-      ) {
-        return;
-      }
+    this.panelHost.bindMapEvents();
 
-      // A layer's content can arrive at any time — a third party mutates a
-      // registered group's tree, or folium's own script lands the leaves of a
-      // registered container. Attribute the arrival to its owning surface when
-      // an O(1) signal can answer; otherwise every live surface is marked dirty
-      // (O(surfaces) marks) and the coalesced pass re-audits each tree once.
-      // Scanning each registered tree for the owner here is what this replaced:
-      // it paid O(total nodes) per event, and again on every re-add. The mark is
-      // synchronous because the probe path calls `enforceOrder` directly, and a
-      // debounce-only trigger would miss it.
-      const claimed = this.markOwningSurfaceDirty(event.layer);
-      if ((claimed || this.hasUnresolvedLayers()) && !this.isEnforcing) {
-        this.debouncedEnforce();
-      }
-      // Late binding: folium emits a layer's JS global after this control's own
-      // script, so the registry entry still reads `layer: null` when the real
-      // object joins the map. That arrival is a map-membership change no
-      // registry write emitted, so it gets its own LAYER_CHANGE here — without
-      // it a consumer that only reads the bus (label repaints its labels)
-      // would see a registered layer appear and never learn about it. Only
-      // entries that had not resolved yet qualify, which also keeps a
-      // registration-driven add to one emit: registerLayer's own `map.addLayer`
-      // resolves through `opts.layer`, so its entry already carries the layer
-      // by the time this handler runs.
-      //
-      // Emitting alone is not enough: the registry entry would keep reading
-      // `layer: null` forever, and every downstream field derived from that
-      // snapshot (`carrier.layer`, the pending `kind` for a tile basemap)
-      // would stay stale — consumers that read the entry directly (the fill
-      // swatch, maxZoom scanning) never see the resolved layer. Rebuild the
-      // entry through the same edge as every other registration so `layer`,
-      // `kind`, and `carrier` re-derive from the real object, and write it
-      // back through `upsert` (in place: no reorder, no re-registration of
-      // the caller's fields). `registeredAt` comes back through `existingLi`
-      // so the first-registration timestamp is preserved.
-      const stamp = L.stamp(event.layer);
-      for (const layerInfo of this.layers) {
-        if (layerInfo.layer) continue;
-        const resolved = findLayer(this.map, layerInfo.id);
-        if (resolved && L.stamp(resolved) === stamp) {
-          const rebuilt = this.layerRegistry.createLayerInfo(
-            { id: layerInfo.id, layer: resolved },
-            layerInfo,
-          );
-          this.layerRegistry.upsert(rebuilt);
-          const operation = this.beginOperation();
-          this.emitLayerChange(layerInfo.id, rebuilt.kind, operation);
-          operation.throwIfFailed();
-          break;
-        }
-      }
-      // Replay the generic filter's hidden class onto a re-attached layer: a
-      // re-add recreates the leaves' DOM elements, dropping the class a filter
-      // wrote. No replay fast path: a filter is read from the store per
-      // layeradd. A dedicated active-filter counter would have to stay in
-      // sync with the store - exactly the mirror state this unification
-      // removes. layeradd is not a hot path.
-      for (const layerInfo of this.layers) {
-        const resolved = findLayer(this.map, layerInfo.id);
-        if (resolved && L.stamp(resolved) === stamp) {
-          this.replayStoredState(layerInfo.id);
-          break;
-        }
-      }
-    };
-    this.map.on("layeradd", this.onLayerAdd);
-    // Content removals are the counterpart that makes a capability degrade
-    // recoverable: a foreign leaf leaving a registered tree must re-audit the
-    // surface. `includeSelf: false` keeps a layer's own hide/show (map
-    // membership) out of content attribution — its tree did not change.
-    this.onLayerRemove = event => {
-      // A container removal can retire descendant elements; a single leaf
-      // only needs its own cached element dropped.
-      if (isGroupLike(event.layer)) this.leafClassCache.invalidate();
-      else this.leafClassCache.forget(event.layer);
-      if (
-        this.isDestroyed ||
-        event.layer === this.map ||
-        event.layer instanceof L.Renderer
-      ) {
-        return;
-      }
-      const claimed = this.markOwningSurfaceDirty(event.layer, {
-        includeSelf: false,
-      });
-      if (claimed && !this.isEnforcing) this.debouncedEnforce();
-    };
-    this.map.on("layerremove", this.onLayerRemove);
     // The label manager plans each layer's labels on that layer's own
     // label pane — which is a declared `role: "label"` PaneSpec of the
     // layer's surface (see `withLabelSpec`), created and z-priced with
@@ -801,48 +776,7 @@ class LayerController implements LayerAPI {
       dropOrderSlot: id => this.dropOrderSlot(id),
       clearAllLayers: layer => this.clearAllLayers(layer),
     });
-    this.getLayerPanes = layer => this.domain.resolveLayerPanes(layer);
-
-    // Application tail — persisted order replay, role normalization, first
-    // enforce, and the export-listener wiring. Runs after the assembly phase
-    // above so `this.order` / `this.layerRegistry` / `this.factory` / `this.domain`
-    // are all populated when these run.
-    this.loadSavedOrder();
-    // The tree is the source: derive the layout mirror + the registry (z axis)
-    // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
-    // order, so the first z pass reads the tree-derived state, not the seed.
-    this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
-      opts: { persist: false, force: true },
-    });
-    this.enforceOrder();
-    // Before any export, flush pending debounced enforceOrder so the exported
-    // image matches the panel's layer order. A layer the pass could not price
-    // means the capture may have an incomplete stack — warn, but let the
-    // export continue.
-    this.events.on(
-      EVENTS.BEFORE_EXPORT,
-      () => {
-        this.filterFrame.flushNow();
-        const { failed } = this.enforceOrder();
-        if (failed.length) {
-          this.log.warn(
-            `enforceOrder failed for ${failed.length} layer(s) before export: ${failed.join(", ")}`,
-          );
-        }
-      },
-      "internal",
-    );
-    // Legacy count events are notification-only: they enter the same funnel
-    // as every other content change, so the bump still lives in one place.
-    // The rename batch retires LAYER_ITEM_COUNT_CHANGE entirely.
-    this.counts.listen();
-    // Ensure the lightweight LayerAPI exists (consumers always have a valid
-    // LayerAPI even without LayerControl), then upgrade to the full version.
-    // LayerController itself implements LayerAPI, so it becomes the map's API.
-    ensureLayerAPI(this.map);
-    mountMapApi(this.map, "LayerAPI", this);
+    this.panelHost.runApplicationTail();
   }
 
   /** Mark every live surface whose tree owns `layer`.
@@ -990,33 +924,12 @@ class LayerController implements LayerAPI {
   get folderView(): FolderView {
     return this.folderViewValue;
   }
-  /** Read the persisted doc: the saved record merged over the default built
-   *  from CONF.data declaration order when it exists, else the default. An
-   *  unknown/incomplete shape is DROPPED (loadOrderDoc returns null) and the
-   *  default is used — no version, no migrate, no error. */
-  private readOrderDoc(): OrderDoc {
-    const saved = loadOrderDoc(this.map);
-    const defaults = defaultDoc(this.declarations);
-    return saved ? mergeOrderDocs(saved, defaults) : defaults;
-  }
-
-  /** Persist the doc as a bare record (raw JSON, no version). */
-  private persistOrderDoc(): void {
-    saveOrderDoc(this.map, this.orderDoc);
-  }
-
-  /** The single filter-write funnel. The filter store hands back a whole new
-   *  FilterRecord; the order doc is the only persisted intent home, so the
-   *  write goes through applyCommand (the same funnel as reorder/rename) and the
-   *  layer's content revision moves once. No filter module calls storage. */
-  private writeFilterDoc(filters: FilterRecord | undefined, layerId: string): void {
-    const next: OrderDoc = { ...this.orderDoc, filters };
-    this.applyCommand({
-      type: COMMAND_TYPES.FILTER_WRITE,
-      doc: next,
-      opts: { persist: true },
-    });
-    this.dataChanged(layerId);
+  /** The one write port for the order document: the persistence parts never
+   *  hold the doc itself, they read it through docOf and replace it here.
+   *  Only the boot storage seed may call this, before the panel exists; it is
+   *  not a general doc-write path and must not be reused as one. */
+  private setOrderDoc(doc: OrderDoc): void {
+    this.orderDoc = doc;
   }
 
   /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call
@@ -1052,7 +965,7 @@ class LayerController implements LayerAPI {
           this.ui?.bumpPanelVersion();
         },
         normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
-        persist: () => this.persistOrderDoc(),
+        persist: () => this.persistenceOrderDoc.persistOrderDoc(),
         nextViewVersion: () => ++this.viewVersion,
         hasViewChangedListeners: () =>
           this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
@@ -1280,38 +1193,15 @@ class LayerController implements LayerAPI {
   // Order-domain forward: re-apply the persisted order document so the
   // registry follows the persisted ranks.
   loadSavedOrder() {
-    // The doc is the single order source (read at boot in readOrderDoc); the
-    // old savedOrder string[] protocol is gone. Re-apply the doc so the
-    // registry follows the persisted ranks (a no-op on an already-synced doc).
-    this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
-      opts: { persist: false, force: true },
-    });
+    this.persistenceSavedOrder.loadSavedOrder();
   }
 
   saveOrder() {
-    // The doc is the single order source. The registry is a derived cache, so
-    // a raw registry reorder never writes back into the doc; every real order
-    // change goes through applyCommand with its own command. This hook remains as
-    // a commit step for callers that expect a save boundary (it re-applies the
-    // current doc without changing ranks and without a fresh write).
-    this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
-      opts: { persist: false, force: true },
-    });
+    this.persistenceSavedOrder.saveOrder();
   }
 
   replaySavedOrder() {
-    // The tree is the single order source: re-derive the registry from the
-    // doc (force so an unchanged doc still re-applies the ranks a prior
-    // user reorder may have drifted from).
-    this.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: this.orderDoc,
-      opts: { persist: false, force: true },
-    });
+    this.persistenceSavedOrder.replaySavedOrder();
   }
 
   /** The single replay entry for every stored dimension of one layer.
@@ -1326,9 +1216,7 @@ class LayerController implements LayerAPI {
    *  settle its own rows/counts before announcing — same contract as
    *  applyIntentState. */
   replayStoredState(id: string): ProjectionBatch {
-    const moved = this.ui?.applyIntentState(id) ?? [];
-    this.filterHost.replay(id);
-    return moved;
+    return this.persistenceSavedOrder.replayStoredState(id);
   }
 
   /** Replay every registered layer's stored state — the A-path (attach) sweep.
@@ -1339,15 +1227,7 @@ class LayerController implements LayerAPI {
    *  filter replay that would otherwise only reach seed layers via a separate
    *  pass. Returns the combined projection batch for the caller's notify. */
   replayStoredStateAll(): ProjectionBatch {
-    // this.ui is always set before the attach sweep runs (lifecycle.ts calls
-    // replayStoredStateAll after ui exists); the ?? [] is a defensive read.
-    // unreachable: the null side of this.ui?.applyIntentState() cannot run.
-    /* v8 ignore next */
-    const moved = this.ui?.applyIntentState() ?? [];
-    for (const layerInfo of this.layerRegistry.items) {
-      this.filterHost.replay(layerInfo.id);
-    }
-    return moved;
+    return this.persistenceSavedOrder.replayStoredStateAll();
   }
 
   // ==================== Public API Methods ====================
@@ -2168,7 +2048,7 @@ class LayerController implements LayerAPI {
   }
 
   attachUI(containerDiv: HTMLElement) {
-    if (this.ui) this.ui.attachUI(containerDiv);
+    this.panelHost.attach(containerDiv);
   }
 
   canReorderBetween(fromIdx: number, toIdx: number): boolean {
@@ -2189,63 +2069,7 @@ class LayerController implements LayerAPI {
   }
 
   destroy() {
-    this.isDestroyed = true;
-    finalize(
-      [
-        // Drop every style-apply frame this UI owns before the pieces it might
-        // touch go away: the UI's ownership scope dies here, so no trailing
-        // frame can outlive the control and no failure can be reported for a
-        // dead UI. Scoped to this UI — another map's pending writes stand.
-        ["release-style-applies", () => this.ui?.releaseStyleApplies()],
-        [
-          "detach-layeradd",
-          // No guards: `onLayerAdd` is assigned unconditionally in `init`, and
-          // the map is a constructor argument — a `this.map && this.onLayerAdd`
-          // test could never be false.
-          () => this.map.off("layeradd", this.onLayerAdd),
-        ],
-        ["detach-layerremove", () => this.map.off("layerremove", this.onLayerRemove)],
-        ["cancel-enforce", () => this.debouncedEnforce?.cancel()],
-        ["off-count-change", () => this.counts.dispose()],
-        // Flush before destroy: the writes are debounced at 100ms, wide enough
-        // for the control to be removed before the timer fires. unbindEvents
-        // also flushes, but it only runs when a panel is attached.
-        ["flush-filter-frame", () => this.filterFrame.flushNow()],
-        ["dispose-filter-frame", () => this.filterFrame.dispose()],
-        ["flush-persistence", () => this.persistence.flushAll()],
-        ["flush-control-state", () => this.controlState.flushAll()],
-        ["destroy-label", () => this.label.destroy()],
-        ["unbind-ui", () => this.ui?.unbindEvents()],
-        ["destroy-persistence", () => this.persistence.destroy()],
-        ["destroy-control-state", () => this.controlState.destroy()],
-        [
-          "clear-container",
-          () => {
-            // dom-exempt: teardown clear of owned panel subtree
-            if (this.uiContainer) this.uiContainer.innerHTML = "";
-          },
-        ],
-        ["destroy-panes", () => this.panes.destroy()],
-        // Last: the map must end with a valid LayerAPI even when every step
-        // above failed, or consumers keep holding this destroyed manager.
-        // `force` is required: without it the existing (destroyed) manager
-        // would short-circuit the stub replacement and stay live on the map.
-        ["install-stub-api", () => ensureLayerAPI(this.map, true)],
-      ],
-      failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),
-    );
-    unregisterIconReplay(this.onIconReplay);
-    // Plain field resets — they cannot throw, and deciding them by step success
-    // would leave a destroyed manager holding a dead UI or a stale registry.
-    // The DOM is left alone: LayerController.destroy() drops the registry
-    // without removing the registered layers from the map, so they are still
-    // live — deleting their panes would drop them off the map.
-    this.ui = null;
-    this.uiContainer = null;
-    this.layerRegistry.clear();
-    this.pendingRegistrations = [];
-    this.surfaceIndex.clear();
-    this.capabilitySnapshot.clear();
+    this.panelHost.teardown();
   }
 }
 

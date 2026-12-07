@@ -1,4 +1,4 @@
-// test/js/ui/panelHost.fixture — shared DOM setup for the panelHost suites.
+// test/js/ui/panel/host.fixture — shared DOM setup for the host suites.
 //
 // setup.js provides L.DomEvent mocks (disableClickPropagation, etc.), but
 // panel.js also needs on/off/stop. The stub delegates to real DOM

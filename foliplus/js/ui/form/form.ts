@@ -4,7 +4,7 @@
 // from drifting.
 import { writeSelectValue } from "../listbox/selectSync.js";
 import { clamp } from "../math.js";
-import { PANEL_CLASS } from "../panel/panelClassName.js";
+import { PANEL_CLASS } from "../panel/className.js";
 import { FORM_CLASS } from "./formClassName.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
