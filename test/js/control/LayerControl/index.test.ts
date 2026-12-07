@@ -20,7 +20,7 @@ const INDEX = readFileSync(
 describe("LayerControl panel-open wiring", () => {
   it("spreads panelOpenOptions into the panel factory call", () => {
     expect(INDEX).toMatch(
-      /createPanelControl\(\{[\s\S]*?\.\.\.panelOpenOptions\(this\.mgr\.controlState\)[\s\S]*?\}\)/,
+      /createPanelControl\(\{[\s\S]*?\.\.\.panelOpenOptions\(this\.mgr\.controlState, config\.panel_open\)[\s\S]*?\}\)/,
     );
   });
 

@@ -14,7 +14,8 @@ const seedRecord = (data: Record<string, unknown>) => {
       ui: {
         foldedRoles: (data.foldedRoles as Record<string, boolean>) ?? {},
         foldedFolders: (data.foldedFolders as Record<string, boolean>) ?? {},
-        panelOpen: (data.panelOpen as boolean) ?? false,
+        // Only a real stored opinion; an absent field is not "closed".
+        ...("panelOpen" in data ? { panelOpen: data.panelOpen } : {}),
       },
     }),
   );
@@ -32,7 +33,7 @@ const storedData = (): Record<string, unknown> =>
  *  the control config; the two close paths below are config-dependent. */
 const mountPanel = (
   persistence: ControlStatePersistence,
-  opts: { collapseOnOutside?: boolean } = {},
+  opts: { collapseOnOutside?: boolean; authorDefault?: boolean } = {},
 ) => {
   const panel = createPanelControl({
     cssClass: "layer-ctrl",
@@ -41,7 +42,7 @@ const mountPanel = (
     panelTitle: "Panel",
     closeTitle: "Close",
     collapseOnOutside: opts.collapseOnOutside ?? false,
-    ...panelOpenOptions(persistence),
+    ...panelOpenOptions(persistence, opts.authorDefault ?? false),
   });
   document.body.appendChild(panel.container);
   return panel;
@@ -104,9 +105,21 @@ describe("LayerControl panel open intent", () => {
     expect(schedule).not.toHaveBeenCalled();
   });
 
-  it("mounts closed when the record is absent", () => {
+  it("mounts closed when the record is absent and no author default is declared", () => {
     const panel = mountPanel(new ControlStatePersistence());
     expect(isExpanded(panel)).toBe(false);
+  });
+
+  it.each([
+    ["no user intent", undefined, true, true],
+    ["stored open wins over a closed author default", true, false, true],
+    ["stored closed wins over an open author default", false, true, false],
+    ["author default fills a missing intent", undefined, false, false],
+  ])("%s", (_case, stored, authorDefault, expected) => {
+    if (stored !== undefined) seedRecord({ panelOpen: stored });
+    const persistence = new ControlStatePersistence();
+    expect(panelOpenOptions(persistence, authorDefault).initialOpen).toBe(expected);
+    expect(isExpanded(mountPanel(persistence, { authorDefault }))).toBe(expected);
   });
 
   it("persists a user expand and restores it in the next session", () => {
@@ -120,7 +133,9 @@ describe("LayerControl panel open intent", () => {
     expect(storedData().panelOpen).toBe(true);
 
     // A fresh process reads the record: the next mount comes back expanded.
-    expect(panelOpenOptions(new ControlStatePersistence()).initialOpen).toBe(true);
+    expect(panelOpenOptions(new ControlStatePersistence(), false).initialOpen).toBe(
+      true,
+    );
     expect(isExpanded(mountPanel(new ControlStatePersistence()))).toBe(true);
   });
 
@@ -188,7 +203,9 @@ describe("LayerControl panel open intent", () => {
 
     // Next session: the stored intent says closed, so the panel must not
     // resurrect as open.
-    expect(panelOpenOptions(new ControlStatePersistence()).initialOpen).toBe(false);
+    expect(panelOpenOptions(new ControlStatePersistence(), true).initialOpen).toBe(
+      false,
+    );
     expect(isExpanded(mountPanel(new ControlStatePersistence()))).toBe(false);
   });
 
@@ -212,10 +229,13 @@ describe("LayerControl panel open intent", () => {
     ["object", { nested: true }],
     ["number", 42],
     ["string", "yes"],
-  ])("treats a corrupt stored intent (%s) as the closed default", (_kind, raw) => {
-    seedRecord({ panelOpen: raw });
-    const persistence = new ControlStatePersistence();
-    expect(panelOpenOptions(persistence).initialOpen).toBe(false);
-    expect(isExpanded(mountPanel(persistence))).toBe(false);
-  });
+  ])(
+    "treats a corrupt stored intent (%s) as no intent, so the author default answers",
+    (_kind, raw) => {
+      seedRecord({ panelOpen: raw });
+      const persistence = new ControlStatePersistence();
+      expect(panelOpenOptions(persistence, true).initialOpen).toBe(true);
+      expect(isExpanded(mountPanel(persistence, { authorDefault: true }))).toBe(true);
+    },
+  );
 });
