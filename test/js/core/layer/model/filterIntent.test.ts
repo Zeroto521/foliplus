@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   FILTER_SOURCE,
   filterNamespaceOf,
+  isBuiltinFilterSource,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
@@ -20,6 +21,19 @@ describe("filter namespace", () => {
   });
   it("namespaces dynamic heatmap sources", () => {
     expect(filterNamespaceOf("points")).toBe("heatmap:points");
+  });
+  it("round-trips every dynamic source through the one prefix", () => {
+    // The reverse mapping strips exactly one prefix, so any name (even one
+    // that already contains the prefix or a colon) comes back unchanged.
+    for (const name of ["points", "a:b", "heatmap:x"]) {
+      const ns = filterNamespaceOf(name);
+      expect(ns.startsWith("heatmap:")).toBe(true);
+      expect(ns.slice("heatmap:".length)).toBe(name);
+    }
+    // Built-in names are the reserved exception: they are not prefixed, which
+    // is why a dynamic source may not reuse them.
+    expect(isBuiltinFilterSource("measure")).toBe(true);
+    expect(isBuiltinFilterSource("points")).toBe(false);
   });
 });
 

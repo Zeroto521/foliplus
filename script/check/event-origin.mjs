@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// script/check/event-origin — every publish carries an origin or declares why not, so subscribers never guess who acted
+// script/check/event-origin — every publish carries an origin or declares why not, and the command layer emits only through its one publish port
 /**
  * Guard: every semantic event publish carries an origin.
  *
@@ -39,6 +39,98 @@ const BUS_CALLS = new Set([
   "emitSuperseding",
   "emitSupersedingSettled",
 ]);
+
+/** The command layer's publish seam: every event emission must leave through the
+ *  one publish port in effect.ts. The scan flags any bus call or `events`
+ *  reference under core/layer/command/, with a text-keyed allowlist (line
+ *  drift cannot silence it) and a stale check (an entry that no longer matches
+ *  a call fails the guard instead of quietly widening it). */
+const COMMAND_SEAM_PREFIX = "foliplus/js/core/layer/command/";
+const COMMAND_SEAM_ALLOW = [
+  {
+    file: "foliplus/js/core/layer/command/effect.ts",
+    callee: "ports.publish",
+    reason:
+      "the single publish seam: the publish handler forwards the resolved version and hints to the controller port",
+  },
+];
+
+/** Collect command-layer publish/events bypasses over already-read sources.
+ * @param sources [{ rel, source }] repo-relative path and file text.
+ * @returns [{ file, line, message }]
+ */
+const scanCommandSeam = sources => {
+  const out = [];
+  const used = new Set();
+  let sawCommand = false;
+  for (const { rel, source } of sources) {
+    const file = rel.split(path.sep).join("/");
+    if (!file.startsWith(COMMAND_SEAM_PREFIX)) continue;
+    sawCommand = true;
+    const sf = ts.createSourceFile(
+      file,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
+    const lineOf = node => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+    const visit = node => {
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression;
+        const name = ts.isPropertyAccessExpression(callee)
+          ? callee.name.getText()
+          : ts.isIdentifier(callee)
+            ? callee.text
+            : "";
+        if (BUS_CALLS.has(name)) {
+          const calleeText = callee.getText(sf);
+          const allowed = COMMAND_SEAM_ALLOW.find(
+            entry => entry.file === file && entry.callee === calleeText,
+          );
+          if (allowed) used.add(allowed);
+          else {
+            out.push({
+              file,
+              line: lineOf(node),
+              message:
+                `${calleeText}() bypasses the command layer's single publish seam` +
+                ` (only effect.ts's ports.publish may emit)`,
+            });
+          }
+        }
+      }
+      const isEventsName =
+        (ts.isPropertyAccessExpression(node) && node.name.text === "events") ||
+        (ts.isIdentifier(node) &&
+          node.text === "events" &&
+          !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node));
+      if (isEventsName) {
+        out.push({
+          file,
+          line: lineOf(node),
+          message:
+            "the command layer must not touch the event bus directly; publish through effect.ts's port",
+        });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  // Only judge staleness when the command layer was actually scanned: a
+  // synthetic root without it cannot know whether the seam call exists.
+  if (!sawCommand) return out;
+  for (const entry of COMMAND_SEAM_ALLOW) {
+    if (!used.has(entry)) {
+      out.push({
+        file: entry.file,
+        line: 1,
+        message: `stale allowlist entry ${entry.callee}() (no matching call) — ${entry.reason}`,
+      });
+    }
+  }
+  return out;
+};
 
 /** Walk the call arguments for an EventOrigin literal: an object literal with
  *  a `kind` property (our discriminated union) — `{ kind: "intent", via: ... }`.
@@ -172,11 +264,14 @@ const scan = (root = process.cwd()) => {
   };
   walk(base);
   const all = [];
+  const scanned = [];
   for (const file of files) {
     const rel = path.relative(root, file).split(path.sep).join("/");
     const source = fs.readFileSync(file, "utf8");
+    scanned.push({ rel, source });
     all.push(...findOriginDrift(source, rel));
   }
+  all.push(...scanCommandSeam(scanned));
   return all;
 };
 
@@ -185,7 +280,9 @@ const runCli = (argv = process.argv.slice(2)) => {
   const root = argv[0] || process.cwd();
   const violations = scan(root);
   if (violations.length === 0) {
-    console.log("event-origin: OK — every publish carries an origin");
+    console.log(
+      "event-origin: OK — every publish carries an origin; command layer has one publish seam",
+    );
     return 0;
   }
   for (const v of violations) {
@@ -195,7 +292,7 @@ const runCli = (argv = process.argv.slice(2)) => {
   return 1;
 };
 
-export { findOriginDrift, scan, runCli };
+export { findOriginDrift, scan, scanCommandSeam, runCli };
 
 if (
   process.argv[1] &&

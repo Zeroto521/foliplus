@@ -8,9 +8,9 @@ import { layerKeyOf } from "../model/default.js";
 import { type OrderDoc, folderBareOf } from "../model/doc.js";
 import {
   type BranchKind,
-  NODE_KEY_PREFIX,
   ORDER_KIND,
   ORDER_KIND_DESCRIPTOR,
+  layerIdOf,
 } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -30,11 +30,6 @@ import {
  *  normalized folder name (the old array-model convention), so a rename never
  *  re-keys the row. */
 const panelFolderKey = (key: string): string => folderBareOf(key);
-
-const layerIdOf = (key: string): string | null =>
-  key.startsWith(NODE_KEY_PREFIX.LAYER)
-    ? key.slice(NODE_KEY_PREFIX.LAYER.length)
-    : null;
 
 /** The role that owns a layer (its LayerInfo.role); unknown ids are not present. */
 type RoleOf = (id: string) => LayerRole | null;
@@ -223,7 +218,7 @@ const projectFolderViewFrom = (
     order[role] = [];
     for (const r of v.rows) {
       if (r.kind === ORDER_KIND.LAYER) {
-        const id = r.key.slice(NODE_KEY_PREFIX.LAYER.length);
+        const id = layerIdOf(r.key) as string;
         const parent = doc.nodes[r.key]?.parent;
         const isMember = parent !== null && parent !== undefined;
         if (!isMember && byId.get(id)?.role === role) order[role].push(r.key);

@@ -4,7 +4,6 @@ import { SCHEME_FALLBACK_COLOR, getColorScale } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import {
-  aggregateBins,
   aggregateData,
   binPoints,
   buildFeatures,
@@ -371,12 +370,50 @@ describe("binPoints", () => {
   });
 });
 
-describe("aggregateBins", () => {
+describe("aggregateData over precomputed bins", () => {
+  // The bins map is the geometry half: passing it skips h3 and exercises the
+  // arithmetic through the one public wrapper, which is how a filter change
+  // re-runs it in production.
+  beforeEach(() => {
+    globalThis.chroma = {
+      scale: vi.fn(() => ({
+        mode: vi.fn(() => ({
+          colors: vi.fn(() => ["#a", "#b"]),
+        })),
+      })),
+    } as never;
+    globalThis.ss = {
+      ckmeans: vi.fn((data: any) => data.map((v: any) => [v])),
+      quantileSorted: vi.fn(),
+    } as never;
+  });
+
+  const aggregate = (
+    pts: SelectedPoint[],
+    bins: Map<string, number[]>,
+    agg = "sum",
+    include?: Set<number>,
+  ) => aggregateData(pts, 4, agg, 3, "equal", "Reds", vi.fn(), LOG, include, bins)!;
+
   it("computes sum / count / min / max per cell", () => {
     const pts = [makePt({ value: 5 }), makePt({ value: 3 }), makePt({ value: 8 })];
     const bins = new Map([["cell_a", [0, 1, 2]]]);
-    const cells = aggregateBins(bins, pts);
-    expect(cells.get("cell_a")).toEqual({ sum: 16, count: 3, min: 3, max: 8 });
+    const cells = aggregate(pts, bins).hexCells;
+    expect(cells.cell_a).toEqual({ sum: 16, count: 3, min: 3, max: 8 });
+    expect(aggregate(pts, bins, "count").getAggValue(cells.cell_a)).toBe(3);
+    expect(aggregate(pts, bins, "min").getAggValue(cells.cell_a)).toBe(3);
+    expect(aggregate(pts, bins, "max").getAggValue(cells.cell_a)).toBe(8);
+  });
+
+  it("honours the include set without touching the bins", () => {
+    const pts = [makePt({ value: 5 }), makePt({ value: 3 })];
+    const bins = new Map([["cell_a", [0, 1]]]);
+    expect(aggregate(pts, bins, "sum", new Set([0])).hexCells.cell_a).toEqual({
+      sum: 5,
+      count: 1,
+      min: 5,
+      max: 5,
+    });
   });
 
   it("supports multiple cells", () => {
@@ -385,13 +422,10 @@ describe("aggregateBins", () => {
       ["cell_a", [0, 1]],
       ["cell_b", [2]],
     ]);
-    const cells = aggregateBins(bins, pts);
-    expect(cells).toEqual(
-      new Map([
-        ["cell_a", { sum: 3, count: 2, min: 1, max: 2 }],
-        ["cell_b", { sum: 4, count: 1, min: 4, max: 4 }],
-      ]),
-    );
+    expect(aggregate(pts, bins).hexCells).toEqual({
+      cell_a: { sum: 3, count: 2, min: 1, max: 2 },
+      cell_b: { sum: 4, count: 1, min: 4, max: 4 },
+    });
   });
 
   it("skips a bin whose index list is empty (a filter can empty a cell)", () => {
@@ -400,19 +434,19 @@ describe("aggregateBins", () => {
       ["cell_a", []],
       ["cell_b", [0]],
     ]);
-    const cells = aggregateBins(bins, pts);
-    expect(cells.has("cell_a")).toBe(false);
-    expect(cells.get("cell_b")).toEqual({ sum: 1, count: 1, min: 1, max: 1 });
+    const cells = aggregate(pts, bins).hexCells;
+    expect(cells).not.toHaveProperty("cell_a");
+    expect(cells.cell_b).toEqual({ sum: 1, count: 1, min: 1, max: 1 });
   });
 
   it("never calls h3 — the geometry is upstream, this is pure arithmetic", () => {
     // The whole point of the split: a filter change that keeps the bins
-    // but changes the points runs aggregateBins alone, so spying on h3
+    // but changes the points runs the arithmetic alone, so spying on h3
     // confirms the call path stays away from the geometry.
     const h3Calls = vi.fn();
     globalThis.h3 = { latLngToCell: h3Calls } as never;
     const pts = [makePt({ value: 1 }), makePt({ value: 2 })];
-    aggregateBins(new Map([["cell_a", [0, 1]]]), pts);
+    aggregate(pts, new Map([["cell_a", [0, 1]]]));
     expect(h3Calls).not.toHaveBeenCalled();
   });
 });

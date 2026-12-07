@@ -1,12 +1,12 @@
-// ui/panel/panelFold — fold/expand panel shell: toggle bindings, outside-press
+// ui/panel/fold — fold/expand panel shell: toggle bindings, outside-press
 // collapse, overlay entry, fold control and the shared panel header.
 //
-// Statically imported by panelHost and rowPanel; it owns no Leaflet global and
+// Statically imported by host and rowPanel; it owns no Leaflet global and
 // no core-tier import (overlay registration and gesture isolation arrive as
 // ports from the core/leaflet adapters). Uses dom and cssVar directly instead of
 // reading them from the runtime global.
-import { closeButton } from "./panelChrome.js";
-import { PANEL_CLASS } from "./panelClassName.js";
+import { closeButton } from "./chrome.js";
+import { PANEL_CLASS } from "./className.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
 import { ICON_CLOSE } from "#platform/icon.js";
@@ -377,7 +377,7 @@ const createFoldControl = (opts: {
     opts.position !== undefined ? opts.position.indexOf("left") >= 0 : opts.isLeft;
   const container = dom.el("div", { class: LEAFLET_BAR });
   const ctrl = dom.el("div", {
-    class: `${opts.cssClass} ${PANEL_CLASS.FOLD}${opts.initialOpen ? "" : ` ${PANEL_CLASS.COLLAPSED}`}`,
+    class: `${opts.cssClass} ${PANEL_CLASS.FOLD}${(opts.initialOpen ?? false) ? "" : ` ${PANEL_CLASS.COLLAPSED}`}`,
   });
   ctrl.appendChild(
     dom.el(
