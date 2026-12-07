@@ -63,6 +63,21 @@ describe("LayerAPI view contract", () => {
     );
   });
 
+  it("the row object itself is immutable at runtime, not only in its type", () => {
+    const { manager } = initFixture({});
+    const row = manager.view().rows.find(r => r.id !== undefined)!;
+    expect(Object.isFrozen(row)).toBe(true);
+    // A row is shared by the cached projection and the getLayer lookup: an
+    // external cast must not be able to replace its path in place.
+    expect(() => {
+      (row as { path: string[] }).path = ["polluted"];
+    }).toThrow(TypeError);
+    expect(manager.view().rows.find(r => r.id === row.id)!.path).not.toContain(
+      "polluted",
+    );
+    expect(manager.getLayer(row.id!)!.path).not.toContain("polluted");
+  });
+
   it("dispatch reuses visibility write and never stores uiIntent", () => {
     const { manager } = initFixture({});
     const id = manager.view().rows.find(r => r.id !== undefined)!.id!;
