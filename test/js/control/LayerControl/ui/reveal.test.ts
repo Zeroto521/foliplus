@@ -8,7 +8,7 @@ import { revealLayer } from "#control/LayerControl/ui/reveal.js";
 
 const maps: any[] = [];
 const fixture = (folded: boolean) => {
-  if (folded) seedControlFold({ overlay: true }, { "overlay::roads": true });
+  if (folded) seedControlFold({ overlay: true }, { "folder:overlay:roads": true });
   const result = initFixture({
     data: [
       {
@@ -60,7 +60,7 @@ describe("reveal UI intent consumer", () => {
     expect(manager.getLayer("rd1")).not.toBeNull();
     expect(manager.orderDoc.nodes["layer:rd1"].parent).toBe("folder:overlay:roads");
     expect(ui.listPanel.foldedRoles.overlay).toBe(true);
-    expect(ui.listPanel.foldedFolders["overlay::roads"]).toBe(true);
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(true);
 
     vi.useFakeTimers();
     expect(revealLayer(ui, "rd1")).toBe(true);
@@ -72,7 +72,7 @@ describe("reveal UI intent consumer", () => {
     });
     expect(row!.classList.contains(CONST.CLASSES.FOCUSING)).toBe(true);
     expect(ui.listPanel.foldedRoles.overlay).toBe(false);
-    expect(ui.listPanel.foldedFolders["overlay::roads"]).toBe(false);
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(false);
     vi.advanceTimersByTime(HINT_DURATION.SHORT);
     expect(row!.classList.contains(CONST.CLASSES.FOCUSING)).toBe(false);
   });
@@ -122,7 +122,7 @@ describe("reveal UI intent consumer", () => {
     expect(manager.reveal("rd1")).toBe(true);
     expect(manager.intentVisible("rd1")).toBe(before);
     expect(ui.listPanel.foldedRoles.overlay).toBe(false);
-    expect(ui.listPanel.foldedFolders["overlay::roads"]).toBe(false);
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(false);
     const row = rowOf(ui, "rd1")!;
     expect(row.scrollIntoView).toHaveBeenCalledWith({
       block: "nearest",
@@ -193,7 +193,7 @@ describe("reveal UI intent consumer", () => {
       rank: "a0",
     } as (typeof manager.orderDoc.nodes)[string];
     ui.listPanel.foldedRoles.overlay = true;
-    const foldKey = `overlay::${key}`;
+    const foldKey = `folder:overlay:${key}`;
     ui.listPanel.foldedFolders[foldKey] = true;
     expect(revealLayer(ui, "rd1")).toBe(true);
     expect(ui.listPanel.foldedRoles.overlay).toBe(false);

@@ -48,7 +48,7 @@ describe("role aggregate version cache", () => {
   it("does not rebuild when only a fold opinion changes", () => {
     const { ui } = fixture();
     ui.listPanel.foldedRoles[ROLE.OVERLAY] = true;
-    ui.listPanel.foldedFolders["overlay::roads"] = false;
+    ui.listPanel.foldedFolders["folder:overlay:roads"] = false;
     roleAggregates(ui, ROLE.OVERLAY);
     expect(state.builds).toBe(0);
   });

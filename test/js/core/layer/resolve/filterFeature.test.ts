@@ -13,7 +13,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type LayerFilter,
+  type LayerFilterFeatures,
   buildFilterFeatures,
+  featuresToDimensions,
   filterLeafSet,
   invalidateFilterLeafSet,
   isFilterableValue,
@@ -246,6 +248,22 @@ describe("filterLeafSet — hidden set", () => {
     expect(hidden.has(c)).toBe(true);
   });
 
+  it("filters a boolean field through its enum option", () => {
+    const on = makeLeaf("marker", { flag: true });
+    const off = makeLeaf("marker", { flag: false });
+    const feat = buildFilterFeatures(group(on, off));
+    // The panel offers the labels, the bag keeps the raw boolean.
+    expect(feat.enumFields).toContain("flag");
+    expect(feat.enumValues.flag).toEqual(["true", "false"]);
+    const hidden = filterLeafSet(feat.features, {
+      kind: "enum",
+      field: "flag",
+      values: ["true"],
+    });
+    expect(hidden.has(off)).toBe(true);
+    expect(hidden.has(on)).toBe(false);
+  });
+
   it("hides a non-filterable leaf (empty bag) when a filter is active", () => {
     const bare = makeLeaf("marker");
     const a = makeLeaf("marker", { score: 10 });
@@ -370,5 +388,68 @@ describe("filterLeafSet memo", () => {
     const second = filterLeafSet(features, filter, { revision: 0 });
     expect(second).not.toBe(first);
     expect([...second]).toEqual([...first]);
+  });
+});
+
+describe("featuresToDimensions — generic feature snapshot to panel dimensions", () => {
+  const features: LayerFilterFeatures = {
+    features: [],
+    total: 0,
+    numericFields: ["score"],
+    ranges: { score: [10, 20.25] },
+    enumFields: ["kind", "flag"],
+    enumValues: { kind: ["park", "lake", "road"], flag: ["true", "false"] },
+  };
+
+  it("derives one stepped range and one enum per field in field order", () => {
+    const dims = featuresToDimensions(features, { enumOptionLimit: 10 });
+    expect(dims).toEqual([
+      { kind: "range", field: "score", range: [10, 20.25], step: 0.01 },
+      {
+        kind: "enum",
+        field: "kind",
+        options: [
+          { value: "park", label: "park" },
+          { value: "lake", label: "lake" },
+          { value: "road", label: "road" },
+        ],
+        multi: true,
+        truncated: false,
+      },
+      {
+        kind: "enum",
+        field: "flag",
+        options: [
+          { value: "true", label: "true" },
+          { value: "false", label: "false" },
+        ],
+        multi: true,
+        truncated: false,
+      },
+    ]);
+  });
+
+  it("caps only the displayed options, parameterized by the host", () => {
+    const dims = featuresToDimensions(features, { enumOptionLimit: 2 });
+    expect(dims[1]).toEqual({
+      kind: "enum",
+      field: "kind",
+      options: [
+        { value: "park", label: "park" },
+        { value: "lake", label: "lake" },
+      ],
+      multi: true,
+      truncated: true,
+    });
+    expect(features.enumValues.kind).toHaveLength(3); // no mutation
+  });
+
+  it("an empty snapshot has no dimensions", () => {
+    expect(
+      featuresToDimensions(
+        { ...features, numericFields: [], enumFields: [] },
+        { enumOptionLimit: 2 },
+      ),
+    ).toEqual([]);
   });
 });

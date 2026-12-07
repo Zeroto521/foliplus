@@ -73,7 +73,7 @@ describe("ui/list folder rows (fold)", () => {
     const memberRow = ui.uiContainer!.querySelector(`[data-layer-id="rd1"]`);
     expect(memberRow!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
     // The in-memory fold set is the single source (persistence schedules it).
-    expect(ui.listPanel.foldedFolders["overlay::roads"]).toBe(true);
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(true);
   });
 
   it("keeps the folded folder row visible and hides only its members (issue 10)", () => {
@@ -124,7 +124,7 @@ describe("ui/list folder rows (fold)", () => {
       // (state.ts:38) and the record hits storage.
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       const rec = ui.c.controlState.load();
-      expect(rec.foldedFolders["overlay::roads"]).toBe(true);
+      expect(rec.foldedFolders["folder:overlay:roads"]).toBe(true);
     } finally {
       vi.useRealTimers();
     }

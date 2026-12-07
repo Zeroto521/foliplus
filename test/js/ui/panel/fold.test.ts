@@ -1,9 +1,4 @@
-import {
-  blurActive,
-  domEvent,
-  installDomEventStub,
-  resetDom,
-} from "./panelHost.fixture.js";
+import { blurActive, domEvent, installDomEventStub, resetDom } from "./host.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
 import {
