@@ -104,12 +104,13 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
  *  to the previous controller-side applyDoc: force skips the stamp, every other
  *  command marks moved nodes intent before the one resolve. */
 const dispatchCommand = (cmd: Command, ports: ApplyPorts): void => {
-  // Validation is a guard-visible contract, not a new runtime branch: the old
-  // applyDoc accepted whatever the caller derived, and tests may drive it with
-  // a minimal stub doc. Keep zero behavior change by observing the result
-  // without rejecting a command here.
-  const validation = validateCommand(cmd);
-  void validation;
+  // Validation is a guard-visible contract, not a runtime rejection: the old
+  // applyDoc accepted whatever the caller derived, and tests drive it with a
+  // minimal stub doc (dispatch.test.ts pins the legacy no-throw case). The
+  // result is deliberately not consumed here; a real rejection, if ever added,
+  // belongs to the public write bridge (forwardDispatch), which forwards
+  // verbatim today.
+  void validateCommand(cmd);
   const next = runCommand(cmd, ports.current);
   const stamped =
     cmd.opts.force === true ? next : markIntentPlacement(next, ports.current);

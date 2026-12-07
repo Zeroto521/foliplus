@@ -11,7 +11,7 @@ from foliplus._declaration import (
 )
 from foliplus._typing import ControlPosition, Fraction, PositiveInt
 from foliplus._validate import Bound, validate
-from foliplus.BaseControl import BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 from ._spec import (
@@ -270,7 +270,7 @@ class HeatmapControl(BaseControl):
         collapse_on_outside: bool = True,
         zoom_range: ZOOM_RANGE_ARG = None,
         folder: FOLDER_ARG = None,
-        panel_open: bool = False,
+        panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
         super().__init__(position=position, panel_open=panel_open, locale=locale)

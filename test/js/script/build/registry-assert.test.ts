@@ -10,9 +10,9 @@ import {
 const registryText = (...imports: string[]): string =>
   [
     "window.foliplus = window.foliplus || {};",
-    "window.foliplus.core = {};",
-    "window.foliplus.platform = {};",
-    "window.foliplus.ui = {};",
+    "window.foliplus.core ||= {};",
+    "window.foliplus.platform ||= {};",
+    "window.foliplus.ui ||= {};",
     ...imports,
   ].join("\n");
 

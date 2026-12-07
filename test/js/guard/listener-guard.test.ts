@@ -170,12 +170,6 @@ const FILE_WHITELIST: readonly {
     reason: "heatmap render lifecycle owns its map event subscription",
   },
   {
-    file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 704,
-    lines: [704, 726],
-    reason: "layeradd/layerremove listeners are unbound in controller destroy",
-  },
-  {
     file: "foliplus/js/control/LayerControl/ui/focus/focusMarquee.ts",
     line: 106,
     lines: [106, 107, 109, 112, 114],
@@ -189,8 +183,10 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 359,
-    lines: [359, 360, 361, 362, 363, 364, 365, 366, 367, 370, 383, 384, 400, 683],
+    line: 384,
+    lines: [
+      384, 385, 386, 387, 388, 389, 390, 391, 392, 395, 408, 409, 425, 708, 953, 958,
+    ],
     reason: "container/map listeners are unbound through this lifecycle",
   },
   {
