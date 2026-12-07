@@ -113,6 +113,24 @@ describe("parseColorAlpha", () => {
     });
   });
 
+  it("parses the CSS Color 4 space/slash serializations", () => {
+    // A computed color may serialize in the modern space form; the legacy
+    // comma form must keep working through the same tokenizer.
+    expect(parseColorAlpha("rgb(255 0 0)")).toEqual({ hex: "#ff0000", alpha: 100 });
+    expect(parseColorAlpha("rgb(18 171 239 / 0.5)")).toEqual({
+      hex: "#12abef",
+      alpha: 50,
+    });
+    expect(parseColorAlpha("rgb(18 171 239 / 50%)")).toEqual({
+      hex: "#12abef",
+      alpha: 50,
+    });
+    expect(parseColorAlpha("rgba(18 171 239 / 0.33)")).toEqual({
+      hex: "#12abef",
+      alpha: 33,
+    });
+  });
+
   it("returns null for values it cannot turn into hex+alpha", () => {
     expect(parseColorAlpha("blue")).toBeNull();
     expect(parseColorAlpha("var(--x)")).toBeNull();
