@@ -997,6 +997,25 @@ describe("checked-in merge-fidelity allowlist", () => {
     );
   });
 
+  it("reads no entries for a path outside the repo or the repo root", () => {
+    const { repo } = makeErrorRepo();
+    expect(allowlistAtRef("HEAD", join(repo, "missing.json"), repo)).toEqual(new Set());
+    // The repo root itself is not a file: the relative path is empty.
+    expect(allowlistAtRef("HEAD", ".", repo)).toEqual(new Set());
+    // Outside the repo: the relative path escapes with "..".
+    expect(allowlistAtRef("HEAD", join(repo, "..", "outside.json"), repo)).toEqual(
+      new Set(),
+    );
+  });
+
+  it("reads no entries when the allowlist at that ref is not an array", () => {
+    const { repo, git } = makeErrorRepo();
+    writeFileSync(join(repo, "allow.json"), JSON.stringify({ file: "F.txt" }));
+    git(["add", "allow.json"]);
+    git(["commit", "-q", "-m", "object allowlist"]);
+    expect(allowlistAtRef("HEAD", "allow.json", repo)).toEqual(new Set());
+  });
+
   it("gives every entry a non-empty reason", () => {
     const entries = JSON.parse(
       readFileSync(resolve("script/check/merge-fidelity-allowlist.json"), "utf8"),
