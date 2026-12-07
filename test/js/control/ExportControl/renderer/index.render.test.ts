@@ -271,11 +271,16 @@ describe("ExportRenderer — render passes", () => {
       const tileLayer = spy("renderTileLayer");
       // The draw pass reports one step per batch, so the callback is what puts a
       // number on the bar at all.
-      // Report every tile so the tile share completes: the bar only enters
-      // the layer range once the tile fraction is 1.
+      const onProgress = vi.fn();
+      // Two batches, not one: the tile share must stay partial until the last
+      // batch lands. Accumulating the whole tile count per callback (the old
+      // double accumulation) would reach the tile share after the first one.
       tileLayer.mockImplementation(
         async (_rc: any, tiles: any, _layer: any, cb: any) => {
-          cb(tiles.length);
+          const first = Math.max(0, tiles.length - 1);
+          cb(first);
+          expect(onProgress.mock.calls.every(call => call[0] < 70)).toBe(true);
+          cb(tiles.length - first);
         },
       );
       const markers = spy("collectPaneRoots");
@@ -287,7 +292,6 @@ describe("ExportRenderer — render passes", () => {
       const textPasses = spy("renderTextLabels");
       const remainingPasses = spy("renderRemaining");
 
-      const onProgress = vi.fn();
       await runRender(onProgress);
 
       expect(canvas).toHaveBeenCalledWith(expect.anything(), canvasLayer);
@@ -306,7 +310,11 @@ describe("ExportRenderer — render passes", () => {
       // entry is drawn first, but while tiles are loading the bar stays in the
       // tile range, so nothing is reported before that.
       expect(tileLayer).toHaveBeenCalled();
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([80, 90]);
+      const progress = onProgress.mock.calls.map(call => call[0]);
+      // Both tile batches together complete the tile share (80); the layer
+      // range (90) follows. The partial batch above is the death test: a
+      // per-callback full report would have crossed 70 already.
+      expect(progress).toEqual([80, 90]);
     });
 
     it("renders a layer's label labels right after its content", async () => {
