@@ -43,7 +43,6 @@ const OVERSIZED = {
   "core/layer/runtime/layerFactory.test.ts": "split pending",
   "core/layer/runtime/layerSurface.test.ts": "split pending",
   "control/LayerControl/label/index.test.ts": "split pending — blocked by #1284",
-  "core/overlay/overlayRegistry.test.ts": "split pending",
   "control/LayerControl/ui/listPanel/visibility.test.ts":
     "split pending — blocked by #1284",
   "script/build/bundle-size-check.test.ts":
