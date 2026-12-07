@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/prototype-assembly — prototype methods come from explicit class bodies, not Object.assign.
 //
 // Object.assign(SomeClass.prototype, table) installs methods that the class
@@ -21,8 +22,8 @@
 // same file, element access, a cast first argument) are detected;
 // Object.defineProperties, Reflect.set and a prototype reached through an
 // object field stay review-only. A reviewer still owns those shapes.
-import { readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -104,13 +105,6 @@ const DECLARE_ALLOWED: DeclareAllowance[] = [
       "constructor-assigned state, delegates and teardown hooks; a new declare field must be reviewed here",
   },
 ];
-
-const listTs = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return listTs(full);
-    return entry.name.endsWith(".ts") ? [full] : [];
-  });
 
 const lineOf = (src: string, pos: number): number =>
   src.slice(0, pos).split("\n").length;
@@ -227,7 +221,7 @@ interface Finding {
 
 const scan = (sources: Record<string, string> = {}): Finding[] => {
   const found: Finding[] = [];
-  for (const file of listTs(JS_ROOT)) {
+  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
     const rel = relative(ROOT, file).replace(/\\/g, "/");
     const src = sources[rel] ?? readFileSync(file, "utf8");
     for (const line of prototypeAssigns(src, file)) {
@@ -278,7 +272,7 @@ const violations = (sources: Record<string, string> = {}): string[] => {
     }
   }
   const declareSeen = new Set<string>();
-  for (const file of listTs(resolve(ROOT, DECLARE_SCOPE))) {
+  for (const file of walkFiles(resolve(ROOT, DECLARE_SCOPE), { extensions: [".ts"] })) {
     const rel = relative(ROOT, file).replace(/\\/g, "/");
     const fields = declareFields(sources[rel] ?? readFileSync(file, "utf8"), file);
     if (fields.length === 0) continue;
@@ -313,7 +307,9 @@ const violations = (sources: Record<string, string> = {}): string[] => {
 
 describe("prototype assembly guard", () => {
   it("no unsanctioned Object.assign prototype build in foliplus/js", () => {
-    expect(listTs(JS_ROOT).length).toBeGreaterThan(100);
+    expect([...walkFiles(JS_ROOT, { extensions: [".ts"] })].length).toBeGreaterThan(
+      100,
+    );
     // Anti-vacuous: the one sanctioned file must still be found by the scan.
     const found = scan();
     expect(found).toHaveLength(3);

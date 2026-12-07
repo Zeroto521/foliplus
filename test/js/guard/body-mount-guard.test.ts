@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // The body-mount guard: user-visible floating layers must mount on the
 // covering surface (platform/fullscreen.ts fullscreenSurface, or
 // platform/floating.ts mountFloating), never on a bare document.body.
@@ -13,8 +14,8 @@
 // characters long. A mount via a variable alias (`const host = document.body;`
 // then `host.appendChild(...)`) is a KNOWN LIMITATION: the AST does not track
 // bindings, so a reviewer reading the diff is the line of defence.
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -112,20 +113,10 @@ const scan = (lines: string[]): Hit[] => {
   return hits;
 };
 
-const productionFiles = (dir: string, out: string[] = []): string[] => {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    const stat = statSync(full);
-    if (stat.isDirectory()) productionFiles(full, out);
-    else if (name.endsWith(".ts")) out.push(full);
-  }
-  return out;
-};
-
 describe("body-mount guard", () => {
   it("every document.body mount in production carries a substantive exempt reason", () => {
     const offenders: string[] = [];
-    for (const file of productionFiles(JS_ROOT)) {
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
       const raw = readFileSync(file, "utf8");
       if (!raw.includes("document.body")) continue;
       const sourceLines = raw.split(/\r?\n/);
