@@ -1,7 +1,9 @@
 // test/js/ui/checkbox.test.ts — the shared tri-state checkbox primitive.
 import { describe, expect, it, vi } from "vitest";
-import { type TriState, createCheckbox } from "#ui/checkbox.js";
+import { createCheckbox } from "#ui/checkbox.js";
 import { CHECKBOX_CLASS } from "#ui/checkboxClassName.js";
+
+type TriState = NonNullable<Parameters<typeof createCheckbox>[0]>["triState"];
 
 const stateOf = (input: HTMLInputElement): TriState =>
   input.indeterminate ? "indeterminate" : input.checked ? "checked" : "unchecked";

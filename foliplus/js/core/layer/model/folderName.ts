@@ -22,6 +22,14 @@ const FOLDER_NAME_MAX = 64;
  *  emits the author's display spelling (NFC + trim + whitespace fold only), and
  *  the JS side folds case so `Roads` / `roads` / `  roads ` are one folder.
  *
+ *  Whitespace is the host's `\s`: JS folds its WhiteSpace + LineTerminator
+ *  set (U+FEFF included) and keeps U+001C-U+001F / U+0085, which Python's
+ *  `\s` folds instead. Ordinary, CJK and no-break spaces agree on both
+ *  stacks; only those edge characters can normalise differently. Aligning
+ *  both hosts on one explicit union set (the paint.py
+ *  DECLARED_TRIM_CODEPOINTS pattern) is the follow-up if exact parity is
+ *  needed.
+ *
  *  Locale-independent by construction: `toLowerCase()` uses the Unicode
  *  Default Case Conversion, not a locale table, and no `localeCompare` is
  *  used anywhere in the ordering (invariant 2). */

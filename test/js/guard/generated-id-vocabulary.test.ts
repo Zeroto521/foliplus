@@ -21,15 +21,15 @@ type Site = {
 
 const SITES: readonly Site[] = [
   {
-    rel: "foliplus/js/ui/dropdown.ts",
+    rel: "foliplus/js/ui/listbox/dropdown.ts",
     expr: "DROPDOWN_CLASS.LIST",
-    owner: "foliplus/js/ui/dropdownClassName.ts",
+    owner: "foliplus/js/ui/listbox/dropdownClassName.ts",
     ownerValue: 'LIST: "foliplus-dropdown-list"',
   },
   {
-    rel: "foliplus/js/ui/listbox.ts",
+    rel: "foliplus/js/ui/listbox/listbox.ts",
     expr: "LISTBOX_ID_PREFIX",
-    owner: "foliplus/js/ui/listbox.ts",
+    owner: "foliplus/js/ui/listbox/listbox.ts",
     ownerValue: 'LISTBOX_ID_PREFIX = "foliplus-listbox"',
   },
 ];

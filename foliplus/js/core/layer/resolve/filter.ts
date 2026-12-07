@@ -10,7 +10,7 @@
 // `{ SnapshotPoint, LayerFilter }`, so it is unit-testable without a
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
-import type { LayerSnapshot, SnapshotPoint } from "../query/type.js";
+import type { LayerSnapshot } from "../query/type.js";
 import type { LayerFilterFeatures } from "./filterFeature.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
@@ -273,19 +273,6 @@ const compiledMatches = (
   return compiled ? compiled(fields) : true;
 };
 
-/** Apply a filter to a snapshot. `undefined` = no filtering, returns the
- *  snapshot's points array by reference — callers must not mutate it. A
- *  filter returns a new array of the matching points; an absent field on
- *  any point is false, so a filter over points that never carried that
- *  field returns an empty array. */
-const select = (
-  snapshot: LayerSnapshot,
-  filter: LayerFilter,
-): ReadonlyArray<SnapshotPoint> => {
-  if (!filter) return snapshot.points;
-  return snapshot.points.filter(p => compiledMatches(p.fields, filter));
-};
-
 /** Everything a filter panel renders, computed by the filter's owner
  *  (the component that declared `filterProvider`) so exactly one reader
  *  of the filter state exists. The panel is a view over this model —
@@ -428,23 +415,6 @@ const normalizeFilter = (
   return { ...filter, range: [lo, hi] as [number, number] };
 };
 
-/** Keep only the enum values a dimension still offers — the enum
- *  counterpart of `normalizeFilter`'s extent clamp, for owners whose value
- *  domain is not a numeric snapshot. A selection whose every value expired is
- *  "no filter": an empty enum selection means "keep everything", never "keep
- *  nothing" (see `matchesValues`). Non-enum filters pass through unchanged. */
-const normalizeEnumValues = (
-  filter: LayerFilter,
-  allowedValues: ReadonlyArray<string>,
-): LayerFilter => {
-  if (filter?.kind !== FILTER_KIND.ENUM) return filter;
-  const values = [...new Set(filter.values)].filter(v => allowedValues.includes(v));
-  if (values.length === 0) return undefined;
-  return values.length === filter.values.length
-    ? filter
-    : { kind: FILTER_KIND.ENUM, field: filter.field, values };
-};
-
 /** Indices of the snapshot points that pass `filter` — the include list
  *  the aggregation reads. No filter or no snapshot → every index. */
 const selectIndices = (
@@ -475,37 +445,6 @@ const pickFilterField = (
   return numeric[0] ?? "";
 };
 
-/** Everything the filter panel renders, derived from the owner's state.
- *  The panel is a view over this model — it never reads the owner's maps.
- *  Null means "no filterable data" (no snapshot, or no numeric field).
- *
- *  `counts` lets an owner whose unit is not a snapshot point (the Heatmap
- *  counts hex cells) report its own kept/total; absent, the snapshot point
- *  count is used (a plain point layer filters its own features). */
-const buildFilterModel = (
-  snapshot: LayerSnapshot | null,
-  filter: LayerFilter,
-  preferredField: string,
-  counts?: { kept: number; total: number },
-): LayerFilterModel | null => {
-  if (!snapshot || snapshot.numericFields.length === 0) return null;
-  const field = pickFilterField(snapshot, preferredField);
-  const range = snapshot.ranges[field] ?? [0, 0];
-  return {
-    dimensions: [
-      {
-        kind: FILTER_KIND.RANGE,
-        field,
-        range,
-        step: filterStep(range),
-      },
-    ],
-    filter,
-    kept: counts?.kept ?? select(snapshot, filter).length,
-    total: counts?.total ?? snapshot.points.length,
-  };
-};
-
 /** Equality for stored filters (undefined = no filter). One canonical
  *  comparison so the write path and the revalidation tail cannot disagree. */
 const filtersEqual = (a: LayerFilter, b: LayerFilter): boolean =>
@@ -519,36 +458,6 @@ const dropStaleFilter = (prev: LayerFilter, field: string): LayerFilter =>
   prev && (prev.kind === "and" || prev.kind === "or" || prev.field === field)
     ? prev
     : undefined;
-
-/** Drop one source's filter when it is no longer bound to `field`.
- *  Returns true when the map changed. */
-const dropFilterForField = (
-  filters: Map<string, LayerFilter>,
-  sourceId: string,
-  field: string,
-): boolean => {
-  const prev = filters.get(sourceId);
-  if (!prev || dropStaleFilter(prev, field) === prev) return false;
-  filters.delete(sourceId);
-  return true;
-};
-
-/** Re-align one source's stored filter with a freshly built snapshot
- *  (clamp to the current extent, drop when the field disappeared).
- *  Returns true when the map changed. */
-const revalidateStoredFilter = (
-  filters: Map<string, LayerFilter>,
-  sourceId: string,
-  snapshot: LayerSnapshot | null,
-): boolean => {
-  const prev = filters.get(sourceId);
-  if (!prev) return false;
-  const next = normalizeFilter(prev, snapshot);
-  if (filtersEqual(prev, next)) return false;
-  if (next === undefined) filters.delete(sourceId);
-  else filters.set(sourceId, next);
-  return true;
-};
 
 /** Project a generic feature snapshot into panel dimensions: one range per
  *  numeric field, one enum per string/boolean field. The enum option cap is a
@@ -580,18 +489,14 @@ export {
   FILTER_OP,
   compiledMatches,
   featuresToDimensions,
-  buildFilterModel,
-  dropFilterForField,
   dropStaleFilter,
   filterKey,
   filterStep,
   filtersEqual,
   matchesValues,
-  normalizeEnumValues,
   normalizeFilter,
   parsePersistedFilter,
   pickFilterField,
-  revalidateStoredFilter,
   selectIndices,
 };
 export type {

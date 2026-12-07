@@ -1,8 +1,9 @@
+import { walkFiles } from "./shared/source-scan.js";
 // Static boundary for first-party layer consumers (Search/Heatmap/Measure):
 // public LayerAPI + event symbols only, never panel DOM, core internals or a
 // second registry/DOM read of layer state.
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const CONSUMERS = [
@@ -19,16 +20,6 @@ const CONSUMERS = [
     dir: resolve(process.cwd(), "foliplus", "js", "control", "MeasureControl"),
   },
 ];
-
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) out.push(...walk(p));
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
 
 /** The rule is one table so the real-tree scan and the injected RED proof
  *  cannot drift apart. Every rule names the read path it forbids. */
@@ -51,7 +42,7 @@ const violations = (src: string): string[] =>
 describe("layer consumer boundary guard", () => {
   it("keeps every first-party consumer free of panel DOM and core internals", () => {
     const hits = CONSUMERS.flatMap(({ name, dir }) =>
-      walk(dir).flatMap(file =>
+      [...walkFiles(dir, { extensions: [".ts"] })].flatMap(file =>
         violations(readFileSync(file, "utf8")).map(v => `${name}: ${file}: ${v}`),
       ),
     );

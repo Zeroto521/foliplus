@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/reveal-consumer — the reveal UI intent borrows existing scroll/highlight/duration primitives.
 //
 // The `uiIntent` words are cross-module runtime values, not a compile-time tag,
@@ -19,7 +20,7 @@
 //      public LayerAPI entry and is RED.
 // Adding a `uiIntent` use or restructuring `reveal()` must update this guard
 // in the same change — the counts below are the invariant, not a snapshot.
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -87,16 +88,9 @@ const SANCTIONED_LINES: Readonly<Record<string, readonly string[]>> = {
   [QUERY_TYPE_REL]: ["readonly uiIntent?: UIIntent;"],
 };
 
-const walkTs = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return walkTs(full);
-    return entry.name.endsWith(".ts") ? [full] : [];
-  });
-
 /** Every TypeScript source in the shipped runtime (not tests). */
 const runtimeSources = (): Source[] =>
-  walkTs(JS_ROOT).map(file => ({
+  [...walkFiles(JS_ROOT, { extensions: [".ts"] })].map(file => ({
     file: relative(JS_ROOT, file).replaceAll("\\", "/"),
     text: readFileSync(file, "utf8"),
   }));

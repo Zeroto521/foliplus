@@ -14,8 +14,8 @@
  * option `role=option` (override via `roles.item`). Option ids are
  * generated for `aria-activedescendant`.
  */
-import { paintOptionRowContract, paintOptionRowSelected } from "./optionRow.js";
-import { ensureActiveVisible } from "./scrollIntoView.js";
+import { paintOptionRowContract, paintOptionRowSelected } from "./listbox/optionRow.js";
+import { ensureActiveVisible } from "./listbox/scrollIntoView.js";
 import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
 
 type ListCursorMode = "roving" | "active-descendant";
