@@ -123,6 +123,21 @@ class TestFolderKey:
     def test_nfc_normalises_composed_forms(self) -> None:
         assert _folder_key("é") == _folder_key("e\u0301")
 
+    def test_matches_js_to_lowercase_not_casefold(self) -> None:
+        # The shared folder identity is Default Case Conversion (JS
+        # toLowerCase), not full case folding (Python casefold): "Straße" and
+        # "STRASSE" are two folders on both sides. These literals are the JS
+        # results; the JS reader is core/layer/model/folderName.ts and has its
+        # own test, so a Python-only change here would break the cross-stack
+        # agreement this test documents.
+        assert _folder_key("Straße") == "straße"
+        assert _folder_key("STRASSE") == "strasse"
+        assert _folder_key("Straße") != _folder_key("STRASSE")
+        # Capital sharp s lowercases to the small one, and Turkish dotted I
+        # lowercases to i + combining dot -- both are Default Case Conversion.
+        assert _folder_key("ẞ") == "ß"
+        assert _folder_key("İ") == "i\u0307"
+
 
 class TestLayerControlFoldersConfig:
     """LayerControl(folders=...) serialises the normalised config."""

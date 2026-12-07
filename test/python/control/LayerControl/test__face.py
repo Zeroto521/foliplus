@@ -70,10 +70,13 @@ def test_an_undeclared_icon_is_none() -> None:
 
 
 def test_a_non_mapping_icon_is_none_and_warns() -> None:
-    with pytest.warns(UserWarning, match="expected a mapping"):
+    with pytest.warns(UserWarning, match="expected a mapping") as record:
         assert (
             declared_icon(_geo(name="IconE", foliplus={"icon": "red"}), "IconE") is None
         )
+    # The face reader owns this warning: the namespace gate only reports the
+    # namespace, so one mistake is reported exactly once.
+    assert len(record) == 1, [str(w.message) for w in record]
 
 
 def test_an_unknown_icon_sub_key_warns_with_the_layer_name() -> None:

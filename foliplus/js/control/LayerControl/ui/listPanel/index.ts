@@ -37,7 +37,6 @@ import {
 import { handleDblClick, handleKeyDown, handleOutsideMousedown } from "./keyboard.js";
 import {
   colorLayerName,
-  initLayerItem,
   initTypesAndVisibility,
   insertLayerItem,
   markSettled,
@@ -46,8 +45,8 @@ import {
   renderInitialList,
   renderLayerItem,
   renderToggleAllRow,
+  repaintRowContent,
   syncRowOrder,
-  updateLayerItemLabel,
 } from "./list.js";
 import type { RowFrameView } from "./rowFrame.js";
 import {
@@ -144,11 +143,10 @@ export {
   syncRowOrder,
   renderInitialList,
   insertLayerItem,
-  updateLayerItemLabel,
+  repaintRowContent,
   renderToggleAllRow,
   renderLayerItem,
   colorLayerName,
-  initLayerItem,
   refreshTreeConnectors,
 };
 export { ListPanel };

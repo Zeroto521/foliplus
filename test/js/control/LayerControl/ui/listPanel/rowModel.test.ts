@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/listPanel/rowModel — pure panel row projection (RED before implementation).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type FolderView,
   type LayerInfo,
@@ -12,6 +12,13 @@ import {
   type RowsModelInput,
   buildRowsModel,
 } from "#control/LayerControl/ui/listPanel/rowModel.js";
+
+// The fallback role order must come from ROLE_ORDER (core's single source), not
+// a local copy. Reversing the table makes a hardcoded [OVERLAY, BASE] fail.
+vi.mock("#core/layer/index.js", async importOriginal => {
+  const actual = await importOriginal<typeof import("#core/layer/index.js")>();
+  return { ...actual, ROLE_ORDER: [actual.ROLE.BASE, actual.ROLE.OVERLAY] };
+});
 
 const layer = (id: string, role: LayerRole = ROLE.OVERLAY): LayerInfo =>
   ({ id, name: id, role }) as LayerInfo;
@@ -206,5 +213,30 @@ describe("buildRowsModel", () => {
         isLastSibling: true,
       },
     ]);
+  });
+
+  it("derives the fallback role order from ROLE_ORDER, not a local copy", () => {
+    const a = layer("a");
+    const m = layer("m", ROLE.BASE);
+    const input = inputOf(
+      {
+        overlay: [{ kind: ORDER_KIND.LAYER, layer: a }],
+        base: [{ kind: ORDER_KIND.LAYER, layer: m }],
+      },
+      [],
+      {
+        // Keep both role headers reachable without supplying layers, so the
+        // fallback branch is the only thing deciding their order.
+        folderView: {
+          order: { overlay: ["o"], base: ["b"] },
+        } as unknown as FolderView,
+      },
+    );
+    const roles = buildRowsModel(input)
+      .filter(row => row.kind === "role")
+      .map(row => row.role);
+    // The mock above reverses ROLE_ORDER: a fallback that re-spells
+    // [OVERLAY, BASE] locally yields the opposite sequence.
+    expect(roles).toEqual([ROLE.BASE, ROLE.OVERLAY]);
   });
 });

@@ -11,7 +11,6 @@ import {
   attachUI,
   bindLayerEvents,
   onLayerItemCountChange,
-  refreshAllCounts,
   unbindEvents,
 } from "./lifecycle.js";
 import {
@@ -29,13 +28,12 @@ import {
 } from "./listPanel/keyboard.js";
 import {
   colorLayerName,
-  initLayerItem,
   initTypesAndVisibility,
   insertLayerItem,
   rebuildList,
   refreshTreeConnectors,
   renderInitialList,
-  updateLayerItemLabel,
+  repaintRowContent,
 } from "./listPanel/list.js";
 import { displayName } from "./listPanel/rowView.js";
 import {
@@ -283,9 +281,9 @@ class LayerUI implements LayerUISurface {
     return onLayerItemCountChange(this, id);
   }
 
-  /** Refresh count column for every overlay item (no title change). */
-  refreshAllCounts() {
-    return refreshAllCounts(this);
+  /** Repaint row content through the one keyed commit (all rows, or one). */
+  repaintRowContent(layers?: ReadonlySet<string>) {
+    return repaintRowContent(this, layers);
   }
 
   /** Re-derive each member row's tree connector (├ vs └) from the layout. */
@@ -388,17 +386,11 @@ class LayerUI implements LayerUISurface {
   insertLayerItem(layerInfo: LayerInfo) {
     return insertLayerItem(this, layerInfo);
   }
-  updateLayerItemLabel(layerInfo: LayerInfo) {
-    return updateLayerItemLabel(this, layerInfo);
-  }
   colorLayerName() {
     return colorLayerName(this);
   }
   displayName(id: string) {
     return displayName(this, id);
-  }
-  initLayerItem(layerInfo: LayerInfo) {
-    return initLayerItem(this, layerInfo);
   }
   rebuildAfterLayoutChange() {
     // The rebuild entry owns rows, counts, readiness and the round; a caller

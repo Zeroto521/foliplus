@@ -22,7 +22,6 @@ import type {
 
 export type {
   LabelConfig,
-  AppliedProjection,
   IntentRow,
   LayerIntent,
   LayerOverride,

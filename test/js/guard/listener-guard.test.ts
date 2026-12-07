@@ -171,8 +171,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    line: 703,
-    lines: [703, 725],
+    line: 704,
+    lines: [704, 726],
     reason: "layeradd/layerremove listeners are unbound in controller destroy",
   },
   {
@@ -189,8 +189,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 361,
-    lines: [361, 362, 363, 364, 365, 366, 367, 368, 369, 372, 385, 386, 402, 704],
+    line: 359,
+    lines: [359, 360, 361, 362, 363, 364, 365, 366, 367, 370, 383, 384, 400, 683],
     reason: "container/map listeners are unbound through this lifecycle",
   },
   {

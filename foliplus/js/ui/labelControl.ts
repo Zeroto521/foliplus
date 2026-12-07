@@ -26,7 +26,7 @@ import {
   dropdownOf,
 } from "./listbox/dropdown.js";
 import { writeSelectValue } from "./listbox/selectSync.js";
-import { PANEL_CLASS } from "./panelClassName.js";
+import { PANEL_CLASS } from "./panel/panelClassName.js";
 import type { DropdownSurface } from "./type.js";
 import { dom } from "#platform/dom.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
