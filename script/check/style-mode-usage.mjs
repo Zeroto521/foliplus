@@ -66,7 +66,7 @@ const FILL_FILES = new Set([
 /** The shared definition file (FILL_MODE const + FillMode type + keys). */
 const DEFINITION_FILE = "foliplus/js/core/layer/intent.ts";
 
-const PERSISTENCE_FILE = "foliplus/js/control/LayerControl/persistence.ts";
+const PERSISTENCE_FILE = "foliplus/js/control/LayerControl/persistence/index.ts";
 
 const SKIP_DIR = new Set([
   "node_modules",

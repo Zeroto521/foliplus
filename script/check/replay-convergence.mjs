@@ -141,6 +141,15 @@ const stripSanctionedBodies = text => {
 const findConvergenceViolations = (root = process.cwd()) => {
   const targets = [
     path.join(root, "foliplus", "js", "control", "LayerControl", "controller.ts"),
+    path.join(
+      root,
+      "foliplus",
+      "js",
+      "control",
+      "LayerControl",
+      "persistence",
+      "savedOrder.ts",
+    ),
     path.join(root, "foliplus", "js", "control", "LayerControl", "ui", "lifecycle.ts"),
     path.join(
       root,

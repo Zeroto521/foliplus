@@ -1,4 +1,4 @@
-import { installDomEventStub, resetDom } from "./panelHost.fixture.js";
+import { installDomEventStub, resetDom } from "./host.fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { bindOutsideCollapse } from "#ui/index.js";

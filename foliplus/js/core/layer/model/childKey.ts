@@ -6,7 +6,7 @@
 // than silently reinterpreted. There is no L.stamp, no content hash and no
 // migration — main has never persisted a child key. A purely numeric author id
 // is treated as stamp-shaped and rejected, never as an author declaration.
-import { NODE_KEY_PREFIX } from "./kind.js";
+import { NODE_KEY_PREFIX, ORDER_KIND, kindOfKey, layerIdOf } from "./kind.js";
 
 const SEPARATOR = "::";
 const SLOT_PREFIX = "slot:";
@@ -22,11 +22,11 @@ interface ChildLayerKey {
 /** A parent is a group key (its id must not contain the reserved separator),
  *  or another already well-formed child layer key (nested parents). */
 const isParentKey = (key: string): boolean => {
-  if (key.startsWith(NODE_KEY_PREFIX.GROUP)) {
+  if (kindOfKey(key) === ORDER_KIND.GROUP) {
     const id = key.slice(NODE_KEY_PREFIX.GROUP.length);
     return id.length > 0 && !id.includes(SEPARATOR);
   }
-  if (key.startsWith(NODE_KEY_PREFIX.LAYER)) return parseChildLayerKey(key) !== null;
+  if (kindOfKey(key) === ORDER_KIND.LAYER) return parseChildLayerKey(key) !== null;
   return false;
 };
 
@@ -56,8 +56,8 @@ const childLayerKey = (
 /** Strictly decode a child key. Root layer keys and malformed keys return null;
  *  no legacy or stamp-shaped key is accepted silently. */
 const parseChildLayerKey = (key: string): ChildLayerKey | null => {
-  if (typeof key !== "string" || !key.startsWith(NODE_KEY_PREFIX.LAYER)) return null;
-  const body = key.slice(NODE_KEY_PREFIX.LAYER.length);
+  const body = typeof key === "string" ? layerIdOf(key) : null;
+  if (body === null) return null;
   const cut = body.lastIndexOf(SEPARATOR);
   if (cut <= 0) return null;
   const parentKey = body.slice(0, cut);

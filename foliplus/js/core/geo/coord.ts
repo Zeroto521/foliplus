@@ -140,6 +140,18 @@ const getMapCrsType = (map: L.Map | null): CrsType => {
  * direction. Non-domestic maps are returned unchanged.
  */
 const convert = (map: L.Map, lng: number, lat: number, toWgs84: boolean): number[] => {
+  // This is the one conversion boundary, so the input domain is checked here
+  // instead of trusted from every caller: gcoord turns a non-finite or
+  // out-of-range pair into NaN/garbage without raising.
+  if (
+    !Number.isFinite(lng) ||
+    !Number.isFinite(lat) ||
+    Math.abs(lng) > COORD_BOUNDS.LON ||
+    Math.abs(lat) > COORD_BOUNDS.LAT
+  ) {
+    log.warn("coordinate outside the WGS84 domain, left unconverted:", lng, lat);
+    return [lng, lat];
+  }
   if (!ensureGcoord()) return [lng, lat];
 
   const crsType = getMapCrsType(map);

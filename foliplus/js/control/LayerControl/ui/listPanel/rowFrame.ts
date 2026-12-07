@@ -19,6 +19,7 @@ import {
   ORDER_KIND,
   type ProjectedEntry,
   ROLE_ORDER,
+  layerIdOf,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { applyExpandedA11y } from "#ui/index.js";
@@ -236,8 +237,9 @@ const nodeByKey = (key: string, index: RowFrameDomIndex): HTMLElement | null => 
   if (key.startsWith(ROW_KEY_PREFIX.ROLE)) {
     return index.anchors.get(key.slice(ROW_KEY_PREFIX.ROLE.length)) ?? null;
   }
+  const id = layerIdOf(key);
   return (
-    index.rows.get(key.slice(NODE_KEY_PREFIX.LAYER.length)) ??
+    (id === null ? undefined : index.rows.get(id)) ??
     index.folders.get(key) ??
     index.groups.get(key) ??
     null

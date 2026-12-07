@@ -199,6 +199,37 @@ describe("ensureGcoord (via toWgs84)", () => {
   });
 });
 
+describe("input domain at the conversion boundary", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    globalThis.gcoord = {
+      BD09: 0,
+      GCJ02: 1,
+      WGS84: 2,
+      transform: vi.fn(([lng, lat]) => [lng, lat]),
+    };
+  });
+
+  it("returns a non-finite coordinate unchanged and warns", () => {
+    expect(toWgs84(domesticMap, NaN, 30)).toEqual([NaN, 30]);
+    expect(fromWgs84(domesticMap, 120, Infinity)).toEqual([120, Infinity]);
+    expect(console.warn).toHaveBeenCalled();
+    expect(globalThis.gcoord.transform).not.toHaveBeenCalled();
+  });
+
+  it("returns an out-of-range coordinate unchanged and warns", () => {
+    expect(toWgs84(domesticMap, 181, 30)).toEqual([181, 30]);
+    expect(toWgs84(domesticMap, 120, -91)).toEqual([120, -91]);
+    expect(globalThis.gcoord.transform).not.toHaveBeenCalled();
+  });
+
+  it("still converts an in-range coordinate", () => {
+    toWgs84(domesticMap, 120, 30);
+    expect(globalThis.gcoord.transform).toHaveBeenCalled();
+  });
+});
+
 describe("toWgs84 / fromWgs84", () => {
   const transform = vi.fn(([lng, lat], _from, _to) => [lng + 1, lat + 1]);
 

@@ -9,7 +9,7 @@ import { createRailInteractionState } from "#control/LayerControl/ui/listPanel/r
 
 const ROOT = resolve(process.cwd(), "foliplus/js/control/LayerControl");
 const recordSrc = readFileSync(resolve(ROOT, "type.ts"), "utf-8");
-const persistenceSrc = readFileSync(resolve(ROOT, "persistence.ts"), "utf-8");
+const persistenceSrc = readFileSync(resolve(ROOT, "persistence/index.ts"), "utf-8");
 const controlSrc = readFileSync(resolve(ROOT, "controlState.ts"), "utf-8");
 
 const forbidden =

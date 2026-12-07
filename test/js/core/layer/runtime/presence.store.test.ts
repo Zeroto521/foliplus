@@ -4,11 +4,7 @@
 // field cache, author-visible snapshot, reserved breaks). One row per layer
 // id, absent axis = never derived; explicit invalidation, never a re-scan.
 import { describe, expect, it } from "vitest";
-import {
-  type AppliedProjection,
-  LayerRuntimeStore,
-  type LayerSnapshot,
-} from "#core/layer/index.js";
+import { type AppliedProjection, LayerRuntimeStore } from "#core/layer/index.js";
 
 const applied = (id: string, opacity = 1): AppliedProjection => ({
   id,
@@ -98,34 +94,6 @@ describe("LayerRuntimeStore — fields axis (label-field cache)", () => {
     const store = new LayerRuntimeStore();
     expect(() => store.deleteFields("ghost")).not.toThrow();
     expect(store.ids()).toEqual([]);
-  });
-});
-
-describe("LayerRuntimeStore — snapshot axis (point snapshot cache)", () => {
-  const emptySnap: LayerSnapshot = {
-    points: [],
-    numericFields: [],
-    ranges: {},
-  };
-
-  it("setSnapshot/getSnapshot round-trip the built snapshot", () => {
-    const store = new LayerRuntimeStore();
-    store.setSnapshot("l1", emptySnap);
-    expect(store.getSnapshot("l1")).toBe(emptySnap);
-  });
-
-  it("deleteSnapshot invalidates per id without touching other axes", () => {
-    const store = new LayerRuntimeStore();
-    store.setSnapshot("l1", emptySnap);
-    store.setApplied("l1", applied("l1"));
-    store.deleteSnapshot("l1");
-    expect(store.getSnapshot("l1")).toBeUndefined();
-    expect(store.getApplied("l1")).toBeDefined();
-  });
-
-  it("deleteSnapshot on an absent id is a no-op", () => {
-    const store = new LayerRuntimeStore();
-    expect(() => store.deleteSnapshot("ghost")).not.toThrow();
   });
 });
 

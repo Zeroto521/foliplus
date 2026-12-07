@@ -498,7 +498,7 @@ describe("ui/form.ts emits the shared chrome classes", () => {
   // references them via PANEL_CLASS, so the contract test asserts against the
   // source of truth, not the consumer.
   const panelSource = readFileSync(
-    resolve(ROOT, "foliplus/js/ui/panel/panelClassName.ts"),
+    resolve(ROOT, "foliplus/js/ui/panel/className.ts"),
     "utf-8",
   );
   const source = readFileSync(

@@ -1,14 +1,16 @@
 // Persistence round-trip guard — the field list is single-sourced in
-// `toSavedConfig` (write side) and validated in `parseSavedConfig` (read
-// side). These tests pin the two together: a field added on one side and
+// `SAVED_FIELDS`: `parseSavedConfig` uses it as the entry whitelist and
+// `toSavedConfig` writes exactly those keys. These tests pin the two together
+// through the public load/apply/save surface: a field added on one side and
 // forgotten on the other must fail, not silently drift.
 import { makeManager } from "../fixture.js";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import * as Storage from "#platform/storage.js";
+import * as CONST from "#control/HeatmapControl/const.js";
 import {
-  SAVED_FIELDS,
   applySavedConfig,
-  parseSavedConfig,
-  toSavedConfig,
+  loadSavedConfig,
+  saveSavedConfig,
 } from "#control/HeatmapControl/manager/persistence.js";
 
 /** A manager-like state that satisfies ManagerLike with every field at a
@@ -40,35 +42,55 @@ const withState = (
   return mgr;
 };
 
-describe("toSavedConfig round-trip", () => {
-  it.each(SAVED_FIELDS)("round-trips %s through the read-side parser", key => {
+/** The envelope payload exactly as the write side saved it, before parsing. */
+const savedData = (mgr: ReturnType<typeof makeManager>): Record<string, unknown> => {
+  expect(saveSavedConfig(mgr)).toBe(true);
+  const data = Storage.loadVersionedObject<Record<string, unknown>>(CONST.STORAGE.KEY, {
+    version: CONST.RECORD_VERSION,
+  });
+  expect(data).not.toBeNull();
+  return data!;
+};
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe("saved-config round-trip", () => {
+  it("round-trips every field the write side saves through load", () => {
     const mgr = makeManager();
-    withState(mgr, { [key]: NON_DEFAULT[key] });
-    const written = toSavedConfig(mgr);
-    const parsed = parseSavedConfig(written);
-    expect(parsed?.[key]).toEqual(written[key]);
+    withState(mgr, NON_DEFAULT);
+    const written = savedData(mgr);
+    // Guards the fixture itself: every field really is overridden.
+    expect(Object.keys(written).sort()).toEqual(Object.keys(NON_DEFAULT).sort());
+    const loaded = loadSavedConfig() as Record<string, unknown>;
+    // A field toSavedConfig writes but SAVED_FIELDS omits is dropped by the
+    // parse whitelist, so this loop is the drift counterexample.
+    for (const [key, value] of Object.entries(written)) {
+      expect(loaded[key], key).toEqual(value);
+    }
   });
 
-  it("SAVED_FIELDS covers exactly the fields toSavedConfig writes", () => {
+  it("drops a key the field list does not name (the parser is the whitelist)", () => {
     const mgr = makeManager();
-    const written = toSavedConfig(mgr);
-    expect(Object.keys(written).sort()).toEqual([...SAVED_FIELDS].sort());
-  });
-
-  it("a drift on either side makes the key set unequal (guard shape)", () => {
-    const mgr = makeManager();
-    const written = toSavedConfig(mgr);
-    const missing = SAVED_FIELDS.filter(k => k !== "labelFormat");
-    expect(Object.keys(written).sort()).not.toEqual([...missing].sort());
+    withState(mgr, NON_DEFAULT);
+    const written = savedData(mgr);
+    Storage.saveVersionedObject(CONST.STORAGE.KEY, {
+      version: CONST.RECORD_VERSION,
+      data: { ...written, bogus: 1 },
+      name: "HeatmapControl",
+    });
+    const loaded = loadSavedConfig() as Record<string, unknown>;
+    expect(loaded).not.toHaveProperty("bogus");
+    expect(Object.keys(loaded).sort()).toEqual(Object.keys(written).sort());
   });
 
   it("survives a full manager -> record -> apply round-trip without changing state", () => {
     const mgr = makeManager();
     withState(mgr, NON_DEFAULT);
-    const before = toSavedConfig(mgr);
+    const before = savedData(mgr);
     const fresh = makeManager();
-    applySavedConfig(fresh, before);
-    const after = toSavedConfig(fresh);
-    expect(after).toEqual(before);
+    applySavedConfig(fresh, loadSavedConfig()!);
+    expect(savedData(fresh)).toEqual(before);
   });
 });
