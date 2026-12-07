@@ -1072,7 +1072,9 @@ class LayerController implements LayerAPI {
           name: nameByKey.get(row.key) ?? "",
           role,
           parentKey,
-          path,
+          // The declared type is readonly, so enforce it at runtime: the row
+          // (and the lookup that shares it) must not hand out a mutable array.
+          path: Object.freeze(path),
           order: order++,
           ...(info === undefined ? {} : { authorName: info.authorName }),
         };
