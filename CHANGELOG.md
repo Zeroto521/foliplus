@@ -49,7 +49,6 @@
 - `Interaction`: a page-level hub owns one document listener and one `MutationObserver` for every map instead of one of each per map, so multiple maps no longer multiply document-level listeners and DOM-mutation traversal ([#1817](https://github.com/Zeroto521/foliplus/pull/1817))
 - `ui` / `LayerControl`: the drag insertion gap paints through one shared helper and a role row's computed style is pinned by test, so the drop indicator and the row it lands on read one style source ([#1853](https://github.com/Zeroto521/foliplus/pull/1853))
 - `core/layer`: the barrel and its source modules shed one batch of dead exports (the B5+B6 P1 slice), so the published surface keeps only names with a live reader ([#1863](https://github.com/Zeroto521/foliplus/pull/1863))
-- `BaseControl` / `LayerControl` / `HeatmapControl`: a control declares its panel's initial open state with `panel_open` (default `False`); a stored user choice wins over it, so intent > declared > author ([#1864](https://github.com/Zeroto521/foliplus/pull/1864))
 
 ### Removed
 
