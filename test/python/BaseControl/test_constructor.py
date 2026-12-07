@@ -59,6 +59,21 @@ class TestBaseControlConstructor:
             BaseControl(), {"name": "BaseControl", "position": "topleft"}
         )
 
+    def test_panel_open_defaults_to_false(self):
+        assert BaseControl().panel_open is False
+
+    def test_panel_open_is_stored(self):
+        # BaseControl has no schema entry, so it carries the attribute but no
+        # CONFIG key; every shipped control derives the key from its signature.
+        assert BaseControl(panel_open=True).panel_open is True
+
+    def test_panel_open_forwards_through_a_control(self):
+        # The parameter is defined once on BaseControl; each control only
+        # forwards it, so a subclass must serialize the same CONFIG key.
+        ctrl = LayerControl(panel_open=True)
+        assert ctrl.panel_open is True
+        assert_config_block(ctrl, {"panel_open": True})
+
     def test_invalid_position_raises(self):
         """An unknown position is rejected instead of silently falling back."""
         with pytest.raises(ValueError, match="position must be one of"):
