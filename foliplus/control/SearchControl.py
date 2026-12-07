@@ -6,7 +6,7 @@ from typing import Annotated, Literal, TypedDict, get_args
 from foliplus._config_schema import FieldSpec
 from foliplus._typing import ControlPosition, Zoom
 from foliplus._validate import validate
-from foliplus.BaseControl import BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 MODE = Literal["coord", "addr"]
@@ -227,7 +227,7 @@ class SearchControl(BaseControl):
             ),
         ] = None,
         collapse_on_outside: bool = True,
-        panel_open: bool = False,
+        panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
         if isinstance(provider, str):
