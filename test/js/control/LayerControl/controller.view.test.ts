@@ -70,7 +70,7 @@ describe("LayerAPI view contract", () => {
     // A row is shared by the cached projection and the getLayer lookup: an
     // external cast must not be able to replace its path in place.
     expect(() => {
-      (row as { path: string[] }).path = ["polluted"];
+      (row as unknown as { path: string[] }).path = ["polluted"];
     }).toThrow(TypeError);
     expect(manager.view().rows.find(r => r.id === row.id)!.path).not.toContain(
       "polluted",
