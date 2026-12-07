@@ -51,6 +51,15 @@ const foliplus = window.foliplus;
 
 // Bail out if the shared runtime has already been initialized (it is inlined
 // once per map, but this guard keeps it idempotent across reloads/embeds).
+//
+// Scope: this guard covers THIS module's initialization block. The shared
+// registry (imported above) seeds window.foliplus.core/platform/ui
+// idempotently too, so a second evaluation -- a second Figure on the page, or
+// a hot reload that re-evaluates the module graph while window.foliplus
+// survives -- keeps the first build's module instances instead of replacing
+// them. The runtime is therefore NOT hot-reload-aware beyond that: page state
+// on window.foliplus outlives module state by design, and a hot reload should
+// be a full page reload.
 if (!foliplus.isInitialized) {
   foliplus.isInitialized = true;
   // Component bundles compare their own build-time values against these
