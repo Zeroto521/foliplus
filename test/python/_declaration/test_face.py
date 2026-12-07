@@ -54,8 +54,7 @@ class TestNormaliseFaceKeys:
         # reports the namespace itself, so one defect is reported once here.
         with pytest.warns(UserWarning, match="expected a mapping") as record:
             assert (
-                normalise_face_keys("x", keys=_KEYS, name="test", owner="Owner")
-                is None
+                normalise_face_keys("x", keys=_KEYS, name="test", owner="Owner") is None
             )
         assert len(record) == 1, [str(w.message) for w in record]
 
