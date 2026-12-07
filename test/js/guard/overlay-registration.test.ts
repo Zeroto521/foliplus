@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const PANEL_FOLD = "foliplus/js/ui/panelFold.ts";
+const PANEL_FOLD = "foliplus/js/ui/panel/panelFold.ts";
 const PANEL_ADAPTER = "foliplus/js/core/leaflet/panelOverlay.ts";
 const HEATMAP_PANEL = "foliplus/js/control/HeatmapControl/ui/panel.ts";
 const BORDER_STYLE = "foliplus/js/control/LayerControl/ui/style/border.ts";

@@ -41,30 +41,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/declared/face.ts",
-      "symbol": "readDeclaredMarker",
-      "line": 295,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/declared/index.ts",
-      "symbol": "readDeclaredMarker",
-      "line": 11,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/type.ts",
-      "symbol": "AppliedProjection",
-      "line": 17,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/apply.ts",
       "symbol": "dispatchStateOp",
       "line": 842,
@@ -734,70 +710,6 @@
       "line": 334,
       "kind": "define",
       "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/history.ts",
-      "symbol": "addHistoryEntry",
-      "line": 225,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/history.ts",
-      "symbol": "clearHistory",
-      "line": 225,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/history.ts",
-      "symbol": "deleteHistoryEntry",
-      "line": 225,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/index.ts",
-      "symbol": "buildSearchUrl",
-      "line": 3,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/index.ts",
-      "symbol": "addHistoryEntry",
-      "line": 18,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/index.ts",
-      "symbol": "clearHistory",
-      "line": 18,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/index.ts",
-      "symbol": "deleteHistoryEntry",
-      "line": 18,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/search.ts",
-      "symbol": "buildSearchUrl",
-      "line": 415,
-      "kind": "define",
-      "card": 65,
       "reason": "move to live root"
     },
     {

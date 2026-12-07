@@ -78,6 +78,7 @@ import {
   type OrderView,
   PaneManager,
   ROLE,
+  ROLE_ORDER,
   type RegisterLayerOpts,
   type StyleApply,
   SurfaceIndex,
@@ -1038,7 +1039,7 @@ class LayerController implements LayerAPI {
    *  facade's own index and `path` walks the doc parent chain through names
    *  taken from that same result. */
   private rebuildPublicView(version: number): void {
-    const roles: readonly LayerRole[] = [ROLE.OVERLAY, ROLE.BASE];
+    const roles: readonly LayerRole[] = ROLE_ORDER;
     const nameByKey = new Map<string, string>();
     for (const role of roles) {
       for (const row of this.lastView.rows[role]) {
@@ -1318,7 +1319,7 @@ class LayerController implements LayerAPI {
     ui.syncToggleAll(ROLE.OVERLAY);
     ui.syncToggleAll(ROLE.BASE);
     // 2. Every layer row's count column (a layer count may have shifted).
-    ui.refreshAllCounts();
+    ui.repaintRowContent();
     // 3. The tree connectors: a member may have become / stopped being the
     //    last of its branch.
     ui.refreshTreeConnectors();

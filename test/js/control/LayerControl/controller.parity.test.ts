@@ -200,7 +200,12 @@ describe("visibilityQueryOf factor single-source parity", () => {
   it("labelProjection matches label isVisible (container AND focused)", () => {
     map.hasLayer.mockReturnValue(true);
     const r = manager.visibilityQueryOf!("overlay1")!;
-    expect(labelProjection(r.factors, false)).toBe(r.factors.container && false);
+    // Both focus branches: an unfocused layer never shows its label, and the
+    // focused one shows it exactly while its container is visible. The old
+    // behaviour (a focused layer hides every other layer's label) is the
+    // focused=false branch, so it cannot collapse to a constant.
+    expect(labelProjection(r.factors, false)).toBe(false);
+    expect(labelProjection(r.factors, true)).toBe(r.factors.container);
   });
 
   it("exposes the shared capability table by reference", () => {

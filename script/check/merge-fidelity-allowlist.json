@@ -186,5 +186,9 @@
   {
     "file": "foliplus/js/ui/placement/index.ts",
     "reason": "Main moved the placement kernel into placement/index.ts together with the dead isDegenerate helper; this PR retires isDegenerate, so the merge removes exactly that 8-line block. computePlacement, the kernel's live export, is intact - the reviewed retirement, not a reverted main hunk."
+  },
+  {
+    "file": "test/js/control/ExportControl/renderer/index.test.ts",
+    "reason": "The suite was split by aspect into index.test.ts, index.tile.test.ts, index.render.test.ts and fixture.ts. Main's #1828 (42a01ce2f) changes were carried into those files - all 24 added lines are present verbatim in the split files (checked with grep -F). The original file no longer holds them, so the fidelity check reads the split as a revert; it is a relocation, not a reverted main hunk."
   }
 ]
