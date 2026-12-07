@@ -25,11 +25,6 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/control/ExportControl/renderer/index.test.ts",
-    "count": 4,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
     "file": "test/js/control/ExportControl/session.test.ts",
     "count": 3,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
