@@ -1,4 +1,4 @@
-// ui/panelHost — fold-panel assembly: builds one panel control out of the
+// ui/panel/panelHost — fold-panel assembly: builds one panel control out of the
 // fold shell (ui/panelFold) and the shared header it renders there.
 //
 // This module is the thin assembly layer: the fold behaviour lives in

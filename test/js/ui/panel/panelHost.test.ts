@@ -321,8 +321,8 @@ describe("createPanelControl", () => {
 //    bindFloatingGestures"; restoring it returned green.
 describe("floating gesture containment goes through the unified entry", () => {
   const FACTORIES = [
-    { rel: "foliplus/js/ui/rowPanel.ts", name: "createRowPanel" },
-    { rel: "foliplus/js/ui/panelHost.ts", name: "createPanelControl" },
+    { rel: "foliplus/js/ui/panel/rowPanel.ts", name: "createRowPanel" },
+    { rel: "foliplus/js/ui/panel/panelHost.ts", name: "createPanelControl" },
   ];
   const srcOf = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
@@ -342,7 +342,7 @@ describe("floating gesture containment goes through the unified entry", () => {
     }
     expect(createSites.length).toBeGreaterThanOrEqual(2);
     // No third module may grow a creation site.
-    expect(srcOf("foliplus/js/ui/panelFold.ts")).not.toMatch(
+    expect(srcOf("foliplus/js/ui/panel/panelFold.ts")).not.toMatch(
       /class: PANEL_CLASS.CONTENT/,
     );
 
