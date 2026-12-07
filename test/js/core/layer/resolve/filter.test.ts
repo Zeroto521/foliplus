@@ -758,6 +758,35 @@ describe("compiled predicate parity with the interpreter", () => {
         { kind: "atom", field: "w", op: "between", range: [0, 100] },
       ],
     },
+    // The reverse nesting (or containing and) and a nested empty tree: a
+    // one-sided and/or grouping error or an empty-child change must differ.
+    {
+      kind: "or",
+      children: [
+        {
+          kind: "and",
+          children: [
+            { kind: "atom", field: "v", op: "between", range: [1, 4] },
+            { kind: "enum", field: "type", values: ["b"] },
+          ],
+        },
+        { kind: "atom", field: "w", op: "between", range: [0, 100] },
+      ],
+    },
+    {
+      kind: "and",
+      children: [
+        { kind: "atom", field: "v", op: "eq", value: 2 },
+        { kind: "or", children: [] },
+      ],
+    },
+    {
+      kind: "or",
+      children: [
+        { kind: "and", children: [] },
+        { kind: "enum", field: "type", values: ["a"] },
+      ],
+    },
   ];
   /** One flat atom per FILTER_OP value. A nested filter lets a sibling
    *  condition mask a one-sided branch change (an enum in the same and/or can
@@ -789,6 +818,9 @@ describe("compiled predicate parity with the interpreter", () => {
     { v: true, type: "a" },
     { v: null, type: "a" },
     { v: [1, 2], type: "a" },
+    // Distinguishes grouped from flattened and/or: (true||false)&&true is
+    // true here, while a flattened a&&b&&c is false.
+    { v: 2, type: "a", w: 50 },
   ];
 
   /** Pairs where two predicates disagree. The parity assertion and its teeth
