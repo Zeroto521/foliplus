@@ -1,14 +1,14 @@
-// control/LayerControl/persistence — the layer_doc intent domain: read/parse every persisted layer dimension at load and write them behind one debounced save.
+// control/LayerControl/persistence/index — the layer_doc intent domain: read/parse every persisted layer dimension at load and write them behind one debounced save.
 import {
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
   parseLabel,
-} from "./domain/dimensionVocabulary.js";
+} from "../domain/dimensionVocabulary.js";
 import type {
   LayerOverride,
   LayerPersistedRecord,
   PersistedLayerState,
-} from "./type.js";
+} from "../type.js";
 import { flushLayerDoc, queueLayerDoc, readLayerDoc } from "#core/layer/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a

@@ -122,7 +122,7 @@ describe("layerDoc", () => {
     // that spells one would be a second reader/cleanup path.
     const domainFiles = [
       "foliplus/js/core/layer/model/persist.ts",
-      "foliplus/js/control/LayerControl/persistence.ts",
+      "foliplus/js/control/LayerControl/persistence/index.ts",
       "foliplus/js/control/LayerControl/controlState.ts",
     ];
     const legacyLiteral = /["'`](layer_order|layer_state|control_state)["'`]/;

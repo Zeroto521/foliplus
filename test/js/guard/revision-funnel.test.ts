@@ -1,23 +1,15 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/revision-funnel — only declared write channels may bump a revision scope.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const JS_ROOT = join(process.cwd(), "foliplus", "js");
 const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
 
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (entry.name.endsWith(".ts")) yield full;
-  }
-}
-
 const realSources = (): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const file of walk(JS_ROOT)) {
+  for (const file of walkFiles(JS_ROOT, { skip: SKIP, extensions: [".ts"] })) {
     out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
   }
   return out;

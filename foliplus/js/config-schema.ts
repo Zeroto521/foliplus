@@ -8,7 +8,7 @@
 // control interfaces are stricter and use the schema's optional flag.
 import type { ControlPosition } from "leaflet";
 
-const SCHEMA_FINGERPRINT = "304e84559846";
+const SCHEMA_FINGERPRINT = "6cb8e696e186";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -105,6 +105,7 @@ interface ConfigHeatmap extends ConfigCommon {
   zoom_range: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder: string | null;
+  panel_open: boolean;
 }
 
 interface ConfigLayer extends ConfigCommon {
@@ -113,6 +114,7 @@ interface ConfigLayer extends ConfigCommon {
   icon_prefix: "fa-solid" | "fa-regular";
   folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, folded last-wins).
   roles: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
+  panel_open: boolean;
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
 }
@@ -135,6 +137,7 @@ interface ConfigMeasure extends ConfigCommon {
   zoom_range: ZoomRange | null;
   /** Declared folder name the control's measurement layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder: string | null;
+  panel_open: boolean;
 }
 
 interface ConfigScale extends ConfigCommon {
@@ -148,6 +151,7 @@ interface ConfigSearch extends ConfigCommon {
   /** Overrides for a built-in provider; only valid with a string provider. */
   provider_config: ProviderConfig | null;
   collapse_on_outside: boolean;
+  panel_open: boolean;
 }
 
 /** Flat CONFIG type for all controls. All fields optional except `name`. */
@@ -188,6 +192,7 @@ interface ComponentConfig {
   zoom_range?: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder?: string | null;
+  panel_open?: boolean;
   label_collide?: boolean;
   icon_prefix?: "fa-solid" | "fa-regular";
   folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, folded last-wins).

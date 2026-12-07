@@ -185,18 +185,8 @@ describe("file headers follow the canonical form", () => {
 const SCRIPT_DIR = resolve(REPO_ROOT, "script");
 
 /** Sorted .mjs modules under script/, skipping generated report output. */
-function scriptModules(dir = SCRIPT_DIR): string[] {
-  const files: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== "sonda") files.push(...scriptModules(full));
-    } else if (entry.name.endsWith(".mjs")) {
-      files.push(full);
-    }
-  }
-  return files.sort();
-}
+const scriptModules = (dir = SCRIPT_DIR): string[] =>
+  [...walkFiles(dir, { skip: new Set(["sonda"]), extensions: [".mjs"] })].sort();
 
 /** The problem with one script module's header, or null when it is canonical.
  *  Pure over the file text so the shebang and stale-path cases are testable. */
