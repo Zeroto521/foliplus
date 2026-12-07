@@ -263,6 +263,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
+  {
+    file: "core/layer/runtime/walkLeaf.test.ts",
+    spec: "#core/layer/runtime/walkLeaf.js",
+    reason:
+      "childrenOf is an internal helper of the walk API, deliberately kept out of the cluster barrel after the dead-export burn-down; its own test is the sole consumer",
+  },
 ];
 
 // Files exempt from the test/js barrel rule at the FILE level (paths-as-data).
