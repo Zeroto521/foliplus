@@ -45,8 +45,8 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | `getLayersByType` | read | Layers of a given type as lightweight `{ id, name, layer }` snapshots. |
 | `getFeatureCount` | read | Number of countable features: `null` for an unknown id, `undefined` when the layer has no countable provider. |
 | `touchLayer` | write | Stamp a runtime mutation that did not re-register the layer. |
-| `moveLayerUp` | write | Move a layer one slot toward index 0 within its role; `false` at a boundary or for an unknown id. |
-| `moveLayerDown` | write | Move a layer one slot away from index 0 within its role; `false` at a boundary or for an unknown id. |
+| `moveLayerUp` | write | Move a layer one slot toward index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`. |
+| `moveLayerDown` | write | Move a layer one slot away from index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`. |
 | `getStyle` | read | One layer's effective style snapshot with per-dimension provenance; the only public style read. |
 | `dataChanged` | write | The single content-change funnel: bump the layer's revision and publish the item-content event. |
 

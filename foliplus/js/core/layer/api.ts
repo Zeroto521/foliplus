@@ -22,6 +22,8 @@ import { createLogger } from "#platform/log.js";
  *   layers / registerLayer / unregisterLayer / deleteLayer / forgetSavedOrder
  *     / dropPersistedLayerState / bringLayerToFront — no-op
  *   setVisible / setLabel / setBorder — no-op
+ *   moveLayerUp / moveLayerDown — omitted (read as `undefined`, i.e. no reorder
+ *     possible); consumers treat the absent optional slot as `false`
  *   extractPoints / getLayerPanes / getLayersByType — return empty
  *   view / getLayer / dispatch — empty view (version 0), null, false
  *
