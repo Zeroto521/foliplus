@@ -392,6 +392,9 @@ const ACTION = {
    *  HeatmapControl today). */
   FILTER_LAYER: "filter-layer",
   ATTRS_LAYER: "layer-attributes",
+  /** Layer menu: move the layer back to its declared folder, or to the role
+   *  root when it has no declared folder. */
+  RESET_FOLDER: "reset-folder",
   DELETE_LAYER: "delete-layer",
   /** Explicitly delete the folder branch a row belongs to. The row's layer keeps its folder until this fires; then every member is promoted to root and the folder key is removed. data-action value only — the menu renders the entry when the row's layer has a folder. */
   DELETE_FOLDER: "delete-folder",

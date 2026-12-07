@@ -38,6 +38,38 @@ describe("ui/list folder rows (menu)", () => {
     getBounds: () => ({ isValid: () => true }),
   });
 
+  it("layer menu moves the layer back to its declared folder", () => {
+    const { ui } = initFixture({
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const move = vi.spyOn(ui.c, "moveLayerToFolder");
+    const item = findItem(ui, "rd1");
+    ui.openMoreMenu(item);
+    const entry = item.querySelector(
+      `button[data-action='${CONST.ACTION.RESET_FOLDER}']`,
+    ) as HTMLElement | null;
+    expect(entry).not.toBeNull();
+    runMenuAction(ui, entry!);
+    expect(move).toHaveBeenCalledWith("rd1", "roads");
+  });
+
+  it("layer menu hides the reset entry at the root with no declared folder", () => {
+    const { ui } = initFixture();
+    const item = findItem(ui, "overlay1");
+    ui.openMoreMenu(item);
+    expect(
+      item.querySelector(`button[data-action='${CONST.ACTION.RESET_FOLDER}']`),
+    ).toBeNull();
+  });
+
   it("role menu new-folder creates a folder row and opens a focused inline rename", () => {
     const { ui } = initFixture({
       seedLayout: layoutFromRoles({ overlay: ["roads"] }),

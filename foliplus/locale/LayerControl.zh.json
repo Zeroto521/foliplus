@@ -53,6 +53,8 @@
   "LayerControl.rename_tooltip": "重命名该{noun}",
   "LayerControl.attributes_layer": "属性",
   "LayerControl.attributes_layer_tooltip": "查看该图层的属性",
+  "LayerControl.reset_folder": "移回声明分组",
+  "LayerControl.reset_folder_tooltip": "把该图层移回声明指定的分组，无声明则移回分区根",
   "LayerControl.delete": "删除",
   "LayerControl.delete_confirm": "确认",
   "LayerControl.delete_layer_tooltip": "删除该图层及其已保存的设置，无法撤销",

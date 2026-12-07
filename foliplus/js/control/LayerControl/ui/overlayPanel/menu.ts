@@ -419,6 +419,25 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
       menuLabel(ui.T("attributes_layer")),
     ),
   );
+  // The declared folder is where the author put the layer; a drag can leave
+  // it and no other entry moves it back. One entry covers both directions:
+  // the declared folder when there is one, the role root otherwise.
+  const declaredFolder = ui.c.layerRegistry.get(layerId)?.folder;
+  if (declaredFolder || item.hasAttribute(CONST.DATA.MEMBER_OF)) {
+    menu.appendChild(
+      dom.el(
+        "button",
+        {
+          type: "button",
+          [CONST.DATA.ACTION]: CONST.ACTION.RESET_FOLDER,
+          role: "menuitem",
+          title: ui.T("reset_folder_tooltip"),
+        },
+        { html: SVGs.ICON_FOLDER },
+        menuLabel(ui.T("reset_folder")),
+      ),
+    );
+  }
   // Deleting the folder a layer belongs to is the folder row's own operation,
   // not the layer's: each row type owns its entry set, and a layer menu with
   // two entries both labelled "Delete" would make the user guess which one
@@ -788,6 +807,12 @@ const MENU_ACTIONS: Record<
     // Anchored to the menu's own row: the menu state is the source of truth
     // for which row owns it, and the entry itself is the fallback.
     ui.openAttrsPanel(menuRow(ui, menuItem));
+    return { closeMenu: true, restoreRowFocus: true };
+  },
+  [CONST.ACTION.RESET_FOLDER]: ui => {
+    const layerId = menuLayerId(ui);
+    const declared = ui.c.layerRegistry.get(layerId)?.folder ?? "";
+    ui.c.moveLayerToFolder(layerId, declared);
     return { closeMenu: true, restoreRowFocus: true };
   },
   [CONST.ACTION.DELETE_LAYER]: (ui, menuItem) => {
