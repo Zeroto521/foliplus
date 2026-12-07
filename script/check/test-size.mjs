@@ -51,7 +51,6 @@ const OVERSIZED = {
   "ui/form/schemePicker.test.ts": "split pending",
   "control/LayerControl/ui/style/icon.test.ts": "split pending — blocked by #1284",
   "control/SearchControl/logic/history.test.ts": "split pending",
-  "core/leaflet/markerIcon/index.test.ts": "split pending",
   "control/SearchControl/logic/search.test.ts": "split pending",
   "control/HeatmapControl/ui/index.test.ts": "split pending",
   "script/check/patch-coverage.test.ts":
