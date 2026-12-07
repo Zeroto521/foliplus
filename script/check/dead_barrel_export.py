@@ -108,9 +108,10 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The B7 core/leaflet + core/overlay batch retired fourteen entries (seven
 # symbols; the four overlay types stay exported for their public signatures,
 # and readZoomRange stays because its warn-once state is only testable through
-# it), leaving 158.
+# it). Main's ledger had shrunk to 167 by then, so the merged reviewed
+# ledger is 153.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 158
+BASELINE_MAX_EXPORTS = 153
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

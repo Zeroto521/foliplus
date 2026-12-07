@@ -8,16 +8,16 @@
 // shares the order document's layer key prefix; it is not a second vocabulary.
 // A third scope is a bug: every operation rejects unknown scopes instead of
 // silently creating one.
-import { NODE_KEY_PREFIX } from "#core/layer/model/kind.js";
+import { type NODE_KEY_PREFIX, layerIdOf } from "#core/layer/model/kind.js";
 
 type RevisionScope = "panel" | `${typeof NODE_KEY_PREFIX.LAYER}${string}`;
 
-const LAYER_PREFIX = NODE_KEY_PREFIX.LAYER;
 const revisions = new Map<RevisionScope, number>();
 
 const checkScope = (scope: string): RevisionScope => {
   if (scope === "panel") return scope;
-  if (scope.startsWith(LAYER_PREFIX) && scope.length > LAYER_PREFIX.length) {
+  const layerId = layerIdOf(scope);
+  if (layerId !== null && layerId.length > 0) {
     return scope as RevisionScope;
   }
   throw new Error(`revisionStore: unknown scope "${scope}"`);

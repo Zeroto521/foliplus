@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PANEL_CLASS } from "#ui/panel/panelClassName.js";
+import { PANEL_CLASS } from "#ui/panel/className.js";
 import { CLASSES } from "#control/FullscreenControl/const.js";
 import {
   buildFullscreenChangeHandler,

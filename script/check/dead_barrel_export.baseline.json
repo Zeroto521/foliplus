@@ -1,46 +1,6 @@
 {
   "exports": [
     {
-      "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
-      "symbol": "parseSavedConfig",
-      "line": 244,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
-      "symbol": "SAVED_FIELDS",
-      "line": 244,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
-      "symbol": "toSavedConfig",
-      "line": 244,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/scan/data.ts",
-      "symbol": "aggregateBins",
-      "line": 216,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/HeatmapControl/scan/index.ts",
-      "symbol": "aggregateBins",
-      "line": 4,
-      "kind": "star-re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/apply.ts",
       "symbol": "dispatchStateOp",
       "line": 842,
@@ -58,14 +18,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/focus/index.ts",
-      "symbol": "focusDisabledLocaleKey",
-      "line": 393,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/focus/index.ts",
       "symbol": "highlightFocusedRow",
       "line": 384,
       "kind": "define",
@@ -77,6 +29,14 @@
       "symbol": "registerAutoCancel",
       "line": 384,
       "kind": "define",
+      "card": 25,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/control/LayerControl/ui/focus/index.ts",
+      "symbol": "focusDisabledLocaleKey",
+      "line": 393,
+      "kind": "re-export",
       "card": 25,
       "reason": "move to live root"
     },
@@ -146,7 +106,7 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
-      "symbol": "handleMenuClick",
+      "symbol": "MENU_ACTIONS",
       "line": 1036,
       "kind": "define",
       "card": 25,
@@ -154,7 +114,7 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
-      "symbol": "MENU_ACTIONS",
+      "symbol": "handleMenuClick",
       "line": 1036,
       "kind": "define",
       "card": 25,
@@ -234,6 +194,14 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
+      "symbol": "BORDER_DIMENSION",
+      "line": 1393,
+      "kind": "define",
+      "card": 25,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
       "symbol": "authoredBorder",
       "line": 1393,
       "kind": "define",
@@ -243,14 +211,6 @@
     {
       "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
       "symbol": "bindBorderRow",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "BORDER_DIMENSION",
       "line": 1393,
       "kind": "define",
       "card": 25,
@@ -314,7 +274,7 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/dimTable.ts",
-      "symbol": "dimEnabled",
+      "symbol": "STYLE_DIM_TABLE",
       "line": 176,
       "kind": "define",
       "card": 25,
@@ -322,8 +282,16 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/dimTable.ts",
-      "symbol": "STYLE_DIM_TABLE",
+      "symbol": "dimEnabled",
       "line": 176,
+      "kind": "define",
+      "card": 25,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
+      "symbol": "FILL_DIMENSION",
+      "line": 844,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -362,14 +330,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
-      "symbol": "FILL_DIMENSION",
-      "line": 844,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
       "symbol": "layerCanFill",
       "line": 844,
       "kind": "define",
@@ -380,6 +340,14 @@
       "path": "foliplus/js/control/LayerControl/ui/style/fillValue.ts",
       "symbol": "resolveFillMode",
       "line": 115,
+      "kind": "define",
+      "card": 25,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
+      "symbol": "ICON_DIMENSION",
+      "line": 548,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -402,16 +370,16 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
-      "symbol": "ICON_DIMENSION",
+      "symbol": "layerCanIcon",
       "line": 548,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
-      "symbol": "layerCanIcon",
-      "line": 548,
+      "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
+      "symbol": "ICON_COLOR_DIMENSION",
+      "line": 364,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -442,17 +410,25 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-      "symbol": "ICON_COLOR_DIMENSION",
+      "symbol": "layerCanIconColor",
       "line": 364,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-      "symbol": "layerCanIconColor",
-      "line": 364,
+      "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
+      "symbol": "refreshStylePanel",
+      "line": 594,
       "kind": "define",
+      "card": 25,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
+      "symbol": "layerHasLabelFields",
+      "line": 600,
+      "kind": "re-export",
       "card": 25,
       "reason": "move to live root"
     },
@@ -469,22 +445,6 @@
       "symbol": "layerCanLabel",
       "line": 606,
       "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
-      "symbol": "layerHasLabelFields",
-      "line": 600,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
-      "symbol": "refreshStylePanel",
-      "line": 594,
-      "kind": "define",
       "card": 25,
       "reason": "move to live root"
     },
@@ -522,6 +482,14 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
+      "symbol": "MARKER_COLOR_DIMENSION",
+      "line": 373,
+      "kind": "define",
+      "card": 25,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
       "symbol": "buildMarkerColorRow",
       "line": 373,
       "kind": "define",
@@ -553,16 +521,8 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-      "symbol": "MARKER_COLOR_DIMENSION",
-      "line": 373,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/opacity.ts",
-      "symbol": "clampPct",
+      "symbol": "OPACITY_DIMENSION",
       "line": 189,
       "kind": "define",
       "card": 25,
@@ -570,7 +530,7 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/opacity.ts",
-      "symbol": "OPACITY_DIMENSION",
+      "symbol": "clampPct",
       "line": 189,
       "kind": "define",
       "card": 25,
@@ -596,6 +556,14 @@
       "path": "foliplus/js/control/LayerControl/ui/style/pin.ts",
       "symbol": "pinnedGetterCount",
       "line": 72,
+      "kind": "define",
+      "card": 25,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
+      "symbol": "SIZE_DIMENSION",
+      "line": 251,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -633,9 +601,9 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "SIZE_DIMENSION",
-      "line": 251,
+      "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
+      "symbol": "STYLE_APPLY_SOURCE",
+      "line": 709,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -674,16 +642,16 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
-      "symbol": "STYLE_APPLY_SOURCE",
-      "line": 709,
+      "symbol": "StyleApplyFailure",
+      "line": 738,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
-      "symbol": "StyleApplyFailure",
-      "line": 738,
+      "path": "foliplus/js/control/LayerControl/ui/style/zoomRange.ts",
+      "symbol": "ZOOM_RANGE_DIMENSION",
+      "line": 334,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -699,14 +667,6 @@
     {
       "path": "foliplus/js/control/LayerControl/ui/style/zoomRange.ts",
       "symbol": "commitZoomRange",
-      "line": 334,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/zoomRange.ts",
-      "symbol": "ZOOM_RANGE_DIMENSION",
       "line": 334,
       "kind": "define",
       "card": 25,
@@ -761,6 +721,30 @@
       "reason": "move to live root"
     },
     {
+      "path": "foliplus/js/platform/inputOwnership.ts",
+      "symbol": "OWNER_KEYS",
+      "line": 237,
+      "kind": "define",
+      "card": 62,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/platform/inputOwnership.ts",
+      "symbol": "isKeyClaimed",
+      "line": 237,
+      "kind": "define",
+      "card": 62,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/platform/inputOwnership.ts",
+      "symbol": "nativeClass",
+      "line": 237,
+      "kind": "define",
+      "card": 62,
+      "reason": "move to live root"
+    },
+    {
       "path": "foliplus/js/core/label/index.ts",
       "symbol": "defaultLabelField",
       "line": 5,
@@ -785,18 +769,10 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "ALPHABET",
-      "line": 192,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "AppliedProjection",
-      "line": 263,
-      "kind": "re-export",
+      "path": "foliplus/js/core/layer/runtime/filterStore.ts",
+      "symbol": "createFilterStore",
+      "line": 443,
+      "kind": "define",
       "card": 36,
       "reason": "move to live root"
     },
@@ -810,40 +786,24 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "childLayerKey",
-      "line": 190,
+      "symbol": "LABEL_Z_OFFSET",
+      "line": 43,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "ChildLayerKey",
-      "line": 191,
+      "symbol": "folderDisplayName",
+      "line": 60,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "clearOrderDoc",
-      "line": 160,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "createFilterStore",
-      "line": 261,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "FILL_OPT_IN",
-      "line": 121,
+      "symbol": "withLayerAlpha",
+      "line": 85,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -858,8 +818,8 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "folderDisplayName",
-      "line": 60,
+      "symbol": "FILL_OPT_IN",
+      "line": 121,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -890,24 +850,8 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "LABEL_Z_OFFSET",
-      "line": 43,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "orderKeyOf",
-      "line": 160,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "parseChildLayerKey",
-      "line": 190,
+      "symbol": "readLeafPaints",
+      "line": 131,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -922,25 +866,65 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "readLeafPaints",
-      "line": 131,
+      "symbol": "clearOrderDoc",
+      "line": 160,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "withLayerAlpha",
-      "line": 85,
+      "symbol": "orderKeyOf",
+      "line": 160,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/model/childKey.ts",
+      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "childLayerKey",
-      "line": 78,
-      "kind": "define",
+      "line": 190,
+      "kind": "re-export",
+      "card": 36,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/layer/index.ts",
+      "symbol": "parseChildLayerKey",
+      "line": 190,
+      "kind": "re-export",
+      "card": 36,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/layer/index.ts",
+      "symbol": "ChildLayerKey",
+      "line": 191,
+      "kind": "re-export",
+      "card": 36,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/layer/index.ts",
+      "symbol": "ALPHABET",
+      "line": 192,
+      "kind": "re-export",
+      "card": 36,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/layer/index.ts",
+      "symbol": "createFilterStore",
+      "line": 261,
+      "kind": "re-export",
+      "card": 36,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/layer/index.ts",
+      "symbol": "AppliedProjection",
+      "line": 263,
+      "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
     },
@@ -948,6 +932,14 @@
       "path": "foliplus/js/core/layer/model/childKey.ts",
       "symbol": "ChildLayerKey",
       "line": 77,
+      "kind": "define",
+      "card": 36,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/layer/model/childKey.ts",
+      "symbol": "childLayerKey",
+      "line": 78,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
@@ -1041,14 +1033,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/runtime/filterStore.ts",
-      "symbol": "createFilterStore",
-      "line": 443,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/runtime/presence.ts",
       "symbol": "AppliedProjection",
       "line": 395,
@@ -1083,6 +1067,7 @@
     {
       "path": "foliplus/js/core/leaflet/index.ts",
       "symbol": "readZoomRange",
+      "line": 77,
       "kind": "re-export",
       "card": 62,
       "reason": "move to live root"
@@ -1090,17 +1075,10 @@
     {
       "path": "foliplus/js/core/leaflet/zoomRange.ts",
       "symbol": "readZoomRange",
+      "line": 147,
       "kind": "define",
       "card": 62,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/overlay/index.ts",
-      "symbol": "EscapeHandled",
-      "line": 16,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "mark @public"
     },
     {
       "path": "foliplus/js/core/overlay/index.ts",
@@ -1112,11 +1090,19 @@
     },
     {
       "path": "foliplus/js/core/overlay/index.ts",
+      "symbol": "EscapeHandled",
+      "line": 16,
+      "kind": "re-export",
+      "card": 62,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/overlay/index.ts",
       "symbol": "OverlayPhase",
       "line": 16,
       "kind": "re-export",
       "card": 62,
-      "reason": "mark @public"
+      "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/overlay/index.ts",
@@ -1124,7 +1110,7 @@
       "line": 16,
       "kind": "re-export",
       "card": 62,
-      "reason": "mark @public"
+      "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/overlay/index.ts",
@@ -1132,15 +1118,7 @@
       "line": 16,
       "kind": "re-export",
       "card": 62,
-      "reason": "mark @public"
-    },
-    {
-      "path": "foliplus/js/core/overlay/overlayRegistry.ts",
-      "symbol": "EscapeHandled",
-      "line": 559,
-      "kind": "define",
-      "card": 62,
-      "reason": "mark @public"
+      "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/overlay/overlayRegistry.ts",
@@ -1152,11 +1130,19 @@
     },
     {
       "path": "foliplus/js/core/overlay/overlayRegistry.ts",
+      "symbol": "EscapeHandled",
+      "line": 559,
+      "kind": "define",
+      "card": 62,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/overlay/overlayRegistry.ts",
       "symbol": "OverlayPhase",
       "line": 559,
       "kind": "define",
       "card": 62,
-      "reason": "mark @public"
+      "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/overlay/overlayRegistry.ts",
@@ -1164,7 +1150,7 @@
       "line": 559,
       "kind": "define",
       "card": 62,
-      "reason": "mark @public"
+      "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/overlay/overlayRegistry.ts",
@@ -1172,7 +1158,7 @@
       "line": 559,
       "kind": "define",
       "card": 62,
-      "reason": "mark @public"
+      "reason": "move to live root"
     },
     {
       "path": "foliplus/js/core/value/classify.ts",
@@ -1200,14 +1186,6 @@
     },
     {
       "path": "foliplus/js/core/value/index.ts",
-      "symbol": "categoryDomain",
-      "line": 22,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/index.ts",
       "symbol": "ClassifierDependencyError",
       "line": 10,
       "kind": "re-export",
@@ -1224,6 +1202,14 @@
     },
     {
       "path": "foliplus/js/core/value/index.ts",
+      "symbol": "categoryDomain",
+      "line": 22,
+      "kind": "re-export",
+      "card": 62,
+      "reason": "move to live root"
+    },
+    {
+      "path": "foliplus/js/core/value/index.ts",
       "symbol": "PaletteConfigError",
       "line": 32,
       "kind": "re-export",
@@ -1234,30 +1220,6 @@
       "path": "foliplus/js/core/value/palette.ts",
       "symbol": "PaletteConfigError",
       "line": 142,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/inputOwnership.ts",
-      "symbol": "isKeyClaimed",
-      "line": 237,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/inputOwnership.ts",
-      "symbol": "nativeClass",
-      "line": 237,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/inputOwnership.ts",
-      "symbol": "OWNER_KEYS",
-      "line": 237,
       "kind": "define",
       "card": 62,
       "reason": "move to live root"

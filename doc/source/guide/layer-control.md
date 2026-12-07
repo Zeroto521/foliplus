@@ -69,6 +69,9 @@ the whole panel:
 - `collapse_on_outside` — whether a press outside the panel collapses it
   (default `False`; the panel is a working surface read at the same time as
   the map).
+- `panel_open` — whether the panel starts open (default `False`). This is the
+  author's default only: once the user opens or closes the panel themselves,
+  that stored choice wins on later visits (intent > declared > author).
 
 See the API reference for the full signatures.
 
