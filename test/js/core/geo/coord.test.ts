@@ -214,7 +214,11 @@ describe("input domain at the conversion boundary", () => {
   it("returns a non-finite coordinate unchanged and warns", () => {
     expect(toWgs84(domesticMap, NaN, 30)).toEqual([NaN, 30]);
     expect(fromWgs84(domesticMap, 120, Infinity)).toEqual([120, Infinity]);
-    expect(console.warn).toHaveBeenCalled();
+    expect(console.warn).toHaveBeenCalledWith(
+      "[foliplus] input coordinate outside the supported domain, left unconverted:",
+      NaN,
+      30,
+    );
     expect(globalThis.gcoord.transform).not.toHaveBeenCalled();
   });
 

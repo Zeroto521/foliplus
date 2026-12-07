@@ -151,7 +151,11 @@ const convert = (map: L.Map, lng: number, lat: number, toWgs84: boolean): number
   // instead of trusted from every caller: gcoord turns a non-finite or
   // out-of-range pair into NaN/garbage without raising.
   if (!isCoordInBounds(lng, lat)) {
-    log.warn("coordinate outside the WGS84 domain, left unconverted:", lng, lat);
+    log.warn(
+      "input coordinate outside the supported domain, left unconverted:",
+      lng,
+      lat,
+    );
     return [lng, lat];
   }
   if (!ensureGcoord()) return [lng, lat];
