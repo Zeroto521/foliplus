@@ -6,7 +6,13 @@
 // than silently reinterpreted. There is no L.stamp, no content hash and no
 // migration — main has never persisted a child key. A purely numeric author id
 // is treated as stamp-shaped and rejected, never as an author declaration.
-import { NODE_KEY_PREFIX, ORDER_KIND, kindOfKey, layerIdOf } from "./kind.js";
+import {
+  NODE_KEY_PREFIX,
+  ORDER_KIND,
+  groupBodyOf,
+  kindOfKey,
+  layerIdOf,
+} from "./kind.js";
 
 const SEPARATOR = "::";
 const SLOT_PREFIX = "slot:";
@@ -22,9 +28,9 @@ interface ChildLayerKey {
 /** A parent is a group key (its id must not contain the reserved separator),
  *  or another already well-formed child layer key (nested parents). */
 const isParentKey = (key: string): boolean => {
-  if (kindOfKey(key) === ORDER_KIND.GROUP) {
-    const id = key.slice(NODE_KEY_PREFIX.GROUP.length);
-    return id.length > 0 && !id.includes(SEPARATOR);
+  const groupBody = groupBodyOf(key);
+  if (groupBody !== null) {
+    return groupBody.length > 0 && !groupBody.includes(SEPARATOR);
   }
   if (kindOfKey(key) === ORDER_KIND.LAYER) return parseChildLayerKey(key) !== null;
   return false;
