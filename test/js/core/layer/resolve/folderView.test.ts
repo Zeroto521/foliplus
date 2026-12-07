@@ -66,6 +66,28 @@ describe("folderOf", () => {
   it("normalises the declared spelling to the identity key", () => {
     expect(folderOf(layout(), entry("a", "overlay", " ROADS ", 0))).toBe("roads");
   });
+
+  it("the fallback is a seed, not a lookup by current display name", () => {
+    // The branch was renamed: key "roads" still exists but displays "Highways".
+    // Declaring the NEW name yields a key no branch holds; by-name resolution
+    // belongs to folderKeyOfRef, not to this read helper.
+    const l = layout({ folders: [{ key: "roads", name: "Highways" }] });
+    expect(folderOf(l, entry("a", "overlay", "Highways", 0))).toBe("highways");
+    // Declaring the ORIGINAL spelling still lands on the existing key.
+    expect(folderOf(l, entry("a", "overlay", "Roads", 0))).toBe("roads");
+  });
+
+  it("the fallback takes the canonical key for a duplicated display name", () => {
+    // Same tie-break as folderKeyByName's canonical priority: the folder created
+    // under the name owns "roads", the suffixed one is "roads#2".
+    const l = layout({
+      folders: [
+        { key: "roads", name: "Roads" },
+        { key: "roads#2", name: "Roads" },
+      ],
+    });
+    expect(folderOf(l, entry("a", "overlay", "Roads", 0))).toBe("roads");
+  });
 });
 
 describe("pure folder helpers (kept from the order-helper era)", () => {
