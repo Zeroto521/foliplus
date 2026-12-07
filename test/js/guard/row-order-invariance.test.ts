@@ -6,7 +6,7 @@
 // green while silently disagreeing with the View after a late registration.
 import { attachedPanel } from "../control/LayerControl/ui/fixture.js";
 import { folderFixture } from "../control/LayerControl/ui/listPanel/drag.fixture.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it, vi } from "vitest";
@@ -32,13 +32,22 @@ const ALLOWED_SIBLING_READS: Record<string, string[]> = {
 // of a View-derived prevKey. Pinning this positively is what stops a scanner change
 // from widening the allowlist: dropping this lookup is RED even when no sibling
 // token appears. The two expressions below are matched against RAW source because
-// codeOnly() deliberately blanks template literals (which carry the key token).
+// codeOnlyLiterals() deliberately blanks template literals (which carry the key token).
 // Matches the call with or without the options argument: the frame read is
 // the invariant, the per-call content option is not.
 const VIEW_ANCHOR = /buildRowFrame\(ui(?:,|\))/;
 const IDENTITY_LOOKUP = /getAttribute\(CONST\.DATA\.(LAYER_ID|FOLDER_KEY|ROLE)\)/;
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
+
+/** codeOnlyLiterals leaves regex literals (shared gap); blank only the ones that
+ *  mention a banned token, so ordinary division stays readable. */
+const BANNED_IN_REGEX =
+  /previousElementSibling|nextElementSibling|groupByFolder|layers\s*\.at/;
+const scanCode = (src: string): string =>
+  codeOnlyLiterals(src).replace(/\/(?:[^/\\\r\n]|\\.)+\/[gimsuy]*/g, m =>
+    BANNED_IN_REGEX.test(m) ? " ".repeat(m.length) : m,
+  );
 
 /** The DOM row ids for one role, in document order. Every row carries a stable
  *  order key; role headers do not, so they are outside the compared sequence. */
@@ -126,14 +135,14 @@ it("has no sibling-order or registry-neighbour source in the panel modules", () 
   expect(files.length).toBeGreaterThan(0);
   for (const file of files) {
     const raw = read(`${PANEL_DIR}/${file}`);
-    expect(orderViolations(codeOnly(raw), file)).toEqual([]);
+    expect(orderViolations(scanCode(raw), file)).toEqual([]);
     expect(readFaceViolations(raw, file)).toEqual([]);
   }
 });
 
 it("keeps every allowlisted sibling read live (stale entry is RED)", () => {
   for (const [file, allowed] of Object.entries(ALLOWED_SIBLING_READS)) {
-    const code = codeOnly(read(`${PANEL_DIR}/${file}`));
+    const code = scanCode(read(`${PANEL_DIR}/${file}`));
     for (const read of allowed) {
       expect(code, `${file}: allowlisted read "${read}" is stale`).toContain(read);
     }
@@ -141,10 +150,10 @@ it("keeps every allowlisted sibling read live (stale entry is RED)", () => {
 });
 
 it("strips single-quoted strings and regex literals before scanning", () => {
-  expect(codeOnly("const s = 'previousElementSibling';")).not.toContain(
+  expect(scanCode("const s = 'previousElementSibling';")).not.toContain(
     "previousElementSibling",
   );
-  expect(codeOnly("const re = /previousElementSibling/g;")).not.toContain(
+  expect(scanCode("const re = /previousElementSibling/g;")).not.toContain(
     "previousElementSibling",
   );
 });
@@ -183,7 +192,7 @@ it("flags a new sibling read and a sibling-derived anchor (RED controls)", () =>
     readFaceViolations("const node = container.children[0];", "rowFrame.ts"),
   ).toContain("rowFrame.ts: nodes must be resolved by DOM identity, not by adjacency");
   // The real source passes both scanners.
-  expect(orderViolations(codeOnly(read(`${PANEL_DIR}/list.ts`)), "list.ts")).toEqual(
+  expect(orderViolations(scanCode(read(`${PANEL_DIR}/list.ts`)), "list.ts")).toEqual(
     [],
   );
   expect(readFaceViolations(read(`${PANEL_DIR}/list.ts`), "list.ts")).toEqual([]);

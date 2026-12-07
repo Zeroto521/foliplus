@@ -12,24 +12,27 @@ const STRING_MARK = "\u0001";
 /** Strip comments while preserving line structure (and columns), so an index
  *  in the result still maps to a real source line. String and template
  *  literals are copied verbatim: a `//` inside one is data, not a comment. */
-const codeOnly = (src: string): string => {
+const scanCode = (src: string, blankLiterals: boolean): string => {
   const out: string[] = [];
   let i = 0;
   while (i < src.length) {
     const ch = src[i];
     if (ch === '"' || ch === "'" || ch === "`") {
       const quote = ch;
-      out.push(ch);
+      out.push(blankLiterals ? " " : ch);
       i += 1;
       while (i < src.length) {
         if (src[i] === "\\") {
-          out.push(src[i], src[i + 1] ?? "");
+          for (const c of [src[i], src[i + 1] ?? ""]) {
+            out.push(blankLiterals ? (c === "\n" ? "\n" : " ") : c);
+          }
           i += 2;
           continue;
         }
-        out.push(src[i]);
+        const c = src[i];
+        out.push(blankLiterals ? (c === "\n" ? "\n" : " ") : c);
         i += 1;
-        if (src[i - 1] === quote) break;
+        if (c === quote) break;
       }
       continue;
     }
@@ -58,6 +61,17 @@ const codeOnly = (src: string): string => {
   }
   return out.join("");
 };
+
+/** Comments only: string and template contents stay visible, so a guard that
+ *  looks for a token INSIDE a string (a persisted key, a class name) can still
+ *  see it. */
+const codeOnly = (src: string): string => scanCode(src, false);
+
+/** Comments plus string/template literals (blanked, newlines kept): for guards
+ *  that scan code shape, where a banned token quoted in a message is not a use.
+ *  Regex literals stay as-is in both primitives - a caller that needs them
+ *  blanked does its own selective step. */
+const codeOnlyLiterals = (src: string): string => scanCode(src, true);
 
 /** Normalize source for token matching.
  *
@@ -158,4 +172,4 @@ const staleLineAllowlist = (
     }
   });
 
-export { STRING_MARK, codeOnly, tokenizeStrings, staleLineAllowlist };
+export { STRING_MARK, codeOnly, codeOnlyLiterals, tokenizeStrings, staleLineAllowlist };

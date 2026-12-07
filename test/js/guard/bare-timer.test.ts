@@ -180,7 +180,7 @@ function codeWindow(lines: string[], start: number): string {
   const parts: string[] = [];
   let depth = 0;
   for (let i = start; i < lines.length && i < start + 20; i++) {
-    const text = codeOnly(lines[i]);
+    const text = lines[i];
     parts.push(text);
     for (const ch of text) {
       if (ch === "(") depth += 1;
@@ -196,10 +196,11 @@ function codeSites(): CodeSite[] {
   for (const abs of walkFiles(JS_DIR, { skip: SKIP_DIR, extensions: [".ts"] })) {
     const file = relative(REPO_ROOT, abs).split("\\").join("/");
     const lines = readFileSync(abs, "utf-8").split(/\r?\n/);
+    const codeLines = codeOnly(lines.join("\n")).split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
-      const text = codeOnly(lines[i]);
+      const text = codeLines[i] ?? "";
       if (text !== "" && CALL_RE.test(text)) {
-        sites.push({ file, line: i + 1, text, window: codeWindow(lines, i) });
+        sites.push({ file, line: i + 1, text, window: codeWindow(codeLines, i) });
       }
     }
   }

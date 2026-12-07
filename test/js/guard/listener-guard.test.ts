@@ -254,9 +254,10 @@ const FILE_WHITELIST: readonly {
  *  each site that does NOT have an adjacent listener-exempt comment. */
 function collectViolations(file: string): { line: number; text: string }[] {
   const lines = readFileSync(file, "utf-8").split(/\r?\n/);
+  const codeLines = codeOnly(lines.join("\n")).split(/\r?\n/);
   const violations: { line: number; text: string }[] = [];
   for (let i = 0; i < lines.length; i++) {
-    if (!LISTENER_RE.test(codeOnly(lines[i]))) continue;
+    if (!LISTENER_RE.test(codeLines[i] ?? "")) continue;
     // Check the 2 lines above for a listener-exempt comment.
     const window = lines.slice(Math.max(0, i - 2), i);
     const exempt = window.some(l => EXEMPT_RE.test(l));
@@ -286,9 +287,10 @@ function staleWhitelistEntries(
       continue;
     }
     const source = readFileSync(full, "utf8").split(/\r?\n/);
+    const code = codeOnly(source.join("\n")).split(/\r?\n/);
     for (const n of [w.line, ...w.lines]) {
-      const line = source[n - 1] ?? "";
-      if (!LISTENER_RE.test(codeOnly(line))) {
+      const line = code[n - 1] ?? "";
+      if (!LISTENER_RE.test(line)) {
         stale.push(`${w.file}:${n} — no raw listener`);
       }
     }

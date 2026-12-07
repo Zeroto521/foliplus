@@ -1,5 +1,5 @@
 // test/js/guard/row-frame-commit — panel row structure has one writer.
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -14,10 +14,10 @@ const violations = (src: string, file: string): string[] => {
   if (/innerHTML\s*=\s*(["'])\1/.test(src) && file !== "list.ts") {
     hits.push(`${file}: container clear is only allowed in the full-rebuild writer`);
   }
-  if (/(container|panel)\.appendChild\(\s*render/.test(codeOnly(src))) {
+  if (/(container|panel)\.appendChild\(\s*render/.test(codeOnlyLiterals(src))) {
     hits.push(`${file}: row creation is only allowed through commitRowFrame`);
   }
-  if (/(container|panel)\.insertBefore\(/.test(codeOnly(src))) {
+  if (/(container|panel)\.insertBefore\(/.test(codeOnlyLiterals(src))) {
     hits.push(`${file}: row movement is only allowed through commitRowFrame`);
   }
   return hits;
