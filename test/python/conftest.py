@@ -1032,12 +1032,16 @@ def _inject_layer_ctrl(html: str) -> str:
     """
     if "window.__layerCtrl" in html:
         return html
-    return re.sub(
+    if "new LayerControl(" not in html:
+        return html
+    html, injected = re.subn(
         r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
         r"window.__layerCtrl = \1",
         html,
         count=1,
     )
+    assert injected == 1, "LayerControl instantiation not found for injection"
+    return html
 
 
 def make_browser_page(
