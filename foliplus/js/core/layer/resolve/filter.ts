@@ -163,19 +163,20 @@ const matchesValues = (
           return v !== expr.value;
         case FILTER_OP.IN:
           return expr.values?.includes(v) ?? false;
+        /* v8 ignore next 4 -- unreachable: FILTER_OP is the closed table and the
+           never assignment fails the build before a fifth value can compile; a
+           runtime value outside it is rejected by the FILTER_OPS validator. */
         default: {
-          // Exhaustiveness: a new FILTER_OP value fails the assignment until
-          // this switch decides how it matches.
-          const _exhaustive: never = expr.op;
-          return _exhaustive;
+          const exhaustive: never = expr.op;
+          throw new Error(`unknown filter op: ${exhaustive}`);
         }
       }
     }
+    /* v8 ignore next 4 -- unreachable: FilterExpr is a closed union and the
+       never assignment fails the build before a fifth kind can compile. */
     default: {
-      // Exhaustiveness: a new FilterExpr kind fails the assignment until this
-      // switch decides how it matches.
-      const _exhaustive: never = expr;
-      return _exhaustive;
+      const exhaustive: never = expr;
+      throw new Error(`unknown filter kind: ${exhaustive}`);
     }
   }
 };
@@ -247,19 +248,20 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
             return isFiniteNumber(v) && set.has(v);
           };
         }
+        /* v8 ignore next 4 -- unreachable: FILTER_OP is the closed table and the
+           never assignment fails the build before a fifth value can compile; a
+           runtime value outside it is rejected by the FILTER_OPS validator. */
         default: {
-          // Exhaustiveness: a new FILTER_OP value fails the assignment until
-          // this switch builds its compiled predicate.
-          const _exhaustive: never = expr.op;
-          return _exhaustive;
+          const exhaustive: never = expr.op;
+          throw new Error(`unknown filter op: ${exhaustive}`);
         }
       }
     }
+    /* v8 ignore next 4 -- unreachable: FilterExpr is a closed union and the
+       never assignment fails the build before a fifth kind can compile. */
     default: {
-      // Exhaustiveness: a new FilterExpr kind fails the assignment until this
-      // switch builds its compiled predicate.
-      const _exhaustive: never = expr;
-      return _exhaustive;
+      const exhaustive: never = expr;
+      throw new Error(`unknown filter kind: ${exhaustive}`);
     }
   }
 };
