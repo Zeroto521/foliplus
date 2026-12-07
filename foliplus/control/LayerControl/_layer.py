@@ -55,9 +55,9 @@ def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None
 
     Returns the raw mapping when the layer declares one, else ``None``: "no
     declaration" and "declared but not a mapping" are the same downstream state
-    (each caller keeps its own fact undeclared). Unknown keys and non-mapping
-    ``fill``/``label`` values are warned here so every reader reports the same
-    shape errors; the caller then normalises the key it owns.
+    (each caller keeps its own fact undeclared). This gate owns the NAMESPACE
+    shape only: an unknown key is reported here, while each key's value shape is
+    the business of that key's own reader (one mistake, one warning).
     """
     # Two declaration channels are accepted so third-party/custom layers
     # declare a folder the same way foliplus layers do:
@@ -89,27 +89,13 @@ def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None
         )
         return None
 
-    for key, value in raw.items():
+    for key in raw:
         if key not in FOLIPLUS_KEYS:
             warn_foliplus(
                 f"{layer_name}:unknown:{key}",
                 f"LayerControl: layer {layer_name!r} declares unknown "
                 f"foliplus key {key!r}; expected one of "
                 f"{sorted(FOLIPLUS_KEYS)} - ignored",
-            )
-        elif key in {
-            FILL_KEY,
-            LABEL_KEY,
-            FILTER_KEY,
-            BORDER_KEY,
-            ICON_KEY,
-            MARKER_KEY,
-        } and not isinstance(value, dict):
-            warn_foliplus(
-                f"{layer_name}:shape:{key}:{type(value).__name__}",
-                f"LayerControl: layer {layer_name!r} declares "
-                f"foliplus[{key!r}] as {type(value).__name__}; expected a "
-                "mapping - ignored",
             )
     return raw
 

@@ -494,14 +494,9 @@ describe("manager.init — six-phase order and data flow", () => {
 
     manager.init();
 
-    expect(calls).toEqual([
-      "initPersistence",
-      "initStyleDelegation",
-      "initOverlay",
-      "initEventSubscriptions",
-      "initCaches",
-      "initFilterHost",
-    ]);
+    // PHASES is the one canonical order: the spy loop above installs in it and
+    // this assertion reads it, so a reorder cannot be half-applied.
+    expect(calls).toEqual([...PHASES]);
   });
 
   it("passes initStyleDelegation's return value to initOverlay (same object)", () => {

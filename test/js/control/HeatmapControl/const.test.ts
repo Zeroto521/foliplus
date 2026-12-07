@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateId } from "#core/lifecycle/index.js";
-import { PANEL_CLASS } from "#ui/panelClassName.js";
+import { PANEL_CLASS } from "#ui/panel/panelClassName.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import * as SVGs from "#control/HeatmapControl/icon.js";
 
