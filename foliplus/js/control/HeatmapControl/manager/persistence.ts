@@ -164,21 +164,22 @@ interface ManagerLike {
  *  `version` comes from the shape stamp (same value the inline write used);
  *  `field` is written bare — the manager holds the user's bare pick, and the
  *  reader applies it verbatim (no legacy `properties.` re-namespacing). */
-const toSavedConfig = (mgr: ManagerLike): SavedConfig => ({
-  version: CONST.RECORD_VERSION,
-  layerId: mgr.selectedLayerId,
-  agg: mgr.agg,
-  method: mgr.method,
-  scheme: mgr.scheme,
-  numClasses: mgr.numClasses,
-  borderWeight: mgr.borderWeight,
-  borderColor: mgr.borderColor,
-  labelShow: mgr.labelShow,
-  labelColor: mgr.labelColor,
-  labelSize: mgr.labelSize,
-  labelFormat: mgr.labelFormat,
-  field: mgr.field,
-});
+const toSavedConfig = (mgr: ManagerLike): SavedConfig =>
+  ({
+    version: CONST.RECORD_VERSION,
+    layerId: mgr.selectedLayerId,
+    agg: mgr.agg,
+    method: mgr.method,
+    scheme: mgr.scheme,
+    numClasses: mgr.numClasses,
+    borderWeight: mgr.borderWeight,
+    borderColor: mgr.borderColor,
+    labelShow: mgr.labelShow,
+    labelColor: mgr.labelColor,
+    labelSize: mgr.labelSize,
+    labelFormat: mgr.labelFormat,
+    field: mgr.field,
+  }) satisfies Record<(typeof SAVED_FIELDS)[number], unknown>;
 
 /** Load saved configuration from localStorage, through the runtime schema.
  *
