@@ -28,7 +28,7 @@ const EXEMPT: string[] = [
   "platform/floating.ts",
   "ui/listCursor.ts",
   "core/overlay/overlayRegistry.ts",
-  "ui/listbox.ts",
+  "ui/listbox/listbox.ts",
   "ui/slider/index.ts",
   "control/ExportControl/crop.ts",
 ];

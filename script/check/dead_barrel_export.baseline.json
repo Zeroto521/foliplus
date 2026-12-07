@@ -41,30 +41,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/declared/face.ts",
-      "symbol": "readDeclaredMarker",
-      "line": 295,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/declared/index.ts",
-      "symbol": "readDeclaredMarker",
-      "line": 11,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/type.ts",
-      "symbol": "AppliedProjection",
-      "line": 17,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/apply.ts",
       "symbol": "dispatchStateOp",
       "line": 842,
@@ -737,70 +713,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/SearchControl/logic/history.ts",
-      "symbol": "addHistoryEntry",
-      "line": 225,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/history.ts",
-      "symbol": "clearHistory",
-      "line": 225,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/history.ts",
-      "symbol": "deleteHistoryEntry",
-      "line": 225,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/index.ts",
-      "symbol": "buildSearchUrl",
-      "line": 3,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/index.ts",
-      "symbol": "addHistoryEntry",
-      "line": 18,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/index.ts",
-      "symbol": "clearHistory",
-      "line": 18,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/index.ts",
-      "symbol": "deleteHistoryEntry",
-      "line": 18,
-      "kind": "re-export",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/SearchControl/logic/search.ts",
-      "symbol": "buildSearchUrl",
-      "line": 415,
-      "kind": "define",
-      "card": 65,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/event/index.ts",
       "symbol": "subscribeLayers",
       "line": 3,
@@ -897,62 +809,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/command/operation.ts",
-      "symbol": "deleteEmptyBranch",
-      "line": 322,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/command/operation.ts",
-      "symbol": "moveBefore",
-      "line": 322,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/command/operation.ts",
-      "symbol": "resetOrder",
-      "line": 322,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/filter.ts",
-      "symbol": "buildFilterModel",
-      "line": 481,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/filter.ts",
-      "symbol": "dropFilterForField",
-      "line": 481,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/filter.ts",
-      "symbol": "normalizeEnumValues",
-      "line": 481,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/filter.ts",
-      "symbol": "revalidateStoredFilter",
-      "line": 481,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/runtime/filterStore.ts",
       "symbol": "createFilterStore",
       "line": 443,
@@ -1042,56 +898,8 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "childrenOfView",
-      "line": 150,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "presentOf",
       "line": 149,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "projectBlocks",
-      "line": 150,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "projectRows",
-      "line": 150,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "projectView",
-      "line": 150,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "projectZ",
-      "line": 150,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "RoleOf",
-      "line": 159,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1108,46 +916,6 @@
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "orderKeyOf",
       "line": 160,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "deleteEmptyBranch",
-      "line": 170,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "moveBefore",
-      "line": 170,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "resetOrder",
-      "line": 170,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "leafKeysOf",
-      "line": 186,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "subtreeLeaves",
-      "line": 186,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1180,54 +948,6 @@
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "ALPHABET",
       "line": 192,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "buildLayerSnapshot",
-      "line": 225,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "extractMarkerFields",
-      "line": 225,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "buildFilterModel",
-      "line": 230,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "dropFilterForField",
-      "line": 230,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "normalizeEnumValues",
-      "line": 230,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "revalidateStoredFilter",
-      "line": 230,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -1313,70 +1033,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/resolve/tree.ts",
-      "symbol": "leafKeysOf",
-      "line": 195,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/tree.ts",
-      "symbol": "subtreeLeaves",
-      "line": 195,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "RoleOf",
-      "line": 339,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "childrenOfView",
-      "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "projectBlocks",
-      "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "projectRows",
-      "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "projectView",
-      "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/resolve/view.ts",
-      "symbol": "projectZ",
-      "line": 349,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
       "symbol": "FILL_OPT_IN",
       "line": 248,
@@ -1436,22 +1092,6 @@
       "path": "foliplus/js/core/layer/runtime/walkLeaf.ts",
       "symbol": "findNode",
       "line": 224,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/snapshot.ts",
-      "symbol": "buildLayerSnapshot",
-      "line": 182,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/snapshot.ts",
-      "symbol": "extractMarkerFields",
-      "line": 182,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"

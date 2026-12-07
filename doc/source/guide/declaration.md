@@ -313,8 +313,10 @@ why a container example cannot be written with `explore` alone.
   children. `folder` is the one exception: folders are root-only (see
   {ref}`folder`), so a container's `folder` declaration is ignored and warns once.
 - A child layer's declaration stays with the child. Its other keys are simply
-  never read — the child is not a row, so nothing is hoisted and nothing is
-  reported as an error. Its own `folder` declaration is the one exception: the
+  never read — the child contributes no row to the container's block, so nothing
+  is hoisted and nothing is reported as an error. (A layer that is also mounted
+  at the root keeps its own root row, but the container declaration is still not
+  hoisted.) Its own `folder` declaration is the one exception: the
   collection walk still sees that the child sits inside a container, so it is
   ignored with a one-time warning, exactly like a container's own `folder`.
 - To declare something for the container row, write it on the container constructor.
@@ -398,6 +400,11 @@ default is off). An explicit `show: false` names a field for the panel's
 starting point while keeping the map clean. Labels from different layers never
 avoid each other — the layers are stacked, so an upper layer simply covers the
 lower one's; the style panel overrides this per layer.
+
+The declaration applies to the layer that carries it, and only to that layer's
+row: a container row does not inherit a child's `label` block, and a child does
+not inherit its container's. To give a layer inside a container its own label
+defaults, declare them on that layer (see the container example above).
 
 The block is normalised once on the Python side and the panel reads the
 normalised record from CONF (not the raw namespace). A wrong type, an unknown

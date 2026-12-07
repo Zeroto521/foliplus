@@ -6,15 +6,15 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const PANEL_FOLD = "foliplus/js/ui/panelFold.ts";
+const PANEL_FOLD = "foliplus/js/ui/panel/panelFold.ts";
 const PANEL_ADAPTER = "foliplus/js/core/leaflet/panelOverlay.ts";
 const HEATMAP_PANEL = "foliplus/js/control/HeatmapControl/ui/panel.ts";
 const BORDER_STYLE = "foliplus/js/control/LayerControl/ui/style/border.ts";
 const FILL_VALUE = "foliplus/js/control/LayerControl/ui/style/fillValue.ts";
 const CALL_STYLE_FILES = [HEATMAP_PANEL, BORDER_STYLE, FILL_VALUE] as const;
 const FILES = [
-  "foliplus/js/ui/dropdown.ts",
-  "foliplus/js/ui/listbox.ts",
+  "foliplus/js/ui/listbox/dropdown.ts",
+  "foliplus/js/ui/listbox/listbox.ts",
   "foliplus/js/ui/form/schemePicker.ts",
   PANEL_FOLD,
   ...CALL_STYLE_FILES,

@@ -23,8 +23,6 @@ import { buildRowFrame, commitRowFrame, publishRowFrame } from "./rowFrame.js";
 /* istanbul ignore next -- type-only import, not an executable statement. */
 import type { RowModel } from "./rowModel.js";
 import {
-  applyRowView,
-  buildRowCell,
   countLabelTitle,
   countTooltip,
   displayName,
@@ -43,10 +41,11 @@ import {
   ORDER_KIND,
   type ProjectedEntry,
   ROLE,
+  ROLE_ORDER,
   folderEntries,
   folderOf,
 } from "#core/layer/index.js";
-import { dom, updateItemLabel } from "#platform/dom.js";
+import { dom } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
 import {
   applyExpandedA11y,
@@ -141,15 +140,16 @@ const initTypesAndVisibility = (
   // honest empty state. Adding a color layer here would violate the
   // intent-only invariant: derived state may suppress display but never
   // authorize it.
-  for (let i = 0; i < ui.c.layers.length; i++) {
-    initLayerItem(ui, ui.c.layers[i]);
-  }
   ui.c.enforceOrder();
   syncToggleAll(ui, ROLE.OVERLAY);
   syncToggleAll(ui, ROLE.BASE);
   syncNoBasemap(ui);
   // enforceOrder may have moved rows; keep roving tabindex aligned.
   syncListCursor(ui);
+  // Content last, from the settled state: the old incremental sweep ran here
+  // too, after order/visibility/cursor had their say, so a count or label
+  // painted from a filter model sees the final one. The commit never reorders.
+  repaintRowContent(ui);
   return moved;
 };
 
@@ -173,7 +173,6 @@ const rebuildList = (ui: LayerUI, opts: { replay?: boolean } = {}): void => {
   container.removeAttribute("data-ready");
   renderInitialList(ui);
   const moved = initTypesAndVisibility(ui, opts);
-  ui.refreshAllCounts();
   container.setAttribute("data-ready", "true");
   // Last: the rows are painted, the counts and the tri-state agree with them,
   // and the readiness flag is up — a subscriber that re-enters reads a
@@ -205,7 +204,9 @@ const refreshFoldRows = (ui: LayerUI): void => {
   // here would also cancel a drag when an unrelated folder folds.
 
   const ref = cursorRef(ui);
-  commitRowFrame(ui, buildRowFrame(ui), { needsMove: needsMoveFor(container) });
+  commitRowFrame(ui, buildRowFrame(ui, undefined, { content: false }), {
+    needsMove: needsMoveFor(container),
+  });
   reconcileCursorAfterFold(ui, ref);
   markRailRowsDirty(ui);
   syncRailState(ui);
@@ -395,7 +396,9 @@ const syncRowOrder = (ui: LayerUI): void => {
   if (typeof ui.c.orderView !== "function") return;
   // The target sequence is the pure row projection from the same resolved
   // View. DOM is only an id read face; no sibling/registry order is inferred.
-  const frame = buildRowFrame(ui);
+  // Content is not repainted here: a reorder moves existing rows and the
+  // content paths (label / count / hint) own their own commits.
+  const frame = buildRowFrame(ui, undefined, { content: false });
 
   // The cursor is captured by identity before any move: activeIdx is a
   // position, and positions are exactly what is about to change.
@@ -534,6 +537,22 @@ const needsMoveFor =
     settled
       ? node.previousElementSibling !== settled
       : container.firstElementChild !== node;
+
+/** Repaint row content through the one keyed commit. `layers` narrows the
+ *  paint to those rows (a single-row update); omitted paints every row (a
+ *  counts refresh). Fold/order-only commits stay content-free. */
+const repaintRowContent = (ui: LayerUI, layers?: ReadonlySet<string>): void => {
+  if (!ui.uiContainer) return;
+  commitRowFrame(
+    ui,
+    buildRowFrame(ui, undefined, {
+      // Content-only pass: role/folder counts have their own painters, and
+      // moving rows is syncRowOrder's job, so this commit never reorders.
+      contentFor: { layers, roles: new Set() },
+    }),
+    { needsMove: () => false },
+  );
+};
 /* istanbul ignore next -- closing line, not an executable statement. */
 
 const displayEntries = (
@@ -619,7 +638,7 @@ const renderInitialList = (ui: LayerUI) => {
       emitRole(layerInfo.role);
     }
   }
-  for (const role of [ROLE.OVERLAY, ROLE.BASE]) {
+  for (const role of ROLE_ORDER) {
     if (!headerSeen.has(role)) emitRole(role);
   }
 
@@ -720,7 +739,10 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // One keyed commit from the pure View projection: the late row, and any
   // header or folder row it needs, are created and placed in a single pass.
   // No sibling/registry neighbour is an order oracle here — the frame is.
-  const desired = buildRowFrame(ui, layerInfo);
+  // The created row is painted by createRowNode; existing rows are untouched by
+  // a late insert, so this commit must not repaint the whole list's content
+  // (that made batch registration quadratic - see rowModel.cost.test.ts).
+  const desired = buildRowFrame(ui, layerInfo, { content: false });
   commitRowFrame(ui, desired, {
     createNode: row => createRowNode(ui, row, view),
     // A folder branch is only a placement anchor when its header is already
@@ -754,17 +776,6 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   markRailRowsDirty(ui);
   syncRailState(ui);
   flushRailState(ui);
-};
-
-const updateLayerItemLabel = (ui: LayerUI, layerInfo: LayerInfo) => {
-  const item = ui.uiContainer?.querySelector(
-    `[${CONST.DATA.LAYER_ID}="${CSS.escape(layerInfo.id)}"]`,
-  ) as HTMLElement | null;
-  if (!item) return;
-  // updateItemLabel writes the row label, its resident full-name tooltip and
-  // the checkbox's aria-label, so a re-registration refreshes the hover name
-  // too; the row's own tooltip stays the feature count + type.
-  updateItemLabel(item, displayName(ui, layerInfo.id));
 };
 
 /** Count the role's empty folder keys (key present, zero live members).
@@ -1110,35 +1121,6 @@ const colorLayerName = (ui: LayerUI): string => {
   return displayName(ui, CONST.SOLID_BASEMAP_ID);
 };
 
-/** Initialize one layer row's checkbox + type icon (incremental path).
- *  @returns {boolean} true when the row is a visible base layer. */
-const initLayerItem = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
-  if (!ui.c.layerRegistry.has(layerInfo.id)) return false;
-  const container = ui.uiContainer;
-  if (!container) {
-    // Normal-teardown no-op (the panel is gone); debug trace for the case
-    // that is not normal.
-    ui.log.debug(`initLayerItem: panel is gone, row "${layerInfo.id}" unpainted`);
-    return false;
-  }
-  const cell = buildRowCell(ui, layerInfo);
-  // Resolve the row by data-layer-id: a late registration lands where its
-  // stored slot puts it, so the DOM order can diverge from the registry — an
-  // index-based lookup would write the checkbox and type column into a
-  // neighbor's row.
-  const item = container.querySelector(
-    `[${CONST.DATA.LAYER_ID}="${CSS.escape(layerInfo.id)}"]`,
-  ) as HTMLElement | null;
-  if (!item) return false;
-
-  applyRowView(ui, item, cell);
-  // Map membership was already written by the executor's projection sweep
-  // that runs before this row lands, so the visible mirror here matches
-  // what the map actually shows.
-
-  return cell.shown && layerInfo.role === ROLE.BASE;
-};
-
 /**
  * Keyboard event handler for layer navigation and interaction.
  * Only responds when focus is within the layer panel.
@@ -1163,11 +1145,10 @@ export {
   syncRowOrder,
   renderInitialList,
   insertLayerItem,
-  updateLayerItemLabel,
+  repaintRowContent,
   renderToggleAllRow,
   renderLayerItem,
   colorLayerName,
-  initLayerItem,
   refreshFoldRows,
   refreshTreeConnectors,
 };

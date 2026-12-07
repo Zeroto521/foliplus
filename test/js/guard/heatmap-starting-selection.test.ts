@@ -9,8 +9,9 @@
 // reintroduce silently: the reset module never writes the guard, and only
 // ui/scan.ts spells the hint keys.
 import { repoPath } from "#test/path.js";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = "foliplus/js/control/HeatmapControl";
@@ -25,17 +26,10 @@ const stripComments = (src: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
     .replace(/\/\/[^\r\n]*/g, m => m.replace(/[^\r\n]/g, " "));
 
-const walk = (dir: string, out: string[]): string[] => {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) walk(full, out);
-    else if (name.endsWith(".ts")) out.push(full.replace(/\\/g, "/"));
-  }
-  return out;
-};
-
 const heatmapSources = (): string[] =>
-  walk(repoPath(ROOT), []).map(full => full.slice(full.indexOf(ROOT)));
+  [...walkFiles(repoPath(ROOT), { extensions: [".ts"] })]
+    .map(full => full.replace(/\\/g, "/"))
+    .map(full => full.slice(full.indexOf(ROOT)));
 
 /** Files (repo-relative) that spell a hint key as a string literal. */
 const hintOwners = (sources: ReadonlyMap<string, string>): string[] =>

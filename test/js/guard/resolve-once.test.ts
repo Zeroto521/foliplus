@@ -3,8 +3,9 @@
 // z, branches and the folder view. A second resolve or a separate folder
 // projection would let the panel and the registry disagree after one gesture.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
@@ -12,16 +13,6 @@ const JS = resolve(ROOT, "foliplus", "js");
 const RESOLVE_DIR = resolve(JS, "core", "layer", "resolve");
 const RUNTIME_DIR = resolve(JS, "core", "layer", "runtime");
 const CONTROL_DIR = resolve(JS, "control", "LayerControl");
-
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) out.push(...walk(p));
-    else if (name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
 
 // Preserve line structure while blanking comments: a prose mention of
 // resolveView in a JSDoc is not a call site.
@@ -36,7 +27,7 @@ const countCalls = (
 ): { total: number; files: string[] } => {
   let total = 0;
   const files: string[] = [];
-  for (const file of walk(dir)) {
+  for (const file of walkFiles(dir, { extensions: [".ts"] })) {
     const rel = relative(ROOT, file).replace(/\\/g, "/");
     const hit = codeOnly(readFileSync(file, "utf8")).split(needle).length - 1;
     if (hit > 0) {

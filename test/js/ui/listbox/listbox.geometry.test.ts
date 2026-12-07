@@ -1,4 +1,4 @@
-// test/js/ui/listbox.geometry — positionList keeps geometry reads constant in row count.
+// test/js/ui/listbox/listbox.geometry — positionList keeps geometry reads constant in row count.
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { createListbox } from "#ui/index.js";
 

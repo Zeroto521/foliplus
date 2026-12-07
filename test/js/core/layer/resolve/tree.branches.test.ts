@@ -6,12 +6,7 @@
 // cases pin the explicit-order arms and the final id tie-break, which the
 // resolver reads through childrenOf(doc, parent, order).
 import { describe, expect, it } from "vitest";
-import {
-  ORDER_KIND,
-  type OrderDoc,
-  childrenOf,
-  leafKeysOf,
-} from "#core/layer/index.js";
+import { ORDER_KIND, type OrderDoc, childrenOf } from "#core/layer/index.js";
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
 
@@ -67,25 +62,5 @@ describe("childrenOf with an explicit declaration order", () => {
     // so the id decides.
     const out = childrenOf(d, null, ["layer:other"]);
     expect(out).toEqual(["layer:a", "layer:b"]);
-  });
-});
-
-describe("leafKeysOf honours the same sibling order", () => {
-  it("applies the doc's insertion-order tie-break through the DFS walk", () => {
-    // leafKeysOf does not take an order array (only the resolver's childrenOf
-    // does), so an equal-rank tie inside a folder breaks by the doc's node
-    // insertion order — the same order defaultDoc writes.
-    const d = doc({
-      "folder:overlay:f": {
-        kind: ORDER_KIND.FOLDER,
-        parent: null,
-        rank: "a0",
-        name: "F",
-        role: "overlay",
-      },
-      "layer:y": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:f", rank: "a0" },
-      "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:f", rank: "a0" },
-    });
-    expect(leafKeysOf(d, () => true)).toEqual(["layer:y", "layer:x"]);
   });
 });

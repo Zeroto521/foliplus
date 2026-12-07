@@ -49,15 +49,14 @@ class TestNormaliseFaceKeys:
             is None
         )
 
-    def test_a_non_mapping_is_none_without_a_warning(self) -> None:
-        # The namespace shape gate (foliplus_namespace) owns that warning; this
-        # reader stays silent so one defect is never reported twice.
-        assert (
-            _silent(
-                lambda: normalise_face_keys("x", keys=_KEYS, name="test", owner="Owner")
+    def test_a_non_mapping_is_none_and_warns_once(self) -> None:
+        # This reader owns its face's value shape: the namespace gate only
+        # reports the namespace itself, so one defect is reported once here.
+        with pytest.warns(UserWarning, match="expected a mapping") as record:
+            assert (
+                normalise_face_keys("x", keys=_KEYS, name="test", owner="Owner") is None
             )
-            is None
-        )
+        assert len(record) == 1, [str(w.message) for w in record]
 
     def test_a_canonical_camel_key_is_kept(self) -> None:
         assert normalise_face_keys(

@@ -19,7 +19,7 @@ const SLIDER_CLASS = {
   VALUE_MIN: "foliplus-slider-value-min",
   VALUE_MAX: "foliplus-slider-value-max",
   VALUE_CURRENT: "foliplus-slider-value-current",
-  VALUE_CLAMP: "is-clamp",
+  VALUE_EDGE: "is-edge",
   BUBBLE: "foliplus-slider-bubble",
   ON: "is-on",
   LABEL_HIDDEN: "foliplus-slider-label-hidden",

@@ -5,16 +5,14 @@
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
+  type LayerInfo,
   type OrderDoc,
   type Present,
   defaultDoc,
-  emptyOrderDoc,
   layerKeyOf,
   mergeOrderDocs,
-  projectRows,
-  projectView,
-  projectZ,
   rankAfter,
+  resolveOrderView,
   resolveView,
 } from "#core/layer/index.js";
 
@@ -37,11 +35,9 @@ const defaultView = (
   declarations: readonly LayerDeclaration[],
   ids: readonly string[],
 ) =>
-  projectView(
-    resolveView(
-      mergeOrderDocs(emptyOrderDoc(), defaultDoc(declarations)),
-      presentOfIds(ids),
-    ),
+  resolveView(
+    mergeOrderDocs(defaultDoc([]), defaultDoc(declarations)),
+    presentOfIds(ids),
   );
 
 describe("layer-order scenario matrix (design)", () => {
@@ -125,17 +121,18 @@ describe("layer-order scenario matrix (design)", () => {
         },
       },
     };
-    const present = presentOfIds(["a", "b", "c"]);
-    const roleOf = (id: string): Role | null =>
-      (({ a: "overlay", b: "base", c: "base" }) as const)[id] ?? null;
+    const roles = { a: "overlay", b: "base", c: "base" } as const;
+    const roleOf = (id: string): Role | null => roles[id as keyof typeof roles] ?? null;
+    const registry = Object.entries(roles).map(
+      ([id, role]) => ({ id, role }) as unknown as LayerInfo,
+    );
+    const view = resolveOrderView(doc, registry);
     // c joins base's end after b.
-    expect(projectZ(resolveView(doc, present), roleOf, "base")).toEqual(["b", "c"]);
-    expect(projectZ(resolveView(doc, present), roleOf, "overlay")).toEqual(["a"]);
+    expect(view.z.filter(id => roleOf(id) === "base")).toEqual(["b", "c"]);
+    expect(view.z.filter(id => roleOf(id) === "overlay")).toEqual(["a"]);
     // Typed rows (no role header in the projection): c after b.
-    expect(
-      projectRows(resolveView(doc, present), roleOf, "base").map(r => r.key),
-    ).toEqual(["layer:b", "layer:c"]);
-    expect(projectView(resolveView(doc, present)).rows.map(r => r.key)).toEqual([
+    expect(view.rows.base.map(r => r.key)).toEqual(["layer:b", "layer:c"]);
+    expect(view.resolved.rows.map(r => r.key)).toEqual([
       "layer:a",
       "layer:b",
       "layer:c",
@@ -154,16 +151,19 @@ describe("layer-order scenario matrix (design)", () => {
       },
     };
     const doc = mergeOrderDocs(saved, defaults);
-    const present = presentOfIds(["a", "b", "c"]);
-    const roleOf = (id: string): Role | null =>
-      (({ a: "overlay", b: "base", c: "base" }) as const)[id] ?? null;
+    const roles = { a: "overlay", b: "base", c: "base" } as const;
+    const roleOf = (id: string): Role | null => roles[id as keyof typeof roles] ?? null;
+    const registry = Object.entries(roles).map(
+      ([id, role]) => ({ id, role }) as unknown as LayerInfo,
+    );
+    const view = resolveOrderView(doc, registry);
     // Why ['c','a','b']: mergeOrderDocs keeps the saved doc first (saved = user
     // intent), so c's saved rank a0 leads. The default-only nodes (a, b) are
     // re-ranked after the last saved rank, in declaration order (a at index 0,
     // b at index 1) — so a stays before b.
-    expect(projectZ(resolveView(doc, present), roleOf, "base")).toEqual(["c", "b"]);
-    expect(projectZ(resolveView(doc, present), roleOf, "overlay")).toEqual(["a"]);
-    expect(projectView(resolveView(doc, present)).rows.map(r => r.key)).toEqual([
+    expect(view.z.filter(id => roleOf(id) === "base")).toEqual(["c", "b"]);
+    expect(view.z.filter(id => roleOf(id) === "overlay")).toEqual(["a"]);
+    expect(view.resolved.rows.map(r => r.key)).toEqual([
       "layer:c",
       "layer:a",
       "layer:b",

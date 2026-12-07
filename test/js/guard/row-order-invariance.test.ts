@@ -32,7 +32,9 @@ const ALLOWED_SIBLING_READS: Record<string, string[]> = {
 // from widening the allowlist: dropping this lookup is RED even when no sibling
 // token appears. The two expressions below are matched against RAW source because
 // codeOnly() deliberately blanks template literals (which carry the key token).
-const VIEW_ANCHOR = /buildRowFrame\(ui\)/;
+// Matches the call with or without the options argument: the frame read is
+// the invariant, the per-call content option is not.
+const VIEW_ANCHOR = /buildRowFrame\(ui(?:,|\))/;
 const IDENTITY_LOOKUP = /getAttribute\(CONST\.DATA\.(LAYER_ID|FOLDER_KEY|ROLE)\)/;
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
