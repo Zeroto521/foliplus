@@ -39,11 +39,13 @@ const violationsOf = (
 ): string[] => {
   const hits: string[] = [];
   for (const [i, line] of src.split("\n").entries()) {
-    const m = line.match(/\bkind\s*(?::|===|!==)\s*(["'])(enum|range|atom)\1/);
+    const m = line.match(
+      /\b(kind|filterValue)\s*(?::|===|!==|=)\s*(["'])(enum|range|atom)\2/,
+    );
     if (!m) continue;
     const key = `${file}|${line.trim()}`;
     if (ALLOWED_RAW_KINDS[key] !== undefined || overrides[key] !== undefined) continue;
-    hits.push(`${file}:${i + 1}: raw ${m[2]} filter kind`);
+    hits.push(`${file}:${i + 1}: raw ${m[3]} filter kind`);
   }
   return hits;
 };
@@ -74,6 +76,14 @@ describe("filter kind vocabulary", () => {
     const injected = src.replace(/kind:\s*FILTER_KIND\.[A-Z]+/, 'kind: "enum"');
     expect(injected).not.toBe(src);
     expect(violationsOf(file, injected)).not.toEqual([]);
+    // The body's data-filter-value mirror is the same vocabulary: a raw
+    // value there must be caught as well.
+    const injectedValue = src.replace(
+      /filterValue = FILTER_KIND\.[A-Z]+/,
+      'filterValue = "range"',
+    );
+    expect(injectedValue).not.toBe(src);
+    expect(violationsOf(file, injectedValue)).not.toEqual([]);
   });
 
   it("anchors the exact allowlist and proves stale entries fail", () => {

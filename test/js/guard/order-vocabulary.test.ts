@@ -190,7 +190,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
     nearLine: 312,
     lineAnchor: 'control.setAttribute("role", "group");',
     contextAnchor:
-      'control.dataset.filterValue = "enum"; control.setAttribute("role", "group");',
+      'control.dataset.filterValue = FILTER_KIND.ENUM; control.setAttribute("role", "group");',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
   },
   {
