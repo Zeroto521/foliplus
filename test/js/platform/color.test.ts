@@ -131,6 +131,14 @@ describe("parseColorAlpha", () => {
     });
   });
 
+  it("rounds fractional channels to the nearest hex value", () => {
+    // The result is a hex string, so a fractional rgb() channel must resolve
+    // to an integer. Rounding (not truncation) is the documented choice: a
+    // floor would shift a sort key by one step for every half-value.
+    expect(parseColorAlpha("rgb(127.5, 0, 0)")).toEqual({ hex: "#800000", alpha: 100 });
+    expect(parseColorAlpha("rgb(0.4, 0, 0)")).toEqual({ hex: "#000000", alpha: 100 });
+  });
+
   it("returns null for values it cannot turn into hex+alpha", () => {
     expect(parseColorAlpha("blue")).toBeNull();
     expect(parseColorAlpha("var(--x)")).toBeNull();
