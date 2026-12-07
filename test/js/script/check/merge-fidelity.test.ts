@@ -33,7 +33,7 @@ const detect = (opts: {
   base?: string;
   main: string;
   allowlist?: string[];
-  pins?: Map<string, string>;
+  pins?: Map<string, string | null>;
 }): Violation[] => {
   const result = findMergeReverts(opts);
   if ("error" in result) throw new Error(result.error);
