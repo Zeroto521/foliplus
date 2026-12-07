@@ -10,7 +10,11 @@
 // exported names stay as thin delegates so callers and test spies are
 // unchanged.
 import * as CONST from "../const.js";
-import { authorDefaultRoleFolds, authorFoldedKeys } from "../fold/index.js";
+import {
+  authorDefaultRoleFolds,
+  authorFoldedKeys,
+  pruneFolderFolds,
+} from "../fold/index.js";
 import type { LayerOverride } from "../type.js";
 import { type ProjectionBatch, applyProjection, applyProjectionAll } from "./apply.js";
 import { applyNameProjection } from "./context.js";
@@ -32,7 +36,10 @@ const loadPersistedState = (ui: LayerUI) => {
   // two layers; effectiveFold = foldedFolders[key] ?? authorFoldedFolders.has(key).
   // The author default is re-derived on every load so it stays fresh if the
   // author changes the declaration.
-  ui.listPanel.foldedFolders = { ...control.foldedFolders };
+  // Keys the order doc no longer holds (renamed/deleted folders, legacy or
+  // hand-edited entries) can never be read again, so they are dropped here
+  // instead of accumulating in the persisted record forever.
+  ui.listPanel.foldedFolders = pruneFolderFolds(control.foldedFolders, ui.c.orderDoc);
   // The author declares folders by display name; the fold record is keyed by
   // the folder's identity (its doc key). Resolve through the live document so
   // a rename cannot silently detach the author default from its folder.

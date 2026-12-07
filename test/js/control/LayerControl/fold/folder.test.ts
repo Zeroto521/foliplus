@@ -4,6 +4,7 @@ import {
   authorFoldedKeys,
   effectiveFolderFolded,
   folderFoldKey,
+  pruneFolderFolds,
 } from "#control/LayerControl/fold/index.js";
 
 describe("folderFoldKey", () => {
@@ -14,6 +15,30 @@ describe("folderFoldKey", () => {
     // author-default fallback, where a CONF name may not be a stored key yet.
     expect(folderFoldKey("overlay", "业务数据")).toBe("folder:overlay:业务数据");
     expect(folderFoldKey("base", "  Roads  ")).toBe("folder:base:roads");
+  });
+});
+
+describe("pruneFolderFolds", () => {
+  it("keeps only opinions that address a live folder node", () => {
+    const doc = {
+      nodes: {
+        "folder:overlay:roads": { kind: "folder", parent: null, rank: "a0" },
+        "folder:base:water": { kind: "folder", parent: null, rank: "a1" },
+        "layer:rd1": { kind: "layer", parent: "folder:overlay:roads", rank: "a0" },
+      },
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(
+      pruneFolderFolds(
+        {
+          "folder:overlay:roads": true,
+          "folder:base:water": false,
+          "folder:overlay:ghost": true,
+          "layer:rd1": true,
+          roads: true,
+        },
+        doc,
+      ),
+    ).toEqual({ "folder:overlay:roads": true, "folder:base:water": false });
   });
 });
 
