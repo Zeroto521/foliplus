@@ -171,6 +171,12 @@ const matchesValues = (
         }
       }
     }
+    default: {
+      // Exhaustiveness: a new FilterExpr kind fails the assignment until this
+      // switch decides how it matches.
+      const _exhaustive: never = expr;
+      return _exhaustive;
+    }
   }
 };
 
@@ -248,6 +254,12 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
           return _exhaustive;
         }
       }
+    }
+    default: {
+      // Exhaustiveness: a new FilterExpr kind fails the assignment until this
+      // switch builds its compiled predicate.
+      const _exhaustive: never = expr;
+      return _exhaustive;
     }
   }
 };
