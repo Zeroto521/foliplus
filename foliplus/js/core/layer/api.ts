@@ -64,8 +64,11 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // Same frozen object LayerController publishes, by reference: feature
     // detection must not depend on which implementation is mounted.
     capabilities: LAYER_API_CAPABILITIES,
-    // No registry, so no verdict to report: null = unregistered, never a
-    // fabricated visible layer.
+    // visibilityOf is the EFFECTIVE verdict (registry + every visibility
+    // gate); with no registry there is nothing to judge, so null means
+    // unregistered - never a fabricated visible layer. This is not
+    // intentVisible(id): that is the stored panel intent, whose own fallback
+    // is true for an id this stub does not know.
     visibilityOf: () => null,
     layers: Object.freeze([]),
     registerLayer: () => null,
