@@ -360,11 +360,6 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/control/LayerControl/ui/teardown.test.ts",
-    "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
     "file": "test/js/control/MeasureControl/export/index.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
