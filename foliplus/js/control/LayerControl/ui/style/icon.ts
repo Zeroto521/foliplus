@@ -345,8 +345,8 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // A URL / divIcon source has no glyph preview (an <img> cannot show a
       // glyph), so the trigger names the source itself — the URL or the shape
       // key. Honest: the name IS what the marker renders.
-      // dom-exempt: clear stale glyph preview for URL/divIcon source
-      glyphBox.innerHTML = "";
+      // Clear the stale glyph preview for the URL/divIcon source.
+      glyphBox.replaceChildren();
       nameBox.textContent = source.value;
       trigger.title = source.value;
       trigger.classList.remove(CONST.CLASSES.STYLE_ICON_TRIGGER_UNAVAILABLE);
@@ -354,8 +354,8 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // No user glyph and no author-declared name: the true author-original
       // label. (An author-invalid declaration never reaches here — author.name
       // is non-null, so value is non-null and the unavailable branch above owns it.)
-      // dom-exempt: clear stale glyph preview for author-original state
-      glyphBox.innerHTML = "";
+      // Clear the stale glyph preview for the author-original state.
+      glyphBox.replaceChildren();
       nameBox.textContent = ui.T("style_icon_original");
       trigger.title = ui.T("style_icon_original");
       trigger.classList.remove(CONST.CLASSES.STYLE_ICON_TRIGGER_UNAVAILABLE);

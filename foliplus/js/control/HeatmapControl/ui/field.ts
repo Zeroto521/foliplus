@@ -13,8 +13,8 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   if (ctrl.mgr.pointLayers.length > 0) {
     ctrl.mgr.map.foliplus?.hint?.clear(ctrl.config.name);
   }
-  // dom-exempt: clear before dom.el option rebuild
-  sel.innerHTML = "";
+  // Clear the owned select before the dom.el option rebuild.
+  sel.replaceChildren();
   dom.el(
     "option",
     {
@@ -224,8 +224,8 @@ const rebuildFieldOptions = (
   fields: readonly string[],
   value: string,
 ) => {
-  // dom-exempt: clear before dom.el option rebuild
-  ctrl.fieldSelect.innerHTML = "";
+  // Clear the owned select before the dom.el option rebuild.
+  ctrl.fieldSelect.replaceChildren();
   fields.forEach(f => {
     dom.el("option", { value: f, parent: ctrl.fieldSelect }, f);
   });

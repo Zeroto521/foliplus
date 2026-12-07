@@ -1043,9 +1043,9 @@ const createPanelHost = (deps: PanelHostDeps) => {
         [
           "clear-container",
           () => {
-            // dom-exempt: teardown clear of owned panel subtree
+            // Teardown clears the owned panel subtree.
             const container = deps.uiContainerOf();
-            if (container) container.innerHTML = "";
+            if (container) container.replaceChildren();
           },
         ],
         ["destroy-panes", () => deps.panesOf().destroy()],

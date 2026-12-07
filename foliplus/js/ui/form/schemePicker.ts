@@ -174,8 +174,8 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   // Populate hidden select — make it non-interactive (tabindex=-1, aria-hidden)
   // so it does not appear as an invisible Tab stop. It is a state mirror only.
   if (hiddenSelect) {
-    // dom-exempt: clear before dom.el option rebuild
-    hiddenSelect.innerHTML = "";
+    // Clear the owned hidden select before the dom.el option rebuild.
+    hiddenSelect.replaceChildren();
     schemes.forEach(name => {
       dom.el("option", { value: name, parent: hiddenSelect }, name);
     });
