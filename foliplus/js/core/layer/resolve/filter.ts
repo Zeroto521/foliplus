@@ -457,7 +457,11 @@ const filtersEqual = (a: LayerFilter, b: LayerFilter): boolean =>
  *
  *  `"field" in prev` asks the union itself instead of naming kinds: the
  *  branch narrows to the members that carry a field, so a future node with a
- *  field is treated as a leaf without a second string comparison to update. */
+ *  field is treated as a leaf without a second string comparison to update.
+ *  Legal input: `field` is the effective dimension field from
+ *  `pickFilterField` and may be empty when the snapshot exposes no numeric
+ *  field; an empty value simply fails the leaf comparison, while a tree is
+ *  still kept. */
 const dropStaleFilter = (prev: LayerFilter, field: string): LayerFilter =>
   prev && (!("field" in prev) || prev.field === field) ? prev : undefined;
 
