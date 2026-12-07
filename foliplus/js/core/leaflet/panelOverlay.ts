@@ -1,6 +1,6 @@
 // core/leaflet/panelOverlay — overlay-registry port for the DOM-only panel host.
 //
-// ui/panelHost owns the fold panel's DOM and close behaviour but cannot import
+// ui/panel/host owns the fold panel's DOM and close behaviour but cannot import
 // #core; this adapter turns a map into a structural port the host can call. It
 // injects the rank from the one central table so a ui caller cannot hand-fill it.
 import {
