@@ -173,7 +173,7 @@ describe("LayerControl panel open intent", () => {
   it("keeps the fold opinions in the same record when it writes the intent", () => {
     seedRecord({
       foldedRoles: { overlay: true },
-      foldedFolders: { "overlay::roads": true },
+      foldedFolders: { "folder:overlay:roads": true },
     });
     const persistence = new ControlStatePersistence();
     const panel = mountPanel(persistence);
@@ -183,7 +183,7 @@ describe("LayerControl panel open intent", () => {
 
     expect(storedData()).toMatchObject({
       foldedRoles: { overlay: true },
-      foldedFolders: { "overlay::roads": true },
+      foldedFolders: { "folder:overlay:roads": true },
       panelOpen: true,
     });
   });

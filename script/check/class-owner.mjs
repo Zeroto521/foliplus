@@ -127,10 +127,12 @@ const tokensIn = literal => {
 };
 
 /** Is this file one of the owner modules? Owner modules are the shared
- *  vocabulary files (`*ClassName.ts` under ui/) and the per-component
- *  `const.ts` files. */
+ *  vocabulary files (`*ClassName.ts`, or the de-stuttered `className.ts`,
+ *  under ui/) and the per-component `const.ts` files. */
 const isOwnerFile = rel =>
-  rel.endsWith("ClassName.ts") || path.basename(rel) === "const.ts";
+  /(?:^|\/)className\.ts$/.test(rel) ||
+  rel.endsWith("ClassName.ts") ||
+  path.basename(rel) === "const.ts";
 
 /** Walk an owner file, collecting { token, owner, line } for every string
  *  literal that names a foliplus-* token. The vocabulary shape is flat (one

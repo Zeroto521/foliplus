@@ -102,7 +102,6 @@ const ui = {
     getFields: () => [{ name: "value", numeric: true }],
     setFields: () => {},
     deleteFields: () => {},
-    deleteSnapshot: () => {},
   },
   label: { collectFields: () => [], invalidateResolvedField: () => {} },
 } as any;

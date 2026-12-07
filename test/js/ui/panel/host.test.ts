@@ -1,5 +1,5 @@
 import { repoPath } from "#test/path.js";
-import { installDomEventStub, resetDom } from "./panelHost.fixture.js";
+import { installDomEventStub, resetDom } from "./host.fixture.js";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
@@ -309,7 +309,7 @@ describe("createPanelControl", () => {
 
 // Structural guard for the panel factories: a .foliplus-panel-content
 // element may only be created inside the two panel factories (createRowPanel
-// in ui/rowPanel.ts / createPanelControl in ui/panelHost.ts), and each factory
+// in ui/panel/rowPanel.ts / createPanelControl in ui/panel/host.ts), and each factory
 // must call bindFloatingGestures. A third ad-hoc creation point (or a factory
 // that forgets the bind) fails here. This is a factory-location guard, not a
 // call-site enum: every resident panel body is made by these two factories, so
@@ -322,7 +322,7 @@ describe("createPanelControl", () => {
 describe("floating gesture containment goes through the unified entry", () => {
   const FACTORIES = [
     { rel: "foliplus/js/ui/panel/rowPanel.ts", name: "createRowPanel" },
-    { rel: "foliplus/js/ui/panel/panelHost.ts", name: "createPanelControl" },
+    { rel: "foliplus/js/ui/panel/host.ts", name: "createPanelControl" },
   ];
   const srcOf = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
@@ -342,7 +342,7 @@ describe("floating gesture containment goes through the unified entry", () => {
     }
     expect(createSites.length).toBeGreaterThanOrEqual(2);
     // No third module may grow a creation site.
-    expect(srcOf("foliplus/js/ui/panel/panelFold.ts")).not.toMatch(
+    expect(srcOf("foliplus/js/ui/panel/fold.ts")).not.toMatch(
       /class: PANEL_CLASS.CONTENT/,
     );
 

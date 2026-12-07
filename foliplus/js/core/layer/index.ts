@@ -185,7 +185,12 @@ export {
 export { childrenOf, resolveView } from "./resolve/tree.js";
 export type { Present } from "./resolve/tree.js";
 // The public surface is preserved: model/ owns these implementations now.
-export { ORDER_KIND, NODE_KEY_PREFIX, ORDER_KIND_DESCRIPTOR } from "./model/kind.js";
+export {
+  ORDER_KIND,
+  NODE_KEY_PREFIX,
+  ORDER_KIND_DESCRIPTOR,
+  layerIdOf,
+} from "./model/kind.js";
 export { childLayerKey, parseChildLayerKey } from "./model/childKey.js";
 export type { ChildLayerKey } from "./model/childKey.js";
 export {
@@ -217,6 +222,7 @@ export {
   FILTER_SOURCE,
   HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
+  isBuiltinFilterSource,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
@@ -234,7 +240,6 @@ export {
   FILTER_OP,
   compiledMatches,
   dropStaleFilter,
-  featuresToDimensions,
   filterKey,
   filterStep,
   filtersEqual,
@@ -269,6 +274,7 @@ export type {
 } from "./resolve/filter.js";
 export {
   buildFilterFeatures,
+  featuresToDimensions,
   filterLeafSet,
   invalidateFilterLeafSet,
   isFilterableValue,
