@@ -367,19 +367,40 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     ];
     const allowRank = "core/layer/model/order.ts";
     const allowStorage = "core/layer/model/layerDoc.ts";
+    const rankLiteral = /["'`]a0["'`]/g;
+    const storageLiteral = /["'`](?:layer_order|layer_doc)["'`]/g;
     const hits: string[] = [];
     for (const file of files) {
       const rel = relative(JS_ROOT, file).replaceAll("\\", "/");
       const code = stripComments(readFileSync(file, "utf-8"));
-      const ranks = (code.match(/["'`]a0["'`]/g) ?? []).length;
+      const ranks = (code.match(rankLiteral) ?? []).length;
       if (ranks > 0 && rel !== allowRank) {
         hits.push(`${rel}: first-rank literal x${ranks} (rankStart owns it)`);
       }
-      const keys = (code.match(/["'`](?:layer_order|layer_doc)["'`]/g) ?? []).length;
+      const keys = (code.match(storageLiteral) ?? []).length;
       if (keys > 0 && rel !== allowStorage) {
         hits.push(`${rel}: LayerDoc key literal x${keys} (layerDoc.ts owns the keys)`);
       }
     }
+    const owners: Record<string, RegExp> = {
+      [allowRank]: rankLiteral,
+      [allowStorage]: storageLiteral,
+    };
+    const staleOwners = (sources: Map<string, string>): string[] =>
+      Object.entries(owners)
+        .filter(([rel, re]) => !(sources.get(rel) ?? "").match(re))
+        .map(([rel]) => rel + ": owner no longer holds its literal");
+    const ownerSources = new Map([
+      [allowRank, stripComments(readFileSync(join(JS_ROOT, allowRank), "utf-8"))],
+      [allowStorage, stripComments(readFileSync(join(JS_ROOT, allowStorage), "utf-8"))],
+    ]);
+    expect(staleOwners(ownerSources)).toEqual([]);
+    // Teeth: an owner that stops spelling its literal is reported, never
+    // silently exempted.
+    expect(staleOwners(new Map([[allowRank, "const x = 1;"]]))).toEqual([
+      allowRank + ": owner no longer holds its literal",
+      allowStorage + ": owner no longer holds its literal",
+    ]);
     expect(
       hits,
       `the first rank and the order storage key have exactly one owner:\n  ${hits.join("\n  ")}`,
