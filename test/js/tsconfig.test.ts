@@ -282,9 +282,11 @@ const matchesIn = (
 // `\bas\s+any\b` also matches `as any[]`, because `any` is followed by a
 // non-word character (`[`) and the boundary holds. That is intended: widening
 // to `any[]` is still a type escape, not a false positive. A legitimate
-// `as any[]` therefore cannot be exempted by loosening this pattern — an
-// exception belongs in an explicit allowance (the mechanism NARROW_CASTS
-// provides for the double assertions), so the next reader can see and count it.
+// `as any[]` therefore cannot be exempted by loosening this pattern: rewrite
+// it as a double assertion (`as unknown as T`), which NARROW_CASTS governs, so
+// the next reader can see and count it. The regex is shared with the teeth
+// tests below, so a change here cannot leave them testing a stale copy.
+const AS_ANY = /\bas\s+any\b/g;
 type BannedPattern = {
   name: string;
   re: RegExp;
@@ -296,7 +298,7 @@ type BannedPattern = {
 const BANNED: BannedPattern[] = [
   {
     name: "`as any`",
-    re: /\bas\s+any\b/g,
+    re: AS_ANY,
     surface: "code",
     prefilter: source => hasTokenSequence(source, /\bas\b/g, ["any"]),
   },
@@ -434,7 +436,6 @@ describe("production type-system bypasses", () => {
 // subjects. Each case is a real shape — prose in a comment, data in a string,
 // code in a template interpolation — and a regression to raw-text scanning
 // turns the false-positive cases red while the escape cases stay green.
-const AS_ANY = /\bas\s+any\b/g;
 const TS_DIRECTIVE = /@ts-(?:ignore|expect-error|nocheck)/g;
 const countOn = (source: string, re: RegExp, surface: Surface = "code"): number =>
   (sourceViews(source)[surface].match(re) || []).length;
@@ -442,6 +443,16 @@ const countOn = (source: string, re: RegExp, surface: Surface = "code"): number 
 describe("bypass scan teeth", () => {
   it("finds a real `as any` escape", () => {
     expect(countOn("const x = y as any;", AS_ANY)).toBe(1);
+  });
+
+  it("counts a widened `as any[]` and points the exception at NARROW_CASTS", () => {
+    // `any` followed by `[` still ends on a word boundary, so the banned
+    // pattern catches the widened form too. This is deliberate: a legitimate
+    // need is rewritten as a double assertion, which the narrow-cast table
+    // governs, never exempted by loosening the banned pattern.
+    expect(countOn("const x = y as any[];", AS_ANY)).toBe(1);
+    expect(countOn("const x = y as unknown as Row[];", AS_ANY)).toBe(0);
+    expect(countOn("const x = y as unknown as Row[];", NARROW_CAST_RE)).toBe(1);
   });
 
   it("ignores `as any` in line and block comments", () => {
