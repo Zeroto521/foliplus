@@ -33,12 +33,18 @@ const HEATMAP_NAMESPACE_PREFIX = "heatmap" as const;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** True for the two built-in slots. Their namespace is the bare name, so a
+ *  dynamic source must never reuse the name: it would silently share the
+ *  built-in persisted slot (see the reserved-name check at registration). */
+const isBuiltinFilterSource = (source: string): boolean =>
+  source === FILTER_SOURCE.GENERIC || source === FILTER_SOURCE.MEASURE;
+
 /** Built-in slots keep their FILTER_SOURCE name; dynamic heatmap sources are
- *  namespaced so a raw source id can never collide with a built-in slot. */
+ *  namespaced under one prefix. A dynamic source named like a built-in is
+ *  rejected at registration (the names are reserved), so the projection stays
+ *  unambiguous. */
 const filterNamespaceOf = (source: string): FilterNamespace =>
-  source === FILTER_SOURCE.GENERIC || source === FILTER_SOURCE.MEASURE
-    ? source
-    : `${HEATMAP_NAMESPACE_PREFIX}:${source}`;
+  isBuiltinFilterSource(source) ? source : `${HEATMAP_NAMESPACE_PREFIX}:${source}`;
 
 const readFilterIntent = (
   filters: FilterRecord | undefined,
@@ -121,6 +127,7 @@ export {
   FILTER_SOURCE,
   HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
+  isBuiltinFilterSource,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,

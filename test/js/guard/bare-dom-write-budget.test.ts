@@ -71,9 +71,9 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
     reason: "static icon SVG literals",
   },
   {
-    file: "foliplus/js/control/LayerControl/controller.ts",
+    file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
     count: 1,
-    reason: "teardown clears owned panel subtree",
+    reason: "panel-host teardown clears the owned panel subtree",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/focusMarquee.ts",

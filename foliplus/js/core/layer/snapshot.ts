@@ -7,12 +7,8 @@
 // the numeric ranges are computed in the same pass so a filter only
 // touches field values and never re-walks the tree.
 //
-// The builder is a pure function: it does not touch `LayerRuntimeStore`.
-// The store owns the caching — its `snapshot?` axis holds the last
-// built snapshot and `deleteSnapshot` invalidates it — so this module
-// stays unit-testable without a runtime row. Callers that need "one
-// snapshot per layer, ever" combine the two: read from the store, fall
-// back to `buildLayerSnapshot`, and write back.
+// The builder is a pure function: it does not touch `LayerRuntimeStore`,
+// so this module stays unit-testable without a runtime row.
 //
 // Field normalisation resolves the three syntaxes a marker carries today:
 // `value` (folium's documented contract), `options.value` (the same
@@ -124,11 +120,11 @@ const extractMarkerFields = (
 ): Record<string, number> => normalizeFields(marker, new Set<string>(), log);
 
 /** Build a snapshot from already-extracted points. Components that own
- *  their own point extraction (HeatmapControl) use this instead of
- *  {@link buildLayerSnapshot}: it avoids the `instanceof L.Marker` walk
- *  that a mocked layer tree cannot satisfy, while sharing the field
- *  normalisation and range accumulation. Walk order is preserved, so a
- *  filter index lines up with the caller's point array. */
+ *  their own point extraction (HeatmapControl) use this: it avoids the
+ *  `instanceof L.Marker` walk that a mocked layer tree cannot satisfy,
+ *  while sharing the field normalisation and range accumulation. Walk
+ *  order is preserved, so a filter index lines up with the caller's
+ *  point array. */
 const snapshotFromPoints = (
   rawPts: Array<{
     lat: number;

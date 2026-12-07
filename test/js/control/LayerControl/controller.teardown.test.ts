@@ -16,7 +16,7 @@ import { LayerRuntimeStore, getLayerAlpha, orderKeyOf } from "#core/layer/index.
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
-import { LayerPersistence } from "#control/LayerControl/persistence.js";
+import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import { applyIntentState } from "#control/LayerControl/ui/state.js";
 
 describe("retireEntry finalization", () => {
@@ -161,7 +161,10 @@ describe("destroy finalization", () => {
       expect.any(Error),
     );
     // Last step, and the one consumers depend on: a half-destroyed manager
-    // must not stay mounted as the map's LayerAPI.
+    // must not stay mounted as the map's LayerAPI. The identity check is the
+    // real invariant — a destroyed manager still answers null from
+    // registerLayer, so the call alone cannot tell the stub from the corpse.
+    expect(map.foliplus.LayerAPI).not.toBe(manager);
     expect(map.foliplus.LayerAPI.registerLayer({ id: "x" } as never)).toBeNull();
     expect(manager.isDestroyed).toBe(true);
     warn.mockRestore();
