@@ -41,7 +41,6 @@ const LIMIT = 1200;
 const OVERSIZED = {
   "control/LayerControl/persistence.test.ts": "split pending — blocked by #1284",
   "core/layer/runtime/layerFactory.test.ts": "split pending",
-  "core/layer/runtime/pane.test.ts": "split pending",
   "core/layer/runtime/layerSurface.test.ts": "split pending",
   "control/LayerControl/label/index.test.ts": "split pending — blocked by #1284",
   "core/overlay/overlayRegistry.test.ts": "split pending",
