@@ -38,7 +38,7 @@ import type { Logger } from "#platform/type.js";
 import { finishSlidersIn } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
-import type { LayerPersistence } from "#control/LayerControl/persistence.js";
+import type { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   type CursorRef,

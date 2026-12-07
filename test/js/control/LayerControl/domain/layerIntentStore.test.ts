@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { ICON_KIND, STYLE_MODE } from "#core/layer/index.js";
 import { STYLE_KEYS } from "#control/LayerControl/domain/dimensionVocabulary.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import { LayerPersistence } from "#control/LayerControl/persistence.js";
+import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerOverride, PersistedLayerState } from "#control/LayerControl/type.js";
 
 const ann = (over: Record<string, unknown> = {}) =>

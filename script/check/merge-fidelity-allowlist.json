@@ -80,10 +80,6 @@
     "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.renamedNames). The scenario and its assertions are preserved; no main test intent was reverted."
   },
   {
-    "file": "test/js/control/LayerControl/persistence.test.ts",
-    "reason": "Main asserts the layer_state envelope, RECORD_VERSION and the fillMode compat read point; B1 rewrites the seed to a layer_doc intent slot with version 1 and replaces the migration tests with main #1736 no-compat assertions. Every dimension parser assertion from main is preserved."
-  },
-  {
     "file": "test/js/control/LayerControl/ui/fixture.ts",
     "reason": "Main fixture reads/seeds the pre-aggregation layer_state envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent). The scenario and its assertions are preserved; no main test intent was reverted."
   },
