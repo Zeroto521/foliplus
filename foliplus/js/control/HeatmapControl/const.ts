@@ -56,7 +56,7 @@ const LABEL = {
 
 const CLASSES = {
   // foliplus-hidden, -form-inline and -section-divider are the shared panel
-  // vocabulary (ui/panelClassName); foliplus-is-collapsed/-expanded/-active
+  // vocabulary (ui/panel/className); foliplus-is-collapsed/-expanded/-active
   // are the shared panel state vocabulary. They are not component classes.
   PLACEHOLDER_OPTION: "foliplus-heatmap-placeholder-opt",
   SCHEME_DROPDOWN_ITEM: "foliplus-heatmap-scheme-dropdown-item",

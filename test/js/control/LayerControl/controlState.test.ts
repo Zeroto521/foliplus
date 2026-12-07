@@ -48,11 +48,11 @@ describe("ControlStatePersistence", () => {
     it("reads the control record and drops non-boolean opinions", () => {
       seedControl({
         foldedRoles: { overlay: true, base: false, bogus: 7 },
-        foldedFolders: { "overlay::roads": true, "overlay::water": "yes" },
+        foldedFolders: { "folder:overlay:roads": true, "folder:overlay:water": "yes" },
       });
       expect(makePersistence().load()).toEqual({
         foldedRoles: { overlay: true, base: false },
-        foldedFolders: { "overlay::roads": true },
+        foldedFolders: { "folder:overlay:roads": true },
         panelOpen: undefined,
       });
     });

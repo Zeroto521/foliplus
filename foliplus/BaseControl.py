@@ -47,6 +47,11 @@ from ._typing import ControlPosition
 from ._validate import validate
 from .locale import LocaleConfig, _load_component_tables, _load_tables, resolve_locale
 
+#: Default initial open state of a control's panel. One definition shared by
+#: every control signature (see :attr:`BaseControl.panel_open`), so changing the
+#: default is one edit rather than five.
+PANEL_OPEN_DEFAULT = False
+
 
 class BaseControl(JSCSSMixin, MacroElement):
     """Base class for all foliplus controls.
@@ -140,7 +145,7 @@ class BaseControl(JSCSSMixin, MacroElement):
         self,
         *,
         position: ControlPosition = "topleft",
-        panel_open: bool = False,
+        panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
         super().__init__()

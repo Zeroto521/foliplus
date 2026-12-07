@@ -829,7 +829,7 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
     });
     ui.loadPersistedState();
     expect(ui.listPanel.authorFoldedFolders).toEqual(
-      new Set(["overlay::业务数据", "base::底图"]),
+      new Set(["folder:overlay:业务数据", "folder:base:底图"]),
     );
   });
 
@@ -875,7 +875,9 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
     // foldedRoles (user) is separate from authorFoldedFolders (author default):
     // they are two layers, never one set.
     expect(ui.listPanel.foldedRoles).toEqual({ overlay: true });
-    expect(ui.listPanel.authorFoldedFolders).toEqual(new Set(["overlay::业务数据"]));
+    expect(ui.listPanel.authorFoldedFolders).toEqual(
+      new Set(["folder:overlay:业务数据"]),
+    );
   });
 
   it("keeps a user-expanded author-folded role expanded across a reload", () => {

@@ -29,7 +29,7 @@ const PANEL_CLASS_FILE = path.join(
   "js",
   "ui",
   "panel",
-  "panelClassName.ts",
+  "className.ts",
 );
 
 /** Owner sites parsed out of the real panel vocabulary — the script's own
@@ -37,7 +37,7 @@ const PANEL_CLASS_FILE = path.join(
 const realSites = () =>
   parseClassDefs(readFileSync(PANEL_CLASS_FILE, "utf8")).map(s => ({
     ...s,
-    rel: "foliplus/js/ui/panel/panelClassName.ts",
+    rel: "foliplus/js/ui/panel/className.ts",
   }));
 
 /** Build a throwaway `foliplus/js` tree with the given source files, so a
@@ -269,7 +269,7 @@ describe("isExempt", () => {
 describe("duplicate-class-def CLI", () => {
   it("main returns 1 on a manufactured duplicate, with no pending list", () => {
     const dir = tempRoot({
-      "foliplus/js/ui/panel/panelClassName.ts":
+      "foliplus/js/ui/panel/className.ts":
         'const PANEL_CLASS = {\n  HIDDEN: "foliplus-hidden",\n} as const;\n',
       "foliplus/js/control/ExportControl/const.ts":
         'const CLASSES = {\n  HIDDEN: "foliplus-hidden",\n};\n',
@@ -313,7 +313,7 @@ describe("duplicate-class-def CLI", () => {
     // through: the scanner never saw the open-brace line shape. The shared
     // parser brace-matches the declaration, so both forms are owners.
     const dir = tempRoot({
-      "foliplus/js/ui/panel/panelClassName.ts":
+      "foliplus/js/ui/panel/className.ts":
         'const PANEL_CLASS = { HIDDEN: "foliplus-hidden" } as const;\n',
       "foliplus/js/control/ExportControl/const.ts":
         'const CLASSES = { HIDDEN: "foliplus-hidden" };\n',
@@ -335,7 +335,7 @@ describe("duplicate-class-def CLI", () => {
 
   it("main returns 0 on a single-line map with no duplicate", () => {
     const dir = tempRoot({
-      "foliplus/js/ui/panel/panelClassName.ts":
+      "foliplus/js/ui/panel/className.ts":
         'const PANEL_CLASS = { HIDDEN: "foliplus-hidden" } as const;\n',
     });
     const log: string[] = [];

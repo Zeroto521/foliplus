@@ -80,6 +80,7 @@ and the mode manager).
 | `FilterEnumDimension` | type | One enum dimension a host exposes: field, options, truncation and multi-select flags. |
 | `FILTER_KIND` | vocabulary | The three leaf/dimension kinds persisted in filters (`enum` / `range` / `atom`). |
 | `FILTER_SOURCE` | vocabulary | The two built-in source slots (`measure` / `generic`); dynamic sources are namespaced by the store. |
+| `isBuiltinFilterSource` | helper | True when a source name is one of the built-in slots; dynamic sources must not reuse those names (the heatmap registration refuses them). |
 | `parsePersistedFilter` | helper | Read one persisted filter node; an invalid node reads as no filter, never a partially-applied condition. |
 
 <!-- layer-filter-surface-end -->
