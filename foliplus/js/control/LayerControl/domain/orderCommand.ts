@@ -430,17 +430,21 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       }
       // A rename updates only the display name: the folder key is stable under
       // rename (the row's identity and every member's parent reference hold).
-      const next = orderRenameBranch(docOf(), oldDocKey, newName.trim());
-      apply({
-        type: COMMAND_TYPES.RENAME_FOLDER,
-        doc: next,
-        opts: { persist: opts?.persist !== false },
-      });
-      // The row label is display-only, not part of the versioned view payload,
-      // so a rename still rebuilds the panel once. Renames are human-frequency
-      // (not per frame); keeping the rebuild avoids a second, label-only patch
-      // path that would need its own tests.
-      uiOf()?.rebuildAfterLayoutChange();
+      const before = docOf();
+      const next = orderRenameBranch(before, oldDocKey, newName.trim());
+      if (next !== before) {
+        apply({
+          type: COMMAND_TYPES.RENAME_FOLDER,
+          doc: next,
+          opts: { persist: opts?.persist !== false },
+        });
+        // The row label is display-only, not part of the versioned view payload,
+        // so a real rename still rebuilds the panel once. Renames are human-
+        // frequency (not per frame); keeping the rebuild avoids a second,
+        // label-only patch path that would need its own tests. A rename to the
+        // current name changes nothing, so it skips both the write and the rebuild.
+        uiOf()?.rebuildAfterLayoutChange();
+      }
       return { ok: true };
     },
 

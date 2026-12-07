@@ -146,7 +146,7 @@ const createBranch = (
  *  subtree intact. */
 const renameBranch = (doc: OrderDoc, key: string, name: string): OrderDoc => {
   const node = doc.nodes[key];
-  if (node === undefined || !isBranchKind(node.kind)) {
+  if (node === undefined || !isBranchKind(node.kind) || node.name === name) {
     return doc;
   }
   const next = clone(doc);

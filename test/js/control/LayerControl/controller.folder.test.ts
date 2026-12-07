@@ -712,6 +712,32 @@ describe("renameFolder", () => {
     });
   });
 
+  it("renameFolder to the identical display name skips the panel rebuild", () => {
+    const { manager, ui } = initFixture({
+      seedOrderTree: orderFromRoles({ overlay: ["roads"] }),
+      data: [],
+    });
+    const rebuild = vi.spyOn(ui, "rebuildAfterLayoutChange");
+
+    const ok = manager.renameFolder("overlay", "roads", "roads");
+
+    expect(ok).toEqual({ ok: true });
+    expect(rebuild).not.toHaveBeenCalled();
+  });
+
+  it("renameFolder to a new name still rebuilds the panel once", () => {
+    const { manager, ui } = initFixture({
+      seedOrderTree: orderFromRoles({ overlay: ["roads"] }),
+      data: [],
+    });
+    const rebuild = vi.spyOn(ui, "rebuildAfterLayoutChange");
+
+    const ok = manager.renameFolder("overlay", "roads", "Streets");
+
+    expect(ok).toEqual({ ok: true });
+    expect(rebuild).toHaveBeenCalledTimes(1);
+  });
+
   it("renameFolder rejects a duplicate new name", () => {
     const { manager } = initFixture({
       seedOrderTree: orderFromRoles({ overlay: ["roads", "water"] }),
