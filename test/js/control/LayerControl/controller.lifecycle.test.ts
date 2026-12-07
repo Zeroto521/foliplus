@@ -15,7 +15,12 @@ import {
 } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { ROLE } from "#core/layer/index.js";
+import {
+  FILTER_SOURCE,
+  ROLE,
+  ensureFilterStore,
+  readLayerDoc,
+} from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
@@ -826,4 +831,23 @@ describe("LayerController", () => {
       expect(manager.layerRegistry.get(CONST.SOLID_BASEMAP_ID)?.name).toBe("NewColour");
     });
   });
+});
+
+it("a filter write after destroy stays in memory and never rewrites the order doc", () => {
+  // FSA-1: the map-level filter store outlives the control. Its adapter must be
+  // released on destroy, or a surviving control (Measure) writes through the
+  // destroyed controller into layer_doc.order.
+  const { manager, map } = initFixture({});
+  const store = ensureFilterStore(map);
+  store.registerHost("m1", FILTER_SOURCE.MEASURE, {
+    normalize: filter => filter,
+    apply: () => {},
+  });
+  const filter = (v: string) => ({ kind: "enum" as const, field: "t", values: [v] });
+  store.setFilter("m1", FILTER_SOURCE.MEASURE, filter("a"));
+  manager.destroy();
+  const atDestroy = JSON.stringify(readLayerDoc(map));
+  expect(store.setFilter("m1", FILTER_SOURCE.MEASURE, filter("b"))).toBe(true);
+  expect(JSON.stringify(readLayerDoc(map))).toBe(atDestroy);
+  expect(store.getFilter("m1", FILTER_SOURCE.MEASURE)).toEqual(filter("b"));
 });
