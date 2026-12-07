@@ -525,6 +525,16 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
+    "file": "test/js/core/layer/runtime/layerFactory.canvas.test.ts",
+    "count": 2,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
+    "file": "test/js/core/layer/runtime/layerFactory.surface.test.ts",
+    "count": 1,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
     "file": "test/js/core/layer/runtime/layerFactory.test.ts",
     "count": 7,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
