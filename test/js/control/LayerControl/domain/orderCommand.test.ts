@@ -269,6 +269,10 @@ describe("createOrderCommands", () => {
         rank,
       };
       nodes["group:ghost"] = { kind: ORDER_KIND.GROUP, parent: null, rank };
+      // A group whose first member is a registered layer: the member arm of
+      // nodeRoleOf returns that layer's registry role.
+      nodes["group:live"] = { kind: ORDER_KIND.GROUP, parent: null, rank };
+      nodes["layer:base1"].parent = "group:live";
     });
     const part = syntheticPart(manager, doc, syntheticRegistry(["base1"]));
     expect(part.nodeRoleOf("layer:overlay1")).toBeNull();
@@ -276,6 +280,7 @@ describe("createOrderCommands", () => {
     expect(part.nodeRoleOf("folder:overlay:inner")).toBeNull();
     expect(part.nodeRoleOf("folder:overlay:with-member")).toBeNull();
     expect(part.nodeRoleOf("group:ghost")).toBeNull();
+    expect(part.nodeRoleOf("group:live")).toBe("overlay");
   });
 
   it("takes the early no-op branches for front, role lookup and row steps", () => {
