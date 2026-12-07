@@ -8,7 +8,7 @@
 // because it names the specific readout.
 //
 // The shared form row / panel class names are NOT restated here: this module
-// reads the ui-tier single sources `ui/formClassName` and `ui/panelClassName`
+// reads the ui-tier single sources `ui/form/formClassName` and `ui/panel/className`
 // so one class spelling remains in one place.
 import { dom } from "#platform/dom.js";
 import { FORM_CLASS, PANEL_CLASS } from "#ui/index.js";

@@ -24,7 +24,9 @@ const FILTER_KIND = {
 type FilterKind = (typeof FILTER_KIND)[keyof typeof FILTER_KIND];
 
 /** The four atom ops persisted in filters. Only this table spells the strings;
- *  the union type and the runtime validator both derive from it. */
+ *  the union type and the runtime validator both derive from it. Both
+ *  evaluator switches assert exhaustiveness with `never`, so adding a value
+ *  here is a compile error until each switch decides how it matches. */
 const FILTER_OP = {
   BETWEEN: "between",
   EQ: "eq",
@@ -144,7 +146,11 @@ const matchesValues = (
     case "enum": {
       if (expr.values.length === 0) return true;
       const v = fields[expr.field];
-      return typeof v === "string" && expr.values.includes(v);
+      // A boolean field carries the raw value in the bag but is offered to the
+      // panel as the "true"/"false" enum options, so matching spells it the
+      // same way the option label does.
+      const word = typeof v === "boolean" ? String(v) : v;
+      return typeof word === "string" && expr.values.includes(word);
     }
     case "atom": {
       const v = fields[expr.field];
@@ -160,8 +166,19 @@ const matchesValues = (
           return v !== expr.value;
         case FILTER_OP.IN:
           return expr.values?.includes(v) ?? false;
+        // unreachable: FILTER_OP and FilterExpr are closed; the never assignment fails the build first.
+        /* v8 ignore start */
+        default: {
+          const exhaustive: never = expr.op;
+          throw new Error(`unknown filter op: ${exhaustive}`);
+        }
       }
     }
+    default: {
+      const exhaustive: never = expr;
+      throw new Error(`unknown filter kind: ${exhaustive}`);
+    }
+    /* v8 ignore stop */
   }
 };
 
@@ -197,7 +214,9 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
       return fields => {
         if (values.length === 0) return true;
         const v = fields[field];
-        return typeof v === "string" && set.has(v);
+        // Same boolean spelling as the interpreter (see matchesValues).
+        const word = typeof v === "boolean" ? String(v) : v;
+        return typeof word === "string" && set.has(word);
       };
     }
     case FILTER_KIND.ATOM: {
@@ -232,8 +251,19 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
             return isFiniteNumber(v) && set.has(v);
           };
         }
+        // unreachable: FILTER_OP and FilterExpr are closed; the never assignment fails the build first.
+        /* v8 ignore start */
+        default: {
+          const exhaustive: never = expr.op;
+          throw new Error(`unknown filter op: ${exhaustive}`);
+        }
       }
     }
+    default: {
+      const exhaustive: never = expr;
+      throw new Error(`unknown filter kind: ${exhaustive}`);
+    }
+    /* v8 ignore stop */
   }
 };
 

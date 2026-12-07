@@ -116,8 +116,8 @@ describe("buildRowsModel", () => {
         fold: {
           intentRoles: {},
           authorRoles: { overlay: true },
-          authorFolders: new Set(["overlay::roads"]),
-          intentFolders: { "overlay::roads": false },
+          authorFolders: new Set(["folder:overlay:roads"]),
+          intentFolders: { "folder:overlay:roads": false },
         },
       },
     );
@@ -156,7 +156,7 @@ describe("buildRowsModel", () => {
           intentRoles: { overlay: false },
           authorRoles: { overlay: true },
           authorFolders: new Set(),
-          intentFolders: { "overlay::roads": true },
+          intentFolders: { "folder:overlay:roads": true },
         },
       },
     );

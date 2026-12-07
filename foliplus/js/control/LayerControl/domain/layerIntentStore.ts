@@ -13,7 +13,7 @@
 // through the cohesive `set` / `clear` surface.
 //
 // Persistence projections (`toPersisted` / `loadFromPersisted`) own the
-// disk-shape bridge; `LayerControl/persistence.ts` still owns parse/serialize.
+// disk-shape bridge; `LayerControl/persistence/index.ts` still owns parse/serialize.
 import { LIVE, STYLE_KEYS } from "./dimensionVocabulary.js";
 import {
   type IntentKey,

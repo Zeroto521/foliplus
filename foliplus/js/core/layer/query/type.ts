@@ -420,7 +420,7 @@ interface LayerStyleSnapshot {
  *  downstream consumers (aggregation, filtering) never re-branch the
  *  three cases. When the same key appears in both an explicit contract
  *  and `feature.properties`, the explicit contract wins; the collision
- *  is not silent (see `buildLayerSnapshot`).
+ *  is not silent (see `snapshotFromPoints`).
  */
 interface SnapshotPoint {
   readonly lat: number;

@@ -130,7 +130,7 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/control/LayerControl/persistence.test.ts",
+    "file": "test/js/control/LayerControl/persistence/index.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
