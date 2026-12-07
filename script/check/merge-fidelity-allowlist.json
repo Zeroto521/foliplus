@@ -186,5 +186,9 @@
   {
     "file": "test/js/control/ExportControl/renderer/index.test.ts",
     "reason": "The suite was split by aspect into index.test.ts, index.tile.test.ts, index.render.test.ts and fixture.ts. Main's #1828 (42a01ce2f) changes were carried into those files - all 24 added lines are present verbatim in the split files (checked with grep -F). The original file no longer holds them, so the fidelity check reads the split as a revert; it is a relocation, not a reverted main hunk."
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/persistence/orderDoc.ts",
+    "reason": "This PR injects the persisted-filter parser (the ParseFilter port) into the model; after main's persistence split the read boundary lives here, so loadOrderDoc/mergeOrderDocs now receive parsePersistedFilter. The file is otherwise main's version verbatim - the 5-line delta is the reviewed injection, not a reverted main hunk, and main's #1927 node-key decoder is untouched."
   }
 ]
