@@ -165,14 +165,14 @@ const matchesValues = (
         // unreachable: FILTER_OP and FilterExpr are closed; the never assignment fails the build first.
         /* v8 ignore start */
         default: {
-          const _exhaustive: never = expr.op;
-          throw new Error(`unknown filter op: ${_exhaustive}`);
+          const exhaustive: never = expr.op;
+          throw new Error(`unknown filter op: ${exhaustive}`);
         }
       }
     }
     default: {
-      const _exhaustive: never = expr;
-      throw new Error(`unknown filter kind: ${_exhaustive}`);
+      const exhaustive: never = expr;
+      throw new Error(`unknown filter kind: ${exhaustive}`);
     }
     /* v8 ignore stop */
   }
@@ -248,14 +248,14 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
         // unreachable: FILTER_OP and FilterExpr are closed; the never assignment fails the build first.
         /* v8 ignore start */
         default: {
-          const _exhaustive: never = expr.op;
-          throw new Error(`unknown filter op: ${_exhaustive}`);
+          const exhaustive: never = expr.op;
+          throw new Error(`unknown filter op: ${exhaustive}`);
         }
       }
     }
     default: {
-      const _exhaustive: never = expr;
-      throw new Error(`unknown filter kind: ${_exhaustive}`);
+      const exhaustive: never = expr;
+      throw new Error(`unknown filter kind: ${exhaustive}`);
     }
     /* v8 ignore stop */
   }
