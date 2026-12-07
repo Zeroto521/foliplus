@@ -6,6 +6,7 @@ import {
   type OrderDoc,
   layerKeyOf,
   orderDepth,
+  parsePersistedFilter,
   resolveView,
   sanitizeOrderDoc,
 } from "#core/layer/index.js";
@@ -54,7 +55,7 @@ describe("nested depth clamp", () => {
     try {
       const before = deepDoc();
       expect(orderDepth(before, layerKeyOf("x"))).toBe(4);
-      const out = sanitizeOrderDoc(before);
+      const out = sanitizeOrderDoc(before, parsePersistedFilter);
       expect(out).not.toBeNull();
       expect(ORDER_MAX_DEPTH).toBe(3);
       for (const key of Object.keys(out!.nodes)) {
@@ -75,7 +76,7 @@ describe("nested depth clamp", () => {
   it("the resolved projection stays within the cap and keeps every leaf", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const out = sanitizeOrderDoc(deepDoc())!;
+      const out = sanitizeOrderDoc(deepDoc(), parsePersistedFilter)!;
       const view = resolveView(out, () => true);
       expect(view.rows.length).toBeGreaterThan(0);
       expect(Math.max(...view.rows.map(row => row.depth))).toBeLessThanOrEqual(

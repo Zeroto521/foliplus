@@ -16,6 +16,7 @@ import {
   loadOrderDoc,
   markIntentPlacement,
   mergeOrderDocs,
+  parsePersistedFilter,
   presentDeclared,
   renameBranch,
   saveOrderDoc,
@@ -119,11 +120,12 @@ describe("order node placement provenance", () => {
     const legacy = {
       nodes: { "layer:old": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
     };
-    const saved = loadOrderDoc(mapWithOrder(legacy));
+    const saved = loadOrderDoc(mapWithOrder(legacy), parsePersistedFilter);
     expect(saved).not.toBeNull();
     const merged = mergeOrderDocs(
       saved!,
       defaultDoc([{ id: "new", role: "overlay", folder: "reports" }]),
+      parsePersistedFilter,
     );
     expect(assignmentOf(merged.nodes["layer:old"]!)).toBe("intent");
     expect(presentDeclared(merged, "old", "overlay", "Reports")).toBe(merged);

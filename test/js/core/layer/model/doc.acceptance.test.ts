@@ -19,6 +19,7 @@ import {
   loadOrderDoc,
   mergeOrderDocs,
   orderDepth,
+  parsePersistedFilter,
   rankAfter,
   rankStart,
   resolveView,
@@ -43,7 +44,7 @@ const presentOfIds = (ids: readonly string[]): Present => {
 
 /** Merge an empty saved doc over the defaults: the default projection. */
 const defaultMerged = (decls: readonly LayerDeclaration[]): OrderDoc =>
-  mergeOrderDocs(defaultDoc([]), defaultDoc(decls));
+  mergeOrderDocs(defaultDoc([]), defaultDoc(decls), parsePersistedFilter);
 
 /** Strictly increasing sibling ranks in document order (no ties, no inversions). */
 const expectRankLadder = (doc: OrderDoc, parent: string | null): void => {
@@ -101,7 +102,7 @@ describe("doc acceptance: CONF.data writing order scenario matrix", () => {
         [layerKeyOf("b")]: { kind: ORDER_KIND.LAYER, parent: null, rank: rankStart() },
       },
     };
-    const doc = mergeOrderDocs(saved, defaults);
+    const doc = mergeOrderDocs(saved, defaults, parsePersistedFilter);
     expect(doc.nodes[layerKeyOf("b")].rank).toBe(rankStart());
     expect(resolveView(doc, presentOfIds(["a"])).rows.map(r => r.key)).toEqual([
       "layer:a",
@@ -135,7 +136,7 @@ describe("doc acceptance: CONF.data writing order scenario matrix", () => {
 
 describe("doc acceptance: boundaries and invariants", () => {
   it("the empty document merges to an empty projection", () => {
-    const doc = mergeOrderDocs(defaultDoc([]), defaultDoc([]));
+    const doc = mergeOrderDocs(defaultDoc([]), defaultDoc([]), parsePersistedFilter);
     expect(doc).toEqual({ nodes: {} });
     expect(resolveView(doc, () => true)).toEqual({
       rows: [],
@@ -152,7 +153,7 @@ describe("doc acceptance: boundaries and invariants", () => {
         [layerKeyOf("a")]: { kind: ORDER_KIND.LAYER, parent: null, rank: "z9" },
       },
     };
-    const doc = mergeOrderDocs(saved, defaults);
+    const doc = mergeOrderDocs(saved, defaults, parsePersistedFilter);
     expect(doc.nodes[layerKeyOf("a")].rank).toBe("z9");
     const rows = resolveView(doc, presentOfIds(["a", "b"])).rows.map(r => r.key);
     expect(rows).toEqual(["layer:b", "layer:a"]);
@@ -170,7 +171,7 @@ describe("doc acceptance: boundaries and invariants", () => {
         },
       },
     };
-    const doc = mergeOrderDocs(saved, defaults);
+    const doc = mergeOrderDocs(saved, defaults, parsePersistedFilter);
     const ranks = childrenOf(doc, null).map(k => doc.nodes[k].rank);
     expect(new Set(ranks).size).toBe(ranks.length);
     expect(childrenOf(doc, null)).toEqual(["layer:saved", "layer:a", "layer:b"]);
@@ -182,7 +183,11 @@ describe("doc acceptance: boundaries and invariants", () => {
     const saved: OrderDoc = {
       nodes: { [layerKeyOf("a")]: { kind: ORDER_KIND.LAYER, parent: null, rank: "a" } },
     };
-    const doc = mergeOrderDocs(saved, defaultDoc([decl("b", "overlay")]));
+    const doc = mergeOrderDocs(
+      saved,
+      defaultDoc([decl("b", "overlay")]),
+      parsePersistedFilter,
+    );
     expect(doc.nodes[layerKeyOf("a")].rank).toBe("a");
     expect(doc.nodes[layerKeyOf("b")].rank).toBe(rankAfter(rankStart()));
     expect(childrenOf(doc, null)).toEqual(["layer:a", "layer:b"]);
@@ -224,7 +229,7 @@ describe("doc acceptance: boundaries and invariants", () => {
         },
       },
     };
-    const out = sanitizeOrderDoc(doc) as OrderDoc;
+    const out = sanitizeOrderDoc(doc, parsePersistedFilter) as OrderDoc;
     expect(out.nodes[layerKeyOf("x")].parent).toBe("folder:overlay:g");
     expect(out.nodes[layerKeyOf("y")].parent).toBe("folder:overlay:g");
     for (const k of Object.keys(out.nodes)) {
@@ -241,7 +246,7 @@ describe("doc acceptance: boundaries and invariants", () => {
     const before = { ...defaults.nodes[key] };
     const suppressed = suppress(defaults, key);
     expect(saveOrderDoc(map, suppressed)).toBe(true);
-    const loaded = loadOrderDoc(map);
+    const loaded = loadOrderDoc(map, parsePersistedFilter);
     expect(loaded).not.toBeNull();
     expect(loaded!.nodes[key].hidden).toBe(true);
     const restored = restore(loaded!, key);

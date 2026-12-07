@@ -99,6 +99,7 @@ import {
   loadOrderDoc,
   mergeOrderDocs,
   normalizeFolderName,
+  parsePersistedFilter,
   saveOrderDoc,
   visibleDomOf,
   walkLeaf,
@@ -995,9 +996,9 @@ class LayerController implements LayerAPI {
    *  unknown/incomplete shape is DROPPED (loadOrderDoc returns null) and the
    *  default is used — no version, no migrate, no error. */
   private readOrderDoc(): OrderDoc {
-    const saved = loadOrderDoc(this.map);
+    const saved = loadOrderDoc(this.map, parsePersistedFilter);
     const defaults = defaultDoc(this.declarations);
-    return saved ? mergeOrderDocs(saved, defaults) : defaults;
+    return saved ? mergeOrderDocs(saved, defaults, parsePersistedFilter) : defaults;
   }
 
   /** Persist the doc as a bare record (raw JSON, no version). */
