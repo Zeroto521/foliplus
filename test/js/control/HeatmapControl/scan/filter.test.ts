@@ -1185,6 +1185,7 @@ describe("HeatmapManager — reserved filter source ids", () => {
     expect(() => manager.ensureFilterHost("measure")).toThrow(/reserved/);
     expect(() => manager.ensureFilterHost("generic")).toThrow(/reserved/);
     // An ordinary layer id still registers.
-    expect(() => manager.ensureFilterHost("pts")).not.toThrow();
+    manager.ensureFilterHost("pts");
+    expect(manager.filterStore.sources(manager.layerId)).toContain("pts");
   });
 });
