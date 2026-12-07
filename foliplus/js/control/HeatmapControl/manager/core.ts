@@ -133,8 +133,8 @@ class HeatmapManager {
   declare cachedAgg: { key: string; data: AggregatedData } | null;
   declare cachedLabelStyle: CanvasLabelStyle | null;
   /** Snapshot cache — built once per source layer, reused across filter
-   *  changes. `buildLayerSnapshot` walks the layer tree and normalises
-   *  fields; the filter evaluator (`matches`) reads `fields` directly.
+   *  changes. `snapshotFromPoints` normalises the extracted points; the
+   *  filter evaluator (`matches`) reads `fields` directly.
    *  Invalidation: `onLayerChange` / `clearHeatmapCanvas`. */
   declare cachedSnapshot: LayerSnapshot | null;
   declare cachedSnapshotLayerId: string | null;

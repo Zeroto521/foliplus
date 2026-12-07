@@ -16,7 +16,12 @@ import { type ProjectionBatch, applyProjection, applyProjectionAll } from "./app
 import { applyNameProjection } from "./context.js";
 import { INTENT, LIVE, getIntent } from "./intent.js";
 import type { LayerUI } from "./surface.js";
-import { HIDDEN_BIT } from "#core/layer/index.js";
+import {
+  HIDDEN_BIT,
+  type LayerRole,
+  folderBareOf,
+  folderKeyByName,
+} from "#core/layer/index.js";
 
 /** Load every persisted dimension in one call. */
 const loadPersistedState = (ui: LayerUI) => {
@@ -28,7 +33,17 @@ const loadPersistedState = (ui: LayerUI) => {
   // The author default is re-derived on every load so it stays fresh if the
   // author changes the declaration.
   ui.listPanel.foldedFolders = { ...control.foldedFolders };
-  ui.listPanel.authorFoldedFolders = authorFoldedKeys(ui.config?.folders);
+  // The author declares folders by display name; the fold record is keyed by
+  // the folder's identity (its doc key). Resolve through the live document so
+  // a rename cannot silently detach the author default from its folder.
+  const folderIdentityOf = (role: string, name: string): string | null => {
+    const key = folderKeyByName(ui.c.orderDoc, role as LayerRole, name);
+    return key === null ? null : folderBareOf(key);
+  };
+  ui.listPanel.authorFoldedFolders = authorFoldedKeys(
+    ui.config?.folders,
+    folderIdentityOf,
+  );
   ui.listPanel.authorDefaultFoldedRoles = authorDefaultRoleFolds(ui.config?.roles);
   // Intent values + provenance sink into the store. The label config is read
   // from `layers[id].label` only — the legacy top-level `annotations`

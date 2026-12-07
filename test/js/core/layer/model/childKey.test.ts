@@ -35,6 +35,13 @@ describe("childLayerKey", () => {
     expect(parseChildLayerKey(key!)).toEqual({ parentKey: parent, authorId: "leaf" });
   });
 
+  it("rejects a non-string key at the runtime boundary", () => {
+    // The decoder is called with persisted/third-party values; its typeof guard
+    // is the boundary that keeps a non-string out of the prefix match.
+    expect(parseChildLayerKey(42 as unknown as string)).toBeNull();
+    expect(parseChildLayerKey(null as unknown as string)).toBeNull();
+  });
+
   it("rejects an author id containing the reserved :: separator", () => {
     expect(childLayerKey("group:g", "roads::east", 1)).toBeNull();
     expect(parseChildLayerKey("layer:group:g::roads::east")).toBeNull();

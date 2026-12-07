@@ -10,7 +10,7 @@ import {
 } from "./fill.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLASS_COUNT } from "#core/value/index.js";
-import { PANEL_CLASS } from "#ui/panel/panelClassName.js";
+import { PANEL_CLASS } from "#ui/panel/className.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";

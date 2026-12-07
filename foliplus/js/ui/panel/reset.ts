@@ -1,4 +1,4 @@
-// ui/panel/panelReset — the shared outcome of a panel-wide Reset/Clear.
+// ui/panel/reset — the shared outcome of a panel-wide Reset/Clear.
 /**
  * A panel-wide Reset/Clear restores values; it does not dismiss the panel.
  * The decision lives here, not at the call sites: a surface says only what
@@ -19,7 +19,7 @@ type PanelResetFocus = HTMLElement | (() => HTMLElement | null);
 
 /** The shared diagnostic channel: a step failure is never silent, even for a
  *  caller that forgot its own hook. */
-const log = createLogger("panelReset");
+const log = createLogger("reset");
 
 /** One restore step. A surface declares its dimensions as steps instead of one
  *  opaque closure so a single broken dimension cannot take the rest down with

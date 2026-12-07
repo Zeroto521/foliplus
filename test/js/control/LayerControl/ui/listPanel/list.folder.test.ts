@@ -836,7 +836,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     });
     // A user fold overrides the author default: the folder row re-renders with
     // FOLDED, the chevron collapses and the tooltip flips to unfold.
-    ui.listPanel.foldedFolders["overlay::roads"] = true;
+    ui.listPanel.foldedFolders["folder:overlay:roads"] = true;
     rebuildList(ui);
     const row = ui.uiContainer!.querySelector(
       `.${CONST.CLASSES.FOLDER_ROW}[${CONST.DATA.FOLDER_KEY}="roads"]`,
@@ -871,7 +871,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
         },
       ],
     });
-    ui.listPanel.foldedFolders["overlay::roads"] = true;
+    ui.listPanel.foldedFolders["folder:overlay:roads"] = true;
     rebuildList(ui);
     const member = (id: string) =>
       ui.uiContainer!.querySelector(`[data-layer-id="${id}"]`) as HTMLElement;
