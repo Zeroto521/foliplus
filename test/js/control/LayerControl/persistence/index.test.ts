@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STYLE_MODE, isValueConfig } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerPersistence } from "#control/LayerControl/persistence.js";
+import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerPersistedRecord } from "#control/LayerControl/type.js";
 import { legacyAliasCheck } from "#script/check/style-mode-usage.mjs";
 

@@ -89,7 +89,10 @@ const functionRange = (code: string, name: string): Range | undefined => {
     let k = after + 1;
     let open = -1;
     while (k < code.length) {
-      if (code[k] === ";") break;
+      // A comma ends a call/declaration argument too: without it, a call
+      // followed by a braced arrow in the same statement would absorb that
+      // arrow's body as a fake funnel range.
+      if (code[k] === ";" || code[k] === ",") break;
       if (code[k] === "{") {
         const before = code.slice(after + 1, k).replace(/\s/g, "");
         if (before.endsWith(":")) {
@@ -245,9 +248,9 @@ const RULES: Rule[] = [
   {
     key: "raw:this.orderDoc =",
     file: "control/LayerControl/controller.ts",
-    funnels: ["init", "applyCommand"],
+    funnels: ["setOrderDoc", "applyCommand"],
     versioned: true,
-    why: "order doc writes happen only in init/applyCommand",
+    why: "order doc writes happen only in the setOrderDoc storage port/applyCommand",
   },
   {
     key: "raw:writeRoleFold(",
@@ -397,7 +400,15 @@ const violations = (sources: Record<string, string>): string[] => {
       if (!body.includes(token)) {
         hits.push(`${rule.file}: funnel ${fn}() has no ${token}`);
       }
-      if (rule.versioned && fn !== "init" && !body.includes("bumpPanelVersion(")) {
+      // init and its setOrderDoc storage port run before the panel exists, so
+      // they cannot bump its version; the applyCommand commit bumps after the
+      // view is recomputed.
+      if (
+        rule.versioned &&
+        fn !== "init" &&
+        fn !== "setOrderDoc" &&
+        !body.includes("bumpPanelVersion(")
+      ) {
         hits.push(`${rule.file}: funnel ${fn}() writes without bumpPanelVersion()`);
       }
       if (!rule.versioned && body.includes("bumpPanelVersion(")) {

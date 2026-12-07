@@ -1,10 +1,13 @@
 // LayerControl ui/lifecycle.ts — the teardown contract: one ordered step list,
 // every subscription released exactly once, and the container-less exit kept.
 import { initFixture } from "./fixture.js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { createTeardownScope } from "#control/LayerControl/ui/lifecycle.js";
+import {
+  createPanelHost,
+  createTeardownScope,
+} from "#control/LayerControl/ui/lifecycle.js";
 
 describe("LayerUI teardown — the ordered scope", () => {
   let manager: LayerController;
@@ -191,5 +194,100 @@ describe("LayerUI teardown — the ordered scope", () => {
 
     expect(landed).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+});
+
+describe("panel host teardown — the destroy transaction order", () => {
+  // The 16-step order is contract, not implementation detail: five adjacent
+  // pairs are non-swappable. Drive the real teardown with every step throwing
+  // and read the failure callback: finalize keeps running the list, so the
+  // reported names ARE the execution order. Nothing is exported just for this.
+  const order: string[] = [];
+  const noop = (): void => {};
+  const deps = new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        if (prop === "logOf") {
+          return () => ({
+            warn: (message: string) => {
+              const match = /destroy step "(.*)" threw/.exec(message);
+              if (match) order.push(match[1]);
+            },
+          });
+        }
+        if (prop === "onIconReplayOf") return () => noop;
+        if (
+          prop === "markDestroyed" ||
+          prop === "clearUi" ||
+          prop === "clearUiContainer" ||
+          prop === "clearRegistry" ||
+          prop === "resetPendingRegistrations" ||
+          prop === "clearSurfaceIndex" ||
+          prop === "clearCapabilitySnapshot"
+        ) {
+          return noop;
+        }
+        // Every step port throws, so every step reports its name.
+        return () => {
+          throw new Error("boom");
+        };
+      },
+    },
+  );
+
+  beforeAll(() => {
+    createPanelHost(deps as never).teardown();
+  });
+
+  it("pins the 16 destroy steps in execution order", () => {
+    expect(order).toEqual([
+      "release-style-applies",
+      "detach-layeradd",
+      "detach-layerremove",
+      "cancel-enforce",
+      "off-count-change",
+      "flush-filter-frame",
+      "dispose-filter-frame",
+      "flush-persistence",
+      "flush-control-state",
+      "destroy-label",
+      "unbind-ui",
+      "destroy-persistence",
+      "destroy-control-state",
+      "clear-container",
+      "destroy-panes",
+      "install-stub-api",
+    ]);
+  });
+
+  it("keeps the five non-swappable adjacent pairs in order", () => {
+    const at = (name: string): number => order.indexOf(name);
+    // A flush before its destroy: the destroy may drop a pending write.
+    expect(at("flush-persistence")).toBeLessThan(at("destroy-persistence"));
+    expect(at("flush-control-state")).toBeLessThan(at("destroy-control-state"));
+    // Listeners first, then the debounce they can reschedule, then counts.
+    expect(at("detach-layeradd")).toBeLessThan(at("cancel-enforce"));
+    expect(at("detach-layerremove")).toBeLessThan(at("cancel-enforce"));
+    expect(at("cancel-enforce")).toBeLessThan(at("off-count-change"));
+    // The UI teardown scope itself flushes, so it runs after the host flushes
+    // and before the persistence/control-state destroy steps.
+    expect(at("unbind-ui")).toBeLessThan(at("destroy-persistence"));
+    expect(at("unbind-ui")).toBeLessThan(at("destroy-control-state"));
+    // The map must end with a valid LayerAPI even when everything failed.
+    expect(order.at(-1)).toBe("install-stub-api");
+  });
+
+  it("swapping flush-persistence and destroy-persistence is visible", () => {
+    // Negative control for the pin above: the pair assertion reads positions,
+    // so a swapped order must fail it.
+    const swapped = [...order];
+    const flush = swapped.indexOf("flush-persistence");
+    const destroy = swapped.indexOf("destroy-persistence");
+    [swapped[flush], swapped[destroy]] = [swapped[destroy], swapped[flush]];
+    expect(swapped.indexOf("flush-persistence")).toBeGreaterThan(
+      swapped.indexOf("destroy-persistence"),
+    );
+    expect(swapped).not.toEqual(order);
   });
 });

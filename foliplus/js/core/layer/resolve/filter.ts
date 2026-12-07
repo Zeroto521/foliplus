@@ -11,7 +11,6 @@
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
 import type { LayerSnapshot } from "../query/type.js";
-import type { LayerFilterFeatures } from "./filterFeature.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
 /** The three leaf/dimension kinds persisted in filters and offered to panels.
@@ -25,7 +24,9 @@ const FILTER_KIND = {
 type FilterKind = (typeof FILTER_KIND)[keyof typeof FILTER_KIND];
 
 /** The four atom ops persisted in filters. Only this table spells the strings;
- *  the union type and the runtime validator both derive from it. */
+ *  the union type and the runtime validator both derive from it. Both
+ *  evaluator switches assert exhaustiveness with `never`, so adding a value
+ *  here is a compile error until each switch decides how it matches. */
 const FILTER_OP = {
   BETWEEN: "between",
   EQ: "eq",
@@ -145,7 +146,11 @@ const matchesValues = (
     case "enum": {
       if (expr.values.length === 0) return true;
       const v = fields[expr.field];
-      return typeof v === "string" && expr.values.includes(v);
+      // A boolean field carries the raw value in the bag but is offered to the
+      // panel as the "true"/"false" enum options, so matching spells it the
+      // same way the option label does.
+      const word = typeof v === "boolean" ? String(v) : v;
+      return typeof word === "string" && expr.values.includes(word);
     }
     case "atom": {
       const v = fields[expr.field];
@@ -161,8 +166,19 @@ const matchesValues = (
           return v !== expr.value;
         case FILTER_OP.IN:
           return expr.values?.includes(v) ?? false;
+        // unreachable: FILTER_OP and FilterExpr are closed; the never assignment fails the build first.
+        /* v8 ignore start */
+        default: {
+          const exhaustive: never = expr.op;
+          throw new Error(`unknown filter op: ${exhaustive}`);
+        }
       }
     }
+    default: {
+      const exhaustive: never = expr;
+      throw new Error(`unknown filter kind: ${exhaustive}`);
+    }
+    /* v8 ignore stop */
   }
 };
 
@@ -198,7 +214,9 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
       return fields => {
         if (values.length === 0) return true;
         const v = fields[field];
-        return typeof v === "string" && set.has(v);
+        // Same boolean spelling as the interpreter (see matchesValues).
+        const word = typeof v === "boolean" ? String(v) : v;
+        return typeof word === "string" && set.has(word);
       };
     }
     case FILTER_KIND.ATOM: {
@@ -233,8 +251,19 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
             return isFiniteNumber(v) && set.has(v);
           };
         }
+        // unreachable: FILTER_OP and FilterExpr are closed; the never assignment fails the build first.
+        /* v8 ignore start */
+        default: {
+          const exhaustive: never = expr.op;
+          throw new Error(`unknown filter op: ${exhaustive}`);
+        }
       }
     }
+    default: {
+      const exhaustive: never = expr;
+      throw new Error(`unknown filter kind: ${exhaustive}`);
+    }
+    /* v8 ignore stop */
   }
 };
 
@@ -465,36 +494,10 @@ const filtersEqual = (a: LayerFilter, b: LayerFilter): boolean =>
 const dropStaleFilter = (prev: LayerFilter, field: string): LayerFilter =>
   prev && (!("field" in prev) || prev.field === field) ? prev : undefined;
 
-/** Project a generic feature snapshot into panel dimensions: one range per
- *  numeric field, one enum per string/boolean field. The enum option cap is a
- *  host policy parameter, not a core constant — matching semantics never
- *  truncate, only the rendered option list does. */
-const featuresToDimensions = (
-  features: LayerFilterFeatures,
-  opts: { enumOptionLimit: number },
-): FilterDimension[] => {
-  const range: FilterRangeDimension[] = features.numericFields.map(field => ({
-    kind: FILTER_KIND.RANGE,
-    field,
-    range: features.ranges[field],
-    step: filterStep(features.ranges[field]),
-  }));
-  const enums: FilterEnumDimension[] = features.enumFields.map(field => {
-    const all = features.enumValues[field] ?? [];
-    const truncated = all.length > opts.enumOptionLimit;
-    const options = (truncated ? all.slice(0, opts.enumOptionLimit) : all).map(
-      value => ({ value, label: value }),
-    );
-    return { kind: FILTER_KIND.ENUM, field, options, multi: true, truncated };
-  });
-  return [...range, ...enums];
-};
-
 export {
   FILTER_KIND,
   FILTER_OP,
   compiledMatches,
-  featuresToDimensions,
   dropStaleFilter,
   filterKey,
   filterStep,

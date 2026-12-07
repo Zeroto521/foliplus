@@ -45,7 +45,7 @@ describe("mapApi mount registry", () => {
     expect(registry).toEqual([
       {
         field: "LayerAPI",
-        owners: ["core/layer/api.ts", "control/LayerControl/controller.ts"],
+        owners: ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"],
       },
       { field: "hint", owners: ["core/overlay/hint.ts"] },
       { field: "events", owners: ["core/event/eventBus.ts"] },

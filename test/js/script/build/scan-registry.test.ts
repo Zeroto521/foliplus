@@ -200,6 +200,36 @@ describe("generateRegistry", () => {
     return readFileSync(PATH.join(buildDir, "_shared-registry.ts"), "utf-8");
   }
 
+  it("seeds and publishes idempotently, so a second evaluation cannot replace the first build", () => {
+    // The shared runtime is inlined once per Figure and a hot reload can
+    // re-evaluate this module while window.foliplus survives. The first
+    // evaluation's module instances stay authoritative (the runtime's
+    // isInitialized guard says the same), so the generated code must never
+    // reset or overwrite an existing namespace entry.
+    const [jsDir, buildDir] = buildFakeTree({
+      "platform/dom.ts": `export const dom = {};`,
+      "ui/panelChrome.ts": `export const panelButton = () => {};`,
+      "ui/index.ts": `export { panelButton } from "./panelChrome.js";`,
+      "core/layer/index.ts": `export const STYLE_MODE = {};`,
+      "runtime/index.ts": ``,
+      "control/MyComponent/index.ts": `
+        import { STYLE_MODE } from "#core/layer/index.js";
+        import { panelButton } from "#ui/index.js";
+        import { dom } from "#platform/dom.js";
+      `,
+    });
+    generateRegistry(jsDir, buildDir);
+    const output = readRegistry(buildDir);
+
+    expect(output).toContain("window.foliplus.core ||= {};");
+    expect(output).toContain("window.foliplus.platform ||= {};");
+    expect(output).toContain("window.foliplus.ui ||= {};");
+    expect(output).not.toContain("window.foliplus.core = {};");
+    expect(output).not.toContain("window.foliplus.platform = {};");
+    expect(output).not.toMatch(/window\.foliplus\.core\[[^\]]+\] = \{/);
+    expect(output).toMatch(/window\.foliplus\.ui\[key\] \?\?= value;/);
+  });
+
   it("defaults both paths to the real tree when called with no arguments", () => {
     // The CLI calls generateRegistry() with no params; the srcDir/buildJs
     // default arms (?? right-hand sides) must resolve from repoRoot(import.meta.url)
@@ -364,7 +394,7 @@ describe("generateRegistry", () => {
     });
     generateRegistry(jsDir, buildDir);
     const output = readRegistry(buildDir);
-    expect(output).toContain("window.foliplus.BaseControl = NotBase;");
+    expect(output).toContain("window.foliplus.BaseControl ??= NotBase;");
     expect(output).toContain('import { NotBase } from "#foliplus/BaseControl.js";');
   });
 
@@ -379,7 +409,7 @@ describe("generateRegistry", () => {
     });
     generateRegistry(jsDir, buildDir);
     const output = readRegistry(buildDir);
-    expect(output).toContain("window.foliplus.ui = {};");
+    expect(output).toContain("window.foliplus.ui ||= {};");
     expect(output).not.toContain("ui/panelChrome");
   });
 
@@ -422,7 +452,7 @@ describe("generateRegistry", () => {
     });
     generateRegistry(jsDir, buildDir);
     const output = readRegistry(buildDir);
-    expect(output).toContain("window.foliplus.ui = {");
+    expect(output).toContain("window.foliplus.ui[key] ??= value;");
     expect(output).toContain('from "#ui/index.js"');
     // Published as an inline object literal: the generated file carries no
     // per-namespace variable names, so there is nothing to keep consistent.
@@ -479,16 +509,16 @@ describe("generateRegistry", () => {
     expect(output).toContain("STYLE_MODE as STYLE_MODE__ui");
     expect(output).toContain("STYLE_MODE: STYLE_MODE__ui");
     // The core import keeps the bare name (first use wins the published name).
-    expect(output).toContain('window.foliplus.core["layer"] = {');
+    expect(output).toContain('window.foliplus.core["layer"] ??= {');
     expect(output).toMatch(
-      /window\.foliplus\.core\["layer"\] = \{[^}]*STYLE_MODE[^}]*\}/,
+      /window\.foliplus\.core\["layer"\] \?\?= \{[^}]*STYLE_MODE[^}]*\}/,
     );
     // No bare duplicate import remains.
     const bareImports = output.match(/import { [^}]*STYLE_MODE[^}]* } from/g) || [];
     expect(bareImports.filter(s => !s.includes("as STYLE_MODE__ui")).length).toBe(1);
     // The registration must keep the published name STYLE_MODE on BOTH namespaces.
     expect(output).toMatch(
-      /window\.foliplus\.core\["layer"\] = \{[^}]*\bSTYLE_MODE\b[^}]*\}/,
+      /window\.foliplus\.core\["layer"\] \?\?= \{[^}]*\bSTYLE_MODE\b[^}]*\}/,
     );
   });
 
@@ -507,7 +537,7 @@ describe("generateRegistry", () => {
     });
     generateRegistry(jsDir, buildDir);
     const output = readRegistry(buildDir);
-    expect(output).toContain('window.foliplus.core["classify"] = {');
+    expect(output).toContain('window.foliplus.core["classify"] ??= {');
     expect(output).toContain("METHOD");
   });
 
@@ -524,7 +554,7 @@ describe("generateRegistry", () => {
     });
     generateRegistry(jsDir, buildDir);
     const output = readRegistry(buildDir);
-    expect(output).toContain('window.foliplus.core["layer"] = {');
+    expect(output).toContain('window.foliplus.core["layer"] ??= {');
     expect(output).toContain("STYLE_MODE");
   });
   it("skips a ui module nothing imports from", () => {
