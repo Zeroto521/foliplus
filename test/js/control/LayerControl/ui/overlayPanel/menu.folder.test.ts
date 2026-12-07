@@ -61,6 +61,21 @@ describe("ui/list folder rows (menu)", () => {
     expect(move).toHaveBeenCalledWith("rd1", "roads");
   });
 
+  it("layer menu returns a folder member without a declaration to the role root", () => {
+    const { ui } = initFixture();
+    expect(ui.c.createFolder("overlay", "roads").ok).toBe(true);
+    ui.c.moveLayerToFolder("overlay1", "roads");
+    const move = vi.spyOn(ui.c, "moveLayerToFolder");
+    const item = findItem(ui, "overlay1");
+    ui.openMoreMenu(item);
+    const entry = item.querySelector(
+      `button[data-action='${CONST.ACTION.RESET_FOLDER}']`,
+    ) as HTMLElement | null;
+    expect(entry).not.toBeNull();
+    runMenuAction(ui, entry!);
+    expect(move).toHaveBeenCalledWith("overlay1", "");
+  });
+
   it("layer menu hides the reset entry at the root with no declared folder", () => {
     const { ui } = initFixture();
     const item = findItem(ui, "overlay1");
