@@ -1,6 +1,7 @@
 // test/js/control/SearchControl/logic/history.test.ts
 // The versioned history storage envelope (the canonical history suite;
 // recording and rendering live in history.record / history.render).
+import { ctx, resetRequestClock } from "./history.fixture.js";
 import { describe, expect, it } from "vitest";
 import { HISTORY, MODE, RECORD_VERSION } from "#control/SearchControl/const.js";
 import {
