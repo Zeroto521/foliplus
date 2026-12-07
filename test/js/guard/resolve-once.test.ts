@@ -15,6 +15,7 @@ const JS = resolve(ROOT, "foliplus", "js");
 const RESOLVE_DIR = resolve(JS, "core", "layer", "resolve");
 const RUNTIME_DIR = resolve(JS, "core", "layer", "runtime");
 const CONTROL_DIR = resolve(JS, "control", "LayerControl");
+const COMMAND_DIR = resolve(JS, "core", "layer", "command");
 
 // Preserve line structure while blanking comments: a prose mention of
 // resolveView in a JSDoc is not a call site.
@@ -23,15 +24,25 @@ const codeOnly = (src: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
     .replace(/\/\/[^\r\n]*/g, m => " ".repeat(m.length));
 
-const countCalls = (
-  dir: string,
+/** One directory's sources keyed by repo-relative path. Keeping the counting
+ *  below pure lets the injected-RED case feed a mutated copy through the same
+ *  rules the real tree uses. */
+const sourcesOf = (dir: string): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walkFiles(dir, { extensions: [".ts"] })) {
+    out[relative(ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+  }
+  return out;
+};
+
+const countMatches = (
+  sources: Record<string, string>,
   needle: string,
 ): { total: number; files: string[] } => {
   let total = 0;
   const files: string[] = [];
-  for (const file of walkFiles(dir, { extensions: [".ts"] })) {
-    const rel = relative(ROOT, file).replace(/\\/g, "/");
-    const hit = codeOnly(readFileSync(file, "utf8")).split(needle).length - 1;
+  for (const [rel, src] of Object.entries(sources)) {
+    const hit = codeOnly(src).split(needle).length - 1;
     if (hit > 0) {
       total += hit;
       files.push(`${rel} x${hit}`);
@@ -39,6 +50,8 @@ const countCalls = (
   }
   return { total, files };
 };
+
+const countCalls = (dir: string, needle: string) => countMatches(sourcesOf(dir), needle);
 
 describe("resolve-once", () => {
   beforeEach(() => {
@@ -56,7 +69,6 @@ describe("resolve-once", () => {
   });
 
   it("calls the facade once in command and never in control", () => {
-    const COMMAND_DIR = resolve(JS, "core", "layer", "command");
     const facade = countCalls(COMMAND_DIR, "resolveOrderViewOf(");
     // The pre-alias name: a direct import would bypass the facade pin above.
     const facadeOldName = countCalls(COMMAND_DIR, "resolveOrderView(");
@@ -90,6 +102,19 @@ describe("resolve-once", () => {
     expect(derivedInRuntime.files).toEqual([
       "foliplus/js/core/layer/runtime/presence.ts x1",
     ]);
+  });
+
+  it("turns RED on a second resolve in the effect sequence", () => {
+    const command = sourcesOf(COMMAND_DIR);
+    const file = "foliplus/js/core/layer/command/effect.ts";
+    expect(countMatches(command, "ctx.resolve()").files).toEqual([`${file} x1`]);
+    // A second consumption is exactly what the facade pin above must catch;
+    // the counter has to see it, not just the happy path.
+    const injected = {
+      ...command,
+      [file]: `${command[file]}\nvoid (() => ctx.resolve());`,
+    };
+    expect(countMatches(injected, "ctx.resolve()").files).toEqual([`${file} x2`]);
   });
 
   it("derives the folder view from the same resolved view as the rows", () => {
