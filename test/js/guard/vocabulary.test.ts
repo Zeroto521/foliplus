@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/script/check/vocabulary — guard that LayerRole is the single word for the
 // overlay/base grouping, with no `section` middle-layer.
 //
@@ -5,7 +6,7 @@
 // foliplus/js or test/js is a regression toward the old vocabulary. Comments and
 // CSS-class string literals are exempt (they are panel chrome or historical prose),
 // as are RFC references and the persisted-record prose in persistence.ts.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -26,15 +27,6 @@ const EXEMPT_DIRS = new Set(["node_modules", ".git", "dist", "coverage", ".agent
 // The guard must not scan itself: its own regex literals and string-stripping
 // patterns leave a mangled `section` token after the crude comment/string strip.
 const EXEMPT_FILES = new Set(["test/js/guard/vocabulary.test.ts"]);
-
-function* walk(dir: string): Generator<string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (EXEMPT_DIRS.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (/\.(ts|js)$/.test(entry.name)) yield full;
-  }
-}
 
 function codeLines(src: string): string {
   // Strip comments and string literals crudely so only identifiers remain.
@@ -59,7 +51,10 @@ describe("vocabulary guard: no section middle-layer", () => {
     const hits: string[] = [];
     const roots = [join(REPO_ROOT, "foliplus", "js"), join(REPO_ROOT, "test", "js")];
     for (const root of roots) {
-      for (const file of walk(root)) {
+      for (const file of walkFiles(root, {
+        skip: EXEMPT_DIRS,
+        extensions: [".ts", ".js"],
+      })) {
         const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
         if (EXEMPT_FILES.has(rel)) continue;
         const src = readFileSync(file, "utf8");
@@ -81,7 +76,10 @@ describe("vocabulary guard: no section middle-layer", () => {
     const roots = [join(REPO_ROOT, "foliplus", "js"), join(REPO_ROOT, "test", "js")];
     const seen = new Set<string>();
     for (const root of roots) {
-      for (const file of walk(root)) {
+      for (const file of walkFiles(root, {
+        skip: EXEMPT_DIRS,
+        extensions: [".ts", ".js"],
+      })) {
         const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
         if (EXEMPT_FILES.has(rel)) continue;
         const src = readFileSync(file, "utf8");
@@ -163,7 +161,10 @@ describe("vocabulary guard: no layer-group 'container' identifiers", () => {
     const hits: string[] = [];
     const roots = [join(REPO_ROOT, "foliplus", "js"), join(REPO_ROOT, "test", "js")];
     for (const root of roots) {
-      for (const file of walk(root)) {
+      for (const file of walkFiles(root, {
+        skip: EXEMPT_DIRS,
+        extensions: [".ts", ".js"],
+      })) {
         const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
         if (EXEMPT_FILES.has(rel)) continue;
         const src = readFileSync(file, "utf8");
