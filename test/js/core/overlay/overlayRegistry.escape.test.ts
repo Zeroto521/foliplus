@@ -433,6 +433,25 @@ describe("OverlayRegistry", () => {
       expect(passthrough.closeCalls).toHaveLength(1);
     });
 
+    it("does not crash when the keydown target is not a node", () => {
+      const own = panel();
+      const passthrough = makeEntry({
+        id: OVERLAY_IDS.LAYER_RENAME,
+        panels: () => [own],
+        escPassthroughOnEditable: true,
+      });
+      registry.register(passthrough.entry);
+
+      // Synthetic events from host code can carry a non-Node target (window,
+      // a plain EventTarget). Shadow the readonly target so the dispatcher
+      // sees exactly that shape.
+      const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true });
+      Object.defineProperty(event, "target", { value: new EventTarget() });
+      document.dispatchEvent(event);
+
+      expect(passthrough.closeCalls).toHaveLength(1);
+    });
+
     it("stops notifying an unsubscribed callback", () => {
       const seen: unknown[] = [];
       const off = registry.onEscapeHandled(payload => seen.push(payload));
