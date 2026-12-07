@@ -668,6 +668,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "v8-ignore": "v8-ignore comments stay on the lines they claim",
   vocabulary:
     "LayerRole is the single word for the overlay/base grouping, with no middle-layer vocabulary",
+  "not-to-throw-ban":
+    "not.toThrow alone is not a coverage claim: new occurrences are banned, exemptions need a reason and a real assertion, and the always-true resolves/rejects form is forbidden",
 };
 
 // Layout of the guard tree (single source of truth for "where does a guard live").

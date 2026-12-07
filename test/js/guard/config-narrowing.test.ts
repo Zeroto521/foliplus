@@ -1,3 +1,4 @@
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/config-narrowing — every control narrows its CONFIG to its own schema.
 //
 // foliplus/js/config-schema.ts generates one strict Config<Name> interface per
@@ -11,7 +12,7 @@
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = resolve(".");
@@ -29,17 +30,10 @@ const controlDirs = (): string[] =>
     .filter(name => statSync(join(CONTROL_ROOT, name)).isDirectory())
     .sort();
 
-const sources = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const entry of readdirSync(join(CONTROL_ROOT, dir), {
-    withFileTypes: true,
-  })) {
-    const rel = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sources(rel));
-    else if (entry.name.endsWith(".ts")) out.push(rel.replace(/\\/g, "/"));
-  }
-  return out;
-};
+const sources = (dir: string): string[] =>
+  [...walkFiles(join(CONTROL_ROOT, dir), { extensions: [".ts"] })].map(file =>
+    relative(CONTROL_ROOT, file).replace(/\\/g, "/"),
+  );
 
 const configType = (dir: string): string => `Config${dir.replace(/Control$/, "")}`;
 
