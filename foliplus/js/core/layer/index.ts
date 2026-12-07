@@ -234,7 +234,6 @@ export {
   FILTER_OP,
   compiledMatches,
   dropStaleFilter,
-  featuresToDimensions,
   filterKey,
   filterStep,
   filtersEqual,
@@ -269,6 +268,7 @@ export type {
 } from "./resolve/filter.js";
 export {
   buildFilterFeatures,
+  featuresToDimensions,
   filterLeafSet,
   invalidateFilterLeafSet,
   isFilterableValue,
