@@ -12,7 +12,6 @@
 // so markerIcon/build.ts can build the actual icons from it and a static guard can
 // scan it. Vocabulary the CSS owns (a shape class name) lives here, not in a
 // second copy — the class-owner guard sees one source.
-import { isGlyphSyntax } from "./glyphSource.js";
 import { MARKER_CLASS } from "./markerClassName.js";
 
 /** The URL schemes/mediatypes the panel may write as a marker icon. A URL
@@ -52,9 +51,6 @@ const DIVICON_CLASS_NAMES = {
   square: MARKER_CLASS.SHAPE_SQUARE,
 } as const;
 
-/** A panel-authorized divIcon shape key. */
-type DivIconShape = keyof typeof DIVICON_CLASS_NAMES;
-
 /** The whitelisted divIcon className for a shape key, or null when the key is
  *  not one the panel registered (a non-whitelisted className degrades to the
  *  FontAwesome glyph, never an arbitrary CSS class). */
@@ -63,21 +59,4 @@ const divIconClassNameOf = (shape: unknown): string | null => {
   return (DIVICON_CLASS_NAMES as Record<string, string | undefined>)[shape] ?? null;
 };
 
-/** The divIcon shape keys the panel offers (the picker's shortcut set). */
-const DIVICON_SHAPES = Object.keys(DIVICON_CLASS_NAMES) as DivIconShape[];
-
-/** True when value is a plain-text glyph the divIcon arm may render. The
- *  divIcon carries the glyph as TEXT content (never markup), so the same FA
- *  syntax gate the glyph picker uses applies — a syntactically valid FA6
- *  name. A redundant guard over glyphHtml (which is text-safe by
- *  construction); it documents that the divIcon arm renders no HTML of its
- *  own beyond the glyph the shared renderer emits. */
-const isDivIconGlyph = (value: unknown): value is string => isGlyphSyntax(value);
-
-export {
-  DIVICON_CLASS_NAMES,
-  DIVICON_SHAPES,
-  divIconClassNameOf,
-  isAllowedIconUrl,
-  isDivIconGlyph,
-};
+export { divIconClassNameOf, isAllowedIconUrl };

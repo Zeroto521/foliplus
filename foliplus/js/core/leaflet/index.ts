@@ -1,10 +1,8 @@
 // Leaflet-touching shared modules — the Leaflet-facing side of the shared
 // layer. Kept out of platform/ so the platform layer stays DOM/map-pure.
 export {
-  DEL_ICON_CHAR,
   DEL_ICON_MARKER_ANCHOR,
   DEL_ICON_SELECTOR,
-  DEL_ICON_Z_OFFSET,
   attachDelClick,
   bindDelIconToPopup,
   hideDelIcons,
@@ -56,7 +54,6 @@ export {
 } from "./markerColorPreset.js";
 export {
   PICKER_GLYPHS,
-  GLYPH_PREFIXES,
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
   glyphAvailable,
@@ -65,13 +62,7 @@ export {
   resolveGlyph,
 } from "./glyphSource.js";
 export type { GlyphPrefix } from "./glyphSource.js";
-export {
-  DIVICON_CLASS_NAMES,
-  DIVICON_SHAPES,
-  divIconClassNameOf,
-  isAllowedIconUrl,
-  isDivIconGlyph,
-} from "./iconSource.js";
+export { divIconClassNameOf, isAllowedIconUrl } from "./iconSource.js";
 export {
   bindControlZoomRange,
   intersectsMapZoom,
