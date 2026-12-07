@@ -38,8 +38,8 @@ from conftest import _inject_window_map, _js, snippet
 from foliplus import LayerControl
 
 
-def _tile_data_uri() -> str:
-    """An opaque black 256x256 PNG as a data URI.
+def _tile_data_uri(color=(0, 0, 0)) -> str:
+    """An opaque 256x256 PNG of *color* as a data URI.
 
     Tile-sized on purpose: a 1x1 image is stretched 256x and samples outside
     its single texel, which is not how a real tile rasterizes.
@@ -47,14 +47,14 @@ def _tile_data_uri() -> str:
     from PIL import Image
 
     buffer = io.BytesIO()
-    Image.new("RGB", (256, 256), (0, 0, 0)).save(buffer, "PNG")
+    Image.new("RGB", (256, 256), color).save(buffer, "PNG")
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 
-def _make_page(browser, tmp_path, device_scale_factor, zoom=None):
-    """A folium map with black tiles, at *device_scale_factor* and *zoom*."""
+def _make_page(browser, tmp_path, device_scale_factor, zoom=None, tile_color=(0, 0, 0)):
+    """A folium map with solid tiles, at *device_scale_factor* and *zoom*."""
     m = folium.Map(location=[20, 0], zoom_start=3, tiles=None)
-    folium.TileLayer(tiles=_tile_data_uri(), attr="solid").add_to(m)
+    folium.TileLayer(tiles=_tile_data_uri(tile_color), attr="solid").add_to(m)
     # The snap lives in the shared runtime, which ships with the control
     # header, so the page needs a foliplus control even though tiles are not a
     # control concern.
@@ -193,5 +193,82 @@ class TestTileSnapCssZoomBrowser:
                 f"neighbours must be exactly adjacent: "
                 f"{sorted(geometry['gaps'], key=abs, reverse=True)[:6]}"
             )
+        finally:
+            page.close()
+
+
+def _edge_profiles(page):
+    """Boundary-pixel luminance profiles between horizontal tile neighbours.
+
+    One (device edge x, fractional phase, seven luminances centred on the
+    shared edge) per adjacent pair that lies fully inside the screenshot.
+    """
+    from PIL import Image
+
+    geometry = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
+    dpr = geometry["dpr"]
+    img = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+    tiles = sorted(geometry["tiles"], key=lambda t: (round(t["top"]), t["left"]))
+    out = []
+    for a in tiles:
+        for b in tiles:
+            if a is b:
+                continue
+            if abs(a["top"] - b["top"]) < 1 and abs(b["left"] - a["right"]) < 2:
+                y = int(round((a["top"] + a["bottom"]) / 2 * dpr))
+                x = int(round(a["right"] * dpr))
+                if not (3 <= x < img.width - 4 and 0 <= y < img.height):
+                    continue
+                prof = [
+                    round(
+                        0.2126 * img.getpixel((xx, y))[0]
+                        + 0.7152 * img.getpixel((xx, y))[1]
+                        + 0.0722 * img.getpixel((xx, y))[2]
+                    )
+                    for xx in range(x - 3, x + 4)
+                ]
+                out.append(
+                    (x, round(a["right"] * dpr - round(a["right"] * dpr), 3), prof)
+                )
+    return out
+
+
+class TestTileBlendSeamBrowser:
+    def test_no_bright_line_between_tiles(self, browser, tmp_path):
+        """The shared edge pixel composites to the tile colour, not their sum.
+
+        Leaflet's CSS gives tiles `mix-blend-mode: plus-lighter` (a Chromium
+        tile-fade workaround). At a fractional device scale two neighbours can
+        each cover the boundary pixel partially, and additive blending sums
+        their brightness into a one-device-pixel light line. foliplus overrides
+        the blend to normal; this pins both the computed mode and the boundary
+        pixel.
+
+        Known limit: this fixture at snapped phases does not by itself
+        reproduce the additive line (the two neighbours' coverages are
+        complementary there, and additive of a1 + a2 = 1 is exactly the tile
+        colour), so the pixel half has no RED control here. The blend-mode half
+        is the RED-able half: dropping the CSS override turns it red. A pixel
+        RED needs a fixture with the stacked/fading layers the docs page has -
+        tracked as an open item, not claimed here.
+        """
+        page = _make_page(browser, tmp_path, 2, zoom=1.1, tile_color=(128, 128, 128))
+        try:
+            page.evaluate(snippet("common/fire_moveend"))
+            page.wait_for_timeout(200)
+            clean = _edge_profiles(page)
+            assert clean, "no neighbouring tile pair measured"
+            for edge, phase, prof in clean:
+                assert max(prof) - min(prof) <= 2, (
+                    f"tile boundary must stay the tile colour, got {prof} "
+                    f"at device x={edge} (phase {phase})"
+                )
+            # The RED-able half: Leaflet's additive mode must not come back
+            # (a Leaflet upgrade or a dropped override would restore it).
+            blends = page.evaluate(
+                "() => [...document.querySelectorAll('img.leaflet-tile')]"
+                ".map(t => getComputedStyle(t).mixBlendMode)"
+            )
+            assert blends and set(blends) == {"normal"}, blends
         finally:
             page.close()
