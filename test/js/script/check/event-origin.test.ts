@@ -283,6 +283,30 @@ describe("event-origin: command layer publish seam", () => {
     expect(v.some(x => x.message.includes("stale allowlist"))).toBe(true);
   });
 
+  it("flags a bare free-function publish in the command layer", () => {
+    // The callee is a plain identifier, not a property access: the name arm
+    // must read the identifier text, not fall through to "".
+    const v = scanCommandSeam([
+      src(
+        "foliplus/js/core/layer/command/filter.ts",
+        "publish(bus, EVENTS.LAYER_CHANGE, { id: 'a' }, ORIGIN);",
+      ),
+    ]);
+    expect(v.some(x => x.message.includes("publish() bypasses"))).toBe(true);
+  });
+
+  it("ignores a computed callee and a non-bus call", () => {
+    // handlers[key]() has no readable name (the "" arm) and console.log is not
+    // a bus call: neither may be reported as a publish bypass.
+    const v = scanCommandSeam([
+      src(
+        "foliplus/js/core/layer/command/present.ts",
+        "handlers[key]();\nconsole.log('ok');",
+      ),
+    ]);
+    expect(v.filter(x => x.message.includes("bypasses"))).toEqual([]);
+  });
+
   it("flags a direct events reference in the command layer", () => {
     const v = scanCommandSeam([
       src(
