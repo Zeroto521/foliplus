@@ -11,12 +11,15 @@ import { describe, expect, it } from "vitest";
 // call site must be registered here rather than added silently.
 const ROOT = resolve(".");
 const SOURCE = resolve(ROOT, "foliplus/js");
-const CALL = /\b(toWgs84|fromWgs84)\s*\(/g;
+const CALL = /\b(toWgs84|fromWgs84)\s*\(|\bgcoord\.transform\s*\(/g;
 const ALLOWED = new Set([
   "foliplus/js/core/geocode/mapProvider.ts", // geocode provider boundary
   "foliplus/js/control/SearchControl/logic/search.ts", // provider + persisted history
   "foliplus/js/control/SearchControl/logic/history.ts", // persisted history read
   "foliplus/js/control/LocateControl/logic.ts", // browser Geolocation input
+  // The owner: the one place gcoord.transform is called. It defines
+  // toWgs84/fromWgs84 but calls neither, so this entry covers the raw call.
+  "foliplus/js/core/geo/coord.ts",
 ]);
 
 const codeOnly = (src: string): string =>
@@ -54,10 +57,26 @@ describe("CRS conversion boundary", () => {
       probe,
       'import { toWgs84 } from "#core/geo/index.js";\ntoWgs84({} as L.Map, 1, 2);\n',
     );
+    // The raw library call is the other way around the boundary: a module
+    // that calls gcoord.transform directly skips toWgs84/fromWgs84 entirely.
+    const transformProbe = join(
+      dir,
+      "foliplus",
+      "js",
+      "core",
+      "geocode",
+      "__crs_transform_probe.ts",
+    );
+    writeFileSync(transformProbe, "gcoord.transform([1, 2], 0, 1);\n");
     try {
       expect(findings([probe], dir).some(hit => hit.includes("__crs_probe.ts"))).toBe(
         true,
       );
+      expect(
+        findings([transformProbe], dir).some(hit =>
+          hit.includes("__crs_transform_probe.ts"),
+        ),
+      ).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -85,8 +104,8 @@ describe("CRS conversion boundary", () => {
     // In-test probe: an existing module with no conversion call, and a deleted
     // path, must both be reported stale - otherwise a dead entry could sit in
     // the allowlist forever.
-    expect(staleAllowlist(new Set(["foliplus/js/core/geo/coord.ts"]))).toEqual([
-      "foliplus/js/core/geo/coord.ts",
+    expect(staleAllowlist(new Set(["foliplus/js/core/geo/index.ts"]))).toEqual([
+      "foliplus/js/core/geo/index.ts",
     ]);
     expect(staleAllowlist(new Set(["foliplus/js/does-not-exist.ts"]))).toEqual([
       "foliplus/js/does-not-exist.ts",
@@ -94,9 +113,9 @@ describe("CRS conversion boundary", () => {
   });
 
   it("keeps the conversion primitives in their owner module", () => {
-    // coord.ts owns the primitives but calls them nowhere, so it needs no
-    // allowlist entry (the allowlist is for CALL sites). Pin the ownership
-    // fact here so deleting the primitives is still RED.
+    // coord.ts owns the primitives and is allowlisted for its one raw
+    // gcoord.transform call. Pin the ownership fact here so deleting the
+    // primitives is still RED.
     const owner = codeOnly(readFileSync(resolve(SOURCE, "core/geo/coord.ts"), "utf8"));
     expect(owner).toMatch(/const toWgs84\b/);
     expect(owner).toMatch(/const fromWgs84\b/);
