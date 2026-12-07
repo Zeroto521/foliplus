@@ -83,7 +83,7 @@ const folderDocKey = (role: LayerRole, name: string): string =>
 /** The role encoded in a folder doc key, or null when the key is not a folder
  *  branch key (a layer key, a bare name, or a malformed folder key). */
 const folderRoleOf = (key: string): LayerRole | null => {
-  if (!key.startsWith(NODE_KEY_PREFIX.FOLDER)) return null;
+  if (kindOfKey(key) !== ORDER_KIND.FOLDER) return null;
   const rest = key.slice(NODE_KEY_PREFIX.FOLDER.length);
   const sep = rest.indexOf(":");
   if (sep < 0) return null;
