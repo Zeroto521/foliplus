@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fromWgs84, getMapCrsType, toWgs84 } from "#core/geo/index.js";
+import { fromWgs84, getMapCrsType, isCoordInBounds, toWgs84 } from "#core/geo/index.js";
 
 const baiduMap = {
   options: { crs: { code: "epsg:900913 baidu" } },
@@ -227,6 +227,23 @@ describe("input domain at the conversion boundary", () => {
   it("still converts an in-range coordinate", () => {
     toWgs84(domesticMap, 120, 30);
     expect(globalThis.gcoord.transform).toHaveBeenCalled();
+  });
+});
+
+describe("isCoordInBounds", () => {
+  it("accepts the inclusive degree limits", () => {
+    expect(isCoordInBounds(0, 0)).toBe(true);
+    expect(isCoordInBounds(180, 90)).toBe(true);
+    expect(isCoordInBounds(-180, -90)).toBe(true);
+  });
+
+  it("rejects out-of-range and non-finite values", () => {
+    expect(isCoordInBounds(180.0001, 0)).toBe(false);
+    expect(isCoordInBounds(0, 90.0001)).toBe(false);
+    expect(isCoordInBounds(-180.0001, 0)).toBe(false);
+    expect(isCoordInBounds(0, -90.0001)).toBe(false);
+    expect(isCoordInBounds(NaN, 0)).toBe(false);
+    expect(isCoordInBounds(0, Infinity)).toBe(false);
   });
 });
 

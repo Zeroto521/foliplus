@@ -30,6 +30,13 @@ interface Probe {
 /** WGS84 longitude/latitude limits, shared by coordinate validation. */
 const COORD_BOUNDS = { LON: 180, LAT: 90 };
 
+/** True when (lng, lat) is finite and inside the degree limits (inclusive). */
+const isCoordInBounds = (lng: number, lat: number): boolean =>
+  Number.isFinite(lng) &&
+  Number.isFinite(lat) &&
+  Math.abs(lng) <= COORD_BOUNDS.LON &&
+  Math.abs(lat) <= COORD_BOUNDS.LAT;
+
 /**
  * Snapshot the two facts every probe needs — the map's CRS code and the list
  * of tile layer URLs — into plain values, logging any single failure once.
@@ -143,12 +150,7 @@ const convert = (map: L.Map, lng: number, lat: number, toWgs84: boolean): number
   // This is the one conversion boundary, so the input domain is checked here
   // instead of trusted from every caller: gcoord turns a non-finite or
   // out-of-range pair into NaN/garbage without raising.
-  if (
-    !Number.isFinite(lng) ||
-    !Number.isFinite(lat) ||
-    Math.abs(lng) > COORD_BOUNDS.LON ||
-    Math.abs(lat) > COORD_BOUNDS.LAT
-  ) {
+  if (!isCoordInBounds(lng, lat)) {
     log.warn("coordinate outside the WGS84 domain, left unconverted:", lng, lat);
     return [lng, lat];
   }
@@ -171,4 +173,4 @@ const toWgs84 = (map: L.Map, lng: number, lat: number): number[] =>
 const fromWgs84 = (map: L.Map, lng: number, lat: number): number[] =>
   convert(map, lng, lat, false);
 
-export { COORD_BOUNDS, CRS_TYPE, getMapCrsType, toWgs84, fromWgs84 };
+export { CRS_TYPE, getMapCrsType, isCoordInBounds, toWgs84, fromWgs84 };

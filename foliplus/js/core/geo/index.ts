@@ -1,5 +1,10 @@
 // core/geo — coordinate systems & geodesic geometry (pure logic, no CONFIG/DOM).
-export { COORD_BOUNDS, fromWgs84, getMapCrsType, toWgs84 } from "./coord.js";
+export {
+  fromWgs84,
+  getMapCrsType,
+  isCoordInBounds,
+  toWgs84,
+} from "./coord.js";
 export {
   area,
   areaCentroid,
