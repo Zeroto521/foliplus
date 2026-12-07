@@ -1,6 +1,5 @@
 // test/js/script/check/patch-coverage.classify.test.ts - the patch-coverage scoring aspects: file-scope classification and the per-file patch computation.
-import { REPO, entry, stmt } from "./patch-coverage.fixture.js";
-import type { PatchResult } from "./patch-coverage.fixture.js";
+import { type PatchResult, REPO, entry, stmt } from "./patch-coverage.fixture.js";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
