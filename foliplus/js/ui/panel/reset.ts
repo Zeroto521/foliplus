@@ -1,4 +1,4 @@
-// ui/panel/panelReset — the shared outcome of a panel-wide Reset/Clear.
+// ui/panel/reset — the shared outcome of a panel-wide Reset/Clear.
 /**
  * A panel-wide Reset/Clear restores values; it does not dismiss the panel.
  * The decision lives here, not at the call sites: a surface says only what

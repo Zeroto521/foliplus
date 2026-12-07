@@ -1,5 +1,5 @@
 import { repoPath } from "#test/path.js";
-import { installDomEventStub, resetDom } from "./panelHost.fixture.js";
+import { installDomEventStub, resetDom } from "./host.fixture.js";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
@@ -322,7 +322,7 @@ describe("createPanelControl", () => {
 describe("floating gesture containment goes through the unified entry", () => {
   const FACTORIES = [
     { rel: "foliplus/js/ui/panel/rowPanel.ts", name: "createRowPanel" },
-    { rel: "foliplus/js/ui/panel/panelHost.ts", name: "createPanelControl" },
+    { rel: "foliplus/js/ui/panel/host.ts", name: "createPanelControl" },
   ];
   const srcOf = (rel: string): string => readFileSync(repoPath(rel), "utf8");
 
@@ -342,7 +342,7 @@ describe("floating gesture containment goes through the unified entry", () => {
     }
     expect(createSites.length).toBeGreaterThanOrEqual(2);
     // No third module may grow a creation site.
-    expect(srcOf("foliplus/js/ui/panel/panelFold.ts")).not.toMatch(
+    expect(srcOf("foliplus/js/ui/panel/fold.ts")).not.toMatch(
       /class: PANEL_CLASS.CONTENT/,
     );
 

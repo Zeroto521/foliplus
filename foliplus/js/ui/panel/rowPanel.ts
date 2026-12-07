@@ -7,8 +7,8 @@
 import { applyPlacement, viewportBounds } from "../placement/adapter.js";
 import { computePlacement } from "../placement/index.js";
 import type { Placement } from "../type.js";
-import { PANEL_CLASS } from "./panelClassName.js";
-import { createPanelHeader } from "./panelFold.js";
+import { PANEL_CLASS } from "./className.js";
+import { createPanelHeader } from "./fold.js";
 import { dom } from "#platform/dom.js";
 import { bindFloatingGestures } from "#platform/floating.js";
 import { throttleRaf } from "#platform/throttle.js";
