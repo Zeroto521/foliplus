@@ -115,7 +115,7 @@ const createPanelControl = (opts: {
     onExpand: opts.onExpand,
     onCollapse: opts.onCollapse,
   });
-  if (opts.initialOpen) {
+  if (opts.initialOpen ?? false) {
     // Restore is not a new intent: apply the presentation without firing the
     // expand hook (a persistence caller must not re-write what it just read).
     setPanelExpanded(ctrl, true, false);

@@ -377,7 +377,7 @@ const createFoldControl = (opts: {
     opts.position !== undefined ? opts.position.indexOf("left") >= 0 : opts.isLeft;
   const container = dom.el("div", { class: LEAFLET_BAR });
   const ctrl = dom.el("div", {
-    class: `${opts.cssClass} ${PANEL_CLASS.FOLD}${opts.initialOpen ? "" : ` ${PANEL_CLASS.COLLAPSED}`}`,
+    class: `${opts.cssClass} ${PANEL_CLASS.FOLD}${(opts.initialOpen ?? false) ? "" : ` ${PANEL_CLASS.COLLAPSED}`}`,
   });
   ctrl.appendChild(
     dom.el(
