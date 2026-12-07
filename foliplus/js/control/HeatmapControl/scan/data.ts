@@ -213,11 +213,4 @@ const buildFeatures = (
   return features;
 };
 
-export {
-  aggregateBins,
-  aggregateData,
-  binPoints,
-  buildFeatures,
-  getH3Res,
-  readMarkerField,
-};
+export { aggregateData, binPoints, buildFeatures, getH3Res, readMarkerField };
