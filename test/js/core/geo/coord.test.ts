@@ -211,6 +211,13 @@ describe("input domain at the conversion boundary", () => {
     };
   });
 
+  afterEach(() => {
+    // This describe installs a global mock; leaving it behind would leak into
+    // every later suite in the same worker.
+    delete globalThis.gcoord;
+    vi.restoreAllMocks();
+  });
+
   it("returns a non-finite coordinate unchanged and warns", () => {
     expect(toWgs84(domesticMap, NaN, 30)).toEqual([NaN, 30]);
     expect(fromWgs84(domesticMap, 120, Infinity)).toEqual([120, Infinity]);
@@ -225,7 +232,24 @@ describe("input domain at the conversion boundary", () => {
   it("returns an out-of-range coordinate unchanged and warns", () => {
     expect(toWgs84(domesticMap, 181, 30)).toEqual([181, 30]);
     expect(toWgs84(domesticMap, 120, -91)).toEqual([120, -91]);
+    expect(fromWgs84(domesticMap, 181, 30)).toEqual([181, 30]);
+    expect(fromWgs84(domesticMap, 120, -91)).toEqual([120, -91]);
     expect(globalThis.gcoord.transform).not.toHaveBeenCalled();
+  });
+
+  it("converts at the inclusive degree limits", () => {
+    // The bounds are inclusive: exactly ±180/±90 is still a real coordinate,
+    // so an off-by-one in the predicate would drop valid input.
+    for (const [lng, lat] of [
+      [180, 90],
+      [-180, -90],
+      [180, -90],
+      [-180, 90],
+    ] as const) {
+      expect(toWgs84(domesticMap, lng, lat)).toEqual([lng, lat]);
+      expect(fromWgs84(domesticMap, lng, lat)).toEqual([lng, lat]);
+    }
+    expect(globalThis.gcoord.transform).toHaveBeenCalledTimes(8);
   });
 
   it("still converts an in-range coordinate", () => {
