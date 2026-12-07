@@ -58,6 +58,19 @@ const sourceOfNamespace = (namespace: string): string =>
     ? namespace.slice(HEATMAP_NAMESPACE_PREFIX.length + 1)
     : namespace;
 
+/** The in-memory seam: a standalone control's persistence until a
+ *  LayerControl binds its order document, and what a released adapter falls
+ *  back to. Never writes storage. */
+const memoryAdapter = (): FilterStoreAdapter => {
+  let record: FilterRecord | undefined;
+  return {
+    read: () => record,
+    write: next => {
+      record = next;
+    },
+  };
+};
+
 const createFilterStore = (
   map: { getContainer: () => { id: string } },
   adapter: FilterStoreAdapter,
@@ -103,6 +116,11 @@ const createFilterStore = (
   const store: FilterStore = {
     setAdapter(next) {
       persistence = next;
+    },
+    releaseAdapter(released) {
+      // Identity, not a boolean flag: a second controller may have rebound the
+      // store after this one bound it, and its adapter must survive.
+      if (persistence === released) persistence = memoryAdapter();
     },
     registerHost(layerId, name, host) {
       const hostKey = keyOf(layerId, name);
@@ -263,19 +281,10 @@ const ensureFilterStore = (map: L.Map, adapter?: FilterStoreAdapter): FilterStor
   // Standalone control fixtures construct a manager without LayerControl.
   // Until the owning control supplies its order-doc adapter, this in-memory
   // seam is not persistence and never writes storage.
-  let standalone: FilterRecord | undefined;
   return mountMapApi(
     map,
     "filterStore",
-    createFilterStore(
-      map,
-      adapter ?? {
-        read: () => standalone,
-        write: next => {
-          standalone = next;
-        },
-      },
-    ),
+    createFilterStore(map, adapter ?? memoryAdapter()),
   );
 };
 
