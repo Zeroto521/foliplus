@@ -73,7 +73,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "free-standing helpers with no control instance in scope: the input-commit helper; the caller owns teardown, and BaseControl can't be reached from the helper's signature (the wheel containment moved to the unified bindFloatingGestures entry in platform/floating.ts)",
   },
   {
-    f: "ui/panel/panelFold.ts",
+    f: "ui/panel/fold.ts",
     n: 5,
     pairedOff: 0,
     reason:
@@ -189,7 +189,7 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
     n: 4,
     pairedOff: 0,
     reason:
-      "menu-local item click dispatch + focusout, wired once in the shared attachMenuController for the layer, folder and role menus; outside-click moved to core/overlay/overlayRegistry in M2-C4. The placement pair (window scroll capture + resize) re-places the open menu against its clip container \u2014 the same free-standing singleton pattern as ui/panelHost.ts's row-panel placement (no BaseControl instance in scope; scheduleMoreMenu owns the teardown and returns it to the caller)",
+      "menu-local item click dispatch + focusout, wired once in the shared attachMenuController for the layer, folder and role menus; outside-click moved to core/overlay/overlayRegistry in M2-C4. The placement pair (window scroll capture + resize) re-places the open menu against its clip container \u2014 the same free-standing singleton pattern as ui/panel/host.ts's row-panel placement (no BaseControl instance in scope; scheduleMoreMenu owns the teardown and returns it to the caller)",
   },
   {
     f: "control/LayerControl/ui/style/index.ts",
@@ -769,11 +769,11 @@ describe("floating gesture containment", () => {
       ).toBe(0);
     }
     // B. Non-mountFloating floating roots pin their bindFloatingGestures.
-    //    ui/panelHost.ts binds the two resident panel-factory bodies
+    //    ui/panel/host.ts binds the two resident panel-factory bodies
     //    (content, panelContent); ui/listbox/listbox.ts binds the inline-listbox
     //    root (the portalled listbox goes through mountFloating).
     expect(
-      gesturesByFile.get("ui/panel/panelHost.ts"),
+      gesturesByFile.get("ui/panel/host.ts"),
       "panel control factory binds its resident root",
     ).toBe(1);
     expect(

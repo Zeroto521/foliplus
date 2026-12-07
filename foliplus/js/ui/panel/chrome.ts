@@ -1,15 +1,15 @@
-// ui/panel/panelChrome — panel chrome builders.
+// ui/panel/chrome — panel chrome builders.
 //
 // Pure DOM structure for the small chrome that used to be hand-assembled at
 // each call site: the section divider, the button row, a panel button, and
 // the header close button. No state, no events, no manager — these are just
-// the markup, so the panel-shell behavior layer (ui/panelHost.ts)
+// the markup, so the panel-shell behavior layer (ui/panel/host.ts)
 // owns open/close/outside-press and these builders stay inert.
 //
-// The class names come from ui/panelClassName.ts (the single source), so the
+// The class names come from ui/panel/className.ts (the single source), so the
 // vocabulary cannot drift between the style panel, the filter panel and the
 // heatmap template.
-import { PANEL_CLASS } from "./panelClassName.js";
+import { PANEL_CLASS } from "./className.js";
 import { dom } from "#platform/dom.js";
 
 /** Section divider — the hairline between panel sections.

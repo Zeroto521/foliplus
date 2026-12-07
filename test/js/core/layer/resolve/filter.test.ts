@@ -13,13 +13,12 @@
 // without a browser.
 import { describe, expect, it } from "vitest";
 import {
+  FILTER_OP,
   type LayerFilter,
-  type LayerFilterFeatures,
   type LayerSnapshot,
   type SnapshotPoint,
   compiledMatches,
   dropStaleFilter,
-  featuresToDimensions,
   filterKey,
   filterStep,
   filtersEqual,
@@ -29,69 +28,6 @@ import {
   pickFilterField,
   selectIndices,
 } from "#core/layer/index.js";
-
-describe("featuresToDimensions — generic feature snapshot to panel dimensions", () => {
-  const features: LayerFilterFeatures = {
-    features: [],
-    total: 0,
-    numericFields: ["score"],
-    ranges: { score: [10, 20.25] },
-    enumFields: ["kind", "flag"],
-    enumValues: { kind: ["park", "lake", "road"], flag: ["true", "false"] },
-  };
-
-  it("derives one stepped range and one enum per field in field order", () => {
-    const dims = featuresToDimensions(features, { enumOptionLimit: 10 });
-    expect(dims).toEqual([
-      { kind: "range", field: "score", range: [10, 20.25], step: 0.01 },
-      {
-        kind: "enum",
-        field: "kind",
-        options: [
-          { value: "park", label: "park" },
-          { value: "lake", label: "lake" },
-          { value: "road", label: "road" },
-        ],
-        multi: true,
-        truncated: false,
-      },
-      {
-        kind: "enum",
-        field: "flag",
-        options: [
-          { value: "true", label: "true" },
-          { value: "false", label: "false" },
-        ],
-        multi: true,
-        truncated: false,
-      },
-    ]);
-  });
-
-  it("caps only the displayed options, parameterized by the host", () => {
-    const dims = featuresToDimensions(features, { enumOptionLimit: 2 });
-    expect(dims[1]).toEqual({
-      kind: "enum",
-      field: "kind",
-      options: [
-        { value: "park", label: "park" },
-        { value: "lake", label: "lake" },
-      ],
-      multi: true,
-      truncated: true,
-    });
-    expect(features.enumValues.kind).toHaveLength(3); // no mutation
-  });
-
-  it("an empty snapshot has no dimensions", () => {
-    expect(
-      featuresToDimensions(
-        { ...features, numericFields: [], enumFields: [] },
-        { enumOptionLimit: 2 },
-      ),
-    ).toEqual([]);
-  });
-});
 
 const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({
   lat: 0,
@@ -810,6 +746,16 @@ describe("compiled predicate parity with the interpreter", () => {
       ],
     },
   ];
+  /** One flat atom per FILTER_OP value. A nested filter lets a sibling
+   *  condition mask a one-sided branch change (an enum in the same and/or can
+   *  make both sides agree again); a flat atom has nothing to mask it. */
+  const OP_FILTERS: LayerFilter[] = [
+    { kind: "atom", field: "v", op: FILTER_OP.BETWEEN, range: [2, 5] },
+    { kind: "atom", field: "v", op: FILTER_OP.EQ, value: 3 },
+    { kind: "atom", field: "v", op: FILTER_OP.NE, value: 3 },
+    { kind: "atom", field: "v", op: FILTER_OP.IN, values: [3, 7] },
+    { kind: "atom", field: "v", op: FILTER_OP.IN, values: [] },
+  ];
   const BAGS: Readonly<Record<string, unknown>>[] = [
     {},
     { v: 0, w: 3, type: "a" },
@@ -818,17 +764,68 @@ describe("compiled predicate parity with the interpreter", () => {
     { v: Infinity, w: 4, type: "a" },
     { v: "3", w: 0, type: 1 },
     { v: 4, w: 4, type: "b" },
+    // Exact bounds and their neighbourhood: an off-by-one on either side of
+    // between [2, 5] must change a result, not just a masked sibling's.
+    { v: 2 },
+    { v: 5 },
+    { v: 1.999 },
+    { v: 5.001 },
+    { v: -0 },
+    { w: 3 },
+    { v: NaN },
+    { v: true, type: "a" },
+    { v: null, type: "a" },
+    { v: [1, 2], type: "a" },
   ];
 
-  it("matches the interpreter on every filter and field bag", () => {
-    for (const filter of FILTERS) {
+  /** Pairs where two predicates disagree. The parity assertion and its teeth
+   *  both go through this one comparison, so a vacuous helper cannot pass. */
+  const disagreements = (
+    left: (fields: Readonly<Record<string, unknown>>, filter: LayerFilter) => boolean,
+    right: (fields: Readonly<Record<string, unknown>>, filter: LayerFilter) => boolean,
+    filters: ReadonlyArray<LayerFilter> = [...FILTERS, ...OP_FILTERS],
+  ): string[] => {
+    const out: string[] = [];
+    for (const filter of filters) {
       for (const fields of BAGS) {
-        expect(
-          compiledMatches(fields, filter),
-          `filter=${filterKey(filter)} fields=${JSON.stringify(fields)}`,
-        ).toBe(matchesValues(fields, filter));
+        if (left(fields, filter) !== right(fields, filter)) {
+          out.push(`filter=${filterKey(filter)} fields=${JSON.stringify(fields)}`);
+        }
       }
     }
+    return out;
+  };
+
+  it("covers every FILTER_OP value with a flat atom case", () => {
+    const covered = new Set(
+      OP_FILTERS.flatMap(f => (f?.kind === "atom" ? [f.op] : [])),
+    );
+    expect([...covered].sort()).toEqual([...Object.values(FILTER_OP)].sort());
+  });
+
+  it("matches the interpreter on every filter and field bag", () => {
+    expect(disagreements(compiledMatches, matchesValues)).toEqual([]);
+  });
+
+  it("the parity comparison is not vacuous: a one-sided boundary stub is caught", () => {
+    // The interpreter, except that the between upper bound is exclusive - the
+    // exact off-by-one the old hand-written case table could not see.
+    const exclusiveUpper = (
+      fields: Readonly<Record<string, unknown>>,
+      filter: LayerFilter,
+    ): boolean =>
+      filter?.kind === "atom" &&
+      filter.op === FILTER_OP.BETWEEN &&
+      typeof fields.v === "number" &&
+      fields.v === filter.range?.[1]
+        ? false
+        : matchesValues(fields, filter);
+    const caught = disagreements(compiledMatches, exclusiveUpper);
+    expect(
+      caught.some(m => m.includes('fields={"v":5}') && m.includes("between")),
+      caught.join("\n"),
+    ).toBe(true);
+    expect(disagreements(compiledMatches, matchesValues)).toEqual([]);
   });
 
   it("keeps empty and/or, missing fields, non-finite and enum-empty semantics", () => {
