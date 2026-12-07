@@ -1052,6 +1052,54 @@ describe("rowNoun group branch (focusLayer hidden path)", () => {
     });
   });
 
+  it("lifts every pane of a group layer and fits the union bounds", () => {
+    // A folium FeatureGroup holds mixed geometry: each child paints into its
+    // own pane. Lifting only the first child's pane is the reported defect
+    // ("focus only reached one sub-layer"); every adopted pane must be
+    // marked, and the fitted bounds must be the group's union.
+    const panes = new Map<string, HTMLElement>();
+    map.getPane.mockImplementation((name: string) => {
+      if (!panes.has(name)) panes.set(name, document.createElement("div"));
+      return panes.get(name)!;
+    });
+    const leaf = (paneName: string) => ({
+      options: { pane: paneName },
+      getBounds: () => ({
+        isValid: () => true,
+        getSouthWest: () => ({ lat: 30, lng: 100 }),
+        getNorthEast: () => ({ lat: 40, lng: 110 }),
+      }),
+    });
+    const union = {
+      isValid: () => true,
+      getSouthWest: () => ({ lat: 30, lng: 100 }),
+      getNorthEast: () => ({ lat: 40, lng: 110 }),
+    };
+    manager.registerLayer({
+      id: "grp2",
+      name: "Grouped",
+      role: "overlay",
+      layer: {
+        options: {},
+        eachLayer: (cb: (child: unknown) => void) => {
+          cb(leaf("group_a"));
+          cb(leaf("group_b"));
+        },
+        getBounds: () => union,
+      } as unknown as L.Layer,
+    });
+
+    ui.focusLayer("grp2");
+
+    expect(panes.get("group_a")?.classList.contains(CONST.CLASSES.FOCUS_PANE)).toBe(
+      true,
+    );
+    expect(panes.get("group_b")?.classList.contains(CONST.CLASSES.FOCUS_PANE)).toBe(
+      true,
+    );
+    expect(map.fitBounds).toHaveBeenCalledWith(union, expect.anything());
+  });
+
   describe("focus timers and the panel's timer owner", () => {
     it("releases the auto-dismiss timer with the panel", () => {
       vi.useFakeTimers();
