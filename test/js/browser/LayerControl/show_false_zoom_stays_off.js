@@ -16,22 +16,26 @@ async () => {
   const api = map.foliplus && map.foliplus.LayerAPI;
   if (!api) return { error: "LayerAPI not found" };
 
+  const mgr = window.__layerCtrl && window.__layerCtrl.mgr;
   // Debug: inspect what's available.
   const debug = {
-    hasFindLayer: typeof api.findLayer,
+    hasFindLayer: mgr ? typeof mgr.findLayer : undefined,
     layersCount: api.layers ? api.layers.length : null,
     layersIds: api.layers ? api.layers.map(l => l.id) : null,
     mapLayers: map._layers ? Object.keys(map._layers) : null,
   };
 
-  // api.layers is LayerController's getter; the lightweight stub has a frozen [].
-  // findLayer exists only on the real LayerController.
+  // api.layers is the mounted facade's getter; findLayer is controller-internal
+  // test support reached through window.__layerCtrl, never the public LayerAPI.
   let layer = null;
-  if (api.findLayer) {
-    layer = api.findLayer(id);
+  if (mgr) {
+    layer = mgr.findLayer(id);
   }
   if (!layer) {
-    return { error: `layer ${id} not found via LayerAPI.findLayer`, debug };
+    return {
+      error: `layer ${id} not found via __layerCtrl.mgr.findLayer`,
+      debug,
+    };
   }
 
   const beforeOnMap = map.hasLayer(layer);

@@ -411,9 +411,15 @@ describe("LayerController", () => {
         false,
       );
     }
-    // `layers` must stay a getter: isRealLayerControl distinguishes the
-    // facade from the lightweight stub by that descriptor.
-    expect(Object.getOwnPropertyDescriptor(api, "layers")?.get).toBeTypeOf("function");
+    // Every contract slot consumers feature-detect must stay a getter:
+    // isRealLayerControl distinguishes the facade from the lightweight stub
+    // by the `layers` descriptor, and the other two are read as capabilities.
+    for (const key of ["layers", "capabilities", "isLayerControl"]) {
+      expect(
+        Object.getOwnPropertyDescriptor(api, key)?.get,
+        `${key} must stay a getter`,
+      ).toBeTypeOf("function");
+    }
     expect(api.view).toBeTypeOf("function");
   });
 

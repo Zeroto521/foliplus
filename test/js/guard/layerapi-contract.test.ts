@@ -492,6 +492,38 @@ const facadeKeys = (
   return { keys: keys.sort(), spread, found: true };
 };
 
+/** The mount must call narrowLayerApi(this). Parsed, not grepped: a comment
+ *  mentioning the call must not satisfy the pin. */
+const mountViolations = (src: string): string[] => {
+  const sf = parse(CONTROLLER, src);
+  const hits: string[] = [];
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (ts.isPropertyAssignment(node) && node.name.getText(sf) === "layerApiOf") {
+      found = true;
+      let mounts = false;
+      const walk = (n: ts.Node): void => {
+        if (
+          ts.isCallExpression(n) &&
+          ts.isIdentifier(n.expression) &&
+          n.expression.text === "narrowLayerApi"
+        ) {
+          mounts = true;
+        }
+        ts.forEachChild(n, walk);
+      };
+      walk(node.initializer);
+      if (!mounts) {
+        hits.push(`${CONTROLLER}: layerApiOf does not mount narrowLayerApi(this)`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  if (!found) hits.push(`${CONTROLLER}: layerApiOf not found`);
+  return hits;
+};
+
 describe("LayerAPI mounted facade", () => {
   it("exposes exactly the contract members, never the controller", () => {
     // The mounted object is the runtime entry point: a member outside the
@@ -501,7 +533,7 @@ describe("LayerAPI mounted facade", () => {
     expect(found, "narrowLayerApi facade object literal must exist").toBe(true);
     expect(spread, "a spread would hide the exposed key set").toBe(false);
     expect(keys).toEqual(publicInterfaceNames(read(QTYPE)));
-    expect(read(CONTROLLER)).toContain("narrowLayerApi(this)");
+    expect(mountViolations(read(CONTROLLER))).toEqual([]);
   });
 
   it("turns RED on an extra member", () => {
@@ -512,6 +544,21 @@ describe("LayerAPI mounted facade", () => {
     expect(injected).not.toBe(read(CONTROLLER));
     const contract = new Set(publicInterfaceNames(read(QTYPE)));
     expect(facadeKeys(injected).keys.filter(key => !contract.has(key))).toEqual(["ui"]);
+  });
+
+  it("turns RED when the mount reverts to the controller", () => {
+    const mount = "layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),";
+    const reverted = read(CONTROLLER).replace(mount, "layerApiOf: () => this,");
+    expect(reverted).not.toBe(read(CONTROLLER));
+    expect(mountViolations(reverted)).toEqual([
+      `${CONTROLLER}: layerApiOf does not mount narrowLayerApi(this)`,
+    ]);
+    // A comment naming the call is not a mount.
+    const commented = read(CONTROLLER).replace(
+      mount,
+      "layerApiOf: () => /* narrowLayerApi(this) */ this,",
+    );
+    expect(mountViolations(commented)).toHaveLength(1);
   });
 
   it("turns RED on a dropped contract member", () => {
