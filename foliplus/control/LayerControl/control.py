@@ -106,14 +106,6 @@ class LayerControl(BaseControl):
         (the only two in the glyph table); another family needs its own
         glyph table and is a separate task.
 
-    locale : str or LocaleConfig, optional
-        Language code ("en", "zh") or a LocaleConfig instance.
-        Defaults to auto-detection, falling back to English.
-
-    panel_open : bool, default False
-        Initial open state of the panel, when the control has one. A stored
-        user choice wins over it (intent > declared > author).
-
     folders : dict, optional
         Central folder-defaults config: author-declared default folded state
         per folder, keyed by role (multiple folders per role — hence the
@@ -131,6 +123,14 @@ class LayerControl(BaseControl):
         Declarations of the same name (NFC → whitespace-fold → trim →
         lower-case) merge within one section: the display name keeps the first
         spelling, ``folded`` is last-wins.
+
+    panel_open : bool, default False
+        Initial open state of the panel, when the control has one. A stored
+        user choice wins over it (intent > declared > author).
+
+    locale : str or LocaleConfig, optional
+        Language code ("en", "zh") or a LocaleConfig instance.
+        Defaults to auto-detection, falling back to English.
 
     Examples
     --------
@@ -293,10 +293,10 @@ class LayerControl(BaseControl):
                 ),
             ),
         ] = None,
-        locale: str | LocaleConfig | None = None,
         panel_open: bool = False,
+        locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, locale=locale, panel_open=panel_open)
+        super().__init__(position=position, panel_open=panel_open, locale=locale)
         self.label_collide = label_collide
         self.collapse_on_outside = collapse_on_outside
         self.icon_prefix = icon_prefix

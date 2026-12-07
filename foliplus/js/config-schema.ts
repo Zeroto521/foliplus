@@ -8,7 +8,7 @@
 // control interfaces are stricter and use the schema's optional flag.
 import type { ControlPosition } from "leaflet";
 
-const SCHEMA_FINGERPRINT = "b15c7588cc92";
+const SCHEMA_FINGERPRINT = "6cb8e696e186";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -73,13 +73,11 @@ interface ConfigExport extends ConfigCommon {
   scale: number;
   max_pixels: number | null; // Null disables the pixel limit.
   timeout: number;
-  panel_open: boolean;
 }
 
 interface ConfigFullscreen extends ConfigCommon {
   hide_self: boolean;
   hide_others: boolean;
-  panel_open: boolean;
 }
 
 interface ConfigHeatmap extends ConfigCommon {
@@ -123,7 +121,6 @@ interface ConfigLayer extends ConfigCommon {
 
 interface ConfigLocate extends ConfigCommon {
   zoom: number;
-  panel_open: boolean;
 }
 
 interface ConfigMeasure extends ConfigCommon {
@@ -145,7 +142,6 @@ interface ConfigMeasure extends ConfigCommon {
 
 interface ConfigScale extends ConfigCommon {
   show_zoom: boolean;
-  panel_open: boolean;
 }
 
 interface ConfigSearch extends ConfigCommon {
@@ -170,7 +166,6 @@ interface ComponentConfig {
   scale?: number;
   max_pixels?: number | null; // Null disables the pixel limit.
   timeout?: number;
-  panel_open?: boolean;
   hide_self?: boolean;
   hide_others?: boolean;
   /** Point layer name selected on first load; a persisted user selection wins. */
@@ -197,6 +192,7 @@ interface ComponentConfig {
   zoom_range?: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder?: string | null;
+  panel_open?: boolean;
   label_collide?: boolean;
   icon_prefix?: "fa-solid" | "fa-regular";
   folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, folded last-wins).

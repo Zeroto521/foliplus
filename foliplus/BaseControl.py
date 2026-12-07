@@ -69,16 +69,16 @@ class BaseControl(JSCSSMixin, MacroElement):
     position : str, default "topleft"
         One of "topleft", "topright", "bottomleft", "bottomright".
 
-    locale : str or LocaleConfig, optional
-        Language code ("en", "zh") or a :class:`LocaleConfig` instance. If
-        omitted, the browser's ``navigator.language`` is used at runtime to select the
-        appropriate locale table, falling back to English.
-
     panel_open : bool, default False
         Initial open state of the control's panel, when it has one. It is the
         author's default only: a user's own open/close choice, once persisted,
         wins over it (intent > declared > author). Controls without a panel
         accept the parameter but do not use it.
+
+    locale : str or LocaleConfig, optional
+        Language code ("en", "zh") or a :class:`LocaleConfig` instance. If
+        omitted, the browser's ``navigator.language`` is used at runtime to select the
+        appropriate locale table, falling back to English.
     """
 
     #: Instance attributes re-exported as JS ``CONFIG`` keys (key name == attr name).
@@ -140,8 +140,8 @@ class BaseControl(JSCSSMixin, MacroElement):
         self,
         *,
         position: ControlPosition = "topleft",
-        locale: str | LocaleConfig | None = None,
         panel_open: bool = False,
+        locale: str | LocaleConfig | None = None,
     ):
         super().__init__()
         self._name = self.__class__.__name__

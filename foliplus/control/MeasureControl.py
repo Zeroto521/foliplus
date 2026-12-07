@@ -138,13 +138,13 @@ class MeasureControl(BaseControl):
         toolbar stays visible). Measurements are never hidden or deleted by
         this declaration — it gates the toolbar, not the data.
 
-    locale : str or LocaleConfig, optional
-        Language code ("en", "zh") or a LocaleConfig instance.
-        Defaults to auto-detection, falling back to English.
-
     panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
         user choice wins over it (intent > declared > author).
+
+    locale : str or LocaleConfig, optional
+        Language code ("en", "zh") or a LocaleConfig instance.
+        Defaults to auto-detection, falling back to English.
 
     Examples
     --------
@@ -279,10 +279,10 @@ class MeasureControl(BaseControl):
                 ),
             ),
         ] = None,
-        locale: str | LocaleConfig | None = None,
         panel_open: bool = False,
+        locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, locale=locale, panel_open=panel_open)
+        super().__init__(position=position, panel_open=panel_open, locale=locale)
         self.show_bearing = show_bearing
         # The author's folder declaration is normalised once, at construction, so
         # CONF carries the cleaned spelling the runtime groups on (NFC + trim +

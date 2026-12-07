@@ -84,10 +84,6 @@ class ExportControl(BaseControl):
         Language code ("en", "zh") or a LocaleConfig instance.
         Defaults to auto-detection, falling back to English.
 
-    panel_open : bool, default False
-        Initial open state of the panel, when the control has one. A stored
-        user choice wins over it (intent > declared > author).
-
     Examples
     --------
     >>> import folium
@@ -151,9 +147,8 @@ class ExportControl(BaseControl):
         ] = 10_240_000,
         timeout: Annotated[int, Bound(0, None)] = 7500,
         locale: str | LocaleConfig | None = None,
-        panel_open: bool = False,
     ):
-        super().__init__(position=position, locale=locale, panel_open=panel_open)
+        super().__init__(position=position, locale=locale)
         self.filename = filename
         self.format = format
         self.quality = quality

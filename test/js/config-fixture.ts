@@ -9,7 +9,6 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
     filename: "map",
     format: "png",
     max_pixels: 10240000,
-    panel_open: false,
     quality: 0.92,
     scale: 2,
     timeout: 7500,
@@ -17,7 +16,6 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
   FullscreenControl: {
     hide_others: true,
     hide_self: true,
-    panel_open: false,
   },
   HeatmapControl: {
     agg: "count",
@@ -51,7 +49,6 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
     roles: null,
   },
   LocateControl: {
-    panel_open: false,
     zoom: 15,
   },
   MeasureControl: {
@@ -68,7 +65,6 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
     zoom_range: null,
   },
   ScaleControl: {
-    panel_open: false,
     show_zoom: true,
   },
   SearchControl: {

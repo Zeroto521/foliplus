@@ -157,13 +157,13 @@ class HeatmapControl(BaseControl):
         zoom range, warns once and is treated as undeclared (the control stays
         visible) — never as a declaration that hides it everywhere.
 
-    locale : str or LocaleConfig, optional
-        Language code ("en", "zh") or a LocaleConfig instance.
-        Defaults to auto-detection, falling back to English.
-
     panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
         user choice wins over it (intent > declared > author).
+
+    locale : str or LocaleConfig, optional
+        Language code ("en", "zh") or a LocaleConfig instance.
+        Defaults to auto-detection, falling back to English.
 
     Examples
     --------
@@ -270,10 +270,10 @@ class HeatmapControl(BaseControl):
         collapse_on_outside: bool = True,
         zoom_range: ZOOM_RANGE_ARG = None,
         folder: FOLDER_ARG = None,
-        locale: str | LocaleConfig | None = None,
         panel_open: bool = False,
+        locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, locale=locale, panel_open=panel_open)
+        super().__init__(position=position, panel_open=panel_open, locale=locale)
         self.layer = layer
         self.agg = agg
         self.field = field

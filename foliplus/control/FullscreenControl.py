@@ -28,10 +28,6 @@ class FullscreenControl(BaseControl):
         Language code ("en", "zh") or a LocaleConfig instance.
         Defaults to auto-detection, falling back to English.
 
-    panel_open : bool, default False
-        Initial open state of the panel, when the control has one. A stored
-        user choice wins over it (intent > declared > author).
-
     Examples
     --------
     >>> import folium
@@ -47,8 +43,7 @@ class FullscreenControl(BaseControl):
         hide_self: bool = True,
         hide_others: bool = True,
         locale: str | LocaleConfig | None = None,
-        panel_open: bool = False,
     ):
-        super().__init__(position=position, locale=locale, panel_open=panel_open)
+        super().__init__(position=position, locale=locale)
         self.hide_self = hide_self
         self.hide_others = hide_others
