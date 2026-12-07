@@ -12,6 +12,7 @@ import {
   runCli,
   scan,
   scanCommandSeam,
+  scanEmissionBypass,
 } from "#script/check/event-origin.mjs";
 
 const EVENTS_SRC = 'import { EVENTS } from "#core/event/index.js";\n';
@@ -186,7 +187,7 @@ describe("event-origin: scan and CLI", () => {
       try {
         expect(runCli([root])).toBe(0);
         expect(log).toHaveBeenCalledWith(
-          "event-origin: OK \u2014 every publish carries an origin; command layer has one publish seam",
+          "event-origin: OK \u2014 every publish carries an origin; command layer has one publish seam; no event-emission bypass",
         );
       } finally {
         log.mockRestore();
@@ -347,6 +348,77 @@ describe("event-origin: command layer publish seam", () => {
       src(
         "foliplus/js/core/layer/command/effect.ts",
         "const run = ({ ports }) => ports.publish(1, []);",
+      ),
+    ]);
+    expect(v).toEqual([]);
+  });
+});
+
+describe("event-origin: emission funnel", () => {
+  const src = (rel: string, source: string) => ({ rel, source });
+
+  it("flags a Leaflet fire in core/layer", () => {
+    const v = scanEmissionBypass([
+      src("foliplus/js/core/layer/runtime/layerFactory.ts", "map.fire('x');"),
+    ]);
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("event-bus funnel");
+    expect(v[0].line).toBe(1);
+  });
+
+  it("flags a fireEvent in LayerControl", () => {
+    const v = scanEmissionBypass([
+      src("foliplus/js/control/LayerControl/controller.ts", "target.fireEvent('y');"),
+    ]);
+    expect(v.some(x => x.message.includes("fireEvent() emits outside"))).toBe(true);
+  });
+
+  it("flags a raw DOM dispatchEvent outside the allowlist", () => {
+    const v = scanEmissionBypass([
+      src(
+        "foliplus/js/control/LayerControl/domain/x.ts",
+        "el.dispatchEvent(new Event('change'));",
+      ),
+    ]);
+    expect(v).toHaveLength(1);
+  });
+
+  it("allows the two reviewed native change dispatches", () => {
+    const v = scanEmissionBypass([
+      src(
+        "foliplus/js/control/LayerControl/ui/focus/index.ts",
+        "checkbox.dispatchEvent(new Event('change'));",
+      ),
+      src(
+        "foliplus/js/ui/listbox/dropdown.ts",
+        "state.native.dispatchEvent(new Event('change'));",
+      ),
+    ]);
+    expect(v).toEqual([]);
+  });
+
+  it("reports a stale allowlist entry when the native dispatch disappears", () => {
+    const v = scanEmissionBypass([
+      src("foliplus/js/control/LayerControl/ui/focus/index.ts", "const x = 1;"),
+      src(
+        "foliplus/js/ui/listbox/dropdown.ts",
+        "state.native.dispatchEvent(new Event('change'));",
+      ),
+    ]);
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("stale allowlist entry dispatchEvent()");
+  });
+
+  it("ignores the same shapes outside foliplus/js", () => {
+    const v = scanEmissionBypass([src("test/js/guard/x.test.ts", "map.fire('x');")]);
+    expect(v).toEqual([]);
+  });
+
+  it("teeth: a bus-only source has no bypass", () => {
+    const v = scanEmissionBypass([
+      src(
+        "foliplus/js/core/layer/command/apply.ts",
+        "publish(bus, EVENTS.LAYER_CHANGE, {}, ORIGIN);",
       ),
     ]);
     expect(v).toEqual([]);
