@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  allowlistAtRef,
   blobId,
   diffSummary,
   fileContent,
@@ -19,6 +20,9 @@ import {
   patchHunks,
   patchPreservesMain,
   runCli,
+  scanMergeReverts,
+  staleAllowlist,
+  staleNewEntries,
 } from "#script/check/merge-fidelity.mjs";
 
 type Violation = { commit: string; file: string; summary: string; kind: string };
@@ -464,6 +468,45 @@ describe("main (CLI, real throwaway git repo)", () => {
     }
   }, 30000);
 
+  it("fails a new allowlist entry that suppressed nothing", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchG: true,
+      mainTouchF: true,
+      mainTouchG: true,
+      resolve: (git, repo) => {
+        git(["checkout", "--theirs", "G.txt"], repo);
+        git(["checkout", "HEAD", "--", "F.txt"], repo);
+        git(["add", "-A"]);
+        git(["commit", "-q", "--no-edit"]);
+      },
+    });
+    const allowPath = join(repo, "allow.json");
+    writeFileSync(
+      allowPath,
+      JSON.stringify([
+        { file: "F.txt", reason: "reviewed conflict resolution" },
+        { file: "G.txt", reason: "never needed" },
+      ]),
+    );
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const code = main(
+        parseArgs([
+          `--cwd=${repo}`,
+          `--base=${baseRef}`,
+          `--main=${mainRef}`,
+          `--allowlist=${allowPath}`,
+        ]),
+      );
+      expect(code).toBe(1);
+      expect(error.mock.calls.flat().join(" ")).toContain("G.txt");
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
+  }, 30000);
+
   it("exits 0 on a clean merge", () => {
     const { repo, baseRef, mainRef } = buildMergedRepo({
       branchTouchG: true,
@@ -880,6 +923,44 @@ describe("content-level merge fidelity", () => {
     git(["checkout", "-q", "br"]);
     expect(detect({ repo, main: mainRef, allowlist: ["F.txt"] })).toEqual([]);
   }, 30000);
+
+  it("records the allowlist entry that actually suppressed a violation", () => {
+    const { repo, baseRef, mainRef } = buildMergedRepo({
+      branchTouchG: true,
+      mainTouchF: true,
+      mainTouchG: true,
+      resolve: (git, repo) => {
+        git(["checkout", "--theirs", "G.txt"], repo);
+        git(["checkout", "HEAD", "--", "F.txt"], repo);
+        git(["add", "-A"]);
+        git(["commit", "-q", "--no-edit"]);
+      },
+    });
+    const scan = scanMergeReverts({
+      repo,
+      base: baseRef,
+      main: mainRef,
+      allowlist: ["F.txt"],
+    });
+    if ("error" in scan) throw new Error(scan.error);
+    expect(scan.violations).toEqual([]);
+    expect([...scan.hits]).toEqual(["F.txt"]);
+  }, 30000);
+
+  it("reports allowlist entries that suppressed nothing", () => {
+    expect(staleAllowlist(["F.txt", "G.txt"], new Set(["F.txt"]))).toEqual(["G.txt"]);
+    expect(staleAllowlist([], new Set())).toEqual([]);
+  });
+
+  it("enforces only the entries this branch added", () => {
+    const previous = new Set(["old.txt"]);
+    expect(
+      staleNewEntries(["old.txt", "new.txt"], previous, new Set(["new.txt"])),
+    ).toEqual([]);
+    expect(staleNewEntries(["old.txt", "new.txt"], previous, new Set())).toEqual([
+      "new.txt",
+    ]);
+  });
 });
 describe("low-level git helpers", () => {
   it("normalizes Windows separators and a leading ./", () => {
@@ -909,6 +990,13 @@ describe("low-level git helpers", () => {
 });
 
 describe("checked-in merge-fidelity allowlist", () => {
+  it("reads the same entries at a ref as the working tree", () => {
+    const path = "script/check/merge-fidelity-allowlist.json";
+    expect(allowlistAtRef("HEAD", path, process.cwd())).toEqual(
+      loadAllowlist(path, process.cwd()),
+    );
+  });
+
   it("gives every entry a non-empty reason", () => {
     const entries = JSON.parse(
       readFileSync(resolve("script/check/merge-fidelity-allowlist.json"), "utf8"),
