@@ -390,6 +390,33 @@ describe("LayerController", () => {
 
   // ── destroy lifecycle ──
 
+  it("mounts a narrow facade: the map's LayerAPI is not the controller", () => {
+    // The type hides LayerController's internals, but the mounted object used
+    // to be the controller itself, so a runtime holder could still reach
+    // ui/domain/orderDoc/init/destroy. The facade makes the type and the
+    // runtime the same boundary; layerapi-contract pins the full key set.
+    const api = map.foliplus.LayerAPI as unknown as Record<string, unknown>;
+    expect(api).not.toBe(manager);
+    for (const internal of [
+      "ui",
+      "domain",
+      "label",
+      "orderDoc",
+      "init",
+      "destroy",
+      "layerRegistry",
+      "persistence",
+    ]) {
+      expect(internal in api, `internal ${internal} leaked through LayerAPI`).toBe(
+        false,
+      );
+    }
+    // `layers` must stay a getter: isRealLayerControl distinguishes the
+    // facade from the lightweight stub by that descriptor.
+    expect(Object.getOwnPropertyDescriptor(api, "layers")?.get).toBeTypeOf("function");
+    expect(api.view).toBeTypeOf("function");
+  });
+
   it("destroy reverts to lightweight LayerAPI", () => {
     expect(map.foliplus.LayerAPI).toBeDefined();
     expect(map.foliplus.LayerAPI.layers.length).toBe(2);
