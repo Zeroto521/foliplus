@@ -162,6 +162,17 @@ const isEditableEl = (el: Element): boolean => {
   return attr === "true" || attr === "";
 };
 
+/** Whether the element is a native editing surface that keeps its own keys:
+ *  a form field or a contenteditable host. The contenteditable half is
+ *  {@link isEditableEl} (attribute read, jsdom-safe); the tag half is the same
+ *  editor family {@link nativeClass} classifies. One definition for every
+ *  consumer that asks "is this a native editor". */
+const isNativeEditor = (el: Element): boolean => {
+  const tag = el.tagName.toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return true;
+  return isEditableEl(el);
+};
+
 /** Classify an element into the native-consumer family it belongs to.
  *  An unrecognized `input` type defers to native rather than claiming:
  *  browsers normalize it to text, and deferring a key is harmless where
@@ -239,6 +250,7 @@ export {
   claimKeys,
   isKeyClaimed,
   isNativeControl,
+  isNativeEditor,
   keyOwner,
   nativeClass,
   nativeConsumesKey,
