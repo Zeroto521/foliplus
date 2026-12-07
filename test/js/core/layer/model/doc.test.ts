@@ -16,6 +16,7 @@ import {
   freeFolderDocKey,
   layerKeyOf,
   moveInto,
+  parsePersistedFilter,
   rankFirst,
   renameBranch,
   restore,
@@ -80,7 +81,10 @@ describe("order doc: filter intents ride on the same document", () => {
     const doc = defaultDoc([]);
     doc.filters = setFilterIntent(doc.filters, "a", "generic", ATOM);
     doc.filters = setFilterIntent(doc.filters, "a", "heatmap:pts", null);
-    const clean = sanitizeOrderDoc(JSON.parse(JSON.stringify(doc)));
+    const clean = sanitizeOrderDoc(
+      JSON.parse(JSON.stringify(doc)),
+      parsePersistedFilter,
+    );
     expect(clean?.filters).toEqual(doc.filters);
   });
 
@@ -89,7 +93,7 @@ describe("order doc: filter intents ride on the same document", () => {
       nodes: { bare: { kind: ORDER_KIND.LAYER, parent: null, rank: rankFirst() } },
       filters: {},
     };
-    expect(sanitizeOrderDoc(raw)).toBeNull();
+    expect(sanitizeOrderDoc(raw, parsePersistedFilter)).toBeNull();
   });
 
   it("sanitize drops an invalid filter entry without dropping the nodes", () => {
@@ -97,7 +101,7 @@ describe("order doc: filter intents ride on the same document", () => {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: rankFirst() } },
       filters: { a: { generic: { touched: false, value: ATOM } } },
     };
-    const clean = sanitizeOrderDoc(raw);
+    const clean = sanitizeOrderDoc(raw, parsePersistedFilter);
     expect(clean?.nodes).toEqual(raw.nodes);
     expect(clean?.filters).toBeUndefined();
   });

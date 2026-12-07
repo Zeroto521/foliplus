@@ -10,6 +10,7 @@ import {
   moveBranch,
   moveInto,
   moveToIndex,
+  parsePersistedFilter,
   renameBranch,
   restore,
   sanitizeOrderDoc,
@@ -153,6 +154,7 @@ describe("isOrderDoc", () => {
         },
         "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:d", rank: "a0" },
       }),
+      parsePersistedFilter,
     );
     expect(s).not.toBeNull();
     expect(s!.nodes["layer:x"]).toMatchObject({
