@@ -51,7 +51,8 @@ const countMatches = (
   return { total, files };
 };
 
-const countCalls = (dir: string, needle: string) => countMatches(sourcesOf(dir), needle);
+const countCalls = (dir: string, needle: string) =>
+  countMatches(sourcesOf(dir), needle);
 
 describe("resolve-once", () => {
   beforeEach(() => {

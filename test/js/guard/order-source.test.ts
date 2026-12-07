@@ -389,7 +389,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const staleOwners = (sources: Map<string, string>): string[] =>
       Object.entries(owners)
         .filter(([rel, re]) => !(sources.get(rel) ?? "").match(re))
-        .map(([rel]) => rel + ": owner no longer holds its literal");
+        .map(([rel]) => `${rel}: owner no longer holds its literal`);
     const ownerSources = new Map([
       [allowRank, stripComments(readFileSync(join(JS_ROOT, allowRank), "utf-8"))],
       [allowStorage, stripComments(readFileSync(join(JS_ROOT, allowStorage), "utf-8"))],
@@ -398,8 +398,8 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     // Teeth: an owner that stops spelling its literal is reported, never
     // silently exempted.
     expect(staleOwners(new Map([[allowRank, "const x = 1;"]]))).toEqual([
-      allowRank + ": owner no longer holds its literal",
-      allowStorage + ": owner no longer holds its literal",
+      `${allowRank}: owner no longer holds its literal`,
+      `${allowStorage}: owner no longer holds its literal`,
     ]);
     expect(
       hits,
