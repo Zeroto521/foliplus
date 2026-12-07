@@ -1,7 +1,7 @@
 // ui/panel/fold — fold/expand panel shell: toggle bindings, outside-press
 // collapse, overlay entry, fold control and the shared panel header.
 //
-// Statically imported by panelHost and rowPanel; it owns no Leaflet global and
+// Statically imported by host and rowPanel; it owns no Leaflet global and
 // no core-tier import (overlay registration and gesture isolation arrive as
 // ports from the core/leaflet adapters). Uses dom and cssVar directly instead of
 // reading them from the runtime global.

@@ -19,7 +19,7 @@ type PanelResetFocus = HTMLElement | (() => HTMLElement | null);
 
 /** The shared diagnostic channel: a step failure is never silent, even for a
  *  caller that forgot its own hook. */
-const log = createLogger("panelReset");
+const log = createLogger("reset");
 
 /** One restore step. A surface declares its dimensions as steps instead of one
  *  opaque closure so a single broken dimension cannot take the rest down with
