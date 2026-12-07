@@ -90,12 +90,12 @@ import {
   type LayerFilter,
   type LayerInfoRegistry,
   type LayerKind,
-  NODE_KEY_PREFIX,
   type OrderDoc,
   type PaneManager,
   ROLE,
   ensureLayerAPI,
   findLayer,
+  layerIdOf,
 } from "#core/layer/index.js";
 import { unregisterIconReplay } from "#core/leaflet/index.js";
 import { isGroupLike } from "#core/leafletAdapter.js";
@@ -459,10 +459,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // effect helpers to run — every value is read back from the registry or
   // LayerAPI.view(), never from the payload.
   let appliedViewVersion = -1;
-  const viewIdOf = (key: string): string =>
-    key.startsWith(NODE_KEY_PREFIX.LAYER)
-      ? key.slice(NODE_KEY_PREFIX.LAYER.length)
-      : key;
+  const viewIdOf = (key: string): string => layerIdOf(key) ?? key;
   const applyRowEffects = (
     id: string,
     membershipHint: boolean,
