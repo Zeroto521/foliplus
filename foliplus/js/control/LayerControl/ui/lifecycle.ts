@@ -3,7 +3,10 @@
 // in index.ts keeps one-line delegates; this module owns the actual wiring
 // so index.ts stays a state + delegates shell.
 import * as CONST from "../const.js";
+import { type ControlStatePersistence } from "../controlState.js";
 import { handleMoreClick, registerInteractions } from "../interaction.js";
+import { type LabelManager } from "../label/index.js";
+import { type LayerPersistence } from "../persistence/index.js";
 import {
   NO_DELTA,
   applyProjection,
@@ -76,12 +79,34 @@ import { forgetDegradedHint } from "./style/valuePaint.js";
 import type { LayerUI } from "./surface.js";
 import {
   EVENTS,
+  type EventBus,
   type EventPayloadMap,
+  type SettledOperation,
   VIEW_CHANGE_HINT_KIND,
   ensureEvents,
 } from "#core/event/index.js";
-import { NODE_KEY_PREFIX, ROLE } from "#core/layer/index.js";
+import {
+  COMMAND_TYPES,
+  type Command,
+  type LayerAPI,
+  type LayerFilter,
+  type LayerInfoRegistry,
+  type LayerKind,
+  NODE_KEY_PREFIX,
+  type OrderDoc,
+  type PaneManager,
+  ROLE,
+  ensureLayerAPI,
+  findLayer,
+} from "#core/layer/index.js";
+import { unregisterIconReplay } from "#core/leaflet/index.js";
+import { isGroupLike } from "#core/leafletAdapter.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import { type Debounced } from "#platform/debounce.js";
+import { finalize } from "#platform/finalize.js";
+import { type FrameBatch } from "#platform/frameBatch.js";
+import { type Logger } from "#platform/type.js";
 
 /**
  * The teardown step name for one bus event: strip the bus prefix, then flatten
@@ -792,9 +817,303 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
 const unbindEvents = (ui: LayerUI): void => {
   createTeardownScope(ui).dispose().throwIfFailed();
 };
+/** The panel-facing surface of the UI shell: the members the host drives. */
+type PanelUI = LayerUI & {
+  attachUI: (containerDiv: HTMLElement) => void;
+  releaseStyleApplies: () => void;
+  unbindEvents: () => void;
+};
+
+/** Ports the panel host reads from the controller. Every port is a lazy getter:
+ *  the host holds no state, so a notify that re-enters or destroys the control
+ *  mid-call observes the same values a direct field read would have. */
+interface PanelHostDeps {
+  mapOf: () => L.Map;
+  uiOf: () => PanelUI | null;
+  uiContainerOf: () => HTMLElement | null;
+  clearUi: () => void;
+  clearUiContainer: () => void;
+  markDestroyed: () => void;
+  isDestroyedOf: () => boolean;
+  isEnforcingOf: () => boolean;
+  debouncedEnforceOf: () => Debounced;
+  leafClassCacheOf: () => {
+    invalidate: () => void;
+    forget: (layer: L.Layer) => void;
+  };
+  registryOf: () => LayerInfoRegistry;
+  panesOf: () => PaneManager;
+  countsOf: () => { listen: () => void; dispose: () => void };
+  labelOf: () => LabelManager;
+  filterFrameOf: () => FrameBatch<string, LayerFilter | undefined>;
+  persistenceOf: () => LayerPersistence;
+  controlStateOf: () => ControlStatePersistence;
+  eventsOf: () => EventBus;
+  logOf: () => Logger;
+  layerApiOf: () => LayerAPI;
+  onIconReplayOf: () => (leaf: L.Layer) => void;
+  markOwningSurfaceDirty: (layer: L.Layer, opts?: { includeSelf?: boolean }) => boolean;
+  hasUnresolvedLayers: () => boolean;
+  beginOperation: () => SettledOperation;
+  emitLayerChange: (id: string, kind: LayerKind, operation: SettledOperation) => void;
+  replayStoredState: (id: string) => void;
+  installGetLayerPanes: () => void;
+  loadSavedOrder: () => void;
+  applyCommand: (cmd: Command) => void;
+  orderDocOf: () => OrderDoc;
+  enforceOrder: () => { failed: readonly string[] };
+  clearRegistry: () => void;
+  resetPendingRegistrations: () => void;
+  clearSurfaceIndex: () => void;
+  clearCapabilitySnapshot: () => void;
+}
+
+/** The panel half of the LayerControl lifecycle: map-membership handlers, the
+ *  mount tail, panel attach, and the ordered teardown transaction. Zero-state:
+ *  every live value is read through a lazy port. */
+const createPanelHost = (deps: PanelHostDeps) => {
+  const onLayerAdd = (event: L.LeafletEvent): void => {
+    // Only a container can change its descendant leaves' elements; a
+    // single joining layer only replaces its own.
+    if (isGroupLike(event.layer)) deps.leafClassCacheOf().invalidate();
+    else deps.leafClassCacheOf().forget(event.layer);
+    const map = deps.mapOf();
+    if (
+      deps.isDestroyedOf() ||
+      event.layer === map ||
+      event.layer instanceof L.Renderer
+    ) {
+      return;
+    }
+
+    // A layer's content can arrive at any time — a third party mutates a
+    // registered group's tree, or folium's own script lands the leaves of a
+    // registered container. Attribute the arrival to its owning surface when
+    // an O(1) signal can answer; otherwise every live surface is marked dirty
+    // (O(surfaces) marks) and the coalesced pass re-audits each tree once.
+    // Scanning each registered tree for the owner here is what this replaced:
+    // it paid O(total nodes) per event, and again on every re-add. The mark is
+    // synchronous because the probe path calls `enforceOrder` directly, and a
+    // debounce-only trigger would miss it.
+    const claimed = deps.markOwningSurfaceDirty(event.layer);
+    if ((claimed || deps.hasUnresolvedLayers()) && !deps.isEnforcingOf()) {
+      deps.debouncedEnforceOf()();
+    }
+    // Late binding: folium emits a layer's JS global after this control's own
+    // script, so the registry entry still reads `layer: null` when the real
+    // object joins the map. That arrival is a map-membership change no
+    // registry write emitted, so it gets its own LAYER_CHANGE here — without
+    // it a consumer that only reads the bus (label repaints its labels)
+    // would see a registered layer appear and never learn about it. Only
+    // entries that had not resolved yet qualify, which also keeps a
+    // registration-driven add to one emit: registerLayer's own `map.addLayer`
+    // resolves through `opts.layer`, so its entry already carries the layer
+    // by the time this handler runs.
+    //
+    // Emitting alone is not enough: the registry entry would keep reading
+    // `layer: null` forever, and every downstream field derived from that
+    // snapshot (`carrier.layer`, the pending `kind` for a tile basemap)
+    // would stay stale — consumers that read the entry directly (the fill
+    // swatch, maxZoom scanning) never see the resolved layer. Rebuild the
+    // entry through the same edge as every other registration so `layer`,
+    // `kind`, and `carrier` re-derive from the real object, and write it
+    // back through `upsert` (in place: no reorder, no re-registration of
+    // the caller's fields). `registeredAt` comes back through `existingLi`
+    // so the first-registration timestamp is preserved.
+    const stamp = L.stamp(event.layer);
+    for (const layerInfo of deps.registryOf().layers) {
+      if (layerInfo.layer) continue;
+      const resolved = findLayer(map, layerInfo.id);
+      if (resolved && L.stamp(resolved) === stamp) {
+        const rebuilt = deps
+          .registryOf()
+          .createLayerInfo({ id: layerInfo.id, layer: resolved }, layerInfo);
+        deps.registryOf().upsert(rebuilt);
+        const operation = deps.beginOperation();
+        deps.emitLayerChange(layerInfo.id, rebuilt.kind, operation);
+        operation.throwIfFailed();
+        break;
+      }
+    }
+    // Replay the generic filter's hidden class onto a re-attached layer: a
+    // re-add recreates the leaves' DOM elements, dropping the class a filter
+    // wrote. No replay fast path: a filter is read from the store per
+    // layeradd. A dedicated active-filter counter would have to stay in
+    // sync with the store - exactly the mirror state this unification
+    // removes. layeradd is not a hot path.
+    for (const layerInfo of deps.registryOf().layers) {
+      const resolved = findLayer(map, layerInfo.id);
+      if (resolved && L.stamp(resolved) === stamp) {
+        deps.replayStoredState(layerInfo.id);
+        break;
+      }
+    }
+  };
+
+  const onLayerRemove = (event: L.LeafletEvent): void => {
+    // A container removal can retire descendant elements; a single leaf
+    // only needs its own cached element dropped.
+    if (isGroupLike(event.layer)) deps.leafClassCacheOf().invalidate();
+    else deps.leafClassCacheOf().forget(event.layer);
+    const map = deps.mapOf();
+    if (
+      deps.isDestroyedOf() ||
+      event.layer === map ||
+      event.layer instanceof L.Renderer
+    ) {
+      return;
+    }
+    const claimed = deps.markOwningSurfaceDirty(event.layer, {
+      includeSelf: false,
+    });
+    if (claimed && !deps.isEnforcingOf()) deps.debouncedEnforceOf()();
+  };
+
+  const bindMapEvents = (): void => {
+    const map = deps.mapOf();
+    map.on("layeradd", onLayerAdd);
+    // Content removals are the counterpart that makes a capability degrade
+    // recoverable: a foreign leaf leaving a registered tree must re-audit the
+    // surface. `includeSelf: false` keeps a layer's own hide/show (map
+    // membership) out of content attribution — its tree did not change.
+    map.on("layerremove", onLayerRemove);
+  };
+
+  /** The mount tail: persisted order replay, role normalization, first
+   *  enforce, the export listener, count subscription, and LayerAPI mounting.
+   *  Runs after the controller's assembly phase, so every port it reads is
+   *  populated. */
+  const runApplicationTail = (): void => {
+    deps.installGetLayerPanes();
+    deps.loadSavedOrder();
+    // The tree is the source: derive the layout mirror + the registry (z axis)
+    // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
+    // order, so the first z pass reads the tree-derived state, not the seed.
+    deps.applyCommand({
+      type: COMMAND_TYPES.REAPPLY,
+      doc: deps.orderDocOf(),
+      opts: { persist: false, force: true },
+    });
+    deps.enforceOrder();
+    // Before any export, flush pending debounced enforceOrder so the exported
+    // image matches the panel's layer order. A layer the pass could not price
+    // means the capture may have an incomplete stack — warn, but let the
+    // export continue.
+    deps.eventsOf().on(
+      EVENTS.BEFORE_EXPORT,
+      () => {
+        deps.filterFrameOf().flushNow();
+        const { failed } = deps.enforceOrder();
+        if (failed.length) {
+          deps
+            .logOf()
+            .warn(
+              `enforceOrder failed for ${failed.length} layer(s) before export: ${failed.join(", ")}`,
+            );
+        }
+      },
+      "internal",
+    );
+    // Legacy count events are notification-only: they enter the same funnel
+    // as every other content change, so the bump still lives in one place.
+    // The rename batch retires LAYER_ITEM_COUNT_CHANGE entirely.
+    deps.countsOf().listen();
+    // Ensure the lightweight LayerAPI exists (consumers always have a valid
+    // LayerAPI even without LayerControl), then upgrade to the full version.
+    // LayerController itself implements LayerAPI, so it becomes the map's API.
+    ensureLayerAPI(deps.mapOf());
+    mountMapApi(deps.mapOf(), "LayerAPI", deps.layerApiOf());
+  };
+
+  const attach = (containerDiv: HTMLElement): void => {
+    const ui = deps.uiOf();
+    if (ui) ui.attachUI(containerDiv);
+  };
+
+  /** The ordered teardown transaction. Every step runs even if an earlier one
+   *  throws; the failure only warns. The step order is contract (five
+   *  non-swappable adjacent pairs are pinned by tests), so this stays one list
+   *  in one host. */
+  const teardown = (): void => {
+    // First: map listeners, the debounce, counts and UI callbacks all
+    // short-circuit on it; a re-entrant listener during teardown must see
+    // "already destroyed".
+    deps.markDestroyed();
+    finalize(
+      [
+        // Drop every style-apply frame this UI owns before the pieces it might
+        // touch go away: the UI's ownership scope dies here, so no trailing
+        // frame can outlive the control and no failure can be reported for a
+        // dead UI. Scoped to this UI — another map's pending writes stand.
+        ["release-style-applies", () => deps.uiOf()?.releaseStyleApplies()],
+        [
+          "detach-layeradd",
+          // No guards: the handler is bound unconditionally in init, and the
+          // map is a constructor argument.
+          () => deps.mapOf().off("layeradd", onLayerAdd),
+        ],
+        ["detach-layerremove", () => deps.mapOf().off("layerremove", onLayerRemove)],
+        ["cancel-enforce", () => deps.debouncedEnforceOf()?.cancel()],
+        ["off-count-change", () => deps.countsOf().dispose()],
+        // Flush before destroy: the writes are debounced at 100ms, wide enough
+        // for the control to be removed before the timer fires. unbindEvents
+        // also flushes, but it only runs when a panel is attached.
+        ["flush-filter-frame", () => deps.filterFrameOf().flushNow()],
+        ["dispose-filter-frame", () => deps.filterFrameOf().dispose()],
+        ["flush-persistence", () => deps.persistenceOf().flushAll()],
+        ["flush-control-state", () => deps.controlStateOf().flushAll()],
+        ["destroy-label", () => deps.labelOf().destroy()],
+        ["unbind-ui", () => deps.uiOf()?.unbindEvents()],
+        ["destroy-persistence", () => deps.persistenceOf().destroy()],
+        ["destroy-control-state", () => deps.controlStateOf().destroy()],
+        [
+          "clear-container",
+          () => {
+            // dom-exempt: teardown clear of owned panel subtree
+            const container = deps.uiContainerOf();
+            if (container) container.innerHTML = "";
+          },
+        ],
+        ["destroy-panes", () => deps.panesOf().destroy()],
+        // Last: the map must end with a valid LayerAPI even when every step
+        // above failed, or consumers keep holding this destroyed manager.
+        // `force` is required: without it the existing (destroyed) manager
+        // would short-circuit the stub replacement and stay live on the map.
+        ["install-stub-api", () => ensureLayerAPI(deps.mapOf(), true)],
+      ],
+      failure =>
+        deps.logOf().warn(`destroy step "${failure.name}" threw`, failure.error),
+    );
+    unregisterIconReplay(deps.onIconReplayOf());
+    // Plain field resets — they cannot throw, and deciding them by step success
+    // would leave a destroyed manager holding a dead UI or a stale registry.
+    // The DOM is left alone: LayerController.destroy() drops the registry
+    // without removing the registered layers from the map, so they are still
+    // live — deleting their panes would drop them off the map.
+    deps.clearUi();
+    deps.clearUiContainer();
+    deps.clearRegistry();
+    deps.resetPendingRegistrations();
+    deps.clearSurfaceIndex();
+    deps.clearCapabilitySnapshot();
+  };
+
+  return {
+    bindMapEvents,
+    runApplicationTail,
+    attach,
+    teardown,
+    // Exposed for the controller's internal surface (tests and the declaration
+    // read the same handlers the host binds and unbinds).
+    onLayerAdd,
+    onLayerRemove,
+  };
+};
+
 export {
   attachUI,
   bindLayerEvents,
+  createPanelHost,
   createTeardownScope,
   teardownStepName,
   onLayerItemCountChange,

@@ -36,7 +36,7 @@ const ensureMapFoliplus = (map: L.Map): MapFoliplus => {
 const MAP_API_MOUNTS = [
   {
     field: "LayerAPI",
-    owners: ["core/layer/api.ts", "control/LayerControl/controller.ts"],
+    owners: ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"],
   },
   { field: "hint", owners: ["core/overlay/hint.ts"] },
   { field: "events", owners: ["core/event/eventBus.ts"] },

@@ -89,7 +89,10 @@ const functionRange = (code: string, name: string): Range | undefined => {
     let k = after + 1;
     let open = -1;
     while (k < code.length) {
-      if (code[k] === ";") break;
+      // A comma ends a call/declaration argument too: without it, a call
+      // followed by a braced arrow in the same statement would absorb that
+      // arrow's body as a fake funnel range.
+      if (code[k] === ";" || code[k] === ",") break;
       if (code[k] === "{") {
         const before = code.slice(after + 1, k).replace(/\s/g, "");
         if (before.endsWith(":")) {

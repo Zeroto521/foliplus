@@ -40,7 +40,7 @@ const LIMIT = 1200;
  *  the split card that removes it. A split deletes its entry in the same PR. */
 const OVERSIZED = {
   "control/ExportControl/renderer/index.test.ts": "split pending",
-  "control/LayerControl/persistence.test.ts": "split pending — blocked by #1284",
+  "control/LayerControl/persistence/index.test.ts": "split pending — blocked by #1284",
   "core/layer/runtime/layerFactory.test.ts": "split pending",
   "core/layer/runtime/pane.test.ts": "split pending",
   "core/layer/runtime/layerSurface.test.ts": "split pending",
