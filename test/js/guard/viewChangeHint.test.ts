@@ -7,8 +7,10 @@
 // silently, so every { kind, key } literal must name a table member (or a table
 // value). The second half keeps `foliplus:internal:` names out of the public
 // docs/snippets: an internal channel is not a public event and must not be
-// documented as one. Both scans are AST/text over the real tree; the injected
-// cases below keep each rule honest.
+// documented as one. Only identifier property names are recognised: a computed
+// or string-named property ({ ["kind"]: ..., key } or { "kind": ..., key }) is
+// not treated as a hint. Both scans are AST/text over the real tree; the
+// injected cases below keep each rule honest.
 import { walkFiles, walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -195,12 +197,20 @@ describe("view change hint vocabulary", () => {
     expect(hintViolations(one(`const h = { kind, key };`))).toHaveLength(1);
   });
 
-  it("stays GREEN on the two table-sourced forms and on a comment", () => {
+  it("stays GREEN on table-sourced forms, comments and non-hint shapes", () => {
     expect(
       hintViolations(one(`const h = { kind: VIEW_CHANGE_HINT_KIND.ROW, key: "x" };`)),
     ).toEqual([]);
     expect(hintViolations(one(`const h = { kind: "row", key: "x" };`))).toEqual([]);
     expect(hintViolations(one(`// { kind: "bogus", key: "x" }`))).toEqual([]);
+    // Exact shape: a third property or a spread means it is not a hint, even
+    // when the kind would otherwise be bogus.
+    expect(
+      hintViolations(one(`const h = { kind: "bogus", key: "x", extra: 1 };`)),
+    ).toEqual([]);
+    expect(
+      hintViolations(one(`const h = { ...base, kind: "bogus", key: "x" };`)),
+    ).toEqual([]);
   });
 
   it("turns RED on an internal event name in a snippet", () => {
