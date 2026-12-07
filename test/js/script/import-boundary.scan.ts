@@ -1,4 +1,4 @@
-// test/js/script/import-boundary.shared.ts — tree walk, path normalizers and the
+// test/js/script/import-boundary.scan.ts — tree walk, path normalizers and the
 // declaration scanner shared by the import-boundary guard aspects.
 // The aspects (tier matrix, test/js barrel rule, core/layer runtime -> resolve
 // sub-rule) judge different edges over the SAME tree walk and path normalizers.
