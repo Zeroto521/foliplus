@@ -18,8 +18,8 @@
 // Both provider translations share LABEL_PROVIDER_KEYS, so the read overlay and
 // the write-back cannot drift.
 import { STYLE_PROVENANCE } from "#core/layer/const.js";
+import type { StyleProvenance } from "#core/layer/const.js";
 import type { LabelConfig } from "#core/layer/intent.js";
-import type { StyleProvenance } from "#core/layer/query/type.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
