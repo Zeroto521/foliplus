@@ -6,6 +6,7 @@
 // green while silently disagreeing with the View after a late registration.
 import { attachedPanel } from "../control/LayerControl/ui/fixture.js";
 import { folderFixture } from "../control/LayerControl/ui/listPanel/drag.fixture.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it, vi } from "vitest";
@@ -38,22 +39,6 @@ const VIEW_ANCHOR = /buildRowFrame\(ui(?:,|\))/;
 const IDENTITY_LOOKUP = /getAttribute\(CONST\.DATA\.(LAYER_ID|FOLDER_KEY|ROLE)\)/;
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
-
-/** Comments and literals are ignored: the guard inspects executable code. */
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, (m: string) => " ".repeat(m.length))
-    .replace(/\/\/[^\r\n]*/g, (m: string) => " ".repeat(m.length))
-    .replace(/"(?:[^"\\]|\\.)*"/g, (m: string) => " ".repeat(m.length))
-    .replace(/'(?:[^'\\]|\\.)*'/g, (m: string) => " ".repeat(m.length))
-    .replace(/`(?:[^`\\]|\\.)*`/g, (m: string) => " ".repeat(m.length))
-    // Only blank regex literals that mention a banned token: a broad regex
-    // would eat ordinary division expressions in these modules.
-    .replace(/\/(?:[^/\\\r\n]|\\.)+\/[gimsuy]*/g, (m: string) =>
-      /previousElementSibling|nextElementSibling|groupByFolder|layers\s*\.at/.test(m)
-        ? " ".repeat(m.length)
-        : m,
-    );
 
 /** The DOM row ids for one role, in document order. Every row carries a stable
  *  order key; role headers do not, so they are outside the compared sequence. */

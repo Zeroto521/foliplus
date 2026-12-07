@@ -5,7 +5,33 @@ import {
   staleLineAllowlist,
   tokenizeStrings,
 } from "./vocabulary-scan.js";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+
+const ROOT = process.cwd();
+
+/** Guards migrated off a private comment stripper. Each must keep importing the
+ *  shared owner and keep no local copy. resolve-once is deliberately absent: it
+ *  is migrated by the in-flight #1949, not by this batch. */
+const SHARED_CODE_ONLY_GUARDS = [
+  "test/js/guard/author-name-single-write.test.ts",
+  "test/js/guard/bare-timer.test.ts",
+  "test/js/guard/crs-conversion-boundary.test.ts",
+  "test/js/guard/crs-type-literal.test.ts",
+  "test/js/guard/glyph-prefix-guard.test.ts",
+  "test/js/guard/layer-view-facade.test.ts",
+  "test/js/guard/layerdoc-single-record.test.ts",
+  "test/js/guard/listener-guard.test.ts",
+  "test/js/guard/marker-icon-set-icon-guard.test.ts",
+  "test/js/guard/panel-row-sequence.test.ts",
+  "test/js/guard/placement-provenance.test.ts",
+  "test/js/guard/provenance-vocabulary.test.ts",
+  "test/js/guard/rail-listener-scope.test.ts",
+  "test/js/guard/reveal-consumer.test.ts",
+  "test/js/guard/row-frame-commit.test.ts",
+  "test/js/guard/row-order-invariance.test.ts",
+] as const;
 
 describe("codeOnly", () => {
   it("blanks comments but keeps every line and the code around them", () => {
@@ -89,6 +115,55 @@ describe("staleLineAllowlist", () => {
   it("reports a malformed key without a separator", () => {
     expect(staleLineAllowlist({ "no separator": "why" }, read)).toEqual([
       "no separator",
+    ]);
+  });
+});
+
+/** A migrated guard must import the shared codeOnly and define none of its own. */
+const ownerViolations = (
+  sources: Readonly<Record<string, string>>,
+  guards: readonly string[],
+): string[] => {
+  const out: string[] = [];
+  for (const rel of guards) {
+    const src = sources[rel] ?? "";
+    if (
+      !/import \{[^}]*\bcodeOnly\b[^}]*\} from "\.\/shared\/vocabulary-scan\.js"/.test(
+        src,
+      )
+    ) {
+      out.push(`${rel}: no shared codeOnly import`);
+    }
+    if (/(?:const|function)\s+codeOnly\b/.test(src)) {
+      out.push(`${rel}: local codeOnly`);
+    }
+  }
+  return out;
+};
+
+describe("codeOnly ownership", () => {
+  it("keeps the migrated guards on the shared stripper", () => {
+    const sources = Object.fromEntries(
+      SHARED_CODE_ONLY_GUARDS.map(rel => [
+        rel,
+        readFileSync(resolve(ROOT, rel), "utf8"),
+      ]),
+    );
+    expect(ownerViolations(sources, SHARED_CODE_ONLY_GUARDS)).toEqual([]);
+  });
+
+  it("turns RED on a re-added local copy and on a dropped import", () => {
+    const rel = SHARED_CODE_ONLY_GUARDS[0];
+    const src = readFileSync(resolve(ROOT, rel), "utf8");
+    expect(
+      ownerViolations({ [rel]: `${src}\nconst codeOnly = (s: string) => s;` }, [rel]),
+    ).toEqual([`${rel}: local codeOnly`]);
+    const noImport = src.replace(
+      /import \{[^}]*codeOnly[^}]*\} from "\.\/shared\/vocabulary-scan\.js";/,
+      "",
+    );
+    expect(ownerViolations({ [rel]: noImport }, [rel])).toEqual([
+      `${rel}: no shared codeOnly import`,
     ]);
   });
 });

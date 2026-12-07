@@ -10,6 +10,7 @@
 // outlive the cleanup. Comments are stripped first: the migration is documented
 // in prose in several modules and prose is not a reader.
 import { walkProductionTs } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -27,12 +28,6 @@ const LEGACY_CLEANUP_ALLOWLIST: Record<string, string> = {
     "the one-shot cleanup of the pre-aggregation keys after the first successful write (LEGACY_SUFFIXES)",
 };
 const MIN_REASON_LENGTH = 30;
-
-/** Strip block and line comments, keeping the code that remains. The line
- *  comment pattern requires a non-":" character before "//" so a URL in a
- *  string literal is not mistaken for a comment. */
-const codeOnly = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
 /** Read one production module by its foliplus/js-relative path. */
 const readJs = (rel: string): string => readFileSync(resolve(JS_ROOT, rel), "utf8");

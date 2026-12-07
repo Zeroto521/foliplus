@@ -1,4 +1,5 @@
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 // test/js/guard/rail-listener-scope — rail pointer wakeups stay on one delegated container.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -31,12 +32,6 @@ const ALLOWED = [
     reason: "paired teardown of the delegated pointer sleep",
   },
 ] as const;
-
-/** Blank comments without moving lines: a quoted listener in a note is not code. */
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, (m: string) => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, (m: string) => m.replace(/[^\r\n]/g, " "));
 
 const sources = (): { rel: string; code: string }[] => {
   const out: { rel: string; code: string }[] = [];

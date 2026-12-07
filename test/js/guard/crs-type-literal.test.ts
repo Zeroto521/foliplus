@@ -1,5 +1,6 @@
 // test/js/guard/crs-type-literal.test.ts — the CRS type vocabulary is single-sourced in CRS_TYPE.
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -15,12 +16,6 @@ const SOURCE = resolve(ROOT, "foliplus/js");
 const LITERAL = /["'](?:BD09|GCJ02|WGS84)["']/g;
 const DEFINITION = /^\s*(?:BD09|GCJ02|WGS84):\s*["'](?:BD09|GCJ02|WGS84)["'],?\s*$/;
 const COORD = "foliplus/js/core/geo/coord.ts";
-
-/** Strip comments while preserving line numbers so a hit names a real line. */
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, "");
 
 describe("CRS type vocabulary single source", () => {
   it("has no bare CRS literal outside the CRS_TYPE definition", () => {

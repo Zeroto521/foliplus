@@ -1,4 +1,5 @@
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 // test/js/script/check/listener-guard — static scanner that requires every
 // raw addEventListener / removeEventListener / map.on / map.once call AND
 // every property-assignment listener (`.on<event> = <handler>`) in
@@ -48,14 +49,6 @@ const SCOPED_DIRS = ["control", "core", "ui"].map(d => resolve(JS_ROOT, d));
 const LISTENER_RE =
   /\.(?:addEventListener|removeEventListener)\(|\bmap\.(?:on|once)\(|\.on[a-z]+\s*=\s*(?!(?:\s*(?:null|undefined)\b))[^=]/;
 const EXEMPT_RE = /\/\/\s*listener-exempt:\s*\S+/;
-
-// A `map.on(...)` literal inside a comment is documentation, not a listener.
-// Strip line/block comments before scanning so a pin never lands on prose.
-const codeOnly = (line: string): string =>
-  line
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/.*$/, "")
-    .replace(/^\s*\*.*$/, "");
 
 const FILE_WHITELIST: readonly {
   file: string;

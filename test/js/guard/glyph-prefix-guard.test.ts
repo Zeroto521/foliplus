@@ -8,6 +8,7 @@
 // drift from the knob and silently re-introduce the original hardcoded
 // behaviour.
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -33,12 +34,6 @@ const GENERATED_FILES = new Set(["foliplus/js/config-schema.ts"]);
 // instead of spawning Python (the CI js job has no Python) and instead of
 // config-default.ts (JS defaults are dead code under the CONF contract).
 const SCHEMA_FIXTURE_FILE = "test/js/config-fixture.ts";
-
-// Strip comments (block + line) so a doc comment that merely mentions
-// "fa-solid" cannot mask a real literal, and a real literal cannot hide in
-// a comment.
-const codeOnly = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\r\n]*/g, "");
 
 describe("glyph prefix parameterization", () => {
   it("pins the fa-solid literal to the GLYPH_PREFIXES.solid declaration line (single source)", () => {

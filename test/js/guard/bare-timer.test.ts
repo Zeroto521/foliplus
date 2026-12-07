@@ -1,4 +1,5 @@
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "fs";
 import { relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
@@ -126,16 +127,6 @@ const ALLOWED: AllowedSite[] = [
       "the marquee frame is cancelled by the focusout/unbind gesture itself; the gesture is the owner",
   },
 ];
-
-/** Drop line comments before matching, so prose about setTimeout is not a call. */
-function codeOnly(line: string): string {
-  const trimmed = line.trim();
-  if (trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) {
-    return "";
-  }
-  const commentAt = trimmed.indexOf("//");
-  return commentAt === -1 ? trimmed : trimmed.slice(0, commentAt).trim();
-}
 
 interface CodeSite {
   /** Path relative to the repo root, POSIX separators. */
