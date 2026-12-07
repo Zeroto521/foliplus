@@ -221,7 +221,20 @@ const NON_MODULE_TEST_SUBJECTS: Record<string, string> = {
 // `test/js/script/<stem>.{js,cjs,mjs}` (fixture-generation utilities), or
 // `<stem>` is on the exception list above. Anything else is a fossil: a test
 // file named for something that does not exist.
-const hasSubject = (stem: string) =>
+//
+// A split test file adds one lowercase aspect word to the module stem
+// (`check/patch-coverage.cli`): it has a subject when the module stem does AND
+// the canonical `<module>.test.ts` still exists, so an aspect can never be the
+// only test of a module and an aspect with no module is still a fossil.
+const splitAspect = (stem: string): [string, string | null] => {
+  if (stem in NON_MODULE_TEST_SUBJECTS) return [stem, null];
+  const dot = stem.lastIndexOf(".");
+  if (dot < 0) return [stem, null];
+  const aspect = stem.slice(dot + 1);
+  return /^[a-z]+$/.test(aspect) ? [stem.slice(0, dot), aspect] : [stem, null];
+};
+
+const hasModule = (stem: string) =>
   ["mjs", "cjs", "js"].some(
     ext =>
       globSync({
@@ -233,6 +246,18 @@ const hasSubject = (stem: string) =>
         patterns: [`test/js/script/${stem}.${ext}`],
       }).length > 0,
   ) || stem in NON_MODULE_TEST_SUBJECTS;
+
+const hasSubject = (stem: string) => {
+  const [module, aspect] = splitAspect(stem);
+  if (!hasModule(module)) return false;
+  if (aspect === null) return true;
+  return (
+    globSync({
+      cwd: ROOT,
+      patterns: [`test/js/script/${module}.test.ts`],
+    }).length > 0
+  );
+};
 
 describe("test/js/script naming", () => {
   it("every test file names the module it tests", () => {
@@ -281,6 +306,11 @@ describe("test/js/script naming", () => {
     expect(hasSubject("global-namespace-plugin")).toBe(false);
     expect(hasSubject("build/global-namespace-plugin")).toBe(true);
     expect(hasSubject("Makefile")).toBe(true);
+    // An aspect split resolves through its module, and a dotted stem whose
+    // module does not exist is still a fossil.
+    expect(hasSubject("check/patch-coverage")).toBe(true);
+    expect(hasSubject("check/patch-coverage.cli")).toBe(true);
+    expect(hasSubject("check/never-a-module.cli")).toBe(false);
   });
 
   it("rejects a test mirrored into the wrong script subdirectory", () => {
@@ -661,7 +691,7 @@ describe("guard-tree layout", () => {
 
   it("every test in script/check/ mirrors a script/check/<name>.mjs", () => {
     const orphans = checkTests().filter(
-      n => !existsSync(resolve(ROOT, "script/check", `${n}.mjs`)),
+      n => !existsSync(resolve(ROOT, "script/check", `${splitAspect(n)[0]}.mjs`)),
     );
     expect(
       orphans,
