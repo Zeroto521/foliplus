@@ -388,11 +388,17 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
   }
   if (node.kind === "and" || node.kind === "or") {
     if (!Array.isArray(node.children)) return undefined;
-    const children = node.children
-      .map(parsePersistedFilter)
-      .filter((child): child is NonNullable<LayerFilter> => Boolean(child));
-    // Empty logical nodes are "no filter" in this schema; one surviving child
-    // is the child itself (no wrapper to carry).
+    const children: NonNullable<LayerFilter>[] = [];
+    for (const child of node.children) {
+      const parsed = parsePersistedFilter(child);
+      // One malformed child rejects the whole logical node: keeping the valid
+      // siblings would apply half of the saved tree (an AND would silently
+      // widen, an OR would narrow).
+      if (parsed === undefined) return undefined;
+      children.push(parsed);
+    }
+    // Empty logical nodes are "no filter" in this schema; a single child is
+    // the child itself (no wrapper to carry).
     if (children.length === 0) return undefined;
     if (children.length === 1) return children[0];
     return { kind: node.kind, children };
