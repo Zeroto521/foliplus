@@ -10,112 +10,20 @@
 // `{ SnapshotPoint, LayerFilter }`, so it is unit-testable without a
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
-import type { LayerSnapshot } from "../query/type.js";
+import {
+  FILTER_KIND,
+  FILTER_OP,
+  type FilterDimension,
+  type FilterEnumDimension,
+  type FilterExpr,
+  type FilterKind,
+  type FilterOp,
+  type FilterRangeDimension,
+  type LayerFilter,
+  type LayerFilterModel,
+} from "../model/filter.js";
+import type { LayerSnapshot } from "../snapshot.js";
 import { isFiniteNumber } from "#core/value/index.js";
-
-/** The three leaf/dimension kinds persisted in filters and offered to panels.
- *  Only this table spells the strings; consumers use the named constants. */
-const FILTER_KIND = {
-  ENUM: "enum",
-  RANGE: "range",
-  ATOM: "atom",
-} as const;
-
-type FilterKind = (typeof FILTER_KIND)[keyof typeof FILTER_KIND];
-
-/** The four atom ops persisted in filters. Only this table spells the strings;
- *  the union type and the runtime validator both derive from it. Both
- *  evaluator switches assert exhaustiveness with `never`, so adding a value
- *  here is a compile error until each switch decides how it matches. */
-const FILTER_OP = {
-  BETWEEN: "between",
-  EQ: "eq",
-  NE: "ne",
-  IN: "in",
-} as const;
-
-type FilterOp = (typeof FILTER_OP)[keyof typeof FILTER_OP];
-
-/** One condition. `op` selects which of `range` / `value` / `values` is
- *  the input — a well-formed atom sets exactly the field its op reads.
- *  Field naming that this point does not carry is false (a missing field
- *  is not "0"; treating absent as zero silently widens a filter). */
-type FilterAtom = {
-  readonly kind: typeof FILTER_KIND.ATOM;
-  readonly field: string;
-  readonly op: FilterOp;
-  /** Point-valued: `[min, max]` for `between`, bounds inclusive. */
-  readonly range?: readonly [number, number];
-  /** Scalar-valued ops (`eq` / `ne`). */
-  readonly value?: number;
-  /** Set-valued: `in`. */
-  readonly values?: ReadonlyArray<number>;
-};
-
-/** One textual condition: keep entries whose `field` carries one of
- *  `values`. It is its own member (not an `op` on the numeric atom) because
- *  the value domain is a closed set of strings — measurements report a
- *  measurement type, not a number, and coercing it into the numeric atom
- *  would require inventing a code table. An empty selection is the same
- *  state as "no filter"; see `matchesValues`. */
-type FilterEnumAtom = {
-  readonly kind: typeof FILTER_KIND.ENUM;
-  readonly field: string;
-  readonly values: ReadonlyArray<string>;
-};
-
-type FilterExpr =
-  | FilterAtom
-  | FilterEnumAtom
-  | { readonly kind: "and"; readonly children: ReadonlyArray<FilterExpr> }
-  | { readonly kind: "or"; readonly children: ReadonlyArray<FilterExpr> };
-
-/** A filter is a tree or absent. Absent = no filtering; empty `and` and
- *  empty `or` are stated below and treated as different things. */
-type LayerFilter = FilterExpr | undefined;
-
-/** One dimension a filter-capable owner exposes to the panel. The owner
- *  supplies the value domain — numeric extents for `range`, a closed option
- *  list for `enum` — while every caption stays panel chrome: every owner
- *  reads the same shared locale keys (`filter_field` / `filter_range` /
- *  `filter_enum`), so the wording cannot drift between components. The panel
- *  renders one dimension today; the array keeps a multi-dimension UI a new
- *  renderer rather than a model migration.
- *
- *  A `range` dimension renders up to two rows: the field row — a shared
- *  "Field" caption over the read-only field name — and the condition row,
- *  whose caption is the shared "Range" wording. `field` is the value cell,
- *  never the caption (#779 review). */
-type FilterRangeDimension = {
-  readonly kind: typeof FILTER_KIND.RANGE;
-  readonly field: string;
-  readonly range: readonly [number, number];
-  readonly step: number;
-  /** Formats a number for the rail and the readout; raw numbers when absent. */
-  readonly format?: (value: number) => string;
-};
-
-/** One option of an enum dimension — `value` is what the AST stores and
- *  matches, `label` is the owner-localized display text. */
-type FilterEnumOption = {
-  readonly value: string;
-  readonly label: string;
-};
-
-type FilterEnumDimension = {
-  readonly kind: typeof FILTER_KIND.ENUM;
-  readonly field: string;
-  readonly options: ReadonlyArray<FilterEnumOption>;
-  /** Whether more than one option may be selected. Defaults to true. */
-  /** The owner truncated the option list for the panel (a large discrete
-   *  domain). The truncation is a display-layer policy only — the matching
-   *  semantics never change, so a value outside the shown list still
-   *  matches. The body shows the shared hint when set. */
-  readonly truncated?: boolean;
-  readonly multi?: boolean;
-};
-
-type FilterDimension = FilterRangeDimension | FilterEnumDimension;
 
 /** Decide one record over its flat field bag. Recurses `and`
  *  (short-circuit on first false) and `or` (short-circuit on first true).
@@ -302,35 +210,6 @@ const compiledMatches = (
   return compiled ? compiled(fields) : true;
 };
 
-/** Everything a filter panel renders, computed by the filter's owner
- *  (the component that declared `filterProvider`) so exactly one reader
- *  of the filter state exists. The panel is a view over this model —
- *  it never touches the owner's internal maps or caches. */
-interface LayerFilterModel {
-  /** The owner's filterable dimensions, in display order. The v2 panel
-   *  renders the first one and ignores the rest; a multi-dimension UI is a
-   *  new renderer, not a new model. An owner declaring more than one
-   *  dimension is a wiring mistake, reported through the shared logger and
-   *  never thrown — a bad declaration must not take the map down. */
-  dimensions: ReadonlyArray<FilterDimension>;
-  /** The committed filter, or undefined = no filter. A v2 owner writes
-   *  either nothing or one top-level atom that matches its dimension; the
-   *  grouped-tree shape stays in the AST for a deferred multi-condition UI. */
-  filter?: LayerFilter;
-  /** Units passing the committed filter, in the OWNER's unit — the
-   *  Heatmap reports hex cells; Measure counts measurement rows. */
-  kept: number;
-  /** Units without the filter, in the same owner unit. */
-  total: number;
-  /** Field picker options (owner-provided). Absent = the current read-only
-   *  field row, as Heatmap and Measure keep today (zero change). */
-  fields?: readonly { value: string; label: string; numeric: boolean }[];
-  /** Field-switch write channel. Switching clears the old atom so the
-   *  panel re-derives from the new dimension; the owner is the single
-   *  write-through (applies the hidden class + publishes the change). */
-  onField?: (field: string) => void;
-}
-
 /** The only ops a persisted filter may carry. Anything else is a record from
  *  another build (or a hand edit) and is dropped rather than re-meant. */
 const FILTER_OPS = new Set<string>(Object.values(FILTER_OP));
@@ -388,11 +267,17 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
   }
   if (node.kind === "and" || node.kind === "or") {
     if (!Array.isArray(node.children)) return undefined;
-    const children = node.children
-      .map(parsePersistedFilter)
-      .filter((child): child is NonNullable<LayerFilter> => Boolean(child));
-    // Empty logical nodes are "no filter" in this schema; one surviving child
-    // is the child itself (no wrapper to carry).
+    const children: NonNullable<LayerFilter>[] = [];
+    for (const child of node.children) {
+      const parsed = parsePersistedFilter(child);
+      // One malformed child rejects the whole logical node: keeping the valid
+      // siblings would apply half of the saved tree (an AND would silently
+      // widen, an OR would narrow).
+      if (parsed === undefined) return undefined;
+      children.push(parsed);
+    }
+    // Empty logical nodes are "no filter" in this schema; a single child is
+    // the child itself (no wrapper to carry).
     if (children.length === 0) return undefined;
     if (children.length === 1) return children[0];
     return { kind: node.kind, children };

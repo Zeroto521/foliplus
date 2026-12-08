@@ -3,7 +3,7 @@
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
 import { type OwnedLayers } from "./owned.js";
 import { type RequestGates } from "./request.js";
-import { COORD_BOUNDS } from "#core/geo/index.js";
+import { isCoordInBounds } from "#core/geo/index.js";
 import type { SuggestItem } from "#core/geocode/index.js";
 import { type ControlEnv } from "#core/lifecycle/index.js";
 import type { ConfigSearch } from "#foliplus/config-schema.js";
@@ -57,12 +57,7 @@ const parseCoord = (raw: string): { lng: number; lat: number } | null => {
   if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
   const lng = parts[0];
   const lat = parts[1];
-  if (
-    lng < -COORD_BOUNDS.LON ||
-    lng > COORD_BOUNDS.LON ||
-    lat < -COORD_BOUNDS.LAT ||
-    lat > COORD_BOUNDS.LAT
-  ) {
+  if (!isCoordInBounds(lng, lat)) {
     return null;
   }
   return { lng, lat };

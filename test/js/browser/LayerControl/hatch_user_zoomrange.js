@@ -21,7 +21,7 @@ async () => {
     return { error: `expected 1 real tile base, got ${bases.length}` };
   }
   const [a] = bases;
-  const aLayer = api.findLayer(a.id);
+  const aLayer = ctrl.mgr.findLayer(a.id);
 
   // Fixture opens at zoom_start=1 — no zoom round-trip needed.
   const before = { hatch: hasHatch(), onMap: aLayer ? map.hasLayer(aLayer) : null };

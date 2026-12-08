@@ -481,6 +481,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
   viewChangeHint:
     "LAYER_VIEW_CHANGED hints come from the one hint-kind table, and internal event names never reach public docs or snippets",
+  "skip-todo-allowlist":
+    "every skipped or todo test is a reviewed baseline entry; a new skip or a removed one must update the baseline",
   "presence-command":
     "registration, retirement and delete docs are built by core presence commands; the controller only sends runtime facts through one apply funnel",
   "option-row-a11y":
@@ -517,6 +519,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the drag path resolves row identity, ownership and order from the committed row frame; drag.ts reads no DOM attribute and scans no DOM rows",
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
+  "controller-size":
+    "controller.ts raw lines only ratchet down; every I10a split batch lowers the pin and regrowth fails",
   "underscore-prefix":
     "own JS identifiers do not use a leading underscore reserved for Leaflet private APIs",
   "async-liveness":

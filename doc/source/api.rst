@@ -19,3 +19,6 @@ API Reference
    ScaleControl
    SearchControl
    locale
+
+The Event Bus JavaScript API (``map.foliplus.events``) is catalogued in
+:doc:`guide/event-bus`.
