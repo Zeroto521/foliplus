@@ -54,6 +54,13 @@ describe("pruneFolderFolds", () => {
       "folder:overlay:roads": true,
     });
   });
+
+  it("drops a malformed folder key instead of throwing", () => {
+    const doc = {
+      nodes: {},
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
+  });
 });
 
 describe("authorFoldedKeys", () => {

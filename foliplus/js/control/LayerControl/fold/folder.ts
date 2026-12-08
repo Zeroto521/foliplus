@@ -114,9 +114,10 @@ const effectiveFolderFolded = (
  *  This is the cleanup half of the doc-key identity - no compatibility reader
  *  is added for the dropped keys (an upgrade loses the old opinions once). */
 const canonicalFolderFoldKey = (key: string): string => {
-  if (!key.startsWith(NODE_KEY_PREFIX.FOLDER)) return key;
   const rest = key.slice(NODE_KEY_PREFIX.FOLDER.length);
   const separator = rest.indexOf(":");
+  // A malformed key names no folder identity: keep it unchanged so the doc
+  // lookup below prunes it instead of throwing.
   if (separator < 0) return key;
   return folderFoldKey(rest.slice(0, separator), rest.slice(separator + 1));
 };
