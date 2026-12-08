@@ -518,11 +518,22 @@ describe("parsePersistedFilter", () => {
     }
   });
 
-  it("rebuilds and/or trees, collapsing a single surviving child", () => {
+  it("rebuilds and/or trees and rejects one with any malformed child", () => {
     const child = { kind: "atom", field: "c", op: "eq", value: 1 };
+    // A malformed child rejects the whole node: keeping the valid sibling would
+    // apply half of the saved tree (an AND would silently widen).
     expect(
       parsePersistedFilter({ kind: "and", children: [child, { kind: "bad" }] }),
-    ).toEqual(child);
+    ).toBeUndefined();
+    expect(
+      parsePersistedFilter({ kind: "or", children: [{ kind: "bad" }, child] }),
+    ).toBeUndefined();
+    expect(
+      parsePersistedFilter({
+        kind: "and",
+        children: [child, { kind: "or", children: [child, { kind: "bad" }] }],
+      }),
+    ).toBeUndefined();
     expect(parsePersistedFilter({ kind: "or", children: [child, child] })).toEqual({
       kind: "or",
       children: [child, child],
