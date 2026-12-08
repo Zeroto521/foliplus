@@ -15,6 +15,7 @@ import { walkFiles } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 
 const JS_ROOT = join(process.cwd(), "foliplus", "js");
 const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
@@ -120,5 +121,33 @@ describe("label write funnel", () => {
     const broken = { ...files };
     delete broken[WRITER];
     expect(() => assertNonVacuous(broken)).toThrow();
+  });
+
+  // The delegated branch has its own refusal: a patch the core seam drops
+  // (empty or wholly wrong-typed) must not reach the component's write hook.
+  // Without this case the refusal could be deleted and the suite would stay
+  // green, because no other test drives styleApply.
+  it("a delegated write that refuses the patch commits nothing", () => {
+    const applied: unknown[] = [];
+    const part = createLabelWritePart({
+      uiOf: () => null,
+      registryOf: () =>
+        ({
+          get: () => ({
+            styleApply: (patch: unknown) => applied.push(patch),
+          }),
+        }) as never,
+      labelOf: () => {
+        throw new Error("the delegated path must not touch the label manager");
+      },
+      warn: () => {},
+    });
+    // Refused patches: empty, and a known key with the wrong type.
+    expect(part.setLabel("delegated", {})).toBe(false);
+    expect(part.setLabel("delegated", { size: "huge" as never })).toBe(false);
+    expect(applied).toEqual([]);
+    // Non-vacuous: the same branch commits one valid patch.
+    expect(part.setLabel("delegated", { show: true })).toBe(true);
+    expect(applied).toHaveLength(1);
   });
 });
