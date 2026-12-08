@@ -17,7 +17,7 @@ import {
 import { ORDER_KIND } from "../model/kind.js";
 import { rankBetween, rankStart } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
-import type { LayerRole } from "#core/layer/index.js";
+import type { LayerRole } from "../role.js";
 
 type ReconcileState = "hidden" | "role-changed" | "no-op" | "present";
 
@@ -115,8 +115,8 @@ const declaredFolderNode = (
  *  first member position and takes the top/bottom of the target slot.
  *  Deliberate behaviour change for a late top insert: the materialised folder
  *  sits at the head (rank before the first root), not the tail as the old
- *  the old wrapper did. Bottom inserts and defaultDoc (which still appends
- *  by declaration index via rankAfter) are unchanged.
+ *  wrapper did. Bottom inserts and defaultDoc (which still appends by
+ *  declaration index via rankAfter) are unchanged.
  *  Pure doc → doc: apply owns the side effects. */
 type PresentDeclaredOptions = {
   /** The registry role of a layer node; the pure doc stores no role on it. */
