@@ -1,4 +1,3 @@
-// test/js/guard/controller-size.test.ts
 // test/js/guard/controller-size.test.ts — controller.ts stays on its line ratchet.
 //
 // I10a splits controller.ts by domain ownership. Line volume is the one measure
@@ -18,8 +17,12 @@ const CONTROLLER = resolve(
   "foliplus/js/control/LayerControl/controller.ts",
 );
 
-/** Ratchet pin: only ever lowered. Measured at origin/main 57ccf9e7f. */
-const BUDGET = 2082;
+/** Ratchet pin: only ever lowered. #1932 pinned 2082 at its own head; #1944
+ *  and #1938 then merged and grew the controller without a slice, leaving
+ *  main red (2136 > 2082), so #1979 restored the pin to that measured value.
+ *  The A1 slice then moved attribution out and lowers it to this head's
+ *  measured 2001 - every following I10a slice MUST lower it again. */
+const BUDGET = 2001;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
@@ -54,8 +57,17 @@ describe("controller line ratchet", () => {
 
   it("has non-vacuous teeth: growth, stale pins and empty sources all report", () => {
     expect(budgetViolations("x\n".repeat(BUDGET), BUDGET)).toEqual([]);
-    expect(budgetViolations("x\n".repeat(BUDGET + 1), BUDGET)).not.toEqual([]);
-    expect(budgetViolations("x\n".repeat(BUDGET - 1), BUDGET)).not.toEqual([]);
-    expect(budgetViolations("", BUDGET)).not.toEqual([]);
+    // Each arm asserts its exact sentence: a dropped branch or a reworded
+    // message must fail here, not merely shrink a non-empty list.
+    expect(budgetViolations("x\n".repeat(BUDGET + 1), BUDGET)).toEqual([
+      `controller grew to ${BUDGET + 1} lines, over the ${BUDGET} ratchet`,
+    ]);
+    expect(budgetViolations("x\n".repeat(BUDGET - 1), BUDGET)).toEqual([
+      `stale ratchet: pin ${BUDGET} is above the measured ${BUDGET - 1}; lower it`,
+    ]);
+    expect(budgetViolations("", BUDGET)).toEqual([
+      "controller source is empty (read failed or file removed)",
+      `stale ratchet: pin ${BUDGET} is above the measured 0; lower it`,
+    ]);
   });
 });

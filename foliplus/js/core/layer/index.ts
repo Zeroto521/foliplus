@@ -237,9 +237,8 @@ export type {
   FilterValue,
 } from "./model/filterIntent.js";
 export { snapshotFromPoints } from "./snapshot.js";
+export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
-  FILTER_KIND,
-  FILTER_OP,
   compiledMatches,
   dropStaleFilter,
   filterKey,
@@ -250,7 +249,7 @@ export {
   parsePersistedFilter,
   pickFilterField,
   selectIndices,
-} from "./resolve/filter.js";
+} from "./resolve/filterEval.js";
 export {
   STYLE_MODE,
   ICON_KIND,
@@ -276,7 +275,7 @@ export type {
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
-} from "./resolve/filter.js";
+} from "./model/filterAst.js";
 export {
   buildFilterFeatures,
   featuresToDimensions,
@@ -311,6 +310,7 @@ export type {
   LayerCapabilities,
   LayerCarrier,
   LayerCarrierProbe,
+  PaneRole,
   DelegatedStylePatch,
   RegisterLayerOpts,
   StyleApply,

@@ -13,6 +13,10 @@ from .warning import warn_filter, warn_foliplus
 #: The filter's kind discriminator (a declared filter is a range or an enum).
 FilterKind = Literal["range", "enum"]
 
+#: The runtime filter operator for a min/max range atom. The JS reader's
+#: FILTER_OP.BETWEEN is the same word; twinLiteralSync pins the two.
+FILTER_OP_BETWEEN = "between"
+
 
 def json_number(value: numbers.Real) -> int | float:
     """Coerce a validated endpoint to a number ``json`` can serialise.
@@ -90,7 +94,7 @@ def range_atom(
     return {
         "kind": "atom",
         "field": bound_field,
-        "op": "between",
+        "op": FILTER_OP_BETWEEN,
         "range": [json_number(low), json_number(high)],
     }
 

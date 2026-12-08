@@ -85,6 +85,7 @@ const collect = (
   dir = "foliplus/js",
   suffix = /\.ts$/,
   excludeOwners = true,
+  scanSelectors = true,
 ): string[] => {
   const hits: string[] = [];
   const ownerPaths = new Set(Object.values(OWNERS));
@@ -144,6 +145,20 @@ const collect = (
         const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
         hits.push(`${rel}:${line + 1}: bare "${written}" class write`);
       }
+      if (scanSelectors) {
+        const texts: string[] = ts.isStringLiteralLike(node)
+          ? [node.text]
+          : ts.isTemplateExpression(node)
+            ? [node.head.text, ...node.templateSpans.map(s => s.literal.text)]
+            : [];
+        const read = TOKENS.find(token =>
+          texts.some(text => new RegExp(`\\.${token}\\b`).test(text)),
+        );
+        if (read) {
+          const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+          hits.push(`${rel}:${line + 1}: selector reads ".${read}"`);
+        }
+      }
       ts.forEachChild(node, scan);
     };
     scan(sf);
@@ -183,7 +198,7 @@ describe("state-class vocabulary", () => {
   });
 
   it("browser probes assert visible states, never write a bare token", () => {
-    expect(collect(REPO, "test/js/browser", /\.js$/, false)).toEqual([]);
+    expect(collect(REPO, "test/js/browser", /\.js$/, false, false)).toEqual([]);
   });
 
   it("goes RED for every class-write spelling and ignores strings/comments", () => {
@@ -200,6 +215,7 @@ describe("state-class vocabulary", () => {
           'const proxy = { class: "visible", other: "open" };',
           'el.setAttribute("class", "open");',
           'const alias = "is-on"; el.classList.toggle(alias);',
+          'el.querySelector(".foliplus-layer-more-menu.open");',
           'const url = "https://example.test/open";',
           '// el.classList.add("visible");',
         ].join("\n"),
@@ -209,6 +225,9 @@ describe("state-class vocabulary", () => {
       expect(hits.filter(hit => hit.includes('"loading"'))).toHaveLength(1);
       expect(hits.filter(hit => hit.includes('"visible"'))).toHaveLength(1);
       expect(hits.filter(hit => hit.includes('"open"'))).toHaveLength(1);
+      expect(hits.filter(hit => hit.includes('selector reads ".open"'))).toHaveLength(
+        1,
+      );
       expect(hits.some(hit => hit.includes("https"))).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });

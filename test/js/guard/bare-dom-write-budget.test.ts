@@ -31,29 +31,9 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
     reason: "hidden glyph availability probe, removed after read",
   },
   {
-    file: "foliplus/js/ui/form/schemePicker.ts",
-    count: 1,
-    reason: "clear owned hidden select before dom.el rebuild",
-  },
-  {
-    file: "foliplus/js/ui/form/schemePickerColorBar.ts",
-    count: 1,
-    reason: "clear owned bar container before dom.el swatch rebuild",
-  },
-  {
     file: "foliplus/js/control/HeatmapControl/ui/panel.ts",
     count: 1,
     reason: "static translated panel template",
-  },
-  {
-    file: "foliplus/js/control/HeatmapControl/ui/field.ts",
-    count: 2,
-    reason: "clear owned select before dom.el option rebuild",
-  },
-  {
-    file: "foliplus/js/control/SearchControl/logic/panel.ts",
-    count: 1,
-    reason: "clear owned panel before dom.el result rebuild",
   },
   {
     file: "foliplus/js/control/SearchControl/index.ts",
@@ -61,19 +41,9 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
     reason: "static icon SVG literals, no assembled attributes",
   },
   {
-    file: "foliplus/js/control/ExportControl/ui.ts",
-    count: 2,
-    reason: "clear owned toolbar before rebuild and on crop teardown",
-  },
-  {
     file: "foliplus/js/control/FullscreenControl/logic.ts",
     count: 1,
     reason: "static icon SVG literals",
-  },
-  {
-    file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    count: 1,
-    reason: "panel-host teardown clears the owned panel subtree",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/focusMarquee.ts",
@@ -82,7 +52,7 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
-    count: 3,
+    count: 2,
     reason: "owned clear plus module-owned static SVG literals",
   },
   {
@@ -92,7 +62,7 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/icon.ts",
-    count: 4,
+    count: 2,
     reason: "static glyph SVG and owned preview clears",
   },
 ];
@@ -131,7 +101,7 @@ describe("bare DOM write budget", () => {
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
 
   it("never grows beyond the reviewed budget", () => {
-    expect(total).toBeLessThanOrEqual(28);
+    expect(total).toBeLessThanOrEqual(17);
   });
 
   it("allowlist matches the real per-file counts and has no stale entries", () => {

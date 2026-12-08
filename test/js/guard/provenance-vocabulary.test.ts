@@ -12,6 +12,7 @@
 // (a "user action" is still a user action), so comments are stripped first and
 // only identifier/value-shaped occurrences are checked.
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -21,12 +22,6 @@ const JS_ROOT = join(ROOT, "foliplus", "js");
 const SNIPPET_ROOT = join(ROOT, "test", "js", "snippet");
 const BROWSER_ROOT = join(ROOT, "test", "js", "browser");
 const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
-
-/** Strips comments so prose naming the vocabulary stays legal. */
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, "");
 
 /** Retired provenance spellings, in identifier- or value-bearing shape. */
 const BANNED: ReadonlyArray<{ label: string; re: RegExp }> = [

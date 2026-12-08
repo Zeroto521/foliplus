@@ -78,6 +78,23 @@ class TestBaseControlRendering:
         # Common CSS root custom properties definition is injected exactly once
         assert html.count("--foliplus-ctrl-bg:") == 1
 
+    def test_shared_assets_survive_a_foreign_name_collision(self, base_map: folium.Map):
+        """A foreign header child named foliplus_shared must not suppress the runtime bundle."""
+        from branca.element import Element
+
+        from foliplus._asset import _SHARED_ASSETS_NAME
+
+        author = Element("<meta name='author-owned' content='1'>")
+        base_map.get_root().header.add_child(author, name=_SHARED_ASSETS_NAME)
+        SearchControl().add_to(base_map)
+        LayerControl().add_to(base_map)
+
+        html = render(base_map)
+        # The author's element is kept ...
+        assert "author-owned" in html
+        # ... and the shared bundle is still injected exactly once.
+        assert html.count("window.foliplus.localeTables = {") == 1
+
     # ── shared stylesheet design tokens ──
 
     def test_z_index_floating_css_variable(self, base_map: folium.Map):

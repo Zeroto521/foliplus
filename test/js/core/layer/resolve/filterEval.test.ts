@@ -1,4 +1,4 @@
-// Unit tests for core/layer/resolve/filter — pure evaluator over the filter AST.
+// Unit tests for core/layer/resolve/filterEval — pure evaluator over the filter AST.
 //
 // The evaluator is the single point of truth for the AST's edge semantics,
 // which are stated once here and pinned:
@@ -732,6 +732,28 @@ describe("parsePersistedFilter enum", () => {
     const child = { kind: "enum", field: "type", values: ["circle"] };
     expect(parsePersistedFilter({ kind: "and", children: [child] })).toEqual(child);
   });
+
+  it("round-trips a legal nested tree", () => {
+    const tree = {
+      kind: "and",
+      children: [
+        { kind: "enum", field: "type", values: ["circle", "marker"] },
+        {
+          kind: "or",
+          children: [
+            { kind: "atom", field: "c", op: "between", range: [1.5, 2] },
+            { kind: "enum", field: "type", values: ["distance"] },
+          ],
+        },
+      ],
+    };
+    expect(JSON.stringify(parsePersistedFilter(tree))).toBe(JSON.stringify(tree));
+  });
+
+  it("unwraps a single-child or", () => {
+    const child = { kind: "enum", field: "type", values: ["circle"] };
+    expect(parsePersistedFilter({ kind: "or", children: [child] })).toEqual(child);
+  });
 });
 
 describe("compiled predicate parity with the interpreter", () => {
@@ -947,7 +969,7 @@ describe("compiled predicate parity with the interpreter", () => {
   it("keeps compiled matches correct after FIFO eviction", () => {
     // Distinct content keys force recompiles and exercise the FIFO path.
     // This case does not verify the 512-entry upper bound — see the
-    // COMPILED_LIMIT note in core/layer/resolve/filter.ts.
+    // COMPILED_LIMIT note in core/layer/resolve/filterEval.ts.
     const step = (n: number): LayerFilter => ({
       kind: "atom",
       field: "v",

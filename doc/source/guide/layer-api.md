@@ -1,8 +1,9 @@
 # Layer API
 
 First-party and third-party controls both reach layer state through
-`map.foliplus.LayerAPI`. Obtain it with `requireLayerAPI(map)`; the
-lightweight stub and the full LayerController implement the same surface, so a
+`map.foliplus.LayerAPI`. Third-party code reads that handle directly; first-party
+controls bootstrap it with the accessor helpers described under Accessor helpers.
+The lightweight stub and the full LayerController implement the same surface, so a
 consumer never has to branch on which one is mounted (with the documented
 fallbacks below).
 
@@ -45,8 +46,8 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | `getLayersByType` | read | Layers of a given type as lightweight `{ id, name, layer }` snapshots. |
 | `getFeatureCount` | read | Number of countable features: `null` for an unknown id, `undefined` when the layer has no countable provider. |
 | `touchLayer` | write | Stamp a runtime mutation that did not re-register the layer. |
-| `moveLayerUp` | write | Move a layer one slot toward index 0 within its role; `false` at a boundary or for an unknown id. |
-| `moveLayerDown` | write | Move a layer one slot away from index 0 within its role; `false` at a boundary or for an unknown id. |
+| `moveLayerUp` | write | Move a layer one slot toward index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`. |
+| `moveLayerDown` | write | Move a layer one slot away from index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`. |
 | `getStyle` | read | One layer's effective style snapshot with per-dimension provenance; the only public style read. |
 | `dataChanged` | write | The single content-change funnel: bump the layer's revision and publish the item-content event. |
 
@@ -57,6 +58,22 @@ added here in the same change, and a row without a slot is an error. Everything
 else — `window.foliplus.core.*`, the tier barrels, panel DOM and the internal
 command/doc types — is non-contract implementation detail and may disappear
 without a version bump.
+
+## Accessor helpers
+
+`map.foliplus.LayerAPI` is the public handle. Two module functions wrap it for
+first-party bootstrap and are deliberately outside the tables above (they are not
+`LayerAPI` slots):
+
+- `requireLayerAPI(componentName, T, map)` asserts a **real** LayerControl is
+  mounted (not the lightweight stub), shows the persistent hint and throws
+  otherwise; controls that cannot work without the panel use it.
+- `ensureLayerAPI(map)` returns the mounted API, or mounts the lightweight stub
+  when no control has (the controller's destroy path downgrades through it).
+
+Both stay first-party internal: they are imported from the `#core/layer` barrel
+under the G3 admission list rather than re-exported as public API. A third party
+reads `map.foliplus.LayerAPI` and does not need them.
 
 ## Filter sub-contract
 

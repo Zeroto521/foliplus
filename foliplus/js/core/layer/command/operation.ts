@@ -8,7 +8,7 @@ import { type OrderDoc, type OrderKind } from "../model/doc.js";
 import { ORDER_KIND, ORDER_KIND_DESCRIPTOR, isBranchKind } from "../model/kind.js";
 import { rankBetween, rankFirst } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
-import type { LayerRole } from "#core/layer/index.js";
+import type { LayerRole } from "../role.js";
 
 /** A rank strictly inside a gap, guarded against equal neighbours (the rank
  *  tie-break is declaration index then id, so a new node joins a tied group at
@@ -22,7 +22,6 @@ const rankInGap = (prev: string | null, next: string | null): string => {
 
 const clone = (doc: OrderDoc): OrderDoc => ({ nodes: { ...doc.nodes } });
 
-/** The node id a layer key refers to (key starts with "layer:"). */
 /** Suppress a layer (hidden: true) — the reversible delete marker. */
 const suppress = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
@@ -146,7 +145,7 @@ const createBranch = (
  *  subtree intact. */
 const renameBranch = (doc: OrderDoc, key: string, name: string): OrderDoc => {
   const node = doc.nodes[key];
-  if (node === undefined || !isBranchKind(node.kind)) {
+  if (node === undefined || !isBranchKind(node.kind) || node.name === name) {
     return doc;
   }
   const next = clone(doc);

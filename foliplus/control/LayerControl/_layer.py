@@ -16,6 +16,7 @@ from foliplus._declaration import (
     MARKER_KEY,
     OPACITY_KEY,
     ZOOM_RANGE_KEY,
+    expected_one_of,
     normalise_border,
     normalise_fill,
     normalise_folder,
@@ -94,8 +95,8 @@ def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None
             warn_foliplus(
                 f"{layer_name}:unknown:{key}",
                 f"LayerControl: layer {layer_name!r} declares unknown "
-                f"foliplus key {key!r}; expected one of "
-                f"{sorted(FOLIPLUS_KEYS)} - ignored",
+                f"foliplus key {key!r}; "
+                f"{expected_one_of(sorted(FOLIPLUS_KEYS))} - ignored",
             )
     return raw
 

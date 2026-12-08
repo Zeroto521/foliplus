@@ -27,10 +27,9 @@
  * Usage: `node script/check/dropdown-overlay-guard.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-// The one comment stripper in script/check (exported by the locale-key gate);
-// do not grow a second copy. It is line-based on purpose: a scanner aid, never
-// a substitute for the AST below.
-import { stripComments } from "./scan-locale-key.mjs";
+// The one shared comment stripper in script/check (source-scan.mjs); do not
+// grow a second copy. It is a scanner aid, never a substitute for the AST below.
+import { stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,9 +89,9 @@ const OVERLAY_OPTIONAL_WITH_COMMENTS =
  *  - `createDropdown` / `create\u0044ropdown` is matched on the raw text with
  *    escapes decoded (an identifier can never be split by a comment);
  *  - the `overlay ?` token is matched across comments in the raw text, and
- *    again on the comment-stripped text (the shared stripper is line-based, so
- *    a `//` inside a string can swallow the rest of a line — the raw check
- *    covers that, the stripped one covers the plain comment gap).
+ *    again on the comment-stripped text (the shared stripper is string-aware,
+ *    so both passes agree on string boundaries; the raw check keeps the
+ *    unicode-escape and comment-gap cases, the stripped one is a second view).
  *  A file failing all checks cannot hold a violation. */
 const canHoldViolation = src => {
   const text = normalizeUnicodeEscapes(src);

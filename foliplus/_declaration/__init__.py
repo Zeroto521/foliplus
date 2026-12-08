@@ -55,6 +55,7 @@ from .warning import (
     LOG_FILTER_CAP,
     PACKAGE_DIR,
     caller_stacklevel,
+    expected_one_of,
     foliplus_reports,
     is_plumbing,
     refused_captions,
@@ -106,6 +107,7 @@ __all__ = [
     "refused_captions",
     "should_report",
     "warn_filter",
+    "expected_one_of",
     "warn_foliplus",
     "zoom_level",
 ]
