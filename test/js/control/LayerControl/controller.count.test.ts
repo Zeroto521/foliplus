@@ -631,24 +631,32 @@ describe("LayerController", () => {
       expect(count).toHaveBeenCalledTimes(1);
       // A direct funnel call must repaint too: if the narrow handler ignored
       // its origin (or the origin were always REFRESH), this would be 0.
+      const origins: Array<string | undefined> = [];
+      m.events.on(
+        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+        (_p: unknown, meta?: { origin?: { via?: string } }) =>
+          origins.push(meta?.origin?.via),
+      );
       count.mockClear();
       m.dataChanged("dyn");
       expect(count).toHaveBeenCalledTimes(1);
+      expect(origins).toEqual(["self"]);
     });
 
     it("dataChanged bumps the content revision and replays the filter", () => {
       const { manager: m, ui } = initFixture({
         data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
       });
-      const replay = vi.spyOn((m as any).filterHost, "replay");
+      const cascade = vi.spyOn((m as any).filterHost, "contentChanged");
       const revision = ui.runtimeStore.getDataRevision("dyn");
 
       m.dataChanged("dyn");
 
       // One funnel: the revision the filter snapshot is keyed by moved and the
-      // committed filter was replayed before the terminal event.
+      // cascade was asked to replay the committed filter before the terminal
+      // event.
       expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revision);
-      expect(replay).toHaveBeenCalledWith("dyn");
+      expect(cascade).toHaveBeenCalledWith("dyn");
     });
   });
 });

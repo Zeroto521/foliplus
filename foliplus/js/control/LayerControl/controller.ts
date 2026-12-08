@@ -94,7 +94,6 @@ import {
   findLayer,
   folderOf,
   forwardDispatch,
-  invalidateFilterLeafSet,
   layerIdOf,
   layerKeyOf,
   normalizeFolderName,
@@ -1214,28 +1213,12 @@ class LayerController implements LayerAPI {
     return this.counts.getFeatureCount(id);
   }
 
-  /** The one content-change funnel: the layer's derived state moved, so the
-   *  feature snapshot, the active filter classes and the count cache all follow
-   *  before the terminal event. Style changes never call this.
-   *
-   *  Order matters: the data revision is bumped first (ensureFilterFeatures and
-   *  the leaf-set memo are keyed by it), the old snapshot's memo entry is
-   *  dropped, the filter is replayed onto the rebuilt leaves, and only then does
-   *  counts.dataChanged publish LAYER_ITEM_CONTENT_CHANGE - a subscriber that
-   *  repaints a row reads a consistent snapshot. */
+  /** The one content-change funnel: the derived feature snapshot, the active
+   *  filter classes and the count cache all follow before the terminal event.
+   *  Style changes never call this. */
   dataChanged(id: string): void {
-    this.invalidateContentDerived(id);
+    this.filterHost.contentChanged(id);
     this.counts.dataChanged(id);
-  }
-
-  /** Drop one layer's derived content state: the feature snapshot, the
-   *  leaf-set memo and the filter classes. Runs before the terminal event so a
-   *  subscriber that repaints a row reads a consistent snapshot. */
-  private invalidateContentDerived(id: string): void {
-    const runtime = this.ui?.runtimeStore;
-    runtime?.bumpDataRevision(id);
-    invalidateFilterLeafSet(runtime?.getFilterFeatures(id)?.features);
-    this.filterHost?.replay(id);
   }
 
   /** Notify subscribers that a layer's feature count may have changed.
