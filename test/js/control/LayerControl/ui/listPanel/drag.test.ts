@@ -16,6 +16,7 @@ import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { ROLE } from "#foliplus/core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import { clearDragState } from "#control/LayerControl/ui/listPanel/drag.js";
 import {
   handleDragEnd,
   handleDragLeave,
@@ -228,6 +229,23 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(row, { effectAllowed: "" }));
       expect(ui.listPanel.dragFolder).toBeNull();
       expect(ui.listPanel.dragEntry).toBeNull();
+    });
+  });
+
+  describe("clearing a gesture", () => {
+    it("starts the next gesture from a clean list", () => {
+      // The clearDragState comment promises a clean slate. Without this direct
+      // pin, a leftover armed entry or hover item would make the next gesture
+      // resolve against the previous one - the assertions below are that claim.
+      const { ui } = folderFixture(["a", "b"]);
+      handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
+      handleDragOver(ui, dragEvent(folderRowOf(ui, "b"), { dropEffect: "" }, 10));
+      expect(ui.listPanel.dragFolder).not.toBeNull();
+      expect(ui.listPanel.lastDragOverItem).not.toBeNull();
+      clearDragState(ui);
+      expect(ui.listPanel.dragEntry).toBeNull();
+      expect(ui.listPanel.dragFolder).toBeNull();
+      expect(ui.listPanel.lastDragOverItem).toBeNull();
     });
   });
 
