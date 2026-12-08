@@ -591,13 +591,13 @@ describe("filterStore — invariants", () => {
     const adapterA = {
       read: () => undefined,
       write: (_filters: FilterRecord | undefined, layerId: string) => {
-        writes.push("A:" + layerId);
+        writes.push(`A:${layerId}`);
       },
     };
     const adapterB = {
       read: () => undefined,
       write: (_filters: FilterRecord | undefined, layerId: string) => {
-        writes.push("B:" + layerId);
+        writes.push(`B:${layerId}`);
       },
     };
     store.setAdapter(adapterA);
