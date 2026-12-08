@@ -315,8 +315,11 @@ const isDefinitionSite = (
   code: string,
   token: StringToken,
 ): boolean => {
-  // Quoted object key: "glyph": (...)
-  if (/^\s*:/.test(code.slice(token.end))) return true;
+  // Quoted object key: "glyph": (...) - the colon must sit on the token's own
+  // line. \s matches a newline, and a ternary's alternate branch starts with
+  // ":" on the next line, which would otherwise exempt a real bare read.
+  const restOfLine = code.slice(token.end).split("\n")[0];
+  if (/^\s*:/.test(restOfLine)) return true;
   // Python/JS constant: FILL_KEY = "fill"
   if (new RegExp(`^\\s*(?:const\\s+)?[A-Z_]+_KEY\\s*=\\s*["']${key}["']`).test(line)) {
     return true;
@@ -474,6 +477,14 @@ describe("declared-key scanner teeth", () => {
     expect(bareLiteralHits("const a = readDeclaredKey('fill');", REL, KEYS)).toEqual([
       `${REL}:1: bare "fill"`,
     ]);
+  });
+
+  it("flags a bare read whose token is followed by a colon on the next line", () => {
+    // A ternary's consequent ends the line; the alternate branch's ":" is the
+    // next line's first non-space character. The quoted-key exemption must not
+    // read across that newline and swallow a real bare read.
+    const src = 'const w = wide\n  ? "fill"\n  : other;';
+    expect(bareLiteralHits(src, REL, KEYS)).toEqual([`${REL}:2: bare "fill"`]);
   });
 
   it("flags a bare key through the real scan wiring (synthetic source)", () => {
