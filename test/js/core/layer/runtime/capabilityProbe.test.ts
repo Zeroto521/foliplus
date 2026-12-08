@@ -188,6 +188,29 @@ describe("hasRadiusLeaf", () => {
   });
 });
 
+describe("hostile getters at the carrier probe", () => {
+  // A third-party or cross-realm leaf can expose getters that throw on every
+  // read. The probe is a query over an unknown tree, so one hostile leaf must
+  // answer "no capability", not abort the walk with its error.
+  const hostile = () =>
+    new Proxy(
+      {},
+      {
+        get() {
+          throw new Error("getter boom");
+        },
+      },
+    );
+
+  it("probeLayerCarrier reads a hostile leaf as no radius carrier", () => {
+    expect(probeLayerCarrier(hostile()).size).toBe("none");
+  });
+
+  it("hasRadiusLeaf reads a hostile leaf as no radius carrier", () => {
+    expect(hasRadiusLeaf(hostile())).toBe(false);
+  });
+});
+
 describe("LayerSurface capabilities.size", () => {
   it("is native for a CircleMarker", () => {
     expect(makeSurface(new CircleMarkerShape(10)).capabilities.size).toBe("native");
