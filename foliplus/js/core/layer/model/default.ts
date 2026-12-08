@@ -37,7 +37,8 @@ interface LayerDeclaration {
 const folderKeyOf = (name: string): string => normalizeFolderName(name);
 
 /** The doc node key for a layer id. */
-const layerKeyOf = (id: string): string => `${NODE_KEY_PREFIX.LAYER}${id}`;
+const layerKeyOf = (id: string): `${typeof NODE_KEY_PREFIX.LAYER}${string}` =>
+  `${NODE_KEY_PREFIX.LAYER}${id}`;
 
 /** Build the default document from CONF.data declaration order. Folders are
  *  created at the position of their first member; a layer's rank encodes its

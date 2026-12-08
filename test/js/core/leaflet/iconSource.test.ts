@@ -4,11 +4,9 @@
 // and every scriptable mediatype the whitelist must keep out.
 import { describe, expect, it } from "vitest";
 import {
-  DIVICON_CLASS_NAMES,
-  DIVICON_SHAPES,
   divIconClassNameOf,
   isAllowedIconUrl,
-  isDivIconGlyph,
+  isGlyphSyntax,
 } from "#core/leaflet/index.js";
 
 describe("isAllowedIconUrl", () => {
@@ -49,11 +47,10 @@ describe("isAllowedIconUrl", () => {
 
 describe("divIcon className whitelist", () => {
   it("resolves a whitelisted shape key to its className", () => {
-    for (const shape of DIVICON_SHAPES) {
-      expect(divIconClassNameOf(shape)).toBe(
-        (DIVICON_CLASS_NAMES as Record<string, string>)[shape],
-      );
-    }
+    // The shape vocabulary is private to iconSource; the class names it maps to
+    // are the shared marker chassis tokens, so assert the exact strings.
+    expect(divIconClassNameOf("pin")).toBe("foliplus-shape-pin");
+    expect(divIconClassNameOf("square")).toBe("foliplus-shape-square");
   });
 
   it("rejects a non-whitelisted className", () => {
@@ -64,15 +61,17 @@ describe("divIcon className whitelist", () => {
   });
 });
 
-describe("isDivIconGlyph", () => {
+describe("divIcon glyph arm", () => {
+  // The divIcon arm renders the glyph as TEXT through the shared syntax gate;
+  // isGlyphSyntax is that gate (isDivIconGlyph was a one-line alias).
   it("accepts a syntactically valid FA6 name", () => {
-    expect(isDivIconGlyph("circle")).toBe(true);
-    expect(isDivIconGlyph("map-pin")).toBe(true);
+    expect(isGlyphSyntax("circle")).toBe(true);
+    expect(isGlyphSyntax("map-pin")).toBe(true);
   });
 
   it("rejects a non-syntax name", () => {
-    expect(isDivIconGlyph("<script>")).toBe(false);
-    expect(isDivIconGlyph("")).toBe(false);
-    expect(isDivIconGlyph(undefined)).toBe(false);
+    expect(isGlyphSyntax("<script>")).toBe(false);
+    expect(isGlyphSyntax("")).toBe(false);
+    expect(isGlyphSyntax(undefined)).toBe(false);
   });
 });

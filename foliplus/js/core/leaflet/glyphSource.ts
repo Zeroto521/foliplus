@@ -219,7 +219,6 @@ const glyphHtml = (
 
 export {
   PICKER_GLYPHS,
-  GLYPH_PREFIXES,
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
   glyphAvailable,
