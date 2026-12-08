@@ -110,7 +110,7 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # and readZoomRange stays because its warn-once state is only testable through
 # it). Main's ledger had shrunk to 167 by then, so the merged reviewed
 # ledger is 153.
-# The defaultLabelField barrel surface (task-53 batch 1) retired two more
+# The defaultLabelField barrel surface (batch 1) retired two more
 # entries, so the reviewed ledger is 151.
 # The baseline file must stay at or below this cap.
 BASELINE_MAX_EXPORTS = 151
