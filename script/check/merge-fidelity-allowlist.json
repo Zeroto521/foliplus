@@ -196,4 +196,10 @@
     "reason": "Main's node-key decoder refactor replaced the NODE_KEY_PREFIX read with layerKeyOf(id) in this file; this PR keys the folder fold opinion on folderBareOf(cursor) instead of the display name. Both main hunks are preserved (layerKeyOf(id) is still the layer lookup), and the 2-line delta is the PR-owned identity fix, not a reverted main hunk.",
     "mainBlob": "3e7190dbe5f977766adf658518f3df23d7de419f"
   }
+,
+  {
+    "file": "test/js/guard/controller-size.test.ts",
+    "mainBlob": "d4d30448eeb1fefcc5edd56cbd536a9fde835537",
+    "reason": "A1 moves 130 lines out of controller.ts, so the controller-size ratchet pin is lowered to the measured 2006 in this PR; main's #1979 pin (2136) is intentionally superseded by the slice's measured value, not reverted."
+  }
 ]

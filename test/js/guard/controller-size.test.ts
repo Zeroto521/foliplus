@@ -18,12 +18,12 @@ const CONTROLLER = resolve(
   "foliplus/js/control/LayerControl/controller.ts",
 );
 
-/** Ratchet pin: only ever lowered, except this one-time correction. #1932
- *  pinned 2082 at its own head; #1944 and #1938 then merged and grew the
- *  controller without a slice, leaving main red (2136 > 2082). The pin is
- *  restored to the measured value so main is green again - every following
- *  I10a slice MUST lower it. Measured at origin/main f02999246. */
-const BUDGET = 2136;
+/** Ratchet pin: only ever lowered. #1932 pinned 2082 at its own head; #1944
+ *  and #1938 then merged and grew the controller without a slice, leaving
+ *  main red (2136 > 2082), so #1979 restored the pin to that measured value.
+ *  The A1 slice then moved attribution out and lowers it to this head's
+ *  measured 2006 - every following I10a slice MUST lower it again. */
+const BUDGET = 2006;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
