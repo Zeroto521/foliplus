@@ -164,9 +164,7 @@ describe("ensureTileSnap", () => {
     const belowBoxes = below.elements.map((el, index) => ({
       top: belowTops[index] + parseFloat(el.style.marginTop),
       bottom:
-        belowTops[index] +
-        parseFloat(el.style.marginTop) +
-        parseFloat(el.style.height),
+        belowTops[index] + parseFloat(el.style.marginTop) + parseFloat(el.style.height),
     }));
     expect(belowBoxes[1].top - belowBoxes[0].bottom).toBeCloseTo(-3 / 2.2, 3);
 
@@ -178,9 +176,7 @@ describe("ensureTileSnap", () => {
     const aboveBoxes = above.elements.map((el, index) => ({
       top: aboveTops[index] + parseFloat(el.style.marginTop),
       bottom:
-        aboveTops[index] +
-        parseFloat(el.style.marginTop) +
-        parseFloat(el.style.height),
+        aboveTops[index] + parseFloat(el.style.marginTop) + parseFloat(el.style.height),
     }));
     expect(aboveBoxes[1].bottom - aboveBoxes[0].top).toBeCloseTo(3 / 2.2, 3);
   });
