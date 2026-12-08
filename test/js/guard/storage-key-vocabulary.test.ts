@@ -8,6 +8,15 @@ import { describe, expect, it } from "vitest";
 // string literal at a scopedStorageKey call site (a typo would silently create
 // a second record). The values are pinned to the historical literals so stored
 // records never move, and the guard keeps the vocabulary a closed set.
+//
+// Known limits of the literal scans (documented, not silently assumed):
+// - findBareSuffixCalls only matches a double-quoted suffix literal at the call
+//   site; single quotes, a template string or concatenation escape it.
+// - localSuffixesIn only collects the exact `const STORAGE_SUFFIX = "..." as
+//   const;` spelling; another form is invisible to the closed-set union check.
+// These limits narrow discovery, not the value pin: a collected suffix that
+// leaves the historical set still fails, and no module may reclaim a forbidden
+// pre-aggregation suffix.
 
 const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
