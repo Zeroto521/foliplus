@@ -79,6 +79,7 @@ import {
   EVENTS,
   type EventBus,
   type EventPayloadMap,
+  PROGRAMMATIC_VIA,
   type SettledOperation,
   VIEW_CHANGE_HINT_KIND,
   ensureEvents,
@@ -441,9 +442,13 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // ordering the icon-rebuild path depends on.
   const offContentRow = bus.on(
     EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-    (payload: { id: string }) => {
+    (payload: unknown, meta?: { origin?: { via?: string } }) => {
+      const { id } = payload as { id: string };
+      // The count path above already repaints the row; only the funnel's own
+      // direct event (no preceding count event) must repaint here.
+      if (meta?.origin?.via !== PROGRAMMATIC_VIA.SELF) return;
       if (!ui.uiContainer) return;
-      repaintRowContent(ui, new Set([payload.id]));
+      repaintRowContent(ui, new Set([id]));
     },
   );
   ui.unsubscribeCountChange = () => {

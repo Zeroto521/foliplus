@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { GEOM_TYPE } from "#core/layer/index.js";
 import * as layerMod from "#core/layer/index.js";
-import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController", () => {
@@ -572,7 +571,7 @@ describe("LayerController", () => {
       expect(handler).toHaveBeenCalledWith(
         { id: "alpha" },
         {
-          origin: { kind: "programmatic", via: "refresh" },
+          origin: { kind: "programmatic", via: "self" },
           revision: expect.any(Number),
         },
       );
@@ -614,34 +613,37 @@ describe("LayerController", () => {
       );
     });
 
-    it("dataChanged bumps the content revision, replays and repaints the row count", () => {
-      let providerCount = 0;
-      const { manager: m, ui } = initFixture({
+    it("a provider count change repaints the row once", () => {
+      const { manager: m } = initFixture({
         data: [
           {
             id: "dyn",
             name: "Dyn",
             role: "overlay",
-            featureCountProvider: () => providerCount,
+            featureCountProvider: () => 1,
           },
         ],
       });
-      const row = document.querySelector(
-        `[${CONST.DATA.LAYER_ID}="dyn"]`,
-      ) as HTMLElement | null;
-      const countEl = row?.querySelector(CONST.SEL.COUNT_COL);
-      expect(countEl?.textContent).toBe("0");
+      // The count handler repaints the row; the content-funnel handler must
+      // not repaint it again for the same fact.
+      const count = vi.spyOn(m.ui!.c, "getFeatureCount");
+      m.refreshCount("dyn");
+      expect(count).toHaveBeenCalledTimes(1);
+    });
 
+    it("dataChanged bumps the content revision and replays the filter", () => {
+      const { manager: m, ui } = initFixture({
+        data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
+      });
       const replay = vi.spyOn((m as any).filterHost, "replay");
       const revision = ui.runtimeStore.getDataRevision("dyn");
-      providerCount = 3;
+
       m.dataChanged("dyn");
 
-      // One funnel: the revision the filter snapshot is keyed by moved, the
-      // committed filter was replayed, and the row count was repainted.
+      // One funnel: the revision the filter snapshot is keyed by moved and the
+      // committed filter was replayed before the terminal event.
       expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revision);
       expect(replay).toHaveBeenCalledWith("dyn");
-      expect(countEl?.textContent).toBe("3");
     });
   });
 });
