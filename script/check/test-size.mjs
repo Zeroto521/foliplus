@@ -36,6 +36,19 @@ const TEST_ROOT = path.join(REPO_ROOT, "test", "js");
 /** The documented threshold. It does not move to fit the code. */
 const LIMIT = 1200;
 
+/** Support files (everything under test/js that is not a *.test.ts) get their
+ *  own, smaller cap: a fixture or helper is shared setup, not a suite, and one
+ *  past half a suite is hiding a test's worth of logic. */
+const SUPPORT_LIMIT = 600;
+
+/** Today's oversized support files. Burn-down like OVERSIZED: an entry whose
+ *  file is gone or has fallen to/under the cap is stale and fails the gate. */
+const SUPPORT_OVERSIZED = {
+  "control/LayerControl/ui/fixture.ts": "fixture-heavy support; split pending",
+  "ui/listbox/listbox.fixture.ts": "fixture-heavy support; split pending",
+  "control/LayerControl/ui/style/fill.fixture.ts": "fixture-heavy support; split pending",
+};
+
 /** Today's oversized files, keyed repo-relative under test/js/. Each entry names
  *  the split card that removes it. A split deletes its entry in the same PR. */
 const OVERSIZED = {
@@ -100,6 +113,21 @@ const checkSize = (entries, oversized = OVERSIZED) =>
     }));
 
 /** Walk test/js for every .test.ts file with its line count. */
+const listSupportFiles = () => {
+  const out = [];
+  const walk = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) {
+        out.push({ file: full, lines: lineCount(full) });
+      }
+    }
+  };
+  walk(TEST_ROOT);
+  return out;
+};
+
 const listTestFiles = () => {
   const out = [];
   const walk = dir => {
@@ -117,6 +145,21 @@ const listTestFiles = () => {
 
 /** The allowlist entries still present on disk (the burn-down view). The keys
  *  already carry the `.test.ts` suffix, so they are joined as-is. */
+const checkSupportSize = (entries, oversized = SUPPORT_OVERSIZED) =>
+  entries
+    .filter(
+      ({ file, lines }) =>
+        lines > SUPPORT_LIMIT && !(relUnderTestJs(file) in oversized),
+    )
+    .map(({ file, lines }) => ({ file: relUnderTestJs(file), lines }));
+
+/** The allowlist entries still present on disk (the burn-down view). The keys
+ *  already carry the `.test.ts` suffix, so they are joined as-is. */
+const remainingSupportAllowlist = () =>
+  Object.keys(SUPPORT_OVERSIZED).filter(stem =>
+    fs.existsSync(path.join(TEST_ROOT, stem)),
+  );
+
 const remainingAllowlist = () =>
   Object.keys(OVERSIZED).filter(stem => fs.existsSync(path.join(TEST_ROOT, stem)));
 
@@ -133,7 +176,7 @@ const remainingAllowlist = () =>
  * @param {Record<string, string>} [oversized]
  * @returns {{ stem: string, lines: number | null, reason: string }[]}
  */
-const staleAllowlist = (entries = listTestFiles(), oversized = OVERSIZED) => {
+const staleEntries = (entries, oversized, limit) => {
   const counted = new Map(
     entries.map(entry => [relUnderTestJs(entry.file), entry.lines]),
   );
@@ -146,16 +189,26 @@ const staleAllowlist = (entries = listTestFiles(), oversized = OVERSIZED) => {
         lines: null,
         reason: "file is gone — delete this allowlist entry",
       });
-    } else if (lines <= LIMIT) {
+    } else if (lines <= limit) {
       stale.push({
         stem,
         lines,
-        reason: `now ${lines} lines, at or under the ${LIMIT}-line cap — delete this allowlist entry`,
+        reason: `now ${lines} lines, at or under the ${limit}-line cap — delete this allowlist entry`,
       });
     }
   }
   return stale;
 };
+
+/** Stale entries of the *.test.ts allowlist (see staleEntries). */
+const staleAllowlist = (entries = listTestFiles(), oversized = OVERSIZED) =>
+  staleEntries(entries, oversized, LIMIT);
+
+/** Stale entries of the support-file allowlist. */
+const staleSupportAllowlist = (
+  entries = listSupportFiles(),
+  oversized = SUPPORT_OVERSIZED,
+) => staleEntries(entries, oversized, SUPPORT_LIMIT);
 
 /**
  * The CLI body. `entries` is injectable so the reporting branches can be
@@ -164,8 +217,14 @@ const staleAllowlist = (entries = listTestFiles(), oversized = OVERSIZED) => {
  * @param {{ file: string, lines: number }[]} [entries]
  * @param {string[]} [argv]
  */
-const main = (entries = listTestFiles(), argv = process.argv) => {
+const main = (
+  entries = listTestFiles(),
+  argv = process.argv,
+  supportEntries = listSupportFiles(),
+) => {
   const stale = staleAllowlist(entries);
+  const supportStale = staleSupportAllowlist(supportEntries);
+  const supportBad = checkSupportSize(supportEntries);
   if (argv.includes("--list")) {
     // One bucket per entry: a file that is on disk but stale is NOT still owed
     // a split, so the two counts never overlap (entries = owed + stale).
@@ -176,7 +235,20 @@ const main = (entries = listTestFiles(), argv = process.argv) => {
     );
     owed.forEach(stem => console.log(`  ${stem} — ${OVERSIZED[stem]}`));
     stale.forEach(({ stem, reason }) => console.log(`  STALE ${stem} — ${reason}`));
-    return stale.length > 0 ? 1 : 0;
+    const supportStaleStems = new Set(supportStale.map(({ stem }) => stem));
+    const supportOwed = remainingSupportAllowlist().filter(
+      stem => !supportStaleStems.has(stem),
+    );
+    console.log(
+      `support allowlist: ${Object.keys(SUPPORT_OVERSIZED).length} entries, ${supportOwed.length} still over, ${supportStale.length} stale`,
+    );
+    supportOwed.forEach(stem =>
+      console.log(`support ${stem} — ${SUPPORT_OVERSIZED[stem]}`),
+    );
+    supportStale.forEach(({ stem, reason }) =>
+      console.log(`STALE support ${stem} — ${reason}`),
+    );
+    return stale.length > 0 || supportStale.length > 0 ? 1 : 0;
   }
   for (const { stem, reason } of stale) {
     console.log(`${stem}: stale allowlist entry — ${reason}`);
@@ -187,7 +259,20 @@ const main = (entries = listTestFiles(), argv = process.argv) => {
       `${file}: ${lines} lines (limit ${LIMIT}); split by aspect or add an allowlist entry naming its split card`,
     );
   }
-  return stale.length > 0 || bad.length > 0 ? 1 : 0;
+  for (const { stem, reason } of supportStale) {
+    console.log(`support ${stem}: stale allowlist entry — ${reason}`);
+  }
+  for (const { file, lines } of supportBad) {
+    console.log(
+      `support ${file}: ${lines} lines (limit ${SUPPORT_LIMIT}); split by aspect or add an allowlist entry`,
+    );
+  }
+  return stale.length > 0 ||
+    bad.length > 0 ||
+    supportStale.length > 0 ||
+    supportBad.length > 0
+    ? 1
+    : 0;
 };
 
 // unreachable: the CLI entry runs only when Node executes this file directly;
@@ -197,4 +282,17 @@ if (process.argv[1] && process.argv[1].endsWith("test-size.mjs")) {
   process.exit(main());
 }
 
-export { LIMIT, checkSize, listTestFiles, main, remainingAllowlist, staleAllowlist };
+export {
+  LIMIT,
+  SUPPORT_LIMIT,
+  SUPPORT_OVERSIZED,
+  checkSize,
+  checkSupportSize,
+  listSupportFiles,
+  listTestFiles,
+  main,
+  remainingAllowlist,
+  remainingSupportAllowlist,
+  staleAllowlist,
+  staleSupportAllowlist,
+};

@@ -14,8 +14,7 @@ import {
   listTestFiles,
   main,
   remainingAllowlist,
-  staleAllowlist,
-} from "#script/check/test-size.mjs";
+  staleAllowlist, SUPPORT_LIMIT, checkSupportSize, staleSupportAllowlist} from "#script/check/test-size.mjs";
 
 describe("checkSize", () => {
   it("reports an unlisted oversized file as red", () => {
@@ -151,7 +150,60 @@ describe("staleAllowlist", () => {
   });
 });
 
+describe("checkSupportSize", () => {
+  it("reports an unlisted oversized support file as red", () => {
+    const hits = checkSupportSize(
+      [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+      {},
+    );
+    expect(hits).toEqual([{ file: "fixture.ts", lines: SUPPORT_LIMIT + 1 }]);
+  });
+
+  it("keeps an allowlisted support file quiet", () => {
+    expect(
+      checkSupportSize(
+        [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+        { "fixture.ts": "why" },
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps a support file at or under the cap quiet", () => {
+    expect(
+      checkSupportSize([{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT }], {}),
+    ).toEqual([]);
+  });
+});
+
+describe("staleSupportAllowlist", () => {
+  it("flags an entry whose file fell to or under the cap", () => {
+    expect(
+      staleSupportAllowlist(
+        [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT }],
+        { "fixture.ts": "why" },
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("flags an entry whose file is gone", () => {
+    expect(staleSupportAllowlist([], { "fixture.ts": "why" })).toHaveLength(1);
+  });
+
+  it("keeps an entry for a file still over the cap", () => {
+    expect(
+      staleSupportAllowlist(
+        [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+        { "fixture.ts": "why" },
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe("the real tree", () => {
+  it("carries no stale support allowlist entry", () => {
+    expect(staleSupportAllowlist()).toEqual([]);
+  });
+
   it("walks every test/js file with its raw line count", () => {
     const files = listTestFiles();
     expect(files.length).toBeGreaterThan(200);
