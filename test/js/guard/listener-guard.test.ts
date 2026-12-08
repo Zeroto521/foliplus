@@ -22,8 +22,9 @@ import { codeOnly } from "./shared/vocabulary-scan.js";
 //     (it removes a handler) and is never flagged.
 //
 // Whitelist policy:
-//   - BaseControl.ts (repo root, outside the scanned dirs) is the
-//     implementation itself (on / onMap / effect); it is not scanned.
+//   - BaseControl.ts (repo root) is the implementation itself (on / onMap /
+//     effect); it IS scanned, and its two sanctioned raw calls are pinned in
+//     FILE_WHITELIST so any new raw site there fails the guard.
 //   - platform/** — DOM primitives (dom.ts, floating.ts, etc.); these are
 //     the layer that listenDOM itself is built on.
 //   - Any file may opt out per-line with `// listener-exempt: <reason>` on
@@ -38,6 +39,9 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = resolve(".");
 const JS_ROOT = resolve(REPO_ROOT, "foliplus/js");
 const SCOPED_DIRS = ["control", "core", "ui"].map(d => resolve(JS_ROOT, d));
+// BaseControl.ts sits at the js root, not in a scoped dir, but it is where the
+// sanctioned listener lifecycle lives: scan it too so a new raw call there fails.
+const SCOPED_FILES = [resolve(JS_ROOT, "BaseControl.ts")];
 
 // A raw DOM listener is any of:
 //   - .addEventListener( / .removeEventListener(  — the Node methods
@@ -249,6 +253,12 @@ const FILE_WHITELIST: readonly {
     lines: [167, 171],
     reason: "measure util owns the animationend cleanup helper",
   },
+  {
+    file: "foliplus/js/BaseControl.ts",
+    line: 214,
+    lines: [214, 219],
+    reason: "BaseControl implements the sanctioned on/onMap/effect listener lifecycle",
+  },
 ];
 
 /** Collect raw listener call sites in one file. Returns { line, text } for
@@ -306,6 +316,7 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
       extensions: [".ts"],
     }),
   ]).map(p => relative(REPO_ROOT, p).replace(/\\/g, "/"));
+  files.push(...SCOPED_FILES.map(p => relative(REPO_ROOT, p).replace(/\\/g, "/")));
 
   it("every raw listener has an adjacent listener-exempt comment", () => {
     const violations: string[] = [];
