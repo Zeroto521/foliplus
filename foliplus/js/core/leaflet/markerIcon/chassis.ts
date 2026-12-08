@@ -67,7 +67,13 @@ const readChassisSprite = (
  *  whole-icon pixel edge. The height/width ratio and the anchor's relative
  *  position are preserved, so the pin tip stays pinned and the glyph grows or
  *  shrinks as ONE box rather than a stretched glyph in a fixed frame. An
- *  absent/invalid declared size falls through to the built-in dimensions. */
+ *  absent/invalid declared size falls through to the built-in dimensions.
+ *
+ *  The x anchor is floor: the built-in divIcon derives it from half the width,
+ *  which is the historical rule. A sprite carries the author's explicit anchor
+ *  (rounded in build.ts), so for fractional declared sizes the two paths can
+ *  differ by one CSS px - never more. anchorResidual.test.ts records that
+ *  matrix so the residual cannot drift silently. */
 const scaleBox = (
   baseWidth: number,
   baseHeight: number,
