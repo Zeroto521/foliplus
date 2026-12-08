@@ -2,9 +2,9 @@
 // plus the kind exclusion set that reads them.
 // Transient home; no logic. Final ownership follows the runtime split.
 import { type DIM, LAYER_KIND } from "../const.js";
-import type { LayerFilter, LayerFilterModel } from "../resolve/filter.js";
 import type { LayerRole } from "../role.js";
 import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
+import type { LayerFilter, LayerFilterModel } from "./filter.js";
 
 /** What a registered layer *is* — the target discriminator, not how it paints.
  *
