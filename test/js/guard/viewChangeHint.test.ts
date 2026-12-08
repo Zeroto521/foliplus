@@ -205,6 +205,8 @@ describe("view change hint vocabulary", () => {
     expect(hintViolations(one(`// { kind: "bogus", key: "x" }`))).toEqual([]);
     // Exact shape: a third property or a spread means it is not a hint, even
     // when the kind would otherwise be bogus.
+    // Mutation record (2026-12-08): loosening `names.size === 2` to `>= 2`
+    // makes this suite RED (2 failed | 6 passed), so the pin is load-bearing.
     expect(
       hintViolations(one(`const h = { kind: "bogus", key: "x", extra: 1 };`)),
     ).toEqual([]);
