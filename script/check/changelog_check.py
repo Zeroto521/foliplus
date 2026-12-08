@@ -237,6 +237,7 @@ def check_existence(
 
     violations = []
     rate_limited = False
+    api_error: str | None = None
 
     for num in nums:
         status, network_error = _issue_status(owner, repo, num, token)
@@ -253,7 +254,14 @@ def check_existence(
         elif status in (403, 429):
             rate_limited = True
             break
+        elif status != 200:
+            # 401/422/... is neither "missing" nor a rate limit: a token or
+            # permission problem must not be reported as a clean run.
+            api_error = f"GitHub API returned HTTP {status} for #{num}"
+            break
 
+    if api_error is not None:
+        return violations, api_error
     error = "GitHub API rate-limited — partial results" if rate_limited else None
     return violations, error
 
