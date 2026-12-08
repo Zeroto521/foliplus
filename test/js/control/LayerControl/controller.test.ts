@@ -390,6 +390,76 @@ describe("LayerController", () => {
 
   // ── destroy lifecycle ──
 
+  it("mounts a narrow facade: the map's LayerAPI is not the controller", () => {
+    // The type hides LayerController's internals, but the mounted object used
+    // to be the controller itself, so a runtime holder could still reach
+    // ui/domain/orderDoc/init/destroy. The facade makes the type and the
+    // runtime the same boundary; layerapi-contract pins the full key set.
+    const api = map.foliplus.LayerAPI as unknown as Record<string, unknown>;
+    expect(api).not.toBe(manager);
+    for (const internal of [
+      "ui",
+      "domain",
+      "label",
+      "orderDoc",
+      "init",
+      "destroy",
+      "layerRegistry",
+      "persistence",
+    ]) {
+      expect(internal in api, `internal ${internal} leaked through LayerAPI`).toBe(
+        false,
+      );
+    }
+    // Every contract slot consumers feature-detect must stay a getter:
+    // isRealLayerControl distinguishes the facade from the lightweight stub
+    // by the `layers` descriptor, and the other two are read as capabilities.
+    for (const key of ["layers", "capabilities", "isLayerControl"]) {
+      expect(
+        Object.getOwnPropertyDescriptor(api, key)?.get,
+        `${key} must stay a getter`,
+      ).toBeTypeOf("function");
+    }
+    expect(api.view).toBeTypeOf("function");
+  });
+
+  it("forwards every LayerAPI contract member to the controller", () => {
+    const api = map.foliplus.LayerAPI;
+    const tile = new window.L.TileLayer();
+    const id = "facade_probe";
+    api.registerLayer({ id, name: "Facade", layer: tile });
+    // Getters and reads.
+    expect(api.isLayerControl).toBe(true);
+    expect(api.capabilities).toBe(manager.capabilities);
+    expect(api.layers).toEqual(manager.layers);
+    expect(api.visibilityOf(id)).toEqual(manager.visibilityOf(id));
+    expect(api.view()).toEqual(manager.view());
+    expect(api.getLayer(id)).toEqual(manager.getLayer(id));
+    expect(api.intentVisible(id)).toBe(manager.intentVisible(id));
+    expect(api.extractPoints(id)).toEqual(manager.extractPoints(id));
+    api.forEachPoint(id, () => {});
+    expect(api.getLayersByType("tile")).toEqual(manager.getLayersByType("tile"));
+    expect(api.getFeatureCount(id)).toBe(manager.getFeatureCount(id));
+    expect(api.getStyle(id)).toEqual(manager.getStyle(id));
+    expect(api.getLayerPanes(tile)).toEqual(manager.getLayerPanes(tile));
+    // Writes and lifecycle.
+    expect(typeof api.setVisible(id, false)).toBe("boolean");
+    expect(typeof api.setLabel(id, {})).toBe("boolean");
+    expect(typeof api.setBorder(id, {})).toBe("boolean");
+    expect(typeof api.touchLayer(id)).toBe("boolean");
+    expect(typeof api.dispatch({ kind: "visibility", id })).toBe("boolean");
+    expect(typeof api.reveal(id)).toBe("boolean");
+    expect(typeof api.forgetSavedOrder(id)).toBe("boolean");
+    expect(typeof api.dropPersistedLayerState(id)).toBe("boolean");
+    expect(api.bringLayerToFront(id)).toBeUndefined();
+    expect(typeof api.moveLayerUp(id)).toBe("boolean");
+    expect(typeof api.moveLayerDown(id)).toBe("boolean");
+    expect(api.dataChanged(id)).toBeUndefined();
+    // Registered ids leave through the same contract.
+    expect(typeof api.unregisterLayer(id)).toBe("boolean");
+    expect(typeof api.deleteLayer("facade_layers")).toBe("boolean");
+  });
+
   it("destroy reverts to lightweight LayerAPI", () => {
     expect(map.foliplus.LayerAPI).toBeDefined();
     expect(map.foliplus.LayerAPI.layers.length).toBe(2);

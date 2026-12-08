@@ -37,13 +37,14 @@ import {
 import {
   type LayerInfo,
   type LayerRole,
-  NODE_KEY_PREFIX,
   ORDER_KIND,
   type ProjectedEntry,
   ROLE,
   ROLE_ORDER,
+  folderDocKey,
   folderEntries,
   folderOf,
+  layerKeyOf,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
@@ -955,7 +956,7 @@ const renderFolderRow = (
       [CONST.DATA.ROLE]: role,
       [CONST.DATA.FOLDER_KEY]: folderKey,
       [CONST.DATA.FOLDER_NAME]: folderName,
-      [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.FOLDER}${role}:${folderKey}`,
+      [CONST.DATA.ORDER_KEY]: folderDocKey(role as LayerRole, folderKey),
       draggable: "true",
     },
     foldButton,
@@ -1107,7 +1108,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) =>
       draggable: "true",
       tabindex: "0",
       [CONST.DATA.LAYER_ID]: layerInfo.id,
-      [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
+      [CONST.DATA.ORDER_KEY]: layerKeyOf(layerInfo.id),
       [CONST.DATA.LAYER_TYPE]: layerInfo.role,
       ...(memberOf ? { [CONST.DATA.MEMBER_OF]: memberOf } : {}),
     },

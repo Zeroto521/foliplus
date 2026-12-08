@@ -113,18 +113,16 @@ const NON_MIRRORED_DIR: Record<string, string> = {
 const INTENTIONAL_NO_TEST: Record<string, string> = {
   "control/ExportControl/host":
     "type-only host slice (interfaces only); the structural contract is enforced by tsc at every part factory, and the composed behavior is pinned by the crop/persistence/session suites",
-  "core/layer/command/dimensionRegistry":
-    "declarative table; its projections are pinned by the dimension-registry guard, persistence.test and the style registry suite",
   "core/geo/geodesic":
     "turf geodesic wrapper exercised through MeasureControl's unit and browser suites",
   "core/layer/model/default":
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/merge":
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
-  "core/layer/model/kind":
-    "order-kind/key-prefix constants pinned by the order-vocabulary guard + the order engine tests",
   "core/layer/model/layer":
     "type declarations plus the NO_FEATURE_TREE_KINDS exclusion set; behaviour is pinned by the resolve/view and LayerFactory suites and the layer-kind vocabulary guard",
+  "core/layer/model/filter":
+    "declaration-only filter AST shape plus the FILTER_KIND/FILTER_OP vocabulary; both tables and their union derivations are pinned by the filter-kind/filter-op vocabulary guards, and the parser/evaluator behaviour by resolve/filter.test.ts",
   "core/layer/model/filterSource":
     "type-only filter store port contracts; behaviour is pinned by filterStore.test and the filter guards",
   "core/layer/model/util":

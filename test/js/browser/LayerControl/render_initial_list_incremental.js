@@ -3,7 +3,7 @@ fixtures => {
   if (!api) return null;
   // Count full-list rebuilds via ui.renderInitialList call
   let renderCalls = 0;
-  const ui = api.ui;
+  const ui = window.__layerCtrl && window.__layerCtrl.mgr && window.__layerCtrl.mgr.ui;
   if (ui && ui.renderInitialList) {
     const origRender = ui.renderInitialList;
     ui.renderInitialList = function () {

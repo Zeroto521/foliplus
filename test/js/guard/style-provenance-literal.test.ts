@@ -4,9 +4,9 @@
 // dimension source is DECIDED (none / intent / author), styleQuery.ts prov()
 // maps that source onto the host-facing snapshot (adding declared), and
 // paintObservation.ts supplies the fallback when a channel is absent. Both
-// types derive from the constant: StyleProvenance in query/type.ts, and
-// DimensionValueSource in control/LayerControl/type.ts (the same tiers minus
-// declared).
+// types derive from the constant: StyleProvenance in const.ts (re-exported by
+// query/type.ts), and DimensionValueSource in control/LayerControl/type.ts
+// (the same tiers minus declared).
 //
 // "none" is deliberately NOT banned repo-wide: it is a generic word shared
 // with capability tiers (CAP_TIER.NONE), CSS display:none, SVG fill, and
@@ -22,7 +22,6 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(".");
 const CONST = "foliplus/js/core/layer/const.ts";
-const QUERY_TYPE = "foliplus/js/core/layer/query/type.ts";
 const STYLE_QUERY = "foliplus/js/control/LayerControl/domain/styleQuery.ts";
 const PAINT = "foliplus/js/core/layer/paintObservation.ts";
 const REGISTRY = "foliplus/js/control/LayerControl/ui/style/registry.ts";
@@ -87,7 +86,7 @@ describe("StyleProvenance vocabulary single source", () => {
   });
 
   it("derives the StyleProvenance type from the constant", () => {
-    expect(isDerivedType(read(QUERY_TYPE))).toBe(true);
+    expect(isDerivedType(read(CONST))).toBe(true);
   });
 
   it("derives DimensionValueSource from the same vocabulary", () => {
