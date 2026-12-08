@@ -629,6 +629,11 @@ describe("LayerController", () => {
       const count = vi.spyOn(m.ui!.c, "getFeatureCount");
       m.refreshCount("dyn");
       expect(count).toHaveBeenCalledTimes(1);
+      // A direct funnel call must repaint too: if the narrow handler ignored
+      // its origin (or the origin were always REFRESH), this would be 0.
+      count.mockClear();
+      m.dataChanged("dyn");
+      expect(count).toHaveBeenCalledTimes(1);
     });
 
     it("dataChanged bumps the content revision and replays the filter", () => {
