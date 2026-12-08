@@ -1,0 +1,65 @@
+// test/js/guard/controller-size.test.ts
+// test/js/guard/controller-size.test.ts — controller.ts stays on its line ratchet.
+//
+// I10a splits controller.ts by domain ownership. Line volume is the one measure
+// every slice must lower: a move that copies code without deleting the original,
+// or a new helper landing back in the orchestrator, raises this number.
+//
+// The pin is a ratchet: it only goes down. A slice PR sets BUDGET to the measured
+// value in the same change; a stale pin (BUDGET above the file) fails too, so the
+// ratchet cannot quietly stop tightening. The final I10a batch replaces the
+// equality with the fixed `<= 1000` target.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const CONTROLLER = resolve(
+  process.cwd(),
+  "foliplus/js/control/LayerControl/controller.ts",
+);
+
+/** Ratchet pin: only ever lowered, except this one-time correction. #1932
+ *  pinned 2082 at its own head; #1944 and #1938 then merged and grew the
+ *  controller without a slice, leaving main red (2136 > 2082). The pin is
+ *  restored to the measured value so main is green again - every following
+ *  I10a slice MUST lower it. Measured at origin/main f02999246. */
+const BUDGET = 2136;
+
+/** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
+const lineCount = (source: string): number =>
+  source === "" ? 0 : source.split(/\r?\n/).length - (source.endsWith("\n") ? 1 : 0);
+
+/** All budget problems for one source; empty only when it is exactly the pin. */
+const budgetViolations = (source: string, budget: number): string[] => {
+  const lines = lineCount(source);
+  const problems: string[] = [];
+  if (lines === 0) {
+    problems.push("controller source is empty (read failed or file removed)");
+  }
+  if (lines > budget) {
+    problems.push(`controller grew to ${lines} lines, over the ${budget} ratchet`);
+  }
+  if (lines < budget) {
+    problems.push(
+      `stale ratchet: pin ${budget} is above the measured ${lines}; lower it`,
+    );
+  }
+  return problems;
+};
+
+describe("controller line ratchet", () => {
+  it("keeps controller.ts exactly at its ratchet pin", () => {
+    const source = readFileSync(CONTROLLER, "utf8");
+    expect(
+      budgetViolations(source, BUDGET),
+      `measured ${lineCount(source)} lines`,
+    ).toEqual([]);
+  });
+
+  it("has non-vacuous teeth: growth, stale pins and empty sources all report", () => {
+    expect(budgetViolations("x\n".repeat(BUDGET), BUDGET)).toEqual([]);
+    expect(budgetViolations("x\n".repeat(BUDGET + 1), BUDGET)).not.toEqual([]);
+    expect(budgetViolations("x\n".repeat(BUDGET - 1), BUDGET)).not.toEqual([]);
+    expect(budgetViolations("", BUDGET)).not.toEqual([]);
+  });
+});

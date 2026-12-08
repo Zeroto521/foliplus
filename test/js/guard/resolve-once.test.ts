@@ -6,8 +6,10 @@
 // sequence consumes that callback exactly once (effect.ts ctx.resolve()).
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
 import { walkFiles } from "./shared/source-scan.js";
-import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { codeOnly } from "./shared/vocabulary-scan.js";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
@@ -17,12 +19,8 @@ const RUNTIME_DIR = resolve(JS, "core", "layer", "runtime");
 const CONTROL_DIR = resolve(JS, "control", "LayerControl");
 const COMMAND_DIR = resolve(JS, "core", "layer", "command");
 
-// Preserve line structure while blanking comments: a prose mention of
-// resolveView in a JSDoc is not a call site.
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, m => " ".repeat(m.length));
+// codeOnly comes from shared/vocabulary-scan: the stripper is string-aware,
+// so a // inside a string never hides a call after it.
 
 /** One directory's sources keyed by repo-relative path. Keeping the counting
  *  below pure lets the injected-RED case feed a mutated copy through the same
@@ -116,6 +114,22 @@ describe("resolve-once", () => {
       [file]: `${command[file]}\nvoid (() => ctx.resolve());`,
     };
     expect(countMatches(injected, "ctx.resolve()").files).toEqual([`${file} x2`]);
+  });
+
+  it("counts a call after a // inside a string (shared stripper)", () => {
+    // The local regex stripper truncated a line at the // of a URL, so a real
+    // call after it was invisible. The guard must use the shared, string-aware
+    // codeOnly from guard/shared/vocabulary-scan instead of a second copy.
+    const dir = mkdtempSync(join(tmpdir(), "resolve-once-probe-"));
+    try {
+      writeFileSync(
+        join(dir, "probe.ts"),
+        'const url = "http://example.test"; resolveOrderViewOf(doc);\n',
+      );
+      expect(countCalls(dir, "resolveOrderViewOf(").total).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("derives the folder view from the same resolved view as the rows", () => {

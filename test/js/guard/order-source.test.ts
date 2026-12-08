@@ -157,7 +157,10 @@ function countWord(code: string, token: string): number {
 
 // Extract one function body from stripped code (brace counting). "" if absent.
 function functionBody(code: string, name: string): string {
-  const start = code.indexOf(`${name}(`);
+  // The name also appears as a facade key and as a call site, so prefer the
+  // class-method declaration (two-space indent) over the first text hit.
+  const declared = new RegExp(`^ {2}${name}\\s*\\(`, "m").exec(code);
+  const start = declared ? declared.index : code.indexOf(`${name}(`);
   if (start < 0) return "";
   let i = code.indexOf("{", start);
   if (i < 0) return "";

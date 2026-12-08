@@ -160,7 +160,9 @@ describe("ui/color", () => {
       `[${CONST.DATA.LAYER_ID}="base_nochk"]`,
     );
     row!.innerHTML = "";
-    expect(() => showSolidBasemap(ui, "#ff0000")).not.toThrow();
+    showSolidBasemap(ui, "#ff0000");
+    expect((ui as any).currentColor).toBe("#ff0000");
+    expect((ui.c as any).enforceOrder).toHaveBeenCalledTimes(1);
   });
 
   it("showSolidBasemap orders the stack synchronously", () => {
