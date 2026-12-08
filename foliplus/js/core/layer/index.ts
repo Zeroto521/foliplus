@@ -258,7 +258,10 @@ export {
   isValueConfig,
   isIconIntent,
 } from "./intent.js";
-export { DIMENSION_REGISTRY } from "./command/dimensionRegistry.js";
+export {
+  DIMENSION_REGISTRY,
+  dimensionOfIntentKey,
+} from "./command/dimensionRegistry.js";
 export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
 export type { IconKind } from "./intent.js";
 // The store imports its model helpers through this barrel so their re-exports
