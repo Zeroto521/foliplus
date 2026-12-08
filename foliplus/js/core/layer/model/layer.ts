@@ -4,7 +4,7 @@
 import { type DIM, LAYER_KIND } from "../const.js";
 import type { LayerRole } from "../role.js";
 import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
-import type { LayerFilter, LayerFilterModel } from "./filter.js";
+import type { LayerFilter, LayerFilterModel } from "./filterAst.js";
 
 /** What a registered layer *is* — the target discriminator, not how it paints.
  *

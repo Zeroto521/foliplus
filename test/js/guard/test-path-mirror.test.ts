@@ -121,7 +121,7 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/layer":
     "type declarations plus the NO_FEATURE_TREE_KINDS exclusion set; behaviour is pinned by the resolve/view and LayerFactory suites and the layer-kind vocabulary guard",
-  "core/layer/model/filter":
+  "core/layer/model/filterAst":
     "declaration-only filter AST shape plus the FILTER_KIND/FILTER_OP vocabulary; both tables and their union derivations are pinned by the filter-kind/filter-op vocabulary guards, and the parser/evaluator behaviour by resolve/filter.test.ts",
   "core/layer/model/filterSource":
     "type-only filter store port contracts; behaviour is pinned by filterStore.test and the filter guards",

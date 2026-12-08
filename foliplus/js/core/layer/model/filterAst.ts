@@ -1,4 +1,4 @@
-// core/layer/model/filter — the filter AST data shape and its vocabulary.
+// core/layer/model/filterAst — the filter AST data shape and its vocabulary.
 //
 // The AST is persisted data (OrderDoc.filters), so model owns the shape and
 // the tables that spell it. resolve/filter owns the parser and the evaluator
