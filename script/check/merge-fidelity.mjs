@@ -17,8 +17,9 @@
  * suppress a real violation AND pin mainBlob - the main-side blob the reviewer
  * saw - so a later main hunk in the same file resurfaces instead of being
  * silently exempted by the old entry. An entry that suppresses nothing is a
- * silent permanent exemption and fails the check. Entries inherited from main
- * without a pin are not re-checked: their PR already merged.
+ * silent permanent exemption and fails the check. Every entry - inherited
+ * ones included - must carry mainBlob; a main-side change to a pinned file
+ * makes the old exception stop applying so the new hunk is reported.
  * With no --allowlist flag this repo uses the checked-in reviewed exceptions
  * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
@@ -516,7 +517,7 @@ const printHelp = () => {
       "  --base=<ref>       optional merge-base override (default: merge-base(main, HEAD))",
       "  --main=<ref>       main branch ref (default origin/main)",
       "  --cwd=<root>       repo root (default cwd)",
-      "  --allowlist=<json> reviewed [{ file, reason }] exceptions",
+      "  --allowlist=<json> reviewed [{ file, reason, mainBlob }] exceptions",
     ].join("\n"),
   );
 };
@@ -555,11 +556,10 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
       ? allowlistAtRef(baseRef, opts.allowlist || DEFAULT_ALLOWLIST, opts.cwd)
       : new Set();
   const stale = staleNewEntries(allowlist, previous, scan.hits);
-  // A new entry must pin the main content it excuses; otherwise it suppresses
-  // every future hunk in that file, which is the defect this guards.
-  const unpinned = [...allowlistSet(allowlist)].filter(
-    file => !previous.has(file) && !pins.has(file),
-  );
+  // Every entry must pin the main content it excuses, inherited entries
+  // included: an unpinned whole-file exemption would suppress every future
+  // hunk in that file, which is the defect this guards.
+  const unpinned = [...allowlistSet(allowlist)].filter(file => !pins.has(file));
   if (scan.violations.length === 0 && stale.length === 0 && unpinned.length === 0) {
     console.log(
       "[merge-fidelity] OK: every merge of main carries main's changes forward",
