@@ -179,6 +179,15 @@ const discoverHexReaders = (): string[] =>
     .filter(name => hexReadProblems(filePath(name), read(filePath(name))).reads > 0)
     .sort();
 
+/** Files outside declared/ that reach the readDeclaredKey skeleton. Discovery
+ *  above walks declared/ only, so a reader built elsewhere would escape the pin. */
+const readerSkeletonOutside = (): string[] =>
+  [...walkFiles(resolve(".", "foliplus/js"), { extensions: [".ts"] })]
+    .map(file => relative(".", file).replace(/\\/g, "/"))
+    .filter(rel => !rel.startsWith(`${DECLARED_DIR}/`))
+    .filter(rel => /readDeclaredKey\b/.test(readFileSync(resolve(".", rel), "utf8")))
+    .sort();
+
 /** Bare .trim() calls (no argument), which use the host default. */
 const hostTrimCalls = (fileName: string, source: string): ts.CallExpression[] => {
   const sourceFile = parse(fileName, source);
@@ -208,6 +217,10 @@ describe("every declared hex reader trims through trimDeclaredString", () => {
         "trims through trimDeclaredString, update EXPECTED_HEX_READERS, and re-check\n" +
         "the fill host-trim exemption in this file.",
     ).toEqual(EXPECTED_HEX_READERS);
+  });
+
+  it("keeps the reader skeleton inside declared/", () => {
+    expect(readerSkeletonOutside()).toEqual([]);
   });
 
   it.each(readers)("%s", reader => {
