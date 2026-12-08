@@ -5,7 +5,11 @@ import {
   staleLineAllowlist,
   tokenizeStrings,
 } from "./vocabulary-scan.js";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+
+const ROOT = process.cwd();
 
 describe("codeOnly", () => {
   it("blanks comments but keeps every line and the code around them", () => {
@@ -89,6 +93,102 @@ describe("staleLineAllowlist", () => {
   it("reports a malformed key without a separator", () => {
     expect(staleLineAllowlist({ "no separator": "why" }, read)).toEqual([
       "no separator",
+    ]);
+  });
+});
+
+/** Guards whose scan only needs comments blanked; string content stays
+ *  visible on purpose for the guards that match tokens inside strings. */
+const SHARED_CODE_ONLY_GUARDS = [
+  "test/js/guard/author-name-single-write.test.ts",
+  "test/js/guard/bare-timer.test.ts",
+  "test/js/guard/crs-conversion-boundary.test.ts",
+  "test/js/guard/crs-type-literal.test.ts",
+  "test/js/guard/glyph-prefix-guard.test.ts",
+  "test/js/guard/layer-view-facade.test.ts",
+  "test/js/guard/layerdoc-single-record.test.ts",
+  "test/js/guard/listener-guard.test.ts",
+  "test/js/guard/marker-icon-set-icon-guard.test.ts",
+  "test/js/guard/placement-provenance.test.ts",
+  "test/js/guard/provenance-vocabulary.test.ts",
+  "test/js/guard/rail-listener-scope.test.ts",
+  "test/js/guard/reveal-consumer.test.ts",
+] as const;
+
+/** Guards that must not see string/template contents: a banned token quoted
+ *  in a message is not a use, so they import codeOnlyLiterals. */
+const SHARED_CODE_ONLY_LITERAL_GUARDS = [
+  "test/js/guard/panel-row-sequence.test.ts",
+  "test/js/guard/row-frame-commit.test.ts",
+  "test/js/guard/row-order-invariance.test.ts",
+] as const;
+
+type Stripper = "codeOnly" | "codeOnlyLiterals";
+
+/** A migrated guard must import its semantic stripper and define no local
+ *  copy. The expected primitive is per guard: the two needs are different and
+ *  collapsing them into one rule was the #1959 P1. */
+const ownerViolations = (
+  sources: Readonly<Record<string, string>>,
+  expected: Readonly<Record<string, Stripper>>,
+): string[] => {
+  const out: string[] = [];
+  for (const [rel, primitive] of Object.entries(expected)) {
+    const src = sources[rel] ?? "";
+    const importLine = `import { ${primitive} } from "./shared/vocabulary-scan.js";`;
+    if (!src.includes(importLine)) {
+      out.push(`${rel}: no shared ${primitive} import`);
+    }
+    if (src.includes("const codeOnly") || src.includes("function codeOnly")) {
+      out.push(`${rel}: local codeOnly copy`);
+    }
+  }
+  return out;
+};
+
+const expectedGroups = (): Record<string, Stripper> => ({
+  ...Object.fromEntries(
+    SHARED_CODE_ONLY_GUARDS.map(rel => [rel, "codeOnly" as Stripper]),
+  ),
+  ...Object.fromEntries(
+    SHARED_CODE_ONLY_LITERAL_GUARDS.map(rel => [rel, "codeOnlyLiterals" as Stripper]),
+  ),
+});
+
+describe("codeOnly ownership", () => {
+  const sources = (): Record<string, string> =>
+    Object.fromEntries(
+      Object.keys(expectedGroups()).map(rel => [
+        rel,
+        readFileSync(resolve(ROOT, rel), "utf8"),
+      ]),
+    );
+
+  it("keeps each guard on the stripper its scan semantics needs", () => {
+    expect(ownerViolations(sources(), expectedGroups())).toEqual([]);
+  });
+
+  it("turns RED on a re-added copy, a dropped import and a wrong primitive", () => {
+    const expected = expectedGroups();
+    const literal = SHARED_CODE_ONLY_LITERAL_GUARDS[0];
+    const src = sources();
+    const withLocalCopy = [src[literal], "const codeOnly = (s: string) => s;"].join(
+      "\n",
+    );
+    expect(ownerViolations({ ...src, [literal]: withLocalCopy }, expected)).toEqual([
+      `${literal}: local codeOnly copy`,
+    ]);
+    const noImport = src[literal].replace(
+      'import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";',
+      "",
+    );
+    expect(ownerViolations({ ...src, [literal]: noImport }, expected)).toEqual([
+      `${literal}: no shared codeOnlyLiterals import`,
+    ]);
+    // Judged against the comment-only primitive the literals guard is a
+    // violation: the grouping is what keeps the two needs from collapsing.
+    expect(ownerViolations(src, { ...expected, [literal]: "codeOnly" })).toEqual([
+      `${literal}: no shared codeOnly import`,
     ]);
   });
 });

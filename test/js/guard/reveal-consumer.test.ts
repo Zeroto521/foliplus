@@ -1,4 +1,5 @@
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 // test/js/guard/reveal-consumer — the reveal UI intent borrows existing scroll/highlight/duration primitives.
 //
 // The `uiIntent` words are cross-module runtime values, not a compile-time tag,
@@ -33,12 +34,6 @@ const CONTROLLER_REL = "control/LayerControl/controller.ts";
 const QUERY_TYPE_REL = "core/layer/query/type.ts";
 const CONST_REL = "core/layer/const.ts";
 const source = (rel: string): string => readFileSync(join(JS_ROOT, rel), "utf8");
-
-/** Strip comments while preserving line numbers, so a hit names a real line. */
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, "");
 
 const REQUIRED_REVEAL = [
   "ensureActiveVisible(row)",

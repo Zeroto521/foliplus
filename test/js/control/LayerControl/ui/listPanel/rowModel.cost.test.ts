@@ -46,10 +46,12 @@ describe("panel write baseline (P1 snapshot)", () => {
     } finally {
       rebuildProbe.restore();
     }
-    // The full rebuild is the intentional innerHTML path; it must rebuild
-    // exactly once and never leak text writes.
+    // The full rebuild clears the live container once and appends one built
+    // fragment: two structural writes. It no longer parses HTML (the clear is
+    // replaceChildren), so innerHTML stays 0 - the probe counts replaceChildren
+    // as structural, or a future live clear would be invisible.
     expect(rebuildProbe.counts.structural).toBe(2);
-    expect(rebuildProbe.counts.innerHTML).toBe(1);
+    expect(rebuildProbe.counts.innerHTML).toBe(0);
     expect(rebuildProbe.counts.textContent).toBe(0);
 
     const reorder = initFixture({ data });

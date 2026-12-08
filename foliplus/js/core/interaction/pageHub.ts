@@ -14,9 +14,33 @@
 // an independent figure has its own runtime and therefore its own hub, which is
 // the intended isolation (no cross-figure key stealing). The S3e overlay
 // registry integration follows the same contract.
+/** One host's best matching entry for a document Escape, with the fields the
+ *  page-wide ordering compares. The host decides matching; the hub decides the
+ *  single winner. */
+interface HubCandidate {
+  /** Higher wins. */
+  priority: number;
+  /** Null for a document-level entry; otherwise the distance from
+   *  `document.activeElement` to the entry's container (smaller = deeper =
+   *  more specific). */
+  containerDepth: number | null;
+  /** True when focus lies inside the host map's own container. */
+  mapAttributed: boolean;
+  /** Global activation sequence: a later activation wins (LIFO). */
+  sequence: number;
+  /** Registration order inside the host: the final stable tie-break. */
+  order: number;
+  /** Claim the event: preventDefault/stopPropagation per the entry, run handler. */
+  consume: (event: Event) => void;
+}
+
 interface HubHost {
   /** Receive one document-level event (the host filters it against its entries). */
   handleDocumentEvent(event: Event): void;
+  /** Best matching document Escape entries of this host, for the page-wide
+   *  single-consumer arbitration. Empty when the host has none or a native
+   *  control owns the key. */
+  collectEscapeCandidates(event: KeyboardEvent): HubCandidate[];
   /** Drop every shortcut registered by this host under `component`. */
   unregister(component: string): void;
 }
@@ -33,6 +57,8 @@ interface PageHub {
   docHandlers: Map<string, (event: Event) => void>;
   observer: MutationObserver | null;
   tracked: Map<HTMLElement, TrackedElement[]>;
+  /** Global activation counter for the cross-host LIFO tie-break. */
+  sequence: number;
 }
 
 let hub: PageHub | null = null;
@@ -46,8 +72,29 @@ const ensureHub = (): PageHub => {
     docHandlers: new Map(),
     observer: null,
     tracked: new Map(),
+    sequence: 0,
   };
   return hub;
+};
+
+/** Next global activation sequence for the cross-host LIFO tie-break. It only
+ *  grows within one hub lifetime: releasePageHub drops the hub object, so the
+ *  next hub (a later page/runtime instance) starts again from 1. */
+const nextActivationSequence = (): number => ++ensureHub().sequence;
+
+/** The one page-wide Escape order: priority, then container specificity, then
+ *  map attribution, then LIFO activation, then registration order. */
+const compareCandidates = (a: HubCandidate, b: HubCandidate): number => {
+  if (a.priority !== b.priority) return b.priority - a.priority;
+  const aBound = a.containerDepth !== null;
+  const bBound = b.containerDepth !== null;
+  if (aBound !== bBound) return aBound ? -1 : 1;
+  if (aBound && bBound && a.containerDepth !== b.containerDepth) {
+    return (a.containerDepth as number) - (b.containerDepth as number);
+  }
+  if (a.mapAttributed !== b.mapAttributed) return a.mapAttributed ? -1 : 1;
+  if (a.sequence !== b.sequence) return b.sequence - a.sequence;
+  return b.order - a.order;
 };
 
 const untrackHost = (host: HubHost): void => {
@@ -90,6 +137,18 @@ const addDocumentType = (type: string): void => {
   h.docCounts.set(type, count);
   if (count > 1) return;
   const handler = (event: Event): void => {
+    // Escape is a page-level single-consumer key: collect every host's best
+    // candidate, order them once and let exactly one consume the event.
+    if (event.type === "keydown" && (event as KeyboardEvent).key === "Escape") {
+      const candidates: HubCandidate[] = [];
+      for (const host of [...h.hosts]) {
+        candidates.push(...host.collectEscapeCandidates(event as KeyboardEvent));
+      }
+      if (candidates.length === 0) return;
+      candidates.sort(compareCandidates);
+      candidates[0].consume(event);
+      return;
+    }
     // Snapshot: a handler may unload a map (and thus leave the hub) mid-dispatch.
     for (const host of [...h.hosts]) host.handleDocumentEvent(event);
   };
@@ -148,7 +207,9 @@ const trackElement = (host: HubHost, el: HTMLElement, component: string): void =
 export {
   acquirePageHub,
   addDocumentType,
+  nextActivationSequence,
   releasePageHub,
   removeDocumentType,
   trackElement,
 };
+export type { HubCandidate };

@@ -9,7 +9,7 @@
 // reintroduce silently: the reset module never writes the guard, and only
 // ui/scan.ts spells the hint keys.
 import { repoPath } from "#test/path.js";
-import { walkFiles } from "./shared/source-scan.js";
+import { stripComments, walkFiles } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,11 +20,6 @@ const SCAN_UI = `${ROOT}/ui/scan.ts`;
 const HINT_KEYS = ["no_layer", "no_layercontrol"];
 
 const read = (rel: string): string => readFileSync(repoPath(rel), "utf8");
-
-const stripComments = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, m => m.replace(/[^\r\n]/g, " "));
 
 const heatmapSources = (): string[] =>
   [...walkFiles(repoPath(ROOT), { extensions: [".ts"] })]

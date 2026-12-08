@@ -655,8 +655,8 @@ const renderInitialList = (ui: LayerUI) => {
   // list is not a reason to clear the map highlight.
   closeStylePanel(ui, false);
   closeAttrsPanel(ui, false);
-  // dom-exempt: clear before rebuilt row fragment is appended
-  container.innerHTML = "";
+  // Clear the owned container before the rebuilt row fragment is appended.
+  container.replaceChildren();
   container.appendChild(frag);
   // The rebuild painted rows directly, so the committed frame index is stale
   // until it is refreshed here: the drag path resolves rows through it and a
