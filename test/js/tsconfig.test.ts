@@ -282,9 +282,10 @@ const matchesIn = (
 // `\bas\s+any\b` also matches `as any[]`, because `any` is followed by a
 // non-word character (`[`) and the boundary holds. That is intended: widening
 // to `any[]` is still a type escape, not a false positive. A legitimate
-// `as any[]` therefore cannot be exempted by loosening this pattern — an
-// exception belongs in an explicit allowance (the mechanism NARROW_CASTS
-// provides for the double assertions), so the next reader can see and count it.
+// `as any[]` therefore cannot be exempted by loosening this pattern. The
+// BANNED loop has no allowance table of its own (NARROW_CASTS covers only the
+// double assertions further down), so an exception would first have to add one
+// - visibly and countably - rather than silently widening the regex.
 type BannedPattern = {
   name: string;
   re: RegExp;
@@ -447,6 +448,14 @@ describe("bypass scan teeth", () => {
   it("ignores `as any` in line and block comments", () => {
     expect(countOn("// treat it as any other row\nconst x = y;", AS_ANY)).toBe(0);
     expect(countOn("/* as any other row */\nconst x = y;", AS_ANY)).toBe(0);
+  });
+
+  it("keeps `as any[]` inside the conservative as-any match", () => {
+    // Deliberate: an array cast is still an `as any` escape, so the pattern does
+    // not try to exclude the `[]` suffix. Narrowing it would need the explicit,
+    // countable allowance BANNED's comment describes - this pin turns such a
+    // silent narrowing red.
+    expect(countOn("const x = y as any[];", AS_ANY)).toBe(1);
   });
 
   it("ignores `as any` in strings, regexes and plain templates", () => {

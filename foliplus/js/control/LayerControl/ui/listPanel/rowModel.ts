@@ -18,11 +18,13 @@ import {
   type FolderView,
   type LayerInfo,
   type LayerRole,
-  NODE_KEY_PREFIX,
   ORDER_KIND,
   type OrderView,
   type ProjectedEntry,
   ROLE_ORDER,
+  folderDocKey,
+  groupKeyOf,
+  layerKeyOf,
   rootLayerEntry,
 } from "#core/layer/index.js";
 import {
@@ -154,7 +156,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
       const isLastEntry = entryIndex === entries.length - 1;
       if (entry.kind === ORDER_KIND.LAYER) {
         out.push({
-          key: NODE_KEY_PREFIX.LAYER + entry.layer.id,
+          key: layerKeyOf(entry.layer.id),
           kind: ROW_KIND.LAYER,
           depth: 1,
           parentKey: null,
@@ -169,11 +171,10 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         });
         return;
       }
-      const branchPrefix =
+      const branchKey =
         entry.kind === ORDER_KIND.GROUP
-          ? NODE_KEY_PREFIX.GROUP
-          : NODE_KEY_PREFIX.FOLDER;
-      const branchKey = `${branchPrefix}${role}:${entry.key}`;
+          ? groupKeyOf(role, entry.key)
+          : folderDocKey(role, entry.key);
       const branchKind =
         entry.kind === ORDER_KIND.GROUP ? ROW_KIND.GROUP : ROW_KIND.FOLDER;
       const branchFolded = effectiveFolderFolded(
@@ -198,7 +199,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
       });
       entry.members.forEach((member, memberIndex) => {
         out.push({
-          key: NODE_KEY_PREFIX.LAYER + member.id,
+          key: layerKeyOf(member.id),
           kind: ROW_KIND.LAYER,
           depth: entry.depth + 1,
           parentKey: branchKey,

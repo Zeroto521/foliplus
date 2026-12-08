@@ -103,7 +103,6 @@ export {
 // The plain childrenOf name comes from the order resolve engine (re-exported
 // below from ./resolve/tree.js). The leaf-tree variant is aliased so tests reach
 // it through the barrel without shadowing the document query.
-export { childrenOf as childrenOfTree } from "./runtime/walkLeaf.js";
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
 export { buildRoleAggregates } from "./resolve/aggregate.js";
@@ -190,6 +189,9 @@ export {
   NODE_KEY_PREFIX,
   ORDER_KIND_DESCRIPTOR,
   layerIdOf,
+  groupBodyOf,
+  groupKeyOf,
+  parseGroupKey,
 } from "./model/kind.js";
 export { childLayerKey, parseChildLayerKey } from "./model/childKey.js";
 export type { ChildLayerKey } from "./model/childKey.js";
@@ -235,9 +237,8 @@ export type {
   FilterValue,
 } from "./model/filterIntent.js";
 export { snapshotFromPoints } from "./snapshot.js";
+export { FILTER_KIND, FILTER_OP } from "./model/filter.js";
 export {
-  FILTER_KIND,
-  FILTER_OP,
   compiledMatches,
   dropStaleFilter,
   filterKey,
@@ -256,7 +257,10 @@ export {
   isValueConfig,
   isIconIntent,
 } from "./intent.js";
-export { DIMENSION_REGISTRY } from "./command/dimensionRegistry.js";
+export {
+  DIMENSION_REGISTRY,
+  dimensionOfIntentKey,
+} from "./command/dimensionRegistry.js";
 export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
 export type { IconKind } from "./intent.js";
 // The store imports its model helpers through this barrel so their re-exports
@@ -271,7 +275,7 @@ export type {
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
-} from "./resolve/filter.js";
+} from "./model/filter.js";
 export {
   buildFilterFeatures,
   featuresToDimensions,

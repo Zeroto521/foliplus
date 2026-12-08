@@ -18,7 +18,11 @@ import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const VOCAB = "foliplus/js/core/layer/resolve/filter.ts";
+const VOCAB = "foliplus/js/core/layer/model/filter.ts";
+/** The evaluator and the persisted-record validator: they derive from the
+ *  vocabulary, so the runtime set and the op switches live here, not in the
+ *  owner. */
+const EVALUATOR = "foliplus/js/core/layer/resolve/filter.ts";
 
 /** Exact file|source-line exemptions: only the four value declarations. */
 const ALLOWED_RAW_OPS: Record<string, string> = {
@@ -60,11 +64,12 @@ describe("filter op vocabulary", () => {
   });
 
   it("derives the union type and the runtime set from FILTER_OP", () => {
-    const src = readFileSync(resolve(ROOT, VOCAB), "utf8");
-    expect(src).toContain(
+    const vocabSrc = readFileSync(resolve(ROOT, VOCAB), "utf8");
+    expect(vocabSrc).toContain(
       "type FilterOp = (typeof FILTER_OP)[keyof typeof FILTER_OP];",
     );
-    expect(src).toContain("new Set<string>(Object.values(FILTER_OP));");
+    const evalSrc = readFileSync(resolve(ROOT, EVALUATOR), "utf8");
+    expect(evalSrc).toContain("new Set<string>(Object.values(FILTER_OP));");
   });
 
   it("uses no raw filter op literal in production modules", () => {
@@ -93,13 +98,10 @@ describe("filter op vocabulary", () => {
     expect(injectedProducer).not.toBe(producerSrc);
     expect(violationsOf(producer, injectedProducer)).not.toEqual([]);
 
-    const vocabSrc = readFileSync(resolve(ROOT, VOCAB), "utf8");
-    const injectedSwitch = vocabSrc.replace(
-      /case FILTER_OP\.BETWEEN/,
-      'case "between"',
-    );
-    expect(injectedSwitch).not.toBe(vocabSrc);
-    expect(violationsOf(VOCAB, injectedSwitch)).not.toEqual([]);
+    const evalSrc = readFileSync(resolve(ROOT, EVALUATOR), "utf8");
+    const injectedSwitch = evalSrc.replace(/case FILTER_OP\.BETWEEN/, 'case "between"');
+    expect(injectedSwitch).not.toBe(evalSrc);
+    expect(violationsOf(EVALUATOR, injectedSwitch)).not.toEqual([]);
   });
 
   it("anchors the exact allowlist and proves stale entries fail", () => {

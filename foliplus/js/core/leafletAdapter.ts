@@ -254,12 +254,20 @@ type RadiusInternals = {
  *  honour, and a row would render with nothing to write to. */
 const isPixelRadiusLeaf = (node: unknown): node is PixelRadiusLeaf => {
   const n = node as RadiusInternals;
-  return (
-    typeof n.getRadius === "function" &&
-    typeof n.setRadius === "function" &&
-    typeof n._radius === "number" &&
-    n._mRadius === undefined
-  );
+  // A third-party or cross-realm leaf can expose throwing getters. This
+  // recognizer is shared by the capability probe and the size write path, so
+  // the boundary belongs here rather than in one caller: a failed read is
+  // evidence of nothing, and the leaf simply carries no pixel radius.
+  try {
+    return (
+      typeof n.getRadius === "function" &&
+      typeof n.setRadius === "function" &&
+      typeof n._radius === "number" &&
+      n._mRadius === undefined
+    );
+  } catch {
+    return false;
+  }
 };
 
 /** Exported so the size write path (`size.ts`) narrows through the same carrier

@@ -419,6 +419,13 @@ class TestRowInteractionParityBrowser(LayerControlBrowserBase):
             assert rest_role["glow"] == rest_layer["glow"] == "none"
             assert rest_role["leftBar"] == rest_layer["leftBar"]
             assert rest_role["outline"] == rest_layer["outline"] == "none"
+            # Box parity, not only paint: the header joins the same row recipe for
+            # padding and display. These were unread before, so a header with its
+            # own box rule would have passed every paint assertion.
+            assert rest_role["padding"] == rest_layer["padding"], (
+                f"role padding {rest_role['padding']} != layer {rest_layer['padding']}"
+            )
+            assert rest_role["display"] == rest_layer["display"]
             # Both rows are checked (their layers are on), so both carry the
             # persistent wash and accent bar.
             assert rest_role["active"] and rest_layer["active"]

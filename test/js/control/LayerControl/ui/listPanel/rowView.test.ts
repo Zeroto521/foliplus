@@ -957,8 +957,8 @@ describe("container layer row", () => {
     });
     manager = r.manager;
     ui = r.ui;
-    // Delete the layer; the container's clearLayers should be called and no throw.
-    expect(() => manager.deleteLayer("grp")).not.toThrow();
+    // Delete the layer; a throw would fail the test, and clearLayers must run.
+    manager.deleteLayer("grp");
     expect(container.clearLayers).toHaveBeenCalled();
   });
 
