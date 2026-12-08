@@ -1120,7 +1120,10 @@ class LayerController implements LayerAPI {
           if (name !== undefined) path.unshift(name);
           cursor = this.orderDoc.nodes[cursor]?.parent ?? null;
         }
-        const projected: LayerViewRow = {
+        // Freeze the row object itself, not only its path array: the cached
+        // projection and the getLayer lookup share it, so an external cast
+        // must not be able to replace a field in place.
+        const projected: LayerViewRow = Object.freeze({
           key: row.key,
           ...(id === undefined ? {} : { id }),
           kind: row.kind,
@@ -1132,7 +1135,7 @@ class LayerController implements LayerAPI {
           path: Object.freeze(path),
           order: order++,
           ...(info === undefined ? {} : { authorName: info.authorName }),
-        };
+        });
         rows.push(projected);
         if (id !== undefined) byId.set(id, projected);
       }
