@@ -198,6 +198,55 @@ const ENUM_OPTION_LIMIT = 50;
  *  property-empty must declare its filterable field). */
 const PROBE_K = 64;
 
+/** The LayerAPI surface mounted on the map: exactly the public contract.
+ *
+ *  `map.foliplus.LayerAPI` used to be the LayerController itself, so a runtime
+ *  holder could reach the controller's internal ui/domain/label/orderDoc
+ *  members even though the type hides them. Forwarding the contract members
+ *  into one narrow object makes the type and the runtime the same boundary;
+ *  `test/js/guard/layerapi-contract` pins the exposed key set against the
+ *  interface. Getters stay getters: `layers` must keep its getter so
+ *  isRealLayerControl's descriptor probe still tells the facade apart from the
+ *  lightweight stub. */
+const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
+  get isLayerControl() {
+    return ctrl.isLayerControl;
+  },
+  get capabilities() {
+    return ctrl.capabilities;
+  },
+  get layers() {
+    return ctrl.layers;
+  },
+  visibilityOf: id => ctrl.visibilityOf(id),
+  registerLayer: opts => ctrl.registerLayer(opts),
+  unregisterLayer: id => ctrl.unregisterLayer(id),
+  deleteLayer: id => ctrl.deleteLayer(id),
+  forgetSavedOrder: id => ctrl.forgetSavedOrder(id),
+  dropPersistedLayerState: id => ctrl.dropPersistedLayerState(id),
+  bringLayerToFront: id => ctrl.bringLayerToFront(id),
+  setVisible: (id, visible) => ctrl.setVisible(id, visible),
+  setLabel: (id, patch) => ctrl.setLabel(id, patch),
+  setBorder: (id, patch) => ctrl.setBorder(id, patch),
+  view: () => ctrl.view(),
+  getLayer: id => ctrl.getLayer(id),
+  dispatch: command => ctrl.dispatch(command),
+  reveal: id => ctrl.reveal(id),
+  intentVisible: id => ctrl.intentVisible(id),
+  createCanvas: opts => ctrl.createCanvas(opts),
+  createLayers: opts => ctrl.createLayers(opts),
+  extractPoints: id => ctrl.extractPoints(id),
+  forEachPoint: (id, fn) => ctrl.forEachPoint(id, fn),
+  getLayerPanes: layer => ctrl.getLayerPanes(layer),
+  getLayersByType: type => ctrl.getLayersByType(type),
+  getFeatureCount: id => ctrl.getFeatureCount(id),
+  touchLayer: id => ctrl.touchLayer(id),
+  moveLayerUp: id => ctrl.moveLayerUp(id),
+  moveLayerDown: id => ctrl.moveLayerDown(id),
+  getStyle: id => ctrl.getStyle(id),
+  dataChanged: id => ctrl.dataChanged(id),
+});
+
 class LayerController implements LayerAPI {
   /** Diagnostic marker: set by LayerController (true).  The lightweight stub
    * sets this to false.  For the actual LayerControl check, prefer
@@ -209,6 +258,8 @@ class LayerController implements LayerAPI {
    *  stub hands out, by reference, so feature detection is implementation-
    *  independent. */
   readonly capabilities: LayerApiCapabilities = LAYER_API_CAPABILITIES;
+  /** The narrow facade mounted on the map (see narrowLayerApi). */
+  private layerApi: LayerAPI | null = null;
   map: L.Map;
   /** Per-map event bus — bound once in the constructor (ensure-style getters
    *  return the cached instance, so hold it like the logger does). */
@@ -501,7 +552,7 @@ class LayerController implements LayerAPI {
       controlStateOf: () => this.controlState,
       eventsOf: () => this.events,
       logOf: () => this.log,
-      layerApiOf: () => this,
+      layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       onIconReplayOf: () => this.onIconReplay,
       markOwningSurfaceDirty: (layer, opts) => this.markOwningSurfaceDirty(layer, opts),
       hasUnresolvedLayers: () => this.hasUnresolvedLayers(),
@@ -1069,7 +1120,10 @@ class LayerController implements LayerAPI {
           if (name !== undefined) path.unshift(name);
           cursor = this.orderDoc.nodes[cursor]?.parent ?? null;
         }
-        const projected: LayerViewRow = {
+        // Freeze the row object itself, not only its path array: the cached
+        // projection and the getLayer lookup share it, so an external cast
+        // must not be able to replace a field in place.
+        const projected: LayerViewRow = Object.freeze({
           key: row.key,
           ...(id === undefined ? {} : { id }),
           kind: row.kind,
@@ -1081,7 +1135,7 @@ class LayerController implements LayerAPI {
           path: Object.freeze(path),
           order: order++,
           ...(info === undefined ? {} : { authorName: info.authorName }),
-        };
+        });
         rows.push(projected);
         if (id !== undefined) byId.set(id, projected);
       }

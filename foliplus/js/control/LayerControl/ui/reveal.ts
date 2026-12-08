@@ -8,7 +8,7 @@ import {
 import { rebuildList } from "./listPanel/list.js";
 import { saveFoldState } from "./state.js";
 import type { LayerUI } from "./surface.js";
-import { NODE_KEY_PREFIX, ORDER_KIND } from "#core/layer/index.js";
+import { ORDER_KIND, layerKeyOf } from "#core/layer/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { ensureActiveVisible } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -33,7 +33,7 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
   // The public view path drops folded rows, so walk the persisted order doc
   // instead: a reveal must work on exactly the layers the user cannot see.
   const doc = ui.c.orderDoc;
-  let cursor = doc.nodes[`${NODE_KEY_PREFIX.LAYER}${id}`]?.parent ?? null;
+  let cursor = doc.nodes[layerKeyOf(id)]?.parent ?? null;
   const seen = new Set<string>();
   while (cursor !== null && !seen.has(cursor)) {
     seen.add(cursor);

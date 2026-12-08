@@ -40,25 +40,33 @@ const parseColorAlpha = (css: string): { hex: string; alpha: number } | null => 
     }
     return { hex: hex.toLowerCase(), alpha: 100 };
   }
-  // The browser normalizes style.color to rgb(r, g, b) / rgba(r, g, b, a)
-  // with a as a 0-1 float. Parse both; a missing alpha is opaque. The
-  // separator is a comma (legacy) or whitespace (CSS Color 4), and the alpha
-  // is introduced by either a comma or a slash, so the one parser reads
-  // `rgb(1 2 3 / 0.5)` as well as `rgba(1, 2, 3, 0.5)`.
-  m =
-    /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*(?:[,/]\s*([\d.]+))?\s*\)$/.exec(
-      value,
-    );
+  // The browser serializes style.color as rgb()/rgba(), either in the legacy
+  // comma form or in the CSS Color 4 space form with an optional "/ alpha"
+  // (the alpha may be a percentage). One tokenizer reads both: the separator
+  // set is the same, only the channel count differs.
+  m = /^rgba?\(([^()]*)\)$/.exec(value);
   if (m) {
-    const toHex = (n: number): string =>
-      Math.max(0, Math.min(255, Math.round(n)))
-        .toString(16)
-        .padStart(2, "0");
-    // m[1..3] are the channels and
-    // m[4] is the optional alpha (a missing alpha is opaque).
-    const hex = `#${toHex(Number(m[1]))}${toHex(Number(m[2]))}${toHex(Number(m[3]))}`;
-    const alpha = m[4] !== undefined ? Math.round(Number(m[4]) * 100) : 100;
-    return { hex, alpha };
+    const parts = m[1].split(/[\s,/]+/).filter(Boolean);
+    if (parts.length === 3 || parts.length === 4) {
+      const channels = parts.slice(0, 3).map(Number);
+      const alphaPart = parts[3];
+      const alpha =
+        alphaPart === undefined
+          ? 1
+          : alphaPart.endsWith("%")
+            ? Number(alphaPart.slice(0, -1)) / 100
+            : Number(alphaPart);
+      if (channels.every(Number.isFinite) && Number.isFinite(alpha)) {
+        const toHex = (n: number): string =>
+          Math.max(0, Math.min(255, Math.round(n)))
+            .toString(16)
+            .padStart(2, "0");
+        return {
+          hex: `#${toHex(channels[0])}${toHex(channels[1])}${toHex(channels[2])}`,
+          alpha: Math.round(Math.max(0, Math.min(1, alpha)) * 100),
+        };
+      }
+    }
   }
   return null;
 };
