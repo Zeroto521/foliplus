@@ -225,6 +225,26 @@ describe("in-place paint (no rebuild)", () => {
     expect(m.setIcon).toHaveBeenCalledTimes(setIconCalls + 1);
   });
 
+  it("rebuild count follows the plan's span decision", () => {
+    // One table for the paint-decision contract: an in-place repaint (the span
+    // survives) must add ZERO rebuilds, and only a span-dropping write may
+    // rebuild. A plan that over-rebuilds turns the 0 rows red.
+    const cases: [string, number, number][] = [
+      ["#38aadd", 50, 0],
+      ["#ff9900", 50, 0],
+      ["#38aadd", 100, 1],
+    ];
+    for (const [hex, alpha, rebuilds] of cases) {
+      const author = makeAuthorIcon({ iconColor: "blue" });
+      const m = makeMountedMarker(author);
+      // Mount a chassis span first (custom hex at alpha 50).
+      applyMarkerColorToLeaves(makeMarkerGroup(m), "#ff9900", "star", undefined, 50);
+      const before = m.setIcon.mock.calls.length;
+      applyMarkerColorToLeaves(makeMarkerGroup(m), hex, "star", undefined, alpha);
+      expect(m.setIcon.mock.calls.length - before, `${hex}@${alpha}`).toBe(rebuilds);
+    }
+  });
+
   it("applyMarkerColorToLeaves falls back to setIcon when no chassis span is mounted", () => {
     const author = makeAuthorIcon({ iconColor: "blue" });
     const m = makeMountedMarker(author);

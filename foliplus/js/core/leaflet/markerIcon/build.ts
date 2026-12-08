@@ -17,12 +17,13 @@ import { MARKER_CLASS } from "../markerClassName.js";
 import { presetNameOfHex } from "../markerColorPreset.js";
 import { authorGlyphColorOf } from "./author.js";
 import {
+  type IconScalePlan,
+  type SpriteBase,
   applyDeclaredIconScale,
   readChassisSprite,
   scaleBox,
   spriteBaseOf,
 } from "./chassis.js";
-import { isFiniteNumber } from "#core/value/index.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";
 
@@ -31,6 +32,55 @@ const log = createLogger("icon-dimension");
  *  leaf walk. The CSS is static, so a second encounter of the same name is
  *  the same fact. */
 const warnedGlyphs = new Set<string>();
+
+/** One paint decision for a marker leaf. build and apply both read it, so the
+ *  derived icon and the in-place fast path cannot drift: the chassis span, the
+ *  mounted glyph token and the whole-icon scale are answered once. */
+type IconPaintInput = {
+  /** The REQUESTED glyph (not yet resolved); null names no glyph, which
+   *  matches whatever is mounted and renders the panel default circle. */
+  glyph: string | null;
+  prefix: string;
+  /** The icon's natural geometry: the author's for a sprite, the built-in
+   *  divIcon box otherwise. */
+  base: SpriteBase;
+  /** The AUTHOR-DECLARED whole-icon pixel size; absent keeps the base. */
+  declaredSize?: number;
+  markerColor?: string;
+  markerColorOpacity?: number;
+};
+
+type IconPaintPlan = {
+  /** True when the chassis needs a span: a custom hex, or a preset below full
+   *  opacity. A preset at 100 paints the library class alone. */
+  span: boolean;
+  /** The mounted glyph token a repaint must match, normalised once: an
+   *  explicit fa- prefix and the circle fallback for a null glyph. */
+  glyphToken: string;
+  /** The FontAwesome family the token must be mounted under. */
+  glyphPrefix: string;
+  /** The chassis paint, or null when the write names no chassis colour. */
+  chassis: { preset: string | null; hex: string; opacity: number } | null;
+  /** Whole-icon scale about the pin tip, from the base's own geometry. */
+  scale: IconScalePlan;
+};
+
+const planIconPaint = (input: IconPaintInput): IconPaintPlan => {
+  const opacity = input.markerColorOpacity ?? 100;
+  const preset =
+    input.markerColor === undefined ? null : presetNameOfHex(input.markerColor);
+  const name = input.glyph ?? "circle";
+  return {
+    span: input.markerColor !== undefined && (preset === null || opacity < 100),
+    glyphToken: name.startsWith("fa-") ? name : `fa-${name}`,
+    glyphPrefix: input.prefix,
+    chassis:
+      input.markerColor === undefined
+        ? null
+        : { preset, hex: input.markerColor, opacity },
+    scale: scaleBox(input.base, input.declaredSize),
+  };
+};
 
 /** Build a native `L.Icon` from a user URL — the URL icon source. The URL
  *  becomes the `<img>` `src` Leaflet loads natively (no HTML of ours, so a
@@ -160,6 +210,19 @@ const buildMarkerIcon = (opts: {
     author.createIcon?.() instanceof HTMLImageElement;
   const glyph = resolveGlyph(opts.glyph);
   const prefix = opts.prefix ?? DEFAULT_GLYPH_PREFIX;
+  // One geometry source for both branches: the built-in divIcon box or the
+  // author's own sprite geometry, scaled by the same rule.
+  const base: SpriteBase = isDefaultIcon
+    ? { width: 25, height: 41, anchorX: 12.5, anchorY: 41 }
+    : spriteBaseOf(author);
+  const plan = planIconPaint({
+    glyph: opts.glyph,
+    prefix,
+    base,
+    declaredSize: opts.iconSize,
+    markerColor: opts.markerColor,
+    markerColorOpacity: opts.markerColorOpacity,
+  });
   // The glyph and the chassis are orthogonal. A chassis-color write
   // (markerColor) must still re-derive the chassis even when the glyph name
   // is not a painted FA6 name — the author’s own inner glyph is kept, and
@@ -183,10 +246,6 @@ const buildMarkerIcon = (opts: {
   // non-preset hex (or a bogus value a caller failed to validate) takes the
   // mask path. The author’s declared preset name maps forward to its hex for
   // the row default (done by the caller); here the direction is the reverse.
-  const chassisHex = opts.markerColor;
-  const chassisPreset =
-    typeof chassisHex === "string" ? presetNameOfHex(chassisHex) : null;
-  const chassisOpacity = opts.markerColorOpacity ?? 100;
   if (isDefaultIcon) {
     // The default chassis is an <img> — there is no awesome-markers sprite
     // to re-color, and a non-renderable glyph would be tofu. A chassis write
@@ -200,12 +259,11 @@ const buildMarkerIcon = (opts: {
     // A declared icon size scales the built-in 25x41 box and its [12,41]
     // anchor by one factor, so the pin tip stays pinned and the glyph grows
     // or shrinks as a single box.
-    const box = scaleBox(25, 41, opts.iconSize);
     return L.divIcon({
       className: MARKER_CLASS.DEFAULT,
       html: glyphHtml(glyph, "", `color:${defaultPaint}`, prefix),
-      iconSize: box.size,
-      iconAnchor: box.anchor,
+      iconSize: plan.scale.size,
+      iconAnchor: plan.scale.anchor,
     });
   }
   const derived = Object.create(author) as {
@@ -219,18 +277,6 @@ const buildMarkerIcon = (opts: {
   // and the inner scale (in applyDeclaredIconScale) only paints the sprite
   // content at that size. The base is measured from the author's own geometry
   // (defect: a hard-coded BASE_WIDTH mis-scaled the sprite path).
-  const spriteBase = spriteBaseOf(author);
-  const declaredSize =
-    isFiniteNumber(opts.iconSize) && opts.iconSize > 0 ? opts.iconSize : undefined;
-  const spriteScale = declaredSize === undefined ? 1 : declaredSize / spriteBase.width;
-  const scaledSize: [number, number] = [
-    Math.round(spriteBase.width * spriteScale),
-    Math.round(spriteBase.height * spriteScale),
-  ];
-  const scaledAnchor: [number, number] = [
-    Math.round(spriteBase.anchorX * spriteScale),
-    Math.round(spriteBase.anchorY * spriteScale),
-  ];
   derived.createIcon = function (this: unknown) {
     // Reuse the author’s own chassis build and swap only the inner
     // content — className, backgroundImage/backgroundPosition, iconSize
@@ -247,12 +293,12 @@ const buildMarkerIcon = (opts: {
     // defaults stay reachable, then override on top.
     const authorOptions = (author as { options?: object }).options;
     const overrides: Record<string, unknown> = {};
-    if (opts.markerColor !== undefined) {
-      overrides.markerColor = chassisPreset ?? chassisHex;
+    if (plan.chassis) {
+      overrides.markerColor = plan.chassis.preset ?? plan.chassis.hex;
     }
-    if (declaredSize !== undefined) {
-      overrides.iconSize = scaledSize;
-      overrides.iconAnchor = scaledAnchor;
+    if (plan.scale.declared) {
+      overrides.iconSize = plan.scale.size;
+      overrides.iconAnchor = plan.scale.anchor;
     }
     if (Object.keys(overrides).length > 0) {
       (this as { options?: object }).options = Object.assign(
@@ -321,17 +367,15 @@ const buildMarkerIcon = (opts: {
     // The container div keeps the library sprite class (the author’s own
     // createIcon painted it via _setIconStyles); when a span carries the pin,
     // the container’s sprite is cleared so the pin is painted once.
-    const wantChassisSpan =
-      opts.markerColor !== undefined &&
-      (chassisPreset === null || chassisOpacity < 100);
-    if (wantChassisSpan && chassisHex) {
-      const sprite = readChassisSprite(chassisPreset ?? "blue", div);
+    if (plan.span && plan.chassis) {
+      const chassis = plan.chassis;
+      const sprite = readChassisSprite(chassis.preset ?? "blue", div);
       if (sprite) {
         div.style.backgroundImage = "none";
         // dom-exempt: chassis span carries sprite pixels, pixel-identical
         const span = document.createElement("span");
         span.className = MARKER_CLASS.CHASSIS;
-        if (chassisPreset) {
+        if (chassis.preset) {
           span.style.backgroundImage = sprite.url;
           span.style.backgroundPosition = sprite.position;
           span.style.backgroundRepeat = "no-repeat";
@@ -339,9 +383,9 @@ const buildMarkerIcon = (opts: {
           span.style.maskImage = sprite.url;
           span.style.maskPosition = sprite.position;
           span.style.maskRepeat = "no-repeat";
-          span.style.backgroundColor = chassisHex;
+          span.style.backgroundColor = chassis.hex;
         }
-        if (chassisOpacity < 100) span.style.opacity = String(chassisOpacity / 100);
+        if (chassis.opacity < 100) span.style.opacity = String(chassis.opacity / 100);
         div.appendChild(span);
       }
     }
@@ -352,10 +396,11 @@ const buildMarkerIcon = (opts: {
     // transform when it positions the marker (setTransform), so the scale
     // must not live on the outer element; the outer box is already sized to
     // the scaled iconSize/anchor (above), so the pin tip lands on the point.
-    applyDeclaredIconScale(div, spriteBase, spriteScale);
+    applyDeclaredIconScale(div, base, plan.scale.factor);
     return div;
   };
   return derived;
 };
 
-export { buildDivIconClassIcon, buildMarkerIcon, buildUrlIcon };
+export type { IconPaintPlan };
+export { buildDivIconClassIcon, buildMarkerIcon, buildUrlIcon, planIconPaint };

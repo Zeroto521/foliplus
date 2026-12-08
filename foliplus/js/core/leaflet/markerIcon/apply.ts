@@ -7,34 +7,32 @@
 // already-mounted inner nodes instead of rebuilding the icon element.
 import { DEFAULT_GLYPH_PREFIX } from "../glyphSource.js";
 import { MARKER_CLASS } from "../markerClassName.js";
-import { presetNameOfHex } from "../markerColorPreset.js";
 import { authorIcon, captureAuthorIcon, isIconLeaf } from "./author.js";
-import { buildDivIconClassIcon, buildMarkerIcon, buildUrlIcon } from "./build.js";
-import { readChassisSprite } from "./chassis.js";
+import {
+  type IconPaintPlan,
+  buildDivIconClassIcon,
+  buildMarkerIcon,
+  buildUrlIcon,
+  planIconPaint,
+} from "./build.js";
+import { readChassisSprite, spriteBaseOf } from "./chassis.js";
 import { walkLeaf } from "#core/layer/runtime/walkLeaf.js";
 import { detachMarkerIcons, mountedIconElement } from "#core/leafletAdapter.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { GLYPH_CLASS } from "#ui/index.js";
 
-/** Whether a leaf's mounted glyph already carries the requested glyph token
+/** Whether a leaf's mounted glyph already carries the plan's glyph token
  *  under the requested FontAwesome prefix — the condition for a colour /
  *  opacity write to paint the mounted node in place instead of rebuilding the
- *  icon. The caller guarantees the mounted symbol is a `.foliplus-marker-glyph`
- *  (an author's own symbol — no `.foliplus-marker-glyph` — is an honest
- *  degradation, a rebuild would be needed to re-derive). A `null` glyph (a
- *  colour or opacity write that names no glyph) matches whatever is mounted
- *  and falls back to the panel default `circle`, so the write still lands
- *  in place instead of rebuilding an unchanged icon. */
+ *  icon. The token (fa- prefix, null -> the panel default circle) comes from
+ *  planIconPaint, the same decision the rebuild path derives from. The caller
+ *  guarantees the mounted symbol is a `.foliplus-marker-glyph` (an author's
+ *  own symbol is an honest degradation: a rebuild is needed to re-derive). */
 const mountedGlyphMatches = (
   inner: Element,
-  glyph: string | null,
+  glyphToken: string,
   prefix: string,
-): boolean => {
-  const cls = inner.className;
-  const name = glyph ?? "circle";
-  const token = name.startsWith("fa-") ? name : `fa-${name}`;
-  return cls.includes(token) && cls.includes(prefix);
-};
+): boolean => inner.className.includes(glyphToken) && inner.className.includes(prefix);
 
 /** Paint the mounted chassis span in place (no icon rebuild). Returns
  *  true when the write was handled in place — the mounted element already
@@ -47,12 +45,9 @@ const mountedGlyphMatches = (
  *  rebuilds through the single setLeafIcon. */
 const paintMountedChassis = (
   el: HTMLElement,
-  markerColor: string,
-  markerColorOpacity?: number,
+  chassis: NonNullable<IconPaintPlan["chassis"]>,
+  wantSpan: boolean,
 ): boolean => {
-  const chassisPreset = presetNameOfHex(markerColor);
-  const opacity = markerColorOpacity ?? 100;
-  const wantSpan = chassisPreset === null || opacity < 100;
   const span = el.querySelector(`.${MARKER_CLASS.CHASSIS}`) as HTMLElement | null;
   if (!span || !wantSpan) return false;
   // Re-derive the span's full paint so a preset-to-custom mechanism switch is
@@ -62,9 +57,9 @@ const paintMountedChassis = (
   span.style.maskImage = "";
   span.style.maskPosition = "";
   span.style.backgroundColor = "";
-  if (chassisPreset) {
+  if (chassis.preset) {
     // The preset keeps the sprite face; the offset is the preset's column.
-    const sprite = readChassisSprite(chassisPreset, el);
+    const sprite = readChassisSprite(chassis.preset, el);
     if (sprite) {
       span.style.backgroundImage = sprite.url;
       span.style.backgroundPosition = sprite.position;
@@ -86,9 +81,9 @@ const paintMountedChassis = (
       span.style.maskPosition = sprite.position;
     }
     /* v8 ignore stop */
-    span.style.backgroundColor = markerColor;
+    span.style.backgroundColor = chassis.hex;
   }
-  span.style.opacity = String(opacity / 100);
+  span.style.opacity = String(chassis.opacity / 100);
   return true;
 };
 /** A per-leaf callback invoked after `setLeafIcon` rebuilds a marker's icon
@@ -196,12 +191,18 @@ const applyIconColorToLeaves = (
     if (!isIconLeaf(leaf)) return;
     captureAuthorIcon(leaf);
     const author = authorIcon.get(leaf);
+    const plan = planIconPaint({
+      glyph,
+      prefix: panelPrefix,
+      base: spriteBaseOf(author),
+      declaredSize: iconSize,
+    });
 
     // A colour/opacity-only write on an already-mounted leaf whose glyph is
     // unchanged paints the node in place — same element reference, no rebuild.
     const el = mountedIconElement(leaf);
     const inner = el?.querySelector(`.${GLYPH_CLASS.SHELL}`) ?? null;
-    if (inner && mountedGlyphMatches(inner, glyph, panelPrefix)) {
+    if (inner && mountedGlyphMatches(inner, plan.glyphToken, plan.glyphPrefix)) {
       // The same compose the derive path uses: a user colour paints at the
       // user's opacity (default 100 = opaque).
       const parsed = parseColorAlpha(color);
@@ -237,13 +238,21 @@ const applyMarkerColorToLeaves = (
     if (!isIconLeaf(leaf)) return;
     captureAuthorIcon(leaf);
     const author = authorIcon.get(leaf);
+    const plan = planIconPaint({
+      glyph,
+      prefix: DEFAULT_GLYPH_PREFIX,
+      base: spriteBaseOf(author),
+      declaredSize: iconSize,
+      markerColor,
+      markerColorOpacity,
+    });
 
     // A colour/opacity-only write on an already-mounted leaf whose chassis
     // span already carries the pin paints the span in place — same element
     // reference, no rebuild. A mechanism change (span dropped by a preset at
     // alpha 100) is not paintable in place and falls through to a rebuild.
     const el = mountedIconElement(leaf);
-    if (el && paintMountedChassis(el, markerColor, markerColorOpacity)) {
+    if (el && plan.chassis && paintMountedChassis(el, plan.chassis, plan.span)) {
       return;
     }
     const derived = buildMarkerIcon({

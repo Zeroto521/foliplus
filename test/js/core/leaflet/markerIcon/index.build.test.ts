@@ -14,12 +14,77 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyIconToLeaves,
   buildMarkerIcon,
+  planIconPaint,
   registerIconReplay,
   unregisterIconReplay,
 } from "#core/leaflet/index.js";
 
 beforeEach(setupMarkerIconDom);
 afterEach(teardownMarkerIconDom);
+
+describe("planIconPaint", () => {
+  const divBase = { width: 25, height: 41, anchorX: 12.5, anchorY: 41 };
+  const spriteBase = { width: 36, height: 46, anchorX: 18, anchorY: 46 };
+  const input = (extra: Record<string, unknown>) => ({
+    glyph: "star",
+    prefix: "fa-solid",
+    base: divBase,
+    ...extra,
+  });
+
+  it("decides the chassis span once for both build and apply", () => {
+    expect(planIconPaint(input({})).span).toBe(false);
+    // A preset hex at alpha 100 paints the library class alone: no span.
+    expect(planIconPaint(input({ markerColor: "#d63e2a" })).span).toBe(false);
+    // A custom hex, or a preset below 100, needs the span.
+    expect(planIconPaint(input({ markerColor: "#123456" })).span).toBe(true);
+    expect(
+      planIconPaint(input({ markerColor: "#d63e2a", markerColorOpacity: 50 })).span,
+    ).toBe(true);
+    expect(planIconPaint(input({})).chassis).toBeNull();
+    expect(planIconPaint(input({ markerColor: "#123456" })).chassis).toEqual({
+      preset: null,
+      hex: "#123456",
+      opacity: 100,
+    });
+  });
+
+  it("normalises the mounted glyph token once", () => {
+    expect(planIconPaint(input({ glyph: null })).glyphToken).toBe("fa-circle");
+    expect(planIconPaint(input({ glyph: "star" })).glyphToken).toBe("fa-star");
+    expect(planIconPaint(input({ glyph: "fa-star" })).glyphToken).toBe("fa-star");
+    expect(planIconPaint(input({ prefix: "fa-brands" })).glyphPrefix).toBe("fa-brands");
+  });
+
+  it("scales every source's box and anchor by one rule", () => {
+    expect(planIconPaint(input({ declaredSize: 50 })).scale).toEqual({
+      factor: 2,
+      declared: true,
+      size: [50, 82],
+      anchor: [25, 82],
+    });
+    const sprite = planIconPaint(input({ base: spriteBase, declaredSize: 50 })).scale;
+    expect(sprite.size).toEqual([50, 64]);
+    expect(sprite.anchor).toEqual([25, 64]);
+  });
+
+  it("keeps the integer no-op and the invalid-size fallback", () => {
+    expect(planIconPaint(input({ declaredSize: 25 })).scale).toEqual({
+      factor: 1,
+      declared: true,
+      size: [25, 41],
+      anchor: [12, 41],
+    });
+    for (const bad of [0, -5, Number.NaN]) {
+      expect(planIconPaint(input({ declaredSize: bad })).scale, String(bad)).toEqual({
+        factor: 1,
+        declared: false,
+        size: [25, 41],
+        anchor: [12, 41],
+      });
+    }
+  });
+});
 
 describe("buildMarkerIcon chassis span", () => {
   it("preset hex at alpha 100 keeps the sprite class and NO chassis span", () => {
