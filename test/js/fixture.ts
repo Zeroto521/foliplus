@@ -42,6 +42,7 @@
 // - `loadGeoJSON(scope, name)` / `loadFeature(...)` / `loadGeometry(...)` —
 //   read a fixture from `test/data/<scope>/geojson/<name>.geojson` so tests
 //   never inline coordinates.
+import { makeConfig as makeControlConfig } from "./config-fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";
@@ -75,6 +76,15 @@ export function makeControlEnv(
     log: createLogger(config.name),
   };
 }
+
+/** A CONFIG factory for one control: the generated schema defaults for
+ *  `controlName`, then the suite's own defaults, then the caller's overrides
+ *  (last wins). Control fixtures keep only their data; the merge order lives
+ *  here once. */
+export const configFactoryFor =
+  (controlName: string, defaults: Partial<ComponentConfig> = {}) =>
+  (overrides: Partial<ComponentConfig> = {}): ComponentConfig =>
+    makeControlConfig(controlName, { ...defaults, ...overrides });
 
 // A base Layer-like class every L.<Shape> constructor inherits. Production
 // code touches these methods on the returned instance (addTo, remove, on,
