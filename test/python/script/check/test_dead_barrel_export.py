@@ -287,6 +287,50 @@ class TestParseFile:
         assert fa.exports_by_line["b"][0] == 3
 
 
+class TestImportExportRegexBoundaries:
+    """The import/export spellings a regex scanner can miss or over-read.
+
+    Each case pins the dependency edge, not a symbol list: a type-only or
+    namespace form must still register the source module (otherwise a live
+    barrel export is judged dead), and an import-looking string is data, not
+    a dependency (otherwise a dead export is judged live).
+    """
+
+    def test_import_type_default(self, tmp_path):
+        _make(tmp_path, "a.ts", "export default interface A { x: number }\n")
+        f = _make(tmp_path, "index.ts", "import type A from './a.js';\n")
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert "A" in fa.named_imports
+
+    def test_import_type_star(self, tmp_path):
+        _make(tmp_path, "a.ts", "export type A = number;\n")
+        f = _make(tmp_path, "index.ts", "import type * as A from './a.js';\n")
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert len(fa.star_imports) == 1
+
+    def test_export_star_as_namespace(self, tmp_path):
+        _make(tmp_path, "a.ts", "export const a = 1;\n")
+        f = _make(tmp_path, "index.ts", "export * as ns from './a.js';\n")
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert len(fa.star_re_exports) == 1
+
+    def test_export_type_star(self, tmp_path):
+        _make(tmp_path, "a.ts", "export type A = number;\n")
+        f = _make(tmp_path, "index.ts", "export type * from './a.js';\n")
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert len(fa.star_re_exports) == 1
+
+    def test_import_looking_string_is_not_a_dependency(self, tmp_path):
+        _make(tmp_path, "a.ts", "export const a = 1;\n")
+        f = _make(
+            tmp_path,
+            "index.ts",
+            "const snippet = \"import { a } from './a.js'\";\n",
+        )
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert "a" not in fa.named_imports
+
+
 class TestBuildGraph:
     def test_import_edge(self, tmp_path):
         a = _make(tmp_path, "a.ts", "export const x = 1;\n")
