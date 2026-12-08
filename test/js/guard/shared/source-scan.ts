@@ -31,6 +31,15 @@ export const walkProductionTs = (dir: string): string[] =>
  *  comment naming an identifier never counts as code. */
 export { stripComments };
 
+/** Direct child directory names of dir, sorted. The one answer to "which
+ *  control directories exist" for the config guards, so they cannot drift
+ *  on stat/isDirectory/sort. */
+export const childDirectoryNames = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => entry.name)
+    .sort();
+
 /** Every regular file below dir, depth-first, in readdir order. */
 export function* walkFiles(dir: string, options: WalkOptions = {}): Generator<string> {
   const extensions = options.extensions;

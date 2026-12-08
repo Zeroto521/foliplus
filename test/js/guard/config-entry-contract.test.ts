@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { childDirectoryNames, stripComments, walkFiles } from "./shared/source-scan.js";
 // test/js/guard/config-entry-contract — CONFIG types stay bound per control and leak-free.
 //
 // Batch C of the config-schema audit: three invariants over the generated Config<Name> types.
@@ -9,10 +9,9 @@ import { walkFiles } from "./shared/source-scan.js";
 // Comments are stripped before scanning so a doc comment never counts as a violation.
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { stripComments } from "#script/check/source-scan.mjs";
 
 const ROOT = resolve(".");
 const CONTROL_ROOT = join(ROOT, "foliplus/js/control");
@@ -32,10 +31,7 @@ const ENTRY_CONFIG: Record<string, string> = {
   SearchControl: "ConfigSearch",
 };
 
-const controlDirs = (): string[] =>
-  readdirSync(CONTROL_ROOT)
-    .filter(name => statSync(join(CONTROL_ROOT, name)).isDirectory())
-    .sort();
+const controlDirs = (): string[] => childDirectoryNames(CONTROL_ROOT);
 
 const sourceFiles = (dir: string): string[] =>
   [...walkFiles(join(CONTROL_ROOT, dir), { extensions: [".ts"] })].map(file =>

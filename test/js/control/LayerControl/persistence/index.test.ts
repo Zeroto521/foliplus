@@ -1392,8 +1392,11 @@ describe("LayerPersistence", () => {
     });
 
     it("is a no-op when no writes are pending", () => {
+      const save = spySave();
       const p = makePersistence();
-      expect(() => p.destroy()).not.toThrow();
+      p.destroy();
+      expect(save).not.toHaveBeenCalled();
+      save.mockRestore();
     });
   });
   describe("folder layout storage independence", () => {
