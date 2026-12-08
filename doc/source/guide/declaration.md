@@ -77,8 +77,8 @@ An unknown key warns once and is ignored:
 
 ```python
 gdf.explore(foliplus={"fill_scheme": "Reds"})
-# LayerControl: layer '...' declares unknown foliplus key 'fill_scheme'
-#   ; expected one of ['border', 'fill', 'filter', 'folder', 'icon',
+# LayerControl: layer '...' declares unknown foliplus key 'fill_scheme';
+#   expected one of ['border', 'fill', 'filter', 'folder', 'icon',
 #   'icon_size', 'label', 'marker', 'marker_color', 'opacity', 'zoom_range']
 #   - ignored
 ```

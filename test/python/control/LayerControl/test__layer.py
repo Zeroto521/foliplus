@@ -111,6 +111,33 @@ def test_the_old_zoom_key_is_unknown_and_ignored():
     assert "zoom_range" not in _conf(html)["data"][0]
 
 
+def test_the_guide_unknown_key_example_is_the_real_output():
+    """The guide quotes the unknown-key warning verbatim: a drift is a doc lie."""
+    guide = (
+        Path(__file__).resolve().parents[4]
+        / "doc"
+        / "source"
+        / "guide"
+        / "declaration.md"
+    ).read_text(encoding="utf-8")
+    section = guide.split("An unknown key warns once and is ignored:")[1].split("```")[
+        1
+    ]
+    documented = " ".join(
+        line.lstrip("#").strip()
+        for line in section.splitlines()
+        if line.startswith("#")
+    )
+    documented = " ".join(documented.split()).replace(
+        "layer '...'", "layer 'GuideExample'"
+    )
+
+    with pytest.warns(UserWarning) as caught:
+        _render(_geo(name="GuideExample", foliplus={"fill_scheme": "Reds"}))
+
+    assert " ".join(str(caught[0].message).split()) == documented
+
+
 def test_other_foliplus_keys_stay_a_js_side_namespace():
     # fill / label are read by the panel off layer.options.foliplus; only
     # zoom_range is normalised into CONF.
