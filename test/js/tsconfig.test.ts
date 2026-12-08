@@ -547,6 +547,14 @@ describe("bypass scan teeth", () => {
     expect(countOn("const x = y as unknown as Row; // as never", NARROW_CAST_RE)).toBe(
       1,
     );
+    // Reverse teeth: the comment surface keeps the text the code surface
+    // blanks. A leak of comment text into code makes the first count 1, and a
+    // comments surface that were blanked too makes the second 0 - either break
+    // is visible instead of silently passing.
+    expect(countOn("const x = y; // as unknown as Row", NARROW_CAST_RE)).toBe(0);
+    expect(
+      countOn("const x = y; // as unknown as Row", NARROW_CAST_RE, "comments"),
+    ).toBe(1);
   });
 
   it("never lets the raw prefilter hide a real match", () => {
