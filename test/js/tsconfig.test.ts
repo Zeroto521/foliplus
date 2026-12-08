@@ -285,7 +285,10 @@ const matchesIn = (
 // `as any[]` therefore cannot be exempted by loosening this pattern. The
 // BANNED loop has no allowance table of its own (NARROW_CASTS covers only the
 // double assertions further down), so an exception would first have to add one
-// - visibly and countably - rather than silently widening the regex.
+// - visibly and countably - rather than silently widening the regex. The regex
+// is shared with the teeth tests below, so a change here cannot leave them
+// testing a stale copy.
+const AS_ANY = /\bas\s+any\b/g;
 type BannedPattern = {
   name: string;
   re: RegExp;
@@ -297,7 +300,7 @@ type BannedPattern = {
 const BANNED: BannedPattern[] = [
   {
     name: "`as any`",
-    re: /\bas\s+any\b/g,
+    re: AS_ANY,
     surface: "code",
     prefilter: source => hasTokenSequence(source, /\bas\b/g, ["any"]),
   },
@@ -435,14 +438,30 @@ describe("production type-system bypasses", () => {
 // subjects. Each case is a real shape — prose in a comment, data in a string,
 // code in a template interpolation — and a regression to raw-text scanning
 // turns the false-positive cases red while the escape cases stay green.
-const AS_ANY = /\bas\s+any\b/g;
-const TS_DIRECTIVE = /@ts-(?:ignore|expect-error|nocheck)/g;
+// Derived from BANNED, not restated: a directive pattern change must reach the
+// teeth, or they would keep testing a stale copy.
+const TS_DIRECTIVE = new RegExp(
+  BANNED.filter(p => p.surface === "comments")
+    .map(p => p.re.source)
+    .join("|"),
+  "g",
+);
 const countOn = (source: string, re: RegExp, surface: Surface = "code"): number =>
   (sourceViews(source)[surface].match(re) || []).length;
 
 describe("bypass scan teeth", () => {
   it("finds a real `as any` escape", () => {
     expect(countOn("const x = y as any;", AS_ANY)).toBe(1);
+  });
+
+  it("counts a widened `as any[]` and points the exception at NARROW_CASTS", () => {
+    // `any` followed by `[` still ends on a word boundary, so the banned
+    // pattern catches the widened form too. This is deliberate: a legitimate
+    // need is rewritten as a double assertion, which the narrow-cast table
+    // governs, never exempted by loosening the banned pattern.
+    expect(countOn("const x = y as any[];", AS_ANY)).toBe(1);
+    expect(countOn("const x = y as unknown as Row[];", AS_ANY)).toBe(0);
+    expect(countOn("const x = y as unknown as Row[];", NARROW_CAST_RE)).toBe(1);
   });
 
   it("ignores `as any` in line and block comments", () => {
@@ -578,7 +597,7 @@ describe("bypass scan teeth", () => {
     // rejects it on purpose; this pins the difference so a future `\b`-based
     // rewrite does not silently start parsing every file to chase it.
     const source = "const x = y as any$Foo;";
-    expect((sourceViews(source).code.match(/\bas\s+any\b/g) || []).length).toBe(1);
+    expect((sourceViews(source).code.match(AS_ANY) || []).length).toBe(1);
     expect(hasTokenSequence(source, /\bas\b/g, ["any"])).toBe(false);
   });
 
