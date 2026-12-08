@@ -22,7 +22,6 @@ const rankInGap = (prev: string | null, next: string | null): string => {
 
 const clone = (doc: OrderDoc): OrderDoc => ({ nodes: { ...doc.nodes } });
 
-/** The node id a layer key refers to (key starts with "layer:"). */
 /** Suppress a layer (hidden: true) — the reversible delete marker. */
 const suppress = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
