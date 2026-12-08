@@ -20,6 +20,7 @@ import {
   NODE_KEY_PREFIX,
   ORDER_KIND,
   ORDER_KIND_DESCRIPTOR,
+  resolveView,
 } from "#core/layer/index.js";
 
 const ROOTS = [
@@ -679,6 +680,13 @@ describe("kind descriptor owns the kind faces", () => {
         ["layer:a"],
       ),
     ).toEqual({ name: "roads", children: ["layer:a"] });
+    // No name: the `?? ""` arm (a folder may exist before its name is set).
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectBranch(
+        { kind: ORDER_KIND.FOLDER },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "", children: ["layer:a"] });
     expect(
       ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectBranch(
         { kind: ORDER_KIND.GROUP },
@@ -717,20 +725,100 @@ describe("kind descriptor owns the kind faces", () => {
     ).toBeNull();
   });
 
-  it("teeth: GROUP has no special-case branch outside the descriptor", () => {
-    // GROUP is the generic branch kind: every read path goes through
-    // canContain / roleScoped / isBranchKind. A direct ORDER_KIND.GROUP branch in
-    // core/layer outside model/kind.ts is a table bypass, so it must fail here.
-    const base = join(process.cwd(), "foliplus/js/core/layer");
+  /** A line that special-cases GROUP outside the descriptor is a table
+   *  bypass. core/layer is the scope: the panel still maps GROUP to its row
+   *  kinds, and that is a UI projection, not an order-engine branch. */
+  const groupBranchViolations = (
+    sources: readonly { rel: string; src: string }[],
+  ): string[] => {
     const violations: string[] = [];
-    for (const file of walkFiles(base, { extensions: [".ts"] })) {
-      const rel = relative(base, file).replace(/\\/g, "/");
+    for (const { rel, src } of sources) {
       if (rel === "model/kind.ts") continue;
-      const src = stripComments(readFileSync(file, "utf8"));
-      src.split("\n").forEach((line, i) => {
-        if (line.includes("ORDER_KIND.GROUP")) violations.push(`${rel}:${i + 1}`);
-      });
+      stripComments(src)
+        .split("\n")
+        .forEach((line, i) => {
+          if (line.includes("ORDER_KIND.GROUP")) violations.push(`${rel}:${i + 1}`);
+        });
     }
-    expect(violations).toEqual([]);
+    return violations;
+  };
+
+  it("teeth: GROUP has no special-case branch in core/layer outside the descriptor", () => {
+    const base = join(process.cwd(), "foliplus/js/core/layer");
+    const sources = [...walkFiles(base, { extensions: [".ts"] })].map(file => ({
+      rel: relative(base, file).replace(/\\/g, "/"),
+      src: readFileSync(file, "utf8"),
+    }));
+    expect(sources.length).toBeGreaterThan(0);
+    expect(groupBranchViolations(sources)).toEqual([]);
+    // The same predicate must report an injected bypass: a scan that cannot
+    // fail is not a guard.
+    expect(
+      groupBranchViolations([
+        {
+          rel: "resolve/tree.ts",
+          src: "if (node.kind === ORDER_KIND.GROUP) continue;",
+        },
+      ]),
+    ).toEqual(["resolve/tree.ts:1"]);
+  });
+});
+
+describe("descriptor faces agree with the resolve projection", () => {
+  it("projects the same row and branch fields for one document", () => {
+    // Parity pin: the descriptor faces are a second expression of what
+    // resolve/tree projects. Until the follow-up wiring lands, this test is
+    // the mechanism that keeps the two from drifting: any change to
+    // one side's name/hidden/children answers RED here.
+    const doc = {
+      nodes: {
+        "folder:overlay:roads": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a0",
+          name: "roads",
+          role: "overlay",
+        },
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: "folder:overlay:roads",
+          rank: "a0",
+          hidden: true,
+        },
+        "group:overlay:g": {
+          kind: ORDER_KIND.GROUP,
+          parent: null,
+          rank: "a1",
+        },
+        "layer:b": {
+          kind: ORDER_KIND.LAYER,
+          parent: "group:overlay:g",
+          rank: "a0",
+        },
+      },
+    } as unknown as Parameters<typeof resolveView>[0];
+    const view = resolveView(doc, () => true);
+    expect(view.rows.length).toBeGreaterThan(0);
+    expect(view.branches.length).toBe(2);
+    for (const row of view.rows) {
+      const face = ORDER_KIND_DESCRIPTOR[row.kind].projectRow(doc.nodes[row.key]);
+      expect(face).toEqual(
+        row.kind === ORDER_KIND.LAYER
+          ? row.hidden === true
+            ? { hidden: true }
+            : {}
+          : row.name === undefined
+            ? {}
+            : { name: row.name },
+      );
+    }
+    for (const branch of view.branches) {
+      expect(
+        ORDER_KIND_DESCRIPTOR[branch.kind].projectBranch(
+          doc.nodes[branch.key],
+          branch.children,
+        ),
+      ).toEqual({ name: branch.name, children: branch.children });
+    }
   });
 });
