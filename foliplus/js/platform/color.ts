@@ -22,9 +22,10 @@ const isHexColor = (value: unknown): value is string =>
 
 /** Parse a CSS color string into its hex + alpha-percent pair.
  *
- *  Accepts #rgb, #rrggbb, rgb(r, g, b) and rgba(r, g, b, a). The browser
- *  normalizes style.color to the rgb/rgba forms with a as a 0-1 float; a
- *  missing alpha means 100 (opaque). Returns null for a value we cannot turn
+ *  Accepts #rgb, #rrggbb, rgb(r, g, b) and rgba(r, g, b, a), in the legacy
+ *  comma form or the CSS Color 4 space/slash form (rgb(255 0 0 / 50%)) with an
+ *  optional percentage alpha. The browser normalizes style.color to the
+ *  rgb/rgba forms with a as a 0-1 float; a missing alpha means 100 (opaque). Returns null for a value we cannot turn
  *  into a hex+alpha pair — a named color, a CSS variable, an empty string —
  *  so the caller keeps the raw string and treats it as opaque (honest: the
  *  author painted a name the derive must not re-invent). */
