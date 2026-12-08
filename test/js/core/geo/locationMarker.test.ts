@@ -1,6 +1,6 @@
 import type { Map as LeafletMap } from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createLocationMarker } from "#core/geo/index.js";
+import { createLocationMarker } from "#core/geo/locationMarker.js";
 import { reverseGeocode } from "#core/geocode/index.js";
 
 vi.mock("#core/geocode/geocoder.js", () => ({
