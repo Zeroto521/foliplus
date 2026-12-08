@@ -25,7 +25,9 @@ type VisibilityReason =
 /** The six independent visibility factors, gathered by the caller.
  *
  *  - declared (actually intent): the intent fact (user choice, else the author's declared
- *    default). This is the panel checkbox's fact, NOT the map membership.
+ *    default) - the effective declared default, i.e. the user's intent when one
+ *    exists, else the author's declaration. This is the panel checkbox's fact,
+ *    NOT the map membership.
  *  - container: the effective container face - on the map and not carrying the
  *    HIDDEN class. This is the rendered truth for canvas-only surfaces.
  *  - zoom: inside the layer's own minZoom/maxZoom (a tile-layer gate; vector
