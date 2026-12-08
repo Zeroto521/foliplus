@@ -432,10 +432,24 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // Subscribe to feature-count change events so a third-party provider
   // (Canvas layers) can update a single row without a full re-render.
   const bus = ensureEvents(ui.c.map);
-  ui.unsubscribeCountChange = bus.on(
-    EVENTS.LAYER_ITEM_COUNT_CHANGE,
-    (payload: { id: string }) => onLayerItemCountChange(ui, payload.id),
+  const offCount = bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, (payload: { id: string }) =>
+    onLayerItemCountChange(ui, payload.id),
   );
+  // The content funnel's terminal event: a direct LayerAPI.dataChanged must
+  // repaint the row count too. Only the count column is refreshed here; the
+  // full content replay stays on the provider input event above, whose
+  // ordering the icon-rebuild path depends on.
+  const offContentRow = bus.on(
+    EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+    (payload: { id: string }) => {
+      if (!ui.uiContainer) return;
+      repaintRowContent(ui, new Set([payload.id]));
+    },
+  );
+  ui.unsubscribeCountChange = () => {
+    offCount();
+    offContentRow();
+  };
 
   // Layer-signal events — the manager emits these instead of calling UI
   // methods directly, so the manager no longer holds a hard dependency on

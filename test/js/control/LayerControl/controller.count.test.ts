@@ -3,10 +3,12 @@ import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
+import { initFixture } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { GEOM_TYPE } from "#core/layer/index.js";
 import * as layerMod from "#core/layer/index.js";
+import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController", () => {
@@ -595,11 +597,11 @@ describe("LayerController", () => {
       expect((manager as any).countDataVersion).toBeUndefined();
     });
 
-    it("refreshCount is one bump and one content event via the legacy subscriber", () => {
+    it("refreshCount is one bump and one count event via the legacy subscriber", () => {
       layerMod.revisionStore.clear();
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
       manager.refreshCount("once");
       expect(layerMod.revisionStore.get("layer:once")).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
@@ -610,6 +612,36 @@ describe("LayerController", () => {
           revision: expect.any(Number),
         },
       );
+    });
+
+    it("dataChanged bumps the content revision, replays and repaints the row count", () => {
+      let providerCount = 0;
+      const { manager: m, ui } = initFixture({
+        data: [
+          {
+            id: "dyn",
+            name: "Dyn",
+            role: "overlay",
+            featureCountProvider: () => providerCount,
+          },
+        ],
+      });
+      const row = document.querySelector(
+        `[${CONST.DATA.LAYER_ID}="dyn"]`,
+      ) as HTMLElement | null;
+      const countEl = row?.querySelector(CONST.SEL.COUNT_COL);
+      expect(countEl?.textContent).toBe("0");
+
+      const replay = vi.spyOn((m as any).filterHost, "replay");
+      const revision = ui.runtimeStore.getDataRevision("dyn");
+      providerCount = 3;
+      m.dataChanged("dyn");
+
+      // One funnel: the revision the filter snapshot is keyed by moved, the
+      // committed filter was replayed, and the row count was repainted.
+      expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revision);
+      expect(replay).toHaveBeenCalledWith("dyn");
+      expect(countEl?.textContent).toBe("3");
     });
   });
 });
