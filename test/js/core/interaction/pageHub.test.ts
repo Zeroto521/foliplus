@@ -21,6 +21,16 @@ interface Host {
   unregister: ReturnType<typeof vi.fn<(component: string) => void>>;
 }
 
+const candidate = (over: Partial<HubCandidate> = {}): HubCandidate => ({
+  priority: 0,
+  containerDepth: null,
+  mapAttributed: false,
+  sequence: 1,
+  order: 0,
+  consume: () => {},
+  ...over,
+});
+
 const makeHost = (candidates: HubCandidate[] = []): Host => ({
   handleDocumentEvent: vi.fn<(event: Event) => void>(),
   collectEscapeCandidates: vi.fn<(event: KeyboardEvent) => HubCandidate[]>(
@@ -239,16 +249,8 @@ describe("pageHub", () => {
   it("arbitrates Escape across hosts: exactly one candidate consumes", () => {
     const consumeA = vi.fn();
     const consumeB = vi.fn();
-    const candidate = (sequence: number, consume: () => void): HubCandidate => ({
-      priority: 0,
-      containerDepth: null,
-      mapAttributed: false,
-      sequence,
-      order: 0,
-      consume,
-    });
-    const a = join(makeHost([candidate(1, consumeA)]));
-    const b = join(makeHost([candidate(2, consumeB)]));
+    const a = join(makeHost([candidate({ sequence: 1, consume: consumeA })]));
+    const b = join(makeHost([candidate({ sequence: 2, consume: consumeB })]));
     addDocumentType("keydown");
 
     document.dispatchEvent(
@@ -261,6 +263,61 @@ describe("pageHub", () => {
     // Escape never reaches the per-host fan-out.
     expect(a.handleDocumentEvent).not.toHaveBeenCalled();
     expect(b.handleDocumentEvent).not.toHaveBeenCalled();
+    removeDocumentType("keydown");
+  });
+
+  it("prefers the deeper container when both candidates are container-bound", () => {
+    const deep = vi.fn();
+    const shallow = vi.fn();
+    join(makeHost([candidate({ containerDepth: 3, consume: shallow })]));
+    join(makeHost([candidate({ containerDepth: 1, consume: deep })]));
+    addDocumentType("keydown");
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+    expect(deep).toHaveBeenCalledTimes(1);
+    expect(shallow).not.toHaveBeenCalled();
+    removeDocumentType("keydown");
+  });
+
+  it("falls back to registration order when every other field ties", () => {
+    const older = vi.fn();
+    const newer = vi.fn();
+    join(makeHost([candidate({ order: 1, consume: older })]));
+    join(makeHost([candidate({ order: 2, consume: newer })]));
+    addDocumentType("keydown");
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+    expect(newer).toHaveBeenCalledTimes(1);
+    expect(older).not.toHaveBeenCalled();
+    removeDocumentType("keydown");
+  });
+
+  it.each([
+    ["priority", { priority: 1 }, { priority: 0 }],
+    ["container binding", { containerDepth: 2 }, {}],
+    ["container depth", { containerDepth: 2 }, { containerDepth: 5 }],
+    ["map attribution", { mapAttributed: true }, { mapAttributed: false }],
+    ["LIFO activation", { sequence: 3 }, { sequence: 2 }],
+    ["registration order", { order: 7 }, { order: 4 }],
+  ])("orders by %s when every earlier field ties", (_field, winnerOver, loserOver) => {
+    const winner = vi.fn();
+    const loser = vi.fn();
+    join(makeHost([candidate({ ...(loserOver as object), consume: loser })]));
+    join(makeHost([candidate({ ...(winnerOver as object), consume: winner })]));
+    addDocumentType("keydown");
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+    expect(winner).toHaveBeenCalledTimes(1);
+    expect(loser).not.toHaveBeenCalled();
     removeDocumentType("keydown");
   });
 });

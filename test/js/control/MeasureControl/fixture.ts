@@ -17,7 +17,7 @@ export { makeControlEnv };
 export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
 
 /** Maps makeManager created, torn down by resetMeasureControlState. */
-const createdMaps: any[] = [];
+const createdMaps: L.Map[] = [];
 
 /** Shared mock LayerAPI factory — builds a CreateLayersAPI with spy methods. */
 function mockLayerAPI() {
@@ -127,7 +127,7 @@ function makeManager(opts?: {
     },
   };
 
-  createdMaps.push(map);
+  createdMaps.push(map as unknown as L.Map);
   configureTestFilterStore(map);
   const manager = new MeasureManager(map, env, {
     ...opts,

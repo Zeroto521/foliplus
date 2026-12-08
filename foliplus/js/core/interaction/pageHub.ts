@@ -77,7 +77,9 @@ const ensureHub = (): PageHub => {
   return hub;
 };
 
-/** Next global activation sequence; the hub resets it when it tears down. */
+/** Next global activation sequence for the cross-host LIFO tie-break. It only
+ *  grows within one hub lifetime: releasePageHub drops the hub object, so the
+ *  next hub (a later page/runtime instance) starts again from 1. */
 const nextActivationSequence = (): number => ++ensureHub().sequence;
 
 /** The one page-wide Escape order: priority, then container specificity, then
