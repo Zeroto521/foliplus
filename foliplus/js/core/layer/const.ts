@@ -210,7 +210,11 @@ const LAYER_API_CAPABILITIES = Object.freeze({
  *  per-layer marker-shadow pane a `LayerSurface` synthesizes (see
  *  `addShadowPane` there). Keeping it in this vocabulary is what lets z
  *  arithmetic and the focus rules price or exclude it without a name-pattern
- *  check. */
+ *  check.
+ *
+ *  This is the pane vocabulary, NOT the layer vocabulary: `PANE_ROLE.BASE` and
+ *  `ROLE.BASE` are both the string "base" but answer different questions (which
+ *  pane vs which layer), so never compare, log or pin one as the other. */
 const PANE_ROLE = {
   BASE: "base",
   SUB: "sub",

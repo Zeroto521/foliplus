@@ -1,4 +1,3 @@
-// test/js/guard/skip-todo-allowlist
 // Every skipped or todo test in test/js is a hole in the suite: it either waits
 // on a capability or hides a deleted behaviour. The per-file baseline below is
 // the reviewed set; a new skip fails until it is justified here, and a removed
