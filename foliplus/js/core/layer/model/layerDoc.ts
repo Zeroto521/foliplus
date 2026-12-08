@@ -42,19 +42,14 @@ const DOMAINS = ["order", "intent", "ui"] as const;
  *  must be read once, at save time, so a batch collapses to its final state). */
 type LayerDocValue = unknown | (() => unknown);
 
-type LayerDocPatch = {
-  order?: LayerDocValue;
-  intent?: LayerDocValue;
-  ui?: LayerDocValue;
-};
+type LayerDocDomain = (typeof DOMAINS)[number];
+
+type LayerDocPatch = { [K in LayerDocDomain]?: LayerDocValue };
 
 /** The raw record as stored. Domain payloads stay `unknown` here: core owns
  *  the order parser, the LayerControl persistence classes own intent/ui. */
-type LayerDocRecord = {
-  version: number;
-  order?: unknown;
-  intent?: unknown;
-  ui?: unknown;
+type LayerDocRecord = { version: number } & {
+  [K in LayerDocDomain]?: unknown;
 };
 
 const layerDocKeyOf = (map: MapLike): string => scopedStorageKey(map, STORAGE_SUFFIX);
@@ -151,10 +146,7 @@ const flushLayerDoc = (map: MapLike): void => {
  *  storage (the record was rewritten or removed); `false` when nothing was
  *  stored for the domain or the storage call failed. The other domains are
  *  always copied through, so a per-domain reset can never wipe the record. */
-const clearLayerDocDomain = (
-  map: MapLike,
-  domain: (typeof DOMAINS)[number],
-): boolean => {
+const clearLayerDocDomain = (map: MapLike, domain: LayerDocDomain): boolean => {
   const stored = readLayerDoc(map);
   if (stored?.[domain] === undefined) return false;
   const next: LayerDocRecord = { version: RECORD_VERSION };
