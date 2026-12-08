@@ -26,6 +26,7 @@
 // Leaflet privates are reached only through `#core/leafletAdapter`
 // (`layerShadow`), per that module's charter.
 import { CAP_TIER, LABEL_PANE_PREFIX } from "../const.js";
+import { safeRead } from "./safeRead.js";
 import type { CapTier } from "./type.js";
 import { layerShadow } from "#core/leafletAdapter.js";
 import { createLogger } from "#platform/log.js";
@@ -76,14 +77,6 @@ const isMigratableLeaf = (leaf: unknown): boolean =>
   });
 
 /** Read one fact about a value; a throwing getter answers nothing. */
-const safeRead = <T>(read: () => T | undefined): T | undefined => {
-  try {
-    return read();
-  } catch {
-    return undefined;
-  }
-};
-
 /** Every DOM element the layer can paint through, from the fields real
  *  Leaflet fills: `getElement()` (marker `_icon`, ImageOverlay `_image`,
  *  Path `_path`), the marker's drop shadow, and the GridLayer container.

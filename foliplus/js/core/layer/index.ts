@@ -33,6 +33,7 @@ export {
   visibleDomOf,
 } from "./runtime/carrier.js";
 export type { CarrierDecl } from "./runtime/carrier.js";
+export { safeRead } from "./runtime/safeRead.js";
 export {
   applyLeafClass,
   applyLeafClassDiff,
