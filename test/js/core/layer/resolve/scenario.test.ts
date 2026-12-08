@@ -27,7 +27,7 @@ const decl = (id: string, role: Role, folder?: string): LayerDeclaration => ({
 
 /** Present predicate from plain ids (a real registry uses LayerInfo; the model reads only ids). */
 const presentOfIds = (ids: readonly string[]): Present => {
-  const set = new Set(ids.map(id => layerKeyOf(id)));
+  const set = new Set<string>(ids.map(id => layerKeyOf(id)));
   return (key: string) => set.has(key);
 };
 

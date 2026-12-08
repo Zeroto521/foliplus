@@ -22,7 +22,6 @@ const rankInGap = (prev: string | null, next: string | null): string => {
 
 const clone = (doc: OrderDoc): OrderDoc => ({ nodes: { ...doc.nodes } });
 
-/** The node id a layer key refers to (key starts with "layer:"). */
 /** Suppress a layer (hidden: true) — the reversible delete marker. */
 const suppress = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
@@ -146,7 +145,7 @@ const createBranch = (
  *  subtree intact. */
 const renameBranch = (doc: OrderDoc, key: string, name: string): OrderDoc => {
   const node = doc.nodes[key];
-  if (node === undefined || !isBranchKind(node.kind)) {
+  if (node === undefined || !isBranchKind(node.kind) || node.name === name) {
     return doc;
   }
   const next = clone(doc);

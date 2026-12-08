@@ -1,3 +1,4 @@
+// test/js/core/layer/runtime/layerSurface.capabilities - the surface's capability match and re-audit.
 import {
   CircleMarker,
   GridLayer,

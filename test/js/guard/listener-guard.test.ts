@@ -1,11 +1,12 @@
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 // test/js/script/check/listener-guard — static scanner that requires every
 // raw addEventListener / removeEventListener / map.on / map.once call AND
 // every property-assignment listener (`.on<event> = <handler>`) in
 // foliplus/js/{control,core,ui} to carry an adjacent `// listener-exempt:`
 // comment or live in an explicitly whitelisted file.
 //
-// BaseControl provides listenDOM / listenMap as the sanctioned listener
+// BaseControl provides on / onMap / effect as the sanctioned listener
 // lifecycle (auto-unbind on onRemove). A raw addEventListener outside
 // BaseControl bypasses that contract and leaks on control teardown. This
 // guard makes the leak visible at CI time rather than at runtime.
@@ -21,7 +22,9 @@ import { walkFiles } from "./shared/source-scan.js";
 //     (it removes a handler) and is never flagged.
 //
 // Whitelist policy:
-//   - BaseControl.ts — the implementation itself (listenDOM / listenMap).
+//   - BaseControl.ts (repo root) is the implementation itself (on / onMap /
+//     effect); it IS scanned, and its two sanctioned raw calls are pinned in
+//     FILE_WHITELIST so any new raw site there fails the guard.
 //   - platform/** — DOM primitives (dom.ts, floating.ts, etc.); these are
 //     the layer that listenDOM itself is built on.
 //   - Any file may opt out per-line with `// listener-exempt: <reason>` on
@@ -36,6 +39,9 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = resolve(".");
 const JS_ROOT = resolve(REPO_ROOT, "foliplus/js");
 const SCOPED_DIRS = ["control", "core", "ui"].map(d => resolve(JS_ROOT, d));
+// BaseControl.ts sits at the js root, not in a scoped dir, but it is where the
+// sanctioned listener lifecycle lives: scan it too so a new raw call there fails.
+const SCOPED_FILES = [resolve(JS_ROOT, "BaseControl.ts")];
 
 // A raw DOM listener is any of:
 //   - .addEventListener( / .removeEventListener(  — the Node methods
@@ -48,14 +54,6 @@ const SCOPED_DIRS = ["control", "core", "ui"].map(d => resolve(JS_ROOT, d));
 const LISTENER_RE =
   /\.(?:addEventListener|removeEventListener)\(|\bmap\.(?:on|once)\(|\.on[a-z]+\s*=\s*(?!(?:\s*(?:null|undefined)\b))[^=]/;
 const EXEMPT_RE = /\/\/\s*listener-exempt:\s*\S+/;
-
-// A `map.on(...)` literal inside a comment is documentation, not a listener.
-// Strip line/block comments before scanning so a pin never lands on prose.
-const codeOnly = (line: string): string =>
-  line
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/.*$/, "")
-    .replace(/^\s*\*.*$/, "");
 
 const FILE_WHITELIST: readonly {
   file: string;
@@ -85,8 +83,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 377,
-    lines: [377, 378, 382, 397, 398, 404, 475, 480, 545],
+    line: 380,
+    lines: [380, 381, 385, 400, 401, 407, 478, 483, 548],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
@@ -255,15 +253,22 @@ const FILE_WHITELIST: readonly {
     lines: [167, 171],
     reason: "measure util owns the animationend cleanup helper",
   },
+  {
+    file: "foliplus/js/BaseControl.ts",
+    line: 214,
+    lines: [214, 219],
+    reason: "BaseControl implements the sanctioned on/onMap/effect listener lifecycle",
+  },
 ];
 
 /** Collect raw listener call sites in one file. Returns { line, text } for
  *  each site that does NOT have an adjacent listener-exempt comment. */
 function collectViolations(file: string): { line: number; text: string }[] {
   const lines = readFileSync(file, "utf-8").split(/\r?\n/);
+  const codeLines = codeOnly(lines.join("\n")).split(/\r?\n/);
   const violations: { line: number; text: string }[] = [];
   for (let i = 0; i < lines.length; i++) {
-    if (!LISTENER_RE.test(codeOnly(lines[i]))) continue;
+    if (!LISTENER_RE.test(codeLines[i] ?? "")) continue;
     // Check the 2 lines above for a listener-exempt comment.
     const window = lines.slice(Math.max(0, i - 2), i);
     const exempt = window.some(l => EXEMPT_RE.test(l));
@@ -293,9 +298,10 @@ function staleWhitelistEntries(
       continue;
     }
     const source = readFileSync(full, "utf8").split(/\r?\n/);
+    const code = codeOnly(source.join("\n")).split(/\r?\n/);
     for (const n of [w.line, ...w.lines]) {
-      const line = source[n - 1] ?? "";
-      if (!LISTENER_RE.test(codeOnly(line))) {
+      const line = code[n - 1] ?? "";
+      if (!LISTENER_RE.test(line)) {
         stale.push(`${w.file}:${n} — no raw listener`);
       }
     }
@@ -310,6 +316,7 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
       extensions: [".ts"],
     }),
   ]).map(p => relative(REPO_ROOT, p).replace(/\\/g, "/"));
+  files.push(...SCOPED_FILES.map(p => relative(REPO_ROOT, p).replace(/\\/g, "/")));
 
   it("every raw listener has an adjacent listener-exempt comment", () => {
     const violations: string[] = [];
@@ -325,7 +332,7 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
 
   it("whitelist files are minimal and annotated", () => {
     // The whitelist documents existing raw-listener debt. It should not grow:
-    //     new files must use listenDOM/listenMap (or a listener-exempt comment).
+    //     new files must use on/onMap/effect (or a listener-exempt comment).
     //     Existing entries are grandfathered and should shrink over time.
     expect(FILE_WHITELIST.length).toBeLessThanOrEqual(34);
     for (const w of FILE_WHITELIST) {

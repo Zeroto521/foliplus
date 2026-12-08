@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  childrenOfTree,
   countChildLayers,
   countChildLayersOf,
   findLeaf,
@@ -11,6 +10,7 @@ import {
   walkTree,
 } from "#core/layer/index.js";
 import * as CONST from "#core/layer/index.js";
+import { childrenOf as childrenOfTree } from "#core/layer/runtime/walkLeaf.js";
 
 // A minimal Leaflet-style container: eachLayer callback style.
 const group = (...children: unknown[]) => ({

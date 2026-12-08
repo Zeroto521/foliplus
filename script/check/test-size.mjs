@@ -45,13 +45,15 @@ const OVERSIZED = {
     "split pending — blocked by #1284",
   "script/build/bundle-size-check.test.ts":
     "split pending (build-gate fixture-heavy; split card TBD)",
-  "ui/form/schemePicker.test.ts": "split pending",
+  "ui/scheme/schemePicker.test.ts": "split pending",
   "control/LayerControl/ui/style/icon.test.ts": "split pending — blocked by #1284",
   "control/SearchControl/logic/search.test.ts": "split pending",
   "control/HeatmapControl/ui/index.test.ts": "split pending",
   "control/LayerControl/ui/listPanel/keyboard.test.ts":
     "split pending — blocked by #1284",
   "ui/listbox/dropdown.test.ts": "split pending",
+  "script/import-boundary.test.ts":
+    "split pending (guard aspects: # alias matrix vs tier rules)",
   "control/LayerControl/ui/style/styleBag.test.ts": "split pending — blocked by #1284",
 };
 

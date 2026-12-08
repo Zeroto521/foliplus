@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { childDirectoryNames, walkFiles } from "./shared/source-scan.js";
 // test/js/guard/config-narrowing — every control narrows its CONFIG to its own schema.
 //
 // foliplus/js/config-schema.ts generates one strict Config<Name> interface per
@@ -11,7 +11,7 @@ import { walkFiles } from "./shared/source-scan.js";
 // narrowed the entry must be deleted (a stale entry fails the guard).
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -25,10 +25,7 @@ const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus/js/control");
 // means a fresh flat ComponentConfig annotation fails immediately.
 const NOT_YET_NARROWED: Record<string, string> = {};
 
-const controlDirs = (): string[] =>
-  readdirSync(CONTROL_ROOT)
-    .filter(name => statSync(join(CONTROL_ROOT, name)).isDirectory())
-    .sort();
+const controlDirs = (): string[] => childDirectoryNames(CONTROL_ROOT);
 
 const sources = (dir: string): string[] =>
   [...walkFiles(join(CONTROL_ROOT, dir), { extensions: [".ts"] })].map(file =>

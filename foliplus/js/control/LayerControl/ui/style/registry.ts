@@ -66,13 +66,16 @@
 // overwrite. This registry is currently an internal surface only — the
 // public extensibility API (a `registerDimension` re-exported from
 // `LayerControl/index.ts`) is deferred.
+import { getIntent } from "../intent.js";
 import { saveState } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { dimsInRole } from "./dimTable.js";
 import {
   type IntentKey,
+  type LayerIntent,
   type LayerOverride,
   STYLE_PROVENANCE,
+  dimensionOfIntentKey,
 } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
@@ -146,6 +149,23 @@ const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
  *  (honest degradation for unknown dimensions). */
 const getDimension = <D = unknown>(key: string): LayerDimension<D> | undefined =>
   registry.get(key) as LayerDimension<D> | undefined;
+
+/** The one intent > declared resolver. A stored user value wins; otherwise the
+ *  owning dimension's declared reader supplies the author default. Consumers
+ *  call this instead of merging the stored intent with the declared default by
+ *  hand, so the precedence and the key -> dimension -> reader route exist once. */
+const resolveIntent = <K extends IntentKey>(
+  ui: LayerUI,
+  layerId: string,
+  key: K,
+): LayerIntent[K] | undefined => {
+  const intent = getIntent(ui, layerId, key);
+  if (intent !== undefined) return intent;
+  const dimKey = dimensionOfIntentKey(key);
+  if (dimKey === undefined) return undefined;
+  return getDimension(dimKey)?.fallback?.(ui, layerId, key) as
+    LayerIntent[K] | undefined;
+};
 
 /** Every registered descriptor, in registration order. */
 const listDimensions = (): readonly LayerDimension<any>[] => [...registry.values()];
@@ -249,5 +269,6 @@ export {
   listDimensions,
   registerDimension,
   resetIntentKeys,
+  resolveIntent,
   writeIntentKeys,
 };

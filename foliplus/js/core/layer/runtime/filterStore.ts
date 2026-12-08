@@ -39,8 +39,9 @@ import {
   filterNamespaceOf,
   resolveFilterIntent,
 } from "../index.js";
+import type { LayerFilter } from "../model/filterAst.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
-import { type LayerFilter, filtersEqual } from "../resolve/filter.js";
+import { filtersEqual } from "../resolve/filterEval.js";
 import { ensureMapFoliplus, mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 

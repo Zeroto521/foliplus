@@ -40,22 +40,40 @@ const parseColorAlpha = (css: string): { hex: string; alpha: number } | null => 
     }
     return { hex: hex.toLowerCase(), alpha: 100 };
   }
-  // The browser normalizes style.color to rgb(r, g, b) / rgba(r, g, b, a)
-  // with a as a 0-1 float. Parse both; a missing alpha is opaque.
-  m =
-    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/.exec(
-      value,
-    );
+  // The browser serializes style.color as rgb()/rgba(), either in the legacy
+  // comma form (3 or 4 comma-separated components) or in the CSS Color 4 space
+  // form with an optional "/ alpha" (the alpha may be a percentage). The two
+  // shapes are matched separately: a mixed separator is invalid CSS and must
+  // not be guessed into a color.
+  m = /^rgba?\(([^()]*)\)$/.exec(value);
   if (m) {
-    const toHex = (n: number): string =>
-      Math.max(0, Math.min(255, Math.round(n)))
-        .toString(16)
-        .padStart(2, "0");
-    // m[1..3] are the channels and
-    // m[4] is the optional alpha (a missing alpha is opaque).
-    const hex = `#${toHex(Number(m[1]))}${toHex(Number(m[2]))}${toHex(Number(m[3]))}`;
-    const alpha = m[4] !== undefined ? Math.round(Number(m[4]) * 100) : 100;
-    return { hex, alpha };
+    const comma =
+      /^\s*([^\s,/]+)\s*,\s*([^\s,/]+)\s*,\s*([^\s,/]+)\s*(?:,\s*([^\s,/]+)\s*)?$/.exec(
+        m[1],
+      );
+    const space =
+      /^\s*([^\s,/]+)\s+([^\s,/]+)\s+([^\s,/]+)\s*(?:\/\s*([^\s,/]+)\s*)?$/.exec(m[1]);
+    const match = comma ?? space;
+    if (match) {
+      const channels = [match[1], match[2], match[3]].map(Number);
+      const alphaPart = match[4];
+      const alpha =
+        alphaPart === undefined
+          ? 1
+          : alphaPart.endsWith("%")
+            ? Number(alphaPart.slice(0, -1)) / 100
+            : Number(alphaPart);
+      if (channels.every(Number.isFinite) && Number.isFinite(alpha)) {
+        const toHex = (n: number): string =>
+          Math.max(0, Math.min(255, Math.round(n)))
+            .toString(16)
+            .padStart(2, "0");
+        return {
+          hex: `#${toHex(channels[0])}${toHex(channels[1])}${toHex(channels[2])}`,
+          alpha: Math.round(Math.max(0, Math.min(1, alpha)) * 100),
+        };
+      }
+    }
   }
   return null;
 };

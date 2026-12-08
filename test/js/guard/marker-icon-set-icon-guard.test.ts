@@ -6,6 +6,7 @@
 // write paints the already-mounted inner nodes; only a glyph/prefix/structure
 // change may rebuild.)
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,12 +18,6 @@ const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 // and the exact line that owns it — the setLeafIcon helper.
 const SETICON_FILE = "foliplus/js/core/leaflet/markerIcon/apply.ts";
 const SETICON_OWNER = /const setLeafIcon =/;
-
-// Walk .ts files under foliplus/js.
-// Strip comments so a doc comment that merely mentions setIcon cannot mask a
-// real call.
-const codeOnly = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\r\n]*/g, "");
 
 describe("marker icon writes flow through setLeafIcon", () => {
   it("forbids a direct leaf.setIcon( call outside the setLeafIcon owner line", () => {

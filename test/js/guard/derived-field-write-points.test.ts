@@ -12,8 +12,9 @@
 // a non-const alias are NOT covered — assert only what the scan actually sees.
 //
 // Allowed funnels:
-//   filter — init in controller.ts (author declaration seed) and commit in
-//            domain/filterHost.ts (committed write-through)
+//   filter — commit in domain/filterHost.ts (committed write-through). The
+//            init seed in controller.ts used to write it too; it was redundant
+//            (reads fall back to the declaration channel) and is gone.
 //   type   — domain/count.ts getLayerType (lazy cache) and invalidateType (snapshot refresh)
 import { walkFiles } from "./shared/source-scan.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -23,16 +24,12 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const REPO = process.cwd();
-const OWNER = "foliplus/js/control/LayerControl/controller.ts";
 const HOST = "foliplus/js/control/LayerControl/domain/filterHost.ts";
 const MIRRORS = ["filter", "type"] as const;
 type Mirror = (typeof MIRRORS)[number];
 type Funnels = { file: string; funnels: string[] };
 const ALLOWED: Record<Mirror, Funnels[]> = {
-  filter: [
-    { file: OWNER, funnels: ["init"] },
-    { file: HOST, funnels: ["commit"] },
-  ],
+  filter: [{ file: HOST, funnels: ["commit"] }],
   type: [
     {
       file: "foliplus/js/control/LayerControl/domain/count.ts",

@@ -4,6 +4,7 @@
 // the UI functions can be exercised with per-instance configuration.
 import { makeConfig as makeControlConfig } from "#test/config-fixture.js";
 import { configureTestFilterStore } from "../../filter-store.fixture.js";
+import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
 import type { LayerFilter } from "#core/layer/index.js";
@@ -29,21 +30,19 @@ export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
 /** A CONFIG for the heatmap UI in English. The schema defaults come from the
  *  generated config fixture; only the shortened scheme list and the locale
  *  tables are test-specific overrides. */
-const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig =>
-  makeControlConfig("HeatmapControl", {
-    schemes: ["Reds", "Blues", "Greens"],
-    // Locale tables normally arrive inside CONFIG from the Python bridge; provide
-    // the keys the hint assertions rely on so the scoped translator resolves.
-    locale_tables: {
-      en: {
-        "HeatmapControl.no_layer": "No point layers found",
-        "HeatmapControl.no_layercontrol": "HeatmapControl requires LayerControl",
-        "HeatmapControl.needs_numeric_field":
-          "Needs a numeric field to aggregate by value",
-      },
+const makeConfig = configFactoryFor("HeatmapControl", {
+  schemes: ["Reds", "Blues", "Greens"],
+  // Locale tables normally arrive inside CONFIG from the Python bridge; provide
+  // the keys the hint assertions rely on so the scoped translator resolves.
+  locale_tables: {
+    en: {
+      "HeatmapControl.no_layer": "No point layers found",
+      "HeatmapControl.no_layercontrol": "HeatmapControl requires LayerControl",
+      "HeatmapControl.needs_numeric_field":
+        "Needs a numeric field to aggregate by value",
     },
-    ...overrides,
-  });
+  },
+});
 
 /** Install the process-wide HeatmapControl dependencies (CONFIG, h3, chroma,
  *  ss). Split from the manager builder so a test that supplies its own map

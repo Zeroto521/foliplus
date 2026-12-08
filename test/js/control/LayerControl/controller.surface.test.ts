@@ -525,4 +525,38 @@ describe("LayerController", () => {
       map.getPanes = realGetPanes;
     }
   });
+
+  it("the mounted facade forwards the factory surface", () => {
+    const paneName = "foliplus-canvas-api_canvas";
+    const canvasPane = document.createElement("div");
+    canvasPane.classList.add("foliplus-layer-pane");
+    const realGetPane = map.getPane;
+    const realCreatePane = map.createPane;
+    const realGetPanes = map.getPanes;
+    map.getPane = vi.fn((name: string) =>
+      name === paneName ? canvasPane : realGetPane(name),
+    );
+    map.createPane = vi.fn((name: string) =>
+      name === paneName ? canvasPane : realCreatePane(name),
+    );
+    map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
+    try {
+      const api = map.foliplus.LayerAPI;
+      const canvas = api.createCanvas({ id: "api_canvas", name: "API" });
+      expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);
+      canvas.destroy();
+      const created = api.createLayers({
+        id: "api_layers",
+        name: "API",
+        panes: [{ name: "api_layers_base" }],
+      });
+      created.register();
+      expect(created.registered()).toBe(true);
+      created.unregister();
+    } finally {
+      map.getPane = realGetPane;
+      map.createPane = realCreatePane;
+      map.getPanes = realGetPanes;
+    }
+  });
 });

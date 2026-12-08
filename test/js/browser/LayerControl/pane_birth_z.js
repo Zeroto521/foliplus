@@ -20,7 +20,7 @@
   const inlineAtRegister = paneAtRegister ? paneAtRegister.style.zIndex : null;
 
   // The ordering pass must agree: the pane is already where it will end up.
-  api.enforceOrder();
+  window.__layerCtrl.mgr.enforceOrder();
   const zAfterOrder = readZ(canvas.canvas.parentElement);
 
   return {

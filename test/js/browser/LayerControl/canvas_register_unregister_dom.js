@@ -14,12 +14,13 @@
   // register() only *debounces* the ordering pass, so run it now — the same
   // flush every other pane probe does — and read the z it wrote, so the
   // assertion is not racing the debounce.
-  api.enforceOrder();
+  window.__layerCtrl.mgr.enforceOrder();
   const paneZ = pane ? pane.style.zIndex : null;
   // The canvas is a single base-role pane, so its pane z is the ladder's
   // price for its own registry slot. api.layers is the read-only snapshot.
   const idx = api.layers.findIndex(l => l.id === id);
-  const expectedPaneZ = idx >= 0 ? String(api.computeZIndex(idx, "overlay")) : null;
+  const expectedPaneZ =
+    idx >= 0 ? String(window.__layerCtrl.mgr.computeZIndex(idx, "overlay")) : null;
 
   const item = document.querySelector(`[data-layer-id="${id}"]`);
   const hasItem = !!item;

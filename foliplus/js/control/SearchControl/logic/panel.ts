@@ -137,8 +137,8 @@ const renderResults = (ctrl: SearchControlCtx, results: ResultItem[]) => {
     });
   }
 
-  // dom-exempt: clear before dom.el result rebuild
-  ctrl.panelWrap.innerHTML = "";
+  // Clear the owned panel before the dom.el result rebuild.
+  ctrl.panelWrap.replaceChildren();
   ctrl.selectedIdx = -1;
 
   // Retained so Enter reuses the keyboard selection instead of re-geocoding.

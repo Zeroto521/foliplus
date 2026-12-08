@@ -1,4 +1,4 @@
-import { makeConfig as makeControlConfig } from "#test/config-fixture.js";
+import { configFactoryFor } from "../../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineControl } from "#core/lifecycle/index.js";
 
@@ -8,9 +8,8 @@ vi.mock("#core/overlay/hint.js", () => ({
   registerHintIcon: vi.fn(),
 }));
 
-/** The one generated CONFIG fixture, narrowed to this control's name. */
-const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig =>
-  makeControlConfig("TestControl", overrides);
+/** The one CONFIG factory, narrowed to this control's name. */
+const makeConfig = configFactoryFor("TestControl");
 
 beforeEach(() => {
   vi.stubGlobal("foliplus", {

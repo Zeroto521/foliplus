@@ -16,6 +16,7 @@
 // fold → trim → casefold (locale-independent) is the name spelling used for
 // matching and for the key a NEW folder is created under. displayName =
 // first-seen original (trim only) — never used for identity / sort / store.
+import { layerKeyOf } from "../model/default.js";
 import { FOLDER_NAME_MAX, normalizeFolderName } from "../model/folderName.js";
 import { NODE_KEY_PREFIX } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
@@ -58,7 +59,7 @@ interface FolderView {
  *  between two folders; carrying the layer in the order is what makes that
  *  position expressible. The prefix keeps the two namespaces apart — a folder
  *  may legally be named like a layer id. */
-const rootLayerEntry = (layerId: string): string => NODE_KEY_PREFIX.LAYER + layerId;
+const rootLayerEntry = (layerId: string): string => layerKeyOf(layerId);
 
 const isRootLayerEntry = (entry: string): boolean =>
   entry.startsWith(NODE_KEY_PREFIX.LAYER);

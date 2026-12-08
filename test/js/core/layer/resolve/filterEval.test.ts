@@ -1,4 +1,4 @@
-// Unit tests for core/layer/resolve/filter — pure evaluator over the filter AST.
+// Unit tests for core/layer/resolve/filterEval — pure evaluator over the filter AST.
 //
 // The evaluator is the single point of truth for the AST's edge semantics,
 // which are stated once here and pinned:
@@ -518,11 +518,22 @@ describe("parsePersistedFilter", () => {
     }
   });
 
-  it("rebuilds and/or trees, collapsing a single surviving child", () => {
+  it("rebuilds and/or trees and rejects one with any malformed child", () => {
     const child = { kind: "atom", field: "c", op: "eq", value: 1 };
+    // A malformed child rejects the whole node: keeping the valid sibling would
+    // apply half of the saved tree (an AND would silently widen).
     expect(
       parsePersistedFilter({ kind: "and", children: [child, { kind: "bad" }] }),
-    ).toEqual(child);
+    ).toBeUndefined();
+    expect(
+      parsePersistedFilter({ kind: "or", children: [{ kind: "bad" }, child] }),
+    ).toBeUndefined();
+    expect(
+      parsePersistedFilter({
+        kind: "and",
+        children: [child, { kind: "or", children: [child, { kind: "bad" }] }],
+      }),
+    ).toBeUndefined();
     expect(parsePersistedFilter({ kind: "or", children: [child, child] })).toEqual({
       kind: "or",
       children: [child, child],
@@ -721,6 +732,28 @@ describe("parsePersistedFilter enum", () => {
     const child = { kind: "enum", field: "type", values: ["circle"] };
     expect(parsePersistedFilter({ kind: "and", children: [child] })).toEqual(child);
   });
+
+  it("round-trips a legal nested tree", () => {
+    const tree = {
+      kind: "and",
+      children: [
+        { kind: "enum", field: "type", values: ["circle", "marker"] },
+        {
+          kind: "or",
+          children: [
+            { kind: "atom", field: "c", op: "between", range: [1.5, 2] },
+            { kind: "enum", field: "type", values: ["distance"] },
+          ],
+        },
+      ],
+    };
+    expect(JSON.stringify(parsePersistedFilter(tree))).toBe(JSON.stringify(tree));
+  });
+
+  it("unwraps a single-child or", () => {
+    const child = { kind: "enum", field: "type", values: ["circle"] };
+    expect(parsePersistedFilter({ kind: "or", children: [child] })).toEqual(child);
+  });
 });
 
 describe("compiled predicate parity with the interpreter", () => {
@@ -788,14 +821,26 @@ describe("compiled predicate parity with the interpreter", () => {
       ],
     },
   ];
-  /** One flat atom per FILTER_OP value. A nested filter lets a sibling
+  /** One canonical flat atom per op. The Record is exhaustive over the op
+   *  union, so a new FILTER_OP value is a compile error here instead of a
+   *  parity case that silently never runs. A nested filter lets a sibling
    *  condition mask a one-sided branch change (an enum in the same and/or can
    *  make both sides agree again); a flat atom has nothing to mask it. */
+  const OP_CASES: Readonly<
+    Record<(typeof FILTER_OP)[keyof typeof FILTER_OP], LayerFilter>
+  > = {
+    [FILTER_OP.BETWEEN]: {
+      kind: "atom",
+      field: "v",
+      op: FILTER_OP.BETWEEN,
+      range: [2, 5],
+    },
+    [FILTER_OP.EQ]: { kind: "atom", field: "v", op: FILTER_OP.EQ, value: 3 },
+    [FILTER_OP.NE]: { kind: "atom", field: "v", op: FILTER_OP.NE, value: 3 },
+    [FILTER_OP.IN]: { kind: "atom", field: "v", op: FILTER_OP.IN, values: [3, 7] },
+  };
   const OP_FILTERS: LayerFilter[] = [
-    { kind: "atom", field: "v", op: FILTER_OP.BETWEEN, range: [2, 5] },
-    { kind: "atom", field: "v", op: FILTER_OP.EQ, value: 3 },
-    { kind: "atom", field: "v", op: FILTER_OP.NE, value: 3 },
-    { kind: "atom", field: "v", op: FILTER_OP.IN, values: [3, 7] },
+    ...Object.values(OP_CASES),
     { kind: "atom", field: "v", op: FILTER_OP.IN, values: [] },
   ];
   const BAGS: Readonly<Record<string, unknown>>[] = [
@@ -841,11 +886,16 @@ describe("compiled predicate parity with the interpreter", () => {
     return out;
   };
 
-  it("covers every FILTER_OP value with a flat atom case", () => {
-    const covered = new Set(
-      OP_FILTERS.flatMap(f => (f?.kind === "atom" ? [f.op] : [])),
-    );
-    expect([...covered].sort()).toEqual([...Object.values(FILTER_OP)].sort());
+  it("derives the op cases from FILTER_OP, one per value", () => {
+    expect(Object.keys(OP_CASES).sort()).toEqual([...Object.values(FILTER_OP)].sort());
+  });
+
+  it("keys every op case by the op it exercises", () => {
+    // A copy-pasted case under the wrong key would keep the coverage set green
+    // while the parity run exercised the same op twice.
+    for (const [op, filter] of Object.entries(OP_CASES)) {
+      expect(filter?.kind === "atom" && filter.op).toBe(op);
+    }
   });
 
   it("matches the interpreter on every filter and field bag", () => {
@@ -919,7 +969,7 @@ describe("compiled predicate parity with the interpreter", () => {
   it("keeps compiled matches correct after FIFO eviction", () => {
     // Distinct content keys force recompiles and exercise the FIFO path.
     // This case does not verify the 512-entry upper bound — see the
-    // COMPILED_LIMIT note in core/layer/resolve/filter.ts.
+    // COMPILED_LIMIT note in core/layer/resolve/filterEval.ts.
     const step = (n: number): LayerFilter => ({
       kind: "atom",
       field: "v",

@@ -1,7 +1,7 @@
 // ui/listbox/listbox — the ONE listbox engine behind every self-built dropdown.
 //
 // The shared select replacement (ui/listbox/dropdown) and the scheme picker
-// (ui/schemePicker) grew up as two parallel implementations that shared
+// (ui/scheme/schemePicker) grew up as two parallel implementations that shared
 // only their ARIA contract text. Each bug needed the same fix twice (#832's
 // wheel fix, #824's disabled affordance), and the divergence was a *conscious*
 // decision (see schemePicker's note at :199-222): element <div> vs <button>,

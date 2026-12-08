@@ -130,5 +130,18 @@ const DIMENSION_REGISTRY = [
   },
 ] as const satisfies readonly DimensionSpec[];
 
-export { DIMENSION_REGISTRY };
+/** Intent key -> the one dimension that owns it. Derived from the table, so a
+ *  key cannot be claimed twice and a consumer routes through the owner instead
+ *  of re-spelling the pair. */
+const INTENT_DIMENSION: ReadonlyMap<IntentKey, DimensionSpec["key"]> = new Map(
+  DIMENSION_REGISTRY.flatMap(dimension =>
+    dimension.intent.map(spec => [spec.key, dimension.key] as const),
+  ),
+);
+
+/** The dimension owning an intent key, or undefined for a foreign key. */
+const dimensionOfIntentKey = (key: IntentKey): DimensionSpec["key"] | undefined =>
+  INTENT_DIMENSION.get(key);
+
+export { DIMENSION_REGISTRY, dimensionOfIntentKey };
 export type { IntentSpec, LiveRule };

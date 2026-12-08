@@ -25,7 +25,9 @@ describe("LayerController", () => {
     // A stripped map (Leaflet built without the control) must not throw — the
     // ordering pass calls this on every reorder.
     (manager.map as any).attributionControl = null;
-    expect(() => manager.syncAttribution()).not.toThrow();
+    expect(manager.syncAttribution()).toBeUndefined();
+    // It really was a no-op: no control was materialised on the way through.
+    expect((manager.map as any).attributionControl).toBeNull();
   });
 
   // ── initial data normalization ──

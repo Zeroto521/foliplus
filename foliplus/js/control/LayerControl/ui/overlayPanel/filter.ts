@@ -39,7 +39,7 @@ import {
   type LayerFilter,
   type LayerFilterModel,
   type LayerInfo,
-  NODE_KEY_PREFIX,
+  layerKeyOf,
 } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
@@ -411,7 +411,7 @@ const subscribeFilterSignals = (
             (hint.kind === VIEW_CHANGE_HINT_KIND.ROW ||
               hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP) &&
             (hint.key === state.layerId ||
-              hint.key === NODE_KEY_PREFIX.LAYER + state.layerId ||
+              hint.key === layerKeyOf(state.layerId) ||
               hint.key === "*"),
         );
         if (touched) onEntrySignal({ id: state.layerId });

@@ -19,6 +19,7 @@ import {
   syncNoBasemap,
   syncToggleAll,
 } from "#control/LayerControl/ui/listPanel/index.js";
+import { writeRoleCount } from "#control/LayerControl/ui/listPanel/rowView.js";
 import { intentVisibleOf, projectLayer } from "#control/LayerControl/ui/projection.js";
 
 const LABELS = { select: "Select", deselect: "Deselect" };
@@ -32,6 +33,48 @@ const cell = (over: Partial<RowCell> = {}): RowCell => ({
   typeSvg: "<svg />",
   typeLabel: "polygon",
   ...over,
+});
+
+describe("writeRoleCount", () => {
+  const groupRow = (withTypeCell = true): HTMLElement => {
+    const row = document.createElement("div");
+    const count = document.createElement("span");
+    count.className = CONST.CLASSES.COUNT_COL;
+    row.appendChild(count);
+    if (withTypeCell) {
+      const type = document.createElement("div");
+      type.className = CONST.CLASSES.TYPE_ICON_COL;
+      row.appendChild(type);
+    }
+    return row;
+  };
+  const countOf = (row: HTMLElement): HTMLElement =>
+    row.querySelector<HTMLElement>(`.${CONST.CLASSES.COUNT_COL}`)!;
+  const typeOf = (row: HTMLElement): HTMLElement =>
+    row.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`)!;
+
+  it("rewrites the count half of the icon sentence", () => {
+    const row = groupRow();
+    typeOf(row).title = "1 · Data Layers";
+    writeRoleCount(row, 3, 2, "2 of 3 shown");
+    expect(countOf(row).textContent).toBe("2/3");
+    expect(countOf(row).title).toBe("2 of 3 shown");
+    expect(typeOf(row).title).toBe("2/3 · Data Layers");
+  });
+
+  it("leaves an icon sentence without the count separator alone", () => {
+    const row = groupRow();
+    typeOf(row).title = "polygon";
+    writeRoleCount(row, 2, 1);
+    expect(countOf(row).textContent).toBe("1/2");
+    expect(typeOf(row).title).toBe("polygon");
+  });
+
+  it("still writes the count when the row carries no type cell", () => {
+    const row = groupRow(false);
+    writeRoleCount(row, 2, 1, "1 of 2 shown");
+    expect(countOf(row).textContent).toBe("1/2");
+  });
 });
 
 describe("rowView (pure projection)", () => {
@@ -957,8 +1000,8 @@ describe("container layer row", () => {
     });
     manager = r.manager;
     ui = r.ui;
-    // Delete the layer; the container's clearLayers should be called and no throw.
-    expect(() => manager.deleteLayer("grp")).not.toThrow();
+    // Delete the layer; a throw would fail the test, and clearLayers must run.
+    manager.deleteLayer("grp");
     expect(container.clearLayers).toHaveBeenCalled();
   });
 
