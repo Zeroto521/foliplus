@@ -10,11 +10,15 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   LIMIT,
+  SUPPORT_LIMIT,
   checkSize,
+  checkSupportSize,
   listTestFiles,
   main,
   remainingAllowlist,
-  staleAllowlist, SUPPORT_LIMIT, checkSupportSize, staleSupportAllowlist} from "#script/check/test-size.mjs";
+  staleAllowlist,
+  staleSupportAllowlist,
+} from "#script/check/test-size.mjs";
 
 describe("checkSize", () => {
   it("reports an unlisted oversized file as red", () => {
@@ -161,10 +165,9 @@ describe("checkSupportSize", () => {
 
   it("keeps an allowlisted support file quiet", () => {
     expect(
-      checkSupportSize(
-        [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
-        { "fixture.ts": "why" },
-      ),
+      checkSupportSize([{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }], {
+        "fixture.ts": "why",
+      }),
     ).toEqual([]);
   });
 
@@ -178,10 +181,9 @@ describe("checkSupportSize", () => {
 describe("staleSupportAllowlist", () => {
   it("flags an entry whose file fell to or under the cap", () => {
     expect(
-      staleSupportAllowlist(
-        [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT }],
-        { "fixture.ts": "why" },
-      ),
+      staleSupportAllowlist([{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT }], {
+        "fixture.ts": "why",
+      }),
     ).toHaveLength(1);
   });
 

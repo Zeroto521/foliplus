@@ -46,7 +46,8 @@ const SUPPORT_LIMIT = 600;
 const SUPPORT_OVERSIZED = {
   "control/LayerControl/ui/fixture.ts": "fixture-heavy support; split pending",
   "ui/listbox/listbox.fixture.ts": "fixture-heavy support; split pending",
-  "control/LayerControl/ui/style/fill.fixture.ts": "fixture-heavy support; split pending",
+  "control/LayerControl/ui/style/fill.fixture.ts":
+    "fixture-heavy support; split pending",
 };
 
 /** Today's oversized files, keyed repo-relative under test/js/. Each entry names
