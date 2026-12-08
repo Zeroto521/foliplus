@@ -11,7 +11,7 @@ import {
   PANE_ROLE,
   ROLE,
 } from "../const.js";
-import type { LayerFilter, LayerFilterModel } from "../model/filter.js";
+import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
 import type { LayerInfoRegistry } from "./layerInfoRegistry.js";
 import { type PaneManager } from "./pane.js";

@@ -33,7 +33,7 @@ import {
   type FilterEnumDimension,
   type FilterRangeDimension,
   type LayerFilter,
-} from "../model/filter.js";
+} from "../model/filterAst.js";
 import type { LabelAwareLayer } from "../model/layer.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
 import { compiledMatches, filterKey, filterStep } from "./filter.js";
