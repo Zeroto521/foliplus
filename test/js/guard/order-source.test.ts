@@ -258,6 +258,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const file of files) {
       const code = strip(readFileSync(file, "utf-8"));
@@ -278,6 +279,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const file of files) {
       const raw = readFileSync(file, "utf-8");
@@ -298,6 +300,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const file of files) {
       const code = strip(readFileSync(file, "utf-8"));
@@ -329,6 +332,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const file of files) {
       const code = stripComments(readFileSync(file, "utf-8"));
@@ -368,6 +372,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    expect(files.length).toBeGreaterThan(0);
     const allowRank = "core/layer/model/order.ts";
     const allowStorage = "core/layer/model/layerDoc.ts";
     const rankLiteral = /["'`]a0["'`]/g;
@@ -590,6 +595,7 @@ describe("z-slot single source", () => {
     })) {
       out[relative(JS_ROOT, file).replaceAll("\\", "/")] = readFileSync(file, "utf8");
     }
+    expect(Object.keys(out).length).toBeGreaterThan(0);
     return out;
   };
 
