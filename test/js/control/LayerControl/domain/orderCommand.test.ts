@@ -358,4 +358,21 @@ describe("createOrderCommands", () => {
     expect(part.reorderFolder("overlay", "ghost", "nope", false)).toBe(false);
     expect(manager.reorderFolder("overlay", "ghost", "nope", false)).toBe(false);
   });
+
+  it("a folder rename rebuilds the panel exactly once", () => {
+    // The P3 asked to quantify the rename rebuild: the LAYER_VIEW_CHANGED
+    // subscriber only patches row content, so the explicit call is the one
+    // full rebuild. Pin the count so a second one (or a silent removal) is RED.
+    const { manager } = initFixture();
+    const rebuild = vi.fn();
+    const { part, applySpy } = partFor(manager, vi.fn(), {
+      uiOf: () => ({ rebuildAfterLayoutChange: rebuild }) as never,
+    });
+    expect(part.createFolder("overlay", "Ops")).toEqual({ ok: true, key: "ops" });
+    rebuild.mockClear();
+    applySpy.mockClear();
+    expect(part.renameFolder("overlay", "ops", "Operations")).toEqual({ ok: true });
+    expect(applySpy).toHaveBeenCalledTimes(1);
+    expect(rebuild).toHaveBeenCalledTimes(1);
+  });
 });
