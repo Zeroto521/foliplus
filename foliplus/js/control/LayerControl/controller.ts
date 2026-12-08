@@ -522,7 +522,6 @@ class LayerController implements LayerAPI {
     this.persistenceFilterDoc = createPersistenceFilterDoc({
       docOf: () => this.orderDoc,
       apply: cmd => this.applyCommand(cmd),
-      dataChanged: id => this.dataChanged(id),
     });
     this.persistenceSavedOrder = createPersistenceSavedOrder({
       docOf: () => this.orderDoc,

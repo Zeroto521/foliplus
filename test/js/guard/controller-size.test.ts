@@ -20,11 +20,11 @@ const CONTROLLER = resolve(
 /** Ratchet pin: only ever lowered. #1932 pinned 2082 at its own head; #1944
  *  and #1938 then merged and grew the controller without a slice, leaving
  *  main red (2136 > 2082), so #1979 restored the pin to that measured value.
- *  The A1 slice then moved attribution out and lowers it to this head's
- *  measured 2001 - every following I10a slice MUST lower it again. #1997 keeps
- *  it at 2001 by putting the content cascade in the filter host, not the
- *  orchestrator. */
-const BUDGET = 2001;
+ *  The A1 slice then moved attribution out and lowered it to 2001. #1997
+ *  removed the persisted-condition write from the content funnel, so the
+ *  measured value drops to 2000 - every following I10a slice MUST lower it
+ *  again. */
+const BUDGET = 2000;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

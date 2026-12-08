@@ -240,8 +240,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
    *  snapshot, the leaf-set memo and the applied filter classes together. */
   const contentChanged = (id: string): void => {
     const runtime = deps.getUI()?.runtimeStore;
-    runtime?.bumpDataRevision(id);
-    invalidateFilterLeafSet(runtime?.getFilterFeatures(id)?.features);
+    invalidateFilterLeafSet(runtime?.invalidateFilterSnapshot(id));
     replay(id);
   };
 
