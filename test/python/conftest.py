@@ -1022,6 +1022,28 @@ def _inject_window_map(html: str) -> str:
     return html
 
 
+def _inject_layer_ctrl(html: str) -> str:
+    """Expose the LayerControl instance as window.__layerCtrl for probes.
+
+    Browser probes that need controller-internal test support read it here;
+    the public map.foliplus.LayerAPI is a narrow contract facade and must not
+    grow members just for tests. Idempotent: a page that already injects it
+    keeps exactly one.
+    """
+    if "window.__layerCtrl" in html:
+        return html
+    if "new LayerControl(" not in html:
+        return html
+    html, injected = re.subn(
+        r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
+        r"window.__layerCtrl = \1",
+        html,
+        count=1,
+    )
+    assert injected == 1, "LayerControl instantiation not found for injection"
+    return html
+
+
 def make_browser_page(
     browser, tmp_path, html: str, name: str = "page", prelude: str | None = None
 ):
@@ -1043,7 +1065,7 @@ def make_browser_page(
         (excluding resource-load failures).
     """
     html_path = tmp_path / f"{name}.html"
-    html_path.write_text(_inject_window_map(html), encoding="utf-8")
+    html_path.write_text(_inject_layer_ctrl(_inject_window_map(html)), encoding="utf-8")
     page = browser.new_page()
     if prelude is not None:
         page.add_init_script(prelude)

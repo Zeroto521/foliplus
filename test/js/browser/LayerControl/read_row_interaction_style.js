@@ -16,6 +16,8 @@ selector => {
     glow: cs.boxShadow,
     leftBar: cs.borderLeftColor,
     outline: cs.outlineStyle,
+    padding: cs.padding,
+    display: cs.display,
     foldColor: fold ? getComputedStyle(fold).color : null,
     moreColor: more ? getComputedStyle(more).color : null,
     active: row.classList.contains("foliplus-active"),
