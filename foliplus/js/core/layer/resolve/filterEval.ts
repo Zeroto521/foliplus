@@ -25,6 +25,11 @@ import {
 import type { LayerSnapshot } from "../snapshot.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
+/** The panel-facing label of a boolean enum value. The snapshot's option list
+ *  and both evaluators spell a boolean through this one function, so a filter
+ *  can never offer a label it cannot match. */
+const booleanEnumLabel = (value: boolean): string => String(value);
+
 /** Decide one record over its flat field bag. Recurses `and`
  *  (short-circuit on first false) and `or` (short-circuit on first true).
  *  Empty `and` → true, empty `or` → false — stated once here and pinned by
@@ -57,7 +62,7 @@ const matchesValues = (
       // A boolean field carries the raw value in the bag but is offered to the
       // panel as the "true"/"false" enum options, so matching spells it the
       // same way the option label does.
-      const word = typeof v === "boolean" ? String(v) : v;
+      const word = typeof v === "boolean" ? booleanEnumLabel(v) : v;
       return typeof word === "string" && expr.values.includes(word);
     }
     case "atom": {
@@ -123,7 +128,7 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
         if (values.length === 0) return true;
         const v = fields[field];
         // Same boolean spelling as the interpreter (see matchesValues).
-        const word = typeof v === "boolean" ? String(v) : v;
+        const word = typeof v === "boolean" ? booleanEnumLabel(v) : v;
         return typeof word === "string" && set.has(word);
       };
     }
@@ -382,6 +387,7 @@ const dropStaleFilter = (prev: LayerFilter, field: string): LayerFilter =>
 export {
   FILTER_KIND,
   FILTER_OP,
+  booleanEnumLabel,
   compiledMatches,
   dropStaleFilter,
   filterKey,

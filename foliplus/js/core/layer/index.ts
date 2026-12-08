@@ -239,6 +239,7 @@ export type {
 export { snapshotFromPoints } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
+  booleanEnumLabel,
   compiledMatches,
   dropStaleFilter,
   filterKey,

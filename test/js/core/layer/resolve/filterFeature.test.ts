@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type LayerFilter,
   type LayerFilterFeatures,
+  booleanEnumLabel,
   buildFilterFeatures,
   featuresToDimensions,
   filterLeafSet,
@@ -148,7 +149,10 @@ describe("buildFilterFeatures — field domain", () => {
     const a = makeLeaf("marker", { flag: true });
     const feat = buildFilterFeatures(group(a));
     expect(feat.enumFields).toEqual(["flag"]);
-    expect(feat.enumValues.flag).toEqual(["true", "false"]);
+    expect(feat.enumValues.flag).toEqual([
+      booleanEnumLabel(true),
+      booleanEnumLabel(false),
+    ]);
     expect(feat.features[0].fields.flag).toBe(true);
   });
 
@@ -207,7 +211,10 @@ describe("buildFilterFeatures — field domain", () => {
     const c = makeLeaf("marker", { flag: "yes" });
     const feat = buildFilterFeatures(group(a, b, c));
     expect(feat.enumFields).toEqual(["flag"]);
-    expect(feat.enumValues.flag).toEqual(["true", "false"]);
+    expect(feat.enumValues.flag).toEqual([
+      booleanEnumLabel(true),
+      booleanEnumLabel(false),
+    ]);
     expect(feat.features[0].fields.flag).toBe(true);
     expect(feat.features[1].fields.flag).toBe(false);
     expect(feat.features[2].fields).toEqual({}); // "yes" omitted (mixed type)
@@ -254,7 +261,10 @@ describe("filterLeafSet — hidden set", () => {
     const feat = buildFilterFeatures(group(on, off));
     // The panel offers the labels, the bag keeps the raw boolean.
     expect(feat.enumFields).toContain("flag");
-    expect(feat.enumValues.flag).toEqual(["true", "false"]);
+    expect(feat.enumValues.flag).toEqual([
+      booleanEnumLabel(true),
+      booleanEnumLabel(false),
+    ]);
     const hidden = filterLeafSet(feat.features, {
       kind: "enum",
       field: "flag",
