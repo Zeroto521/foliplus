@@ -61,6 +61,29 @@ describe("pruneFolderFolds", () => {
     } as unknown as Parameters<typeof pruneFolderFolds>[1];
     expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
   });
+
+  it("never folds a key outside the folder namespace", () => {
+    // Without the prefix guard, "garbageoverlay:x" slices to "overlay:x" and a
+    // live folder node would keep a key that is not a folder opinion at all.
+    const doc = {
+      nodes: {
+        "folder:overlay:x": { kind: "folder", parent: null, rank: "a0" },
+      },
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(pruneFolderFolds({ "garbageoverlay:x": true }, doc)).toEqual({});
+  });
+
+  it("never reinterprets a malformed folder key as another folder", () => {
+    // Without the separator guard, "folder:broken" would split as
+    // ("broke", "broken") and could claim that folder's live opinion.
+    const doc = {
+      nodes: {
+        "folder:broken": { kind: "folder", parent: null, rank: "a0" },
+        "folder:broke:broken": { kind: "folder", parent: null, rank: "a1" },
+      },
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
+  });
 });
 
 describe("authorFoldedKeys", () => {

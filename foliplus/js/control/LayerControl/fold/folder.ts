@@ -113,12 +113,15 @@ const effectiveFolderFolded = (
  *  can never be read again; keeping it would only grow the record forever.
  *  This is the cleanup half of the doc-key identity - no compatibility reader
  *  is added for the dropped keys (an upgrade loses the old opinions once). */
-const canonicalFolderFoldKey = (key: string): string => {
+const canonicalFolderFoldKey = (key: string): string | null => {
+  // The prefix check lives here, not in the caller: a key outside the folder
+  // namespace must never be sliced into a folder identity.
+  if (!key.startsWith(NODE_KEY_PREFIX.FOLDER)) return null;
   const rest = key.slice(NODE_KEY_PREFIX.FOLDER.length);
   const separator = rest.indexOf(":");
-  // A malformed key names no folder identity: keep it unchanged so the doc
-  // lookup below prunes it instead of throwing.
-  if (separator < 0) return key;
+  // A malformed key names no folder identity: return null so the caller
+  // drops it instead of keeping a key no reader can ever produce.
+  if (separator < 0) return null;
   return folderFoldKey(rest.slice(0, separator), rest.slice(separator + 1));
 };
 
@@ -128,13 +131,14 @@ const pruneFolderFolds = (
 ): Record<string, boolean> => {
   const out: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(opinions)) {
-    if (!key.startsWith(NODE_KEY_PREFIX.FOLDER)) continue;
     // The record is written through folderFoldKey, so a stored key is
     // normally canonical already. A hand-edited or legacy key may carry a
     // differently-spelled name; rebuilding it through the same one key
     // builder keeps a live opinion instead of pruning it as stale.
     const canonical = canonicalFolderFoldKey(key);
-    if (doc.nodes[canonical] !== undefined) out[canonical] = value;
+    if (canonical !== null && doc.nodes[canonical] !== undefined) {
+      out[canonical] = value;
+    }
   }
   return out;
 };
