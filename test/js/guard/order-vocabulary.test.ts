@@ -595,3 +595,142 @@ describe("kind descriptor is the single read source", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("kind descriptor owns the kind faces", () => {
+  /** Every descriptor field, declarative facts and kind faces alike. A new
+   *  field is added here once; the completeness test then fails for every
+   *  descriptor that does not carry it, and the teeth test proves a deleted
+   *  field is actually reported. */
+  const KIND_DESCRIPTOR_FIELDS = [
+    "prefix",
+    "canContain",
+    "depthCost",
+    "zContribution",
+    "roleScoped",
+    "projectRow",
+    "projectBranch",
+    "validate",
+  ] as const;
+
+  const missingDescriptorFields = (descriptor: Record<string, unknown>): string[] =>
+    KIND_DESCRIPTOR_FIELDS.filter(field => !(field in descriptor));
+
+  it("every kind declares the full descriptor field set", () => {
+    for (const kind of Object.values(ORDER_KIND)) {
+      expect(
+        missingDescriptorFields(
+          ORDER_KIND_DESCRIPTOR[kind] as unknown as Record<string, unknown>,
+        ),
+        kind,
+      ).toEqual([]);
+    }
+  });
+
+  it("teeth: a deleted descriptor field is reported", () => {
+    const clone: Record<string, unknown> = {
+      ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
+    };
+    delete clone.validate;
+    expect(missingDescriptorFields(clone)).toEqual(["validate"]);
+  });
+
+  it("projectRow owns each kind's row face", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectRow({
+        kind: ORDER_KIND.LAYER,
+        hidden: true,
+      }),
+    ).toEqual({ hidden: true });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectRow({
+        kind: ORDER_KIND.FOLDER,
+        name: "roads",
+      }),
+    ).toEqual({ name: "roads" });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectRow({
+        kind: ORDER_KIND.GROUP,
+        name: "cluster",
+      }),
+    ).toEqual({ name: "cluster" });
+    // A node without a kind-owned field contributes an empty face, not an
+    // undefined-valued key: the view adapter spreads it over the shared frame.
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectRow({ kind: ORDER_KIND.LAYER }),
+    ).toEqual({});
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectRow({ kind: ORDER_KIND.FOLDER }),
+    ).toEqual({});
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectRow({ kind: ORDER_KIND.GROUP }),
+    ).toEqual({});
+  });
+
+  it("projectBranch is null for a leaf and carries the subtree leaves for a branch", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectBranch(
+        { kind: ORDER_KIND.LAYER },
+        ["layer:a"],
+      ),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectBranch(
+        { kind: ORDER_KIND.FOLDER, name: "roads" },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "roads", children: ["layer:a"] });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectBranch(
+        { kind: ORDER_KIND.GROUP },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "", children: ["layer:a"] });
+  });
+
+  it("validate answers the role contract the document model states", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].validate({ kind: ORDER_KIND.FOLDER }),
+    ).toBe("role-required");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].validate({
+        kind: ORDER_KIND.FOLDER,
+        role: "overlay",
+      }),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].validate({
+        kind: ORDER_KIND.LAYER,
+        role: "overlay",
+      }),
+    ).toBe("role-forbidden");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].validate({
+        kind: ORDER_KIND.GROUP,
+        role: "base",
+      }),
+    ).toBe("role-forbidden");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].validate({ kind: ORDER_KIND.LAYER }),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].validate({ kind: ORDER_KIND.GROUP }),
+    ).toBeNull();
+  });
+
+  it("teeth: GROUP has no special-case branch outside the descriptor", () => {
+    // GROUP is the generic branch kind: every read path goes through
+    // canContain / roleScoped / isBranchKind. A direct ORDER_KIND.GROUP branch in
+    // core/layer outside model/kind.ts is a table bypass, so it must fail here.
+    const base = join(process.cwd(), "foliplus/js/core/layer");
+    const violations: string[] = [];
+    for (const file of walkFiles(base, { extensions: [".ts"] })) {
+      const rel = relative(base, file).replace(/\\/g, "/");
+      if (rel === "model/kind.ts") continue;
+      const src = stripComments(readFileSync(file, "utf8"));
+      src.split("\n").forEach((line, i) => {
+        if (line.includes("ORDER_KIND.GROUP")) violations.push(`${rel}:${i + 1}`);
+      });
+    }
+    expect(violations).toEqual([]);
+  });
+});
