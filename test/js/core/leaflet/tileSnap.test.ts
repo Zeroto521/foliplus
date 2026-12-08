@@ -11,7 +11,7 @@ const makeTile = (left: number, top: number, width = 256, height = 256): Tile =>
 
 const makeMap = (
   tiles: Tile[],
-  options: { width?: number; offsetWidth?: number } = {},
+  options: { width?: number; offsetWidth?: number; nest?: boolean } = {},
 ) => {
   const elements = tiles.map(tile => {
     const el = document.createElement("div");
@@ -55,7 +55,15 @@ const makeMap = (
   });
   for (const el of elements) {
     el.className = "leaflet-tile";
-    container.appendChild(el);
+    if (options.nest) {
+      // A real map can hold several tile containers (one per tile layer): the
+      // tiles then share the map container but not their immediate parent.
+      const wrapper = document.createElement("div");
+      wrapper.appendChild(el);
+      container.appendChild(wrapper);
+    } else {
+      container.appendChild(el);
+    }
   }
   document.body.appendChild(container);
   const handlers = new Map<string, Array<(payload?: unknown) => void>>();
@@ -141,6 +149,40 @@ describe("ensureTileSnap", () => {
     // Screen px: one source pixel = ceil(2.2) = 3 device pixels at ratio 2.2.
     expect(boxes[1].left - boxes[0].right).toBeCloseTo(-3 / 2.2, 3);
     expect(boxes[1].left).toBeLessThan(boxes[0].right);
+  });
+
+  it("grows the later tile over a vertical shared edge too", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    // Later tile below the earlier one: it extends upward.
+    const below = makeMap([makeTile(10.3, 20.7), makeTile(10.3, 20.7 + 256)]);
+    ensureTileSnap(below.map);
+    below.settle();
+    const belowTops = [20.7, 20.7 + 256];
+    const belowBoxes = below.elements.map((el, index) => ({
+      top: belowTops[index] + parseFloat(el.style.marginTop),
+      bottom:
+        belowTops[index] +
+        parseFloat(el.style.marginTop) +
+        parseFloat(el.style.height),
+    }));
+    expect(belowBoxes[1].top - belowBoxes[0].bottom).toBeCloseTo(-3 / 2.2, 3);
+
+    // Later tile above the earlier one: it extends downward.
+    const above = makeMap([makeTile(10.3, 20.7 + 256), makeTile(10.3, 20.7)]);
+    ensureTileSnap(above.map);
+    above.settle();
+    const aboveTops = [20.7 + 256, 20.7];
+    const aboveBoxes = above.elements.map((el, index) => ({
+      top: aboveTops[index] + parseFloat(el.style.marginTop),
+      bottom:
+        aboveTops[index] +
+        parseFloat(el.style.marginTop) +
+        parseFloat(el.style.height),
+    }));
+    expect(aboveBoxes[1].bottom - aboveBoxes[0].top).toBeCloseTo(3 / 2.2, 3);
   });
 
   it("leaves an integer effective scale untouched", () => {
@@ -362,6 +404,40 @@ describe("ensureTileSnap", () => {
     for (const el of elements) {
       expect(el.style.marginLeft).toBe("");
     }
+  });
+
+  it("does not pair tiles that live in different tile containers", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap(
+      [makeTile(10.3, 20.7), makeTile(10.3 + 256, 20.7)],
+      { nest: true },
+    );
+
+    ensureTileSnap(map);
+    settle();
+
+    const bases = [10.3, 10.3 + 256];
+    const boxes = elements.map((el, index) => ({
+      left: bases[index] + parseFloat(el.style.marginLeft),
+      right:
+        bases[index] + parseFloat(el.style.marginLeft) + parseFloat(el.style.width),
+    }));
+    // Different containers: no overlap is added, they only meet at the edge.
+    expect(boxes[1].left - boxes[0].right).toBeCloseTo(0, 3);
+  });
+
+  it("does nothing when the container holds no tiles", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, settle } = makeMap([]);
+
+    ensureTileSnap(map);
+    settle();
   });
 
   it("installs nothing on a map without a layer set", () => {
