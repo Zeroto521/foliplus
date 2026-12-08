@@ -910,3 +910,25 @@ describe("ui/state saveFoldState", () => {
     expect(fields.foldedRoles()).toEqual({ overlay: true });
   });
 });
+
+describe("ui/state loadPersistedState prune", () => {
+  it("writes the pruned folder map back when the stored record has dead keys", () => {
+    const { ui } = initFixture();
+    // A key the order doc can never resolve (renamed/deleted folder, legacy or
+    // hand-edited entry) is dropped from the in-memory map at load. If that is
+    // not written back, the dead key stays in the record forever: the next
+    // saveFoldState only happens when the user folds something again.
+    vi.spyOn(ui.c.controlState, "load").mockReturnValue({
+      foldedRoles: {},
+      foldedFolders: { "overlay:dead-folder": true },
+    });
+    const schedule = vi.spyOn(ui.c.controlState, "schedule");
+    loadPersistedState(ui);
+
+    expect(schedule).toHaveBeenCalledTimes(1);
+    const fields = schedule.mock.calls[0][0] as {
+      foldedFolders: () => Record<string, boolean>;
+    };
+    expect(fields.foldedFolders()).toEqual({});
+  });
+});

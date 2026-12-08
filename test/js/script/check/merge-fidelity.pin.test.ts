@@ -18,9 +18,13 @@ describe("allowlist mainBlob pins", () => {
       { file: "F.txt", reason: "reviewed", mainBlob: "abc123" },
       { file: "E.txt", reason: "reviewed", mainBlob: "" },
       { file: "H.txt", reason: "reviewed" },
+      { file: "D.txt", reason: "reviewed", mainBlob: null },
     ]);
     expect(loadAllowlistPins("allow.json", repo)).toEqual(
-      new Map([["F.txt", "abc123"]]),
+      new Map([
+        ["F.txt", "abc123"],
+        ["D.txt", null],
+      ]),
     );
     expect(loadAllowlistPins(null, repo)).toEqual(new Map());
   });
