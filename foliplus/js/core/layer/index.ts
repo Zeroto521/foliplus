@@ -189,6 +189,9 @@ export {
   NODE_KEY_PREFIX,
   ORDER_KIND_DESCRIPTOR,
   layerIdOf,
+  groupBodyOf,
+  groupKeyOf,
+  parseGroupKey,
 } from "./model/kind.js";
 export { childLayerKey, parseChildLayerKey } from "./model/childKey.js";
 export type { ChildLayerKey } from "./model/childKey.js";

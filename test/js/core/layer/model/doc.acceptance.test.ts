@@ -38,7 +38,7 @@ const decl = (id: string, role: Role, folder?: string): LayerDeclaration => ({
 });
 
 const presentOfIds = (ids: readonly string[]): Present => {
-  const set = new Set(ids.map(layerKeyOf));
+  const set = new Set<string>(ids.map(layerKeyOf));
   return (key: string) => set.has(key);
 };
 
