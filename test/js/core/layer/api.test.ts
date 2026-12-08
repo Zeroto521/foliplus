@@ -361,9 +361,17 @@ describe("LayerAPI documentation pins", () => {
 
   it("names the version slot the code actually publishes", () => {
     // The contract version lives on capabilities; a bare `api.version` slot
-    // never existed, so the prose must not promise one.
-    expect(docSource).not.toMatch(/`api\.version`/);
+    // never existed, so the prose must not promise one. The word boundary also
+    // catches the bare spelling without backticks.
+    expect(docSource).not.toMatch(/\bapi\.version\b/);
     expect(docSource).toContain("`api.capabilities.version`");
+    // The slot name is not the contract: the documented number must be the
+    // table's value, or a version bump would leave the prose stale.
+    const documented = docSource.match(
+      /`api\.capabilities\.version` is the API contract version \(currently `(\d+)`\)/,
+    );
+    expect(documented).not.toBeNull();
+    expect(Number(documented![1])).toBe(LAYER_API_CAPABILITIES.version);
   });
 
   it("advertises exactly the capability keys the frozen table holds", () => {
