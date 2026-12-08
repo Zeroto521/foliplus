@@ -38,8 +38,9 @@ type EscScope = "document";
 
 /** One press, as seen by the predicates. `consume()` marks the press handled;
  *  the dispatcher then stops walking and the press keeps its native behaviour
- *  (both dispatchers are passive — they never call preventDefault). */
-/** Kept exported: a press callback parameter on OverlayEntry. */
+ *  (both dispatchers are passive — they never call preventDefault).
+ *
+ *  Kept exported: a press callback parameter on OverlayEntry. */
 interface OverlayPress {
   phase: OverlayPhase;
   target: Node;
@@ -99,8 +100,8 @@ interface OverlayEntry {
   escapeRank?: number;
 }
 
-/** Payload of every Escape the dispatcher finished with, handled or not. */
-/** Kept exported: the payload of the public onEscapeHandled callback. */
+/** Payload of every Escape the dispatcher finished with, handled or not.
+ *  Kept exported: the payload of the public onEscapeHandled callback. */
 interface EscapeHandled {
   /** True when a surface was closed (or an editor passthrough took the key). */
   handled: boolean;
