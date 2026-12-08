@@ -82,39 +82,56 @@ const renderWhitespaceTable = codepoints => {
   ].join("\n");
 };
 
+/** The process-facing surface of the CLI. Every field is injectable so the
+ *  entry point is exercised in-process: a spawned CLI is invisible to the
+ *  coverage gate that judges this file. */
+const defaultEnv = () => ({
+  argv: process.argv.slice(2),
+  root: repoRoot(import.meta.url),
+  read: path => readFileSync(path, "utf8"),
+  write: (path, data) => writeFileSync(path, data),
+  log: message => console.log(message),
+  error: message => console.error(message),
+});
+
 /** Read text with LF line endings: the committed file may be checked out CRLF
  *  on Windows, and the table's content is line-ending independent. */
-const readText = path => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+const readText = (read, path) => read(path).replace(/\r\n/g, "\n");
 
-const main = () => {
-  const raw = parseArgs(process.argv.slice(2), SPEC);
+/** Run the CLI against an injectable environment; returns the exit code.
+ *  Overrides merge over the process defaults, so a test names only what it
+ *  replaces and the default wiring is still exercised. */
+const main = (overrides = {}) => {
+  const env = { ...defaultEnv(), ...overrides };
+  const raw = parseArgs(env.argv, SPEC);
   if (raw.help) {
-    console.log(help(SPEC));
+    env.log(help(SPEC));
     return 0;
   }
   if (raw.errors.length) {
-    console.error(raw.errors.join("\n"));
+    env.error(raw.errors.join("\n"));
     return 1;
   }
-  const root = repoRoot(import.meta.url);
-  const codepoints = parseCodepoints(readText(resolve(root, SOURCE)));
+  const codepoints = parseCodepoints(readText(env.read, resolve(env.root, SOURCE)));
   const rendered = renderWhitespaceTable(codepoints);
-  const target = resolve(root, TARGET);
+  const target = resolve(env.root, TARGET);
   if (raw.check) {
-    if (readText(target) !== rendered) {
-      console.error(`${TARGET} is stale - run: node script/build/emit-whitespace.mjs`);
+    if (readText(env.read, target) !== rendered) {
+      env.error(`${TARGET} is stale - run: node script/build/emit-whitespace.mjs`);
       return 1;
     }
-    console.log(`${TARGET} is up to date`);
+    env.log(`${TARGET} is up to date`);
     return 0;
   }
-  writeFileSync(target, rendered);
-  console.log(`wrote ${TARGET} (${codepoints.length} code points)`);
+  env.write(target, rendered);
+  env.log(`wrote ${TARGET} (${codepoints.length} code points)`);
   return 0;
 };
 
+// The one line a unit test cannot reach in-process (the CLI only runs itself
+// in a child process); its behaviour is covered end to end by the spawn test.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   process.exitCode = main();
 }
 
-export { parseCodepoints, renderWhitespaceTable };
+export { main, parseCodepoints, renderWhitespaceTable };
