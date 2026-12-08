@@ -8,4 +8,4 @@
   if (!panel) return false;
   panel.scrollTop = 0;
   return true;
-}
+};
