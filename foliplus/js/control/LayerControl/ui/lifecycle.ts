@@ -446,8 +446,8 @@ const bindLayerEvents = (ui: LayerUI): void => {
       const { id } = payload as { id: string };
       // The count path above already repaints the row; only the funnel's own
       // direct event (no preceding count event) must repaint here.
+      // repaintRowContent itself returns when there is no panel container.
       if (meta?.origin?.via !== PROGRAMMATIC_VIA.SELF) return;
-      if (!ui.uiContainer) return;
       repaintRowContent(ui, new Set([id]));
     },
   );
