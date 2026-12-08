@@ -44,10 +44,14 @@ interface IntentSpec {
   live: LiveRule;
 }
 
-/** The one resolve seam that reads a dimension: the module under
- *  resolve/dimension and the function consumers call. The guard locks the
- *  pair against the modules on disk, so a module cannot appear twice and a
- *  renamed function cannot leave a stale entry. */
+/** The read seam for a dimension: the module under resolve/dimension and
+ *  the function that resolves a dimension value from the OrderDoc/View. This
+ *  table models read seams only: control-side provider/write/style seams
+ *  (e.g. borderPatchFromProvider, labelFromProvider) are not declared here;
+ *  they are registered in PROVIDER_ALLOWLIST in
+ *  test/js/guard/dimension-registry.test.ts instead. The guard locks the pair
+ *  against the modules on disk, so a module cannot appear twice and a renamed
+ *  function cannot leave a stale entry. */
 interface DimensionRead {
   module: string;
   fn: string;
