@@ -1213,9 +1213,8 @@ class LayerController implements LayerAPI {
     return this.counts.getFeatureCount(id);
   }
 
-  /** The one content-change funnel: the derived feature snapshot, the active
-   *  filter classes and the count cache all follow before the terminal event.
-   *  Style changes never call this. */
+  /** The one content-change funnel: derived snapshot, filter classes and the
+   *  count cache all follow before the terminal event; style changes never do. */
   dataChanged(id: string): void {
     this.filterHost.contentChanged(id);
     this.counts.dataChanged(id);
