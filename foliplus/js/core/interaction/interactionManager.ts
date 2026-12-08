@@ -3,8 +3,10 @@
 // registered shortcuts by priority, avoiding duplicate listeners across
 // components and resolving key conflicts.
 import {
+  type HubCandidate,
   acquirePageHub,
   addDocumentType,
+  nextActivationSequence,
   releasePageHub,
   removeDocumentType,
   trackElement,
@@ -67,8 +69,10 @@ interface InteractionEntry extends InteractionDef {
   elementHandler?: (event: Event) => void;
   /** Event type the element listener was registered under. */
   elementType?: string;
-  /** Registration sequence; breaks ties between same-priority shortcuts. */
+  /** Registration sequence inside this map; the final stable tie-break. */
   order: number;
+  /** Page-wide activation sequence; the LIFO tie-break across maps. */
+  sequence: number;
 }
 
 // Per-map instance storage
@@ -128,7 +132,12 @@ class InteractionManager {
       this.hubJoined = true;
     }
     for (const d of defs) {
-      const entry: InteractionEntry = { ...d, component, order: this.order++ };
+      const entry: InteractionEntry = {
+        ...d,
+        component,
+        order: this.order++,
+        sequence: nextActivationSequence(),
+      };
       if (container && !entry.container && !entry.element) {
         entry.container = container;
       }
@@ -208,6 +217,55 @@ class InteractionManager {
       this.hubJoined = false;
       releasePageHub(this);
     }
+  }
+
+  /** Best matching document-level Escape entries of this map. The page hub
+   *  orders the candidates of every map and lets exactly one consume the event,
+   *  so a keypress can never fan out across maps. */
+  collectEscapeCandidates(event: KeyboardEvent): HubCandidate[] {
+    // Input ownership is decided once before matching: a control that natively
+    // consumes the key keeps it, and no map acts on it.
+    if (nativeConsumesKey(keyOwner(event), event.key)) return [];
+    const active = document.activeElement;
+    const out: HubCandidate[] = [];
+    for (const s of this.shortcuts) {
+      // Element-bound shortcuts use their own listeners, not this channel.
+      if (s.element) continue;
+      if ((s.event ?? "keydown") !== "keydown") continue;
+      if (s.key) {
+        if (s.key !== event.key) continue;
+        if (s.ctrl && !event.ctrlKey && !event.metaKey) continue;
+        if (s.meta && !event.metaKey) continue;
+        if (s.shift && !event.shiftKey) continue;
+        if (s.alt && !event.altKey) continue;
+      }
+      if (s.container && !s.container.contains(active)) continue;
+      let containerDepth: number | null = null;
+      if (s.container && active instanceof HTMLElement) {
+        let depth = 0;
+        let cur: HTMLElement | null = active;
+        while (cur && cur !== s.container) {
+          depth++;
+          cur = cur.parentElement;
+        }
+        containerDepth = depth;
+      }
+      out.push({
+        priority: s.priority ?? 0,
+        containerDepth,
+        mapAttributed: this.map.getContainer?.()?.contains(active) ?? false,
+        sequence: s.sequence,
+        order: s.order,
+        consume: ev => {
+          if (s.preventDefault ?? true) {
+            ev.preventDefault();
+            ev.stopPropagation();
+          }
+          s.handler(ev);
+        },
+      });
+    }
+    return out;
   }
 
   /** Document-level dispatch, forwarded by the page hub. */
