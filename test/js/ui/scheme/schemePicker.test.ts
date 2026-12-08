@@ -1,4 +1,4 @@
-// Tests for the shared scheme picker (ui/schemePicker.ts).
+// Tests for the shared scheme picker (ui/scheme/schemePicker.ts).
 import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";

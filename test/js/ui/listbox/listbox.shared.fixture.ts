@@ -7,7 +7,7 @@ const DROPDOWN_OVERLAY_ID = "foliplus.popup.dropdown";
 
 /** A registry stub for engine tests: the open list registers successfully and
  *  the stub unregisters it; dismissal itself is the real registry's business,
- *  proven end-to-end in schemePicker.dismiss.test.ts. */
+ *  proven end-to-end in ui/scheme/schemePicker.dismiss.test.ts. */
 export const stubOverlay = () => ({
   register: () => () => {},
   id: "test.listbox",
