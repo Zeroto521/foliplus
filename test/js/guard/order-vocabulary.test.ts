@@ -538,10 +538,17 @@ describe("order-vocabulary guard", () => {
 });
 
 describe("kind descriptor is the single read source", () => {
-  it("node-key prefixes are derived from the descriptor, never a second table", () => {
-    expect(Object.values(NODE_KEY_PREFIX)).toEqual(
-      Object.values(ORDER_KIND).map(kind => ORDER_KIND_DESCRIPTOR[kind].prefix),
-    );
+  it("node-key prefixes are the descriptor\u2019s, pinned to their spelling", () => {
+    // Literal pin: comparing the derived map to the descriptor again would stay
+    // green if a descriptor prefix were renamed (for example layer: -> lyr:).
+    expect(NODE_KEY_PREFIX).toEqual({
+      LAYER: "layer:",
+      FOLDER: "folder:",
+      GROUP: "group:",
+    });
+    // And no second table: every descriptor prefix is unique.
+    const prefixes = Object.values(ORDER_KIND_DESCRIPTOR).map(desc => desc.prefix);
+    expect(new Set(prefixes).size).toBe(prefixes.length);
   });
 
   it("canContain stays a closed, kind-scoped permission set", () => {
