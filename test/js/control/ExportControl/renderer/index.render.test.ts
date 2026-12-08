@@ -269,18 +269,28 @@ describe("ExportRenderer — render passes", () => {
       const paneSVG = spy("renderPaneSVG");
       const paneCanvas = spy("renderPaneCanvas");
       const tileLayer = spy("renderTileLayer");
+      // A one-tile fixture would make the batch assertions vacuous: stub the
+      // tile extent and the viewport filter so the tile layer draws four.
+      const calcTiles = spy("calcTiles");
+      calcTiles.mockReturnValue([{}, {}, {}, {}] as any);
+      const tilePositions = spy("tilePositions");
+      tilePositions.mockImplementation((_rc: any, tiles: any) => tiles);
       // The draw pass reports one step per batch, so the callback is what puts a
       // number on the bar at all.
       const onProgress = vi.fn();
-      // Two batches, not one: the tile share must stay partial until the last
-      // batch lands. Accumulating the whole tile count per callback (the old
-      // double accumulation) would reach the tile share after the first one.
+      // tile.ts reports the CUMULATIVE tiles drawn, so the renderer must add
+      // the per-batch delta. A one-tile fixture would make this vacuous.
+      let tileCount = 0;
       tileLayer.mockImplementation(
         async (_rc: any, tiles: any, _layer: any, cb: any) => {
-          const first = Math.max(0, tiles.length - 1);
-          cb(first);
-          expect(onProgress.mock.calls.every(call => call[0] < 70)).toBe(true);
-          cb(tiles.length - first);
+          expect(tiles.length).toBeGreaterThan(2);
+          tileCount = tiles.length;
+          const expected = (k: number) => Math.round((70 * k) / tileCount);
+          cb(1);
+          expect(onProgress.mock.calls.at(-1)?.[0]).toBe(expected(1));
+          cb(2);
+          expect(onProgress.mock.calls.at(-1)?.[0]).toBe(expected(2));
+          cb(tileCount);
         },
       );
       const markers = spy("collectPaneRoots");
@@ -311,10 +321,16 @@ describe("ExportRenderer — render passes", () => {
       // tile range, so nothing is reported before that.
       expect(tileLayer).toHaveBeenCalled();
       const progress = onProgress.mock.calls.map(call => call[0]);
-      // Both tile batches together complete the tile share (80); the layer
-      // range (90) follows. The partial batch above is the death test: a
-      // per-callback full report would have crossed 70 already.
-      expect(progress).toEqual([80, 90]);
+      // Each batch advances the tile share by its own delta; a cumulative add
+      // reports 70 * (1 + 2) / n after the second batch and this exact
+      // sequence fails. The tile share completes at 80 (the vector entry is
+      // already drawn), then the canvas entry takes the bar to 90.
+      expect(progress).toEqual([
+        Math.round(70 / tileCount),
+        Math.round((70 * 2) / tileCount),
+        80,
+        90,
+      ]);
     });
 
     it("renders a layer's label labels right after its content", async () => {

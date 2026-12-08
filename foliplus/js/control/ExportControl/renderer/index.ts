@@ -377,8 +377,13 @@ class ExportRenderer {
         // one) compositing by row order and opacity.
         const bucket = tileBuckets.get(info);
         if (bucket) {
+          // `handled` is CUMULATIVE within this tile layer (tile.ts reports
+          // every tile drawn so far), so add only the delta since the last
+          // callback - adding the cumulative value double-counts batches.
+          let layerTilesDone = 0;
           await this.renderTileLayer(rc, bucket.tiles, bucket.layer, handled => {
-            tilesDone += handled;
+            tilesDone += handled - layerTilesDone;
+            layerTilesDone = handled;
             rc.onProgress?.(
               ExportRenderer.progressOf(
                 tilesDone / grandTotal,
