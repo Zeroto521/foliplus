@@ -54,8 +54,10 @@ const createPanelControl = (opts: {
   /** Start the panel expanded. Applied through the same presentation writer as
    *  a user toggle but WITHOUT firing onExpand: restoring a stored open intent
    *  is not a new intent, so a persistence caller must not re-write it on
-   *  mount. Defaults to collapsed, the state the shell has always built in. */
-  initialOpen?: boolean;
+   *  mount. Required: the caller owns the default (the Python schema's
+   *  PANEL_OPEN_DEFAULT reaches JS as CONFIG.panel_open), so the shell must not
+   *  invent a second one. */
+  initialOpen: boolean;
   /** Skip the internal bindOutsideCollapse (the caller registers the panel
    *  on the overlay registry instead). The returned destroy then
    *  becomes a no-op for the outside listener. */
@@ -115,7 +117,7 @@ const createPanelControl = (opts: {
     onExpand: opts.onExpand,
     onCollapse: opts.onCollapse,
   });
-  if (opts.initialOpen ?? false) {
+  if (opts.initialOpen) {
     // Restore is not a new intent: apply the presentation without firing the
     // expand hook (a persistence caller must not re-write what it just read).
     setPanelExpanded(ctrl, true, false);

@@ -14,10 +14,11 @@ class TestNormaliseLabel:
     """The per-layer label block: value validation and warning."""
 
     def test_absent_is_none_without_a_warning(self) -> None:
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
+        # An error filter asserts "no warning" directly: any warning (not just a
+        # UserWarning some code decided to record) fails at the call site.
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
             assert normalise_label(None, owner="Owner") is None
-        assert caught == []
 
     def test_a_non_mapping_is_rejected_with_a_warning(self) -> None:
         with pytest.warns(UserWarning, match="expected a mapping"):
@@ -121,13 +122,13 @@ class TestNormaliseLabel:
         self, raw: float, expected: float
     ) -> None:
         if raw == expected:
-            with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always")
+            # In range: the value is kept as written and no clamp warning fires.
+            # The error filter makes that a direct assertion, not a list compare.
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
                 assert normalise_label({"size": raw}, owner="Owner") == {
                     "size": expected
                 }
-            # In range: the value is kept as written and no clamp warning fires.
-            assert caught == []
         else:
             with pytest.warns(UserWarning, match=f"clamped to {expected:g}"):
                 assert normalise_label({"size": raw}, owner="Owner") == {

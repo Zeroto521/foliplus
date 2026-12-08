@@ -56,6 +56,7 @@
 - `ExportControl`: an exported image draws its layers in one painter's order (bottom to top), so two visible basemaps composite by stack order instead of the bottom one covering the top ([#1828](https://github.com/Zeroto521/foliplus/pull/1828))
 - `ui` / `LayerControl`: the drag insertion gap paints through one shared helper and a role row's computed style is pinned by test, so the drop indicator and the row it lands on read one style source ([#1853](https://github.com/Zeroto521/foliplus/pull/1853))
 - `core/layer`: the barrel and its source modules shed one batch of dead exports (the B5+B6 P1 slice), so the published surface keeps only names with a live reader ([#1863](https://github.com/Zeroto521/foliplus/pull/1863), [#1921](https://github.com/Zeroto521/foliplus/pull/1921))
+- `BaseControl` / JS runtime: the shared header injects component locale tables only for the controls present on the figure, keeping every language, so a single-control page no longer ships all controls' tables ([#1998](https://github.com/Zeroto521/foliplus/pull/1998))
 
 ### Removed
 

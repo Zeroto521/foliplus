@@ -1,6 +1,7 @@
 // core/layer/runtime/capabilityProbe — leaf-level capability recognizers and one-walk carrier probing.
 import * as CONST from "../const.js";
 import { isMigratableLeaf } from "./carrier.js";
+import { safeRead } from "./safeRead.js";
 import type { LayerCapabilities, LayerCarrierProbe } from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
@@ -28,14 +29,6 @@ const FILL_OPT_IN = "_foliplusAreal";
  *  throw, so a single read is its own boundary: a failing read is evidence of
  *  nothing, and the caller falls through to the signal that still answers.
  *  `undefined` is exactly what every caller needs - "nothing said". */
-const safeRead = <T>(read: () => T | undefined): T | undefined => {
-  try {
-    return read();
-  } catch {
-    return undefined;
-  }
-};
-
 /** Read a geometry type out of one GeoJSON envelope.
  *
  *  Every level is its own boundary, not just the envelope's owner: a
