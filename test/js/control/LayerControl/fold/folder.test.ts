@@ -40,6 +40,20 @@ describe("pruneFolderFolds", () => {
       ),
     ).toEqual({ "folder:overlay:roads": true, "folder:base:water": false });
   });
+
+  it("keeps a live opinion whose stored key was not normalised", () => {
+    // Every writer goes through folderFoldKey, but a hand-edited or legacy
+    // key must not turn a live preference into a pruned one: rebuild the key
+    // through the same one builder before the doc lookup.
+    const doc = {
+      nodes: {
+        "folder:overlay:roads": { kind: "folder", parent: null, rank: "a0" },
+      },
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(pruneFolderFolds({ "folder:overlay:Roads ": true }, doc)).toEqual({
+      "folder:overlay:roads": true,
+    });
+  });
 });
 
 describe("authorFoldedKeys", () => {

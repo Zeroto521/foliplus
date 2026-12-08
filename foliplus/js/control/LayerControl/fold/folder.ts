@@ -113,15 +113,27 @@ const effectiveFolderFolded = (
  *  can never be read again; keeping it would only grow the record forever.
  *  This is the cleanup half of the doc-key identity - no compatibility reader
  *  is added for the dropped keys (an upgrade loses the old opinions once). */
+const canonicalFolderFoldKey = (key: string): string => {
+  if (!key.startsWith(NODE_KEY_PREFIX.FOLDER)) return key;
+  const rest = key.slice(NODE_KEY_PREFIX.FOLDER.length);
+  const separator = rest.indexOf(":");
+  if (separator < 0) return key;
+  return folderFoldKey(rest.slice(0, separator), rest.slice(separator + 1));
+};
+
 const pruneFolderFolds = (
   opinions: Readonly<Record<string, boolean>>,
   doc: OrderDoc,
 ): Record<string, boolean> => {
   const out: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(opinions)) {
-    if (key.startsWith(NODE_KEY_PREFIX.FOLDER) && doc.nodes[key] !== undefined) {
-      out[key] = value;
-    }
+    if (!key.startsWith(NODE_KEY_PREFIX.FOLDER)) continue;
+    // The record is written through folderFoldKey, so a stored key is
+    // normally canonical already. A hand-edited or legacy key may carry a
+    // differently-spelled name; rebuilding it through the same one key
+    // builder keeps a live opinion instead of pruning it as stale.
+    const canonical = canonicalFolderFoldKey(key);
+    if (doc.nodes[canonical] !== undefined) out[canonical] = value;
   }
   return out;
 };
