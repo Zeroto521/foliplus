@@ -52,8 +52,13 @@ const countMatches = (
 /** Every .ts under foliplus/js, so the pins below are tree-wide. */
 const countCalls = (needle: string) => countMatches(sourcesOf(JS), needle);
 
+// A pin of 0 is a decision, not an absence: the needle is expected to have no
+// call site. If a legitimate new call appears, register it in the pin (and in
+// the injected-RED case) instead of deleting the needle or widening the scope.
+
 /** The same counter for one directory (used by the temporary-file probe). */
-const countCallsIn = (dir: string, needle: string) => countMatches(sourcesOf(dir), needle);
+const countCallsIn = (dir: string, needle: string) =>
+  countMatches(sourcesOf(dir), needle);
 
 describe("resolve-once", () => {
   beforeEach(() => {
