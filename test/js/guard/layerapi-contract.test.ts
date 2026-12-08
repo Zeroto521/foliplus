@@ -438,6 +438,30 @@ describe("LayerAPI capability contract", () => {
       publicInterfaceNames(read(QTYPE)),
     );
   });
+  it("turns RED on an interface slot missing from the doc table", () => {
+    const injected = read(QTYPE).replace(
+      "  dataChanged: (id: string) => void;",
+      "  dataChanged: (id: string) => void;\n  ghostSlot: boolean;",
+    );
+    expect(injected).not.toBe(read(QTYPE));
+    const names = publicInterfaceNames(injected);
+    expect(names).toContain("ghostSlot");
+    expect(documentedSurfaceNames(read(DOC))).not.toEqual(names);
+  });
+
+  it("turns RED on a renamed interface slot the doc still spells", () => {
+    const injected = read(QTYPE).replace(
+      "  view(): LayerView;",
+      "  viewSnapshot(): LayerView;",
+    );
+    expect(injected).not.toBe(read(QTYPE));
+    const names = publicInterfaceNames(injected);
+    expect(names).toContain("viewSnapshot");
+    expect(names).not.toContain("view");
+    expect(documentedSurfaceNames(read(DOC))).toContain("view");
+    expect(documentedSurfaceNames(read(DOC))).not.toEqual(names);
+  });
+
   it("rejects a mutable or hand-spelled table shape", () => {
     const mutable = read(CONST).replace(
       `const ${VAR} = Object.freeze({`,
