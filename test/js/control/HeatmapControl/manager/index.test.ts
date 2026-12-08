@@ -945,18 +945,16 @@ describe("HeatmapManager prototype surface", () => {
     }
   });
 
-  it("B0 freeze: a prototype spy still intercepts a delegated call-through", () => {
-    const spy = vi
-      .spyOn(HeatmapManager.prototype, "getSelectedPoints")
-      .mockReturnValue([]);
-    try {
-      const m = makeManager();
-      expect(m.getSelectedPoints()).toEqual([]);
-      expect(spy).toHaveBeenCalled();
-    } finally {
-      spy.mockRestore();
-    }
+  it("B2: no instance shadows a contracted prototype method", () => {
+    // The contract above pins the prototype descriptors; an own property set in
+    // the constructor would shadow a method for that instance and still pass.
+    const m = makeManager();
+    const shadowed = MANAGER_SURFACE.filter(name =>
+      Object.prototype.hasOwnProperty.call(m, name),
+    );
+    expect(shadowed).toEqual([]);
   });
+
   it("bites when a method is missing or an extra one appears", () => {
     const fake: Record<string, () => void> = {};
     for (const name of MANAGER_SURFACE) fake[name] = () => {};

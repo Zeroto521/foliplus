@@ -7,7 +7,7 @@
   },
   "foliplus/js/control/ExportControl/index.ts": {
     "requireLayerAPI": {
-      "reason": "API access helper is the documented entry point, not a LayerAPI member; admitted until the helper is re-exported as public tracked in #1776",
+      "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
       "card": "#1776"
     }
   },
@@ -37,7 +37,7 @@
   },
   "foliplus/js/control/HeatmapControl/index.ts": {
     "ensureLayerAPI": {
-      "reason": "API access helper is the documented entry point, not a LayerAPI member; admitted until the helper is re-exported as public tracked in #1776",
+      "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
       "card": "#1776"
     }
   },
@@ -143,7 +143,7 @@
   },
   "foliplus/js/control/MeasureControl/index.ts": {
     "ensureLayerAPI": {
-      "reason": "API access helper is the documented entry point, not a LayerAPI member; admitted until the helper is re-exported as public tracked in #1776",
+      "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
       "card": "#1776"
     }
   },

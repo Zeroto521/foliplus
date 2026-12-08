@@ -7,7 +7,7 @@ import {
 } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
-import { loadOrderDoc } from "#core/layer/index.js";
+import { loadOrderDoc, parsePersistedFilter } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import { MeasureManager } from "#control/MeasureControl/manager/index.js";
@@ -228,6 +228,6 @@ describe("MeasureManager — standalone filter boundary", () => {
     expect(manager.measureFilter).toEqual(filter);
     expect(manager.filtersTouched).toBe(true);
     // First-party controls never write OrderDoc.filters directly.
-    expect(loadOrderDoc(map as never)?.filters).toBeUndefined();
+    expect(loadOrderDoc(map as never, parsePersistedFilter)?.filters).toBeUndefined();
   });
 });

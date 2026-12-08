@@ -12,7 +12,6 @@ export {
   OVERLAY_ESCAPE_EXEMPTIONS,
   OVERLAY_IDS,
   ensureOverlayRegistry,
-  orderOf,
 } from "./overlayRegistry.js";
 export type {
   EscapeHandled,

@@ -287,6 +287,50 @@ class TestParseFile:
         assert fa.exports_by_line["b"][0] == 3
 
 
+class TestImportExportRegexBoundaries:
+    """The import/export spellings a regex scanner can miss or over-read.
+
+    Each case pins the dependency edge, not a symbol list: a type-only or
+    namespace form must still register the source module (otherwise a live
+    barrel export is judged dead), and an import-looking string is data, not
+    a dependency (otherwise a dead export is judged live).
+    """
+
+    def test_import_type_default(self, tmp_path):
+        _make(tmp_path, "a.ts", "export default interface A { x: number }\n")
+        f = _make(tmp_path, "index.ts", "import type A from './a.js';\n")
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert "A" in fa.named_imports
+
+    def test_import_type_star(self, tmp_path):
+        _make(tmp_path, "a.ts", "export type A = number;\n")
+        f = _make(tmp_path, "index.ts", "import type * as A from './a.js';\n")
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert len(fa.star_imports) == 1
+
+    def test_export_star_as_namespace(self, tmp_path):
+        _make(tmp_path, "a.ts", "export const a = 1;\n")
+        f = _make(tmp_path, "index.ts", "export * as ns from './a.js';\n")
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert len(fa.star_re_exports) == 1
+
+    def test_export_type_star(self, tmp_path):
+        _make(tmp_path, "a.ts", "export type A = number;\n")
+        f = _make(tmp_path, "index.ts", "export type * from './a.js';\n")
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert len(fa.star_re_exports) == 1
+
+    def test_import_looking_string_is_not_a_dependency(self, tmp_path):
+        _make(tmp_path, "a.ts", "export const a = 1;\n")
+        f = _make(
+            tmp_path,
+            "index.ts",
+            "const snippet = \"import { a } from './a.js'\";\n",
+        )
+        fa = mod.parse_file(str(f), f.read_text(), str(tmp_path))
+        assert "a" not in fa.named_imports
+
+
 class TestBuildGraph:
     def test_import_edge(self, tmp_path):
         a = _make(tmp_path, "a.ts", "export const x = 1;\n")
@@ -463,6 +507,62 @@ class TestReverseValidation:
         assert len(dead) == 1
         assert dead[0][0] == str(b)
         assert dead[0][2] == "deadSym"
+
+    def test_aliased_re_export_does_not_inherit_source_liveness(self, tmp_path):
+        """export { live as alias }: the alias needs its own consumer.
+
+        The source symbol's consumer must not keep the alias alive - otherwise
+        a barrel alias is a permanent exemption the graph can never report
+        (the real case: childrenOfTree)."""
+        a = _make(tmp_path, "a.ts", "export const live = 1;\n")
+        b = _make(tmp_path, "index.ts", "export { live as alias } from './a.js';\n")
+        c = _make(
+            tmp_path,
+            "consumer.ts",
+            "import { live } from './a.js';\nconsole.log(live);\n",
+        )
+        analyses = {
+            str(f): mod.parse_file(str(f), f.read_text(), str(tmp_path))
+            for f in (a, b, c)
+        }
+        graph = mod.build_graph(analyses, str(tmp_path))
+        # No forwarding edge from the alias back to the source symbol.
+        assert (str(a), "live") not in graph.get((str(b), "alias"), [])
+        sinks = mod.compute_sinks(analyses, graph, set())
+        barrel_files = {fp: fa for fp, fa in analyses.items() if fa.is_barrel_scope}
+        dead = mod.find_dead_exports(barrel_files, graph, sinks)
+        assert [d[2] for d in dead] == ["alias"]
+
+    def test_two_hop_alias_does_not_inherit_source_liveness(self, tmp_path):
+        """Two alias hops: a source consumer must not keep any alias alive.
+
+        ``export { live as mid }`` in one barrel, ``export { mid as alias }`` in
+        the next: the chain back to the source is cut at every hop, so a
+        consumer of the SOURCE leaves both aliases dead. Pins that the rule is
+        not transitive.
+        """
+        a = _make(tmp_path, "a.ts", "export const live = 1;\n")
+        b1 = _make(tmp_path, "b1/index.ts", "export { live as mid } from '../a.js';\n")
+        b2 = _make(
+            tmp_path, "b2/index.ts", "export { mid as alias } from '../b1/index.js';\n"
+        )
+        c = _make(
+            tmp_path,
+            "consumer.ts",
+            "import { live } from './a.js';\nconsole.log(live);\n",
+        )
+        analyses = {
+            str(f): mod.parse_file(str(f), f.read_text(), str(tmp_path))
+            for f in (a, b1, b2, c)
+        }
+        graph = mod.build_graph(analyses, str(tmp_path))
+        # Neither hop forwards back to its source symbol.
+        assert (str(a), "live") not in graph.get((str(b1), "mid"), [])
+        assert (str(b1), "mid") not in graph.get((str(b2), "alias"), [])
+        sinks = mod.compute_sinks(analyses, graph, set())
+        barrel_files = {fp: fa for fp, fa in analyses.items() if fa.is_barrel_scope}
+        dead = mod.find_dead_exports(barrel_files, graph, sinks)
+        assert {d[2] for d in dead} == {"mid", "alias"}
 
     def test_regular_module_dead_export_is_reported(self, tmp_path):
         """(4a) A REGULAR (non-barrel, non-type) module export with no

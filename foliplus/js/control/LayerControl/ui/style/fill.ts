@@ -29,6 +29,7 @@ import {
   commitFillOpacity,
 } from "./fillOpacity.js";
 import {
+  DECLARED_FILL,
   applyValueFill,
   bindValueDetail,
   buildValueDetail,
@@ -64,6 +65,7 @@ import {
   getDimension,
   registerDimension,
   resetIntentKeys,
+  resolveIntent,
   writeIntentKeys,
 } from "./registry.js";
 import { createReplayGate, replayFace } from "./replay.js";
@@ -190,8 +192,7 @@ const applySolidFillToLayer = (
   const deriveSolidBase =
     solid && !isColorBasemap(layerInfo) && needsDerivation(ui, layerId, FACE.FILL);
   const solidColor =
-    getIntent(ui, layerId, INTENT.FILL_COLOR) ??
-    declaredFillColor(ui, layerId) ??
+    resolveIntent(ui, layerId, INTENT.FILL_COLOR) ??
     (deriveSolidBase
       ? solidColorOf(ui, layerId, FACE.FILL, { excludeBasemap: true })
       : undefined);
@@ -200,8 +201,7 @@ const applySolidFillToLayer = (
   // transparency is a real face the map must paint (the colour stays the
   // author's). The original-guard would silently drop an
   // opacity-only override the moment the mode reads ORIGINAL.
-  const opacity =
-    getIntent(ui, layerId, INTENT.FILL_OPACITY) ?? declaredFillOpacity(ui, layerId);
+  const opacity = resolveIntent(ui, layerId, INTENT.FILL_OPACITY);
 
   // Solid-color basemap: the fill is the pane's paint, not a vector style.
   // Route to showSolidBasemap instead of walking leaves (the basemap has none).
@@ -271,9 +271,7 @@ const applySolidFillToLayer = (
         // restore already put them back, so there is no colour face to replay
         // over it. An opacity override still rides the mode (#953) and must
         // survive the hover — replay that alone.
-        const o =
-          getIntent(ui, layerId, INTENT.FILL_OPACITY) ??
-          declaredFillOpacity(ui, layerId);
+        const o = resolveIntent(ui, layerId, INTENT.FILL_OPACITY);
         return o === undefined ? null : styleDimPayload({ fillOpacity: o }, FACE.FILL);
       }
       // Same derivation as the apply: a solid mode with no FILL_COLOR intent
@@ -292,8 +290,7 @@ const applySolidFillToLayer = (
         declaredFillColor(ui, layerId) !== undefined ||
         declaredFillOpacity(ui, layerId) !== undefined;
       const c = ownIntent ? solidColor : undefined;
-      const o =
-        getIntent(ui, layerId, INTENT.FILL_OPACITY) ?? declaredFillOpacity(ui, layerId);
+      const o = resolveIntent(ui, layerId, INTENT.FILL_OPACITY);
       if (c === undefined && o === undefined) return null;
       // fill:true rides the replay too — folium's resetStyle would otherwise
       // re-apply the author's fill:false on mouseout and hide the fill.
@@ -406,8 +403,7 @@ const displayFillMode = (ui: LayerUI, layerId: string): StyleMode => {
  *  means — so the mode stays on a single line instead of two stacked rows. */
 const buildSolidDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
   const base = styleBaseOf(ui, layerId);
-  const storedColor =
-    getIntent(ui, layerId, INTENT.FILL_COLOR) ?? declaredFillColor(ui, layerId);
+  const storedColor = resolveIntent(ui, layerId, INTENT.FILL_COLOR);
   const colorInput = formColorInput({
     value: toHexColor(storedColor ?? base.fillColor),
     className: CONST.CLASSES.STYLE_FILL_COLOR_INPUT,
@@ -463,9 +459,7 @@ const fillDetailBuilder = (
 const buildFillBasemapRow = (ui: LayerUI, layerId: string): HTMLElement => {
   const colorInput = formColorInput({
     value: toHexColor(
-      getIntent(ui, layerId, INTENT.FILL_COLOR) ??
-        declaredFillColor(ui, layerId) ??
-        CONST.COLOR.DEFAULT,
+      resolveIntent(ui, layerId, INTENT.FILL_COLOR) ?? CONST.COLOR.DEFAULT,
     ),
     className: CONST.CLASSES.STYLE_FILL_COLOR_INPUT,
     ariaLabel: ui.T("style_fill"),
@@ -722,6 +716,7 @@ const FILL_DIMENSION = registerDimension<{
 }>({
   key: DIM.FILL,
   gate: layerCanFill,
+  fallback: (ui, layerId, key) => DECLARED_FILL[key]?.(ui, layerId),
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);
     if (!layerInfo) return undefined;
@@ -729,14 +724,8 @@ const FILL_DIMENSION = registerDimension<{
     // doubled the findLayer + firstStyleLeaf traversal per paint.
     const base = styleBaseOf(ui, layerId);
     return {
-      color:
-        getIntent(ui, layerId, INTENT.FILL_COLOR) ??
-        declaredFillColor(ui, layerId) ??
-        base.fillColor,
-      opacity:
-        getIntent(ui, layerId, INTENT.FILL_OPACITY) ??
-        declaredFillOpacity(ui, layerId) ??
-        base.fillOpacity,
+      color: resolveIntent(ui, layerId, INTENT.FILL_COLOR) ?? base.fillColor,
+      opacity: resolveIntent(ui, layerId, INTENT.FILL_OPACITY) ?? base.fillOpacity,
       // The same resolver the row and apply use: "solid" is derived, not
       // authored, so the readout defers to whether a value config exists (and,
       // on an explore layer, to the author's own colors) rather than claiming

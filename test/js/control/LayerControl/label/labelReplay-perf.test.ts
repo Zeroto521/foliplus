@@ -44,6 +44,11 @@
 //
 // jsdom + stub canvas is a LOWER bound: real canvas painting costs more, so the
 // absolute ms is not a browser promise. Nothing here asserts one.
+//
+// Known boundary: a host whose clock does not advance skips the timing
+// assertion at runtime (ctx.skip), so that run contributes no timing sample.
+// The skip is deliberate (not a CI opt-out) and the functional suites still
+// cover the code; this header records it so the gap is not silently lost.
 import { describe, expect, it, vi } from "vitest";
 import { LabelManager } from "#control/LayerControl/label/index.js";
 

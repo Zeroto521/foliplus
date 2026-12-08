@@ -1065,102 +1065,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/leaflet/delicon.ts",
-      "symbol": "DEL_ICON_CHAR",
-      "line": 88,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/delicon.ts",
-      "symbol": "DEL_ICON_Z_OFFSET",
-      "line": 88,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/glyphSource.ts",
-      "symbol": "GLYPH_PREFIXES",
-      "line": 219,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/iconSource.ts",
-      "symbol": "DIVICON_CLASS_NAMES",
-      "line": 77,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/iconSource.ts",
-      "symbol": "DIVICON_SHAPES",
-      "line": 77,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/iconSource.ts",
-      "symbol": "isDivIconGlyph",
-      "line": 77,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "DEL_ICON_CHAR",
-      "line": 3,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "DEL_ICON_Z_OFFSET",
-      "line": 3,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "GLYPH_PREFIXES",
-      "line": 59,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "DIVICON_CLASS_NAMES",
-      "line": 70,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "DIVICON_SHAPES",
-      "line": 70,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "isDivIconGlyph",
-      "line": 70,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/leaflet/index.ts",
       "symbol": "readZoomRange",
       "line": 77,
@@ -1179,14 +1083,6 @@
     {
       "path": "foliplus/js/core/overlay/index.ts",
       "symbol": "OVERLAY_ESCAPE_EXEMPTIONS",
-      "line": 9,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/overlay/index.ts",
-      "symbol": "orderOf",
       "line": 9,
       "kind": "re-export",
       "card": 62,
@@ -1227,14 +1123,6 @@
     {
       "path": "foliplus/js/core/overlay/overlayRegistry.ts",
       "symbol": "OVERLAY_ESCAPE_EXEMPTIONS",
-      "line": 552,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/overlay/overlayRegistry.ts",
-      "symbol": "orderOf",
       "line": 552,
       "kind": "define",
       "card": 62,

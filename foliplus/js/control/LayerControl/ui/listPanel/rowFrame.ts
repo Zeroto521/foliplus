@@ -15,11 +15,13 @@ import { roleAggregates } from "./visibility.js";
 import {
   type LayerInfo,
   type LayerRole,
-  NODE_KEY_PREFIX,
   ORDER_KIND,
   type ProjectedEntry,
   ROLE_ORDER,
+  folderDocKey,
   layerIdOf,
+  layerKeyOf,
+  parseGroupKey,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { applyExpandedA11y } from "#ui/index.js";
@@ -177,11 +179,11 @@ const keyOfNode = (el: HTMLElement): string | null => {
     return `${ROW_KEY_PREFIX.ROLE}${role}`;
   }
   const folder = el.getAttribute(CONST.DATA.FOLDER_KEY);
-  if (folder && role) return `${NODE_KEY_PREFIX.FOLDER}${role}:${folder}`;
+  if (folder && role) return folderDocKey(role as LayerRole, folder);
   const orderKey = el.getAttribute(CONST.DATA.ORDER_KEY);
-  if (orderKey?.startsWith(NODE_KEY_PREFIX.GROUP)) return orderKey;
+  if (orderKey !== null && parseGroupKey(orderKey) !== null) return orderKey;
   const id = el.getAttribute(CONST.DATA.LAYER_ID);
-  if (id) return `${NODE_KEY_PREFIX.LAYER}${id}`;
+  if (id) return layerKeyOf(id);
   return null;
 };
 
@@ -215,7 +217,7 @@ const scanIndex = (ui: LayerUI, cb: RowFrameCallbacks): RowFrameDomIndex => {
       const role = el.getAttribute(CONST.DATA.ROLE);
       /* istanbul ignore else -- a role-keyed node always carries data-role; keyOfNode would have rejected this node otherwise. */
       if (role) index.anchors.set(role, el);
-    } else if (key.startsWith(NODE_KEY_PREFIX.GROUP)) {
+    } else if (parseGroupKey(key) !== null) {
       index.groups.set(key, el);
     } else if (el.hasAttribute(CONST.DATA.FOLDER_KEY)) {
       const folder = el.getAttribute(CONST.DATA.FOLDER_KEY);

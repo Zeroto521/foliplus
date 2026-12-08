@@ -8,10 +8,10 @@
 // drift from the knob and silently re-introduce the original hardcoded
 // behaviour.
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GLYPH_PREFIXES } from "#core/leaflet/index.js";
 
 const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
@@ -34,12 +34,6 @@ const GENERATED_FILES = new Set(["foliplus/js/config-schema.ts"]);
 // instead of spawning Python (the CI js job has no Python) and instead of
 // config-default.ts (JS defaults are dead code under the CONF contract).
 const SCHEMA_FIXTURE_FILE = "test/js/config-fixture.ts";
-
-// Strip comments (block + line) so a doc comment that merely mentions
-// "fa-solid" cannot mask a real literal, and a real literal cannot hide in
-// a comment.
-const codeOnly = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\r\n]*/g, "");
 
 describe("glyph prefix parameterization", () => {
   it("pins the fa-solid literal to the GLYPH_PREFIXES.solid declaration line (single source)", () => {
@@ -77,6 +71,12 @@ describe("glyph prefix parameterization", () => {
     const block = src.match(/  LayerControl: \{\n((?:^    .*\n)*)^  \},/m);
     expect(block).not.toBeNull();
     const field = block?.[1].match(/icon_prefix: "([^"]+)"/);
-    expect(field?.[1]).toBe(GLYPH_PREFIXES.solid);
+    // Read the family from the one declaration the first case pins, instead of
+    // the retired export: the source line IS the single source.
+    const solid = /solid:\s*"([^"]+)"/.exec(
+      readFileSync(resolve(REPO_ROOT, PREFIX_TABLE_FILE), "utf8"),
+    )?.[1];
+    expect(solid).toBeDefined();
+    expect(field?.[1]).toBe(solid);
   });
 });

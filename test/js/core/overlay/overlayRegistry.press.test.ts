@@ -18,7 +18,6 @@ import {
   OVERLAY_IDS,
   type OverlayRegistry,
   ensureOverlayRegistry,
-  orderOf,
 } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { POPUP_OVERLAY_RANK } from "#ui/index.js";
@@ -26,6 +25,11 @@ import {
   DEFAULT_DISMISS,
   type Dismiss,
 } from "#control/LayerControl/ui/panelController.js";
+
+/** Local mirror of the retired helper: the registry ranks by ESC_PRIORITY and
+ *  unknown ids sort last. */
+const orderOf = (id: string): number =>
+  (ESC_PRIORITY as Record<string, number>)[id] ?? Number.NEGATIVE_INFINITY;
 
 beforeEach(installRegistry);
 afterEach(restoreRegistry);

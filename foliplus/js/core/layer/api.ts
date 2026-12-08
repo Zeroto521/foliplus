@@ -22,6 +22,8 @@ import { createLogger } from "#platform/log.js";
  *   layers / registerLayer / unregisterLayer / deleteLayer / forgetSavedOrder
  *     / dropPersistedLayerState / bringLayerToFront — no-op
  *   setVisible / setLabel / setBorder — no-op
+ *   moveLayerUp / moveLayerDown — omitted (read as `undefined`, i.e. no reorder
+ *     possible); consumers treat the absent optional slot as `false`
  *   extractPoints / getLayerPanes / getLayersByType — return empty
  *   view / getLayer / dispatch — empty view (version 0), null, false
  *
@@ -62,8 +64,11 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // Same frozen object LayerController publishes, by reference: feature
     // detection must not depend on which implementation is mounted.
     capabilities: LAYER_API_CAPABILITIES,
-    // No registry, so no verdict to report: null = unregistered, never a
-    // fabricated visible layer.
+    // visibilityOf is the EFFECTIVE verdict (registry + every visibility
+    // gate); with no registry there is nothing to judge, so null means
+    // unregistered - never a fabricated visible layer. This is not
+    // intentVisible(id): that is the stored panel intent, whose own fallback
+    // is true for an id this stub does not know.
     visibilityOf: () => null,
     layers: Object.freeze([]),
     registerLayer: () => null,

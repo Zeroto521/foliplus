@@ -61,7 +61,7 @@
   // path before each read, so each one re-walks all 20k leaves. Three
   // repetitions; the batch is the sum of the re-walks.
   const bumpAll = () => {
-    for (const id of ids) api.invalidateType(id);
+    for (const id of ids) m.invalidateType(id);
   };
   // The bump is deliberately OUTSIDE the measured call: only readAll is timed
   // in both states. Timing bumpAll too would add 20 invalidateType calls to the

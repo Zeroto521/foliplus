@@ -138,7 +138,7 @@ describe("LayerUI openSurface state machine", () => {
       // finally must leave NO surface behind — otherwise openSurface would see
       // the dead menu record and dispatch this same throwing closer a second
       // time (the Py2 bug this test pins).
-      expect(() => ui.openAttrsPanel(row())).not.toThrow();
+      ui.openAttrsPanel(row());
     } finally {
       registerSurfaceCloser("menu", previous!);
     }

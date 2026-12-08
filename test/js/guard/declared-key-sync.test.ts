@@ -67,6 +67,25 @@ const SCAN_ROOTS = [
   "foliplus/_declaration",
 ] as const;
 
+/** Every file outside `declared/` that reads a declared-key value. The
+ *  discovery above only walks declared/ and fold/, so a NEW reader outside them
+ *  would be invisible to the bare-literal scan; this inventory turns that into a
+ *  reviewed decision instead of a silent hole. Sorted, one entry per file. */
+const DECLARED_READER_CONSUMERS = [
+  "foliplus/js/control/LayerControl/controller.ts",
+  "foliplus/js/control/LayerControl/domain/orchestration.ts",
+  "foliplus/js/control/LayerControl/domain/styleQuery.ts",
+  "foliplus/js/control/LayerControl/domain/visibility.ts",
+  "foliplus/js/control/LayerControl/label/index.ts",
+  "foliplus/js/control/LayerControl/ui/projection.ts",
+  "foliplus/js/control/LayerControl/ui/style/border.ts",
+  "foliplus/js/control/LayerControl/ui/style/fill.ts",
+  "foliplus/js/control/LayerControl/ui/style/fillValue.ts",
+  "foliplus/js/control/LayerControl/ui/style/icon.ts",
+  "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
+  "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
+] as const;
+
 /** Pull the declaration-key value set out of the JS DECLARED_KEY object. */
 const jsDeclaredKeysFrom = (src: string): string[] => {
   const body = src.match(/const DECLARED_KEY = \{([\s\S]*?)\} as const;/);
@@ -391,6 +410,15 @@ const collectBareHits = ({ roots, read, filesOf, relOf }: ScanIO): string[] => {
   return hits;
 };
 
+/** Files outside declared/ that reference a declared-key reader, sorted. Kept
+ *  pure so the fixture below can prove a new consumer is visible. */
+const undeclaredReaderFiles = (files: ReadonlyMap<string, string>): string[] =>
+  [...files]
+    .filter(([, src]) => /\breadDeclared\w*\b/.test(src))
+    .map(([rel]) => rel)
+    .filter(rel => !rel.startsWith("foliplus/js/control/LayerControl/declared/"))
+    .sort();
+
 describe("declared-key vocabulary stays in step across Python and JS", () => {
   it("scans the Python control-side declaration readers", () => {
     expect(SCAN_ROOTS).toContain("foliplus/control/LayerControl");
@@ -419,6 +447,40 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
       relOf: file => relative(REPO_ROOT, file).replace(/\\/g, "/"),
     });
     expect(hits, "bare declaration-key literals in read positions").toEqual([]);
+  });
+
+  it("pins every declared-key reader outside declared/", () => {
+    const root = resolve(REPO_ROOT, "foliplus/js/control/LayerControl");
+    const files = new Map(
+      [...walkFiles(root, { extensions: [".ts"] })].map(file => [
+        relative(REPO_ROOT, file).replace(/\\/g, "/"),
+        readFileSync(file, "utf8"),
+      ]),
+    );
+    // Exact equality: a new consumer must be reviewed (and the discovery hole
+    // recorded), and a removed one must not leave a stale allowance behind.
+    expect(undeclaredReaderFiles(files)).toEqual([...DECLARED_READER_CONSUMERS]);
+  });
+
+  it("flags a new declared-key reader outside declared/", () => {
+    const files = new Map([
+      [
+        "foliplus/js/control/LayerControl/declared/const.ts",
+        "export { readDeclaredKey };",
+      ],
+      [
+        "foliplus/js/control/LayerControl/ui/style/leak.ts",
+        'import { readDeclaredKey } from "../../declared/const.js";',
+      ],
+      [
+        "foliplus/js/control/LayerControl/controller.ts",
+        'import { readDeclared } from "./declared/index.js";',
+      ],
+    ]);
+    expect(undeclaredReaderFiles(files)).toEqual([
+      "foliplus/js/control/LayerControl/controller.ts",
+      "foliplus/js/control/LayerControl/ui/style/leak.ts",
+    ]);
   });
 });
 

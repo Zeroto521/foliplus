@@ -1,7 +1,7 @@
 // Shared setup for ui/*.test.ts — pure utility helpers.
 // Each test file owns its own vi.hoisted/vi.mock/beforeEach; those are
 // compile-time directives that cannot be factored out.
-import { makeConfig as makeControlConfig } from "#test/config-fixture.js";
+import { configFactoryFor } from "#test/fixture.js";
 import { vi } from "vitest";
 import { createScopedTranslator } from "#platform/locale.js";
 
@@ -9,16 +9,14 @@ import { createScopedTranslator } from "#platform/locale.js";
  *  (ComponentName-prefixed keys, like the Python bridge emits). The schema
  *  defaults come from the generated config fixture; only the locale tables
  *  are test-specific overrides. */
-const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig =>
-  makeControlConfig("MeasureControl", {
-    locale_tables: {
-      en: {
-        "MeasureControl.del_all": "Delete measurement",
-        "MeasureControl.del_node": "Delete point",
-      },
+const makeConfig = configFactoryFor("MeasureControl", {
+  locale_tables: {
+    en: {
+      "MeasureControl.del_all": "Delete measurement",
+      "MeasureControl.del_node": "Delete point",
     },
-    ...overrides,
-  });
+  },
+});
 
 /** MeasureManager-shaped fake carrying its own `config` and a translator bound
  *  to it — mirroring the real manager (which binds `this.T = T` in its

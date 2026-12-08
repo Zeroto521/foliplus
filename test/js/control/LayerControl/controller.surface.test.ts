@@ -168,6 +168,28 @@ describe("LayerController", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("suppresses LAYER_REMOVED when a subscriber re-registers the id mid-fan-out", () => {
+    // The retirement fan-out gates every event after the first on entry
+    // identity: a subscriber may re-register the same id inside an earlier
+    // event, and LAYER_REMOVED then must not claim "this entry left the
+    // registry" for an id that is live again.
+    const bus = map.foliplus!.events;
+    manager.registerLayer({ id: "race", name: "Race" });
+    const removed = vi.fn();
+    bus.on(EVENTS.LAYER_REMOVED, removed);
+    let reRegistered = false;
+    bus.on(EVENTS.LAYER_CHANGE, () => {
+      if (reRegistered) return;
+      reRegistered = true;
+      manager.registerLayer({ id: "race", name: "Race again" });
+    });
+
+    manager.unregisterLayer("race");
+
+    expect(reRegistered).toBe(true);
+    expect(removed).not.toHaveBeenCalled();
+  });
+
   // ── SurfaceIndex: the two directions are one write ──
 
   it("books a surface in both directions and drops them together", () => {
@@ -497,6 +519,40 @@ describe("LayerController", () => {
       manager.enforceOrder();
       expect(Number(canvasPane.style.zIndex)).toBe(zFor(slot));
       expect(manager.computeZIndex(slot.index, slot.role)).toBe(zFor(slot));
+    } finally {
+      map.getPane = realGetPane;
+      map.createPane = realCreatePane;
+      map.getPanes = realGetPanes;
+    }
+  });
+
+  it("the mounted facade forwards the factory surface", () => {
+    const paneName = "foliplus-canvas-api_canvas";
+    const canvasPane = document.createElement("div");
+    canvasPane.classList.add("foliplus-layer-pane");
+    const realGetPane = map.getPane;
+    const realCreatePane = map.createPane;
+    const realGetPanes = map.getPanes;
+    map.getPane = vi.fn((name: string) =>
+      name === paneName ? canvasPane : realGetPane(name),
+    );
+    map.createPane = vi.fn((name: string) =>
+      name === paneName ? canvasPane : realCreatePane(name),
+    );
+    map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
+    try {
+      const api = map.foliplus.LayerAPI;
+      const canvas = api.createCanvas({ id: "api_canvas", name: "API" });
+      expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);
+      canvas.destroy();
+      const created = api.createLayers({
+        id: "api_layers",
+        name: "API",
+        panes: [{ name: "api_layers_base" }],
+      });
+      created.register();
+      expect(created.registered()).toBe(true);
+      created.unregister();
     } finally {
       map.getPane = realGetPane;
       map.createPane = realCreatePane;

@@ -13,6 +13,7 @@ import {
   assignmentOf,
   sanitizeOrderDoc,
 } from "./doc.js";
+import type { ParseFilter } from "./filterIntent.js";
 import { isValidRank, rankAfter, rankStart } from "./order.js";
 
 /** The last valid rank across the saved doc; a hand-edited non-fractional rank
@@ -29,7 +30,11 @@ const orderLastRank = (saved: OrderDoc): string => {
   return last;
 };
 
-const mergeOrderDocs = (saved: OrderDoc, defaults: OrderDoc): OrderDoc => {
+const mergeOrderDocs = (
+  saved: OrderDoc,
+  defaults: OrderDoc,
+  parseFilter: ParseFilter,
+): OrderDoc => {
   const nodes: OrderDoc["nodes"] = { ...defaults.nodes };
   for (const [key, node] of Object.entries(saved.nodes)) {
     const declaration = defaults.nodes[key];
@@ -71,7 +76,7 @@ const mergeOrderDocs = (saved: OrderDoc, defaults: OrderDoc): OrderDoc => {
   else if (defaults.filters !== undefined) merged.filters = defaults.filters;
   // merged is structurally valid (the saved doc was validated on load), so
   // sanitizeOrderDoc cannot return null here.
-  return sanitizeOrderDoc(merged) as OrderDoc;
+  return sanitizeOrderDoc(merged, parseFilter) as OrderDoc;
 };
 
 export { mergeOrderDocs };

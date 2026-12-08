@@ -439,6 +439,58 @@ describe("tilePositions", () => {
       expect(Number.isInteger(t.dh)).toBe(true);
     }
   });
+
+  it("abuts adjacent tiles exactly and keeps the total span at the rounded exact span", () => {
+    // The pixel model above can see a seam but not an overlap: two tiles that
+    // overlap composite to full opacity (source-over), so a rounding change
+    // that made them overlap would stay green there. Pin the invariant
+    // directly - the right edge of one tile IS the left edge of the next -
+    // and pin the span, which has one rounding at each end and must not drift.
+    type Positioned = {
+      dx: number;
+      dy: number;
+      dw: number;
+      dh: number;
+      left: number;
+      top: number;
+      size: number;
+    };
+    const out = tilePositions(map, rc, tiles) as unknown as Positioned[];
+    expect(out.length).toBeGreaterThan(1);
+
+    const groupBy = (key: (t: Positioned) => number) => {
+      const groups = new Map<number, Positioned[]>();
+      for (const t of out) {
+        const g = groups.get(key(t)) ?? [];
+        g.push(t);
+        groups.set(key(t), g);
+      }
+      return [...groups.values()];
+    };
+    // Horizontal runs: right edge == next left edge, and the span is the
+    // exact span within the two roundings.
+    for (const row of groupBy(t => t.dy)) {
+      const run = [...row].sort((a, b) => a.dx - b.dx);
+      for (let i = 1; i < run.length; i++) {
+        expect(run[i].dx).toBe(run[i - 1].dx + run[i - 1].dw);
+      }
+      const first = run[0];
+      const last = run[run.length - 1];
+      const exact = (last.left + last.size - first.left) * rc.scale;
+      expect(Math.abs(last.dx + last.dw - first.dx - exact)).toBeLessThanOrEqual(1);
+    }
+    // Vertical runs: same invariant on the y axis.
+    for (const col of groupBy(t => t.dx)) {
+      const run = [...col].sort((a, b) => a.dy - b.dy);
+      for (let i = 1; i < run.length; i++) {
+        expect(run[i].dy).toBe(run[i - 1].dy + run[i - 1].dh);
+      }
+      const first = run[0];
+      const last = run[run.length - 1];
+      const exact = (last.top + last.size - first.top) * rc.scale;
+      expect(Math.abs(last.dy + last.dh - first.dy - exact)).toBeLessThanOrEqual(1);
+    }
+  });
 });
 
 //===========================================================================

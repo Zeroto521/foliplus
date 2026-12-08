@@ -7,7 +7,7 @@ inherits from :class:`BaseControl`. This module owns the Python -> JS bridge:
   ``runtime.js`` (with ``runtime/*.js`` bundled), and the common locale tables
   (``localeTables``) plus all per-component locale tables (``componentTables``)
   are emitted **once per map** into ``<head>`` by :meth:`BaseControl.render`,
-  deduplicated by :data:`_SHARED_ASSETS_NAME`. The artifact pipeline itself lives
+  deduplicated by identity (see :data:`_SHARED_ASSETS_MARKER`). The artifact pipeline itself lives
   in :mod:`foliplus._asset`; this module re-exports it so the historical
   ``foliplus.BaseControl`` import surface is unchanged.
 
@@ -51,6 +51,11 @@ from .locale import LocaleConfig, _load_component_tables, _load_tables, resolve_
 #: every control signature (see :attr:`BaseControl.panel_open`), so changing the
 #: default is one edit rather than five.
 PANEL_OPEN_DEFAULT = False
+
+#: Attribute marking the header child injected by :meth:`BaseControl.render`.
+#: Deduplication is by identity, not by name: an author element that occupies
+#: :data:`_SHARED_ASSETS_NAME` must not silently suppress the runtime bundle.
+_SHARED_ASSETS_MARKER = "_foliplus_shared_assets"
 
 
 class BaseControl(JSCSSMixin, MacroElement):
@@ -252,18 +257,25 @@ class BaseControl(JSCSSMixin, MacroElement):
 
         The runtime JS, shared CSS, common locale tables, and per-component
         locale tables are identical for every control, so they are emitted a
-        single time per map (deduplicated by :data:`_SHARED_ASSETS_NAME`)
+        single time per map (deduplicated by identity, see :data:`_SHARED_ASSETS_MARKER`)
         instead of being repeated in each control's template. Placing them in
         ``<head>`` also guarantees they load before any control's body script runs.
         """
         figure = self.get_root()
-        if (
-            isinstance(figure, Figure)
-            and _SHARED_ASSETS_NAME not in figure.header._children
+        if isinstance(figure, Figure) and not any(
+            getattr(child, _SHARED_ASSETS_MARKER, False)
+            for child in figure.header._children.values()
         ):
-            figure.header.add_child(
-                Element(_build_shared_header()), name=_SHARED_ASSETS_NAME
-            )
+            # A foreign child may already own the canonical name; give the
+            # bundle a suffixed sibling name instead of skipping the injection.
+            name = _SHARED_ASSETS_NAME
+            index = 1
+            while name in figure.header._children:
+                name = f"{_SHARED_ASSETS_NAME}_{index}"
+                index += 1
+            shared = Element(_build_shared_header())
+            setattr(shared, _SHARED_ASSETS_MARKER, True)
+            figure.header.add_child(shared, name=name)
         html: str = super().render(**kwargs)
         return html
 

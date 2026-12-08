@@ -377,15 +377,30 @@ class ExportRenderer {
         // one) compositing by row order and opacity.
         const bucket = tileBuckets.get(info);
         if (bucket) {
-          await this.renderTileLayer(rc, bucket.tiles, bucket.layer, handled => {
-            tilesDone += handled;
+          let layerDrawn = 0;
+          const reportTiles = () =>
             rc.onProgress?.(
               ExportRenderer.progressOf(
                 tilesDone / grandTotal,
                 passable.length > 0 ? drawn / passable.length : 0,
               ),
             );
+          await this.renderTileLayer(rc, bucket.tiles, bucket.layer, handled => {
+            // `handled` is cumulative within the layer: add the delta, or a
+            // multi-batch layer counts its early batches twice.
+            tilesDone += handled - layerDrawn;
+            layerDrawn = handled;
+            reportTiles();
           });
+          // A tile that permanently fails never reaches the draw pass, so its
+          // share would stay open and pin the bar in the tile range even though
+          // the pass is over. The failure is already recorded in tileFailures
+          // and warned through failedAssets; the bar tracks work done, not
+          // success, so the finished pass credits its remaining share.
+          if (layerDrawn < bucket.tiles.length) {
+            tilesDone += bucket.tiles.length - layerDrawn;
+            reportTiles();
+          }
           continue;
         }
         if (!passableIds.has(info)) continue;

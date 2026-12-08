@@ -86,10 +86,8 @@ const bindDelIconToPopup = (marker: L.Marker | null, delIcon: L.Layer) => {
 };
 
 export {
-  DEL_ICON_CHAR,
   DEL_ICON_MARKER_ANCHOR,
   DEL_ICON_SELECTOR,
-  DEL_ICON_Z_OFFSET,
   attachDelClick,
   hideDelIcons,
   buildDelIcon,

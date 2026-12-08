@@ -684,7 +684,12 @@ describe("export panes over a real LayerController", () => {
   it("splits the panes a real controller reports by role", () => {
     const { map, group, controller } = mountStack();
     try {
-      expect(map.foliplus!.LayerAPI).toBe(controller);
+      // The mounted LayerAPI is the narrow contract facade, not the
+      // controller: the runtime surface must not widen back to its internals.
+      const api = map.foliplus!.LayerAPI!;
+      expect(api).not.toBe(controller);
+      expect(api.isLayerControl).toBe(true);
+      expect(api.getLayerPanes(group)).toEqual(controller.getLayerPanes(group));
 
       // Pane coverage is unchanged: the controller reports the whole surface,
       // shadow carrier included.

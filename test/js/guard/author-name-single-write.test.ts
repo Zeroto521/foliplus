@@ -7,6 +7,7 @@
 // can no longer map a consumer's declaration back to its layer. This guard
 // fails on any second write site in production code.
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -19,8 +20,6 @@ const DECL_FILE = "foliplus/js/core/layer/model/layer.ts";
 
 // Strip comments: a doc comment that merely mentions authorName cannot hide a
 // real write, and a comment about the field is not itself a write.
-const codeOnly = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\r\n]*/g, "");
 
 const isWriteLine = (line: string): boolean =>
   /\.authorName\s*=/.test(line) || /^\s*authorName\s*:/.test(line);

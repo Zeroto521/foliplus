@@ -7,7 +7,12 @@
 // no version field and no migrator: an unknown or incomplete shape fails isOrderDoc
 // and the caller falls back to the default document.
 import { ROLE } from "../const.js";
-import { type FilterRecord, sanitizeFilterRecord } from "./filterIntent.js";
+import type { LayerRole } from "../role.js";
+import {
+  type FilterRecord,
+  type ParseFilter,
+  sanitizeFilterRecord,
+} from "./filterIntent.js";
 import { normalizeFolderName } from "./folderName.js";
 import {
   NODE_KEY_PREFIX,
@@ -19,7 +24,6 @@ import {
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
 import { isNonEmptyString } from "./util.js";
-import type { LayerRole } from "#core/layer/index.js";
 
 /** One node of the order document. `name` is only set on folder/group nodes. */
 interface OrderNode {
@@ -87,8 +91,10 @@ const folderRoleOf = (key: string): LayerRole | null => {
   return role === ROLE.OVERLAY || role === ROLE.BASE ? role : null;
 };
 
-/** The bare panel-facing name encoded in a folder doc key (\"folder:overlay:roads\"
- *  → \"roads\"). Returns the input unchanged when it is not a folder doc key. */
+/** The bare key encoded in a folder doc key (\"folder:overlay:roads\" → \"roads\").
+ *  The bare key is the folder's stable identity: a rename rewrites only the
+ *  display name, so it need not spell the name. Returns the input unchanged
+ *  when it is not a folder doc key. */
 const folderBareOf = (key: string): string => {
   const role = folderRoleOf(key);
   if (role === null) return key;
@@ -260,7 +266,10 @@ const rankAfterLast = (doc: OrderDoc, parent: string): string => {
  *  leaves to the nearest legal container (console.warn) and dropping the
  *  over-deep container itself; return null when the shape is structurally invalid
  *  (kind/parent/cycle) and the caller must fall back to the default document. */
-const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
+const sanitizeOrderDoc = (
+  value: unknown,
+  parseFilter: ParseFilter,
+): OrderDoc | null => {
   // An unknown assignment provenance is repaired, not fatal: drop the field so
   // assignmentOf reads the legacy default (intent) and the rest of the saved
   // arrangement survives. isOrderDoc itself stays strict for direct callers.
@@ -289,7 +298,7 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
   }
   if (!isOrderDoc(normalized)) return null;
   const doc: OrderDoc = { nodes: { ...normalized.nodes } };
-  const filters = sanitizeFilterRecord(normalized.filters);
+  const filters = sanitizeFilterRecord(normalized.filters, parseFilter);
   if (filters !== undefined) doc.filters = filters;
   const overDeep = Object.keys(doc.nodes)
     .filter(k => orderDepth(doc, k) > ORDER_MAX_DEPTH)

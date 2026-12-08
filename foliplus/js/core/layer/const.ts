@@ -21,6 +21,12 @@ const STYLE_PROVENANCE = {
   NONE: "none",
 } as const;
 
+/** One dimension's provenance in a style snapshot, derived from the table so
+ *  the read face and the stored values cannot drift. `intent` = a stored user
+ *  override; `author` = declared default still in force; `declared` = Python
+ *  CONFIG seeded a declared value; `none` = the gate rejects the dimension. */
+type StyleProvenance = (typeof STYLE_PROVENANCE)[keyof typeof STYLE_PROVENANCE];
+
 /** The `uiIntent` vocabulary — UI-only metadata a visibility write may carry.
  *  `REVEAL` asks the panel to show a row (unfold it, scroll it into view,
  *  briefly highlight) without touching stored visibility; `NONE` is the
@@ -204,7 +210,11 @@ const LAYER_API_CAPABILITIES = Object.freeze({
  *  per-layer marker-shadow pane a `LayerSurface` synthesizes (see
  *  `addShadowPane` there). Keeping it in this vocabulary is what lets z
  *  arithmetic and the focus rules price or exclude it without a name-pattern
- *  check. */
+ *  check.
+ *
+ *  This is the pane vocabulary, NOT the layer vocabulary: `PANE_ROLE.BASE` and
+ *  `ROLE.BASE` are both the string "base" but answer different questions (which
+ *  pane vs which layer), so never compare, log or pin one as the other. */
 const PANE_ROLE = {
   BASE: "base",
   SUB: "sub",
@@ -273,3 +283,4 @@ export {
   UI_INTENT,
   Z_INDEX,
 };
+export type { StyleProvenance };

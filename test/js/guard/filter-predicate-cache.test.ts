@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const FILTER = "foliplus/js/core/layer/resolve/filter.ts";
+const FILTER = "foliplus/js/core/layer/resolve/filterEval.ts";
 const FEATURE = "foliplus/js/core/layer/resolve/filterFeature.ts";
 const read = (file: string): string => readFileSync(resolve(ROOT, file), "utf8");
 

@@ -44,6 +44,7 @@ import {
   getDimension,
   registerDimension,
   resetIntentKeys,
+  resolveIntent,
   writeIntentKeys,
 } from "./registry.js";
 import { createReplayGate, registerFaceReplay } from "./replay.js";
@@ -247,7 +248,7 @@ const declaredBorderWeight = (ui: LayerUI, layerId: string): number | undefined 
  *  declaration). A stored value always wins; the declaration is a read-time
  *  default that a later panel edit supersedes. */
 const effectiveBorderValue = (ui: LayerUI, layerId: string): ValueConfig | undefined =>
-  getIntent(ui, layerId, INTENT.BORDER_VALUE) ?? declaredBorderValue(ui, layerId);
+  resolveIntent(ui, layerId, INTENT.BORDER_VALUE);
 
 /** The author's declared border mode default (foliplus.border), read as
  *  a read-time default under the user's stored choice. The declaration is
@@ -293,7 +294,7 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
  *  the fill's config. */
 const effectiveBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
   resolveStrokeMode(
-    getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE) ?? declaredBorderMode(ui, layerId),
+    resolveIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
     effectiveBorderValue(ui, layerId),
   );
 
@@ -477,7 +478,7 @@ const applyValueStrokeToLayer = (ui: LayerUI, layerId: string): void => {
     stored => resolvedValue(ui, layerId, stored)!,
     () => effectiveBorderValue(ui, layerId),
     () => effectiveBorderMode(ui, layerId),
-    getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? declaredBorderWeight(ui, layerId),
+    resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT),
   );
 };
 
@@ -507,16 +508,14 @@ const applySolidStrokeToLayer = (
   // getIntent ?? solidColorOf while making the engine-passed base the
   // authoritative source instead of an advisory dead parameter.
   const solidColor =
-    getIntent(ui, layerId, INTENT.BORDER_COLOR) ??
-    declaredBorderColor(ui, layerId) ??
+    resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ??
     (deriveSolidBase ? (base ?? solidColorOf(ui, layerId, FACE.STROKE)) : undefined);
   const color = original
     ? undefined
     : followFill
       ? undefined // per-leaf derived below (no single intent to read)
       : solidColor;
-  const weight =
-    getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? declaredBorderWeight(ui, layerId);
+  const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT);
   const layer = ui.c.findLayer(layerId) as StyleCarrier | null;
   if (!layer) return;
   // Follow-fill always owns an override even though no colour intent is
@@ -571,9 +570,7 @@ const applySolidStrokeToLayer = (
       // The author's own stroke is the paint in ORIGINAL: folium's mouseout
       // restore already put it back, so there is no user face to replay.
       if (effectiveBorderMode(ui, layerId) === STYLE_MODE.ORIGINAL) return null;
-      const w =
-        getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ??
-        declaredBorderWeight(ui, layerId);
+      const w = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT);
       // Follow-fill replays this leaf's CURRENT derived colour, so a fill
       // change followed by a highlight restore keeps the border in step.
       // For solid, replay the derived base only when the user owns the paint:
@@ -844,10 +841,7 @@ const buildBorderWidthOnlyRow = (
   layerId: string,
   author: { weight: number },
 ): HTMLElement => {
-  const weight =
-    getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ??
-    declaredBorderWeight(ui, layerId) ??
-    author.weight;
+  const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight;
   return buildBorderRowShell({
     rowClass: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_BORDER_ROW} ${CONST.CLASSES.STYLE_SIZE_ROW}`,
     label: ui.T("border"),
@@ -900,10 +894,7 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
       ];
     }
     const color = displayColor(author.color);
-    const weight =
-      getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ??
-      declaredBorderWeight(ui, layerId) ??
-      author.weight;
+    const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight;
     // Same colour control as the single-color mode (buildBorderRowShell ->
     // colorInput), only inert: the author's stroke is not the user's to change.
     // Reusing the real input keeps the ORIGINAL row pixel-identical to SINGLE
@@ -930,14 +921,9 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
       rowClass: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_BORDER_ROW}`,
       label: ui.T("border"),
       color: displayColor(
-        getIntent(ui, layerId, INTENT.BORDER_COLOR) ??
-          declaredBorderColor(ui, layerId) ??
-          author.color,
+        resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ?? author.color,
       ),
-      weight:
-        getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ??
-        declaredBorderWeight(ui, layerId) ??
-        author.weight,
+      weight: resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight,
       hasColorInput: true,
       hasWeightInput: true,
       className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
@@ -1270,6 +1256,17 @@ const bindBorderRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => 
  *  Registered ahead of `opacity` and `zoomRange` in `DIM_ORDER`
  *  (see `./registry.js`): border comes second in the label panel's
  *  Layer section, right after fill. */
+/** The author-side default per border intent key: the one table the
+ *  descriptor's fallback slot reads. A key without a row has no declaration. */
+const DECLARED_BORDER: Partial<
+  Record<IntentKey, (ui: LayerUI, layerId: string) => unknown>
+> = {
+  [INTENT.BORDER_COLOR]: declaredBorderColor,
+  [INTENT.BORDER_WEIGHT]: declaredBorderWeight,
+  [INTENT.BORDER_VALUE]: declaredBorderValue,
+  [INTENT.BORDER_STYLE_MODE]: declaredBorderMode,
+};
+
 const BORDER_DIMENSION = registerDimension<{
   color: string;
   weight: number;
@@ -1278,20 +1275,15 @@ const BORDER_DIMENSION = registerDimension<{
 }>({
   key: DIM.BORDER,
   gate: layerCanBorder,
+  fallback: (ui, layerId, key) => DECLARED_BORDER[key]?.(ui, layerId),
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);
     if (!layerInfo) return undefined;
     const author = authoredBorder(ui, layerId);
     const value = effectiveBorderValue(ui, layerId);
     return {
-      color:
-        getIntent(ui, layerId, INTENT.BORDER_COLOR) ??
-        declaredBorderColor(ui, layerId) ??
-        author.color,
-      weight:
-        getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ??
-        declaredBorderWeight(ui, layerId) ??
-        author.weight,
+      color: resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ?? author.color,
+      weight: resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight,
       mode: effectiveBorderMode(ui, layerId),
       value: value === undefined ? undefined : resolvedValue(ui, layerId, value),
     };

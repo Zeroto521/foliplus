@@ -117,6 +117,10 @@ type LayerDimension<D = unknown> = {
    *  the author's declared default when the user has never touched the
    *  dimension. `undefined` when the layer is not in the registry. */
   value: (ui: LayerUI, layerId: string) => D | undefined;
+  /** The author-side default for one intent key, read only when the user has no
+   *  stored intent. `resolveIntent` (ui/style/registry.ts) is the one caller:
+   *  the precedence intent > declared lives there, never at each consumer. */
+  fallback?: (ui: LayerUI, layerId: string, key: IntentKey) => unknown;
   /** Build the style-panel row. The descriptor owns the DOM shape.
    *
    *  The panel assembly calls `row()` then immediately hands the result to

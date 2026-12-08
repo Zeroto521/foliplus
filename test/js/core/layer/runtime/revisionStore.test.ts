@@ -5,36 +5,31 @@ import { revisionStore } from "#core/layer/index.js";
 describe("revisionStore", () => {
   beforeEach(() => revisionStore.clear());
 
-  it("starts at zero for both scopes", () => {
-    expect(revisionStore.get("panel")).toBe(0);
+  it("starts at zero for every layer scope", () => {
     expect(revisionStore.get("layer:a")).toBe(0);
+    expect(revisionStore.get("layer:b")).toBe(0);
   });
 
-  it("bumps monotonically and keeps panel and layer scopes independent", () => {
+  it("bumps monotonically and keeps layer scopes independent", () => {
     expect(revisionStore.bump("layer:a")).toBe(1);
     expect(revisionStore.bump("layer:a")).toBe(2);
     expect(revisionStore.bump("layer:b")).toBe(1);
-    expect(revisionStore.bump("panel")).toBe(1);
     expect(revisionStore.get("layer:a")).toBe(2);
     expect(revisionStore.get("layer:b")).toBe(1);
-    expect(revisionStore.get("panel")).toBe(1);
   });
 
   it("delete resets one scope and clear resets everything", () => {
-    revisionStore.bump("panel");
     revisionStore.bump("layer:a");
     revisionStore.bump("layer:b");
     revisionStore.delete("layer:a");
     expect(revisionStore.get("layer:a")).toBe(0);
     expect(revisionStore.get("layer:b")).toBe(1);
-    expect(revisionStore.get("panel")).toBe(1);
     revisionStore.clear();
-    expect(revisionStore.get("panel")).toBe(0);
     expect(revisionStore.get("layer:b")).toBe(0);
   });
 
   it("rejects unknown scopes including an empty layer id", () => {
-    const bad = ["style:fill", "feature:a", "layer:", "", "Panel"];
+    const bad = ["style:fill", "feature:a", "layer:", "", "Panel", "panel"];
     for (const scope of bad) {
       expect(() => revisionStore.get(scope as never)).toThrow(/unknown scope/);
       expect(() => revisionStore.bump(scope as never)).toThrow(/unknown scope/);

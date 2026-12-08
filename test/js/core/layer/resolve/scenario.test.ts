@@ -11,6 +11,7 @@ import {
   defaultDoc,
   layerKeyOf,
   mergeOrderDocs,
+  parsePersistedFilter,
   rankAfter,
   resolveOrderView,
   resolveView,
@@ -26,7 +27,7 @@ const decl = (id: string, role: Role, folder?: string): LayerDeclaration => ({
 
 /** Present predicate from plain ids (a real registry uses LayerInfo; the model reads only ids). */
 const presentOfIds = (ids: readonly string[]): Present => {
-  const set = new Set(ids.map(id => layerKeyOf(id)));
+  const set = new Set<string>(ids.map(id => layerKeyOf(id)));
   return (key: string) => set.has(key);
 };
 
@@ -36,7 +37,7 @@ const defaultView = (
   ids: readonly string[],
 ) =>
   resolveView(
-    mergeOrderDocs(defaultDoc([]), defaultDoc(declarations)),
+    mergeOrderDocs(defaultDoc([]), defaultDoc(declarations), parsePersistedFilter),
     presentOfIds(ids),
   );
 
@@ -150,7 +151,7 @@ describe("layer-order scenario matrix (design)", () => {
         [layerKeyOf("c")]: { kind: "layer", parent: null, rank: "a0" },
       },
     };
-    const doc = mergeOrderDocs(saved, defaults);
+    const doc = mergeOrderDocs(saved, defaults, parsePersistedFilter);
     const roles = { a: "overlay", b: "base", c: "base" } as const;
     const roleOf = (id: string): Role | null => roles[id as keyof typeof roles] ?? null;
     const registry = Object.entries(roles).map(

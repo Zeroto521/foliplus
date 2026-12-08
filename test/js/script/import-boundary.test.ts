@@ -8,7 +8,7 @@ import {
   resolveRelative,
   sourceOf,
   walkOnce,
-} from "./import-boundary.shared.js";
+} from "./import-boundary.scan.js";
 import { existsSync } from "fs";
 import { dirname, join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
@@ -199,20 +199,13 @@ const ALLOWED: ReadonlyArray<{
 // barrel (#core/<cluster>/index.js).
 //
 // Three classes of exception exist, all structural:
-//  1. paths-as-data files (script/build/build-path.test.ts, import-boundary.test.ts) —
-//     they CONSTRUCT and ASSERT #core path strings as data (build-path
-//     resolves alias prefixes, import-boundary exercises the very rule), so
-//     a real-import scan of their source is meaningless. They are exempt at
-//     the FILE level, not the import level.
-//  2. vi.spyOn/vi.mock target modules — an ESM live binding is NOT shared by
-//     a barrel re-export: spying on `#core/layer/index.js` cannot intercept a
-//     production module's direct `import ... from "./capability.js"`. The
-//     spy target namespace MUST come from the SAME module the production
-//     module imports, which is the deep file. These two exceptions are the
-//     only real deep imports left in test/js (verified by the scanner).
-//  3. A pure module deliberately kept out of the public barrel — the semantic
-//     query layer is not exported until wiring, so the 250-name surface stays
-//     put; its own test is the sole consumer and must import that module.
+//  1. paths-as-data files (script/build/build-path.test.ts, import-boundary.test.ts)
+//     CONSTRUCT and ASSERT #core path strings as data, so a real-import scan of
+//     their source is meaningless; they are exempt at the FILE level.
+//  2. vi.spyOn/vi.mock targets — an ESM live binding is NOT shared by a barrel
+//     re-export, so the spy namespace MUST be the exact module production imports.
+//  3. A pure module deliberately kept out of the public barrel: its own test is
+//     the sole consumer and must import that module.
 const TEST_JS_ALLOWED: ReadonlyArray<{
   file: string;
   spec: string;
@@ -252,13 +245,25 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "helper deliberately kept out of the public barrel; labelCollision is its production consumer",
   },
   {
-    file: "core/layer/runtime/layerSurface.test.ts",
+    file: "core/layer/runtime/layerSurface.materialize.test.ts",
     spec: "#core/layer/runtime/capabilityProbe.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
   {
     file: "core/layer/runtime/layerSurface.test.ts",
+    spec: "#core/layer/runtime/carrier.js",
+    reason:
+      "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
+  },
+  {
+    file: "core/layer/runtime/walkLeaf.test.ts",
+    spec: "#core/layer/runtime/walkLeaf.js",
+    reason:
+      "childrenOf is an internal helper of the walk API, deliberately kept out of the cluster barrel after the dead-export burn-down; its own test is the sole consumer",
+  },
+  {
+    file: "core/layer/runtime/layerSurface.materialize.test.ts",
     spec: "#core/layer/runtime/carrier.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
@@ -903,7 +908,7 @@ const RESOLVE_ROOT = "#core/layer/resolve/";
 // One list, one predicate: the edge scan and the reverse pin both normalize to
 // the alias form and ask the same question, so a filter module rename or split
 // is a one-line change here.
-const RESOLVE_DATA_PLANE_MODULES = ["filter", "filterFeature"] as const;
+const RESOLVE_DATA_PLANE_MODULES = ["filterEval", "filterFeature"] as const;
 const isResolveDataPlane = (target: string): boolean =>
   RESOLVE_DATA_PLANE_MODULES.some(m => target === `${RESOLVE_ROOT}${m}.js`);
 const RUNTIME_RESOLVE_TRANSITIONAL: ReadonlyArray<{
@@ -914,7 +919,7 @@ const RUNTIME_RESOLVE_TRANSITIONAL: ReadonlyArray<{
 }> = [
   {
     file: "core/layer/runtime/filterStore.ts",
-    spec: "#core/layer/resolve/filter.js",
+    spec: "#core/layer/resolve/filterEval.js",
     symbols: ["filtersEqual"],
     reason:
       "transitional: filtersEqual value import stays in the filter AST until it moves to a shared module; delete this entry with the move",
@@ -1049,7 +1054,7 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(
       runtimeResolveViolations({
         "foliplus/js/core/layer/runtime/type.ts":
-          'import type { LayerFilter } from "../resolve/filter.js";',
+          'import type { LayerFilter } from "../resolve/filterEval.js";',
       }),
     ).toEqual([]);
   });
@@ -1058,12 +1063,12 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(
       runtimeResolveViolations({
         "foliplus/js/core/layer/runtime/panes.ts":
-          'import { compileFilter } from "../resolve/filter.js";',
+          'import { compileFilter } from "../resolve/filterEval.js";',
       }),
     ).toEqual([
       [
         "core/layer/runtime/panes.ts",
-        "../resolve/filter.js",
+        "../resolve/filterEval.js",
         "runtime imports a resolve value outside the filtersEqual allowance",
       ],
     ]);
@@ -1073,7 +1078,7 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(
       runtimeResolveViolations({
         "foliplus/js/core/layer/runtime/filterStore.ts":
-          'import { type LayerFilter, filtersEqual } from "../resolve/filter.js";',
+          'import { type LayerFilter, filtersEqual } from "../resolve/filterEval.js";',
       }),
     ).toEqual([]);
   });
@@ -1082,12 +1087,12 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(
       runtimeResolveViolations({
         "foliplus/js/core/layer/runtime/filterStore.ts":
-          'import { compileFilter, filtersEqual } from "../resolve/filter.js";',
+          'import { compileFilter, filtersEqual } from "../resolve/filterEval.js";',
       }),
     ).toEqual([
       [
         "core/layer/runtime/filterStore.ts",
-        "../resolve/filter.js",
+        "../resolve/filterEval.js",
         "runtime imports a resolve value outside the filtersEqual allowance",
       ],
     ]);
@@ -1095,7 +1100,7 @@ describe("core/layer runtime -> resolve boundary", () => {
 
   it("a side-effect import of the data plane is RED", () => {
     const violations = runtimeResolveViolations({
-      "foliplus/js/core/layer/runtime/panes.ts": 'import "../resolve/filter.js";',
+      "foliplus/js/core/layer/runtime/panes.ts": 'import "../resolve/filterEval.js";',
     });
     expect(
       violations.some(

@@ -4,6 +4,7 @@ import {
   FILTER_SOURCE,
   filterNamespaceOf,
   isBuiltinFilterSource,
+  parsePersistedFilter,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
@@ -90,37 +91,49 @@ describe("filter intent reads", () => {
 
 describe("record sanitize", () => {
   it("drops invalid entries instead of discarding the record", () => {
-    const clean = sanitizeFilterRecord({
-      a: {
-        generic: { touched: true, value: ATOM },
-        bad: { touched: false, value: ATOM },
-        other: { touched: true, value: { kind: "nope" } },
+    const clean = sanitizeFilterRecord(
+      {
+        a: {
+          generic: { touched: true, value: ATOM },
+          bad: { touched: false, value: ATOM },
+          other: { touched: true, value: { kind: "nope" } },
+        },
       },
-    });
+      parsePersistedFilter,
+    );
     expect(Object.keys(clean?.a ?? {})).toEqual(["generic"]);
   });
   it("keeps tombstones and omits an empty record", () => {
     expect(
-      sanitizeFilterRecord({ a: { generic: { touched: true, value: null } } }),
+      sanitizeFilterRecord(
+        { a: { generic: { touched: true, value: null } } },
+        parsePersistedFilter,
+      ),
     ).toEqual({
       a: { generic: { touched: true, value: null } },
     });
     expect(
-      sanitizeFilterRecord({ a: { bad: { touched: true, value: { kind: "nope" } } } }),
+      sanitizeFilterRecord(
+        { a: { bad: { touched: true, value: { kind: "nope" } } } },
+        parsePersistedFilter,
+      ),
     ).toBeUndefined();
   });
 });
 
 describe("record sanitize edges", () => {
   it("returns undefined for a non-record", () => {
-    expect(sanitizeFilterRecord(42)).toBeUndefined();
+    expect(sanitizeFilterRecord(42, parsePersistedFilter)).toBeUndefined();
   });
   it("skips an empty layer id and a non-record namespace", () => {
     expect(
-      sanitizeFilterRecord({
-        "": { generic: { touched: true, value: ATOM } },
-        a: "not-a-record",
-      }),
+      sanitizeFilterRecord(
+        {
+          "": { generic: { touched: true, value: ATOM } },
+          a: "not-a-record",
+        },
+        parsePersistedFilter,
+      ),
     ).toBeUndefined();
   });
 });

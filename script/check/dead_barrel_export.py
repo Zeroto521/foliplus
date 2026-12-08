@@ -105,8 +105,13 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # ledger at 217.
 # The B5+B6 P1 slice retired the resolve/view, tree, filter, snapshot and
 # operation entries whose only consumer was the core/layer barrel, leaving 183.
+# The B7 core/leaflet + core/overlay batch retired fourteen entries (seven
+# symbols; the four overlay types stay exported for their public signatures,
+# and readZoomRange stays because its warn-once state is only testable through
+# it). Main's ledger had shrunk to 167 by then, so the merged reviewed
+# ledger is 153.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 167
+BASELINE_MAX_EXPORTS = 153
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
@@ -199,35 +204,44 @@ IIFE_ENTRY_RE = re.compile(r"new\s+\w+Control\s*\(")
 # Regex patterns for parsing TS imports/exports
 # ---------------------------------------------------------------------------
 
+# Every dependency pattern is anchored to the start of a line. String
+# contents are preserved by strip_for_parsing (the import specifier IS a
+# string), so without the anchor an import-looking sequence inside a string
+# literal would register a dependency that does not exist. A statement that
+# starts a line is the shape the scanner trusts; a multiline template that
+# spells one at a line start stays a documented residual.
+_STMT = r"^[ \t]*"
+
 # Named import: `import { X, Y as Z } from "./g.js"` (with optional `type`)
 IMPORT_NAMED_RE = re.compile(
-    r'import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE | re.DOTALL,
 )
-# Star import: `import * as ns from "./g.js"`
+# Star import: `import * as ns from "./g.js"`, also `import type * as ns`
 IMPORT_STAR_RE = re.compile(
-    r'import\s+\*\s+as\s+\w+\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'import\s+(?:type\s+)?\*\s+as\s+\w+\s+from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE | re.DOTALL,
 )
-# Default import: `import X from "./g.js"`
+# Default import: `import X from "./g.js"`, also `import type X from`
 IMPORT_DEFAULT_RE = re.compile(
-    r'import\s+(?!type\b)(?!type\s*\{)(\w+)\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'import\s+(?!type\s*\{)(?:type\s+)?(\w+)\s+from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE,
 )
 
 # Named re-export: `export { X, Y as Z } from "./g.js"` (with optional `type`)
 EXPORT_RE_EXPORT_RE = re.compile(
-    r'export\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'export\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE | re.DOTALL,
 )
-# Star re-export: `export * from "./g.js"`
+# Star re-export: `export * from "./g.js"`, also `export * as ns from` and
+# `export type * from` - every form forwards the source module.
 EXPORT_STAR_RE = re.compile(
-    r'export\s+\*\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'export\s+(?:type\s+)?\*\s*(?:as\s+\w+\s+)?from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE | re.DOTALL,
 )
 # Named export (no `from`): `export { X, Y }` or `export type { X }`
 EXPORT_NAMED_RE = re.compile(
-    r"export\s+(?:type\s+)?\{([^}]+)\}\s*(?!\s*from)",
+    _STMT + r"export\s+(?:type\s+)?\{([^}]+)\}\s*(?!\s*from)",
     re.MULTILINE | re.DOTALL,
 )
 # Inline export: `export const X`, `export function X`, `export class X`,
@@ -959,7 +973,12 @@ def build_graph(
     for fp, fa in analyses.items():
         for local_sym, (source, source_sym) in fa.named_re_exports.items():
             graph[(source, source_sym)].append((fp, local_sym))
-            graph[(fp, local_sym)].append((source, source_sym))
+            # Forward to the source only for an unaliased re-export: an alias
+            # (export { live as alias }) must earn its own consumers, or it
+            # silently inherits the source symbol's liveness and can never be
+            # reported dead (the childrenOfTree blind spot).
+            if local_sym == source_sym:
+                graph[(fp, local_sym)].append((source, source_sym))
 
         for source in fa.star_re_exports:
             if source in file_exports:

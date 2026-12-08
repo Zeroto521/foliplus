@@ -386,12 +386,10 @@ describe("OverlayRegistry", () => {
       const own = panel();
       const editor = document.createElement("div");
       own.appendChild(editor);
-      // jsdom does not implement isContentEditable; pin the property the
-      // dispatcher reads so the contentEditable branch is exercised.
-      Object.defineProperty(editor, "isContentEditable", {
-        value: true,
-        configurable: true,
-      });
+      // The reflected attribute, not the isContentEditable property (which
+      // jsdom does not implement): the same definition platform/inputOwnership
+      // uses for key ownership.
+      editor.setAttribute("contenteditable", "true");
       const passthrough = makeEntry({
         id: OVERLAY_IDS.LAYER_RENAME,
         panels: () => [own],
@@ -415,6 +413,43 @@ describe("OverlayRegistry", () => {
       escape(child(own));
       expect(passthrough.closeCalls).toHaveLength(1);
       expect(seen).toEqual([{ handled: true, entryId: OVERLAY_IDS.LAYER_RENAME }]);
+    });
+
+    it("does not crash when Escape targets a node that is not an element", () => {
+      const own = panel();
+      const passthrough = makeEntry({
+        id: OVERLAY_IDS.LAYER_RENAME,
+        panels: () => [own],
+        escPassthroughOnEditable: true,
+      });
+      registry.register(passthrough.entry);
+
+      // The registry listens on document capture, so a keydown dispatched on
+      // the document itself has target nodeType 9 - a real Node, but with no
+      // element and no parentElement.
+      escape(document);
+
+      // Not an editor surface: the top surface still closes.
+      expect(passthrough.closeCalls).toHaveLength(1);
+    });
+
+    it("does not crash when the keydown target is not a node", () => {
+      const own = panel();
+      const passthrough = makeEntry({
+        id: OVERLAY_IDS.LAYER_RENAME,
+        panels: () => [own],
+        escPassthroughOnEditable: true,
+      });
+      registry.register(passthrough.entry);
+
+      // Synthetic events from host code can carry a non-Node target (window,
+      // a plain EventTarget). Shadow the readonly target so the dispatcher
+      // sees exactly that shape.
+      const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true });
+      Object.defineProperty(event, "target", { value: new EventTarget() });
+      document.dispatchEvent(event);
+
+      expect(passthrough.closeCalls).toHaveLength(1);
     });
 
     it("stops notifying an unsubscribed callback", () => {

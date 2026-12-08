@@ -14,6 +14,7 @@ import {
   loadOrderDoc,
   mergeOrderDocs,
   orderKeyOf,
+  parsePersistedFilter,
   presentOf,
   resolveOrderView,
   resolveView,
@@ -75,7 +76,7 @@ describe("mergeOrderDocs", () => {
         "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "z9", hidden: true },
       },
     };
-    const m = mergeOrderDocs(saved, defaults);
+    const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
     expect(m.nodes["layer:a"]).toMatchObject({ rank: "z9", hidden: true });
   });
 
@@ -84,7 +85,7 @@ describe("mergeOrderDocs", () => {
     const saved: OrderDoc = {
       nodes: { "layer:gone": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
     };
-    const m = mergeOrderDocs(saved, defaults);
+    const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
     expect(m.nodes["layer:gone"]).toBeDefined();
   });
 
@@ -93,7 +94,7 @@ describe("mergeOrderDocs", () => {
     const saved: OrderDoc = {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
     };
-    const m = mergeOrderDocs(saved, defaults);
+    const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
     expect(m.nodes["layer:b"]).toBeDefined();
   });
 
@@ -111,7 +112,7 @@ describe("mergeOrderDocs", () => {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
       filters,
     };
-    const m = mergeOrderDocs(saved, defaults);
+    const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
     expect(m.filters).toEqual(filters);
   });
 
@@ -128,7 +129,9 @@ describe("mergeOrderDocs", () => {
     const saved: OrderDoc = {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
     };
-    expect(mergeOrderDocs(saved, defaults).filters).toEqual(filters);
+    expect(mergeOrderDocs(saved, defaults, parsePersistedFilter).filters).toEqual(
+      filters,
+    );
   });
 });
 
@@ -245,19 +248,19 @@ describe("persist", () => {
   it("round-trips a document through localStorage", () => {
     const map = mapLike();
     clearOrderDoc(map);
-    expect(loadOrderDoc(map)).toBeNull();
+    expect(loadOrderDoc(map, parsePersistedFilter)).toBeNull();
     const d = defaultDoc([decl("a", "overlay")]);
     expect(saveOrderDoc(map, d)).toBe(true);
-    expect(loadOrderDoc(map)).toEqual(d);
+    expect(loadOrderDoc(map, parsePersistedFilter)).toEqual(d);
     expect(orderKeyOf(map)).toContain("layer_doc");
     clearOrderDoc(map);
-    expect(loadOrderDoc(map)).toBeNull();
+    expect(loadOrderDoc(map, parsePersistedFilter)).toBeNull();
   });
 
   it("returns null for an invalid shape (no migration)", () => {
     const map = mapLike();
     saveOrderDoc(map, { version: 2, nodes: { x: 1 } } as unknown as OrderDoc);
-    expect(loadOrderDoc(map)).toBeNull();
+    expect(loadOrderDoc(map, parsePersistedFilter)).toBeNull();
     window.localStorage.removeItem(orderKeyOf(map));
   });
 
@@ -297,7 +300,7 @@ describe("persist", () => {
       },
     };
     saveOrderDoc(map, over);
-    const loaded = loadOrderDoc(map);
+    const loaded = loadOrderDoc(map, parsePersistedFilter);
     expect(loaded).not.toBeNull();
     // x is preserved and re-hung on the nearest legal container (b); the
     // over-deep container d is dropped, c stays as an empty depth-3 folder.
