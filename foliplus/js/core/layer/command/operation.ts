@@ -8,7 +8,7 @@ import { type OrderDoc, type OrderKind } from "../model/doc.js";
 import { ORDER_KIND, ORDER_KIND_DESCRIPTOR, isBranchKind } from "../model/kind.js";
 import { rankBetween, rankFirst } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
-import type { LayerRole } from "#core/layer/index.js";
+import type { LayerRole } from "../role.js";
 
 /** A rank strictly inside a gap, guarded against equal neighbours (the rank
  *  tie-break is declaration index then id, so a new node joins a tied group at
