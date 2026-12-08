@@ -8,7 +8,7 @@ import {
   resolveRelative,
   sourceOf,
   walkOnce,
-} from "./import-boundary.shared.js";
+} from "./import-boundary.scan.js";
 import { existsSync } from "fs";
 import { dirname, join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
