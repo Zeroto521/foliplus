@@ -9,6 +9,7 @@ function presence and internal logic are covered by test/js/ unit tests.
 from __future__ import annotations
 
 import importlib
+import inspect
 import json
 
 import folium
@@ -19,9 +20,12 @@ from jinja2 import Template
 from foliplus import (
     BaseControl,
     FullscreenControl,
+    HeatmapControl,
     LayerControl,
+    MeasureControl,
     SearchControl,
 )
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT
 
 
 class TestBaseControlConstructor:
@@ -62,11 +66,6 @@ class TestBaseControlConstructor:
     def test_panel_open_default_has_one_source(self):
         # Every signature refers to the same value object, so changing
         # BaseControl's default changes every control instead of drifting.
-        import inspect
-
-        from foliplus import HeatmapControl, MeasureControl
-        from foliplus.BaseControl import PANEL_OPEN_DEFAULT
-
         for ctrl in (
             BaseControl,
             LayerControl,
@@ -81,9 +80,6 @@ class TestBaseControlConstructor:
         # The five control docstrings state the default for readers. Pin that
         # sentence to PANEL_OPEN_DEFAULT: flipping the constant must fail here
         # instead of leaving five stale docstrings behind.
-        from foliplus import HeatmapControl, MeasureControl
-        from foliplus.BaseControl import PANEL_OPEN_DEFAULT
-
         expected = f"panel_open : bool, default {PANEL_OPEN_DEFAULT}"
         for ctrl in (
             BaseControl,
