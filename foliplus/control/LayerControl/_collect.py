@@ -38,7 +38,7 @@ from ._layer import (
     declared_zoom_range,
 )
 from ._opacity import declared_opacity
-from ._role import layer_role
+from ._role import LAYER_ROLES, layer_role
 
 if TYPE_CHECKING:
     from .control import LayerControl
@@ -236,5 +236,7 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     warn_unclaimed_folders(control.folders, claimed_folders)
 
     # Stable ordering: overlays first, then base layers (matches JS enforceOrder).
-    data.sort(key=lambda d: d["role"] == "base")
+    # Overlay rows first, then base (matches JS enforceOrder). LAYER_ROLES is
+    # the one role vocabulary: the highest index (overlay) sorts first.
+    data.sort(key=lambda d: LAYER_ROLES.index(d["role"]), reverse=True)
     return {"data": data}

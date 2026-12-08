@@ -556,6 +556,11 @@ const repaintRowContent = (ui: LayerUI, layers?: ReadonlySet<string>): void => {
 };
 /* istanbul ignore next -- closing line, not an executable statement. */
 
+/** The role header's label key: the base role names the basemap section, every
+ *  other role the data-layer section. One definition for both row builders. */
+const roleLabel = (role: string): string =>
+  role === ROLE.BASE ? "base_map_label" : "data_layer_label";
+
 const displayEntries = (
   ui: LayerUI,
   role: string,
@@ -584,8 +589,6 @@ const renderInitialList = (ui: LayerUI) => {
   // Folder-aware row order: for each role with a header, emit the role row,
   // then each folder entry (folder entry + members) and the role's root layers
   // in the exact derived folder-layout sequence.
-  const roleLabel = (role: string) =>
-    role === ROLE.BASE ? "base_map_label" : "data_layer_label";
   const emitRole = (role: string) => {
     if (headerSeen.has(role) || !hasHeader(ui, role)) return;
     headerSeen.add(role);
@@ -691,7 +694,7 @@ const createRowNode = (
     return renderToggleAllRow(
       ui,
       row.role,
-      row.role === ROLE.BASE ? "base_map_label" : "data_layer_label",
+      roleLabel(row.role),
       roleAggregates(ui, row.role),
     );
   }

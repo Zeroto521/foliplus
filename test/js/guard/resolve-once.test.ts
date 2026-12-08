@@ -4,6 +4,8 @@
 // projection would let the panel and the registry disagree after one gesture.
 // Both halves are pinned: the facade is called once (apply.ts), AND the effect
 // sequence consumes that callback exactly once (effect.ts ctx.resolve()).
+// The counting runs over the WHOLE foliplus/js tree: a second call in any tier
+// (model, query, ui, control, another core dir) is as red as one in command.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
 import { walkFiles } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
@@ -14,10 +16,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const JS = resolve(ROOT, "foliplus", "js");
-const RESOLVE_DIR = resolve(JS, "core", "layer", "resolve");
-const RUNTIME_DIR = resolve(JS, "core", "layer", "runtime");
-const CONTROL_DIR = resolve(JS, "control", "LayerControl");
-const COMMAND_DIR = resolve(JS, "core", "layer", "command");
 
 // codeOnly comes from shared/vocabulary-scan: the stripper is string-aware,
 // so a // inside a string never hides a call after it.
@@ -46,10 +44,20 @@ const countMatches = (
       files.push(`${rel} x${hit}`);
     }
   }
+  // Files pin sorted: the walk order must not decide a pin.
+  files.sort();
   return { total, files };
 };
 
-const countCalls = (dir: string, needle: string) =>
+/** Every .ts under foliplus/js, so the pins below are tree-wide. */
+const countCalls = (needle: string) => countMatches(sourcesOf(JS), needle);
+
+// A pin of 0 is a decision, not an absence: the needle is expected to have no
+// call site. If a legitimate new call appears, register it in the pin (and in
+// the injected-RED case) instead of deleting the needle or widening the scope.
+
+/** The same counter for one directory (used by the temporary-file probe). */
+const countCallsIn = (dir: string, needle: string) =>
   countMatches(sourcesOf(dir), needle);
 
 describe("resolve-once", () => {
@@ -57,61 +65,59 @@ describe("resolve-once", () => {
     window.localStorage.clear();
   });
 
-  it("calls resolveView in the resolve tier only, never in control", () => {
-    const inResolve = countCalls(RESOLVE_DIR, "resolveView(");
-    const inControl = countCalls(CONTROL_DIR, "resolveView(");
-    expect(
-      inResolve.files,
-      "the facade is the only resolver in the resolve tier",
-    ).toEqual(["foliplus/js/core/layer/resolve/view.ts x1"]);
-    expect(inControl.files).toEqual([]);
+  it("pins the resolver and the presence derivation tree-wide", () => {
+    expect(countCalls("resolveView(").files, "the facade is the only resolver").toEqual(
+      ["foliplus/js/core/layer/resolve/view.ts x1"],
+    );
+    // Presence is derived once by the runtime presence module and consumed by
+    // the resolve facade; no caller injects a second set.
+    expect(countCalls("derivePresenceIndex(").files).toEqual([
+      "foliplus/js/core/layer/resolve/view.ts x1",
+      "foliplus/js/core/layer/runtime/presence.ts x1",
+    ]);
+    expect(countCalls("presentOf(").files).toEqual([]);
+    expect(countCalls("projectFolderViewOf(").files).toEqual([]);
   });
 
-  it("calls the facade once in command and never in control", () => {
-    const facade = countCalls(COMMAND_DIR, "resolveOrderViewOf(");
+  it("calls the facade once and consumes it once", () => {
+    expect(
+      countCalls("resolveOrderViewOf(").files,
+      "apply.ts is the only facade caller",
+    ).toEqual(["foliplus/js/core/layer/command/apply.ts x1"]);
     // The pre-alias name: a direct import would bypass the facade pin above.
-    const facadeOldName = countCalls(COMMAND_DIR, "resolveOrderView(");
-    const facadeInControl = countCalls(CONTROL_DIR, "resolveOrderViewOf(");
+    expect(countCalls("resolveOrderView(").files).toEqual([]);
     // The effect sequence must consume the resolve callback once: a second
     // ctx.resolve() is a second full projection the facade count cannot see.
-    const effectResolve = countCalls(COMMAND_DIR, "ctx.resolve()");
-    const presentInControl = countCalls(CONTROL_DIR, "presentOf(");
-    const presentInCommand = countCalls(COMMAND_DIR, "presentOf(");
-    const presentInResolve = countCalls(RESOLVE_DIR, "presentOf(");
-    const derivedInResolve = countCalls(RESOLVE_DIR, "derivePresenceIndex(");
-    const derivedInRuntime = countCalls(RUNTIME_DIR, "derivePresenceIndex(");
-    expect(facade.files, "apply.ts is the only facade caller").toEqual([
+    expect(
+      countCalls("ctx.resolve()").files,
+      "effect.ts consumes resolve exactly once",
+    ).toEqual(["foliplus/js/core/layer/command/effect.ts x1"]);
+  });
+
+  it("turns RED on a second resolve in a directory the old scope never read", () => {
+    // model/ was outside the old RESOLVE/RUNTIME/CONTROL/COMMAND scope: a
+    // second facade call there must still be counted.
+    const sources = sourcesOf(JS);
+    const file = "foliplus/js/core/layer/model/doc.ts";
+    const injected = {
+      ...sources,
+      [file]: `${sources[file]}\nvoid (() => resolveOrderViewOf(null as never, null as never));`,
+    };
+    expect(countMatches(injected, "resolveOrderViewOf(").files).toEqual([
       "foliplus/js/core/layer/command/apply.ts x1",
-    ]);
-    expect(facadeOldName.files, "import the apply.ts alias, not the raw name").toEqual(
-      [],
-    );
-    expect(facadeInControl.files).toEqual([]);
-    expect(effectResolve.files, "effect.ts consumes resolve exactly once").toEqual([
-      "foliplus/js/core/layer/command/effect.ts x1",
-    ]);
-    expect(presentInControl.files).toEqual([]);
-    // Presence is derived once by the runtime presence module and consumed
-    // by the resolve facade; no caller injects a second set.
-    expect(presentInCommand.files).toEqual([]);
-    expect(presentInResolve.files).toEqual([]);
-    expect(derivedInResolve.files).toEqual([
-      "foliplus/js/core/layer/resolve/view.ts x1",
-    ]);
-    expect(derivedInRuntime.files).toEqual([
-      "foliplus/js/core/layer/runtime/presence.ts x1",
+      "foliplus/js/core/layer/model/doc.ts x1",
     ]);
   });
 
   it("turns RED on a second resolve in the effect sequence", () => {
-    const command = sourcesOf(COMMAND_DIR);
+    const sources = sourcesOf(JS);
     const file = "foliplus/js/core/layer/command/effect.ts";
-    expect(countMatches(command, "ctx.resolve()").files).toEqual([`${file} x1`]);
+    expect(countMatches(sources, "ctx.resolve()").files).toEqual([`${file} x1`]);
     // A second consumption is exactly what the facade pin above must catch;
     // the counter has to see it, not just the happy path.
     const injected = {
-      ...command,
-      [file]: `${command[file]}\nvoid (() => ctx.resolve());`,
+      ...sources,
+      [file]: `${sources[file]}\nvoid (() => ctx.resolve());`,
     };
     expect(countMatches(injected, "ctx.resolve()").files).toEqual([`${file} x2`]);
   });
@@ -126,7 +132,7 @@ describe("resolve-once", () => {
         join(dir, "probe.ts"),
         'const url = "http://example.test"; resolveOrderViewOf(doc);\n',
       );
-      expect(countCalls(dir, "resolveOrderViewOf(").total).toBe(1);
+      expect(countCallsIn(dir, "resolveOrderViewOf(").total).toBe(1);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
