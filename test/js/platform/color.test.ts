@@ -131,6 +131,23 @@ describe("parseColorAlpha", () => {
     });
   });
 
+  it("rejects mixed or misplaced separators", () => {
+    // CSS accepts exactly two shapes: legacy commas (rgb/rgba with 3 or 4
+    // comma-separated components) or the space form with an optional
+    // "/ alpha". Anything mixing them is invalid and must not be guessed.
+    for (const invalid of [
+      "rgb(1, 2 3)",
+      "rgb(1 2, 3)",
+      "rgb(1/2/3)",
+      "rgb(1, 2, 3 / 0.5)",
+      "rgb(1 2 3 0.5)",
+      "rgb(1,, 2, 3)",
+      "rgb(1, 2, 3,)",
+    ]) {
+      expect(parseColorAlpha(invalid), invalid).toBeNull();
+    }
+  });
+
   it("rounds fractional channels to the nearest hex value", () => {
     // The result is a hex string, so a fractional rgb() channel must resolve
     // to an integer. Rounding (not truncation) is the documented choice: a

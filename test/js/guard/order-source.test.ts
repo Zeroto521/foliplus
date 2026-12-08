@@ -600,6 +600,7 @@ describe("z-slot single source", () => {
     })) {
       out[relative(JS_ROOT, file).replaceAll("\\", "/")] = readFileSync(file, "utf8");
     }
+    expect(Object.keys(out).length).toBeGreaterThan(0);
     return out;
   };
 
