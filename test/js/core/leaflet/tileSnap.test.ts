@@ -11,7 +11,12 @@ const makeTile = (left: number, top: number, width = 256, height = 256): Tile =>
 
 const makeMap = (
   tiles: Tile[],
-  options: { width?: number; offsetWidth?: number; nest?: boolean } = {},
+  options: {
+    width?: number;
+    offsetWidth?: number;
+    nest?: boolean;
+    layers?: L.Layer[];
+  } = {},
 ) => {
   const elements = tiles.map(tile => {
     const el = document.createElement("div");
@@ -69,7 +74,9 @@ const makeMap = (
   const handlers = new Map<string, Array<(payload?: unknown) => void>>();
   const map = {
     getContainer: () => container,
-    eachLayer: () => {},
+    eachLayer: (fn: (layer: L.Layer) => void) => {
+      for (const layer of options.layers ?? []) fn(layer);
+    },
     on: (event: string, fn: (payload?: unknown) => void) => {
       handlers.set(event, [...(handlers.get(event) ?? []), fn]);
     },
@@ -304,6 +311,19 @@ describe("ensureTileSnap", () => {
     expect(layer.on).toHaveBeenCalledTimes(1);
   });
 
+  it("watches a tile layer already on the map", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const layer = new (window.L as any).GridLayer();
+    const { map } = makeMap([makeTile(10.3, 20.7)], { layers: [layer] });
+
+    ensureTileSnap(map);
+
+    expect(layer.on).toHaveBeenCalledWith("load tileload", expect.any(Function));
+  });
+
   it("releases on unload and can be installed again", () => {
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
@@ -423,6 +443,45 @@ describe("ensureTileSnap", () => {
     }));
     // Different containers: no overlap is added, they only meet at the edge.
     expect(boxes[1].left - boxes[0].right).toBeCloseTo(0, 3);
+  });
+
+  it("does not extend tiles that overlap only on one axis", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    // Same row but far apart: the vertical spans overlap, neither horizontal
+    // edge is shared, so no extension is added.
+    const row = makeMap([makeTile(10.3, 20.7), makeTile(10.3 + 512, 20.7)]);
+    ensureTileSnap(row.map);
+    row.settle();
+    for (const el of row.elements) {
+      expect(parseFloat(el.style.marginLeft) || 0).toBeLessThan(1);
+    }
+    // Same column but far apart: the horizontal spans overlap, neither
+    // vertical edge is shared.
+    const column = makeMap([makeTile(10.3, 20.7), makeTile(10.3, 20.7 + 512)]);
+    ensureTileSnap(column.map);
+    column.settle();
+    for (const el of column.elements) {
+      expect(parseFloat(el.style.marginTop) || 0).toBeLessThan(1);
+    }
+  });
+
+  it("falls back to scale 1 when the container has no measurable width", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)], {
+      width: 0,
+      offsetWidth: 100,
+    });
+
+    ensureTileSnap(map);
+    settle();
+
+    expect(parseFloat(elements[0].style.marginLeft)).toBeCloseTo(23 / 2.2 - 10.3, 3);
   });
 
   it("does nothing when the container holds no tiles", () => {
