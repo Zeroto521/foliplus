@@ -339,9 +339,11 @@ describe("support-size reporting in main", () => {
     // The non-list branch: the support file is named with its cap and the run
     // fails, exactly like an oversized test file.
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const code = main([], ["node", "test-size.mjs"], [
-      { file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 },
-    ]);
+    const code = main(
+      [],
+      ["node", "test-size.mjs"],
+      [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+    );
     expect(code).toBe(1);
     expect(log.mock.calls.flat().join(" ")).toContain(
       `support fixture.ts: ${SUPPORT_LIMIT + 1} lines (limit ${SUPPORT_LIMIT})`,
