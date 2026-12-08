@@ -209,6 +209,24 @@ describe("hostile getters at the carrier probe", () => {
   it("hasRadiusLeaf reads a hostile leaf as no radius carrier", () => {
     expect(hasRadiusLeaf(hostile())).toBe(false);
   });
+
+  it("answers no capability when only one property getter throws", () => {
+    // A partly hostile leaf: every read answers as an empty object except one
+    // radius property, which throws. The probe must catch per read, not only
+    // when every getter throws.
+    const singleHostile = () =>
+      new Proxy(
+        {},
+        {
+          get(target, prop, receiver) {
+            if (prop === "_mRadius") throw new Error("getter boom");
+            return Reflect.get(target, prop, receiver);
+          },
+        },
+      );
+    expect(probeLayerCarrier(singleHostile()).size).toBe("none");
+    expect(hasRadiusLeaf(singleHostile())).toBe(false);
+  });
 });
 
 describe("LayerSurface capabilities.size", () => {
