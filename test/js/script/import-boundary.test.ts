@@ -908,7 +908,7 @@ const RESOLVE_ROOT = "#core/layer/resolve/";
 // One list, one predicate: the edge scan and the reverse pin both normalize to
 // the alias form and ask the same question, so a filter module rename or split
 // is a one-line change here.
-const RESOLVE_DATA_PLANE_MODULES = ["filter", "filterFeature"] as const;
+const RESOLVE_DATA_PLANE_MODULES = ["filterEval", "filterFeature"] as const;
 const isResolveDataPlane = (target: string): boolean =>
   RESOLVE_DATA_PLANE_MODULES.some(m => target === `${RESOLVE_ROOT}${m}.js`);
 const RUNTIME_RESOLVE_TRANSITIONAL: ReadonlyArray<{
@@ -919,7 +919,7 @@ const RUNTIME_RESOLVE_TRANSITIONAL: ReadonlyArray<{
 }> = [
   {
     file: "core/layer/runtime/filterStore.ts",
-    spec: "#core/layer/resolve/filter.js",
+    spec: "#core/layer/resolve/filterEval.js",
     symbols: ["filtersEqual"],
     reason:
       "transitional: filtersEqual value import stays in the filter AST until it moves to a shared module; delete this entry with the move",
@@ -1054,7 +1054,7 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(
       runtimeResolveViolations({
         "foliplus/js/core/layer/runtime/type.ts":
-          'import type { LayerFilter } from "../resolve/filter.js";',
+          'import type { LayerFilter } from "../resolve/filterEval.js";',
       }),
     ).toEqual([]);
   });
@@ -1063,12 +1063,12 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(
       runtimeResolveViolations({
         "foliplus/js/core/layer/runtime/panes.ts":
-          'import { compileFilter } from "../resolve/filter.js";',
+          'import { compileFilter } from "../resolve/filterEval.js";',
       }),
     ).toEqual([
       [
         "core/layer/runtime/panes.ts",
-        "../resolve/filter.js",
+        "../resolve/filterEval.js",
         "runtime imports a resolve value outside the filtersEqual allowance",
       ],
     ]);
@@ -1078,7 +1078,7 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(
       runtimeResolveViolations({
         "foliplus/js/core/layer/runtime/filterStore.ts":
-          'import { type LayerFilter, filtersEqual } from "../resolve/filter.js";',
+          'import { type LayerFilter, filtersEqual } from "../resolve/filterEval.js";',
       }),
     ).toEqual([]);
   });
@@ -1087,12 +1087,12 @@ describe("core/layer runtime -> resolve boundary", () => {
     expect(
       runtimeResolveViolations({
         "foliplus/js/core/layer/runtime/filterStore.ts":
-          'import { compileFilter, filtersEqual } from "../resolve/filter.js";',
+          'import { compileFilter, filtersEqual } from "../resolve/filterEval.js";',
       }),
     ).toEqual([
       [
         "core/layer/runtime/filterStore.ts",
-        "../resolve/filter.js",
+        "../resolve/filterEval.js",
         "runtime imports a resolve value outside the filtersEqual allowance",
       ],
     ]);
@@ -1100,7 +1100,7 @@ describe("core/layer runtime -> resolve boundary", () => {
 
   it("a side-effect import of the data plane is RED", () => {
     const violations = runtimeResolveViolations({
-      "foliplus/js/core/layer/runtime/panes.ts": 'import "../resolve/filter.js";',
+      "foliplus/js/core/layer/runtime/panes.ts": 'import "../resolve/filterEval.js";',
     });
     expect(
       violations.some(

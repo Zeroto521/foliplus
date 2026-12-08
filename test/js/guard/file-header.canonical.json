@@ -176,7 +176,7 @@
   "core/layer/resolve/dimension/opacity",
   "core/layer/resolve/dimension/visibility",
   "core/layer/model/filterAst",
-  "core/layer/resolve/filter",
+  "core/layer/resolve/filterEval",
   "core/layer/resolve/filterFeature",
   "core/layer/resolve/folderView",
   "core/layer/resolve/tree",
