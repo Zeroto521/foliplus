@@ -12,8 +12,7 @@ import {
 } from "./panel.js";
 import { beginRequest, requestCurrent } from "./request.js";
 import { type SearchControlCtx, parseCoord } from "./util.js";
-import { fromWgs84, toWgs84 } from "#core/geo/index.js";
-import { createLocationMarker } from "#core/geo/locationMarker.js";
+import { createLocationMarker, fromWgs84, toWgs84 } from "#core/geo/index.js";
 import {
   type GeocodeProvider,
   type SuggestItem,
