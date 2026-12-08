@@ -24,7 +24,6 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const REPO = process.cwd();
-const OWNER = "foliplus/js/control/LayerControl/controller.ts";
 const HOST = "foliplus/js/control/LayerControl/domain/filterHost.ts";
 const MIRRORS = ["filter", "type"] as const;
 type Mirror = (typeof MIRRORS)[number];
