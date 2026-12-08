@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { vi } from "vitest";
 import {
+  ESC_PRIORITY,
   OVERLAY_IDS,
   type OverlayEntry,
   type OverlayPhase,
@@ -12,6 +13,12 @@ import {
   type OverlayRegistry,
   ensureOverlayRegistry,
 } from "#core/overlay/index.js";
+
+/** Local mirror of the registry's ESC order: it ranks by ESC_PRIORITY and
+ *  unknown ids sort last. One copy shared by every overlay aspect test
+ *  (press / topmost / panelRank) so the mirror cannot drift between them. */
+const orderOf = (id: string): number =>
+  (ESC_PRIORITY as Record<string, number>)[id] ?? Number.NEGATIVE_INFINITY;
 
 /** The id value every register call site produces, across the source tree.
  *  Two shapes exist:
@@ -186,6 +193,7 @@ export {
   child,
   escape,
   makeEntry,
+  orderOf,
   panel,
   press,
   registeredEscapeIds,

@@ -4,6 +4,7 @@ import {
   escape,
   installRegistry,
   makeEntry,
+  orderOf,
   panel,
   portalReleases,
   press,
@@ -25,11 +26,6 @@ import {
   DEFAULT_DISMISS,
   type Dismiss,
 } from "#control/LayerControl/ui/panelController.js";
-
-/** Local mirror of the retired helper: the registry ranks by ESC_PRIORITY and
- *  unknown ids sort last. */
-const orderOf = (id: string): number =>
-  (ESC_PRIORITY as Record<string, number>)[id] ?? Number.NEGATIVE_INFINITY;
 
 beforeEach(installRegistry);
 afterEach(restoreRegistry);
