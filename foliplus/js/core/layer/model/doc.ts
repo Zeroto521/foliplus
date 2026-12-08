@@ -91,8 +91,10 @@ const folderRoleOf = (key: string): LayerRole | null => {
   return role === ROLE.OVERLAY || role === ROLE.BASE ? role : null;
 };
 
-/** The bare panel-facing name encoded in a folder doc key (\"folder:overlay:roads\"
- *  → \"roads\"). Returns the input unchanged when it is not a folder doc key. */
+/** The bare key encoded in a folder doc key (\"folder:overlay:roads\" → \"roads\").
+ *  The bare key is the folder's stable identity: a rename rewrites only the
+ *  display name, so it need not spell the name. Returns the input unchanged
+ *  when it is not a folder doc key. */
 const folderBareOf = (key: string): string => {
   const role = folderRoleOf(key);
   if (role === null) return key;

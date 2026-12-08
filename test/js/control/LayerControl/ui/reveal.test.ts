@@ -77,6 +77,78 @@ describe("reveal UI intent consumer", () => {
     expect(row!.classList.contains(CONST.CLASSES.FOCUSING)).toBe(false);
   });
 
+  it("clears the fold opinion by doc key after the folder was renamed", () => {
+    // The display name no longer spells the key; keying the fold record on the
+    // name would miss the stored opinion and leave the folder folded.
+    seedControlFold({ overlay: true }, { "folder:overlay:roads": true });
+    const result = initFixture({
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "Roads",
+          layer: polygonLayer(),
+        },
+      ],
+      seedOrderTree: {
+        blocks: { roads: { kind: "folder", key: "roads", name: "Retired Roads" } },
+        roles: {
+          overlay: [
+            {
+              kind: "folder",
+              key: "roads",
+              children: [{ kind: "layer", id: "rd1" }],
+            },
+          ],
+          base: [],
+        },
+      },
+    });
+    maps.push(result.map);
+    const { ui } = result;
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(true);
+    vi.useFakeTimers();
+    expect(revealLayer(ui, "rd1")).toBe(true);
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(false);
+    expect(ui.listPanel.foldedFolders["folder:overlay:retired roads"]).toBeUndefined();
+  });
+
+  it("drops persisted fold opinions that address no folder node", () => {
+    seedControlFold(
+      {},
+      { "folder:overlay:roads": true, "folder:overlay:ghost": true, legacy: true },
+    );
+    const result = initFixture({
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "Roads",
+          layer: polygonLayer(),
+        },
+      ],
+      seedOrderTree: {
+        blocks: { roads: { kind: "folder", key: "roads", name: "Roads" } },
+        roles: {
+          overlay: [
+            {
+              kind: "folder",
+              key: "roads",
+              children: [{ kind: "layer", id: "rd1" }],
+            },
+          ],
+          base: [],
+        },
+      },
+    });
+    maps.push(result.map);
+    expect(result.ui.listPanel.foldedFolders).toEqual({
+      "folder:overlay:roads": true,
+    });
+  });
+
   it("reuses the existing highlight class and duration token, not a second CSS vocabulary", () => {
     const { ui } = fixture(false);
     vi.useFakeTimers();
@@ -193,7 +265,9 @@ describe("reveal UI intent consumer", () => {
       rank: "a0",
     } as (typeof manager.orderDoc.nodes)[string];
     ui.listPanel.foldedRoles.overlay = true;
-    const foldKey = `folder:overlay:${key}`;
+    // The opinion is stored under the folder's doc key; the old double-prefixed
+    // key (`folder:overlay:folder:overlay:roads`) was the identity bug itself.
+    const foldKey = key;
     ui.listPanel.foldedFolders[foldKey] = true;
     expect(revealLayer(ui, "rd1")).toBe(true);
     expect(ui.listPanel.foldedRoles.overlay).toBe(false);

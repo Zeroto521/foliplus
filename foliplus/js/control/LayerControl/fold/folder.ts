@@ -17,7 +17,12 @@
 // the role fold uses: an explicit EXPAND over an author default fold has to be
 // distinguishable from "never touched", or an author-folded folder can never
 // be opened by hand.
-import { NODE_KEY_PREFIX, ROLE_ORDER, normalizeFolderName } from "#core/layer/index.js";
+import {
+  NODE_KEY_PREFIX,
+  type OrderDoc,
+  ROLE_ORDER,
+  normalizeFolderName,
+} from "#core/layer/index.js";
 import type { FolderDefaults } from "#foliplus/config-schema.js";
 
 /** Build the persisted folder-fold key from the folder's stable identity.
@@ -102,4 +107,23 @@ const effectiveFolderFolded = (
   return intentOpinion[key] ?? authorKeys.has(key);
 };
 
-export { folderFoldKey, authorFoldedKeys, effectiveFolderFolded };
+/** Drop persisted opinions that no longer address a folder node: a renamed
+ *  folder's old key, a deleted folder's key, a hand-edited or legacy key, or a
+ *  layer key. The folder doc is the identity source, so a key it does not hold
+ *  can never be read again; keeping it would only grow the record forever.
+ *  This is the cleanup half of the doc-key identity - no compatibility reader
+ *  is added for the dropped keys (an upgrade loses the old opinions once). */
+const pruneFolderFolds = (
+  opinions: Readonly<Record<string, boolean>>,
+  doc: OrderDoc,
+): Record<string, boolean> => {
+  const out: Record<string, boolean> = {};
+  for (const [key, value] of Object.entries(opinions)) {
+    if (key.startsWith(NODE_KEY_PREFIX.FOLDER) && doc.nodes[key] !== undefined) {
+      out[key] = value;
+    }
+  }
+  return out;
+};
+
+export { folderFoldKey, authorFoldedKeys, effectiveFolderFolded, pruneFolderFolds };

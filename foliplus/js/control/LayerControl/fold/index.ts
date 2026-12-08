@@ -6,7 +6,12 @@
 // expanded). Callers import from this barrel so the folder and role halves stay
 // one channel and a later split does not leak into call sites.
 
-export { authorFoldedKeys, effectiveFolderFolded, folderFoldKey } from "./folder.js";
+export {
+  authorFoldedKeys,
+  effectiveFolderFolded,
+  folderFoldKey,
+  pruneFolderFolds,
+} from "./folder.js";
 export { authorDefaultRoleFolds, effectiveRoleFolded } from "./role.js";
 export {
   readFolderFold,

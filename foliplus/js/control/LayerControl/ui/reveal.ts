@@ -8,7 +8,7 @@ import {
 import { rebuildList } from "./listPanel/list.js";
 import { saveFoldState } from "./state.js";
 import type { LayerUI } from "./surface.js";
-import { ORDER_KIND, layerKeyOf } from "#core/layer/index.js";
+import { ORDER_KIND, folderBareOf, layerKeyOf } from "#core/layer/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { ensureActiveVisible } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -40,13 +40,16 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
     const node = doc.nodes[cursor];
     if (node?.kind === ORDER_KIND.FOLDER) {
       const role = node.role ?? layer.role;
-      const name = node.name ?? cursor;
+      // The fold record is keyed by the folder's stable identity (its bare
+      // doc key), never the display name: a rename keeps the key and changes
+      // the name, so keying on the name would miss the stored opinion.
+      const bare = folderBareOf(cursor);
       if (readRoleFold(ui.listPanel, role)) {
         writeRoleFold(ui.listPanel, role, false);
         changed = true;
       }
-      if (readFolderFold(ui.listPanel, role, name)) {
-        writeFolderFold(ui.listPanel, role, name, false);
+      if (readFolderFold(ui.listPanel, role, bare)) {
+        writeFolderFold(ui.listPanel, role, bare, false);
         changed = true;
       }
     }
