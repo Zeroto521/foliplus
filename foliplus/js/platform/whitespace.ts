@@ -1,4 +1,5 @@
 // platform/whitespace — the one whitespace set shared by the Python and JS hosts.
+import { SHARED_WHITESPACE_CODEPOINTS } from "./whitespaceTable.js";
 
 /** The whitespace set both stacks normalise with, as explicit code points.
  *
@@ -12,14 +13,9 @@
  *  stacks, so both sides normalise with this union rather than their host
  *  default.
  *
- *  KEEP IN STEP with SHARED_WHITESPACE_CODEPOINTS in foliplus/_whitespace.py:
- *  the cross-stack guard (test/python/guard/test_face_vocabulary.py) compares
- *  both literals. */
-const SHARED_WHITESPACE_CODEPOINTS: readonly number[] = [
-  0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x85, 0xa0, 0x1680,
-  0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009,
-  0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff,
-];
+ *  The table is data: foliplus/_whitespace.json is the single source and
+ *  whitespaceTable.ts is generated from it (script/build/emit-whitespace.mjs);
+ *  foliplus/_whitespace.py reads the same JSON. Do not hand-edit the table. */
 const SHARED_WHITESPACE_CLASS = SHARED_WHITESPACE_CODEPOINTS.map(
   codepoint => `\\u{${codepoint.toString(16)}}`,
 ).join("");
@@ -37,4 +33,4 @@ const foldSharedWhitespace = (value: string): string =>
 const trimSharedWhitespace = (value: string): string =>
   value.replace(SHARED_WHITESPACE_EDGES, "");
 
-export { SHARED_WHITESPACE_CODEPOINTS, foldSharedWhitespace, trimSharedWhitespace };
+export { foldSharedWhitespace, trimSharedWhitespace };

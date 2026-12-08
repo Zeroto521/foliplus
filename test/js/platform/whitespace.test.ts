@@ -1,51 +1,7 @@
-// platform/whitespace — the shared host-union whitespace set.
+// platform/whitespace — the shared host-union whitespace helpers.
 import { describe, expect, it } from "vitest";
-import {
-  SHARED_WHITESPACE_CODEPOINTS,
-  foldSharedWhitespace,
-  trimSharedWhitespace,
-} from "#platform/whitespace.js";
-
-/** The JavaScript host's own WhiteSpace + LineTerminator set, from the engine. */
-const jsHostWhitespace = (): number[] => {
-  const found: number[] = [];
-  for (let codepoint = 0; codepoint <= 0x10ffff; codepoint++) {
-    if (/\s/u.test(String.fromCodePoint(codepoint))) found.push(codepoint);
-  }
-  return found;
-};
-
-/** The code points Python's str.isspace() has and JavaScript's set lacks. */
-const PYTHON_ONLY = [0x1c, 0x1d, 0x1e, 0x1f, 0x85];
-
-describe("SHARED_WHITESPACE_CODEPOINTS", () => {
-  it("covers both hosts and nothing else", () => {
-    const host = new Set(jsHostWhitespace());
-    const pythonOnly = new Set(PYTHON_ONLY);
-    for (const codepoint of host) {
-      expect(SHARED_WHITESPACE_CODEPOINTS).toContain(codepoint);
-    }
-    for (const codepoint of pythonOnly) {
-      expect(SHARED_WHITESPACE_CODEPOINTS).toContain(codepoint);
-    }
-    for (const codepoint of SHARED_WHITESPACE_CODEPOINTS) {
-      expect(
-        host.has(codepoint) || pythonOnly.has(codepoint),
-        `U+${codepoint.toString(16)} is in neither host set`,
-      ).toBe(true);
-    }
-    // 25 JS host code points + the 5 Python-only ones (U+FEFF is already JS's).
-    expect(SHARED_WHITESPACE_CODEPOINTS).toHaveLength(30);
-  });
-
-  it("is sorted and unique", () => {
-    const sorted = [...SHARED_WHITESPACE_CODEPOINTS].sort((a, b) => a - b);
-    expect(SHARED_WHITESPACE_CODEPOINTS).toEqual(sorted);
-    expect(new Set(SHARED_WHITESPACE_CODEPOINTS).size).toBe(
-      SHARED_WHITESPACE_CODEPOINTS.length,
-    );
-  });
-});
+import { foldSharedWhitespace, trimSharedWhitespace } from "#platform/whitespace.js";
+import { SHARED_WHITESPACE_CODEPOINTS } from "#platform/whitespaceTable.js";
 
 describe("foldSharedWhitespace", () => {
   it.each(SHARED_WHITESPACE_CODEPOINTS)("folds U+%s", codepoint => {

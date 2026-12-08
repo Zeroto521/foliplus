@@ -1,14 +1,27 @@
-"""Tests for the shared host-union whitespace set (foliplus._whitespace)."""
+"""Tests for the shared host-union whitespace table (foliplus._whitespace)."""
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 
 from foliplus._whitespace import (
     SHARED_WHITESPACE_CODEPOINTS,
+    _parse_codepoints,
     fold_shared_whitespace,
     trim_shared_whitespace,
 )
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "foliplus" / "_whitespace.json"
+
+
+def test_the_runtime_table_is_the_committed_source() -> None:
+    assert (
+        _parse_codepoints(SOURCE.read_text(encoding="utf-8"))
+        == SHARED_WHITESPACE_CODEPOINTS
+    )
 
 
 def test_the_set_is_the_host_union() -> None:
@@ -46,3 +59,15 @@ def test_trim_keeps_internal_runs() -> None:
 def test_a_character_outside_the_set_is_kept() -> None:
     assert fold_shared_whitespace("A\u200bB") == "A\u200bB"
     assert trim_shared_whitespace("\u200bA\u200b") == "\u200bA\u200b"
+
+
+def test_the_parser_has_teeth() -> None:
+    original = _parse_codepoints(SOURCE.read_text(encoding="utf-8"))
+    mutated = SOURCE.read_text(encoding="utf-8").replace("\n  28,", "\n  27,")
+    assert mutated != SOURCE.read_text(encoding="utf-8"), (
+        "the teeth mutation did not apply"
+    )
+    assert _parse_codepoints(mutated) != original
+    for broken in ("{}", "[]", "[32, 9]", "[9, 9]", "[true]", "[1114112]", '["9"]'):
+        with pytest.raises((TypeError, ValueError)):
+            _parse_codepoints(broken)

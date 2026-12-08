@@ -221,6 +221,7 @@
   "platform/timer",
   "platform/type",
   "platform/whitespace",
+  "platform/whitespaceTable",
   "ui/buttonClassName",
   "ui/canvasLabel",
   "ui/checkbox",

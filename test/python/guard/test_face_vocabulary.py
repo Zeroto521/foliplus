@@ -11,8 +11,9 @@ stacks:
   (foliplus/_declaration/face.py vs
   foliplus/js/control/LayerControl/declared/face.ts);
 * the whitespace a declared string is trimmed of, as explicit code points
-  (SHARED_WHITESPACE_CODEPOINTS in foliplus/_whitespace.py and in
-  foliplus/js/platform/whitespace.ts). The set is the UNION of
+  (the machine-readable source foliplus/_whitespace.json, which
+  foliplus/_whitespace.py reads, and the generated
+  foliplus/js/platform/whitespaceTable.ts). The set is the UNION of
   Python's str.isspace() and JavaScript's WhiteSpace/LineTerminator sets: the
   hosts disagree on U+001C-U+001F / U+0085 / U+FEFF, and an author pasting from
   rich text or CJK input brings U+2000-U+200A, U+2028/U+2029, U+202F, U+205F,
@@ -39,6 +40,7 @@ itself is proven to notice.
 from __future__ import annotations
 
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -52,8 +54,8 @@ JS_PARSE = (
     ROOT / "foliplus" / "js" / "control" / "LayerControl" / "declared" / "face.ts"
 )
 JS_TRIM = ROOT / "foliplus" / "js" / "control" / "LayerControl" / "declared" / "trim.ts"
-PYTHON_WHITESPACE = ROOT / "foliplus" / "_whitespace.py"
-JS_WHITESPACE = ROOT / "foliplus" / "js" / "platform" / "whitespace.ts"
+PYTHON_WHITESPACE = ROOT / "foliplus" / "_whitespace.json"
+JS_WHITESPACE = ROOT / "foliplus" / "js" / "platform" / "whitespaceTable.ts"
 
 _TABLE_NAMES = ("_ICON_FACE_KEYS", "_MARKER_FACE_KEYS")
 _JS_TABLE_NAMES = ("ICON_FACE_KEYS", "MARKER_FACE_KEYS")
@@ -208,21 +210,16 @@ def js_face_tables(
 
 
 def python_trim_codepoints(source: str | None = None) -> tuple[int, ...]:
-    """The explicit whitespace set every declared-string reader trims."""
-    tree = ast.parse(_python_whitespace_source(source))
-    for node in tree.body:
-        if not isinstance(node, ast.AnnAssign):
-            continue
-        target = node.target
-        if isinstance(target, ast.Name) and target.id == "SHARED_WHITESPACE_CODEPOINTS":
-            assert node.value is not None, "SHARED_WHITESPACE_CODEPOINTS has no value"
-            value = ast.literal_eval(node.value)
-            codepoints = tuple(int(codepoint) for codepoint in value)
-            assert codepoints, "SHARED_WHITESPACE_CODEPOINTS parsed to an empty tuple"
-            return codepoints
-    raise AssertionError(
-        "SHARED_WHITESPACE_CODEPOINTS not found in foliplus/_whitespace.py"
-    )
+    """The explicit whitespace set every declared-string reader trims.
+
+    Read from the machine-readable source (foliplus/_whitespace.json) that
+    both stacks derive from, not from a hand-written Python literal.
+    """
+    raw = json.loads(_python_whitespace_source(source))
+    assert isinstance(raw, list), "the whitespace source is not a JSON array"
+    codepoints = tuple(int(codepoint) for codepoint in raw)
+    assert codepoints, "the whitespace source parsed to an empty tuple"
+    return codepoints
 
 
 def js_trim_codepoints(source: str | None = None) -> tuple[int, ...]:
@@ -239,13 +236,13 @@ def js_trim_codepoints(source: str | None = None) -> tuple[int, ...]:
         re.S,
     )
     assert match is not None, (
-        "SHARED_WHITESPACE_CODEPOINTS not found in platform/whitespace.ts"
+        "SHARED_WHITESPACE_CODEPOINTS not found in platform/whitespaceTable.ts"
     )
     codepoints = tuple(
         int(token.strip(), 0) for token in match.group(1).split(",") if token.strip()
     )
     assert codepoints, (
-        "SHARED_WHITESPACE_CODEPOINTS in platform/whitespace.ts parsed to an empty array"
+        "SHARED_WHITESPACE_CODEPOINTS in platform/whitespaceTable.ts parsed to an empty array"
     )
     return codepoints
 
@@ -380,7 +377,7 @@ def test_the_vocabulary_parser_has_teeth() -> None:
 
 def test_the_python_trim_parser_has_teeth() -> None:
     original = python_trim_codepoints()
-    mutated = _python_whitespace_source().replace("    0x2003,  # em space\n", "")
+    mutated = _python_whitespace_source().replace("\n  8195,", "\n  8196,")
     assert mutated != _python_whitespace_source(), "the teeth mutation did not apply"
     assert python_trim_codepoints(mutated) != original
 
@@ -406,7 +403,7 @@ def test_the_js_trim_parser_refuses_a_missing_or_empty_literal() -> None:
     empty_ts = "const SHARED_WHITESPACE_CODEPOINTS: readonly number[] = [];\n"
     with pytest.raises(AssertionError, match="empty array"):
         js_trim_codepoints(empty_ts)
-    empty_py = "SHARED_WHITESPACE_CODEPOINTS: tuple[int, ...] = ()\n"
+    empty_py = "[]\n"
     with pytest.raises(AssertionError, match="empty tuple"):
         python_trim_codepoints(empty_py)
 

@@ -23,6 +23,7 @@ from foliplus._declaration import (
     normalise_icon_face,
     normalise_marker_face,
 )
+from foliplus._whitespace import SHARED_WHITESPACE_CODEPOINTS
 
 _KEYS = {
     "glyph": ("glyph",),
@@ -202,8 +203,6 @@ class TestNormaliseIconFace:
         assert out == {"glyph": "star", "color": "#ff0000"}
 
     def test_the_whole_shared_whitespace_set_is_one_literal(self) -> None:
-        from foliplus._whitespace import SHARED_WHITESPACE_CODEPOINTS
-
         for codepoint in SHARED_WHITESPACE_CODEPOINTS:
             trim = chr(codepoint)
             out = normalise_icon_face(

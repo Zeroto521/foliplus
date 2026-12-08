@@ -109,7 +109,7 @@
 - `sanitize`: the third-party SVG gate closes CSS fetch channels and drops dangling paint references, so a kept `<style>` cannot load a resource ([#1791](https://github.com/Zeroto521/foliplus/pull/1791))
 - `core/geo`: a CRS conversion validates its input domain, so an invalid coordinate is left unconverted with one warning, and raw `gcoord` calls stay in their one owner ([#1906](https://github.com/Zeroto521/foliplus/pull/1906))
 - JS runtime: a second runtime on one page (two Figures, a re-executed script, a hot reload that keeps the page state) keeps the first build's shared module instances instead of replacing `window.foliplus.core` / `.platform` / `.ui` while the version and `BaseControl` stay from the first ([#1925](https://github.com/Zeroto521/foliplus/pull/1925))
-- `LayerControl` / `core/layer`: a folder name normalises with one shared host-union whitespace set on both stacks, so a name carrying a BOM or a C0/C1 separator is one folder instead of two and the 64 code point cap agrees across stacks; stored folder keys containing those characters change once ([#2041](https://github.com/Zeroto521/foliplus/pull/2041))
+- `LayerControl`: folder names normalise the same whitespace set on both stacks so BOM/C0-C1 separators do not split a folder ([#2041](https://github.com/Zeroto521/foliplus/pull/2041))
 
 ## [v0.4.1] (2026-10-18)
 

@@ -25,14 +25,12 @@ import { LABEL_SIZE } from "#ui/index.js";
 
 const PY_FOLDER = "foliplus/control/LayerControl/_folder.py";
 const PY_FOLDER_NAME = "foliplus/_declaration/folder.py";
-const PY_WHITESPACE = "foliplus/_whitespace.py";
 const PY_KEY = "foliplus/_declaration/key.py";
 const PY_LABEL = "foliplus/_declaration/label.py";
 const PY_PAINT = "foliplus/_declaration/paint.py";
 const PY_ROLE = "foliplus/control/LayerControl/_role.py";
 const PY_SPEC = "foliplus/control/LayerControl/_spec.py";
 const JS_FOLDER = "foliplus/js/core/layer/model/folderName.ts";
-const JS_WHITESPACE = "foliplus/js/platform/whitespace.ts";
 const JS_FORM = "foliplus/js/ui/form/form.ts";
 const JS_COLOR = "foliplus/js/platform/color.ts";
 const JS_ROLE = "foliplus/js/core/layer/const.ts";
@@ -191,10 +189,6 @@ const sortedRecord = (record: Record<string, string[]>): string =>
       .map(key => [key, record[key]]),
   );
 
-/** The code points of a Python tuple or TS array literal, in declaration order. */
-const codepointHexes = (literal: string): number[] =>
-  [...literal.matchAll(/0x([0-9a-fA-F]+)/g)].map(match => parseInt(match[1], 16));
-
 /** True when name is imported from module, whatever the import style: one
  *  line, parenthesised multi-line, reordered names, or aliased. Pinning one
  *  exact import statement would false-fail on a legal reformat. */
@@ -302,41 +296,6 @@ const TWIN_SUBJECTS: TwinSubject[] = [
             "\u0085",
           ]) {
             expect(fold(`A${char}B`), JSON.stringify(char)).toBe("a b");
-          }
-        },
-      },
-    ],
-  },
-  {
-    name: "shared whitespace set",
-    reason:
-      "the Python and JS hosts normalise with one explicit union set, so a cross-stack key cannot split",
-    py: {
-      file: PY_WHITESPACE,
-      locator: /SHARED_WHITESPACE_CODEPOINTS: tuple\[int, \.\.\.\] = \(([\s\S]*?)\n\)/,
-    },
-    js: {
-      file: JS_WHITESPACE,
-      locator:
-        /const SHARED_WHITESPACE_CODEPOINTS: readonly number\[\] = \[([\s\S]*?)\];/,
-    },
-    compare: (py, js) => {
-      assertCrossLangLiteral(
-        JSON.stringify(codepointHexes(py)),
-        JSON.stringify(codepointHexes(js)),
-        "shared whitespace set",
-      );
-    },
-    extras: [
-      {
-        name: "is exactly the two hosts' union",
-        run: py => {
-          const set = new Set(codepointHexes(py));
-          expect(set.size).toBe(30);
-          // Both host defaults are represented: the JS-only BOM and the
-          // Python-only C0 separators / NEL.
-          for (const codepoint of [0x1c, 0x1d, 0x1e, 0x1f, 0x85, 0xfeff]) {
-            expect(set).toContain(codepoint);
           }
         },
       },

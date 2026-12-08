@@ -10,10 +10,14 @@ sections.
 
 from __future__ import annotations
 
+import json
 import warnings
 
+import folium
 import pytest
+from conftest import feature_collection
 
+from foliplus import LayerControl, _declaration
 from foliplus.control.LayerControl._folder import _folder_key, normalise_folders
 
 
@@ -162,19 +166,14 @@ class TestLayerControlFoldersConfig:
     """LayerControl(folders=...) serialises the normalised config."""
 
     def test_default_folders_is_none(self) -> None:
-        from foliplus import LayerControl
 
         assert LayerControl().folders is None
 
     def test_folders_is_a_config_field(self) -> None:
-        from foliplus import LayerControl
 
         assert "folders" in LayerControl._config_fields
 
     def test_folders_serialises_into_config(self) -> None:
-        import folium
-
-        from foliplus import LayerControl
 
         ctrl = LayerControl(folders={"overlay": [{"name": "业务数据", "folded": True}]})
         # No layer claims the declared folder yet, so serialising it warns; the
@@ -187,9 +186,6 @@ class TestLayerControlFoldersConfig:
         }
 
     def test_invalid_folders_serialises_as_none(self) -> None:
-        import folium
-
-        from foliplus import LayerControl
 
         ctrl = LayerControl(folders="bad")
         assert ctrl._build_config()["folders"] is None
@@ -202,14 +198,10 @@ class TestUnclaimedFolderDeclaration:
     def _fresh_reports(self) -> None:
         # warn_foliplus deduplicates through a process-wide set; clear it so
         # each test sees the warning it would see on a fresh render.
-        from foliplus import _declaration
 
         _declaration.foliplus_reports.clear()
 
     def test_unclaimed_folder_warns(self) -> None:
-        import folium
-
-        from foliplus import LayerControl
 
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         LayerControl(folders={"overlay": [{"name": "Phantom", "folded": True}]}).add_to(
@@ -223,10 +215,6 @@ class TestUnclaimedFolderDeclaration:
         ]
 
     def test_claimed_folder_is_quiet(self) -> None:
-        import folium
-        from conftest import feature_collection
-
-        from foliplus import LayerControl
 
         layer = folium.GeoJson(
             feature_collection(), name="L", foliplus={"folder": "Live"}
@@ -245,11 +233,6 @@ class TestUnclaimedFolderDeclaration:
         # A miss warns but is not a rejection: the declaration stays in CONF so a
         # later layer can claim it; it does not create a row on its own. Render
         # the control alone (no layers) and read the serialised folders= payload.
-        import json
-
-        import folium
-
-        from foliplus import LayerControl
 
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         LayerControl(folders={"overlay": [{"name": "Phantom", "folded": True}]}).add_to(
