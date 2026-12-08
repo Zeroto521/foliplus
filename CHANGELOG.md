@@ -109,6 +109,7 @@
 - `sanitize`: the third-party SVG gate closes CSS fetch channels and drops dangling paint references, so a kept `<style>` cannot load a resource ([#1791](https://github.com/Zeroto521/foliplus/pull/1791))
 - `core/geo`: a CRS conversion validates its input domain, so an invalid coordinate is left unconverted with one warning, and raw `gcoord` calls stay in their one owner ([#1906](https://github.com/Zeroto521/foliplus/pull/1906))
 - JS runtime: a second runtime on one page (two Figures, a re-executed script, a hot reload that keeps the page state) keeps the first build's shared module instances instead of replacing `window.foliplus.core` / `.platform` / `.ui` while the version and `BaseControl` stay from the first ([#1925](https://github.com/Zeroto521/foliplus/pull/1925))
+- `LayerControl` / `core/layer`: a content change (a provider's data update or a direct `LayerAPI.dataChanged`) invalidates one derived filter snapshot, replays the committed filter classes and repaints the row once; persisting a filter condition no longer re-enters that content funnel, so a committed write projects the hidden class exactly once ([#1997](https://github.com/Zeroto521/foliplus/pull/1997))
 
 ## [v0.4.1] (2026-10-18)
 
