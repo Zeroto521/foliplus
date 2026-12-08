@@ -100,7 +100,11 @@ const loadAllowlistEntries = (allowlistPath, repo) => {
     ) {
       throw new Error("each merge-fidelity allowlist entry needs { file, reason }");
     }
-    if (entry.mainBlob !== undefined && typeof entry.mainBlob !== "string") {
+    if (
+      entry.mainBlob !== undefined &&
+      entry.mainBlob !== null &&
+      typeof entry.mainBlob !== "string"
+    ) {
       throw new Error("merge-fidelity allowlist mainBlob must be a string");
     }
   }
@@ -120,7 +124,9 @@ const loadAllowlist = (allowlistPath, repo) =>
 const loadAllowlistPins = (allowlistPath, repo) => {
   const pins = new Map();
   for (const entry of loadAllowlistEntries(allowlistPath, repo)) {
-    if (typeof entry.mainBlob === "string" && entry.mainBlob !== "") {
+    // null is a real pin: the file is absent at main, so only an absent file
+    // still matches it (blobId returns null there too).
+    if (entry.mainBlob === null || (typeof entry.mainBlob === "string" && entry.mainBlob !== "")) {
       pins.set(normalizeRepoPath(entry.file), entry.mainBlob);
     }
   }
