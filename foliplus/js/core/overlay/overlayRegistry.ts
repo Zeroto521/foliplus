@@ -23,6 +23,7 @@
 // same target. Registration order is never the order surfaces are consulted.
 import { rankForId } from "./panelRank.js";
 import { isInsideOverlay } from "./pressInside.js";
+import { isNativeEditor } from "#platform/inputOwnership.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("Overlay");
@@ -214,11 +215,13 @@ const nodeOf = (target: EventTarget | null): Node | null => {
 const elementOf = (target: Node): Element | null =>
   target.nodeType === 1 ? (target as Element) : target.parentElement;
 
-const isEditable = (target: Node): boolean => {
-  const element = elementOf(target)!;
-  const tag = element.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-  return element instanceof HTMLElement && element.isContentEditable;
+/** Whether Escape belongs to a native editor under the target. The editor
+ *  definition lives in platform/inputOwnership (one owner for both key
+ *  dispatch and this passthrough); a target that is not an element - the
+ *  document itself is a real keydown target - is not an editor. */
+const isEditable = (target: Node | null): boolean => {
+  const element = target ? elementOf(target) : null;
+  return element !== null && isNativeEditor(element);
 };
 
 /** Containment is asked of the panels only. A node the surface portalled
@@ -495,7 +498,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
       this.notifyEscape({ handled: false, entryId: null, target, origin: "capture" });
       return;
     }
-    if (top.escPassthroughOnEditable && isEditable(target!)) {
+    if (top.escPassthroughOnEditable && isEditable(target)) {
       // The editor keeps Escape (commit/cancel) and the dispatch consumes
       // nothing; the row cursor still hears today's outcome — a handled close
       // for cursor purposes — exactly once.

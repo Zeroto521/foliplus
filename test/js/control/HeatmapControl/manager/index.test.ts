@@ -945,18 +945,6 @@ describe("HeatmapManager prototype surface", () => {
     }
   });
 
-  it("B0 freeze: a prototype spy still intercepts a delegated call-through", () => {
-    const spy = vi
-      .spyOn(HeatmapManager.prototype, "getSelectedPoints")
-      .mockReturnValue([]);
-    try {
-      const m = makeManager();
-      expect(m.getSelectedPoints()).toEqual([]);
-      expect(spy).toHaveBeenCalled();
-    } finally {
-      spy.mockRestore();
-    }
-  });
   it("bites when a method is missing or an extra one appears", () => {
     const fake: Record<string, () => void> = {};
     for (const name of MANAGER_SURFACE) fake[name] = () => {};

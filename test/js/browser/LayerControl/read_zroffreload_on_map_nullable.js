@@ -9,7 +9,8 @@
   if (!api) return null;
   const layer = api.layers.find(l => l.name === "ZROffReload");
   if (!layer) return null;
-  const leafletLayer = api.findLayer(layer.id);
+  const mgr = window.__layerCtrl && window.__layerCtrl.mgr;
+  const leafletLayer = mgr ? mgr.findLayer(layer.id) : null;
   if (!leafletLayer) return null;
   return map.hasLayer(leafletLayer);
 };
