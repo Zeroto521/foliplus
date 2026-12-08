@@ -42,6 +42,10 @@ const HEX_FN = "isHexColor";
 
 //: The readers that exist today. New entries are picked up by discovery; this
 //: pin only forces a human to look at a newly appearing reader.
+/** The declared readers that call isHexColor on a host-trimmed value. Each
+ *  entry owns one channel (face = icon/marker face, fill, marker chassis,
+ *  parse = the shared parser), so a new reader must be added here: the
+ *  assertion below names this list when the tree drifts. */
 const EXPECTED_HEX_READERS = ["face.ts", "fill.ts", "marker.ts", "parse.ts"];
 
 const filePath = (name: string): string => `${DECLARED_DIR}/${name}`;
