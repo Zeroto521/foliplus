@@ -204,35 +204,44 @@ IIFE_ENTRY_RE = re.compile(r"new\s+\w+Control\s*\(")
 # Regex patterns for parsing TS imports/exports
 # ---------------------------------------------------------------------------
 
+# Every dependency pattern is anchored to the start of a line. String
+# contents are preserved by strip_for_parsing (the import specifier IS a
+# string), so without the anchor an import-looking sequence inside a string
+# literal would register a dependency that does not exist. A statement that
+# starts a line is the shape the scanner trusts; a multiline template that
+# spells one at a line start stays a documented residual.
+_STMT = r"^[ \t]*"
+
 # Named import: `import { X, Y as Z } from "./g.js"` (with optional `type`)
 IMPORT_NAMED_RE = re.compile(
-    r'import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE | re.DOTALL,
 )
-# Star import: `import * as ns from "./g.js"`
+# Star import: `import * as ns from "./g.js"`, also `import type * as ns`
 IMPORT_STAR_RE = re.compile(
-    r'import\s+\*\s+as\s+\w+\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'import\s+(?:type\s+)?\*\s+as\s+\w+\s+from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE | re.DOTALL,
 )
-# Default import: `import X from "./g.js"`
+# Default import: `import X from "./g.js"`, also `import type X from`
 IMPORT_DEFAULT_RE = re.compile(
-    r'import\s+(?!type\b)(?!type\s*\{)(\w+)\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'import\s+(?!type\s*\{)(?:type\s+)?(\w+)\s+from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE,
 )
 
 # Named re-export: `export { X, Y as Z } from "./g.js"` (with optional `type`)
 EXPORT_RE_EXPORT_RE = re.compile(
-    r'export\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'export\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE | re.DOTALL,
 )
-# Star re-export: `export * from "./g.js"`
+# Star re-export: `export * from "./g.js"`, also `export * as ns from` and
+# `export type * from` - every form forwards the source module.
 EXPORT_STAR_RE = re.compile(
-    r'export\s+\*\s+from\s+["\']([^"\']+)["\'];?',
+    _STMT + r'export\s+(?:type\s+)?\*\s*(?:as\s+\w+\s+)?from\s+["\']([^"\']+)["\'];?',
     re.MULTILINE | re.DOTALL,
 )
 # Named export (no `from`): `export { X, Y }` or `export type { X }`
 EXPORT_NAMED_RE = re.compile(
-    r"export\s+(?:type\s+)?\{([^}]+)\}\s*(?!\s*from)",
+    _STMT + r"export\s+(?:type\s+)?\{([^}]+)\}\s*(?!\s*from)",
     re.MULTILINE | re.DOTALL,
 )
 # Inline export: `export const X`, `export function X`, `export class X`,
