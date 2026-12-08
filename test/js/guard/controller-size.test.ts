@@ -1,4 +1,3 @@
-// test/js/guard/controller-size.test.ts
 // test/js/guard/controller-size.test.ts — controller.ts stays on its line ratchet.
 //
 // I10a splits controller.ts by domain ownership. Line volume is the one measure

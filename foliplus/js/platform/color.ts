@@ -41,15 +41,22 @@ const parseColorAlpha = (css: string): { hex: string; alpha: number } | null => 
     return { hex: hex.toLowerCase(), alpha: 100 };
   }
   // The browser serializes style.color as rgb()/rgba(), either in the legacy
-  // comma form or in the CSS Color 4 space form with an optional "/ alpha"
-  // (the alpha may be a percentage). One tokenizer reads both: the separator
-  // set is the same, only the channel count differs.
+  // comma form (3 or 4 comma-separated components) or in the CSS Color 4 space
+  // form with an optional "/ alpha" (the alpha may be a percentage). The two
+  // shapes are matched separately: a mixed separator is invalid CSS and must
+  // not be guessed into a color.
   m = /^rgba?\(([^()]*)\)$/.exec(value);
   if (m) {
-    const parts = m[1].split(/[\s,/]+/).filter(Boolean);
-    if (parts.length === 3 || parts.length === 4) {
-      const channels = parts.slice(0, 3).map(Number);
-      const alphaPart = parts[3];
+    const comma =
+      /^\s*([^\s,/]+)\s*,\s*([^\s,/]+)\s*,\s*([^\s,/]+)\s*(?:,\s*([^\s,/]+)\s*)?$/.exec(
+        m[1],
+      );
+    const space =
+      /^\s*([^\s,/]+)\s+([^\s,/]+)\s+([^\s,/]+)\s*(?:\/\s*([^\s,/]+)\s*)?$/.exec(m[1]);
+    const match = comma ?? space;
+    if (match) {
+      const channels = [match[1], match[2], match[3]].map(Number);
+      const alphaPart = match[4];
       const alpha =
         alphaPart === undefined
           ? 1
