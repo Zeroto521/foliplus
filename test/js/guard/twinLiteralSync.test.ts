@@ -36,6 +36,8 @@ const JS_FORMAT = "foliplus/js/platform/format.ts";
 const TS_SCHEMA = "foliplus/js/config-schema.ts";
 const PY_FACE = "foliplus/_declaration/face.py";
 const JS_FACE = "foliplus/js/control/LayerControl/declared/face.ts";
+const PY_FILTER = "foliplus/_declaration/filter.py";
+const JS_FILTER_AST = "foliplus/js/core/layer/model/filterAst.ts";
 
 /** LABEL_SIZE_MIN / LABEL_SIZE_MAX in the Python declaration, as text. */
 const pyLabelBound = (name: "LABEL_SIZE_MIN" | "LABEL_SIZE_MAX"): RegExp =>
@@ -565,6 +567,19 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         JSON.stringify(schemaFormats(js)),
         "generated NumberStyle",
       );
+    },
+  },
+  {
+    name: "filter op between",
+    reason:
+      "the Python declaration writer emits the op word the JS filter AST and evaluator switch on",
+    py: {
+      file: PY_FILTER,
+      locator: /FILTER_OP_BETWEEN\s*=\s*"([^"]+)"/,
+    },
+    js: {
+      file: JS_FILTER_AST,
+      locator: /BETWEEN\s*:\s*"([^"]+)"/,
     },
   },
 ];

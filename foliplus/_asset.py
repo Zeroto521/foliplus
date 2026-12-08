@@ -10,6 +10,7 @@ build-artifact knowledge lives next to it as `_asset`.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 from textwrap import dedent
@@ -109,16 +110,22 @@ def _dist_signature(name: str | None = None) -> _DistSignature:
 
 @lru_cache(maxsize=8)
 def _build_shared_header_cached(
-    dist_signature: _DistSignature, locale_signature: object
+    dist_signature: _DistSignature,
+    locale_signature: object,
+    components: tuple[str, ...] | None,
 ) -> str:
     """Build the shared asset bundle (cache implementation).
 
     Contains the merged shared stylesheet (all of css/common/), runtime.js
     (with runtime/*.js bundled in), the common locale tables (shared by
-    all components), and the per-component locale tables (all languages for
-    all components, so the browser can auto-detect language at runtime).
-    The caller passes the current dist/locale fingerprints as cache keys, so a
-    rebuild in the same process is visible without clearing a cache by hand.
+    all components), and the per-component locale tables for the controls
+    actually present on the figure (the components tuple; None keeps every
+    component for direct callers). Every language of an included component is
+    kept: the browser auto-detects the language at runtime, so the control
+    set is the only part that may be trimmed. The caller passes the current
+    dist/locale fingerprints and the component set as cache keys, so a rebuild
+    or a page with a different control set is visible without clearing the
+    cache by hand.
     """
     missing = [
         a
@@ -146,7 +153,7 @@ def _build_shared_header_cached(
         "<script>\n"
         "window.foliplus = window.foliplus || {};\n"
         f"window.foliplus.localeTables = {_safe_json(_load_tables('common.*.json'))};\n"
-        f"window.foliplus.componentTables = {_safe_json(_load_component_tables())};\n"
+        f"window.foliplus.componentTables = {_safe_json(_component_tables_for(components))};\n"
         f"window.foliplus.schema_fingerprint = {_safe_json(schema_fingerprint())};\n"
         "</script>\n"
         "<script>\n"
@@ -155,9 +162,27 @@ def _build_shared_header_cached(
     )
 
 
-def _build_shared_header() -> str:
-    """Build the shared header, cached by dist freshness and locale bytes."""
-    return _build_shared_header_cached(_dist_signature(), _locale_signature())
+def _component_tables_for(
+    components: tuple[str, ...] | None,
+) -> dict[str, dict[str, dict[str, str]]]:
+    """Per-component locale tables for the controls on the figure.
+
+    None keeps every component (direct callers); a tuple keeps exactly the
+    named ones, each with all its languages so runtime auto-detection still
+    works. A page with one control must not ship the other seven.
+    """
+    tables = _load_component_tables()
+    if components is None:
+        return tables
+    wanted = set(components)
+    return {name: langs for name, langs in tables.items() if name in wanted}
+
+
+def _build_shared_header(components: Iterable[str] | None = None) -> str:
+    """Build the shared header, cached by dist freshness, locale bytes and the
+    figure's control set (so a one-control page and a full page differ)."""
+    key = None if components is None else tuple(sorted(set(components)))
+    return _build_shared_header_cached(_dist_signature(), _locale_signature(), key)
 
 
 def _load_asset(artifact: Path) -> str:

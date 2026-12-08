@@ -537,6 +537,10 @@ describe("manager.init — six-phase order and data flow", () => {
     // pinned order.
     const CANONICAL = [...PHASES];
     expect(calls).toEqual(CANONICAL);
+    // The matcher discrimination below is only a proof while the reversed order
+    // differs from the canonical one; pin that premise so a future reorder into
+    // a palindrome cannot silently turn it into a tautology.
+    expect([...CANONICAL].reverse()).not.toEqual(CANONICAL);
     // The matcher itself discriminates: the same assertion on a swapped
     // sequence throws. This pins the sensitivity proof directly instead of
     // trusting not.toEqual plus a spot check of one call.

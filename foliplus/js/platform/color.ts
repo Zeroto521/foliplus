@@ -22,11 +22,11 @@ const isHexColor = (value: unknown): value is string =>
 
 /** Parse a CSS color string into its hex + alpha-percent pair.
  *
- *  Accepts #rgb, #rrggbb and the rgb()/rgba() forms: legacy comma syntax
- *  rgb(r, g, b) / rgba(r, g, b, a), and CSS Color 4 space syntax
- *  rgb(r g b) / rgb(r g b / a) with alpha as a 0-1 number or a percentage.
- *  The browser normalizes style.color to these forms; a missing alpha means
- *  100 (opaque). Returns null for a value we cannot turn
+ *  Accepts #rgb, #rrggbb, rgb(r, g, b) and rgba(r, g, b, a), in the legacy
+ *  comma form or the CSS Color 4 space/slash form (rgb(255 0 0 / 50%)) with an
+ *  optional percentage alpha. The browser normalizes style.color to the
+ *  rgb/rgba forms with a as a 0-1 float; a missing alpha means 100 (opaque).
+ *  Returns null for a value we cannot turn
  *  into a hex+alpha pair — a named color, a CSS variable, an empty string —
  *  so the caller keeps the raw string and treats it as opaque (honest: the
  *  author painted a name the derive must not re-invent). */
@@ -43,15 +43,22 @@ const parseColorAlpha = (css: string): { hex: string; alpha: number } | null => 
     return { hex: hex.toLowerCase(), alpha: 100 };
   }
   // The browser serializes style.color as rgb()/rgba(), either in the legacy
-  // comma form or in the CSS Color 4 space form with an optional "/ alpha"
-  // (the alpha may be a percentage). One tokenizer reads both: the separator
-  // set is the same, only the channel count differs.
+  // comma form (3 or 4 comma-separated components) or in the CSS Color 4 space
+  // form with an optional "/ alpha" (the alpha may be a percentage). The two
+  // shapes are matched separately: a mixed separator is invalid CSS and must
+  // not be guessed into a color.
   m = /^rgba?\(([^()]*)\)$/.exec(value);
   if (m) {
-    const parts = m[1].split(/[\s,/]+/).filter(Boolean);
-    if (parts.length === 3 || parts.length === 4) {
-      const channels = parts.slice(0, 3).map(Number);
-      const alphaPart = parts[3];
+    const comma =
+      /^\s*([^\s,/]+)\s*,\s*([^\s,/]+)\s*,\s*([^\s,/]+)\s*(?:,\s*([^\s,/]+)\s*)?$/.exec(
+        m[1],
+      );
+    const space =
+      /^\s*([^\s,/]+)\s+([^\s,/]+)\s+([^\s,/]+)\s*(?:\/\s*([^\s,/]+)\s*)?$/.exec(m[1]);
+    const match = comma ?? space;
+    if (match) {
+      const channels = [match[1], match[2], match[3]].map(Number);
+      const alphaPart = match[4];
       const alpha =
         alphaPart === undefined
           ? 1

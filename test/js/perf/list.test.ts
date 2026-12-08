@@ -50,6 +50,11 @@
 // coarse shadow, and the operation-count test below is the exact,
 // machine-independent guard. A faster rebuild must not make an unchanged
 // round look worse, so the threshold must not track the rebuild's speed.
+//
+// Known boundary: a host whose clock does not advance skips the timing
+// assertion at runtime (ctx.skip), so that run contributes no timing sample.
+// The skip is deliberate (not a CI opt-out) and the functional suites still
+// cover the code; this header records it so the gap is not silently lost.
 import { attachedPanel, initFixture } from "../control/LayerControl/ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 

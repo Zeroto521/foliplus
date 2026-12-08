@@ -440,12 +440,23 @@ describe("production type-system bypasses", () => {
 // turns the false-positive cases red while the escape cases stay green.
 // Derived from BANNED, not restated: a directive pattern change must reach the
 // teeth, or they would keep testing a stale copy.
-const TS_DIRECTIVE = new RegExp(
-  BANNED.filter(p => p.surface === "comments")
-    .map(p => p.re.source)
-    .join("|"),
-  "g",
-);
+/** One regex per comment-surface entry, each kept with its own flags: joining
+ *  their sources into one pattern drops per-entry flags and renumbers capture
+ *  groups, so a backreference in one entry could resolve inside another. */
+const TS_DIRECTIVES: readonly RegExp[] = BANNED.filter(
+  p => p.surface === "comments",
+).map(p => p.re);
+const countDirectives = (
+  source: string,
+  patterns: readonly RegExp[] = TS_DIRECTIVES,
+): number =>
+  patterns.reduce((n, re) => {
+    const flags = re.flags.includes("g") ? re.flags : `${re.flags}g`;
+    return (
+      n +
+      (sourceViews(source).comments.match(new RegExp(re.source, flags)) || []).length
+    );
+  }, 0);
 const countOn = (source: string, re: RegExp, surface: Surface = "code"): number =>
   (sourceViews(source)[surface].match(re) || []).length;
 
@@ -475,6 +486,10 @@ describe("bypass scan teeth", () => {
     // countable allowance BANNED's comment describes - this pin turns such a
     // silent narrowing red.
     expect(countOn("const x = y as any[];", AS_ANY)).toBe(1);
+    // Same word-boundary effect for a type argument and an indexed access:
+    // `<` and `[` are non-word characters, so both stay inside the match.
+    expect(countOn("const x = y as any<Row>;", AS_ANY)).toBe(1);
+    expect(countOn("const x = y as any[number];", AS_ANY)).toBe(1);
   });
 
   it("ignores `as any` in strings, regexes and plain templates", () => {
@@ -523,10 +538,18 @@ describe("bypass scan teeth", () => {
   });
 
   it("matches @ts-* directives in comments only", () => {
-    expect(countOn("// @ts-ignore\nconst x = y;", TS_DIRECTIVE, "comments")).toBe(1);
-    expect(countOn("/* @ts-nocheck */", TS_DIRECTIVE, "comments")).toBe(1);
-    expect(countOn('const s = "@ts-ignore";', TS_DIRECTIVE, "comments")).toBe(0);
-    expect(countOn("const re = /@ts-ignore/;", TS_DIRECTIVE, "comments")).toBe(0);
+    expect(countDirectives("// @ts-ignore\nconst x = y;")).toBe(1);
+    expect(countDirectives("/* @ts-nocheck */")).toBe(1);
+    expect(countDirectives('const s = "@ts-ignore";')).toBe(0);
+    expect(countDirectives("const re = /@ts-ignore/;")).toBe(0);
+  });
+
+  it("keeps each directive's own flags and capture groups", () => {
+    // A per-entry flag or backreference is what a joined source would lose:
+    // /@ts-ignore/i must stay case-insensitive, and (a)\1 must keep referring
+    // to its own group even when another entry declares one first.
+    expect(countDirectives("// @TS-IGNORE", [/@ts-ignore/i])).toBe(1);
+    expect(countDirectives("// aa", [/x(y)/, /(a)\1/])).toBe(1);
   });
 
   it("ignores a narrow cast described in a comment", () => {
@@ -543,6 +566,14 @@ describe("bypass scan teeth", () => {
     expect(countOn("const x = y as unknown as Row; // as never", NARROW_CAST_RE)).toBe(
       1,
     );
+    // Reverse teeth: the comment surface keeps the text the code surface
+    // blanks. A leak of comment text into code makes the first count 1, and a
+    // comments surface that were blanked too makes the second 0 - either break
+    // is visible instead of silently passing.
+    expect(countOn("const x = y; // as unknown as Row", NARROW_CAST_RE)).toBe(0);
+    expect(
+      countOn("const x = y; // as unknown as Row", NARROW_CAST_RE, "comments"),
+    ).toBe(1);
   });
 
   it("never lets the raw prefilter hide a real match", () => {
@@ -609,7 +640,7 @@ describe("bypass scan teeth", () => {
     expect(countOn('const s = "/*"; const x = y as any;', AS_ANY)).toBe(1);
     expect(countOn("const t = `//`; const x = y as any;", AS_ANY)).toBe(1);
     // The same marker in a literal is not a comment for the directive surface.
-    expect(countOn('const s = "// @ts-ignore";', TS_DIRECTIVE, "comments")).toBe(0);
+    expect(countDirectives('const s = "// @ts-ignore";')).toBe(0);
   });
 
   it("masks exactly the literal span, not its neighbours", () => {

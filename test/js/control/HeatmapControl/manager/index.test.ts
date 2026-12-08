@@ -936,13 +936,23 @@ describe("HeatmapManager prototype surface", () => {
 
   it("B2: every contracted method is an explicit class method, not a table entry", () => {
     // B2 deleted the prototype table, so the contract now pins the explicit
-    // class methods themselves. Routing through the part factories is pinned
-    // in composition.test.ts.
-    expect(surfaceNames(HeatmapManager.prototype)).toEqual(MANAGER_SURFACE);
+    // class methods themselves. The surface equality is pinned by the test
+    // above; this one checks each name is an own descriptor. Routing through
+    // the part factories is pinned in composition.test.ts.
     for (const name of MANAGER_SURFACE) {
       const own = Object.getOwnPropertyDescriptor(HeatmapManager.prototype, name);
       expect(typeof own?.value, name).toBe("function");
     }
+  });
+
+  it("B2: no instance shadows a contracted prototype method", () => {
+    // The contract above pins the prototype descriptors; an own property set in
+    // the constructor would shadow a method for that instance and still pass.
+    const m = makeManager();
+    const shadowed = MANAGER_SURFACE.filter(name =>
+      Object.prototype.hasOwnProperty.call(m, name),
+    );
+    expect(shadowed).toEqual([]);
   });
 
   it("bites when a method is missing or an extra one appears", () => {

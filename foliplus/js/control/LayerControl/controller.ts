@@ -692,17 +692,12 @@ class LayerController implements LayerAPI {
         // The Python declaration is a construction-time constant, not a user
         // write: capture it on the store's declaration channel (in-memory,
         // never persisted, never marks the slot owned) so a reload keeps the
-        // user's own committed value when they took the slot. The registry
-        // slot (`layerInfo.filter`) and the hidden-class pass stay exactly as
-        // the original write-through did — the only change is where the
-        // declaration is recorded.
+        // user's own committed value when they took the slot. The committed
+        // mirror on the registry row is deliberately not seeded here:
+        // filterHost.commit is its single write funnel, and a read with no
+        // intent already falls back to this declaration.
         this.filterHost.ensureHost(layerInfo.id);
         this.filterStore.setDeclaration(layerInfo.id, FILTER_SOURCE.GENERIC, declared);
-        // `layerInfo` IS the registry entry being iterated (the loop walks
-        // registry.items and `get(id)` returns the same object), so the
-        // registry slot is updated directly — a defensive `get`/null-check here
-        // would be a dead branch (no id on `items` can miss the id map).
-        layerInfo.filter = declared;
         this.filterHost.applyClass(layerInfo.id, declared);
         publish(
           this.events,

@@ -273,11 +273,29 @@ class BaseControl(JSCSSMixin, MacroElement):
             while name in figure.header._children:
                 name = f"{_SHARED_ASSETS_NAME}_{index}"
                 index += 1
-            shared = Element(_build_shared_header())
+            shared = Element(_build_shared_header(self._figure_components(figure)))
             setattr(shared, _SHARED_ASSETS_MARKER, True)
             figure.header.add_child(shared, name=name)
         html: str = super().render(**kwargs)
         return html
+
+    @staticmethod
+    def _figure_components(figure: Figure) -> tuple[str, ...]:
+        """The foliplus component names present anywhere under a figure.
+
+        The shared header injects each component's locale tables once per map;
+        naming the controls that actually exist keeps a one-control page from
+        shipping every other control's tables. Nested children are walked
+        because a control can be wrapped in a group.
+        """
+        names: set[str] = set()
+        stack: list[object] = list(figure._children.values())
+        while stack:
+            child = stack.pop()
+            if isinstance(child, BaseControl):
+                names.add(child._name)
+            stack.extend(getattr(child, "_children", {}).values())
+        return tuple(sorted(names))
 
     @property
     def _template(self) -> Template:

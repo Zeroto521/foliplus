@@ -555,9 +555,7 @@ class TestSearchControlBrowser:
             assert after_bottom["zoom"] == zoom_before, (zoom_before, after_bottom)
 
             # Scroll back to the top boundary and keep wheeling up: no zoom.
-            page.evaluate(
-                "() => { const p = document.querySelector('.foliplus-search-result-panel'); p.scrollTop = 0; }"
-            )
+            assert page.evaluate(_js("SearchControl/scroll_panel_to_top"))
             page.mouse.move(after_bottom["wheelX"], after_bottom["wheelY"])
             page.mouse.wheel(0, -240)
             page.wait_for_timeout(200)

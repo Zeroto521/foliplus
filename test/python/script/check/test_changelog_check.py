@@ -621,6 +621,14 @@ class TestCheckExistence:
         assert "rate-limit" in error.lower()
         assert violations == []
 
+    def test_unexpected_status_is_an_error(self):
+        entries = mod.parse_entries(fixture("- a ([#1](x/pull/1))"))
+        with patch.object(mod.urllib.request, "urlopen", _mock_urlopen({"1": 401}, [])):
+            violations, error = mod.check_existence(entries, "Z", "f", "t")
+        assert error is not None
+        assert "401" in error
+        assert violations == []
+
     def test_fetch_exception_degrades_after_retries(self):
         entries = mod.parse_entries(fixture("- a ([#1](x/pull/1))"))
         seq = _SequenceUrlopen([urllib.error.URLError("ECONNREFUSED")])
