@@ -16,7 +16,10 @@ import {
 
 const SOURCE = "foliplus/_whitespace.json";
 const GENERATED = "foliplus/js/platform/whitespaceTable.ts";
-const read = (path: string): string => readFileSync(path, "utf8");
+/** LF-normalised read: a Windows checkout may carry CRLF, and the table's
+ *  content is line-ending independent. */
+const read = (path: string): string =>
+  readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 
 /** The code points of the generated TS array, in order. */
 const generatedCodepoints = (source: string): number[] => {

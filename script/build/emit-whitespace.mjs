@@ -82,6 +82,10 @@ const renderWhitespaceTable = codepoints => {
   ].join("\n");
 };
 
+/** Read text with LF line endings: the committed file may be checked out CRLF
+ *  on Windows, and the table's content is line-ending independent. */
+const readText = path => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+
 const main = () => {
   const raw = parseArgs(process.argv.slice(2), SPEC);
   if (raw.help) {
@@ -93,11 +97,11 @@ const main = () => {
     return 1;
   }
   const root = repoRoot(import.meta.url);
-  const codepoints = parseCodepoints(readFileSync(resolve(root, SOURCE), "utf8"));
+  const codepoints = parseCodepoints(readText(resolve(root, SOURCE)));
   const rendered = renderWhitespaceTable(codepoints);
   const target = resolve(root, TARGET);
   if (raw.check) {
-    if (readFileSync(target, "utf8") !== rendered) {
+    if (readText(target) !== rendered) {
       console.error(`${TARGET} is stale - run: node script/build/emit-whitespace.mjs`);
       return 1;
     }
