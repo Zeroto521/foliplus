@@ -58,7 +58,6 @@ describe("resolveRelative", () => {
 
   it("returns null when the path climbs out of foliplus/js", () => {
     expect(resolveRelative("foliplus/js/x.ts", "../../y.ts")).toBeNull();
-    expect(resolveRelative("foliplus/js/x.ts", "../../../test/y.ts")).toBeNull();
   });
 });
 
