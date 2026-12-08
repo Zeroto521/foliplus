@@ -27,6 +27,10 @@ LayerRole = Literal["base", "overlay"]
 #: so the source cannot drift from :data:`LayerRole`.
 LAYER_ROLES: tuple[LayerRole, ...] = get_args(LayerRole)
 
+#: The base role word. Consumers compare against this instead of spelling the
+#: literal, so the vocabulary keeps one owner.
+ROLE_BASE: LayerRole = "base"
+
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
