@@ -59,6 +59,15 @@ const countPanelWrites = (panel: HTMLElement) => {
     if (isLive(this)) counts.structural++;
     return orig.removeChild.call(this, node);
   } as typeof proto.removeChild;
+  // replaceChildren() mutates the child list natively (jsdom does not route it
+  // through the patched appendChild/removeChild), so a probe that ignored it
+  // would let a live clear look free. Count it as the one structural write
+  // `innerHTML = ""` used to be - without the innerHTML (no HTML parse).
+  const replaceDesc = Object.getOwnPropertyDescriptor(proto, "replaceChildren")!;
+  proto.replaceChildren = function (this: Element, ...nodes: (Node | string)[]) {
+    if (isLive(this)) counts.structural++;
+    replaceDesc.value.call(this, ...nodes);
+  } as typeof proto.replaceChildren;
   proto.setAttribute = function (this: Element, key: string, value: string) {
     if (isLive(this)) counts.setAttribute++;
     return orig.setAttribute.call(this, key, value);
@@ -87,6 +96,7 @@ const countPanelWrites = (panel: HTMLElement) => {
       proto.insertBefore = orig.insertBefore;
       proto.removeChild = orig.removeChild;
       proto.setAttribute = orig.setAttribute;
+      Object.defineProperty(proto, "replaceChildren", replaceDesc);
       Object.defineProperty(Element.prototype, "innerHTML", htmlDesc);
       Object.defineProperty(Node.prototype, "textContent", textDesc);
     },
