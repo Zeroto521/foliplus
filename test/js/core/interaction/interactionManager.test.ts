@@ -160,9 +160,7 @@ describe("Escape candidate matching", () => {
       const { ensureInteraction } = await import("#core/interaction/index.js");
       const map = makeMap();
       const handler = vi.fn();
-      cleanups.push(
-        ensureInteraction(map).register("M", [makeDef(handler) as never]),
-      );
+      cleanups.push(ensureInteraction(map).register("M", [makeDef(handler) as never]));
 
       document.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true, ...held }),
