@@ -89,6 +89,36 @@ describe("query read facade boundary", () => {
   });
 });
 
+const FILTER_STORE = "foliplus/js/core/layer/runtime/filterStore.ts";
+
+/** The store may only reach the order document through its injected adapter:
+ *  a direct OrderDoc import or an `orderDoc` reference would be a second doc
+ *  channel beside read/write. */
+const filterStoreViolations = (src: string): string[] => {
+  const code = stripComments(src);
+  const out: string[] = [];
+  if (/\bOrderDoc\b/.test(code)) out.push(`${FILTER_STORE}: OrderDoc reference`);
+  if (/\borderDoc\b/.test(code)) out.push(`${FILTER_STORE}: orderDoc reference`);
+  return out;
+};
+
+describe("filterStore adapter boundary", () => {
+  it("reaches the order document only through the injected adapter", () => {
+    expect(filterStoreViolations(read(FILTER_STORE))).toEqual([]);
+  });
+
+  it("goes RED on a direct order-doc reach", () => {
+    const src = `${read(FILTER_STORE)}
+import type { OrderDoc } from "../model/orderDoc.js";
+const probe: OrderDoc = orderDoc;
+`;
+    expect(filterStoreViolations(src)).toEqual([
+      `${FILTER_STORE}: OrderDoc reference`,
+      `${FILTER_STORE}: orderDoc reference`,
+    ]);
+  });
+});
+
 describe("first-party control write boundary", () => {
   it("scans non-LayerControl controls without a direct order write", () => {
     const sources = firstPartySources();
