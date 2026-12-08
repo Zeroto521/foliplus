@@ -799,14 +799,26 @@ describe("compiled predicate parity with the interpreter", () => {
       ],
     },
   ];
-  /** One flat atom per FILTER_OP value. A nested filter lets a sibling
+  /** One canonical flat atom per op. The Record is exhaustive over the op
+   *  union, so a new FILTER_OP value is a compile error here instead of a
+   *  parity case that silently never runs. A nested filter lets a sibling
    *  condition mask a one-sided branch change (an enum in the same and/or can
    *  make both sides agree again); a flat atom has nothing to mask it. */
+  const OP_CASES: Readonly<
+    Record<(typeof FILTER_OP)[keyof typeof FILTER_OP], LayerFilter>
+  > = {
+    [FILTER_OP.BETWEEN]: {
+      kind: "atom",
+      field: "v",
+      op: FILTER_OP.BETWEEN,
+      range: [2, 5],
+    },
+    [FILTER_OP.EQ]: { kind: "atom", field: "v", op: FILTER_OP.EQ, value: 3 },
+    [FILTER_OP.NE]: { kind: "atom", field: "v", op: FILTER_OP.NE, value: 3 },
+    [FILTER_OP.IN]: { kind: "atom", field: "v", op: FILTER_OP.IN, values: [3, 7] },
+  };
   const OP_FILTERS: LayerFilter[] = [
-    { kind: "atom", field: "v", op: FILTER_OP.BETWEEN, range: [2, 5] },
-    { kind: "atom", field: "v", op: FILTER_OP.EQ, value: 3 },
-    { kind: "atom", field: "v", op: FILTER_OP.NE, value: 3 },
-    { kind: "atom", field: "v", op: FILTER_OP.IN, values: [3, 7] },
+    ...Object.values(OP_CASES),
     { kind: "atom", field: "v", op: FILTER_OP.IN, values: [] },
   ];
   const BAGS: Readonly<Record<string, unknown>>[] = [
@@ -852,11 +864,16 @@ describe("compiled predicate parity with the interpreter", () => {
     return out;
   };
 
-  it("covers every FILTER_OP value with a flat atom case", () => {
-    const covered = new Set(
-      OP_FILTERS.flatMap(f => (f?.kind === "atom" ? [f.op] : [])),
-    );
-    expect([...covered].sort()).toEqual([...Object.values(FILTER_OP)].sort());
+  it("derives the op cases from FILTER_OP, one per value", () => {
+    expect(Object.keys(OP_CASES).sort()).toEqual([...Object.values(FILTER_OP)].sort());
+  });
+
+  it("keys every op case by the op it exercises", () => {
+    // A copy-pasted case under the wrong key would keep the coverage set green
+    // while the parity run exercised the same op twice.
+    for (const [op, filter] of Object.entries(OP_CASES)) {
+      expect(filter?.kind === "atom" && filter.op).toBe(op);
+    }
   });
 
   it("matches the interpreter on every filter and field bag", () => {
