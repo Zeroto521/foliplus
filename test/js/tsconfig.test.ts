@@ -475,6 +475,10 @@ describe("bypass scan teeth", () => {
     // countable allowance BANNED's comment describes - this pin turns such a
     // silent narrowing red.
     expect(countOn("const x = y as any[];", AS_ANY)).toBe(1);
+    // Same word-boundary effect for a type argument and an indexed access:
+    // `<` and `[` are non-word characters, so both stay inside the match.
+    expect(countOn("const x = y as any<Row>;", AS_ANY)).toBe(1);
+    expect(countOn("const x = y as any[number];", AS_ANY)).toBe(1);
   });
 
   it("ignores `as any` in strings, regexes and plain templates", () => {
