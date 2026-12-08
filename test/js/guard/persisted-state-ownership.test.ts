@@ -15,7 +15,7 @@ const MIN_REASON_LENGTH = 20;
 type StateClass = "UI_PREF" | "COMPONENT_PRIVATE" | "USER_CONTENT" | "MIXED";
 
 /** One row per persisted storage suffix: who owns the state and what it is.
- *  §13.4.1's four criteria decide whether UI-local state may join the
+ *  The UI-local persistence audit's four criteria decide whether UI-local
  *  aggregate layer_doc record; the other keys are component-private or
  *  user content and are explicitly classified here instead of silently
  *  sharing the vocabulary. */
