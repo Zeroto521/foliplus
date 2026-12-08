@@ -26,11 +26,11 @@ describe("dataChanged filter cascade", () => {
       ],
     });
 
-    // §15.3 layer 2: the user condition is the doc's only filter content.
+    // filter layer 2: the user condition is the doc's only filter content.
     manager.setLayerFilter("dyn", between("value", [2, 5]));
     const filtersBefore = JSON.stringify((manager as any).orderDoc.filters ?? null);
 
-    // §15.3 layer 1: a host declaration is a declaration, never a doc write.
+    // filter layer 1: a host declaration is a declaration, never a doc write.
     (manager as any).filterStore.setDeclaration(
       "dyn",
       FILTER_SOURCE.GENERIC,
@@ -66,7 +66,7 @@ describe("dataChanged filter cascade", () => {
 
     manager.dataChanged("dyn");
 
-    // §15.3 layer 3: the engine is re-derived from the View.
+    // filter layer 3: the engine is re-derived from the View.
     expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revisionBefore);
     expect(ui.runtimeStore.getFilterFeatures("dyn")?.total).toBe(3);
     const hidden = manager.hiddenFilterQuery.filterSetOf("dyn")!;
@@ -78,7 +78,7 @@ describe("dataChanged filter cascade", () => {
       elements.map(element => element.classList.contains(CONST.CLASSES.FILTER_HIDDEN)),
     ).toEqual([true, false, true]);
 
-    // §15.3 layer 2: dataChanged wrote no feature data and no declaration.
+    // filter layer 2: dataChanged wrote no feature data and no declaration.
     expect(JSON.stringify((manager as any).orderDoc.filters ?? null)).toBe(
       filtersBefore,
     );

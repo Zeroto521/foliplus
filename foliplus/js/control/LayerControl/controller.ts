@@ -362,8 +362,7 @@ class LayerController implements LayerAPI {
    *  controller's. */
   private readonly filterAdapter: Parameters<FilterStore["setAdapter"]>[0] = {
     read: () => this.orderDoc?.filters,
-    write: (filters, layerId) =>
-      this.persistenceFilterDoc.writeFilterDoc(filters, layerId),
+    write: filters => this.persistenceFilterDoc.writeFilterDoc(filters),
   };
   /** Generic filter hosts already registered on the store, per layer id. */
   /** The generic filter's hidden-leaf set per layer id, kept so the label

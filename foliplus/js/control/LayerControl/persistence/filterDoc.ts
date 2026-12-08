@@ -26,10 +26,7 @@ const createPersistenceFilterDoc = (deps: PersistenceFilterDocDeps) => {
    *  must never re-enter the content-change funnel: that projected twice and
    *  made a doc write look like a feature-content change. No filter module
    *  calls storage. */
-  const writeFilterDoc = (
-    filters: FilterRecord | undefined,
-    _layerId: string,
-  ): void => {
+  const writeFilterDoc = (filters: FilterRecord | undefined): void => {
     const next: OrderDoc = { ...docOf(), filters };
     apply({
       type: COMMAND_TYPES.FILTER_WRITE,
