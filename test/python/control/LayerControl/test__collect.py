@@ -103,21 +103,26 @@ def test_collect_layer_data_visits_a_layer_shared_by_two_containers_once(
     from foliplus.control.LayerControl import _collect
 
     leaf = folium.GeoJson(feature_collection(), name="leaf")
+    other = folium.GeoJson(feature_collection(), name="other")
     first = folium.FeatureGroup(name="first")
     second = folium.FeatureGroup(name="second")
     leaf.add_to(first)
     leaf.add_to(second)
+    # A second, distinct nested leaf in the same container: the read list must
+    # discriminate "the shared leaf was deduplicated" from "the walk stopped
+    # after one entry", which a single expected read cannot.
+    other.add_to(second)
     reads: list[str] = []
     real_declared_folder = _collect.declared_folder
 
     def counting(item: folium.Layer, layer_name: str) -> str | None:
-        if item is leaf:
+        if item is leaf or item is other:
             reads.append(layer_name)
         return real_declared_folder(item, layer_name)
 
     monkeypatch.setattr(_collect, "declared_folder", counting)
     data = collect_layer_data(_control_with(first, second))
-    assert len(reads) == 1, reads
+    assert sorted(reads) == ["leaf", "other"], reads
     assert [row["name"] for row in data["data"]] == ["first", "second"], data
 
 
