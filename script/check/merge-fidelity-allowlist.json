@@ -191,4 +191,9 @@
     "file": "foliplus/js/control/LayerControl/persistence/orderDoc.ts",
     "reason": "This PR injects the persisted-filter parser (the ParseFilter port) into the model; after main's persistence split the read boundary lives here, so loadOrderDoc/mergeOrderDocs now receive parsePersistedFilter. The file is otherwise main's version verbatim - the 5-line delta is the reviewed injection, not a reverted main hunk, and main's #1927 node-key decoder is untouched."
   }
+,
+  {
+    "file": "test/js/guard/controller-size.test.ts",
+    "reason": "A1 moves 130 lines out of controller.ts, so the controller-size ratchet pin is lowered to the measured 2006 in this PR; main's #1932 pin (2082) is intentionally superseded by the slice's measured value, not reverted."
+  }
 ]
