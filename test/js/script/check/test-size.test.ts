@@ -333,3 +333,39 @@ describe("the real tree", () => {
     log.mockRestore();
   });
 });
+
+describe("support-size reporting in main", () => {
+  it("reports an oversized unlisted support file and exits 1", () => {
+    // The non-list branch: the support file is named with its cap and the run
+    // fails, exactly like an oversized test file.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main([], ["node", "test-size.mjs"], [
+      { file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 },
+    ]);
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain(
+      `support fixture.ts: ${SUPPORT_LIMIT + 1} lines (limit ${SUPPORT_LIMIT})`,
+    );
+    log.mockRestore();
+  });
+
+  it("reports a stale support entry outside --list and exits 1", () => {
+    // No support entries: every allowlisted support file is stale, and the
+    // non-list branch must name it and fail.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(listTestFiles(), ["node", "test-size.mjs"], []);
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain("support ");
+    log.mockRestore();
+  });
+
+  it("fails --list too when a support entry is stale", () => {
+    // --list is a report, not a loophole: a stale support row fails it and is
+    // printed with the STALE prefix.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(listTestFiles(), ["node", "test-size.mjs", "--list"], []);
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain("STALE support ");
+    log.mockRestore();
+  });
+});
