@@ -57,8 +57,17 @@ describe("controller line ratchet", () => {
 
   it("has non-vacuous teeth: growth, stale pins and empty sources all report", () => {
     expect(budgetViolations("x\n".repeat(BUDGET), BUDGET)).toEqual([]);
-    expect(budgetViolations("x\n".repeat(BUDGET + 1), BUDGET)).not.toEqual([]);
-    expect(budgetViolations("x\n".repeat(BUDGET - 1), BUDGET)).not.toEqual([]);
-    expect(budgetViolations("", BUDGET)).not.toEqual([]);
+    // Each arm asserts its exact sentence: a dropped branch or a reworded
+    // message must fail here, not merely shrink a non-empty list.
+    expect(budgetViolations("x\n".repeat(BUDGET + 1), BUDGET)).toEqual([
+      `controller grew to ${BUDGET + 1} lines, over the ${BUDGET} ratchet`,
+    ]);
+    expect(budgetViolations("x\n".repeat(BUDGET - 1), BUDGET)).toEqual([
+      `stale ratchet: pin ${BUDGET} is above the measured ${BUDGET - 1}; lower it`,
+    ]);
+    expect(budgetViolations("", BUDGET)).toEqual([
+      "controller source is empty (read failed or file removed)",
+      `stale ratchet: pin ${BUDGET} is above the measured 0; lower it`,
+    ]);
   });
 });
