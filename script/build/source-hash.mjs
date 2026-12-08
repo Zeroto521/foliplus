@@ -62,6 +62,7 @@ const GATE_SCRIPTS = [
   "script/build/dist-marker.mjs",
   "script/build/dist-verify.mjs",
   "script/build/emit-config-schema.mjs",
+  "script/build/emit-whitespace.mjs",
   "script/build/glyph.mjs",
   "script/build/registry-assert.mjs",
 ];

@@ -37,15 +37,15 @@ describe("the shared whitespace table", () => {
     expect([...SHARED_WHITESPACE_CODEPOINTS]).toEqual(source);
   });
 
-  it("is exactly the two hosts' union", () => {
+  it("contains every JS host whitespace code point", () => {
     const jsHost = new Set<number>();
     for (let codepoint = 0; codepoint <= 0x10ffff; codepoint++) {
       if (/\s/u.test(String.fromCodePoint(codepoint))) jsHost.add(codepoint);
     }
-    // Python's str.isspace() has these five and JavaScript's set lacks them;
-    // U+FEFF is the reverse and is already in the JS set.
-    const pythonOnly = [0x1c, 0x1d, 0x1e, 0x1f, 0x85];
-    expect(new Set(source)).toEqual(new Set([...jsHost, ...pythonOnly]));
+    for (const codepoint of jsHost) expect(source).toContain(codepoint);
+    // The exact union needs Python's str.isspace(), so it is asserted where
+    // Python runs: test/python/guard/test_face_vocabulary.py. No second
+    // hand-written host list lives here.
     expect(source).toHaveLength(30);
   });
 
