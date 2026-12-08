@@ -533,15 +533,25 @@ describe("rail adapter remaining branch coverage", () => {
 
   it("binds and paints safely when the panel was already detached", () => {
     const { ui } = twoRows();
+    const container = ui.uiContainer!;
     Object.defineProperty(ui, "uiContainer", { value: null, configurable: true });
     const unbind = bindRailAdapter(ui);
     markRailRowsDirty(ui);
     flushRailState(ui);
-    // A second unbind reaches the dispose guard with no adapter left.
-    expect(() => {
-      unbind();
-      unbind();
-    }).not.toThrow();
+    // A second unbind reaches the dispose guard with no adapter left; the calls
+    // must not throw (the test body would fail) and must leave the surface usable.
+    unbind();
+    unbind();
+    // Re-attaching and rebinding proves the guard disposed cleanly: a fresh
+    // adapter paints the resting cursor state instead of failing on a
+    // half-disposed one.
+    Object.defineProperty(ui, "uiContainer", { value: container, configurable: true });
+    const row = rowOf(ui, "a");
+    const rebind = bindRailAdapter(ui);
+    markRailRowsDirty(ui);
+    flushRailState(ui);
+    expect(row.getAttribute(RAIL_ATTRIBUTE.INTERACTION)).toBe(RAIL_INTERACTION.REST);
+    rebind();
   });
 
   it("falls back to zero folder-header entries for a role with no View entries", () => {
@@ -614,7 +624,12 @@ describe("rail adapter remaining branch coverage", () => {
 
   it("clears the cursor without an adapter and from a legacy focus marker", () => {
     const bare = makeUi({ containers: ["a"] });
-    expect(() => clearRailCursor(bare)).not.toThrow();
+    clearRailCursor(bare);
+    // No adapter is bound, so the clear is a no-op: it cannot leave a cursor
+    // attribute behind on the bare surface.
+    expect(
+      bare.uiContainer?.querySelectorAll(`[${RAIL_ATTRIBUTE.INTERACTION}]`).length,
+    ).toBe(0);
 
     const { ui } = twoRows();
     const row = rowOf(ui, "a");
