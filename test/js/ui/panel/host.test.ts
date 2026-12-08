@@ -12,6 +12,7 @@ describe("createPanelControl", () => {
   it("creates panel with toggle, header, content", () => {
     const isolate = vi.fn();
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -28,6 +29,7 @@ describe("createPanelControl", () => {
 
   it("marks the header as a labeled dialog for screen readers", () => {
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -45,6 +47,7 @@ describe("createPanelControl", () => {
 
   it("applies ctrlId when given, otherwise derives one from cssClass", () => {
     const withId = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -57,6 +60,7 @@ describe("createPanelControl", () => {
     // Every panel carries a stable id so tests and the fold-state store can
     // key on it without the caller having to spell one out.
     const without = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -68,6 +72,7 @@ describe("createPanelControl", () => {
 
   it("labels the close button for both tooltip and screen readers", () => {
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -83,6 +88,7 @@ describe("createPanelControl", () => {
 
   it("destroy unbinds the outside-collapse listeners", () => {
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -103,6 +109,7 @@ describe("createPanelControl", () => {
 
   it("collapses on an outside press by default", () => {
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -124,6 +131,7 @@ describe("createPanelControl", () => {
     // createPanelControl must not also install a document outside listener
     // (the returned destroy becomes the no-op arm).
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -148,6 +156,7 @@ describe("createPanelControl", () => {
 
   it("stays open on an outside press when collapseOnOutside is false", () => {
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "layer-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -167,6 +176,7 @@ describe("createPanelControl", () => {
 
   it("toggle button expands the panel", () => {
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "heatmap-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -203,6 +213,7 @@ describe("createPanelControl", () => {
     const onExpand = vi.fn();
     const onCollapse = vi.fn();
     const result = createPanelControl({
+      initialOpen: false,
       cssClass: "layer-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",

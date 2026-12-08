@@ -35,6 +35,9 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
       toggleTitle: this.T("btn_title"),
       toggleSvg: SVGs.ICON_CAMERA,
       position: config.position,
+      // The export bar has no persisted open intent and starts folded, as it
+      // always has; the caller states that instead of the shell defaulting.
+      initialOpen: false,
     });
     // Self-declare export DOM-copy opt-out via the data attribute (primary
     // carrier). Hide-pass still lists this bar in SEL.CONTROL (layout);
