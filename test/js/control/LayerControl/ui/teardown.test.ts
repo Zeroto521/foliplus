@@ -314,7 +314,7 @@ describe("LayerUI overlay mutual exclusion", () => {
       throw new Error("overlay boom");
     });
 
-    expect(() => ui.openStylePanel("overlay1")).not.toThrow();
+    ui.openStylePanel("overlay1");
 
     expect(ui.overlayPanel.stylePanelLayerId).toBe("overlay1");
   });

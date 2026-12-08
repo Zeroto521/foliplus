@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { childDirectoryNames, walkFiles } from "./shared/source-scan.js";
 // test/js/guard/config-default-fallback — no JS-side Python default on a required CONFIG field.
 //
 // BaseControl._build_config() writes every _config_fields attribute, so a JS
@@ -14,7 +14,7 @@ import { walkFiles } from "./shared/source-scan.js";
 // owns only the required-key projection and the boolean-allowlist reasons.
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { findDefaultIdioms as scanDefaultIdioms } from "#script/check/source-scan.mjs";
@@ -29,10 +29,7 @@ const SCHEMA_FILE = resolve(REPO_ROOT, "foliplus/js/config-schema.ts");
  *  burn-down makes any new required-key fallback fail immediately. */
 const NOT_YET_MIGRATED: Record<string, string> = {};
 
-const controlDirs = (): string[] =>
-  readdirSync(CONTROL_ROOT)
-    .filter(name => statSync(join(CONTROL_ROOT, name)).isDirectory())
-    .sort();
+const controlDirs = (): string[] => childDirectoryNames(CONTROL_ROOT);
 
 const sources = (dir: string): string[] =>
   [...walkFiles(join(CONTROL_ROOT, dir), { extensions: [".ts"] })].map(file =>

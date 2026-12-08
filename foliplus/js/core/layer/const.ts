@@ -21,6 +21,12 @@ const STYLE_PROVENANCE = {
   NONE: "none",
 } as const;
 
+/** One dimension's provenance in a style snapshot, derived from the table so
+ *  the read face and the stored values cannot drift. `intent` = a stored user
+ *  override; `author` = declared default still in force; `declared` = Python
+ *  CONFIG seeded a declared value; `none` = the gate rejects the dimension. */
+type StyleProvenance = (typeof STYLE_PROVENANCE)[keyof typeof STYLE_PROVENANCE];
+
 /** The `uiIntent` vocabulary — UI-only metadata a visibility write may carry.
  *  `REVEAL` asks the panel to show a row (unfold it, scroll it into view,
  *  briefly highlight) without touching stored visibility; `NONE` is the
@@ -273,3 +279,4 @@ export {
   UI_INTENT,
   Z_INDEX,
 };
+export type { StyleProvenance };

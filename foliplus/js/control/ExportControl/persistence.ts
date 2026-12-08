@@ -4,7 +4,7 @@
 import * as CONST from "./const.js";
 import type { ExportHost } from "./host.js";
 import type { SavedBounds } from "./type.js";
-import { COORD_BOUNDS, type GeoBounds, boundsToRect } from "#core/geo/index.js";
+import { type GeoBounds, boundsToRect, isCoordInBounds } from "#core/geo/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import * as Storage from "#platform/storage.js";
@@ -23,17 +23,7 @@ const loadSavedBounds = (m: ExportHost) => {
   if (!data?.nw || !data.se) return;
   const nw = data.nw;
   const se = data.se;
-  const validLat =
-    nw.lat >= -COORD_BOUNDS.LAT &&
-    nw.lat <= COORD_BOUNDS.LAT &&
-    se.lat >= -COORD_BOUNDS.LAT &&
-    se.lat <= COORD_BOUNDS.LAT;
-  const validLng =
-    nw.lng >= -COORD_BOUNDS.LON &&
-    nw.lng <= COORD_BOUNDS.LON &&
-    se.lng >= -COORD_BOUNDS.LON &&
-    se.lng <= COORD_BOUNDS.LON;
-  if (!validLat || !validLng) return;
+  if (!isCoordInBounds(nw.lng, nw.lat) || !isCoordInBounds(se.lng, se.lat)) return;
   const mapB = m.map.getBounds();
   const overlap =
     nw.lat >= mapB.getSouth() &&
