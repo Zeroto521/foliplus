@@ -310,6 +310,7 @@ export type {
   LayerCapabilities,
   LayerCarrier,
   LayerCarrierProbe,
+  PaneRole,
   DelegatedStylePatch,
   RegisterLayerOpts,
   StyleApply,
