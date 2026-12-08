@@ -237,7 +237,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/registry.ts",
-    nearLine: 169,
+    nearLine: 189,
     lineAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
     contextAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
     reason: 'dimsInRole("layer") — style panel dimension role',

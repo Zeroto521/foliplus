@@ -561,6 +561,10 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
       `[${CONST.DATA.LAYER_ID}="${id}"] .${CONST.CLASSES.FOLD_TREE}`,
     ) as HTMLElement | null;
 
+  /** The registry order for the folder members seeded by folderMembers(). */
+  const memberOrder = (manager: any): string[] =>
+    manager.layers.map((l: any) => l.id).filter((id: string) => id.startsWith("rd"));
+
   it("syncRowOrder re-derives a member's tree connector after a reorder (refreshTreeConnectors)", () => {
     // Two members in one folder. The FIRST is `last` before any move (single
     // member). Move the second member up so the first is no longer last and
@@ -604,6 +608,62 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     expect(rd1.classList.contains(CONST.CLASSES.FOLD_TREE_MID)).toBe(false);
     expect(rd2.classList.contains(CONST.CLASSES.FOLD_TREE_LAST)).toBe(false);
     expect(rd2.classList.contains(CONST.CLASSES.FOLD_TREE_MID)).toBe(true);
+  });
+
+  const folderMembers = () =>
+    initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "R1",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+        {
+          id: "rd2",
+          name: "R2",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+        {
+          id: "rd3",
+          name: "R3",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+
+  it("moves a folder member one position up inside its folder", () => {
+    const { manager } = folderMembers();
+    expect(memberOrder(manager)).toEqual(["rd1", "rd2", "rd3"]);
+    expect(manager.moveLayerUp("rd2")).toBe(true);
+    expect(memberOrder(manager)).toEqual(["rd2", "rd1", "rd3"]);
+  });
+
+  it("moves a folder member one position down inside its folder", () => {
+    const { manager } = folderMembers();
+    expect(manager.moveLayerDown("rd2")).toBe(true);
+    expect(memberOrder(manager)).toEqual(["rd1", "rd3", "rd2"]);
+  });
+
+  it("moveLayerUp and moveLayerDown are inverse operations for folder members", () => {
+    const { manager } = folderMembers();
+    const before = memberOrder(manager);
+    manager.moveLayerUp("rd2");
+    manager.moveLayerDown("rd2");
+    expect(memberOrder(manager)).toEqual(before);
+    // The moves stay inside the folder: every member keeps its folder parent.
+    expect(
+      manager
+        .view()
+        .rows.filter((r: any) => r.id?.startsWith("rd"))
+        .every((r: any) => r.parentKey === "roads"),
+    ).toBe(true);
   });
 
   it("syncRowOrder places a root layer between two folder branches via a layer:<id> order entry", () => {

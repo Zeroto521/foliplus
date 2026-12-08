@@ -12,7 +12,9 @@ sub-key.
 
 from __future__ import annotations
 
+import re
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -346,3 +348,33 @@ class TestNormaliseMarkerFace:
         with pytest.warns(UserWarning, match="unknown marker sub-key 'color'"):
             out = normalise_marker_face({"color": "#ff0000"}, owner="Owner")
         assert out == {}
+
+
+_DECLARATION_GUIDE = (
+    Path(__file__).resolve().parents[3] / "doc" / "source" / "guide" / "declaration.md"
+)
+
+
+class TestTheDeclarationGuideExample:
+    """The guide quotes the icon-face warning verbatim: a drift is a doc lie."""
+
+    def test_the_documented_unknown_sub_key_warning_is_the_real_output(self) -> None:
+        guide = _DECLARATION_GUIDE.read_text(encoding="utf-8")
+        match = re.search(
+            r"# (LayerControl: layer '[^']*' declares foliplus\['icon'\]\['colour'\]"
+            r" as an unknown)\n#\s+(icon sub-key[^\n]*)",
+            guide,
+        )
+        assert match is not None, (
+            "the icon-face warning example is missing from the guide"
+        )
+        documented = " ".join(f"{match.group(1)} {match.group(2)}".split())
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            normalise_icon_face(
+                {"colour": "#ff0000"}, owner="LayerControl", subject="layer '...'"
+            )
+
+        assert len(caught) == 1, [str(w.message) for w in caught]
+        assert str(caught[0].message) == documented

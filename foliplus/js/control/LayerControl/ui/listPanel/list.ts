@@ -37,13 +37,14 @@ import {
 import {
   type LayerInfo,
   type LayerRole,
-  NODE_KEY_PREFIX,
   ORDER_KIND,
   type ProjectedEntry,
   ROLE,
   ROLE_ORDER,
+  folderDocKey,
   folderEntries,
   folderOf,
+  layerKeyOf,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
@@ -654,8 +655,8 @@ const renderInitialList = (ui: LayerUI) => {
   // list is not a reason to clear the map highlight.
   closeStylePanel(ui, false);
   closeAttrsPanel(ui, false);
-  // dom-exempt: clear before rebuilt row fragment is appended
-  container.innerHTML = "";
+  // Clear the owned container before the rebuilt row fragment is appended.
+  container.replaceChildren();
   container.appendChild(frag);
   // The rebuild painted rows directly, so the committed frame index is stale
   // until it is refreshed here: the drag path resolves rows through it and a
@@ -955,7 +956,7 @@ const renderFolderRow = (
       [CONST.DATA.ROLE]: role,
       [CONST.DATA.FOLDER_KEY]: folderKey,
       [CONST.DATA.FOLDER_NAME]: folderName,
-      [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.FOLDER}${role}:${folderKey}`,
+      [CONST.DATA.ORDER_KEY]: folderDocKey(role as LayerRole, folderKey),
       draggable: "true",
     },
     foldButton,
@@ -1107,7 +1108,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) =>
       draggable: "true",
       tabindex: "0",
       [CONST.DATA.LAYER_ID]: layerInfo.id,
-      [CONST.DATA.ORDER_KEY]: `${NODE_KEY_PREFIX.LAYER}${layerInfo.id}`,
+      [CONST.DATA.ORDER_KEY]: layerKeyOf(layerInfo.id),
       [CONST.DATA.LAYER_TYPE]: layerInfo.role,
       ...(memberOf ? { [CONST.DATA.MEMBER_OF]: memberOf } : {}),
     },

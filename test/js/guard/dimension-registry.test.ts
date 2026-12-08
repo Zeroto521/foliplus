@@ -7,9 +7,9 @@
 // agree with it. This guard pins the derived projections, the persisted
 // override order (observable in storage), the table's key set, and the fact
 // that no second hand-written table reappears elsewhere.
-import { walkProductionTs } from "./shared/source-scan.js";
-import { readFileSync, readdirSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { walkFiles, walkProductionTs } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { basename, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DIM, DIMENSION_REGISTRY, INTENT } from "#core/layer/index.js";
 import {
@@ -145,9 +145,8 @@ const DIMENSION_DIR = "foliplus/js/core/layer/resolve/dimension";
 
 /** Every module under resolve/dimension, without extension. */
 const readModules = (): string[] =>
-  readdirSync(resolve(ROOT, DIMENSION_DIR))
-    .filter(name => name.endsWith(".ts"))
-    .map(name => name.slice(0, -3))
+  [...walkFiles(resolve(ROOT, DIMENSION_DIR), { extensions: [".ts"] })]
+    .map(file => basename(file).slice(0, -3))
     .sort();
 
 /** Exported VALUE names of one module, parsed from its export statements.

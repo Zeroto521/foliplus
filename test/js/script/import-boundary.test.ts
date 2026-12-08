@@ -257,6 +257,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
   {
+    file: "core/layer/runtime/walkLeaf.test.ts",
+    spec: "#core/layer/runtime/walkLeaf.js",
+    reason:
+      "childrenOf is an internal helper of the walk API, deliberately kept out of the cluster barrel after the dead-export burn-down; its own test is the sole consumer",
+  },
+  {
     file: "core/layer/runtime/layerSurface.materialize.test.ts",
     spec: "#core/layer/runtime/carrier.js",
     reason:

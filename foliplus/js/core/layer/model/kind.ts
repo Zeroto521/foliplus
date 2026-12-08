@@ -81,6 +81,28 @@ const layerIdOf = (key: string): string | null =>
     ? key.slice(NODE_KEY_PREFIX.LAYER.length)
     : null;
 
+/** The doc node key of a group branch: role-scoped, entry key verbatim. */
+const groupKeyOf = (role: string, entryKey: string): string =>
+  `${NODE_KEY_PREFIX.GROUP}${role}:${entryKey}`;
+
+/** The body after the group prefix ("role:entryKey"), or null when the key is
+ *  not a group key. The one place that slices the group prefix. */
+const groupBodyOf = (key: string): string | null =>
+  kindOfKey(key) === ORDER_KIND.GROUP ? key.slice(NODE_KEY_PREFIX.GROUP.length) : null;
+
+/** The role and entry key encoded in a group key, or null when the key is not a
+ *  group key. Splits on the FIRST separator: the entry key is itself a branch
+ *  key and may contain ':'. A separator-less body is preserved as a role with
+ *  an empty entry key - the shape the document may already hold. */
+const parseGroupKey = (key: string): { role: string; entryKey: string } | null => {
+  const body = groupBodyOf(key);
+  if (body === null) return null;
+  const sep = body.indexOf(":");
+  return sep < 0
+    ? { role: body, entryKey: "" }
+    : { role: body.slice(0, sep), entryKey: body.slice(sep + 1) };
+};
+
 /** A branch is a kind whose descriptor accepts at least one child kind. */
 const isBranchKind = (kind: OrderKind): kind is BranchKind =>
   ORDER_KIND_DESCRIPTOR[kind]?.canContain.length > 0;
@@ -91,7 +113,10 @@ export {
   NODE_KEY_PREFIX,
   ORDER_KIND_DESCRIPTOR,
   isBranchKind,
+  groupBodyOf,
+  groupKeyOf,
   kindOfKey,
   layerIdOf,
+  parseGroupKey,
 };
 export type { BranchKind, OrderKind };

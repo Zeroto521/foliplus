@@ -23,8 +23,8 @@ const renderColorBar = (
   }
   // Full rebuild is intentional: swatches carry no state beyond their
   // background, so reusing nodes would only preserve stale data-scheme state.
-  // dom-exempt: clear before dom.el swatch rebuild
-  container.innerHTML = "";
+  // Clear the owned bar container before the dom.el swatch rebuild.
+  container.replaceChildren();
   for (const color of colors) {
     dom.el("div", {
       class: blockClass,

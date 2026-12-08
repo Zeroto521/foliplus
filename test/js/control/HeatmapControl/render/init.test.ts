@@ -535,8 +535,12 @@ describe("manager.init — six-phase order and data flow", () => {
 
     // The REAL init() body ran (no fake body replaces it): its sequence is the
     // pinned order.
-    const canonical = [...PHASES];
-    expect(calls).toEqual(canonical);
+    const CANONICAL = [...PHASES];
+    expect(calls).toEqual(CANONICAL);
+    // The matcher itself discriminates: the same assertion on a swapped
+    // sequence throws. This pins the sensitivity proof directly instead of
+    // trusting not.toEqual plus a spot check of one call.
+    expect(() => expect([...CANONICAL].reverse()).toEqual(CANONICAL)).toThrow();
     // Independent of the mocks: read the REAL init() body and require the
     // phase calls in PHASES order. A reordered body fails here directly; a
     // swapped copy of the captured sequence could not show that, it would only

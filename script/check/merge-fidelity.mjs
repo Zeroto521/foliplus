@@ -12,11 +12,13 @@
  *
  * --base is an optional override; by default the guard computes
  * merge-base(main, HEAD). --allowlist points to a JSON array of
- * { file, reason } entries. Reasons are required so an exception is reviewable.
- * Entries ADDED by the branch (relative to the merge-base) must suppress a
- * real violation; an entry that suppresses nothing is a silent permanent
- * exemption and fails the check. Entries inherited from main are not
- * re-checked: after their PR merged they can never be hit again.
+ * { file, reason, mainBlob? } entries. Reasons are required so an exception is
+ * reviewable. Entries ADDED by the branch (relative to the merge-base) must
+ * suppress a real violation AND pin mainBlob - the main-side blob the reviewer
+ * saw - so a later main hunk in the same file resurfaces instead of being
+ * silently exempted by the old entry. An entry that suppresses nothing is a
+ * silent permanent exemption and fails the check. Entries inherited from main
+ * without a pin are not re-checked: their PR already merged.
  * With no --allowlist flag this repo uses the checked-in reviewed exceptions
  * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
@@ -61,12 +63,13 @@ const allowlistSet = allowlist => {
 
 const DEFAULT_ALLOWLIST = "script/check/merge-fidelity-allowlist.json";
 
-const loadAllowlist = (allowlistPath, repo) => {
+/** Validated allowlist entries at a path (the checked-in file by default). */
+const loadAllowlistEntries = (allowlistPath, repo) => {
   if (!allowlistPath) {
     const checkedIn = path.resolve(repo, DEFAULT_ALLOWLIST);
-    return existsSync(checkedIn) ? loadAllowlist(checkedIn, repo) : new Set();
+    return existsSync(checkedIn) ? loadAllowlistEntries(checkedIn, repo) : [];
   }
-  if (allowlistPath === "none") return new Set();
+  if (allowlistPath === "none") return [];
   const resolved = path.isAbsolute(allowlistPath)
     ? allowlistPath
     : path.resolve(repo, allowlistPath);
@@ -78,7 +81,7 @@ const loadAllowlist = (allowlistPath, repo) => {
       console.warn(
         `[merge-fidelity] allowlist not found: ${allowlistPath}; treating as empty`,
       );
-      return new Set();
+      return [];
     }
     throw error;
   }
@@ -86,7 +89,6 @@ const loadAllowlist = (allowlistPath, repo) => {
   if (!Array.isArray(parsed)) {
     throw new Error("merge-fidelity allowlist must be a JSON array");
   }
-  const files = new Set();
   for (const entry of parsed) {
     if (
       !entry ||
@@ -97,9 +99,31 @@ const loadAllowlist = (allowlistPath, repo) => {
     ) {
       throw new Error("each merge-fidelity allowlist entry needs { file, reason }");
     }
-    files.add(normalizeRepoPath(entry.file));
+    if (entry.mainBlob !== undefined && typeof entry.mainBlob !== "string") {
+      throw new Error("merge-fidelity allowlist mainBlob must be a string");
+    }
   }
-  return files;
+  return parsed;
+};
+
+const loadAllowlist = (allowlistPath, repo) =>
+  new Set(
+    loadAllowlistEntries(allowlistPath, repo).map(entry =>
+      normalizeRepoPath(entry.file),
+    ),
+  );
+
+/** mainBlob pins keyed by normalized file. An entry excuses only the main
+ *  content the reviewer saw: a later main change to that file resurfaces the
+ *  violation instead of inheriting the old exemption forever. */
+const loadAllowlistPins = (allowlistPath, repo) => {
+  const pins = new Map();
+  for (const entry of loadAllowlistEntries(allowlistPath, repo)) {
+    if (typeof entry.mainBlob === "string" && entry.mainBlob !== "") {
+      pins.set(normalizeRepoPath(entry.file), entry.mainBlob);
+    }
+  }
+  return pins;
 };
 
 // Git emits NUL-delimited paths with -z, so spaces and Windows separators are
@@ -274,6 +298,7 @@ const scanMergeReverts = ({
   main = DEFAULT_MAIN,
   branch = "HEAD",
   allowlist = [],
+  pins = new Map(),
 }) => {
   const globalBase = mergeBaseOf(main, branch, repo);
   if (globalBase === null) {
@@ -295,8 +320,15 @@ const scanMergeReverts = ({
     // Record the hit before dropping the violation: a reviewed exception that
     // suppresses nothing is a silent permanent exemption (see
     // staleAllowlist), so the scan must report which entries did real work.
-    if (allowed.has(normalizeRepoPath(file))) {
-      hits.add(normalizeRepoPath(file));
+    const key = normalizeRepoPath(file);
+    // A pinned entry excuses only the main content the reviewer saw. Once main
+    // moves that file again, the old exemption is stale and the hunk is
+    // reported instead of silently suppressed.
+    if (
+      allowed.has(key) &&
+      (!pins.has(key) || pins.get(key) === blobId(main, file, repo))
+    ) {
+      hits.add(key);
       return;
     }
     if (seen.has(file)) return;
@@ -495,8 +527,10 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
     return 0;
   }
   let allowlist;
+  let pins;
   try {
     allowlist = loadAllowlist(opts.allowlist, opts.cwd);
+    pins = loadAllowlistPins(opts.allowlist, opts.cwd);
   } catch (error) {
     console.error(`[merge-fidelity] cannot read allowlist: ${error.message}`);
     return 2;
@@ -506,6 +540,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
     base: opts.base,
     main: opts.main,
     allowlist,
+    pins,
   });
   if (scan.error) {
     console.error(`[merge-fidelity] ${scan.error} in ${opts.cwd}`);
@@ -520,7 +555,12 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
       ? allowlistAtRef(baseRef, opts.allowlist || DEFAULT_ALLOWLIST, opts.cwd)
       : new Set();
   const stale = staleNewEntries(allowlist, previous, scan.hits);
-  if (scan.violations.length === 0 && stale.length === 0) {
+  // A new entry must pin the main content it excuses; otherwise it suppresses
+  // every future hunk in that file, which is the defect this guards.
+  const unpinned = [...allowlistSet(allowlist)].filter(
+    file => !previous.has(file) && !pins.has(file),
+  );
+  if (scan.violations.length === 0 && stale.length === 0 && unpinned.length === 0) {
     console.log(
       "[merge-fidelity] OK: every merge of main carries main's changes forward",
     );
@@ -534,6 +574,9 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
   for (const file of stale) {
     console.error(`[merge-fidelity] allowlist entry suppresses nothing: ${file}`);
   }
+  for (const file of unpinned) {
+    console.error(`[merge-fidelity] allowlist entry must pin mainBlob: ${file}`);
+  }
   if (scan.violations.length > 0) {
     console.error(
       `[merge-fidelity] FAIL: ${
@@ -546,6 +589,12 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
     console.error(
       `[merge-fidelity] FAIL: ${stale.length} allowlist entry(ies) added by ` +
         "this branch never suppressed a violation; remove them or widen the reason",
+    );
+  }
+  if (unpinned.length > 0) {
+    console.error(
+      `[merge-fidelity] FAIL: ${unpinned.length} new allowlist entry(ies) have ` +
+        "no mainBlob pin; add the main-side blob they were reviewed against",
     );
   }
   return 1;
@@ -567,6 +616,7 @@ export {
   filesChanged,
   findMergeReverts,
   loadAllowlist,
+  loadAllowlistPins,
   main,
   mergeTreeOf,
   normalizeRepoPath,

@@ -3,7 +3,8 @@
   // every recorded pane's z again. A pane born at its slot z reads identical.
   const z = el => (el ? getComputedStyle(el).zIndex : null);
   const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
-  if (api && typeof api.enforceOrder === "function") api.enforceOrder();
+  const mgr = window.__layerCtrl && window.__layerCtrl.mgr;
+  if (mgr) mgr.enforceOrder();
 
   const panes = {};
   for (const e of window.__t203Panes || []) {
