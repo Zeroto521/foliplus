@@ -77,7 +77,8 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     const map = mapOf();
     const layer = resolveLayer(layerInfo);
 
-    // declared: the intent fact (user choice or author default).
+    // declared: the effective declared default - the user's intent when one
+    // exists, else the author's declaration.
     const declared = intentVisible(id);
 
     // container: on the map AND not carrying the HIDDEN class. The face may be
