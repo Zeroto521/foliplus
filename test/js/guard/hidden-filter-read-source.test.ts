@@ -27,28 +27,26 @@ const receiversByFile = (files: Record<string, string>): ReceiverMap => {
       [
         ...text.matchAll(
           new RegExp(
-            "type\\s+(\\w+)\\s*=\\s*ReturnType<typeof\\s+" + INDEX_FACTORY,
+            `type\\s+(\\w+)\\s*=\\s*ReturnType<typeof\\s+${INDEX_FACTORY}`,
             "g",
           ),
         ),
       ].map(match => match[1]),
     );
-    const typeAlt = ["ReturnType<typeof\\s*" + INDEX_FACTORY + ">", ...aliases].join(
-      "|",
-    );
+    const typeAlt = [`ReturnType<typeof\\s*${INDEX_FACTORY}>`, ...aliases].join("|");
     const names = new Set<string>();
     for (const match of text.matchAll(
       new RegExp(
-        "(?:const|let|var|private|public|protected|readonly)\\s+(?:readonly\\s+)?(\\w+)\\s*(?::[^=;\\n]+)?=\\s*" +
-          INDEX_FACTORY +
-          "\\s*\\(",
+        `(?:const|let|var|private|public|protected|readonly)\\s+(?:readonly\\s+)?(\\w+)\\s*(?::[^=;\\n]+)?=\\s*${
+          INDEX_FACTORY
+        }\\s*\\(`,
         "g",
       ),
     )) {
       names.add(match[1]);
     }
     for (const match of text.matchAll(
-      new RegExp("(\\w+)\\s*:\\s*(?:" + typeAlt + ")\\b", "g"),
+      new RegExp(`(\\w+)\\s*:\\s*(?:${typeAlt})\\b`, "g"),
     )) {
       names.add(match[1]);
     }
@@ -62,11 +60,7 @@ const directReads = (file: string, text: string, receivers: ReceiverMap): string
   const names = receivers.get(file);
   if (!names?.size) return [];
   const read = new RegExp(
-    "\\b(?:" +
-      [...names].join("|") +
-      ")\\s*\\.\\s*(?:" +
-      READ_METHODS.join("|") +
-      ")\\s*\\(",
+    `\\b(?:${[...names].join("|")})\\s*\\.\\s*(?:${READ_METHODS.join("|")})\\s*\\(`,
     "g",
   );
   return [...text.matchAll(read)].map(match => match[0]);
@@ -89,7 +83,7 @@ const EXEMPTIONS: ReadonlyArray<{
   {
     file: INDEX_OWNER,
     requiresRead: false,
-    anchor: new RegExp("const\\s+" + INDEX_FACTORY + "\\b[\\s\\S]*filterSetOf:"),
+    anchor: new RegExp(`const\\s+${INDEX_FACTORY}\\b[\\s\\S]*filterSetOf:`),
   },
 ];
 const staleExemptions = (
@@ -98,10 +92,10 @@ const staleExemptions = (
 ): string[] =>
   EXEMPTIONS.flatMap(({ file, requiresRead, anchor }) => {
     const text = files[file];
-    if (text === undefined) return [file + ": missing exempt file"];
-    if (!anchor.test(text)) return [file + ": stale anchor"];
+    if (text === undefined) return [`${file}: missing exempt file`];
+    if (!anchor.test(text)) return [`${file}: stale anchor`];
     if (requiresRead && directReads(file, text, receivers).length === 0) {
-      return [file + ": exemption has no real read"];
+      return [`${file}: exemption has no real read`];
     }
     return [];
   });
@@ -126,17 +120,13 @@ const violations = (files: Record<string, string>): string[] => {
     if (file !== READ_FACADE && file !== INDEX_OWNER) {
       for (const read of directReads(file, src, receivers)) {
         found.push(
-          file +
-            ": direct " +
-            INDEX_FACTORY +
-            " read outside the query facade: " +
-            read,
+          `${file}: direct ${INDEX_FACTORY} read outside the query facade: ${read}`,
         );
       }
     }
     // The compatibility view is banned everywhere, exemptions included.
     for (const match of src.matchAll(BANNED_VIEW)) {
-      found.push(file + ": banned compatibility view " + match[0]);
+      found.push(`${file}: banned compatibility view ${match[0]}`);
     }
   }
   return found;
@@ -151,11 +141,9 @@ const visibilityViolations = (files: Record<string, string>): string[] => {
     const calls = [...src.matchAll(VERDICT_ASSEMBLY)].length;
     if (calls === 0) continue;
     if (file !== VISIBILITY_OWNER) {
-      found.push(file + ": visibility verdict assembled outside " + VISIBILITY_OWNER);
+      found.push(`${file}: visibility verdict assembled outside ${VISIBILITY_OWNER}`);
     } else if (calls > 1) {
-      found.push(
-        file + ": second visibility chain (" + calls + " resolveVisibility calls)",
-      );
+      found.push(`${file}: second visibility chain (${calls} resolveVisibility calls)`);
     }
   }
   return found;
@@ -180,15 +168,15 @@ describe("hidden filter read source", () => {
     const owner = "control/LayerControl/controller.ts";
     const broken = {
       ...files,
-      [owner]:
-        files[owner].replaceAll("hiddenIndex", "mysteryMask") +
-        '\nvoid (() => mysteryMask.filterSetOf("probe"));\n',
+      [owner]: `${files[owner].replaceAll(
+        "hiddenIndex",
+        "mysteryMask",
+      )}\nvoid (() => mysteryMask.filterSetOf("probe"));\n`,
     };
     expect(violations(broken)).toContain(
-      owner +
-        ": direct " +
-        INDEX_FACTORY +
-        " read outside the query facade: mysteryMask.filterSetOf(",
+      `${owner}: direct ${
+        INDEX_FACTORY
+      } read outside the query facade: mysteryMask.filterSetOf(`,
     );
   });
 
@@ -197,15 +185,14 @@ describe("hidden filter read source", () => {
     const owner = "control/LayerControl/controller.ts";
     const broken = {
       ...files,
-      [owner]:
-        files[owner] +
-        '\nconst probeIndex = createLeafHiddenIndex();\nvoid (() => probeIndex.filterSetOf("x"));\n',
+      [owner]: `${
+        files[owner]
+      }\nconst probeIndex = createLeafHiddenIndex();\nvoid (() => probeIndex.filterSetOf("x"));\n`,
     };
     expect(violations(broken)).toContain(
-      owner +
-        ": direct " +
-        INDEX_FACTORY +
-        " read outside the query facade: probeIndex.filterSetOf(",
+      `${owner}: direct ${
+        INDEX_FACTORY
+      } read outside the query facade: probeIndex.filterSetOf(`,
     );
   });
 
@@ -220,7 +207,7 @@ describe("hidden filter read source", () => {
     };
     expect(broken[READ_FACADE]).not.toBe(files[READ_FACADE]);
     expect(staleExemptions(broken, receiversByFile(broken))).toEqual([
-      READ_FACADE + ": stale anchor",
+      `${READ_FACADE}: stale anchor`,
     ]);
   });
 
@@ -236,10 +223,10 @@ describe("hidden filter read source", () => {
     const owner = "control/LayerControl/controller.ts";
     const broken = {
       ...files,
-      [owner]: files[owner] + "\nvoid (() => resolveVisibility({} as never));\n",
+      [owner]: `${files[owner]}\nvoid (() => resolveVisibility({} as never));\n`,
     };
     expect(visibilityViolations(broken)).toContain(
-      owner + ": visibility verdict assembled outside " + VISIBILITY_OWNER,
+      `${owner}: visibility verdict assembled outside ${VISIBILITY_OWNER}`,
     );
   });
 
@@ -248,10 +235,10 @@ describe("hidden filter read source", () => {
     const owner = "control/LayerControl/controller.ts";
     const broken = {
       ...files,
-      [owner]: files[owner] + "\nvoid (() => this.hiddenFilterSets());\n",
+      [owner]: `${files[owner]}\nvoid (() => this.hiddenFilterSets());\n`,
     };
     expect(violations(broken)).toContain(
-      owner + ": banned compatibility view hiddenFilterSets(",
+      `${owner}: banned compatibility view hiddenFilterSets(`,
     );
   });
 
@@ -259,10 +246,10 @@ describe("hidden filter read source", () => {
     const files = sources();
     const broken = {
       ...files,
-      [READ_FACADE]: files[READ_FACADE] + "\nvoid (() => index.asSets());\n",
+      [READ_FACADE]: `${files[READ_FACADE]}\nvoid (() => index.asSets());\n`,
     };
     expect(violations(broken)).toContain(
-      READ_FACADE + ": banned compatibility view asSets(",
+      `${READ_FACADE}: banned compatibility view asSets(`,
     );
   });
 
@@ -271,8 +258,8 @@ describe("hidden filter read source", () => {
     expect(staleExemptions(files, receiversByFile(files))).toEqual([]);
     // Teeth: without the owners the check reports them instead of passing.
     expect(staleExemptions({}, new Map())).toEqual([
-      READ_FACADE + ": missing exempt file",
-      INDEX_OWNER + ": missing exempt file",
+      `${READ_FACADE}: missing exempt file`,
+      `${INDEX_OWNER}: missing exempt file`,
     ]);
   });
 });
