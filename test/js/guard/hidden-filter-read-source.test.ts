@@ -10,6 +10,18 @@ const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
 const READ_FACADE = "core/layer/query/hidden.ts";
 const INDEX_OWNER = "core/layer/runtime/leafHiddenState.ts";
 
+/** Each skipped file is an exemption from the scan above, not a permanent
+ *  pass: an owner that is renamed, deleted or stops carrying the exempted read
+ *  must fail here instead of silently widening the guard. */
+const EXEMPTIONS: ReadonlyArray<{ file: string; anchor: RegExp }> = [
+  { file: READ_FACADE, anchor: /HIDDEN_BIT\.Filter/ },
+  { file: INDEX_OWNER, anchor: /createLeafHiddenIndex/ },
+];
+const staleExemptions = (files: Record<string, string>): string[] =>
+  EXEMPTIONS.filter(({ file, anchor }) => !anchor.test(files[file] ?? "")).map(
+    ({ file }) => file,
+  );
+
 const sources = (): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const file of walkFiles(JS_ROOT, { skip: SKIP, extensions: [".ts"] })) {
@@ -104,5 +116,11 @@ describe("hidden filter read source", () => {
     expect(violations(broken)).toContain(
       `${owner}: banned compatibility view hiddenFilterSets(`,
     );
+  });
+
+  it("keeps every scan exemption live, not stale", () => {
+    expect(staleExemptions(sources())).toEqual([]);
+    // Teeth: without the owners the check reports them instead of passing.
+    expect(staleExemptions({})).toEqual([READ_FACADE, INDEX_OWNER]);
   });
 });
