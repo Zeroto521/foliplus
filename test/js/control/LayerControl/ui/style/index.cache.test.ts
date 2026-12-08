@@ -341,7 +341,11 @@ describe("LayerUI style panel", () => {
   });
 
   it("applyStyleLabelState is a no-op when the IntentStore is empty", () => {
+    const setConfig = vi.spyOn(manager.label, "setConfig");
+    const renderLabels = vi.spyOn(manager.label, "renderLabels");
     ui.intentStore.clearAll();
-    expect(() => ui.applyStyleLabelState()).not.toThrow();
+    ui.applyStyleLabelState();
+    expect(setConfig).not.toHaveBeenCalled();
+    expect(renderLabels).not.toHaveBeenCalled();
   });
 });

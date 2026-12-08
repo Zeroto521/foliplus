@@ -16,9 +16,9 @@ import {
   type LayerInfo,
   type LayerInfoRegistry,
   type LayerSurface,
-  NODE_KEY_PREFIX,
   ROLE,
   countFeatureGeometry,
+  layerKeyOf,
   revisionStore,
 } from "#core/layer/index.js";
 import { isGroupLike } from "#core/leafletAdapter.js";
@@ -58,7 +58,7 @@ const createCounts = (deps: CountsDeps) => {
     /** Single source of count invalidation: content changes bump the layer's
      *  content version; style changes never do. */
     dataChanged(id: string): void {
-      revisionStore.bump(`${NODE_KEY_PREFIX.LAYER}${id}`);
+      revisionStore.bump(layerKeyOf(id));
       publish(
         eventsOf(),
         EVENTS.LAYER_ITEM_CONTENT_CHANGE,
@@ -115,7 +115,7 @@ const createCounts = (deps: CountsDeps) => {
       const layerInfo = registryOf().get(id);
       if (!layerInfo) return null;
       if (layerInfo.role === ROLE.BASE) return undefined;
-      const dataVersion = revisionStore.get(`${NODE_KEY_PREFIX.LAYER}${id}`);
+      const dataVersion = revisionStore.get(layerKeyOf(id));
       const cached = countCache.get(id);
       if (cached?.dataVersion === dataVersion) return cached.count;
       const count = this.computeFeatureCount(id, layerInfo);
@@ -142,7 +142,7 @@ const createCounts = (deps: CountsDeps) => {
     /** Remove one layer's count-cache state on unregister. */
     forgetCount(id: string): void {
       countCache.delete(id);
-      revisionStore.delete(`${NODE_KEY_PREFIX.LAYER}${id}`);
+      revisionStore.delete(layerKeyOf(id));
     },
 
     /** Emit-only provider notification; the one subscriber enters dataChanged. */

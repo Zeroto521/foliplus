@@ -1,6 +1,6 @@
 // core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
-import type { LAYER_API_CAPABILITIES, STYLE_PROVENANCE, UI_INTENT } from "../const.js";
+import type { LAYER_API_CAPABILITIES, StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -11,6 +11,7 @@ import type {
   CreateLayersOpts,
   RegisterLayerOpts,
 } from "../runtime/type.js";
+import type { LayerSnapshot, SnapshotPoint } from "../snapshot.js";
 import type { VisibilityQuery, VisibilityReason } from "../visibility.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
@@ -320,14 +321,6 @@ interface LayerAPI {
   dataChanged: (id: string) => void;
 }
 
-/** One dimension's provenance in a style snapshot — who owns the effective
- *  value right now. `"intent"` — a stored user override; `"author"` —
- *  declared default still in force; `"declared"` — Python CONFIG seeded a
- *  declared value (the author wrote an entry, so it is not just the
- *  built-in default); `"none"` — the gate rejects the layer for this
- *  dimension (the surface cannot carry it), so the read is absent. */
-type StyleProvenance = (typeof STYLE_PROVENANCE)[keyof typeof STYLE_PROVENANCE];
-
 /** A layer's current effective style, read once through
  *  {@link LayerAPI.getStyle}. Aggregates the per-dimension `value()`
  *  readers — never a second source of truth, so a host page sees the
@@ -409,47 +402,6 @@ interface LayerStyleSnapshot {
     format?: NumberStyle;
     collide?: boolean;
   };
-}
-
-/** One point leaf of a layer, with its normalised numeric fields.
- *
- *  A marker carries a value in three shapes today — `value` (folium's
- *  documented contract), `options.value` (the same contract via the
- *  Leaflet options bag), and a bare `feature.properties.<key>` (GeoJSON's
- *  standard container). `fields` collapses them to one flat record so
- *  downstream consumers (aggregation, filtering) never re-branch the
- *  three cases. When the same key appears in both an explicit contract
- *  and `feature.properties`, the explicit contract wins; the collision
- *  is not silent (see `snapshotFromPoints`).
- */
-interface SnapshotPoint {
-  readonly lat: number;
-  readonly lng: number;
-  /** The marker, for consumers that need to reuse Leaflet identity. */
-  readonly marker: L.Marker | L.CircleMarker;
-  /** Normalised numeric fields, key → value. Only `typeof v === "number" &&
-   *  Number.isFinite(v)` — NaN / ±Infinity / numeric strings are excluded,
-   *  so a predicate that reads the record never sees a sentinel value. */
-  readonly fields: Readonly<Record<string, number>>;
-}
-
-/** A layer's point leaves, read once and cached alongside the runtime row.
- *
- *  Geometry (`points`) and value summaries (`numericFields`, `ranges`)
- *  are computed in one pass over `walkLeaf`; binning depends on the
- *  coordinates, filtering only on field values, and every reader of the
- *  snapshot shares the same single source instead of walking the layer
- *  again. Consumers that need a per-cell geometric grouping (the
- *  Heatmap's H3 resolution) bin the snapshot themselves and cache that
- *  derived view separately.
- */
-interface LayerSnapshot {
-  /** Every point leaf, deduped by `L.stamp`, in walk order. */
-  readonly points: ReadonlyArray<SnapshotPoint>;
-  /** Numeric field names, first-seen order — the picker's contents. */
-  readonly numericFields: ReadonlyArray<string>;
-  /** Field name → [min, max] over finite values, for slider bounds. */
-  readonly ranges: Readonly<Record<string, readonly [number, number]>>;
 }
 
 export type {

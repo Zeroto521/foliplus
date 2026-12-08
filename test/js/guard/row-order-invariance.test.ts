@@ -6,9 +6,10 @@
 // green while silently disagreeing with the View after a late registration.
 import { attachedPanel } from "../control/LayerControl/ui/fixture.js";
 import { folderFixture } from "../control/LayerControl/ui/listPanel/drag.fixture.js";
+import { walkFiles } from "./shared/source-scan.js";
 import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";
-import { readFileSync, readdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
 import { expect, it, vi } from "vitest";
 import { ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -131,7 +132,9 @@ const readFaceViolations = (src: string, file: string): string[] => {
   return hits;
 };
 it("has no sibling-order or registry-neighbour source in the panel modules", () => {
-  const files = readdirSync(resolve(ROOT, PANEL_DIR)).filter(f => f.endsWith(".ts"));
+  const files = [...walkFiles(resolve(ROOT, PANEL_DIR), { extensions: [".ts"] })].map(
+    file => basename(file),
+  );
   expect(files.length).toBeGreaterThan(0);
   for (const file of files) {
     const raw = read(`${PANEL_DIR}/${file}`);

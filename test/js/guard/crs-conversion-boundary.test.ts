@@ -12,7 +12,11 @@ import { describe, expect, it } from "vitest";
 // call site must be registered here rather than added silently.
 const ROOT = resolve(".");
 const SOURCE = resolve(ROOT, "foliplus/js");
-const CALL = /\b(toWgs84|fromWgs84)\s*\(|\bgcoord\.transform\s*\(/g;
+// Any read of gcoord.transform is the boundary, called or not: the alias
+// (`const t = gcoord.transform`) skips a call-only scan. Optional chaining,
+// bracket access and a line break before the dot are the same read.
+const CALL =
+  /\b(toWgs84|fromWgs84)\s*\(|\bgcoord\s*(?:\?\.|\.)\s*transform\b|\bgcoord\s*\[\s*["']transform["']\s*\]/g;
 const ALLOWED = new Set([
   "foliplus/js/core/geocode/mapProvider.ts", // geocode provider boundary
   "foliplus/js/control/SearchControl/logic/search.ts", // provider + persisted history
@@ -28,9 +32,12 @@ const findings = (files: string[], root = ROOT): string[] => {
   for (const file of files) {
     const rel = relative(root, file).replace(/\\/g, "/");
     if (ALLOWED.has(rel)) continue;
-    const lines = codeOnly(readFileSync(file, "utf8")).split("\n");
-    for (const [i, line] of lines.entries()) {
-      for (const m of line.matchAll(CALL)) out.push(`${rel}:${i + 1} ${m[0]}`);
+    // Scan the whole source, not one line at a time: a member access split
+    // across lines (`gcoord\n  .transform`) is still one read.
+    const code = codeOnly(readFileSync(file, "utf8"));
+    for (const m of code.matchAll(CALL)) {
+      const line = code.slice(0, m.index).split("\n").length;
+      out.push(`${rel}:${line} ${m[0]}`);
     }
   }
   return out;
@@ -54,25 +61,32 @@ describe("CRS conversion boundary", () => {
       'import { toWgs84 } from "#core/geo/index.js";\ntoWgs84({} as L.Map, 1, 2);\n',
     );
     // The raw library call is the other way around the boundary: a module
-    // that calls gcoord.transform directly skips toWgs84/fromWgs84 entirely.
-    const transformProbe = join(
-      dir,
-      "foliplus",
-      "js",
-      "core",
-      "geocode",
-      "__crs_transform_probe.ts",
-    );
-    writeFileSync(transformProbe, "gcoord.transform([1, 2], 0, 1);\n");
+    // that reads gcoord.transform directly skips toWgs84/fromWgs84 entirely.
+    // Every spelling a future author could reach for must be reported, not
+    // just the dotted call: optional chaining, bracket access, a line break
+    // before the dot, and aliasing the function without calling it.
+    const transformSpellings: [string, string][] = [
+      ["__crs_transform_probe.ts", "gcoord.transform([1, 2], 0, 1);\n"],
+      ["__crs_optional_probe.ts", "gcoord?.transform([1, 2], 0, 1);\n"],
+      ["__crs_bracket_probe.ts", 'gcoord["transform"]([1, 2], 0, 1);\n'],
+      ["__crs_newline_probe.ts", "gcoord\n  .transform([1, 2], 0, 1);\n"],
+      ["__crs_alias_probe.ts", "const t = gcoord.transform;\n"],
+    ];
+    const transformProbes = transformSpellings.map(([name, source]) => {
+      const file = join(dir, "foliplus", "js", "core", "geocode", name);
+      writeFileSync(file, source);
+      return [name, file] as const;
+    });
     try {
       expect(findings([probe], dir).some(hit => hit.includes("__crs_probe.ts"))).toBe(
         true,
       );
-      expect(
-        findings([transformProbe], dir).some(hit =>
-          hit.includes("__crs_transform_probe.ts"),
-        ),
-      ).toBe(true);
+      for (const [name, file] of transformProbes) {
+        expect(
+          findings([file], dir).some(hit => hit.includes(name)),
+          `${name} must be reported as a raw gcoord transform read`,
+        ).toBe(true);
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

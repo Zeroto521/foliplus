@@ -379,10 +379,13 @@ describe("LayerUI rename", () => {
     });
 
     it("a layer whose row is not in the DOM keeps the open surface", () => {
-      // Rows are a render product: a list rebuild detaches them before it
-      // re-renders, and a rename dispatched in that window has a registry entry
-      // but no row. The guard must abort BEFORE closeOverlays — otherwise it
-      // would tear down the surface the user has open and then open nothing.
+      // Rows are a render product: the test empties the container to synthesize
+      // the detach window. In the product path a rebuild detaches and re-appends
+      // in one synchronous task, and the row menu is the only rename caller (a
+      // row always exists there), so this state is reachable through the public
+      // LayerControl.ui.renameLayer API. The guard must abort BEFORE
+      // closeOverlays - otherwise it would tear down the surface the user has
+      // open and then open nothing.
       const item = findItem(ui, "overlay1");
       ui.openMoreMenu(item);
       expect(ui.overlayPanel.surface?.kind).toBe("menu");

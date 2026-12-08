@@ -8,7 +8,8 @@
   if (!api) return { error: "LayerAPI not found" };
   const layer = api.layers.find(l => l.name === "ZROffReload");
   if (!layer) return { error: "ZROffReload not in registry" };
-  const leafletLayer = api.findLayer(layer.id);
+  const mgr = window.__layerCtrl && window.__layerCtrl.mgr;
+  const leafletLayer = mgr ? mgr.findLayer(layer.id) : null;
   if (!leafletLayer) return { error: "no Leaflet layer" };
   return {
     onMap: map.hasLayer(leafletLayer),
