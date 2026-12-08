@@ -1,6 +1,6 @@
 // test/js/core/layer/runtime/safeRead — one guarded read for hostile third-party objects.
 import { describe, expect, it } from "vitest";
-import { safeRead } from "#core/layer/runtime/safeRead.js";
+import { safeRead } from "#core/layer/index.js";
 
 describe("safeRead", () => {
   it("returns the value of a healthy read", () => {
