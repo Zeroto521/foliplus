@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import warnings
+from collections.abc import Sequence
 from pathlib import Path
 from types import FrameType
 
@@ -96,6 +97,15 @@ def warn_foliplus(note: str, message: str) -> None:
     if not should_report(("foliplus", note), foliplus_reports):
         return
     warnings.warn(message, UserWarning, stacklevel=caller_stacklevel())
+
+
+def expected_one_of(choices: Sequence[object]) -> str:
+    """The shared tail of every unknown-key diagnostic.
+
+    Both emitters (the declaration face and the layer foliplus= keys) render
+    the accepted values here, so the two messages cannot drift apart.
+    """
+    return f"expected one of {choices}"
 
 
 # ── Zoom-range declaration ───────────────────────────────────────────────

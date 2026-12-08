@@ -30,7 +30,7 @@ from collections.abc import Mapping
 from .key import ICON_KEY, MARKER_KEY
 from .opacity import normalise_color_opacity
 from .paint import _declared_hex, trim_declared_string
-from .warning import warn_foliplus
+from .warning import expected_one_of, warn_foliplus
 
 #: The icon face sub-dimensions: canonical camelCase key -> accepted spellings
 #: (canonical first). A multi-word key accepts the snake_case spelling because
@@ -110,8 +110,8 @@ def normalise_face_keys(
         if canonical is None:
             reject_key(
                 key,
-                f"as an unknown {name} sub-key {key!r}; expected one of "
-                f"{canonical_names}",
+                f"as an unknown {name} sub-key {key!r}; "
+                f"{expected_one_of(canonical_names)}",
             )
             continue
         if canonical in seen:
