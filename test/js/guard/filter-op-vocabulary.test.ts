@@ -18,7 +18,7 @@ import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const VOCAB = "foliplus/js/core/layer/model/filter.ts";
+const VOCAB = "foliplus/js/core/layer/model/filterAst.ts";
 /** The evaluator and the persisted-record validator: they derive from the
  *  vocabulary, so the runtime set and the op switches live here, not in the
  *  owner. */

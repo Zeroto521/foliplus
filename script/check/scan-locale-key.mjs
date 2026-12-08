@@ -24,6 +24,7 @@
  *   - Object property values that are keys
  */
 import { repoRoot } from "../build/build-path.mjs";
+import { stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,10 +49,6 @@ const prefixFor = rel => {
   const top = seg[0] === "control" ? (seg[1] ?? "") : seg[0];
   return CONTROLS.includes(top) ? top : null;
 };
-
-/** Strip block and line comments. Locale keys never contain `//` or `/*`. */
-const stripComments = src =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 
 /** Extract all quoted string literals from a string. */
 const extractLiterals = text => {

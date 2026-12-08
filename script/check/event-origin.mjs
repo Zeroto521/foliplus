@@ -20,6 +20,12 @@
  *   operation.emitSuperseding(EVENTS.X, key, payload, origin)
  *   bus.emitSettled / bus.emitSupersedingSettled
  *
+ * Emission funnel: the same scan also bans `fire`/`fireEvent` (Leaflet
+ * Evented) and `dispatchEvent` (raw DOM) under `foliplus/js`. A semantic
+ * event must leave through the bus, so a future `map.fire(...)` or a raw DOM
+ * dispatch cannot ship unseen. The two native `change` dispatches in the ui
+ * are reviewed allowlist entries, and a stale entry fails the guard.
+ *
  * Usage: `node script/check/event-origin.mjs [root]`
  *   Prints each violation as `file:line: message` and exits 1 on any.
  */
@@ -126,6 +132,83 @@ const scanCommandSeam = sources => {
         file: entry.file,
         line: 1,
         message: `stale allowlist entry ${entry.callee}() (no matching call) — ${entry.reason}`,
+      });
+    }
+  }
+  return out;
+};
+
+/** Calls that emit an event outside the bus funnel: Leaflet Evented's
+ *  `fire`/`fireEvent` and a raw DOM `dispatchEvent`. The two DOM `change`
+ *  dispatches below are the only reviewed exceptions - they re-notify a
+ *  native input, not a foliplus semantic event. */
+const EMIT_BYPASS_CALLS = new Set(["fire", "fireEvent", "dispatchEvent"]);
+const EMIT_BYPASS_ALLOW = [
+  {
+    file: "foliplus/js/control/LayerControl/ui/focus/index.ts",
+    callee: "dispatchEvent",
+    reason: "native change event on a checkbox, not a Leaflet event",
+  },
+  {
+    file: "foliplus/js/ui/listbox/dropdown.ts",
+    callee: "dispatchEvent",
+    reason: "native change event on the select, not a Leaflet event",
+  },
+];
+
+/** Collect event-emission bypasses over already-read sources.
+ * @param sources [{ rel, source }] repo-relative path and file text.
+ * @returns [{ file, line, message }]
+ */
+const scanEmissionBypass = sources => {
+  const out = [];
+  const used = new Set();
+  const scannedFiles = new Set();
+  for (const { rel, source } of sources) {
+    const file = rel.split(path.sep).join("/");
+    if (!file.startsWith("foliplus/js/")) continue;
+    scannedFiles.add(file);
+    const sf = ts.createSourceFile(
+      file,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
+    const lineOf = node => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+    const visit = node => {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+        const name = node.expression.name.getText();
+        if (EMIT_BYPASS_CALLS.has(name)) {
+          const allowed = EMIT_BYPASS_ALLOW.find(
+            entry => entry.file === file && entry.callee === name,
+          );
+          if (allowed) {
+            used.add(allowed);
+          } else {
+            out.push({
+              file,
+              line: lineOf(node),
+              message:
+                `${node.expression.getText(sf)}() emits outside the event-bus funnel` +
+                " (Leaflet native event or raw DOM dispatch); publish through the bus" +
+                " or add a reviewed allowlist entry",
+            });
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  // A stale entry is judged only when its file was scanned: a synthetic
+  // root without the ui cannot know whether the native dispatch exists.
+  for (const entry of EMIT_BYPASS_ALLOW) {
+    if (scannedFiles.has(entry.file) && !used.has(entry)) {
+      out.push({
+        file: entry.file,
+        line: 1,
+        message: `stale allowlist entry ${entry.callee}() (no matching call) - ${entry.reason}`,
       });
     }
   }
@@ -272,6 +355,7 @@ const scan = (root = process.cwd()) => {
     all.push(...findOriginDrift(source, rel));
   }
   all.push(...scanCommandSeam(scanned));
+  all.push(...scanEmissionBypass(scanned));
   return all;
 };
 
@@ -281,7 +365,7 @@ const runCli = (argv = process.argv.slice(2)) => {
   const violations = scan(root);
   if (violations.length === 0) {
     console.log(
-      "event-origin: OK — every publish carries an origin; command layer has one publish seam",
+      "event-origin: OK — every publish carries an origin; command layer has one publish seam; no event-emission bypass",
     );
     return 0;
   }
@@ -292,7 +376,7 @@ const runCli = (argv = process.argv.slice(2)) => {
   return 1;
 };
 
-export { findOriginDrift, scan, scanCommandSeam, runCli };
+export { findOriginDrift, scan, scanCommandSeam, scanEmissionBypass, runCli };
 
 if (
   process.argv[1] &&

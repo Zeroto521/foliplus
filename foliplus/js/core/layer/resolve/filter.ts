@@ -21,7 +21,7 @@ import {
   type FilterRangeDimension,
   type LayerFilter,
   type LayerFilterModel,
-} from "../model/filter.js";
+} from "../model/filterAst.js";
 import type { LayerSnapshot } from "../snapshot.js";
 import { isFiniteNumber } from "#core/value/index.js";
 

@@ -8,12 +8,16 @@
 import { configureTestFilterStore } from "../../filter-store.fixture.js";
 import { makeControlEnv } from "../fixture.js";
 import { vi } from "vitest";
+import { ensureInteraction } from "#core/interaction/index.js";
 import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 // Re-export the shared helpers so deeper MeasureControl tests (mode/*) can
 // import from this subdirectory fixture instead of climbing to test/js.
 export { makeControlEnv };
 export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
+
+/** Maps makeManager created, torn down by resetMeasureControlState. */
+const createdMaps: L.Map[] = [];
 
 /** Shared mock LayerAPI factory — builds a CreateLayersAPI with spy methods. */
 function mockLayerAPI() {
@@ -123,6 +127,7 @@ function makeManager(opts?: {
     },
   };
 
+  createdMaps.push(map as unknown as L.Map);
   configureTestFilterStore(map);
   const manager = new MeasureManager(map, env, {
     ...opts,
@@ -140,6 +145,11 @@ function makeManager(opts?: {
 
 /** Reset the shared globals a Measure test must not leak into the next one. */
 function resetMeasureControlState() {
+  // The page Escape hub is a process-wide singleton: a map left joined keeps its
+  // shortcuts alive for the next test, and the single-consumer arbitration would
+  // then pick a stale entry. Destroy each per-map manager (idempotent) so every
+  // test starts from an empty hub.
+  for (const map of createdMaps.splice(0)) ensureInteraction(map).destroy();
   document.body.innerHTML = "";
   window.localStorage.clear();
   // CONFIG is shared process-wide; a declared-filter test must not leak its

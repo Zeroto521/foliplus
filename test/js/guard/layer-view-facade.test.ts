@@ -3,6 +3,7 @@
 // row model or re-sort the facade output.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -11,11 +12,6 @@ import type { LayerAPI, LayerViewLayer } from "#core/layer/index.js";
 const ROOT = process.cwd();
 const CONTROL_DIR = resolve(ROOT, "foliplus", "js", "control", "LayerControl");
 const SEARCH_DIR = resolve(ROOT, "foliplus", "js", "control", "SearchControl");
-
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, m => " ".repeat(m.length));
 
 const countCalls = (dir: string, needle: string): string[] => {
   const hits: string[] = [];

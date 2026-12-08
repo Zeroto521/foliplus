@@ -3,7 +3,7 @@
 // — add it to the owning runtime module.
 import type { CAP_TIER, PANE_ROLE } from "../const.js";
 import type { LabelConfig } from "../intent.js";
-import type { LayerFilter, LayerFilterModel } from "../model/filter.js";
+import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type {
   AuthorZoomRange,
   FillAuthor,

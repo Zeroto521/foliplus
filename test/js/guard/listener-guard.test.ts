@@ -1,4 +1,5 @@
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 // test/js/script/check/listener-guard — static scanner that requires every
 // raw addEventListener / removeEventListener / map.on / map.once call AND
 // every property-assignment listener (`.on<event> = <handler>`) in
@@ -49,14 +50,6 @@ const SCOPED_DIRS = ["control", "core", "ui"].map(d => resolve(JS_ROOT, d));
 const LISTENER_RE =
   /\.(?:addEventListener|removeEventListener)\(|\bmap\.(?:on|once)\(|\.on[a-z]+\s*=\s*(?!(?:\s*(?:null|undefined)\b))[^=]/;
 const EXEMPT_RE = /\/\/\s*listener-exempt:\s*\S+/;
-
-// A `map.on(...)` literal inside a comment is documentation, not a listener.
-// Strip line/block comments before scanning so a pin never lands on prose.
-const codeOnly = (line: string): string =>
-  line
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/.*$/, "")
-    .replace(/^\s*\*.*$/, "");
 
 const FILE_WHITELIST: readonly {
   file: string;
@@ -262,9 +255,10 @@ const FILE_WHITELIST: readonly {
  *  each site that does NOT have an adjacent listener-exempt comment. */
 function collectViolations(file: string): { line: number; text: string }[] {
   const lines = readFileSync(file, "utf-8").split(/\r?\n/);
+  const codeLines = codeOnly(lines.join("\n")).split(/\r?\n/);
   const violations: { line: number; text: string }[] = [];
   for (let i = 0; i < lines.length; i++) {
-    if (!LISTENER_RE.test(codeOnly(lines[i]))) continue;
+    if (!LISTENER_RE.test(codeLines[i] ?? "")) continue;
     // Check the 2 lines above for a listener-exempt comment.
     const window = lines.slice(Math.max(0, i - 2), i);
     const exempt = window.some(l => EXEMPT_RE.test(l));
@@ -294,9 +288,10 @@ function staleWhitelistEntries(
       continue;
     }
     const source = readFileSync(full, "utf8").split(/\r?\n/);
+    const code = codeOnly(source.join("\n")).split(/\r?\n/);
     for (const n of [w.line, ...w.lines]) {
-      const line = source[n - 1] ?? "";
-      if (!LISTENER_RE.test(codeOnly(line))) {
+      const line = code[n - 1] ?? "";
+      if (!LISTENER_RE.test(line)) {
         stale.push(`${w.file}:${n} — no raw listener`);
       }
     }

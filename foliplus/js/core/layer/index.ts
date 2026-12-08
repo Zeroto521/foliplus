@@ -237,7 +237,7 @@ export type {
   FilterValue,
 } from "./model/filterIntent.js";
 export { snapshotFromPoints } from "./snapshot.js";
-export { FILTER_KIND, FILTER_OP } from "./model/filter.js";
+export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
   compiledMatches,
   dropStaleFilter,
@@ -275,7 +275,7 @@ export type {
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
-} from "./model/filter.js";
+} from "./model/filterAst.js";
 export {
   buildFilterFeatures,
   featuresToDimensions,
