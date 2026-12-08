@@ -28,11 +28,13 @@ describe("safeRead", () => {
   });
 
   it("swallows a non-Error throw too", () => {
-    expect(
-      safeRead(() => {
-        throw "string boom";
-      }),
-    ).toBeUndefined();
+    // A hostile getter can throw anything; safeRead catches the throw, not
+    // just Error instances, so the test has to throw a non-Error on purpose.
+    const hostile = (): number => {
+      // eslint-disable-next-line no-throw-literal -- pinning the non-Error catch path
+      throw "string boom";
+    };
+    expect(safeRead(hostile)).toBeUndefined();
   });
 
   it("calls the read exactly once", () => {
