@@ -24,12 +24,11 @@
 // clear() is a test-only reset; production never calls it.
 import { type NODE_KEY_PREFIX, layerIdOf } from "#core/layer/model/kind.js";
 
-type RevisionScope = "panel" | `${typeof NODE_KEY_PREFIX.LAYER}${string}`;
+type RevisionScope = `${typeof NODE_KEY_PREFIX.LAYER}${string}`;
 
 const revisions = new Map<RevisionScope, number>();
 
 const checkScope = (scope: string): RevisionScope => {
-  if (scope === "panel") return scope;
   const layerId = layerIdOf(scope);
   if (layerId !== null && layerId.length > 0) {
     return scope as RevisionScope;
