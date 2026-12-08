@@ -146,6 +146,32 @@ def test_shared_header_stamps_page_data_before_the_runtime_runs(dist_copy):
         )
 
 
+def test_shared_header_limits_component_tables_to_the_figure_controls(dist_copy):
+    """Only the controls on the figure ship their tables; every language stays.
+
+    componentTables is the per-component locale payload injected once per map.
+    Trimming by control is the point (a one-control page must not ship the other
+    seven); trimming by language is forbidden because the browser auto-detects
+    the language at runtime.
+    """
+    from foliplus.locale import _load_component_tables
+
+    def tables_of(header: str) -> dict:
+        match = re.search(r"window\.foliplus\.componentTables = (.*?);\n", header, re.S)
+        assert match is not None
+        return json.loads(match.group(1))
+
+    all_tables = _load_component_tables()
+    single = tables_of(_build_shared_header(["LayerControl"]))
+    assert set(single) == {"LayerControl"}
+    assert set(single["LayerControl"]) == set(all_tables["LayerControl"])
+
+    both = tables_of(_build_shared_header(["LayerControl", "ExportControl"]))
+    assert set(both) == {"LayerControl", "ExportControl"}
+
+    assert tables_of(_build_shared_header([])) == {}
+
+
 def test_shared_header_names_both_files(dist_copy):
     """Both shared artifacts missing → one error naming both, not two failures."""
     js = dist_copy / "foliplus-common.min.js"
