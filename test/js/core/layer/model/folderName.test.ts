@@ -36,19 +36,20 @@ describe("normalizeFolderName", () => {
     }
   });
 
-  it("documents the host split at the whitespace edges", () => {
-    // JS \s folds U+FEFF and keeps U+001C-U+001F / U+0085; Python's \s is the
-    // other way round. Pinned so the doc comment cannot drift back to
-    // claiming one identical cross-stack rule without this failing.
-    expect(normalizeFolderName("A\uFEFFB")).toBe("a b");
-    expect(normalizeFolderName("A\u001CB")).toBe("a\u001cb");
-    expect(normalizeFolderName("A\u0085B")).toBe("a\u0085b");
+  it("treats the two hosts' whitespace union as one class", () => {
+    // Python's \s folds U+001C-U+001F / U+0085 and keeps U+FEFF; JS's \s is
+    // the other way round. A folder name is a cross-stack identity key, so
+    // both sides fold the union instead of their own host default.
+    for (const space of ["\uFEFF", "\u001C", "\u001D", "\u001E", "\u001F", "\u0085"]) {
+      expect(normalizeFolderName(`A${space}B`), JSON.stringify(space)).toBe("a b");
+    }
   });
 });
 
 describe("folderDisplayName", () => {
   it("trims the display name (the row label is never whitespace-padded)", () => {
     expect(folderDisplayName("  Roads  ")).toBe("Roads");
+    expect(folderDisplayName("\uFEFF\u001C Roads \u0085")).toBe("Roads");
     expect(folderDisplayName("")).toBe("");
   });
 });
@@ -59,6 +60,9 @@ describe("folderNameLength", () => {
     expect(folderNameLength("  Roads\tRoads  ")).toBe(11);
     expect(folderNameLength("\u{1F600}")).toBe(1);
     expect(folderNameLength("  A\u3000B  ")).toBe(3);
+    const maxName = "a".repeat(FOLDER_NAME_MAX);
+    expect(folderNameLength(`\uFEFF${maxName}`)).toBe(FOLDER_NAME_MAX);
+    expect(folderNameLength(`\u001C${maxName}`)).toBe(FOLDER_NAME_MAX);
     expect(folderNameLength("")).toBe(0);
   });
 });
@@ -68,5 +72,10 @@ describe("folderNameTooLong", () => {
     const atMax = "a".repeat(FOLDER_NAME_MAX);
     expect(folderNameTooLong(atMax)).toBe(false);
     expect(folderNameTooLong(`${atMax}b`)).toBe(true);
+    // Padding in either host's whitespace cannot disguise a name at the cap.
+    for (const space of ["\uFEFF", "\u001C", "\u0085"]) {
+      expect(folderNameTooLong(`${space}${atMax}`), JSON.stringify(space)).toBe(false);
+      expect(folderNameTooLong(`${space}${atMax}b`)).toBe(true);
+    }
   });
 });

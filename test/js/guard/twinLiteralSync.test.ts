@@ -20,15 +20,19 @@ import { describe, expect, it } from "vitest";
 import { FOLDER_NAME_MAX } from "#core/layer/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
+import { foldSharedWhitespace, trimSharedWhitespace } from "#platform/whitespace.js";
 import { LABEL_SIZE } from "#ui/index.js";
 
 const PY_FOLDER = "foliplus/control/LayerControl/_folder.py";
+const PY_FOLDER_NAME = "foliplus/_declaration/folder.py";
+const PY_WHITESPACE = "foliplus/_whitespace.py";
 const PY_KEY = "foliplus/_declaration/key.py";
 const PY_LABEL = "foliplus/_declaration/label.py";
 const PY_PAINT = "foliplus/_declaration/paint.py";
 const PY_ROLE = "foliplus/control/LayerControl/_role.py";
 const PY_SPEC = "foliplus/control/LayerControl/_spec.py";
 const JS_FOLDER = "foliplus/js/core/layer/model/folderName.ts";
+const JS_WHITESPACE = "foliplus/js/platform/whitespace.ts";
 const JS_FORM = "foliplus/js/ui/form/form.ts";
 const JS_COLOR = "foliplus/js/platform/color.ts";
 const JS_ROLE = "foliplus/js/core/layer/const.ts";
@@ -187,6 +191,10 @@ const sortedRecord = (record: Record<string, string[]>): string =>
       .map(key => [key, record[key]]),
   );
 
+/** The code points of a Python tuple or TS array literal, in declaration order. */
+const codepointHexes = (literal: string): number[] =>
+  [...literal.matchAll(/0x([0-9a-fA-F]+)/g)].map(match => parseInt(match[1], 16));
+
 /** True when name is imported from module, whatever the import style: one
  *  line, parenthesised multi-line, reordered names, or aliased. Pinning one
  *  exact import statement would false-fail on a legal reformat. */
@@ -219,7 +227,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       "the Python and JS folder identity fold runs the same steps in the same order",
     py: {
       file: PY_FOLDER,
-      locator: /def _folder_key\([\s\S]*?return\s+([^\n]+)\n/,
+      locator: /def _folder_key\(([\s\S]*?return\s+[^\n]+)\n/,
     },
     js: {
       file: JS_FOLDER,
@@ -232,18 +240,19 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       expect(py).toContain('normalize("NFC"');
       expect(js).toContain('.normalize("NFC")');
 
-      // Step 2 - internal whitespace runs fold to a single space. Both use the
-      // same regex \s+ with a single-space replacement; JS is global, Python's
-      // re.sub is global by default.
-      expect(py).toContain('re.sub(r"\\s+", " "');
-      expect(js).toContain('replace(/\\s+/g, " ")');
+      // Step 2 - the whitespace fold and trim are the SHARED helpers, never
+      // the host default: the code-point set itself is pinned by the
+      // "shared whitespace set" subject below.
+      expect(py).toContain("fold_shared_whitespace(");
+      expect(py).toContain("trim_shared_whitespace(");
+      expect(py).not.toMatch(/\\s\+/);
+      expect(py).not.toContain(".strip()");
+      expect(js).toContain("foldSharedWhitespace(");
+      expect(js).toContain("trimSharedWhitespace(");
+      expect(js).not.toMatch(/\\s\+/);
+      expect(js).not.toContain(".trim()");
 
-      // Step 3 - trim. Python strips before normalizing (order-independent for
-      // trim vs the rest here, but both must trim the outer whitespace).
-      expect(py).toContain(".strip()");
-      expect(js).toContain(".trim()");
-
-      // Step 4 - case fold. Both must use the ASCII-only case fold
+      // Step 3 - case fold. Both must use the ASCII-only case fold
       // (.lower() / .toLowerCase()), NOT a full Unicode casefold - a full fold
       // would merge "Straße"/"STRASSE" that the two channels deliberately keep
       // distinct. A switch to Python .casefold() or JS toLocaleLowerCase is a
@@ -259,9 +268,12 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         run: () => {
           // The pipeline above is only half the contract - these representative
           // inputs name the collision classes the fold must agree on. The fold
-          // under test (both sides): NFC -> \s+->" " -> trim -> ASCII lower.
+          // under test is the real JS implementation (the Python twin is pinned
+          // structurally above): NFC -> shared fold -> shared trim -> lower.
           const fold = (name: string): string =>
-            name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+            trimSharedWhitespace(
+              foldSharedWhitespace(name.normalize("NFC")),
+            ).toLowerCase();
 
           // Plain ASCII, differing case + spacing must collide to one key.
           expect(fold("  Foo  Bar ")).toBe("foo bar");
@@ -278,6 +290,71 @@ const TWIN_SUBJECTS: TwinSubject[] = [
 
           // Trim: leading/trailing whitespace never reaches the key.
           expect(fold("  spaced  ")).toBe("spaced");
+
+          // The host-split code points are one class: a pasted BOM and the
+          // C0/C1 separators fold identically on both stacks.
+          for (const char of [
+            "\uFEFF",
+            "\u001C",
+            "\u001D",
+            "\u001E",
+            "\u001F",
+            "\u0085",
+          ]) {
+            expect(fold(`A${char}B`), JSON.stringify(char)).toBe("a b");
+          }
+        },
+      },
+    ],
+  },
+  {
+    name: "shared whitespace set",
+    reason:
+      "the Python and JS hosts normalise with one explicit union set, so a cross-stack key cannot split",
+    py: {
+      file: PY_WHITESPACE,
+      locator: /SHARED_WHITESPACE_CODEPOINTS: tuple\[int, \.\.\.\] = \(([\s\S]*?)\n\)/,
+    },
+    js: {
+      file: JS_WHITESPACE,
+      locator:
+        /const SHARED_WHITESPACE_CODEPOINTS: readonly number\[\] = \[([\s\S]*?)\];/,
+    },
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        JSON.stringify(codepointHexes(py)),
+        JSON.stringify(codepointHexes(js)),
+        "shared whitespace set",
+      );
+    },
+    extras: [
+      {
+        name: "is exactly the two hosts' union",
+        run: py => {
+          const set = new Set(codepointHexes(py));
+          expect(set.size).toBe(30);
+          // Both host defaults are represented: the JS-only BOM and the
+          // Python-only C0 separators / NEL.
+          for (const codepoint of [0x1c, 0x1d, 0x1e, 0x1f, 0x85, 0xfeff]) {
+            expect(set).toContain(codepoint);
+          }
+        },
+      },
+      {
+        name: "is the only whitespace decision the folder readers make",
+        run: () => {
+          const jsFolder = readSource(JS_FOLDER);
+          expect(jsFolder).toContain("foldSharedWhitespace(");
+          expect(jsFolder).toContain("trimSharedWhitespace(");
+          expect(jsFolder).not.toContain("replace(/\\s+/");
+          expect(jsFolder).not.toContain(".trim()");
+          for (const file of [PY_FOLDER_NAME, PY_FOLDER]) {
+            const pyFolder = readSource(file);
+            expect(pyFolder).toContain("fold_shared_whitespace(");
+            expect(pyFolder).toContain("trim_shared_whitespace(");
+            expect(pyFolder).not.toContain('re.sub(r"\\s+"');
+            expect(pyFolder).not.toContain(".strip()");
+          }
         },
       },
     ],

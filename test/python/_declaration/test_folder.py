@@ -69,6 +69,24 @@ class TestNormaliseFolder:
         name = "\U0001f30d" * _declaration.FOLDER_NAME_MAX
         assert normalise_folder(name, owner="Owner") == name
 
+    def test_the_two_hosts_whitespace_union_is_one_class(self) -> None:
+        # Python's \s folds U+001C-U+001F / U+0085 and keeps U+FEFF; JS's \s
+        # is the other way round. A folder name crosses the stack boundary, so
+        # both sides fold the union instead of their own host default.
+        for space in ("\ufeff", "\u001c", "\u001d", "\u001e", "\u001f", "\u0085"):
+            assert normalise_folder(f"A{space}B", owner="Owner") == "A B"
+
+    def test_a_name_of_only_shared_whitespace_is_blank(self) -> None:
+        with pytest.warns(UserWarning, match="whitespace-only"):
+            assert normalise_folder("\ufeff\u001c\t", owner="Owner") is None
+
+    def test_the_cap_uses_the_shared_whitespace(self) -> None:
+        cap = _declaration.FOLDER_NAME_MAX
+        for space in ("\ufeff", "\u001c", "\u0085"):
+            assert normalise_folder(space + "x" * cap, owner="Owner") == "x" * cap
+        with pytest.warns(UserWarning):
+            assert normalise_folder("\ufeff" + "y" * (cap + 1), owner="Owner") is None
+
     def test_the_cap_is_measured_after_normalising(self) -> None:
         cap = _declaration.FOLDER_NAME_MAX
         # Padding is stripped before measuring, so a name the author means is

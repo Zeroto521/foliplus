@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import re
 import unicodedata
 
+from .._whitespace import fold_shared_whitespace, trim_shared_whitespace
 from .key import FOLDER_KEY, FOLDER_NAME_MAX
 from .warning import warn_foliplus
 
@@ -48,7 +48,9 @@ def normalise_folder(
     if not isinstance(raw, str):
         reject(f"as {type(raw).__name__}; expected a non-empty string")
         return None
-    name = re.sub(r"\s+", " ", unicodedata.normalize("NFC", raw.strip()))
+    name = trim_shared_whitespace(
+        fold_shared_whitespace(unicodedata.normalize("NFC", raw))
+    )
     if not name:
         reject("as an empty or whitespace-only string; expected a non-empty string")
         return None

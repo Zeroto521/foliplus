@@ -123,6 +123,25 @@ class TestFolderKey:
     def test_nfc_normalises_composed_forms(self) -> None:
         assert _folder_key("é") == _folder_key("e\u0301")
 
+    def test_the_two_hosts_whitespace_union_is_one_key(self) -> None:
+        # Python's \s folds U+001C-U+001F / U+0085 and keeps U+FEFF; JS's \s
+        # is the other way round. The key is a cross-stack identity, so all of
+        # them fold on both sides.
+        for space in ("\ufeff", "\u001c", "\u001d", "\u001e", "\u001f", "\u0085"):
+            assert _folder_key(f"A{space}B") == "a b"
+        assert _folder_key("Roads") == _folder_key("\ufeffRoads")
+
+    def test_names_that_differ_only_by_host_whitespace_merge(self) -> None:
+        result = normalise_folders(
+            {
+                "overlay": [
+                    {"name": "A\u001cB", "folded": True},
+                    {"name": "A B", "folded": False},
+                ],
+            }
+        )
+        assert result == {"overlay": [{"name": "A B", "folded": False}], "base": []}
+
     def test_matches_js_to_lowercase_not_casefold(self) -> None:
         # The shared folder identity is Default Case Conversion (JS
         # toLowerCase), not full case folding (Python casefold): "Straße" and

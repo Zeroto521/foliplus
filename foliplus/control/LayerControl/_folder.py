@@ -16,11 +16,11 @@
 # from it (it then starts expanded).
 from __future__ import annotations
 
-import re
 import unicodedata
 from collections.abc import Mapping
 
 from foliplus._declaration import normalise_folder, warn_foliplus
+from foliplus._whitespace import fold_shared_whitespace, trim_shared_whitespace
 
 from ._role import LAYER_ROLES
 
@@ -33,11 +33,14 @@ FOLDER_DEFAULT_KEYS = ("name", "folded")
 #: (foliplus/js/core/layer/model/folderName.ts): NFC → whitespace fold → trim →
 #: casefold. Python emits the *display* name (first-seen, trimmed) while JS
 #: keys on the folded form, so the two must agree on what counts as the same
-#: folder. `.lower()` (not `.casefold()`) to match JS `toLowerCase()` — the
-#: JS reader deliberately avoids full case folding, and a mismatch here would
-#: split "Straße"/"STRASSE" between the two sides.
+#: folder. Whitespace is the shared host union (foliplus/_whitespace.py), not
+#: either host's `\s`, so a BOM or a C0/C1 separator cannot split one folder
+#: across the two stacks. `.lower()` (not `.casefold()`) to match JS
+#: `toLowerCase()` — the JS reader deliberately avoids full case folding, and a
+#: mismatch here would split "Straße"/"STRASSE" between the two sides.
 def _folder_key(name: str) -> str:
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", name.strip())).lower()
+    normalized = unicodedata.normalize("NFC", name)
+    return trim_shared_whitespace(fold_shared_whitespace(normalized)).lower()
 
 
 def normalise_folders(

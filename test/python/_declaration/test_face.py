@@ -202,9 +202,9 @@ class TestNormaliseIconFace:
         assert out == {"glyph": "star", "color": "#ff0000"}
 
     def test_the_whole_shared_whitespace_set_is_one_literal(self) -> None:
-        from foliplus._declaration.paint import DECLARED_TRIM_CODEPOINTS
+        from foliplus._whitespace import SHARED_WHITESPACE_CODEPOINTS
 
-        for codepoint in DECLARED_TRIM_CODEPOINTS:
+        for codepoint in SHARED_WHITESPACE_CODEPOINTS:
             trim = chr(codepoint)
             out = normalise_icon_face(
                 {"glyph": f"{trim}star{trim}"},

@@ -7,6 +7,7 @@
 // Pure functions, no DOM / CONFIG / persistence dependency. The name vocabulary
 // lives here so the folder view (folderView) can own folder naming
 // without also owning the name rules.
+import { foldSharedWhitespace, trimSharedWhitespace } from "#platform/whitespace.js";
 
 /** The longest folder name a declaration may carry, in Unicode code points.
  *  Mirrors FOLDER_NAME_MAX in Python's foliplus/_declaration/key.py: a folder
@@ -22,23 +23,21 @@ const FOLDER_NAME_MAX = 64;
  *  emits the author's display spelling (NFC + trim + whitespace fold only), and
  *  the JS side folds case so `Roads` / `roads` / `  roads ` are one folder.
  *
- *  Whitespace is the host's `\s`: JS folds its WhiteSpace + LineTerminator
- *  set (U+FEFF included) and keeps U+001C-U+001F / U+0085, which Python's
- *  `\s` folds instead. Ordinary, CJK and no-break spaces agree on both
- *  stacks; only those edge characters can normalise differently. Aligning
- *  both hosts on one explicit union set (the paint.py
- *  DECLARED_TRIM_CODEPOINTS pattern) is the follow-up if exact parity is
- *  needed.
+ *  Whitespace is the union of the two hosts' sets, not either host's `\s`
+ *  (see platform/whitespace.ts): Python's `\s` folds U+001C-U+001F / U+0085
+ *  and keeps U+FEFF, JS's folds U+FEFF and keeps the rest. The folder key is a
+ *  cross-stack identity, so both sides normalise with the union.
  *
  *  Locale-independent by construction: `toLowerCase()` uses the Unicode
  *  Default Case Conversion, not a locale table, and no `localeCompare` is
  *  used anywhere in the ordering (invariant 2). */
 const normalizeFolderName = (name: string): string =>
-  name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+  trimSharedWhitespace(foldSharedWhitespace(name.normalize("NFC"))).toLowerCase();
 
-/** The display spelling for a folder: trim only, no NFC / casefold. The
- *  first-seen raw spelling wins and is never normalised for display. */
-const folderDisplayName = (name: string): string => name.trim();
+/** The display spelling for a folder: shared-whitespace trim only, no NFC /
+ *  casefold. The first-seen raw spelling wins and is never normalised for
+ *  display. */
+const folderDisplayName = (name: string): string => trimSharedWhitespace(name);
 
 /** The length a folder name is judged by, in Unicode code points.
  *
@@ -48,7 +47,7 @@ const folderDisplayName = (name: string): string => name.trim();
  *  characters is judged by what the author reads. Mirrors the Python
  *  reader, which measures the identical normalisation. */
 const folderNameLength = (name: string): number =>
-  [...name.normalize("NFC").replace(/\s+/g, " ").trim()].length;
+  [...trimSharedWhitespace(foldSharedWhitespace(name.normalize("NFC")))].length;
 
 /** Whether a folder name exceeds {@link FOLDER_NAME_MAX}.
  *
