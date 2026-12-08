@@ -269,13 +269,28 @@ describe("ExportRenderer — render passes", () => {
       const paneSVG = spy("renderPaneSVG");
       const paneCanvas = spy("renderPaneCanvas");
       const tileLayer = spy("renderTileLayer");
+      // A one-tile fixture would make the batch assertions vacuous: stub the
+      // tile extent and the viewport filter so the tile layer draws four.
+      const calcTiles = spy("calcTiles");
+      calcTiles.mockReturnValue([{}, {}, {}, {}] as any);
+      const tilePositions = spy("tilePositions");
+      tilePositions.mockImplementation((_rc: any, tiles: any) => tiles);
       // The draw pass reports one step per batch, so the callback is what puts a
       // number on the bar at all.
-      // Report every tile so the tile share completes: the bar only enters
-      // the layer range once the tile fraction is 1.
+      const onProgress = vi.fn();
+      // tile.ts reports the CUMULATIVE tiles drawn, so the renderer must add
+      // the per-batch delta. A one-tile fixture would make this vacuous.
+      let tileCount = 0;
       tileLayer.mockImplementation(
         async (_rc: any, tiles: any, _layer: any, cb: any) => {
-          cb(tiles.length);
+          expect(tiles.length).toBeGreaterThan(2);
+          tileCount = tiles.length;
+          const expected = (k: number) => Math.round((70 * k) / tileCount);
+          cb(1);
+          expect(onProgress.mock.calls.at(-1)?.[0]).toBe(expected(1));
+          cb(2);
+          expect(onProgress.mock.calls.at(-1)?.[0]).toBe(expected(2));
+          cb(tileCount);
         },
       );
       const markers = spy("collectPaneRoots");
@@ -287,7 +302,6 @@ describe("ExportRenderer — render passes", () => {
       const textPasses = spy("renderTextLabels");
       const remainingPasses = spy("renderRemaining");
 
-      const onProgress = vi.fn();
       await runRender(onProgress);
 
       expect(canvas).toHaveBeenCalledWith(expect.anything(), canvasLayer);
@@ -306,7 +320,17 @@ describe("ExportRenderer — render passes", () => {
       // entry is drawn first, but while tiles are loading the bar stays in the
       // tile range, so nothing is reported before that.
       expect(tileLayer).toHaveBeenCalled();
-      expect(onProgress.mock.calls.map(call => call[0])).toEqual([80, 90]);
+      const progress = onProgress.mock.calls.map(call => call[0]);
+      // Each batch advances the tile share by its own delta; a cumulative add
+      // reports 70 * (1 + 2) / n after the second batch and this exact
+      // sequence fails. The tile share completes at 80 (the vector entry is
+      // already drawn), then the canvas entry takes the bar to 90.
+      expect(progress).toEqual([
+        Math.round(70 / tileCount),
+        Math.round((70 * 2) / tileCount),
+        80,
+        90,
+      ]);
     });
 
     it("enters the layer range when a tile permanently fails", async () => {

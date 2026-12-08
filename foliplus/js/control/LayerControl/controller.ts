@@ -1527,8 +1527,8 @@ class LayerController implements LayerAPI {
    *
    *  The six factors and their single sources:
    *
-   *  - declared - the intent fact (user choice, else the author default), from
-   *    `intentVisible(id)`. This is the panel checkbox's fact, NOT membership.
+   *  - declared - the effective declared default (intent when set, else the
+   *    author's), from `intentVisible(id)`. The panel checkbox's fact, NOT membership.
    *  - container - the effective container face: on the map AND not carrying
    *    the HIDDEN class (the canvas-only carrier). This is the rendered truth.
    *  - zoom - inside the layer's own min/max zoom, from `paintsAtZoom`.
