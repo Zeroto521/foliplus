@@ -158,6 +158,7 @@ describe("createFoldControl", () => {
   it("creates a fold control with toggle & toolbar", () => {
     const isolate = vi.fn();
     const result = createFoldControl({
+      initialOpen: false,
       cssClass: "measure-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -175,6 +176,7 @@ describe("createFoldControl", () => {
 
   it("starts expanded only when initialOpen is set", () => {
     const collapsed = createFoldControl({
+      initialOpen: false,
       cssClass: "measure-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -191,6 +193,7 @@ describe("createFoldControl", () => {
 
   it("adds align-right class when not left", () => {
     const result = createFoldControl({
+      initialOpen: false,
       cssClass: "export-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -203,6 +206,7 @@ describe("createFoldControl", () => {
     // `position` is the modern knob: its corner decides the alignment, and
     // `isLeft` is only the fallback for callers that still pass a boolean.
     const left = createFoldControl({
+      initialOpen: false,
       cssClass: "measure-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",
@@ -210,6 +214,7 @@ describe("createFoldControl", () => {
       isLeft: false,
     });
     const right = createFoldControl({
+      initialOpen: false,
       cssClass: "measure-ctrl",
       toggleTitle: "Toggle",
       toggleSvg: "<svg/>",

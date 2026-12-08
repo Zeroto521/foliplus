@@ -3,10 +3,10 @@
 // Only content changes (add/remove/replace features) and visibility-input changes
 // bump a scope. Valid inputs include the applyDoc order/layout change
 // (control/LayerControl/controller.ts:1095-1098) and dropPersistedLayerState
-// (ui/state.ts:261); style-only changes never bump. There are exactly two
-// scopes: the panel scope and one layer scope per layer id. The layer scope
-// shares the order document's layer key prefix; it is not a second vocabulary.
-// A third scope is a bug: every operation rejects unknown scopes instead of
+// (ui/state.ts:261); style-only changes never bump. There is exactly one scope
+// family: one layer scope per layer id. The layer scope shares the order
+// document's layer key prefix; it is not a second vocabulary. A scope outside
+// that family is a bug: every operation rejects unknown scopes instead of
 // silently creating one.
 //
 // Page-global by design: this is one module-level store shared by every map and

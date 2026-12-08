@@ -239,6 +239,10 @@ const nodeByKey = (key: string, index: RowFrameDomIndex): HTMLElement | null => 
   if (key.startsWith(ROW_KEY_PREFIX.ROLE)) {
     return index.anchors.get(key.slice(ROW_KEY_PREFIX.ROLE.length)) ?? null;
   }
+  // Only a real layer key consults the row map: a folder/group key is not a
+  // layer id even when its suffix matches one. This is deliberately stricter
+  // than the old lookup and is a correction, not an equivalent rewrite - a
+  // folder named like a layer id must not resolve to that layer's row.
   const id = layerIdOf(key);
   return (
     (id === null ? undefined : index.rows.get(id)) ??

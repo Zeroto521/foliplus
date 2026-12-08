@@ -36,7 +36,12 @@ import {
 } from "../model/filterAst.js";
 import type { LabelAwareLayer } from "../model/layer.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
-import { compiledMatches, filterKey, filterStep } from "./filterEval.js";
+import {
+  booleanEnumLabel,
+  compiledMatches,
+  filterKey,
+  filterStep,
+} from "./filterEval.js";
 import { isFiniteNumber, isInternalProperty } from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean
@@ -161,7 +166,10 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
           fields[name] = raw;
           if (!enumValues[name]) {
             enumFields.push(name);
-            enumValues[name] = new Set(["true", "false"]);
+            enumValues[name] = new Set([
+              booleanEnumLabel(true),
+              booleanEnumLabel(false),
+            ]);
           }
         }
       }

@@ -258,6 +258,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    // A scan over an empty tree would pass every toEqual([]) below vacuously.
     expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const file of files) {
@@ -279,6 +280,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    // A scan over an empty tree would pass every toEqual([]) below vacuously.
     expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const file of files) {
@@ -300,6 +302,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    // A scan over an empty tree would pass every toEqual([]) below vacuously.
     expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const file of files) {
@@ -332,6 +335,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    // A scan over an empty tree would pass every toEqual([]) below vacuously.
     expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const file of files) {
@@ -372,6 +376,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];
+    // A scan over an empty tree would pass every toEqual([]) below vacuously.
     expect(files.length).toBeGreaterThan(0);
     const allowRank = "core/layer/model/order.ts";
     const allowStorage = "core/layer/model/layerDoc.ts";

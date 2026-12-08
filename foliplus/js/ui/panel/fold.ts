@@ -365,8 +365,10 @@ const createFoldControl = (opts: {
   position?: string;
   /** Leaflet gesture isolation, supplied by the core-side adapter. */
   isolate?: IsolateElement;
-  /** Start expanded instead of the built collapsed state. */
-  initialOpen?: boolean;
+  /** Start expanded instead of the built collapsed state. Required: the
+   *  caller owns the default (CONFIG.panel_open), so the shell must not
+   *  invent a second one. */
+  initialOpen: boolean;
 }): {
   container: HTMLElement;
   ctrl: HTMLElement;
@@ -377,7 +379,7 @@ const createFoldControl = (opts: {
     opts.position !== undefined ? opts.position.indexOf("left") >= 0 : opts.isLeft;
   const container = dom.el("div", { class: LEAFLET_BAR });
   const ctrl = dom.el("div", {
-    class: `${opts.cssClass} ${PANEL_CLASS.FOLD}${(opts.initialOpen ?? false) ? "" : ` ${PANEL_CLASS.COLLAPSED}`}`,
+    class: `${opts.cssClass} ${PANEL_CLASS.FOLD}${opts.initialOpen ? "" : ` ${PANEL_CLASS.COLLAPSED}`}`,
   });
   ctrl.appendChild(
     dom.el(

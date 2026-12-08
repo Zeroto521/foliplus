@@ -33,6 +33,7 @@ export {
   visibleDomOf,
 } from "./runtime/carrier.js";
 export type { CarrierDecl } from "./runtime/carrier.js";
+export { safeRead } from "./runtime/safeRead.js";
 export {
   applyLeafClass,
   applyLeafClassDiff,
@@ -239,6 +240,7 @@ export type {
 export { snapshotFromPoints } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
+  booleanEnumLabel,
   compiledMatches,
   dropStaleFilter,
   filterKey,
@@ -310,6 +312,7 @@ export type {
   LayerCapabilities,
   LayerCarrier,
   LayerCarrierProbe,
+  PaneRole,
   DelegatedStylePatch,
   RegisterLayerOpts,
   StyleApply,
