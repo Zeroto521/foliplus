@@ -5,7 +5,7 @@
 // against the two other consumers that used to hand-copy the same facts:
 // the registry display orders and the delegated drawer's row list.
 import { describe, expect, it } from "vitest";
-import { DIM } from "#core/layer/index.js";
+import { DIM, DIMENSION_REGISTRY } from "#core/layer/index.js";
 import { DELEGATED_DIM_ORDER as REGISTRY_DELEGATED } from "#control/LayerControl/ui/style/delegated.js";
 import {
   DELEGATED_DIM_ORDER,
@@ -109,7 +109,22 @@ describe("dimEnabled against a partial capability record", () => {
     // missing-layer branch must not go through it — it returns the derived
     // all-false record instead.
     for (const spec of STYLE_DIM_TABLE) {
-      expect(EMPTY_DIMS[spec.key]).toBe(false);
+      expect(EMPTY_DIMS[spec.key as keyof typeof EMPTY_DIMS]).toBe(false);
     }
+  });
+});
+
+describe("the style table is a projection of the core dimension table", () => {
+  it("covers every core dimension except the two non-style ones", () => {
+    // The style table is projected from the core dimension table, so its keys
+    // must be core keys and the only core dimensions without a style row are
+    // the two that own intent keys but no panel row.
+    const core = DIMENSION_REGISTRY.map(d => d.key);
+    const style = STYLE_DIM_TABLE.map(d => d.key);
+    for (const key of style) expect(core).toContain(key);
+    expect(core.filter(key => !style.includes(key)).sort()).toEqual([
+      "name",
+      "visible",
+    ]);
   });
 });

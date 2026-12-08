@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { findLayer, isLayerInPanes, paintsAtZoom } from "#core/layer/index.js";
+import {
+  deriveLayerKind,
+  findLayer,
+  isLayerInPanes,
+  paintsAtZoom,
+} from "#core/layer/index.js";
 
 describe("findLayer", () => {
   it("resolves a layer from map._layers", () => {
@@ -124,5 +129,19 @@ describe("isLayerInPanes", () => {
   it("matches nothing against an empty pane list", () => {
     const match = isLayerInPanes([]);
     expect(match(leafWithPane("overlayPane"))).toBe(false);
+  });
+});
+
+describe("kind derivation", () => {
+  it("a declared kind wins over every derived source", () => {
+    expect(deriveLayerKind({ kind: "cluster", color: "#fff" })).toBe("cluster");
+    expect(deriveLayerKind({ color: "#fff", custom: {} })).toBe("solid");
+    expect(deriveLayerKind({ custom: {}, canvas: true })).toBe("custom");
+    expect(deriveLayerKind({ canvas: true })).toBe("canvas");
+  });
+
+  it("an unknown or absent carrier falls back to vector", () => {
+    expect(deriveLayerKind({ layer: {} as L.Layer })).toBe("vector");
+    expect(deriveLayerKind({})).toBe("vector");
   });
 });
