@@ -317,16 +317,10 @@ class TestTileSeamPixelDeathBrowser:
         page = _make_page(browser, tmp_path, 2.2, tile_color=(128, 128, 128))
 
         def inject(css):
-            page.evaluate(
-                "(css) => { let s = document.getElementById('injected');"
-                " if (!s) { s = document.createElement('style');"
-                " s.id = 'injected'; document.head.appendChild(s); }"
-                " s.textContent = css; }",
-                css,
-            )
+            page.evaluate(snippet("common/inject_style"), css)
 
         def clear_style():
-            page.evaluate("() => document.getElementById('injected')?.remove()")
+            page.evaluate(snippet("common/clear_injected_style"))
 
         def resnap():
             page.evaluate(snippet("common/fire_moveend"))
@@ -372,7 +366,7 @@ class TestTileSeamPixelDeathBrowser:
 
 
 class TestTileSeamPhaseScanBrowser:
-    @pytest.mark.parametrize("dsf", [2.2, 2.5])
+    @pytest.mark.parametrize("dsf", [2.2, 1.1, 2.5, 2, 1])
     def test_every_measured_phase_is_flat(self, browser, tmp_path, dsf):
         """All neighbouring pairs (each at its own phase) stay the tile colour."""
         page = _make_page(browser, tmp_path, dsf, tile_color=(128, 128, 128))
