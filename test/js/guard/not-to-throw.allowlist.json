@@ -70,11 +70,6 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/control/LayerControl/controller.attribution.test.ts",
-    "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
     "file": "test/js/control/LayerControl/controller.carrier.test.ts",
     "count": 4,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
@@ -130,11 +125,6 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/control/LayerControl/persistence/index.test.ts",
-    "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
     "file": "test/js/control/LayerControl/ui/apply.carrier.test.ts",
     "count": 3,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
@@ -147,16 +137,6 @@
   {
     "file": "test/js/control/LayerControl/ui/apply.test.ts",
     "count": 5,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
-    "file": "test/js/control/LayerControl/ui/color.test.ts",
-    "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
-    "file": "test/js/control/LayerControl/ui/context.test.ts",
-    "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
@@ -230,11 +210,6 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/control/LayerControl/ui/listPanel/rowView.test.ts",
-    "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
     "file": "test/js/control/LayerControl/ui/listPanel/visibility.test.ts",
     "count": 14,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
@@ -261,11 +236,6 @@
   },
   {
     "file": "test/js/control/LayerControl/ui/overlayPanel/menu.test.ts",
-    "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
-    "file": "test/js/control/LayerControl/ui/overlayPanel/openSurface.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
@@ -330,11 +300,6 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/control/LayerControl/ui/style/index.cache.test.ts",
-    "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
     "file": "test/js/control/LayerControl/ui/style/index.guard.test.ts",
     "count": 2,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
@@ -382,11 +347,6 @@
   {
     "file": "test/js/control/LayerControl/ui/style/zoomRange.test.ts",
     "count": 2,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
-    "file": "test/js/control/LayerControl/ui/teardown.test.ts",
-    "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
