@@ -36,7 +36,7 @@ import {
 } from "../model/filterAst.js";
 import type { LabelAwareLayer } from "../model/layer.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
-import { compiledMatches, filterKey, filterStep } from "./filter.js";
+import { compiledMatches, filterKey, filterStep } from "./filterEval.js";
 import { isFiniteNumber, isInternalProperty } from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean

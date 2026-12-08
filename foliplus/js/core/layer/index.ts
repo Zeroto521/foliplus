@@ -249,7 +249,7 @@ export {
   parsePersistedFilter,
   pickFilterField,
   selectIndices,
-} from "./resolve/filter.js";
+} from "./resolve/filterEval.js";
 export {
   STYLE_MODE,
   ICON_KIND,

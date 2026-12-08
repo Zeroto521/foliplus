@@ -1,4 +1,4 @@
-// core/layer/resolve/filter — filter AST and pure evaluator.
+// core/layer/resolve/filterEval — filter AST and pure evaluator.
 //
 // A layer's filter is a tree of `and | or | atom` nodes, or absent. Absent
 // means "no filtering" and is distinct from an empty `and` (which matches

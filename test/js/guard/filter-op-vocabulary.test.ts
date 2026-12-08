@@ -22,7 +22,7 @@ const VOCAB = "foliplus/js/core/layer/model/filterAst.ts";
 /** The evaluator and the persisted-record validator: they derive from the
  *  vocabulary, so the runtime set and the op switches live here, not in the
  *  owner. */
-const EVALUATOR = "foliplus/js/core/layer/resolve/filter.ts";
+const EVALUATOR = "foliplus/js/core/layer/resolve/filterEval.ts";
 
 /** Exact file|source-line exemptions: only the four value declarations. */
 const ALLOWED_RAW_OPS: Record<string, string> = {
