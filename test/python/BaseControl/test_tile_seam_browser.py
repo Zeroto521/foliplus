@@ -7,10 +7,12 @@ partially covered and the surface behind the tile layer can show through as a
 one-device-pixel seam. The fractional offset is `tile position × scale` mod 1,
 so it varies per tile and with panning -- no fixed clip can remove it.
 
-The fix (core/leaflet/tileSnap.ts) snaps every tile box outward to the device
-grid once the map settles. This guard pins that invariant in device pixels:
-after the snap every tile edge is an integer, and with the snap's inline
-adjustment cleared at least one edge is not (so the guard is not vacuous).
+The fix (core/leaflet/tileSnap.ts) snaps every tile box to the device grid once
+the map settles, then grows the later-painted tile one device pixel over each
+shared edge so its opaque interior owns the boundary pixel. This guard pins
+that invariant in device pixels: after the snap every tile edge is an integer,
+and with the snap's inline adjustment cleared at least one edge is not (so the
+guard is not vacuous).
 
 The page is rendered at device scale factor 2.2, which models the user's
 110% browser zoom × 200% display scale: browser zoom is already part of
@@ -33,6 +35,7 @@ import base64
 import io
 
 import folium
+import pytest
 from conftest import _inject_window_map, _js, snippet
 
 from foliplus import LayerControl
@@ -67,9 +70,20 @@ def _make_page(browser, tmp_path, device_scale_factor, zoom=None, tile_color=(0,
         viewport={"width": 1400, "height": 1000},
     )
     page.goto(f"file://{html_path}", wait_until="domcontentloaded")
+    # No tile fade in the fixture: a tile at opacity < 1 lets the surface behind
+    # it show through, which is a different defect from the edge seam (and it
+    # would make pixel sampling time-dependent).
+    page.add_style_tag(content="img.leaflet-tile { transition: none !important; }")
     page.wait_for_function(
         "() => [...document.querySelectorAll('img.leaflet-tile')].filter("
         "t => t.complete && t.naturalWidth > 0).length >= 9",
+        timeout=10_000,
+    )
+    # Wait for the fade-in to finish: a tile at opacity < 1 lets the surface
+    # behind the layer show through, which is not the seam under test.
+    page.wait_for_function(
+        "() => [...document.querySelectorAll('img.leaflet-tile')].every("
+        "t => t.complete && getComputedStyle(t).opacity === '1')",
         timeout=10_000,
     )
     if zoom:
@@ -130,11 +144,16 @@ class TestTileSnapBrowser:
             # gap (uncovered surface) is the exact defect the snap removes.
             assert snapped["gaps"], "no neighbouring tile pair measured"
             # Nearest rounding puts both tiles of a pair on the SAME device
-            # pixel boundary: no gap, and no overlap either (overlapping the
-            # semi-transparent edge pixels strengthens the seam).
-            assert max(abs(gap) for gap in snapped["gaps"]) <= _LAYOUT_UNIT_DEVICE, (
-                f"neighbours must be exactly adjacent: "
-                f"{sorted(snapped['gaps'], key=abs, reverse=True)[:6]}"
+            # pixel boundary (no uncovered surface), and the later tile is
+            # then grown one device pixel over it (so the pair distance is
+            # -1, plus the LayoutUnit residual).
+            assert max(snapped["gaps"]) <= _LAYOUT_UNIT_DEVICE, (
+                f"neighbours must not leave a gap: "
+                f"{sorted(snapped['gaps'], reverse=True)[:6]}"
+            )
+            assert min(snapped["gaps"]) >= -3 - 0.2, (
+                f"overlap must stay within one source pixel (3 device px at "
+                f"2.2): {sorted(snapped['gaps'])[:6]}"
             )
         finally:
             page.close()
@@ -188,10 +207,15 @@ class TestTileSnapCssZoomBrowser:
             assert geometry["gaps"], "no neighbouring tile pair measured"
             # The zoom is estimated from integer-rounded layout widths, so the
             # residual can be a fraction of a device pixel larger than one
-            # LayoutUnit here; 0.14 measured.
-            assert max(abs(gap) for gap in geometry["gaps"]) <= 0.2, (
-                f"neighbours must be exactly adjacent: "
-                f"{sorted(geometry['gaps'], key=abs, reverse=True)[:6]}"
+            # LayoutUnit here; 0.14 measured. The pair distance itself is -1
+            # device pixel (the later tile covers the shared edge).
+            assert max(geometry["gaps"]) <= 0.2, (
+                f"neighbours must not leave a gap: "
+                f"{sorted(geometry['gaps'], reverse=True)[:6]}"
+            )
+            assert min(geometry["gaps"]) >= -3 - 0.2, (
+                f"overlap must stay within one source pixel (3 device px at "
+                f"2.2): {sorted(geometry['gaps'])[:6]}"
             )
         finally:
             page.close()
@@ -205,6 +229,11 @@ def _edge_profiles(page):
     """
     from PIL import Image
 
+    page.wait_for_function(
+        "() => [...document.querySelectorAll('img.leaflet-tile')].every("
+        "t => getComputedStyle(t).opacity === '1')",
+        timeout=10_000,
+    )
     geometry = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
     dpr = geometry["dpr"]
     img = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
@@ -214,9 +243,11 @@ def _edge_profiles(page):
         for b in tiles:
             if a is b:
                 continue
-            if abs(a["top"] - b["top"]) < 1 and abs(b["left"] - a["right"]) < 2:
-                y = int(round((a["top"] + a["bottom"]) / 2 * dpr))
-                x = int(round(a["right"] * dpr))
+            if abs(a["top"] - b["top"]) < 1 and abs(b["left"] - a["right"]) < 5:
+                # Probe coordinates are already device px (rect x dpr); the
+                # screenshot is device px too, so no second dpr multiply.
+                y = int(round((a["top"] + a["bottom"]) / 2))
+                x = int(round(a["right"]))
                 if not (3 <= x < img.width - 4 and 0 <= y < img.height):
                     continue
                 prof = [
@@ -227,9 +258,7 @@ def _edge_profiles(page):
                     )
                     for xx in range(x - 3, x + 4)
                 ]
-                out.append(
-                    (x, round(a["right"] * dpr - round(a["right"] * dpr), 3), prof)
-                )
+                out.append((x, round(a["right"] - round(a["right"]), 3), prof))
     return out
 
 
@@ -244,13 +273,9 @@ class TestTileBlendSeamBrowser:
         the blend to normal; this pins both the computed mode and the boundary
         pixel.
 
-        Known limit: this fixture at snapped phases does not by itself
-        reproduce the additive line (the two neighbours' coverages are
-        complementary there, and additive of a1 + a2 = 1 is exactly the tile
-        colour), so the pixel half has no RED control here. The blend-mode half
-        is the RED-able half: dropping the CSS override turns it red. A pixel
-        RED needs a fixture with the stacked/fading layers the docs page has -
-        tracked as an open item, not claimed here.
+        The pixel-level RED controls (additive blend, cleared snap, fixed clip)
+        live in TestTileSeamPixelDeathBrowser; this class keeps the steady-state
+        flatness and the computed blend mode.
         """
         page = _make_page(browser, tmp_path, 2, zoom=1.1, tile_color=(128, 128, 128))
         try:
@@ -270,5 +295,93 @@ class TestTileBlendSeamBrowser:
                 ".map(t => getComputedStyle(t).mixBlendMode)"
             )
             assert blends and set(blends) == {"normal"}, blends
+        finally:
+            page.close()
+
+
+class TestTileSeamPixelDeathBrowser:
+    """The shared edge pixel must be owned by one opaque tile.
+
+    GREEN: the later-painted tile is grown one source pixel over the shared
+    edge, so the boundary pixel is covered by its opaque interior. The three
+    RED controls each restore a defect the mechanism removes: Leaflet's
+    additive blend, the un-snapped fractional phase, and the old fixed clip.
+    """
+
+    def _span(self, profiles):
+        return max((max(p) - min(p) for _, _, p in profiles), default=0)
+
+    def test_the_shared_edge_pixel_has_one_owner(self, browser, tmp_path):
+        # Grey tiles: an additive blend of two edges is visibly brighter, while
+        # black-on-black would hide the RED.
+        page = _make_page(browser, tmp_path, 2.2, tile_color=(128, 128, 128))
+
+        def inject(css):
+            page.evaluate(
+                "(css) => { let s = document.getElementById('injected');"
+                " if (!s) { s = document.createElement('style');"
+                " s.id = 'injected'; document.head.appendChild(s); }"
+                " s.textContent = css; }",
+                css,
+            )
+
+        def clear_style():
+            page.evaluate("() => document.getElementById('injected')?.remove()")
+
+        def resnap():
+            page.evaluate(snippet("common/fire_moveend"))
+            page.wait_for_timeout(600)
+
+        try:
+            resnap()
+            green = _edge_profiles(page)
+            assert green, "no neighbouring tile pair measured"
+            assert self._span(green) <= 2, f"GREEN boundary must be flat: {green[:3]}"
+
+            # RED 1: Leaflet's additive blend must brighten the overlap.
+            inject(
+                ".leaflet-container img.leaflet-tile "
+                "{ mix-blend-mode: plus-lighter !important; }"
+            )
+            red1 = _edge_profiles(page)
+            clear_style()
+            assert self._span(red1) > 8, (
+                f"dropping the blend override must be RED: {red1[:3]}"
+            )
+
+            # RED 2: without the snap the phases are fractional.
+            page.evaluate(_js("BaseControl/tile_seam_probe"), {"clear": True})
+            red2 = _edge_profiles(page)
+            resnap()
+            assert self._span(red2) > 2, f"clearing the snap must be RED: {red2[:3]}"
+
+            # RED 3: the old fixed clip opens the edge it tried to hide.
+            page.evaluate(_js("BaseControl/tile_seam_probe"), {"clear": True})
+            inject("img.leaflet-tile { clip-path: inset(0.5px 0 0 0.5px) !important; }")
+            red3 = _edge_profiles(page)
+            clear_style()
+            resnap()
+            assert self._span(red3) > 2, f"fixed clip must be RED: {red3[:3]}"
+
+            green_again = _edge_profiles(page)
+            assert self._span(green_again) <= 2, (
+                f"re-snap must return to GREEN: {green_again[:3]}"
+            )
+        finally:
+            page.close()
+
+
+class TestTileSeamPhaseScanBrowser:
+    @pytest.mark.parametrize("dsf", [2.2, 2.5])
+    def test_every_measured_phase_is_flat(self, browser, tmp_path, dsf):
+        """All neighbouring pairs (each at its own phase) stay the tile colour."""
+        page = _make_page(browser, tmp_path, dsf, tile_color=(128, 128, 128))
+        try:
+            page.evaluate(snippet("common/fire_moveend"))
+            page.wait_for_timeout(600)
+            profiles = _edge_profiles(page)
+            assert profiles, "no neighbouring tile pair measured"
+            for x, phase, prof in profiles:
+                assert max(prof) - min(prof) <= 2, (dsf, x, phase, prof)
         finally:
             page.close()

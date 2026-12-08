@@ -14,9 +14,11 @@
 // can remove it (clipping one device pixel is correct only at one phase and
 // opens a gap at another), which is why the fix is geometric: once the map has
 // settled, every tile's box is moved and resized so both edges land on integer
-// device pixels. Adjacent tiles then share an exact device-pixel boundary and
-// there is nothing left to anti-alias. The content is rescaled by at most one
-// device pixel over a 256px tile (a fraction of a percent), invisible.
+// device pixels. Adjacent tiles then share an exact device-pixel boundary, and
+// the tile that paints later is grown one device pixel over that boundary, so
+// its opaque interior -- not its anti-aliased edge -- owns the shared pixel.
+// The content is rescaled by at most one device pixel over a 256px tile (a
+// fraction of a percent), invisible.
 //
 // The read (getBoundingClientRect) and the writes are kept in two passes so the
 // whole visible tile set costs one layout, and it runs only on settled map
@@ -26,6 +28,71 @@ import type { MapEventHandlers } from "./type.js";
 import { nextFrame } from "#platform/throttle.js";
 
 const SNAP_EVENTS = ["moveend", "zoomend", "viewreset", "resize"] as const;
+
+type Box = {
+  tile: HTMLElement;
+  rect: DOMRect;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
+
+/** Grow the later-painted tile one device pixel over every shared edge.
+ *
+ *  Nearest rounding makes neighbours exactly adjacent, but each tile image is
+ *  still rasterized with an anti-aliased edge: the boundary device pixel is
+ *  covered only partially by each neighbour, and the surface behind the layer
+ *  leaks through (a light or dark line, depending on what is behind).
+ *  Overlapping the shared pixel with the tile that paints LAST makes that tile
+ *  own the pixel outright: its edge is then a whole device pixel inside its
+ *  own box, so it is drawn fully opaque there.
+ *
+ *  Paint order is DOM order (a later sibling paints on top), and tiles of
+ *  different tile layers live in different containers, so only same-parent
+ *  pairs are considered. The extension is computed from the snapped boxes and
+ *  applied afterwards, so the result does not depend on pair iteration order.
+ */
+const coverSharedEdges = (boxes: Box[], ratio: number, scale: number): void => {
+  const effective = ratio * scale;
+  // At an integer effective scale every edge is a whole device pixel and each
+  // boundary pixel is already owned by exactly one tile: overlapping there
+  // would only double the edge (and darken semi-transparent tiles). The zoom is
+  // estimated from integer-rounded layout widths (see snapTiles), so the test
+  // allows that estimation error rather than demanding an exact integer.
+  if (Math.abs(effective - Math.round(effective)) < 0.02) return;
+  const one = 1 / ratio; // one device pixel in screen CSS px
+  // The tile image is 256 source px stretched over the box, so one SOURCE pixel
+  // is `effective` device px -- and that is how far the resampling filter
+  // reaches into the image at its edge. Overlap at least that much so the
+  // shared pixel is covered by the later tile's opaque interior, not its edge.
+  const cover = Math.ceil(effective) / ratio;
+  const eps = one / 2; // half a device pixel: only a truly shared edge matches
+  const grow = boxes.map(() => ({ left: 0, top: 0, right: 0, bottom: 0 }));
+  for (let later = 1; later < boxes.length; later += 1) {
+    const b = boxes[later];
+    for (let earlier = 0; earlier < later; earlier += 1) {
+      const a = boxes[earlier];
+      if (a.tile.parentElement !== b.tile.parentElement) continue;
+      // Horizontal neighbours: their vertical spans overlap.
+      if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > eps) {
+        if (Math.abs(a.right - b.left) <= eps) grow[later].left = cover;
+        else if (Math.abs(b.right - a.left) <= eps) grow[later].right = cover;
+      }
+      // Vertical neighbours: their horizontal spans overlap.
+      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > eps) {
+        if (Math.abs(a.bottom - b.top) <= eps) grow[later].top = cover;
+        else if (Math.abs(b.bottom - a.top) <= eps) grow[later].bottom = cover;
+      }
+    }
+  }
+  boxes.forEach((box, index) => {
+    box.left -= grow[index].left;
+    box.top -= grow[index].top;
+    box.right += grow[index].right;
+    box.bottom += grow[index].bottom;
+  });
+};
 
 /** Align every tile in the map container to the device-pixel grid. */
 const snapTiles = (map: L.Map): void => {
@@ -51,25 +118,28 @@ const snapTiles = (map: L.Map): void => {
     container.offsetWidth > 0 ? containerRect.width / container.offsetWidth : 1;
   const scale = zoom > 0 ? zoom : 1;
   // Pass 1: read. One layout for the whole set, no interleaved writes.
-  const boxes = [...tiles].map(tile => ({
-    tile,
-    rect: tile.getBoundingClientRect(),
-  }));
-  // Pass 2: write. Margins shift the tile (Leaflet owns transform, so it never
-  // fights these), width/height put the far edge on the grid as well.
   //
   // Nearest, not outward: a shared edge is ONE real coordinate, so both tiles
-  // round it to the same integer and end up exactly adjacent -- no gap and no
-  // overlap. Outward rounding (floor left, ceil right) would overlap each pair
-  // by up to two device pixels; the edge pixels are the semi-transparent ones
-  // that cause the seam, so compositing two of them on top of each other makes
-  // the line stronger instead of removing it (the reported "worse than main").
-  for (const { tile, rect } of boxes) {
+  // round it to the same integer and end up exactly adjacent -- no gap. The
+  // remaining half-covered edge pixel is then owned by the later tile in
+  // coverSharedEdges, which grows it by one device pixel.
+  const boxes: Box[] = [...tiles].map(tile => {
+    const rect = tile.getBoundingClientRect();
+    return {
+      tile,
+      rect,
+      left: Math.round(rect.left * ratio) / ratio,
+      top: Math.round(rect.top * ratio) / ratio,
+      right: Math.round(rect.right * ratio) / ratio,
+      bottom: Math.round(rect.bottom * ratio) / ratio,
+    };
+  });
+  // Pass 2: cover the shared edges in paint order.
+  coverSharedEdges(boxes, ratio, scale);
+  // Pass 3: write. Margins shift the tile (Leaflet owns transform, so it never
+  // fights these), width/height put the far edge on the grid as well.
+  for (const { tile, rect, left, top, right, bottom } of boxes) {
     if (rect.width === 0 || rect.height === 0) continue;
-    const left = Math.round(rect.left * ratio) / ratio;
-    const top = Math.round(rect.top * ratio) / ratio;
-    const right = Math.round(rect.right * ratio) / ratio;
-    const bottom = Math.round(rect.bottom * ratio) / ratio;
     const marginLeft =
       (Number.parseFloat(tile.style.marginLeft) || 0) + (left - rect.left) / scale;
     const marginTop =

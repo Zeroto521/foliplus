@@ -20,6 +20,7 @@ options => {
       bottom: rect.bottom * dpr,
       marginLeft: tile.style.marginLeft,
       width: tile.style.width,
+      opacity: getComputedStyle(tile).opacity,
     };
   });
   // Gaps between neighbours, in device pixels: positive means uncovered
@@ -29,10 +30,12 @@ options => {
   for (const a of tiles) {
     for (const b of tiles) {
       if (a === b) continue;
-      if (Math.abs(a.top - b.top) < 1 && Math.abs(b.left - a.right) < 2) {
+      // The overlap is up to one source pixel (a few device px), so match a
+      // pair by near-alignment rather than exact adjacency.
+      if (Math.abs(a.top - b.top) < 1 && Math.abs(b.left - a.right) < 5) {
         gaps.push(b.left - a.right);
       }
-      if (Math.abs(a.left - b.left) < 1 && Math.abs(b.top - a.bottom) < 2) {
+      if (Math.abs(a.left - b.left) < 1 && Math.abs(b.top - a.bottom) < 5) {
         gaps.push(b.top - a.bottom);
       }
     }

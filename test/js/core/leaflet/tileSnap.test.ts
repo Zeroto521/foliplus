@@ -97,7 +97,7 @@ afterEach(() => {
 });
 
 describe("ensureTileSnap", () => {
-  it("snaps both edges outward to the device grid at a fractional ratio", () => {
+  it("snaps both edges to the device grid at a fractional ratio", () => {
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
       value: 2.2,
@@ -116,15 +116,14 @@ describe("ensureTileSnap", () => {
     expect(parseFloat(style.height)).toBeCloseTo((609 - 46) / 2.2, 3);
   });
 
-  it("keeps neighbours exactly adjacent: no gap and no overlap", () => {
+  it("grows the later tile one device pixel over the shared edge", () => {
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
       value: 2.2,
     });
     // A shared edge is one real coordinate, so nearest rounding gives both
-    // tiles the same integer. Outward rounding would overlap them by up to
-    // two device pixels -- and the overlapped pixels are exactly the
-    // semi-transparent edge pixels the seam comes from.
+    // tiles the same integer; the later tile then extends one device pixel
+    // into the earlier one so its opaque interior owns the boundary pixel.
     const { map, elements, settle } = makeMap([
       makeTile(10.3, 20.7),
       makeTile(10.3 + 256, 20.7),
@@ -139,7 +138,53 @@ describe("ensureTileSnap", () => {
       right:
         bases[index] + parseFloat(el.style.marginLeft) + parseFloat(el.style.width),
     }));
-    expect(boxes[1].left - boxes[0].right).toBeCloseTo(0, 3);
+    // Screen px: one source pixel = ceil(2.2) = 3 device pixels at ratio 2.2.
+    expect(boxes[1].left - boxes[0].right).toBeCloseTo(-3 / 2.2, 3);
+    expect(boxes[1].left).toBeLessThan(boxes[0].right);
+  });
+
+  it("leaves an integer effective scale untouched", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2,
+    });
+    const { map, elements, settle } = makeMap([
+      makeTile(10, 20),
+      makeTile(10 + 256, 20),
+    ]);
+
+    ensureTileSnap(map);
+    settle();
+
+    // Integer device grid: no edge is half covered, so no overlap is added.
+    for (const el of elements) {
+      expect(el.style.marginLeft).toBe("0px");
+      expect(el.style.width).toBe("256px");
+    }
+  });
+
+  it("covers toward the earlier tile regardless of spatial order", () => {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      value: 2.2,
+    });
+    // DOM order is paint order, not spatial order: the later tile here is the
+    // LEFT one, so it must extend right over the boundary.
+    const { map, elements, settle } = makeMap([
+      makeTile(10.3 + 256, 20.7),
+      makeTile(10.3, 20.7),
+    ]);
+
+    ensureTileSnap(map);
+    settle();
+
+    const bases = [10.3 + 256, 10.3];
+    const boxes = elements.map((el, index) => ({
+      left: bases[index] + parseFloat(el.style.marginLeft),
+      right:
+        bases[index] + parseFloat(el.style.marginLeft) + parseFloat(el.style.width),
+    }));
+    expect(boxes[1].right - boxes[0].left).toBeCloseTo(3 / 2.2, 3);
   });
 
   it("waits for the zoom animation instead of snapping mid-flight", () => {
