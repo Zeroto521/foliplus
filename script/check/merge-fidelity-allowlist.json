@@ -194,6 +194,7 @@
 ,
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "reason": "A1 moves 130 lines out of controller.ts, so the controller-size ratchet pin is lowered to the measured 2006 in this PR; main's #1932 pin (2082) is intentionally superseded by the slice's measured value, not reverted."
+    "mainBlob": "d4d30448eeb1fefcc5edd56cbd536a9fde835537",
+    "reason": "A1 moves 130 lines out of controller.ts, so the controller-size ratchet pin is lowered to the measured 2006 in this PR; main's #1979 pin (2136) is intentionally superseded by the slice's measured value, not reverted."
   }
 ]
