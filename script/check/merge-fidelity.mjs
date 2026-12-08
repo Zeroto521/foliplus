@@ -126,7 +126,10 @@ const loadAllowlistPins = (allowlistPath, repo) => {
   for (const entry of loadAllowlistEntries(allowlistPath, repo)) {
     // null is a real pin: the file is absent at main, so only an absent file
     // still matches it (blobId returns null there too).
-    if (entry.mainBlob === null || (typeof entry.mainBlob === "string" && entry.mainBlob !== "")) {
+    if (
+      entry.mainBlob === null ||
+      (typeof entry.mainBlob === "string" && entry.mainBlob !== "")
+    ) {
       pins.set(normalizeRepoPath(entry.file), entry.mainBlob);
     }
   }
