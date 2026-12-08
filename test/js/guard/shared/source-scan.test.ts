@@ -1,5 +1,10 @@
 // test/js/guard/shared/source-scan — the one production tree walk every repo-wide guard reuses.
-import { stripComments, walkFiles, walkProductionTs } from "./source-scan.js";
+import {
+  childDirectoryNames,
+  stripComments,
+  walkFiles,
+  walkProductionTs,
+} from "./source-scan.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
@@ -22,6 +27,11 @@ const SHARED_WALK_GUARDS = [
  *  Each must keep importing the shared scanner and keep no local copy. */
 const SHARED_SCANNER_GUARDS = [
   "test/js/guard/config-contract-keys.test.ts",
+  "test/js/guard/config-default-fallback.test.ts",
+  "test/js/guard/config-entry-contract.test.ts",
+  "test/js/guard/config-narrowing.test.ts",
+  "test/js/guard/fold-store-accessor.test.ts",
+  "test/js/guard/heatmap-starting-selection.test.ts",
   "test/js/guard/data-attribute-contract.test.ts",
   "test/js/guard/filter-doc-boundary.test.ts",
   "test/js/guard/filter-predicate-cache.test.ts",
@@ -132,6 +142,18 @@ describe("shared production tree walk", () => {
     expect(code).not.toContain("trailing");
     expect(code.split("\n")).toHaveLength(2);
     expect(stripComments("const x = /* c */ 1;")).toMatch(/^const x =\s+1;$/);
+  });
+
+  it("lists a directory's direct child directories once, sorted", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "foliplus-dirs-"));
+    try {
+      mkdirSync(join(tmp, "b"));
+      mkdirSync(join(tmp, "a"));
+      writeFileSync(join(tmp, "file.ts"), "");
+      expect(childDirectoryNames(tmp)).toEqual(["a", "b"]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it("walks a narrow tree with an extension filter", () => {

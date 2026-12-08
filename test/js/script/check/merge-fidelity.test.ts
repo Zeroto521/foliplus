@@ -12,6 +12,7 @@ import {
   filesChanged,
   findMergeReverts,
   loadAllowlist,
+  loadAllowlistPins,
   main,
   mergeTreeOf,
   normalizeRepoPath,
@@ -32,6 +33,7 @@ const detect = (opts: {
   base?: string;
   main: string;
   allowlist?: string[];
+  pins?: Map<string, string | null>;
 }): Violation[] => {
   const result = findMergeReverts(opts);
   if ("error" in result) throw new Error(result.error);
@@ -300,13 +302,23 @@ describe("findMergeReverts (pure detection)", () => {
     });
     const before = detect({ repo, base: baseRef, main: mainRef });
     expect(before.find(v => v.file === "nested/F.txt")).toBeTruthy();
-    const after = detect({
+    const opts = {
       repo,
       base: baseRef,
       main: mainRef,
       allowlist: ["nested\\F.txt"],
-    });
-    expect(after).toEqual([]);
+    };
+    expect(detect(opts)).toEqual([]);
+    const reviewed = blobId(mainRef, "nested/F.txt", repo);
+    expect(detect({ ...opts, pins: new Map([["nested/F.txt", reviewed]]) })).toEqual(
+      [],
+    );
+    // Main moved past the reviewed blob: the stale exemption no longer hides it.
+    expect(
+      detect({ ...opts, pins: new Map([["nested/F.txt", "0".repeat(40)]]) }).map(
+        v => v.file,
+      ),
+    ).toEqual(["nested/F.txt"]);
   }, 30000);
 
   it("ignores a historical merge revert already restored to main's blob at head", () => {
@@ -423,7 +435,13 @@ describe("main (CLI, real throwaway git repo)", () => {
     mkdirSync(join(repo, "script", "check"), { recursive: true });
     writeFileSync(
       join(repo, "script/check/merge-fidelity-allowlist.json"),
-      JSON.stringify([{ file: "nested/F.txt", reason: "moved to a sibling" }]),
+      JSON.stringify([
+        {
+          file: "nested/F.txt",
+          reason: "moved to a sibling",
+          mainBlob: blobId(mainRef, "nested/F.txt", repo),
+        },
+      ]),
     );
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -447,7 +465,11 @@ describe("main (CLI, real throwaway git repo)", () => {
     writeFileSync(
       allowPath,
       JSON.stringify([
-        { file: "nested\\F.txt", reason: "intentional conflict resolution" },
+        {
+          file: "nested\\F.txt",
+          reason: "intentional conflict resolution",
+          mainBlob: blobId(mainRef, "nested/F.txt", repo),
+        },
       ]),
     );
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -484,7 +506,11 @@ describe("main (CLI, real throwaway git repo)", () => {
     writeFileSync(
       allowPath,
       JSON.stringify([
-        { file: "F.txt", reason: "reviewed conflict resolution" },
+        {
+          file: "F.txt",
+          reason: "reviewed conflict resolution",
+          mainBlob: blobId(mainRef, "F.txt", repo),
+        },
         { file: "G.txt", reason: "never needed" },
       ]),
     );
@@ -501,6 +527,7 @@ describe("main (CLI, real throwaway git repo)", () => {
       );
       expect(code).toBe(1);
       expect(error.mock.calls.flat().join(" ")).toContain("G.txt");
+      expect(error.mock.calls.flat().join(" ")).toContain("must pin mainBlob");
     } finally {
       log.mockRestore();
       error.mockRestore();
@@ -1047,6 +1074,21 @@ describe("allowlist validation", () => {
     const allowPath = join(repo, "allow.json");
     writeFileSync(allowPath, JSON.stringify([{ file: "F.txt", reason: "reviewed" }]));
     expect(loadAllowlist(allowPath, repo)).toEqual(new Set(["F.txt"]));
+  });
+
+  it("reads mainBlob pins and ignores entries without one", () => {
+    const { repo } = makeErrorRepo();
+    writeFileSync(
+      join(repo, "allow.json"),
+      JSON.stringify([
+        { file: "F.txt", reason: "reviewed", mainBlob: "abc123" },
+        { file: "G.txt", reason: "reviewed" },
+      ]),
+    );
+    expect(loadAllowlistPins("allow.json", repo)).toEqual(
+      new Map([["F.txt", "abc123"]]),
+    );
+    expect(loadAllowlistPins(null, repo)).toEqual(new Map());
   });
 
   it("rethrows a non-missing allowlist read error", () => {

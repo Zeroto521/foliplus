@@ -11,6 +11,7 @@
 // raw member access outside the two owner files. Comments are stripped first
 // (prose names the fields naturally); the scan is line-based so a violation
 // reports its exact line.
+import { stripComments } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -36,17 +37,6 @@ const RAW =
 /** The destructuring form of the same read: it never spells the member path. */
 const RAW_DESTRUCTURE =
   /\{[^}]*\b(foldedRoles|foldedFolders|authorFoldedFolders|authorDefaultFoldedRoles)\b[^}]*\}\s*=\s*ui\.listPanel/;
-
-/** Strip comments so prose does not count; keep every other character and the
- *  line structure intact so a violation still reports its real line. */
-const stripComments = (src: string): string =>
-  src
-    .replace(/\r\n/g, "\n")
-    .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, " "))
-    .replace(
-      /(^|[^:])\/\/[^\n]*/g,
-      (match, lead: string) => lead + match.slice(lead.length).replace(/[^\n]/g, " "),
-    );
 
 const readSources = (): Record<string, string> =>
   Object.fromEntries(
