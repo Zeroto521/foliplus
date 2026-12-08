@@ -8,7 +8,7 @@ import {
   normalizeHexColor,
   parseColorAlpha,
 } from "#platform/color.js";
-import { stripComments } from "#script/check/scan-locale-key.mjs";
+import { stripComments } from "#script/check/source-scan.mjs";
 
 /** Contract boundary for the single-source hex scan.
  *
