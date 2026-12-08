@@ -50,11 +50,13 @@ type LayerDocPatch = {
 
 /** The raw record as stored. Domain payloads stay `unknown` here: core owns
  *  the order parser, the LayerControl persistence classes own intent/ui. */
-type LayerDocRecord = {
-  version: number;
-  order?: unknown;
-  intent?: unknown;
-  ui?: unknown;
+type LayerDocDomains = (typeof DOMAINS)[number];
+
+/** The record's domain keys ARE the runtime whitelist's projection: a domain
+ *  cannot exist on one side only. The ledger's silent failure ("the type says
+ *  yes, DOMAINS never reads it") is impossible by construction. */
+type LayerDocRecord = { version: number } & {
+  [K in LayerDocDomains]?: unknown;
 };
 
 const layerDocKeyOf = (map: MapLike): string => scopedStorageKey(map, STORAGE_SUFFIX);
