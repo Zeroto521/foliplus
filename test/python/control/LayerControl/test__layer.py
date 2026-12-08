@@ -120,9 +120,11 @@ def test_the_guide_unknown_key_example_is_the_real_output():
         / "guide"
         / "declaration.md"
     ).read_text(encoding="utf-8")
-    section = guide.split("An unknown key warns once and is ignored:")[1].split("```")[
-        1
-    ]
+    marker = "An unknown key warns once and is ignored:"
+    assert marker in guide, "the unknown-key example moved; update this pin"
+    fenced = guide.split(marker, 1)[1]
+    assert "```" in fenced, "the unknown-key example is no longer a fenced block"
+    section = fenced.split("```")[1]
     documented = " ".join(
         line.lstrip("#").strip()
         for line in section.splitlines()
