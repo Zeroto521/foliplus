@@ -16,7 +16,7 @@ const SOURCE = resolve(ROOT, "foliplus/js");
 // (`const t = gcoord.transform`) skips a call-only scan. Optional chaining,
 // bracket access and a line break before the dot are the same read.
 const CALL =
-  /\b(toWgs84|fromWgs84)\s*\(|\bgcoord\s*(?:\?\.|\.)\s*transform\b|\bgcoord\s*\[\s*["']transform["']\s*\]/g;
+  /\b(toWgs84|fromWgs84)\s*\(|\bgcoord\s*(?:\?\.\s*|\.\s*)?(?:transform\b|\[\s*["']transform["']\s*\])/g;
 const ALLOWED = new Set([
   "foliplus/js/core/geocode/mapProvider.ts", // geocode provider boundary
   "foliplus/js/control/SearchControl/logic/search.ts", // provider + persisted history
@@ -69,6 +69,7 @@ describe("CRS conversion boundary", () => {
       ["__crs_transform_probe.ts", "gcoord.transform([1, 2], 0, 1);\n"],
       ["__crs_optional_probe.ts", "gcoord?.transform([1, 2], 0, 1);\n"],
       ["__crs_bracket_probe.ts", 'gcoord["transform"]([1, 2], 0, 1);\n'],
+      ["__crs_optional_bracket_probe.ts", 'gcoord?.["transform"]([1, 2], 0, 1);\n'],
       ["__crs_newline_probe.ts", "gcoord\n  .transform([1, 2], 0, 1);\n"],
       ["__crs_alias_probe.ts", "const t = gcoord.transform;\n"],
     ];
