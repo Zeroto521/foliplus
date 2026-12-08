@@ -732,6 +732,28 @@ describe("parsePersistedFilter enum", () => {
     const child = { kind: "enum", field: "type", values: ["circle"] };
     expect(parsePersistedFilter({ kind: "and", children: [child] })).toEqual(child);
   });
+
+  it("round-trips a legal nested tree", () => {
+    const tree = {
+      kind: "and",
+      children: [
+        { kind: "enum", field: "type", values: ["circle", "marker"] },
+        {
+          kind: "or",
+          children: [
+            { kind: "atom", field: "c", op: "between", range: [1.5, 2] },
+            { kind: "enum", field: "type", values: ["distance"] },
+          ],
+        },
+      ],
+    };
+    expect(JSON.stringify(parsePersistedFilter(tree))).toBe(JSON.stringify(tree));
+  });
+
+  it("unwraps a single-child or", () => {
+    const child = { kind: "enum", field: "type", values: ["circle"] };
+    expect(parsePersistedFilter({ kind: "or", children: [child] })).toEqual(child);
+  });
 });
 
 describe("compiled predicate parity with the interpreter", () => {
