@@ -67,11 +67,32 @@ describe("fold store accessor", () => {
     expect(violations()).toEqual([]);
   });
 
-  it("every allowlist entry is a live file with a reason", () => {
-    for (const [file, reason] of Object.entries(ALLOWED)) {
-      expect(FILES, `stale allowlist entry: ${file}`).toContain(file);
-      expect(reason.trim().length).toBeGreaterThan(20);
+  /** Allowlist problems for one candidate table: a dead file or a missing
+   *  reason. A RED probe below feeds it a bogus table. */
+  const allowlistProblems = (
+    allow: Record<string, string>,
+    files: readonly string[],
+  ): string[] => {
+    const out: string[] = [];
+    for (const [file, reason] of Object.entries(allow)) {
+      if (!files.includes(file)) out.push(`stale allowlist entry: ${file}`);
+      if (reason.trim().length <= 20) {
+        out.push(`allowlist entry ${file} needs a reason`);
+      }
     }
+    return out;
+  };
+
+  it("every allowlist entry is a live file with a reason", () => {
+    expect(allowlistProblems(ALLOWED, FILES)).toEqual([]);
+    // Injected RED: both conditions are reported for one bogus entry, so the
+    // clean result above cannot be an always-empty function.
+    expect(
+      allowlistProblems({ "foliplus/js/does-not-exist.ts": "short" }, FILES),
+    ).toEqual([
+      "stale allowlist entry: foliplus/js/does-not-exist.ts",
+      "allowlist entry foliplus/js/does-not-exist.ts needs a reason",
+    ]);
   });
 
   it("goes RED on a raw fold-map read and on its destructuring form", () => {
