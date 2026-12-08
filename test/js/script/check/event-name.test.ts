@@ -11,8 +11,11 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
+  findEventCatalogDrift,
   findEventNameDrift,
   main,
+  parseEventCatalog,
+  parseEventPolicies,
   parseEvents,
   runCli,
 } from "#script/check/event-name.mjs";
@@ -24,6 +27,13 @@ const CONST_PATH = path.join(
   "core",
   "event",
   "const.ts",
+);
+const EVENT_BUS_PATH = path.join(
+  process.cwd(),
+  "doc",
+  "source",
+  "guide",
+  "event-bus.rst",
 );
 
 /** The real parsed EVENTS entries (the script's CLI parses the same file). */
@@ -37,6 +47,12 @@ const knownDomains = () =>
       .map(e => e.value.split(":")[1])
       .filter(Boolean),
   );
+
+/** The real catalog rows parsed out of the event-bus guide. */
+const realCatalog = () => parseEventCatalog(readFileSync(EVENT_BUS_PATH, "utf8"));
+
+/** The real EVENT_POLICY map, keyed by event value. */
+const realPolicies = () => parseEventPolicies(readFileSync(CONST_PATH, "utf8"));
 
 /** Build a synthetic entry list: the real dictionary with one entry's value
  *  replaced (key preserved). `line` is retained from the real entry. */
@@ -184,6 +200,79 @@ describe("event-name guard", () => {
     // entries rather than throwing, so the CLI reports an empty (not a
     // malformed) dictionary.
     expect(parseEvents("// no dictionary here\n")).toEqual([]);
+  });
+});
+
+describe("event catalog guard", () => {
+  it("keeps the documented catalog in sync with EVENTS", () => {
+    expect(findEventCatalogDrift(realEntries(), realCatalog(), realPolicies())).toEqual(
+      [],
+    );
+  });
+
+  it("turns RED on a documented event EVENTS does not publish", () => {
+    const catalog = [
+      ...realCatalog(),
+      { value: "foliplus:layer:ghost-event", policy: "terminal", line: 0 },
+    ];
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(violations.map(v => v.value)).toContain("foliplus:layer:ghost-event");
+    expect(
+      violations.find(v => v.value === "foliplus:layer:ghost-event")?.reason,
+    ).toMatch(/not in EVENTS/);
+  });
+
+  it("turns RED on an EVENTS entry missing from the catalog", () => {
+    const catalog = realCatalog().filter(row => row.value !== EVENTS.LAYER_CHANGE);
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(
+      violations.some(
+        v => v.key === "LAYER_CHANGE" && /is not documented/.test(v.reason),
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED on a renamed event the catalog still spells", () => {
+    const renamed = "foliplus:layer:view-changed-old";
+    const catalog = realCatalog().map(row =>
+      row.value === EVENTS.LAYER_VIEW_CHANGED ? { ...row, value: renamed } : row,
+    );
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(violations.map(v => v.value)).toContain(renamed);
+    expect(violations.map(v => v.value)).toContain(EVENTS.LAYER_VIEW_CHANGED);
+    expect(violations.some(v => v.file === "doc")).toBe(true);
+    expect(violations.some(v => v.file === "const")).toBe(true);
+  });
+
+  it("turns RED on a documented policy that disagrees with EVENT_POLICY", () => {
+    const catalog = realCatalog().map(row =>
+      row.value === EVENTS.LAYER_CHANGE ? { ...row, policy: "notification" } : row,
+    );
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(
+      violations.some(v => v.value === EVENTS.LAYER_CHANGE && /policy/.test(v.reason)),
+    ).toBe(true);
+  });
+
+  it("turns RED on a catalog row without a policy cell", () => {
+    const catalog = realCatalog().map(row =>
+      row.value === EVENTS.MODE_CHANGE ? { ...row, policy: "" } : row,
+    );
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(
+      violations.some(
+        v => v.value === EVENTS.MODE_CHANGE && /no policy/.test(v.reason),
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED on an empty catalog instead of passing vacuously", () => {
+    const violations = findEventCatalogDrift(
+      realEntries(),
+      parseEventCatalog(""),
+      realPolicies(),
+    );
+    expect(violations.some(v => v.value === "(catalog)")).toBe(true);
   });
 });
 

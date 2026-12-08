@@ -32,6 +32,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
+const DOC_REL = path.join("doc", "source", "guide", "event-bus.rst");
 /** `foliplus:<domain>:<action>` with every segment kebab-case. Three
  *  colon-separated segments; an empty segment (e.g. `foliplus:layer:`) fails. */
 const LAYER_PREFIX = "foliplus:layer:";
@@ -51,6 +52,41 @@ const parseEvents = source => {
     if (m) entries.push({ key: m[1], value: m[2], line: i + 1 });
   }
   return entries;
+};
+
+/** Parse the event catalog list-table out of the event-bus guide.
+ *  @returns [{value, policy, line}] in document order; `policy` is "" when the
+ *  row has no policy cell (the caller reports that as a mismatch). */
+const parseEventCatalog = source => {
+  const lines = source.split(/\r?\n/);
+  const rows = [];
+  for (let i = 0; i < lines.length; i++) {
+    const name = lines[i].match(/^\s*\* - ``(foliplus:[^`]+)``\s*$/);
+    if (!name) continue;
+    let policy = "";
+    for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
+      const cell = lines[j].match(/^\s*- (terminal|notification)\s*$/);
+      if (cell) {
+        policy = cell[1];
+        break;
+      }
+    }
+    rows.push({ value: name[1], policy, line: i + 1 });
+  }
+  return rows;
+};
+
+/** Map each published event value to its declared EVENT_POLICY kind. */
+const parseEventPolicies = source => {
+  const keyToValue = new Map(parseEvents(source).map(e => [e.key, e.value]));
+  const policies = new Map();
+  for (const m of source.matchAll(
+    /\[EVENTS\.(\w+)\]:\s*\{\s*kind:\s*EVENT_POLICY_KIND\.(\w+)/g,
+  )) {
+    const value = keyToValue.get(m[1]);
+    if (value) policies.set(value, m[2].toLowerCase());
+  }
+  return policies;
 };
 
 /** Collect every naming violation in an `EVENTS` entry list.
@@ -139,20 +175,101 @@ const findEventNameDrift = (entries, knownDomains) => {
   return violations;
 };
 
+/** Collect every drift between the EVENTS dictionary and the documented
+ *  catalog. Both directions are reported, so a stale row and a missing row are
+ *  distinct violations instead of one silent difference.
+ *  @param entries [{key, value, line}] from parseEvents.
+ *  @param catalog [{value, policy, line}] from parseEventCatalog.
+ *  @param policies Map value -> EVENT_POLICY kind from parseEventPolicies.
+ *  @returns [{key?, value, line, file, reason, fix}] */
+const findEventCatalogDrift = (entries, catalog, policies) => {
+  const violations = [];
+  const sourceNames = new Set(entries.map(e => e.value));
+  const catalogNames = new Set(catalog.map(r => r.value));
+  if (catalog.length === 0) {
+    violations.push({
+      value: "(catalog)",
+      line: 0,
+      file: "doc",
+      reason: "the event catalog table is empty or unparsable",
+      fix: "keep the ``foliplus:...`` list-table rows in doc/source/guide/event-bus.rst",
+    });
+    return violations;
+  }
+  for (const row of catalog) {
+    if (!sourceNames.has(row.value)) {
+      violations.push({
+        value: row.value,
+        line: row.line,
+        file: "doc",
+        reason: `documented event "${row.value}" is not in EVENTS`,
+        fix: "remove the row or add the event to core/event/const.ts",
+      });
+    }
+  }
+  for (const entry of entries) {
+    if (!catalogNames.has(entry.value)) {
+      violations.push({
+        key: entry.key,
+        value: entry.value,
+        line: entry.line,
+        file: "const",
+        reason: `EVENTS.${entry.key} ("${entry.value}") is not documented`,
+        fix: "add a catalog row with its policy and payload",
+      });
+    }
+  }
+  for (const row of catalog) {
+    const policy = policies.get(row.value);
+    if (!row.policy) {
+      violations.push({
+        value: row.value,
+        line: row.line,
+        file: "doc",
+        reason: "catalog row has no policy cell",
+        fix: "add a terminal or notification policy cell under the event name",
+      });
+    } else if (policy && policy !== row.policy) {
+      violations.push({
+        value: row.value,
+        line: row.line,
+        file: "doc",
+        reason: `documented policy "${row.policy}" != EVENT_POLICY "${policy}"`,
+        fix: `set the row policy to ${policy}`,
+      });
+    }
+  }
+  return violations;
+};
+
 /** CLI entry — reads the real const.ts and feeds parseEvents into the pure
  *  checker. Only runs when executed directly, never when a test imports this. */
 const main = (root = process.cwd()) => {
   const file = path.join(root, CONST_REL);
+  const docFile = path.join(root, DOC_REL);
   const rel = path.relative(root, file).split(path.sep).join("/");
-  const entries = parseEvents(fs.readFileSync(file, "utf8"));
+  const docRel = path.relative(root, docFile).split(path.sep).join("/");
+  const source = fs.readFileSync(file, "utf8");
+  const entries = parseEvents(source);
   const knownDomains = new Set(entries.map(e => e.value.split(":")[1]).filter(Boolean));
-  const violations = findEventNameDrift(entries, knownDomains);
+  const docSource = fs.existsSync(docFile) ? fs.readFileSync(docFile, "utf8") : "";
+  const violations = [
+    ...findEventNameDrift(entries, knownDomains),
+    ...findEventCatalogDrift(
+      entries,
+      parseEventCatalog(docSource),
+      parseEventPolicies(source),
+    ),
+  ];
   for (const v of violations) {
-    const at = v.line > 0 ? `${rel}:${v.line}` : rel;
-    console.log(`${at}: ${v.key}: ${v.reason}\n  fix: ${v.fix}`);
+    const base = v.file === "doc" ? docRel : rel;
+    const at = v.line > 0 ? `${base}:${v.line}` : base;
+    console.log(`${at}: ${v.key ?? v.value}: ${v.reason}\n  fix: ${v.fix}`);
   }
   if (violations.length === 0) {
-    console.log("event-name: every EVENTS value follows `foliplus:<domain>:<action>`");
+    console.log(
+      "event-name: every EVENTS value follows `foliplus:<domain>:<action>` and the event catalog matches EVENTS",
+    );
   }
   return violations.length === 0 ? 0 : 1;
 };
@@ -168,4 +285,13 @@ const runCli = (argv, entry) => {
 };
 runCli(process.argv.slice(2), process.argv[1]);
 
-export { NAME_RE, parseEvents, findEventNameDrift, main, runCli };
+export {
+  NAME_RE,
+  parseEvents,
+  parseEventCatalog,
+  parseEventPolicies,
+  findEventNameDrift,
+  findEventCatalogDrift,
+  main,
+  runCli,
+};
