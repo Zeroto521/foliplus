@@ -104,14 +104,21 @@ const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderV
       const parent = doc.nodes[r.key]?.parent;
       if (parent !== null && parent !== undefined) continue;
       rows[role].push(r);
-      const info = byId.get(layerIdOf(r.key) as string);
+      const id = layerIdOf(r.key);
+      // ORDER_KIND.LAYER rows carry layer keys; a null id is a broken
+      // invariant, so skip it rather than casting it to a string.
+      if (id === null) continue;
+      const info = byId.get(id);
       if (info) entries[role].push({ kind: ORDER_KIND.LAYER, layer: info });
       continue;
     }
     const branch = v.branches.find(b => b.key === r.key);
     if (!branch) continue;
     const members = branch.children
-      .map(c => byId.get(layerIdOf(c) as string))
+      .map(c => {
+        const id = layerIdOf(c);
+        return id === null ? undefined : byId.get(id);
+      })
       .filter((i): i is LayerInfo => i !== undefined);
     const byRole = new Map<LayerRole, LayerInfo[]>();
     for (const m of members) {
@@ -218,7 +225,10 @@ const projectFolderViewFrom = (
     order[role] = [];
     for (const r of v.rows) {
       if (r.kind === ORDER_KIND.LAYER) {
-        const id = layerIdOf(r.key) as string;
+        const id = layerIdOf(r.key);
+        // ORDER_KIND.LAYER rows carry layer keys; a null id matches no byId
+        // entry, so skip it rather than casting it to a string.
+        if (id === null) continue;
         const parent = doc.nodes[r.key]?.parent;
         const isMember = parent !== null && parent !== undefined;
         if (!isMember && byId.get(id)?.role === role) order[role].push(r.key);
