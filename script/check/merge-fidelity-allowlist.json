@@ -193,6 +193,7 @@
   },
   {
     "file": "foliplus/js/control/LayerControl/ui/reveal.ts",
-    "reason": "Main's node-key decoder refactor replaced the NODE_KEY_PREFIX read with layerKeyOf(id) in this file; this PR keys the folder fold opinion on folderBareOf(cursor) instead of the display name. Both main hunks are preserved (layerKeyOf(id) is still the layer lookup), and the 2-line delta is the PR-owned identity fix, not a reverted main hunk."
+    "reason": "Main's node-key decoder refactor replaced the NODE_KEY_PREFIX read with layerKeyOf(id) in this file; this PR keys the folder fold opinion on folderBareOf(cursor) instead of the display name. Both main hunks are preserved (layerKeyOf(id) is still the layer lookup), and the 2-line delta is the PR-owned identity fix, not a reverted main hunk.",
+    "mainBlob": "3e7190dbe5f977766adf658518f3df23d7de419f"
   }
 ]
