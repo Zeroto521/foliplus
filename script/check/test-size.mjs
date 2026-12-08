@@ -51,7 +51,8 @@ const SUPPORT_OVERSIZED = {
 };
 
 /** Today's oversized files, keyed repo-relative under test/js/. Each entry names
- *  the split card that removes it. A split deletes its entry in the same PR. */
+ *  the split card that removes it. A split deletes its entry in the same PR.
+ *  @type {Record<string, string>} */
 const OVERSIZED = {
   "control/LayerControl/persistence/index.test.ts": "split pending — blocked by #1284",
   "control/LayerControl/label/index.test.ts": "split pending — blocked by #1284",
@@ -146,6 +147,11 @@ const listTestFiles = () => {
 
 /** The allowlist entries still present on disk (the burn-down view). The keys
  *  already carry the `.test.ts` suffix, so they are joined as-is. */
+/**
+ * Support files over SUPPORT_LIMIT that the allowlist does not cover.
+ * @param {{ file: string, lines: number }[]} entries
+ * @param {Record<string, string>} [oversized]
+ */
 const checkSupportSize = (entries, oversized = SUPPORT_OVERSIZED) =>
   entries
     .filter(
@@ -206,6 +212,11 @@ const staleAllowlist = (entries = listTestFiles(), oversized = OVERSIZED) =>
   staleEntries(entries, oversized, LIMIT);
 
 /** Stale entries of the support-file allowlist. */
+/**
+ * Stale entries of the support allowlist.
+ * @param {{ file: string, lines: number }[]} [entries]
+ * @param {Record<string, string>} [oversized]
+ */
 const staleSupportAllowlist = (
   entries = listSupportFiles(),
   oversized = SUPPORT_OVERSIZED,
