@@ -309,6 +309,71 @@ describe("ExportRenderer — render passes", () => {
       expect(onProgress.mock.calls.map(call => call[0])).toEqual([80, 90]);
     });
 
+    it("enters the layer range when a tile permanently fails", async () => {
+      // A tile that never loads still ends its attempt: the pass is over, so
+      // its share must complete instead of pinning the bar in the tile range.
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+        makeMockCtx() as any,
+      );
+      const canvasLayer = document.createElement("canvas");
+      canvasLayer.toDataURL = () => "data:image/png;base64,AAEC";
+      vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+      canvasLayer.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 200,
+          height: 200,
+          right: 200,
+          bottom: 200,
+        }) as DOMRect;
+      const paneSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      paneSvg.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 100,
+          height: 100,
+          right: 100,
+          bottom: 100,
+        }) as DOMRect;
+      paneSvg.appendChild(
+        document.createElementNS("http://www.w3.org/2000/svg", "circle"),
+      );
+      const roots = document.createElement("div");
+      roots.appendChild(paneSvg);
+      const vector = { options: {} };
+      const map = (globalThis as any).map;
+      map.foliplus = {
+        LayerAPI: withApi(
+          [
+            { id: "canvas", visible: true, canvas: canvasLayer },
+            { id: "tile", visible: true, layer: makeTileLayer() },
+            { id: "vector", visible: true, layer: vector },
+          ],
+          () => ["vector-pane"],
+        ),
+      };
+      map.getPane = (name: string) => (name === "vector-pane" ? roots : null);
+      const proto = ExportRenderer.prototype as any;
+      const tileLayer = vi.spyOn(proto, "renderTileLayer");
+      tileLayer.mockImplementation(
+        async (_rc: any, tiles: any, _layer: any, cb: any) => {
+          cb(tiles.length - 1); // one tile can never be drawn
+        },
+      );
+      vi.spyOn(proto, "collectPaneRoots").mockReturnValue([] as any);
+
+      const onProgress = vi.fn();
+      await runRender(onProgress);
+
+      const reported = onProgress.mock.calls.map(call => call[0]);
+      // The tile share completes because the pass finished, then the layer
+      // share closes the bar at 90. Before the fix the last value stayed < 70.
+      expect(reported).toContain(80);
+      expect(reported[reported.length - 1]).toBe(90);
+    });
+
     it("renders a layer's label labels right after its content", async () => {
       // Each layer's label canvas mounts in its own pane (map.createPane), a
       // sibling of the content panes the walk visits. render() draws it right
