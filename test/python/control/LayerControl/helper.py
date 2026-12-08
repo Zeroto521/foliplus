@@ -37,6 +37,19 @@ def _write_html(m: folium.Map, path) -> None:
             "</html>",
             f"<script>window.map = {match.group(1)};</script></html>",
         )
+    # Browser probes that need controller-internal test support read
+    # window.__layerCtrl; the public map.foliplus.LayerAPI is a narrow facade.
+    # Unlike make_browser_page this helper renders raw pages, so the injection
+    # has to happen here too - and it asserts instead of silently no-oping when
+    # the page does instantiate LayerControl.
+    if "window.__layerCtrl" not in html and "new LayerControl(" in html:
+        html, injected = re.subn(
+            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
+            r"window.__layerCtrl = \1",
+            html,
+            count=1,
+        )
+        assert injected == 1, "LayerControl instantiation not found for injection"
     path.write_text(html, encoding="utf-8")
 
 

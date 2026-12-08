@@ -24,7 +24,7 @@ data => {
   api.registerLayer({ id, name: "IntentGated", layer: geo });
   ctrl.mgr.enforceOrder();
 
-  const layerObj = api.findLayer(id);
+  const layerObj = ctrl.mgr.findLayer(id);
   if (!layerObj) return { error: "layer not on the map" };
 
   // Push the range entirely above the current zoom (12): the layer is
