@@ -143,13 +143,29 @@ it("has no sibling-order or registry-neighbour source in the panel modules", () 
   }
 });
 
+/** Allowlist entries that no longer name a live read; one RED probe below
+ *  proves this check itself bites, not just the real-tree call. */
+const staleSiblingReads = (
+  allow: Record<string, string[]>,
+  codeOf: (file: string) => string,
+): string[] =>
+  Object.entries(allow).flatMap(([file, reads]) =>
+    reads
+      .filter(read => !codeOf(file).includes(read))
+      .map(read => `${file}: allowlisted read "${read}" is stale`),
+  );
+
 it("keeps every allowlisted sibling read live (stale entry is RED)", () => {
-  for (const [file, allowed] of Object.entries(ALLOWED_SIBLING_READS)) {
-    const code = scanCode(read(`${PANEL_DIR}/${file}`));
-    for (const read of allowed) {
-      expect(code, `${file}: allowlisted read "${read}" is stale`).toContain(read);
-    }
-  }
+  expect(
+    staleSiblingReads(ALLOWED_SIBLING_READS, file =>
+      scanCode(read(`${PANEL_DIR}/${file}`)),
+    ),
+  ).toEqual([]);
+  // Injected RED: the same check on a dead entry reports it, so the clean
+  // result above cannot be an always-empty function.
+  expect(
+    staleSiblingReads({ "list.ts": ["nextElementSibling"] }, () => "const x = 1;"),
+  ).toEqual(['list.ts: allowlisted read "nextElementSibling" is stale']);
 });
 
 it("strips single-quoted strings and regex literals before scanning", () => {

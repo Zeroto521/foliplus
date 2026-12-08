@@ -10,11 +10,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   LIMIT,
+  SUPPORT_LIMIT,
   checkSize,
+  checkSupportSize,
   listTestFiles,
   main,
   remainingAllowlist,
   staleAllowlist,
+  staleSupportAllowlist,
 } from "#script/check/test-size.mjs";
 
 describe("checkSize", () => {
@@ -151,7 +154,58 @@ describe("staleAllowlist", () => {
   });
 });
 
+describe("checkSupportSize", () => {
+  it("reports an unlisted oversized support file as red", () => {
+    const hits = checkSupportSize(
+      [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+      {},
+    );
+    expect(hits).toEqual([{ file: "fixture.ts", lines: SUPPORT_LIMIT + 1 }]);
+  });
+
+  it("keeps an allowlisted support file quiet", () => {
+    expect(
+      checkSupportSize([{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }], {
+        "fixture.ts": "why",
+      }),
+    ).toEqual([]);
+  });
+
+  it("keeps a support file at or under the cap quiet", () => {
+    expect(
+      checkSupportSize([{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT }], {}),
+    ).toEqual([]);
+  });
+});
+
+describe("staleSupportAllowlist", () => {
+  it("flags an entry whose file fell to or under the cap", () => {
+    expect(
+      staleSupportAllowlist([{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT }], {
+        "fixture.ts": "why",
+      }),
+    ).toHaveLength(1);
+  });
+
+  it("flags an entry whose file is gone", () => {
+    expect(staleSupportAllowlist([], { "fixture.ts": "why" })).toHaveLength(1);
+  });
+
+  it("keeps an entry for a file still over the cap", () => {
+    expect(
+      staleSupportAllowlist(
+        [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+        { "fixture.ts": "why" },
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe("the real tree", () => {
+  it("carries no stale support allowlist entry", () => {
+    expect(staleSupportAllowlist()).toEqual([]);
+  });
+
   it("walks every test/js file with its raw line count", () => {
     const files = listTestFiles();
     expect(files.length).toBeGreaterThan(200);
@@ -276,6 +330,44 @@ describe("the real tree", () => {
     const stale = Number(match?.[3]);
     expect(owed).toBe(0);
     expect(entries).toBe(owed + stale);
+    log.mockRestore();
+  });
+});
+
+describe("support-size reporting in main", () => {
+  it("reports an oversized unlisted support file and exits 1", () => {
+    // The non-list branch: the support file is named with its cap and the run
+    // fails, exactly like an oversized test file.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(
+      [],
+      ["node", "test-size.mjs"],
+      [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+    );
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain(
+      `support fixture.ts: ${SUPPORT_LIMIT + 1} lines (limit ${SUPPORT_LIMIT})`,
+    );
+    log.mockRestore();
+  });
+
+  it("reports a stale support entry outside --list and exits 1", () => {
+    // No support entries: every allowlisted support file is stale, and the
+    // non-list branch must name it and fail.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(listTestFiles(), ["node", "test-size.mjs"], []);
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain("support ");
+    log.mockRestore();
+  });
+
+  it("fails --list too when a support entry is stale", () => {
+    // --list is a report, not a loophole: a stale support row fails it and is
+    // printed with the STALE prefix.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(listTestFiles(), ["node", "test-size.mjs", "--list"], []);
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain("STALE support ");
     log.mockRestore();
   });
 });

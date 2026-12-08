@@ -33,6 +33,7 @@ export {
   visibleDomOf,
 } from "./runtime/carrier.js";
 export type { CarrierDecl } from "./runtime/carrier.js";
+export { safeRead } from "./runtime/safeRead.js";
 export {
   applyLeafClass,
   applyLeafClassDiff,
@@ -100,9 +101,10 @@ export {
   findNode,
   countChildLayers,
 } from "./runtime/walkLeaf.js";
-// The plain childrenOf name comes from the order resolve engine (re-exported
-// below from ./resolve/tree.js). The leaf-tree variant is aliased so tests reach
-// it through the barrel without shadowing the document query.
+// The childrenOf name in the barrel is the order resolve engine (exported
+// below from ./resolve/tree.js). The leaf-tree variant in runtime/walkLeaf.js is
+// deliberately NOT re-exported: same-cluster consumers import it from the owner
+// module directly, so the two childrenOf meanings never shadow each other.
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
 export { buildRoleAggregates } from "./resolve/aggregate.js";
@@ -239,6 +241,7 @@ export type {
 export { snapshotFromPoints } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
+  booleanEnumLabel,
   compiledMatches,
   dropStaleFilter,
   filterKey,
@@ -310,6 +313,7 @@ export type {
   LayerCapabilities,
   LayerCarrier,
   LayerCarrierProbe,
+  PaneRole,
   DelegatedStylePatch,
   RegisterLayerOpts,
   StyleApply,

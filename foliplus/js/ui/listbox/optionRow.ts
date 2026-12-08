@@ -46,7 +46,7 @@ const paintOptionRowContract = (opts: OptionRowContract): void => {
 
 /** Paint only the selected state of an existing option row. */
 const paintOptionRowSelected = (el: HTMLElement, selected: boolean): void => {
-  el.setAttribute("aria-selected", selected ? "true" : "false");
+  el.setAttribute("aria-selected", ariaBool(selected));
 };
 
 /** Paint the full option contract at build time: role, tabindex, aria-selected. */

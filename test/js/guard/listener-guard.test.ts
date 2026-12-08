@@ -83,8 +83,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 380,
-    lines: [380, 381, 385, 400, 401, 407, 478, 483, 548],
+    line: 381,
+    lines: [381, 382, 386, 401, 402, 408, 479, 484, 549],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {

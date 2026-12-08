@@ -104,14 +104,16 @@ const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderV
       const parent = doc.nodes[r.key]?.parent;
       if (parent !== null && parent !== undefined) continue;
       rows[role].push(r);
-      const info = byId.get(layerIdOf(r.key) as string);
+      // ORDER_KIND.LAYER rows carry layer keys: present() rejects a null id
+      // (runtime/presence.ts), so the non-null assertion is the invariant, stated.
+      const info = byId.get(layerIdOf(r.key)!);
       if (info) entries[role].push({ kind: ORDER_KIND.LAYER, layer: info });
       continue;
     }
     const branch = v.branches.find(b => b.key === r.key);
     if (!branch) continue;
     const members = branch.children
-      .map(c => byId.get(layerIdOf(c) as string))
+      .map(c => byId.get(layerIdOf(c)!))
       .filter((i): i is LayerInfo => i !== undefined);
     const byRole = new Map<LayerRole, LayerInfo[]>();
     for (const m of members) {
@@ -218,7 +220,7 @@ const projectFolderViewFrom = (
     order[role] = [];
     for (const r of v.rows) {
       if (r.kind === ORDER_KIND.LAYER) {
-        const id = layerIdOf(r.key) as string;
+        const id = layerIdOf(r.key)!;
         const parent = doc.nodes[r.key]?.parent;
         const isMember = parent !== null && parent !== undefined;
         if (!isMember && byId.get(id)?.role === role) order[role].push(r.key);

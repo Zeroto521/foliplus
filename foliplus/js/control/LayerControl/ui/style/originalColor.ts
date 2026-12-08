@@ -56,7 +56,9 @@ const toRgb = (color: string): Rgb | null => {
     ];
   }
   // Only the extended shapes that parser rejects reach below: #rgba /
-  // #rrggbbaa, the space/slash rgb() forms and percentage channels.
+  // #rrggbbaa and percentage channels (parseColorAlpha does read the
+  // space/slash rgb() forms and a percentage alpha; a percentage CHANNEL is
+  // not a number, so it still falls through).
   const value = color.trim().toLowerCase();
   if (value.startsWith("#")) {
     const raw = value.slice(1);

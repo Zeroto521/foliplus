@@ -68,8 +68,9 @@ first-party bootstrap and are deliberately outside the tables above (they are no
 - `requireLayerAPI(componentName, T, map)` asserts a **real** LayerControl is
   mounted (not the lightweight stub), shows the persistent hint and throws
   otherwise; controls that cannot work without the panel use it.
-- `ensureLayerAPI(map)` returns the mounted API, or mounts the lightweight stub
-  when no control has (the controller's destroy path downgrades through it).
+- `ensureLayerAPI(map, force = false)` returns the mounted API, or mounts the lightweight stub
+  when no control has (the controller's destroy path downgrades through it with
+  `force`; an existing stub is kept, so the call stays idempotent).
 
 Both stay first-party internal: they are imported from the `#core/layer` barrel
 under the G3 admission list rather than re-exported as public API. A third party
