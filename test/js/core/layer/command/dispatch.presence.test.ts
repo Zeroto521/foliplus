@@ -17,7 +17,7 @@ const docWith = (node: Record<string, unknown>): OrderDoc =>
   ({ nodes: { "layer:a": node } }) as unknown as OrderDoc;
 
 const layer = (extra: Record<string, unknown> = {}): OrderDoc =>
-  docWith({ kind: "layer", rank: "a0", ...extra });
+  docWith({ kind: "layer", rank: "a0", parent: null, ...extra });
 
 const portsFor = (current: OrderDoc) => {
   const calls: string[] = [];
@@ -181,15 +181,16 @@ describe("presence commands", () => {
       doc: next,
       opts: { persist: true },
     };
-    dispatchCommand(cmd, ports);
+    const outcome = dispatchCommand(cmd, ports);
+    expect(outcome.ok).toBe(true);
     expect(calls[0]).toBe("assign:layer:a");
     expect(calls.filter(c => c === "persist")).toHaveLength(1);
   });
 
-  it("observes an unknown type without rejecting the command", () => {
+  it("rejects an unknown type before any port runs", () => {
     const current = layer();
     const { ports, calls } = portsFor(current);
-    dispatchCommand(
+    const outcome = dispatchCommand(
       {
         type: "legacy-unknown",
         doc: current,
@@ -197,13 +198,17 @@ describe("presence commands", () => {
       } as unknown as Command,
       ports,
     );
-    expect(calls[0]).toBe("assign:layer:a");
+    expect(outcome).toEqual({
+      ok: false,
+      reason: "unknown-type",
+    });
+    expect(calls).toEqual([]);
   });
 
-  it("observes an invalid doc without rejecting the command", () => {
+  it("rejects an invalid doc before any port runs", () => {
     const current = layer();
     const { ports, calls } = portsFor(current);
-    dispatchCommand(
+    const outcome = dispatchCommand(
       {
         type: COMMAND_TYPES.MOVE,
         doc: { nodes: { bad: 1 } } as unknown as OrderDoc,
@@ -211,19 +216,27 @@ describe("presence commands", () => {
       },
       ports,
     );
-    expect(calls[1]).toBe("commit");
+    expect(outcome).toEqual({
+      ok: false,
+      reason: "invalid-doc",
+    });
+    expect(calls).toEqual([]);
   });
 
-  it("observes an invalid persist option without rejecting the command", () => {
+  it("rejects an invalid persist option before any port runs", () => {
     const current = layer();
     const { ports, calls } = portsFor(current);
-    dispatchCommand(
+    const outcome = dispatchCommand(
       {
         type: COMMAND_TYPES.ABSENT,
         opts: { persist: "bad", force: true },
       } as unknown as Command,
       ports,
     );
-    expect(calls).toContain("publish");
+    expect(outcome).toEqual({
+      ok: false,
+      reason: "invalid-persist",
+    });
+    expect(calls).toEqual([]);
   });
 });
