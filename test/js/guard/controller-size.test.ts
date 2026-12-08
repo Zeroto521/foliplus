@@ -21,8 +21,8 @@ const CONTROLLER = resolve(
  *  and #1938 then merged and grew the controller without a slice, leaving
  *  main red (2136 > 2082), so #1979 restored the pin to that measured value.
  *  The A1 slice then moved attribution out and lowers it to this head's
- *  measured 2006 - every following I10a slice MUST lower it again. */
-const BUDGET = 2006;
+ *  measured 2001 - every following I10a slice MUST lower it again. */
+const BUDGET = 2001;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
