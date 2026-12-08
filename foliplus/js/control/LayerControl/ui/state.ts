@@ -39,7 +39,15 @@ const loadPersistedState = (ui: LayerUI) => {
   // Keys the order doc no longer holds (renamed/deleted folders, legacy or
   // hand-edited entries) can never be read again, so they are dropped here
   // instead of accumulating in the persisted record forever.
-  ui.listPanel.foldedFolders = pruneFolderFolds(control.foldedFolders, ui.c.orderDoc);
+  const storedFolders = control.foldedFolders;
+  const prunedFolders = pruneFolderFolds(storedFolders, ui.c.orderDoc);
+  ui.listPanel.foldedFolders = prunedFolders;
+  // Persist the prune: a dead key dropped only in memory stays in the record
+  // forever, because the next write happens only when the user folds again.
+  // pruneFolderFolds only removes keys, so a shorter map means it dropped some.
+  if (Object.keys(prunedFolders).length !== Object.keys(storedFolders).length) {
+    ui.c.controlState.schedule({ foldedFolders: () => ({ ...prunedFolders }) });
+  }
   // The author declares folders by display name; the fold record is keyed by
   // the folder's identity (its doc key). Resolve through the live document so
   // a rename cannot silently detach the author default from its folder.
