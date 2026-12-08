@@ -2,7 +2,8 @@
 // on a capability or hides a deleted behaviour. The per-file baseline below is
 // the reviewed set; a new skip fails until it is justified here, and a removed
 // one fails as stale so the baseline cannot quietly stop tightening.
-import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./shared/source-scan.js";
+import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -28,18 +29,23 @@ const BASELINE: Record<string, number> = {
   "test/js/script/build/build.test.ts": 5,
 };
 
-/** `file:line` for every skip/todo site in the given test files. */
-const skipSites = (files: string[], root = ROOT): string[] => {
+/** `file:line` for every skip/todo site in one source text. */
+const sitesInSource = (rel: string, src: string): string[] => {
   const out: string[] = [];
-  for (const file of files) {
-    const rel = relative(root, file).replace(/\\/g, "/");
-    const code = stripComments(readFileSync(file, "utf8"));
-    code.split("\n").forEach((line, index) => {
+  codeOnlyLiterals(src)
+    .split("\n")
+    .forEach((line, index) => {
       for (const _ of line.matchAll(SKIP_RE)) out.push(`${rel}:${index + 1}`);
     });
-  }
   return out;
 };
+
+/** `file:line` for every skip/todo site in the given test files. */
+const skipSites = (files: string[], root = ROOT): string[] =>
+  files.flatMap(file => {
+    const rel = relative(root, file).replace(/\\/g, "/");
+    return sitesInSource(rel, readFileSync(file, "utf8"));
+  });
 
 /** All baseline problems: a file over its count (new skip) or under it (stale). */
 const violations = (sites: string[], baseline: Record<string, number>): string[] => {
@@ -74,6 +80,18 @@ describe("skip/todo baseline", () => {
     // Guard the scanner itself: an empty walk would make the baseline vacuous.
     expect(files.length).toBeGreaterThan(300);
     expect(violations(skipSites(files), BASELINE)).toEqual([]);
+  });
+
+  it("teeth: a skip-shaped line inside a template literal is not a site", () => {
+    // A multi-line template whose line starts with `it.skip(` has no prefix
+    // character for SKIP_RE's boundary class to reject, so a comment-only
+    // strip counts it. Blanking the literal keeps the real call and drops it.
+    expect(
+      sitesInSource("probe.test.ts", 'const doc = `\nit.skip("example");\n`;\n'),
+    ).toEqual([]);
+    expect(sitesInSource("probe.test.ts", 'it.skip("real");\n')).toEqual([
+      "probe.test.ts:1",
+    ]);
   });
 
   it("has teeth: a new, a stale and an exact count are distinguished", () => {
