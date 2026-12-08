@@ -5,10 +5,8 @@
 // deterministic (priority -> container specificity -> map attribution ->
 // activation order), never map registration order.
 //
-// The `it.fails` cases assert the TARGET behaviour while the per-map
-// fan-out still exists. They keep CI green only as long as the bug is
-// real: the moment a fix lands they start passing unexpectedly and must be
-// flipped to `it` in the same PR. Do not delete them; flip them.
+// The T1-T4 cases were written as `it.fails` against the per-map fan-out and
+// are flipped to `it` in the PR that lands the page-wide arbitration.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // A stub map with a real container attached to the document, so focus and
@@ -63,7 +61,7 @@ afterEach(() => {
 });
 
 describe("multi-map Escape: single consumer", () => {
-  it.fails("T1: two maps, one Escape -> exactly one handler runs", async () => {
+  it("T1: two maps, one Escape -> exactly one handler runs", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const a = makeMap();
     const b = makeMap();
@@ -79,29 +77,22 @@ describe("multi-map Escape: single consumer", () => {
     expect(ha.mock.calls.length + hb.mock.calls.length).toBe(1);
   });
 
-  it.fails(
-    "T2: focus inside map B -> B wins regardless of registration order",
-    async () => {
-      const { ensureInteraction } = await import("#core/interaction/index.js");
-      const a = makeMap();
-      const b = makeMap();
-      const ha = vi.fn();
-      const hb = vi.fn();
-      cleanups.push(
-        ensureInteraction(a).register("A", [{ key: "Escape", handler: ha }]),
-      );
-      cleanups.push(
-        ensureInteraction(b).register("B", [{ key: "Escape", handler: hb }]),
-      );
-      focusInside(b.getContainer());
+  it("T2: focus inside map B -> B wins regardless of registration order", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const ha = vi.fn();
+    const hb = vi.fn();
+    cleanups.push(ensureInteraction(a).register("A", [{ key: "Escape", handler: ha }]));
+    cleanups.push(ensureInteraction(b).register("B", [{ key: "Escape", handler: hb }]));
+    focusInside(b.getContainer());
 
-      pressEscape();
+    pressEscape();
 
-      expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([0, 1]);
-    },
-  );
+    expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([0, 1]);
+  });
 
-  it.fails("T2b: reversed focus -> A wins even though B registered later", async () => {
+  it("T2b: reversed focus -> A wins even though B registered later", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const a = makeMap();
     const b = makeMap();
@@ -117,52 +108,40 @@ describe("multi-map Escape: single consumer", () => {
     expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([1, 0]);
   });
 
-  it.fails(
-    "T3: no focus, both active -> most recently activated wins (LIFO)",
-    async () => {
-      const { ensureInteraction } = await import("#core/interaction/index.js");
-      const a = makeMap();
-      const b = makeMap();
-      const ha = vi.fn();
-      const hb = vi.fn();
-      cleanups.push(
-        ensureInteraction(a).register("A", [{ key: "Escape", handler: ha }]),
-      );
-      cleanups.push(
-        ensureInteraction(b).register("B", [{ key: "Escape", handler: hb }]),
-      );
+  it("T3: no focus, both active -> most recently activated wins (LIFO)", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const ha = vi.fn();
+    const hb = vi.fn();
+    cleanups.push(ensureInteraction(a).register("A", [{ key: "Escape", handler: ha }]));
+    cleanups.push(ensureInteraction(b).register("B", [{ key: "Escape", handler: hb }]));
 
-      pressEscape();
+    pressEscape();
 
-      expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([0, 1]);
-    },
-  );
+    expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([0, 1]);
+  });
 
-  it.fails(
-    "T4: container-bound panel in A beats document-bound B when focus is in A",
-    async () => {
-      const { ensureInteraction } = await import("#core/interaction/index.js");
-      const a = makeMap();
-      const b = makeMap();
-      const panel = document.createElement("div");
-      a.getContainer().appendChild(panel);
-      const ha = vi.fn();
-      const hb = vi.fn();
-      cleanups.push(
-        ensureInteraction(a).register("A", [
-          { key: "Escape", container: panel, handler: ha },
-        ]),
-      );
-      cleanups.push(
-        ensureInteraction(b).register("B", [{ key: "Escape", handler: hb }]),
-      );
-      focusInside(panel);
+  it("T4: container-bound panel in A beats document-bound B when focus is in A", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const panel = document.createElement("div");
+    a.getContainer().appendChild(panel);
+    const ha = vi.fn();
+    const hb = vi.fn();
+    cleanups.push(
+      ensureInteraction(a).register("A", [
+        { key: "Escape", container: panel, handler: ha },
+      ]),
+    );
+    cleanups.push(ensureInteraction(b).register("B", [{ key: "Escape", handler: hb }]));
+    focusInside(panel);
 
-      pressEscape();
+    pressEscape();
 
-      expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([1, 0]);
-    },
-  );
+    expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([1, 0]);
+  });
 });
 
 describe("multi-map Escape: phase layering", () => {

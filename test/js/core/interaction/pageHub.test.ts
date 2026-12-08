@@ -5,6 +5,7 @@
 // interactionManager.test.ts (T7/T8); these cases pin the hub's own contract.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  type HubCandidate,
   acquirePageHub,
   addDocumentType,
   releasePageHub,
@@ -14,11 +15,17 @@ import {
 
 interface Host {
   handleDocumentEvent: ReturnType<typeof vi.fn<(event: Event) => void>>;
+  collectEscapeCandidates: ReturnType<
+    typeof vi.fn<(event: KeyboardEvent) => HubCandidate[]>
+  >;
   unregister: ReturnType<typeof vi.fn<(component: string) => void>>;
 }
 
-const makeHost = (): Host => ({
+const makeHost = (candidates: HubCandidate[] = []): Host => ({
   handleDocumentEvent: vi.fn<(event: Event) => void>(),
+  collectEscapeCandidates: vi.fn<(event: KeyboardEvent) => HubCandidate[]>(
+    () => candidates,
+  ),
   unregister: vi.fn<(component: string) => void>(),
 });
 
@@ -64,7 +71,7 @@ describe("pageHub", () => {
     addDocumentType("keydown");
 
     document.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
 
     expect(a.handleDocumentEvent).toHaveBeenCalledTimes(1);
@@ -129,7 +136,7 @@ describe("pageHub", () => {
     const second = join(makeHost());
     addDocumentType("keydown");
     document.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
 
     expect(first.handleDocumentEvent).not.toHaveBeenCalled();
@@ -153,7 +160,7 @@ describe("pageHub", () => {
     const host = join(makeHost());
     addDocumentType("keydown");
     document.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
     // The stray release left refs at zero, so this join is the first host and
     // the dispatch reaches exactly it.
@@ -167,7 +174,7 @@ describe("pageHub", () => {
     const host = join(makeHost());
     addDocumentType("keydown");
     document.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
     expect(host.handleDocumentEvent).toHaveBeenCalledTimes(1);
     removeDocumentType("keydown");
@@ -180,7 +187,7 @@ describe("pageHub", () => {
     // absent handler instead of unbinding the keydown listener.
     removeDocumentType("mousedown");
     document.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
     expect(host.handleDocumentEvent).toHaveBeenCalledTimes(1);
     removeDocumentType("keydown");
@@ -227,5 +234,33 @@ describe("pageHub", () => {
     // the pass skips it and still reaches the next host's element.
     expect(leaving.unregister).toHaveBeenCalledWith("A");
     expect(other.unregister).toHaveBeenCalledWith("C");
+  });
+
+  it("arbitrates Escape across hosts: exactly one candidate consumes", () => {
+    const consumeA = vi.fn();
+    const consumeB = vi.fn();
+    const candidate = (sequence: number, consume: () => void): HubCandidate => ({
+      priority: 0,
+      containerDepth: null,
+      mapAttributed: false,
+      sequence,
+      order: 0,
+      consume,
+    });
+    const a = join(makeHost([candidate(1, consumeA)]));
+    const b = join(makeHost([candidate(2, consumeB)]));
+    addDocumentType("keydown");
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+    // LIFO: the later activation wins, and only it runs.
+    expect(consumeB).toHaveBeenCalledTimes(1);
+    expect(consumeA).not.toHaveBeenCalled();
+    // Escape never reaches the per-host fan-out.
+    expect(a.handleDocumentEvent).not.toHaveBeenCalled();
+    expect(b.handleDocumentEvent).not.toHaveBeenCalled();
+    removeDocumentType("keydown");
   });
 });
