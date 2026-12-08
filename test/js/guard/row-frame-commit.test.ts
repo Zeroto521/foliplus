@@ -8,6 +8,25 @@ const ROOT = process.cwd();
 const PANEL_DIR = "foliplus/js/control/LayerControl/ui/listPanel";
 const AUTHORIZED = new Set(["rowFrame.ts"]);
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
+/** Authorized/special entries that no longer exist in the panel dir (stale). */
+const staleEntries = (
+  files: string[],
+  authorized: Set<string>,
+  special: string[],
+): string[] => {
+  const stale: string[] = [];
+  for (const file of authorized) {
+    if (!files.includes(file)) stale.push(`authorized: ${file}`);
+  }
+  for (const file of special) {
+    if (!files.includes(file)) stale.push(`special: ${file}`);
+  }
+  return stale;
+};
+
+const panelFiles = (): string[] =>
+  readdirSync(resolve(ROOT, PANEL_DIR)).filter(f => f.endsWith(".ts"));
+
 const violations = (src: string, file: string): string[] => {
   if (AUTHORIZED.has(file)) return [];
   const hits: string[] = [];
@@ -30,6 +49,16 @@ describe("row frame single writer", () => {
     )) {
       expect(violations(read(`${PANEL_DIR}/${file}`), file)).toEqual([]);
     }
+  });
+
+  it("keeps the authorized set and the list.ts special case live", () => {
+    expect(staleEntries(panelFiles(), AUTHORIZED, ["list.ts"])).toEqual([]);
+  });
+
+  it("goes RED on a stale authorized entry", () => {
+    expect(staleEntries(["list.ts"], new Set(["rowFrame.ts"]), ["list.ts"])).toEqual([
+      "authorized: rowFrame.ts",
+    ]);
   });
 
   it("injecting a direct append, clear and move is RED", () => {

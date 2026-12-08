@@ -25,6 +25,27 @@ const sources = () =>
       .map(rel => [rel, readFileSync(resolve(ROOT, rel), "utf8")]),
   );
 
+/** ALLOWED entries that no longer write their attribute (stale exemption). */
+const staleOwners = (
+  files: Record<string, string>,
+  allowed: Record<string, readonly string[]>,
+  patterns: Record<string, RegExp>,
+): string[] => {
+  const stale: string[] = [];
+  for (const [attr, owners] of Object.entries(allowed)) {
+    const pattern = patterns[attr];
+    if (!pattern) {
+      stale.push(`${attr}: no pattern`);
+      continue;
+    }
+    for (const owner of owners) {
+      const src = files[owner];
+      if (src === undefined || !pattern.test(src)) stale.push(`${attr}: ${owner}`);
+    }
+  }
+  return stale;
+};
+
 const violations = (files: Record<string, string>): string[] => {
   const found = [];
   for (const [rel, src] of Object.entries(files)) {
@@ -39,6 +60,22 @@ const violations = (files: Record<string, string>): string[] => {
 describe("ARIA contract writers stay single-sourced", () => {
   it("has no bare aria-expanded/selected/checked write outside the owners", () => {
     expect(violations(sources())).toEqual([]);
+  });
+
+  it("keeps every allowlist entry live and matched to a pattern", () => {
+    expect(Object.keys(ALLOWED).sort()).toEqual(Object.keys(PATTERNS).sort());
+    expect(staleOwners(sources(), ALLOWED, PATTERNS)).toEqual([]);
+  });
+
+  it("goes RED on a stale owner entry", () => {
+    // A renamed/removed owner must not stay a silent permanent exemption.
+    const allowed = {
+      ...ALLOWED,
+      "aria-expanded": [...ALLOWED["aria-expanded"], "foliplus/js/ui/nowhere.ts"],
+    };
+    expect(staleOwners(sources(), allowed, PATTERNS)).toEqual([
+      "aria-expanded: foliplus/js/ui/nowhere.ts",
+    ]);
   });
 
   it("goes RED on a second aria-expanded writer in a consumer", () => {
