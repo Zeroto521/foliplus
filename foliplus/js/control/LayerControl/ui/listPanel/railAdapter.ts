@@ -22,10 +22,12 @@ import {
 } from "./railVocabulary.js";
 import {
   type LayerRole,
-  NODE_KEY_PREFIX,
   ORDER_KIND,
   ROLE_ORDER,
+  folderDocKey,
+  groupKeyOf,
   isGroupRow,
+  layerKeyOf,
 } from "#core/layer/index.js";
 import { throttleRaf } from "#platform/throttle.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -43,10 +45,10 @@ interface RailAdapterState {
 
 const adapters = new WeakMap<LayerUI, RailAdapterState>();
 
-const layerKey = (id: string): string => NODE_KEY_PREFIX.LAYER + id;
+const layerKey = (id: string): string => layerKeyOf(id);
 const roleKey = (role: string): string => ROW_KEY_PREFIX.ROLE + role;
 const folderKey = (role: string, key: string): string =>
-  `${NODE_KEY_PREFIX.FOLDER}${role}:${key}`;
+  folderDocKey(role as LayerRole, key);
 
 const rowKeyOf = (row: Element | null): string | null => {
   if (!row) return null;
@@ -127,7 +129,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
       }
       const branchKey =
         entry.kind === ORDER_KIND.GROUP
-          ? `${NODE_KEY_PREFIX.GROUP}${role}:${entry.key}`
+          ? groupKeyOf(role, entry.key)
           : folderKey(role, entry.key);
       rows.push({
         key: branchKey,

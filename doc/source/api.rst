@@ -28,3 +28,6 @@ API Reference
    :glob:
 
    api/*
+
+The Event Bus JavaScript API (``map.foliplus.events``) is catalogued in
+:doc:`guide/event-bus`.
