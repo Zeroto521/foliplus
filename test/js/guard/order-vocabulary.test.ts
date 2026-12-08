@@ -538,10 +538,15 @@ describe("order-vocabulary guard", () => {
 });
 
 describe("kind descriptor is the single read source", () => {
-  it("node-key prefixes are derived from the descriptor, never a second table", () => {
-    expect(Object.values(NODE_KEY_PREFIX)).toEqual(
-      Object.values(ORDER_KIND).map(kind => ORDER_KIND_DESCRIPTOR[kind].prefix),
-    );
+  it("node-key prefixes are the frozen persisted literals", () => {
+    // Deliberately independent of the descriptor: NODE_KEY_PREFIX is derived
+    // from it, so comparing the two is a tautology. These literals are the
+    // persisted OrderDoc key contract, so changing one must be reviewed here.
+    expect(NODE_KEY_PREFIX).toEqual({
+      LAYER: "layer:",
+      FOLDER: "folder:",
+      GROUP: "group:",
+    });
   });
 
   it("canContain stays a closed, kind-scoped permission set", () => {
