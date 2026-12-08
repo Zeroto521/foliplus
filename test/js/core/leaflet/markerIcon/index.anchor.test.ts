@@ -1,4 +1,4 @@
-// test/js/core/leaflet/markerIcon/anchorResidual.test.ts
+// test/js/core/leaflet/markerIcon/index.anchor.test.ts
 // markerIcon aspect: the horizontal 1 CSS px residual of a declared icon size.
 //
 // A declared icon size scales two different bases: the built-in divIcon derives
