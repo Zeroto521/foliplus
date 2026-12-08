@@ -1,4 +1,5 @@
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 // test/js/guard/placement-provenance — placement provenance is one vocabulary.
 //
 // The stage F deletion checklist for core/layer names two placement
@@ -18,12 +19,6 @@ import { describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 const LAYER = resolve(ROOT, "foliplus/js/core/layer");
 const DOC = resolve(LAYER, "model/doc.ts");
-
-/** Strip comments while preserving line numbers, so a hit names a real line. */
-const codeOnly = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
-    .replace(/\/\/[^\r\n]*/g, "");
 
 /** The three legal values come from the constant, never a hand-typed list. */
 const valuesOf = (src: string): string[] => {

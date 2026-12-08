@@ -1,4 +1,5 @@
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "fs";
 import { relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
@@ -127,16 +128,6 @@ const ALLOWED: AllowedSite[] = [
   },
 ];
 
-/** Drop line comments before matching, so prose about setTimeout is not a call. */
-function codeOnly(line: string): string {
-  const trimmed = line.trim();
-  if (trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) {
-    return "";
-  }
-  const commentAt = trimmed.indexOf("//");
-  return commentAt === -1 ? trimmed : trimmed.slice(0, commentAt).trim();
-}
-
 interface CodeSite {
   /** Path relative to the repo root, POSIX separators. */
   file: string;
@@ -189,7 +180,7 @@ function codeWindow(lines: string[], start: number): string {
   const parts: string[] = [];
   let depth = 0;
   for (let i = start; i < lines.length && i < start + 20; i++) {
-    const text = codeOnly(lines[i]);
+    const text = lines[i];
     parts.push(text);
     for (const ch of text) {
       if (ch === "(") depth += 1;
@@ -205,10 +196,11 @@ function codeSites(): CodeSite[] {
   for (const abs of walkFiles(JS_DIR, { skip: SKIP_DIR, extensions: [".ts"] })) {
     const file = relative(REPO_ROOT, abs).split("\\").join("/");
     const lines = readFileSync(abs, "utf-8").split(/\r?\n/);
+    const codeLines = codeOnly(lines.join("\n")).split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
-      const text = codeOnly(lines[i]);
+      const text = codeLines[i] ?? "";
       if (text !== "" && CALL_RE.test(text)) {
-        sites.push({ file, line: i + 1, text, window: codeWindow(lines, i) });
+        sites.push({ file, line: i + 1, text, window: codeWindow(codeLines, i) });
       }
     }
   }
