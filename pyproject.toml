@@ -81,6 +81,7 @@ include = ["foliplus*"]
 [tool.setuptools.package-data]
 foliplus = [
   "py.typed",
+  "_whitespace.json",
   "cdn.json",
   "locale/*.json",
   "dist/*.min.js",
