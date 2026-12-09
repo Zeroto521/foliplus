@@ -5,7 +5,7 @@
 // view, derive a doc, write a filter or dispatch a command. `forwardDispatch`
 // is the one write-side bridge and forwards verbatim to the controller's
 // existing applyCommand funnel.
-import type { Command } from "../command/dispatch.js";
+import type { Command, CommandOutcome } from "../command/dispatch.js";
 import type { LayerAPI, LayerView } from "./type.js";
 
 type LayerQueryFacade = Pick<
@@ -58,11 +58,11 @@ const layerQueryOf = (source: LayerQuerySource): Required<LayerQueryFacade> => (
 });
 
 /** The write-side bridge: a command is handed to the one controller funnel
- *  unchanged. No validation, no doc construction, no second apply path. */
-type CommandFunnel = { applyCommand: (cmd: Command) => void };
+ *  unchanged and its outcome is returned verbatim. No validation, no doc
+ *  construction, no second apply path. */
+type CommandFunnel = { applyCommand: (cmd: Command) => CommandOutcome };
 
-const forwardDispatch = (cmd: Command, funnel: CommandFunnel): void => {
+const forwardDispatch = (cmd: Command, funnel: CommandFunnel): CommandOutcome =>
   funnel.applyCommand(cmd);
-};
 
 export { forwardDispatch, layerQueryOf };

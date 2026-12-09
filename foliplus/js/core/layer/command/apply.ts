@@ -33,14 +33,17 @@ interface ApplyPorts {
   publish(version: number, hints: readonly ViewChangeHint[]): void;
 }
 
-/** Apply one document. Returns null for a same-reference no-op; the caller
- *  keeps the same doc/view objects and skips every port. The result shape is
- *  inline because no consumer ever named it. */
+/** One apply's answer: the written doc and its resolved view, or null for a
+ *  same-reference no-op (the caller keeps the same doc/view objects and skips
+ *  every port). Named because the command outcome carries it across the funnel. */
+type ApplyResult = { doc: OrderDoc; view: OrderView } | null;
+
+/** Apply one document through the one effect sequence. */
 const applyOrder = (
   next: OrderDoc,
   opts: ApplyOpts,
   ports: ApplyPorts,
-): { doc: OrderDoc; view: OrderView } | null => {
+): ApplyResult => {
   if (next === ports.current && !opts.force) return null;
   // Presence is produced by the resolve, not injected by the command layer:
   // one facade resolve per apply, no second presence set that could drift from the view.
@@ -53,5 +56,5 @@ const applyOrder = (
   return { doc: next, view };
 };
 
-export type { ApplyOpts, ApplyPorts };
+export type { ApplyOpts, ApplyPorts, ApplyResult };
 export { applyOrder };

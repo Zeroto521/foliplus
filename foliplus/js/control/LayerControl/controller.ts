@@ -42,6 +42,7 @@ import {
   type BorderPatch,
   COMMAND_TYPES,
   type Command,
+  type CommandOutcome,
   type CreateCanvasAPI,
   type CreateCanvasOpts,
   type CreateColorAPI,
@@ -876,15 +877,14 @@ class LayerController implements LayerAPI {
     return this.lastView;
   }
 
-  /** Dispatch one validated command. applyOrder, the intent stamp and the
-   *  single order-doc write live in command/dispatch.ts; this method only wires
-   *  the controller's ports, so control-side callers cannot bypass validation
-   *  or add a second apply funnel. */
-  /** Public only as query/api.ts's forwardDispatch target: the one write
-   *  funnel stays here, no caller gains a second apply path. */
-  applyCommand(cmd: Command): void {
-    const apply = (next: Command): void => {
-      dispatchCommand(next, {
+  /** Dispatch one command and return its outcome; applyOrder, the intent
+   *  stamp, the rejection and the single order-doc write live in
+   *  command/dispatch.ts. Public only as query/api.ts's forwardDispatch target:
+   *  the one write funnel stays here, so callers cannot bypass validation or
+   *  add a second apply path. */
+  applyCommand(cmd: Command): CommandOutcome {
+    const apply = (next: Command): CommandOutcome => {
+      return dispatchCommand(next, {
         current: this.orderDoc,
         layers: this.layerRegistry.layers,
         assign: doc => {
@@ -910,7 +910,7 @@ class LayerController implements LayerAPI {
         },
       });
     };
-    forwardDispatch(cmd, { applyCommand: apply });
+    return forwardDispatch(cmd, { applyCommand: apply });
   }
 
   private markRetirementReplacement(id: string): void {
