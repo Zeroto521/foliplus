@@ -67,9 +67,9 @@ const createCounts = (deps: CountsDeps) => {
         { id },
         {
           kind: ORIGIN_KIND.PROGRAMMATIC,
-          // A count event already repainted the row through its own handler;
-          // SELF marks the funnel's direct terminal event so the narrow row
-          // repaint runs once per fact, not twice.
+          // via is origin metadata with no reader in the panel: "refresh"
+          // marks the legacy count-event bridge, "self" a direct content
+          // invalidation. The terminal event is what drives the row repaint.
           via: cause === "count" ? PROGRAMMATIC_VIA.REFRESH : PROGRAMMATIC_VIA.SELF,
         },
       );
