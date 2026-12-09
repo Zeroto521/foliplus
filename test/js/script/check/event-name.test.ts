@@ -33,7 +33,7 @@ const EVENT_BUS_PATH = path.join(
   "doc",
   "source",
   "guide",
-  "event-bus.rst",
+  "event-bus.md",
 );
 
 /** The real parsed EVENTS entries (the script's CLI parses the same file). */

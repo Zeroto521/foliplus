@@ -32,7 +32,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
-const DOC_REL = path.join("doc", "source", "guide", "event-bus.rst");
+const DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
 /** `foliplus:<domain>:<action>` with every segment kebab-case. Three
  *  colon-separated segments; an empty segment (e.g. `foliplus:layer:`) fails. */
 const LAYER_PREFIX = "foliplus:layer:";
@@ -54,24 +54,16 @@ const parseEvents = source => {
   return entries;
 };
 
-/** Parse the event catalog list-table out of the event-bus guide.
+/** Parse the event catalog Markdown table out of the event-bus guide.
  *  @returns [{value, policy, line}] in document order; `policy` is "" when the
  *  row has no policy cell (the caller reports that as a mismatch). */
 const parseEventCatalog = source => {
   const lines = source.split(/\r?\n/);
   const rows = [];
   for (let i = 0; i < lines.length; i++) {
-    const name = lines[i].match(/^\s*\* - ``(foliplus:[^`]+)``\s*$/);
-    if (!name) continue;
-    let policy = "";
-    for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
-      const cell = lines[j].match(/^\s*- (terminal|notification)\s*$/);
-      if (cell) {
-        policy = cell[1];
-        break;
-      }
-    }
-    rows.push({ value: name[1], policy, line: i + 1 });
+    const row = lines[i].match(/^\|\s*`(foliplus:[^`]+)`\s*\|([^|]*)\|/);
+    if (!row) continue;
+    rows.push({ value: row[1], policy: row[2].trim(), line: i + 1 });
   }
   return rows;
 };
@@ -192,7 +184,7 @@ const findEventCatalogDrift = (entries, catalog, policies) => {
       line: 0,
       file: "doc",
       reason: "the event catalog table is empty or unparsable",
-      fix: "keep the ``foliplus:...`` list-table rows in doc/source/guide/event-bus.rst",
+      fix: "keep the `foliplus:...` table rows in doc/source/guide/event-bus.md",
     });
     return violations;
   }
