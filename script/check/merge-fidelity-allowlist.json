@@ -248,5 +248,10 @@
     "file": "test/js/guard/controller-size.test.ts",
     "mainBlob": "26b6ca090bc5d56eee05bc4a72f3d733f748692d",
     "reason": "#1997 removes the persisted-condition write from the content funnel, so controller.ts drops from main's 2001 to 1999 and the ratchet is lowered to the measured value; main's pin is intentionally superseded, not reverted."
+  },
+  {
+    "file": "test/js/guard/data-attribute-contract.test.ts",
+    "mainBlob": "d1b1d58ba5fa3783ad0171c837a81c85d71e5e30",
+    "reason": "Main's #2051 added the comment-blind owner check !source.src.includes(attr); this PR intentionally supersedes that one line with the comment-aware stripComments(source.src).includes(attr) and adds the matrix test. The rest of main's hunk is carried verbatim, so this is a reviewed replacement, not a revert."
   }
 ]

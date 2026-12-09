@@ -59,7 +59,11 @@ const staleContractEntries = (
   for (const [attr, owners] of Object.entries(contract)) {
     for (const owner of owners) {
       const source = sources.find(s => s.rel === owner);
-      if (!source || !source.src.includes(attr)) stale.push(`${attr}: ${owner}`);
+      // Comments are not executable: a renamed constant whose old name survives
+      // only in a comment is stale, not live (same strip the bare-site scan uses).
+      if (!source || !stripComments(source.src).includes(attr)) {
+        stale.push(`${attr}: ${owner}`);
+      }
     }
   }
   return stale;
@@ -97,6 +101,34 @@ describe("data-attribute contract", () => {
     expect(staleContractEntries(sources, contract)).toEqual([
       "data-nowhere: control/LayerControl/const.ts",
     ]);
+  });
+
+  it("does not count a comment as a live spelling", () => {
+    // A renamed owner constant can leave the old attribute name only in a
+    // comment: that is a stale entry, not a live owner.
+    expect(
+      staleContractEntries(
+        [
+          {
+            rel: "control/LayerControl/const.ts",
+            src: '// const DATA_PROBE = "data-probe"; moved away\nconst OTHER = 1;',
+          },
+        ],
+        { "data-probe": ["control/LayerControl/const.ts"] },
+      ),
+    ).toEqual(["data-probe: control/LayerControl/const.ts"]);
+    // A real spelling (a string literal in code) still keeps the entry live.
+    expect(
+      staleContractEntries(
+        [
+          {
+            rel: "control/LayerControl/const.ts",
+            src: 'const DATA = { PROBE: "data-probe" };',
+          },
+        ],
+        { "data-probe": ["control/LayerControl/const.ts"] },
+      ),
+    ).toEqual([]);
   });
 
   it("PaintDimension.key is the closed dimension vocabulary, not string", () => {
