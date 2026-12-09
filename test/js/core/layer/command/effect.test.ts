@@ -218,3 +218,46 @@ describe("runEffects", () => {
     expect(publishedHints(current, next)).toEqual([{ kind: "view", key: "*" }]);
   });
 });
+
+describe("runEffects repair", () => {
+  it("repairs exactly once on the first failure and still publishes", () => {
+    const { p, calls } = ports();
+    const repair = vi.fn();
+    p.repair = repair;
+    p.rebuild = () => {
+      calls.push("rebuild");
+      throw new Error("boom");
+    };
+    runEffects({
+      next: doc(),
+      opts: { persist: false },
+      ports: p,
+      resolve: () => view(),
+    });
+    expect(repair).toHaveBeenCalledTimes(1);
+    expect(repair.mock.calls[0][0].effect).toBe("rebuild");
+    expect(calls.filter(c => c === "version")).toHaveLength(1);
+    expect(calls.filter(c => c.startsWith("publish"))).toHaveLength(1);
+  });
+
+  it("does not retry repair and keeps the tail running when repair throws", () => {
+    const { p, calls } = ports();
+    const repair = vi.fn(() => {
+      throw new Error("repair failed");
+    });
+    p.repair = repair;
+    p.rebuild = () => {
+      calls.push("rebuild");
+      throw new Error("boom");
+    };
+    runEffects({
+      next: doc(),
+      opts: { persist: false },
+      ports: p,
+      resolve: () => view(),
+    });
+    expect(repair).toHaveBeenCalledTimes(1);
+    expect(calls.filter(c => c === "version")).toHaveLength(1);
+    expect(calls.filter(c => c.startsWith("publish"))).toHaveLength(1);
+  });
+});
