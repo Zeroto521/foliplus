@@ -63,7 +63,7 @@
 
 ### Deprecated
 
-- `LayerAPI`: `registerLayer`, `getLayerPanes` and `getLayersByType` are annotated `@deprecated` for removal in v1.1; this release keeps their signatures and only guards the legacy DOM allowlist.
+- `LayerAPI`: `registerLayer`, `getLayerPanes` and `getLayersByType` are annotated `@deprecated` for removal in v1.1; this release keeps their signatures and only guards the legacy DOM allowlist ([#2080](https://github.com/Zeroto521/foliplus/pull/2080)).
 
 ### Removed
 
