@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/controller.applyReentrancy - an apply fired from
 // inside an apply's own effects is queued, never nested.
 import { initFixture, polygonLayer } from "./ui/fixture.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
   COMMAND_TYPES,
@@ -10,25 +10,6 @@ import {
   type LayerFilter,
 } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-
-/** Max nesting of running apply bodies. A queued dispatch never enters one,
- *  so a correct queue keeps this at 1 whatever the caller stack looks like. */
-const instrument = (manager: LayerController): (() => number) => {
-  const target = manager as any;
-  const original = target.runApply.bind(manager);
-  let depth = 0;
-  let max = 0;
-  target.runApply = (...args: unknown[]) => {
-    depth += 1;
-    max = Math.max(max, depth);
-    try {
-      return original(...args);
-    } finally {
-      depth -= 1;
-    }
-  };
-  return () => max;
-};
 
 /** The event bus has on/off only: guard the handler so it runs once. */
 const once = (fn: () => void): (() => void) => {
@@ -41,11 +22,33 @@ const once = (fn: () => void): (() => void) => {
 };
 
 const register = (manager: LayerController, id: string) =>
-  manager.registerLayer({
-    id,
-    name: id,
-    layer: polygonLayer(),
-  } as any);
+  manager.registerLayer({ id, name: id, layer: polygonLayer() } as any);
+
+/** Record how deep the view-change listeners were nested when each later view
+ *  change was emitted. A queued command publishes after its triggering handler
+ *  returns, so every recorded depth is 0; a nested apply publishes at depth 1. */
+const observeHandlerDepth = (
+  manager: LayerController,
+  trigger: () => void,
+): number[] => {
+  const depths: number[] = [];
+  let depth = 0;
+  manager.events.on(
+    EVENTS.LAYER_VIEW_CHANGED,
+    once(() => {
+      depth += 1;
+      try {
+        trigger();
+      } finally {
+        depth -= 1;
+      }
+    }),
+  );
+  manager.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
+    depths.push(depth);
+  });
+  return depths;
+};
 
 describe("apply reentrancy", () => {
   beforeEach(() => {
@@ -57,25 +60,19 @@ describe("apply reentrancy", () => {
     const { manager } = initFixture({
       data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
     });
-    const maxDepth = instrument(manager);
-    const unregister = vi.spyOn(manager, "unregisterLayer");
     let nested: CommandOutcome | undefined;
-    manager.events.on(
-      EVENTS.LAYER_VIEW_CHANGED,
-      once(() => {
-        manager.unregisterLayer("probe");
-        nested = manager.applyCommand({
-          type: COMMAND_TYPES.ABSENT,
-          opts: { persist: false, force: true },
-        });
-      }),
-    );
+    const depths = observeHandlerDepth(manager, () => {
+      manager.unregisterLayer("probe");
+      nested = manager.applyCommand({
+        type: COMMAND_TYPES.ABSENT,
+        opts: { persist: false, force: true },
+      });
+    });
 
     register(manager, "probe3");
 
-    expect(maxDepth()).toBe(1);
+    expect(depths.filter(depth => depth > 0)).toEqual([]);
     expect(nested).toMatchObject({ ok: false, reason: "reentrant" });
-    expect(unregister).toHaveBeenCalledTimes(1);
     expect(manager.layerRegistry.get("probe")).toBeUndefined();
   });
 
@@ -83,26 +80,27 @@ describe("apply reentrancy", () => {
     const { manager } = initFixture({
       data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
     });
-    const store = manager.filterStore;
+    const store = (manager as any).filterStore;
     store.registerHost("probe", FILTER_SOURCE.GENERIC, {
-      normalize: filter => filter,
+      normalize: (filter: LayerFilter) => filter,
       apply: () => {},
       publish: () => {},
     });
-    const maxDepth = instrument(manager);
-    const setFilter = vi.spyOn(store, "setFilter");
+    const originalSetFilter = store.setFilter.bind(store);
+    let calls = 0;
+    store.setFilter = (...args: unknown[]) => {
+      calls += 1;
+      return originalSetFilter(...args);
+    };
     const filter = { op: "and", children: [] } as unknown as LayerFilter;
-    manager.events.on(
-      EVENTS.LAYER_VIEW_CHANGED,
-      once(() => {
-        store.setFilter("probe", FILTER_SOURCE.GENERIC, filter);
-      }),
-    );
+    const depths = observeHandlerDepth(manager, () => {
+      store.setFilter("probe", FILTER_SOURCE.GENERIC, filter);
+    });
 
     register(manager, "probe3");
 
-    expect(maxDepth()).toBe(1);
-    expect(setFilter).toHaveBeenCalledTimes(1);
+    expect(calls).toBe(1);
+    expect(depths.filter(depth => depth > 0)).toEqual([]);
     expect(store.getFilter("probe", FILTER_SOURCE.GENERIC)).toEqual(filter);
   });
 
@@ -110,7 +108,12 @@ describe("apply reentrancy", () => {
     const { manager } = initFixture({
       data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
     });
-    const unregister = vi.spyOn(manager, "unregisterLayer");
+    const originalUnregister = manager.unregisterLayer.bind(manager);
+    let calls = 0;
+    (manager as any).unregisterLayer = (id: string) => {
+      calls += 1;
+      return originalUnregister(id);
+    };
     manager.events.on(
       EVENTS.LAYER_VIEW_CHANGED,
       once(() => {
@@ -119,10 +122,10 @@ describe("apply reentrancy", () => {
       }),
     );
 
-    // The settled operation records a handler failure instead of rethrowing,
+    // The settled operation records the handler failure instead of rethrowing,
     // so the invariant under test is the drain: the queued command runs once.
     register(manager, "probe3");
-    expect(unregister).toHaveBeenCalledTimes(1);
+    expect(calls).toBe(1);
     expect(manager.layerRegistry.get("probe")).toBeUndefined();
   });
 });

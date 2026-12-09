@@ -894,12 +894,63 @@ class LayerController implements LayerAPI {
       // persistence adapter write) cannot nest: queue it and report that no
       // synchronous outcome exists. The drain below still runs it exactly
       // once, so a caller must not retry on this rejection.
-      this.applyQueue.push(() => this.runApply(cmd));
+      this.applyQueue.push(() => this.applyCommand(cmd));
       return { ok: false, reason: COMMAND_REJECTION.REENTRANT };
     }
     this.applyInFlight = true;
     try {
-      return this.runApply(cmd);
+      const apply = (next: Command): CommandOutcome => {
+        return dispatchCommand(next, {
+          current: this.orderDoc,
+          layers: this.layerRegistry.layers,
+          assign: doc => {
+            this.orderDoc = doc;
+          },
+          commit: view => {
+            this.lastView = view;
+            this.folderViewValue = view.folderView;
+            // The doc apply is the single order/layout write funnel: any successful
+            // apply changes the entries the role aggregates fold over, so bump once
+            // here instead of asking every caller to remember it.
+            this.ui?.bumpPanelVersion();
+          },
+          normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
+          persist: () => this.persistenceOrderDoc.persistOrderDoc(),
+          nextViewVersion: () => ++this.viewVersion,
+          hasViewChangedListeners: () =>
+            this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
+          rebuild: version => this.rebuildPublicView(version),
+          publish: (version, hints) => {
+            void version;
+            this.publishViewChange(this.pendingViewHints ?? hints);
+          },
+          repair: ({
+            effect,
+            error,
+            view,
+          }: {
+            effect: string;
+            error: unknown;
+            view: OrderView;
+          }) => {
+            try {
+              this.lastView = view;
+              this.folderViewValue = this.lastView.folderView;
+              this.ui?.bumpPanelVersion();
+              this.log.warn(
+                `order effect "${effect}" failed; the panel was re-derived`,
+                error,
+              );
+            } catch (repairError) {
+              this.log.warn(
+                `order effect "${effect}" failed and the repair failed`,
+                repairError,
+              );
+            }
+          },
+        });
+      };
+      return forwardDispatch(cmd, { applyCommand: apply });
     } finally {
       this.applyInFlight = false;
       this.drainApplyQueue();
@@ -912,70 +963,12 @@ class LayerController implements LayerAPI {
     while (this.applyQueue.length > 0) {
       const next = this.applyQueue.shift();
       if (!next) continue;
-      this.applyInFlight = true;
       try {
         next();
       } catch (err) {
         this.log.warn("queued apply failed:", err);
-      } finally {
-        this.applyInFlight = false;
       }
     }
-  }
-
-  private runApply(cmd: Command): CommandOutcome {
-    const apply = (next: Command): CommandOutcome => {
-      return dispatchCommand(next, {
-        current: this.orderDoc,
-        layers: this.layerRegistry.layers,
-        assign: doc => {
-          this.orderDoc = doc;
-        },
-        commit: view => {
-          this.lastView = view;
-          this.folderViewValue = view.folderView;
-          // The doc apply is the single order/layout write funnel: any successful
-          // apply changes the entries the role aggregates fold over, so bump once
-          // here instead of asking every caller to remember it.
-          this.ui?.bumpPanelVersion();
-        },
-        normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
-        persist: () => this.persistenceOrderDoc.persistOrderDoc(),
-        nextViewVersion: () => ++this.viewVersion,
-        hasViewChangedListeners: () =>
-          this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
-        rebuild: version => this.rebuildPublicView(version),
-        publish: (version, hints) => {
-          void version;
-          this.publishViewChange(this.pendingViewHints ?? hints);
-        },
-        repair: ({
-          effect,
-          error,
-          view,
-        }: {
-          effect: string;
-          error: unknown;
-          view: OrderView;
-        }) => {
-          try {
-            this.lastView = view;
-            this.folderViewValue = this.lastView.folderView;
-            this.ui?.bumpPanelVersion();
-            this.log.warn(
-              `order effect "${effect}" failed; the panel was re-derived`,
-              error,
-            );
-          } catch (repairError) {
-            this.log.warn(
-              `order effect "${effect}" failed and the repair failed`,
-              repairError,
-            );
-          }
-        },
-      });
-    };
-    return forwardDispatch(cmd, { applyCommand: apply });
   }
 
   private markRetirementReplacement(id: string): void {

@@ -95,12 +95,13 @@ describe("command type vocabulary", () => {
     );
   });
 
-  it("declares one three-value rejection vocabulary in dispatch.ts", () => {
+  it("declares one four-value rejection vocabulary in dispatch.ts", () => {
     const src = readFileSync(COMMAND, "utf8");
     expect(rejectionOf(src)).toEqual([
       "unknown-type",
       "invalid-doc",
       "invalid-persist",
+      "reentrant",
     ]);
     expect(src).toMatch(
       /type CommandRejection = \(typeof COMMAND_REJECTION\)\[keyof typeof COMMAND_REJECTION\]/,
