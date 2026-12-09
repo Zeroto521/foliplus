@@ -206,7 +206,7 @@ describe("revision funnel", () => {
     );
     expect(
       findBumps(sources).some(problem =>
-        problem.startsWith(count + ":revisionStore.delete: 1 admitted sites are gone"),
+        problem.startsWith(`${count}:revisionStore.delete: 1 admitted sites are gone`),
       ),
     ).toBe(true);
   });
