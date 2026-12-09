@@ -169,18 +169,22 @@ def _build_shared_header_cached(
 
 def _component_tables_for(
     components: tuple[str, ...] | None,
+    locale_code: str | None = None,
 ) -> dict[str, dict[str, dict[str, str]]]:
     """Per-component locale tables for the controls on the figure.
 
     None keeps every component (direct callers); a tuple keeps exactly the
-    named ones, each with all its languages so runtime auto-detection still
-    works. A page with one control must not ship the other seven.
+    named ones. ``locale_code`` is an explicit opt-in language filter passed
+    through to the locale loader: None keeps every language so runtime
+    auto-detection still works. A page with one control must not ship the
+    other seven.
     """
-    tables = _load_component_tables()
-    if components is None:
-        return tables
-    wanted = set(components)
-    return {name: langs for name, langs in tables.items() if name in wanted}
+    wanted = None if components is None else set(components)
+    return {
+        name: langs
+        for name, langs in _load_component_tables(locale_code).items()
+        if wanted is None or name in wanted
+    }
 
 
 def _build_shared_header(components: Iterable[str] | None = None) -> str:

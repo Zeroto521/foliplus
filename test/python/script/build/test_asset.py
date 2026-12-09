@@ -172,6 +172,38 @@ def test_shared_header_limits_component_tables_to_the_figure_controls(dist_copy)
     assert tables_of(_build_shared_header([])) == {}
 
 
+def test_component_tables_for_filters_an_explicit_locale_code():
+    """An explicit locale_code trims languages; the default keeps them all.
+
+    Trimming by language is opt-in only: the browser auto-detects at runtime,
+    so no caller passes a code until that contract is decided.
+    """
+    from foliplus._asset import _component_tables_for
+
+    both = _component_tables_for(("LayerControl", "ExportControl"))
+    assert set(both) == {"LayerControl", "ExportControl"}
+    assert all(langs for langs in both.values())
+
+    en = _component_tables_for(("LayerControl",), "en")
+    assert set(en) == {"LayerControl"}
+    assert set(en["LayerControl"]) == {"en"}
+    assert "zh" not in json.dumps(en, ensure_ascii=False)
+
+    # An unknown code never falls back to the full table.
+    assert _component_tables_for(("LayerControl",), "no-such-locale") == {}
+
+
+def test_component_tables_for_multi_control_page_is_deterministic():
+    """A multi-control page keeps every named control, in locale file order."""
+    from foliplus._asset import _component_tables_for
+
+    names = ("LayerControl", "ExportControl", "HeatmapControl")
+    en = _component_tables_for(names, "en")
+    assert set(en) == set(names)
+    assert all(set(langs) == {"en"} for langs in en.values())
+    assert list(en) == sorted(en)
+
+
 def test_shared_header_names_both_files(dist_copy):
     """Both shared artifacts missing → one error naming both, not two failures."""
     js = dist_copy / "foliplus-common.min.js"

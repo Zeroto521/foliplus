@@ -500,6 +500,23 @@ class TestLoadBuiltinTables:
         assert "zh" in tables["HeatmapControl"]
         assert tables["HeatmapControl"]["en"]["locale.code"] == "en"
 
+    def test_load_component_tables_filters_by_explicit_locale_code(self):
+        """An explicit locale_code keeps only that language; no zh text leaks."""
+        en_only = _load_component_tables("en")
+        assert en_only
+        for langs in en_only.values():
+            assert set(langs) == {"en"}
+        assert "zh" not in en_only["HeatmapControl"]
+        assert en_only["HeatmapControl"]["en"]["locale.code"] == "en"
+        # An unknown code is an empty payload, never the full table.
+        assert _load_component_tables("no-such-locale") == {}
+
+    def test_load_component_tables_default_keeps_every_language(self):
+        """The default stays unfiltered for runtime auto-detection."""
+        tables = _load_component_tables()
+        assert "en" in tables["HeatmapControl"]
+        assert "zh" in tables["HeatmapControl"]
+
     def test_load_component_tables_skips_edge_cases(self, locale_dir: Path):
         """Files without a dot in the stem, without locale.code, and common.* are skipped."""
         (locale_dir / "README.json").write_text('{"hello": "world"}', encoding="utf-8")
