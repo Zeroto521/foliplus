@@ -10,12 +10,20 @@
   if (!api) return null;
   const first = L.marker([26.08, 119.3]);
   const group = L.featureGroup([first]);
-  api.registerLayer({ id: "__rebuild__", name: "Rebuild", layer: group });
-  const before = api.getLayerPanes(group).slice();
+  window.__layerCtrl.mgr.registerLayer({
+    id: "__rebuild__",
+    name: "Rebuild",
+    layer: group,
+  });
+  const before = window.__layerCtrl.mgr.layerPanesOf(group).slice();
 
   const second = L.marker([26.09, 119.31]);
   group.addLayer(second);
-  api.registerLayer({ id: "__rebuild__", name: "Rebuild", layer: group });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "__rebuild__",
+    name: "Rebuild",
+    layer: group,
+  });
 
   const paneNameOf = el => {
     let n = el;
@@ -30,7 +38,7 @@
   };
   return {
     before,
-    after: api.getLayerPanes(group),
+    after: window.__layerCtrl.mgr.layerPanesOf(group),
     firstMarkerPane: first._icon ? paneNameOf(first._icon) : null,
     secondMarkerPane: second._icon ? paneNameOf(second._icon) : null,
     firstShadowPane: first._shadow ? paneNameOf(first._shadow) : null,

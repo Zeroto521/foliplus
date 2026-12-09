@@ -4,12 +4,12 @@
   // attached its panel, so registerLayer lands while `ui` already exists.
   const api = window.map?.foliplus?.LayerAPI;
   if (!api) return null;
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: "__probeA__",
     name: "Probe A",
     layer: L.featureGroup(),
   });
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: "__probeB__",
     name: "Probe B",
     layer: L.featureGroup(),

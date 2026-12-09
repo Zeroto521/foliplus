@@ -35,7 +35,11 @@ async () => {
   // leaf, not a group: a group is a container row, and a container's style
   // panel is disabled by design.
   const makeOverlay = () =>
-    api.registerLayer({ id, name: "Delete Probe", layer: L.geoJSON() });
+    window.__layerCtrl.mgr.registerLayer({
+      id,
+      name: "Delete Probe",
+      layer: L.geoJSON(),
+    });
   makeOverlay();
   const row = document.querySelector(`.foliplus-layer-item[data-layer-id="${id}"]`);
   if (!row) return { error: "row not rendered", registered: registered() };

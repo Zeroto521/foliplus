@@ -8,11 +8,11 @@
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   if (!api) return null;
   const fg = L.featureGroup();
-  api.registerLayer({ id: "__test_vis__", layer: fg });
+  window.__layerCtrl.mgr.registerLayer({ id: "__test_vis__", layer: fg });
   const defaultVisible = api.intentVisible ? api.intentVisible("__test_vis__") : null;
   api.setVisible("__test_vis__", false);
   api.unregisterLayer("__test_vis__");
-  api.registerLayer({ id: "__test_vis__", layer: L.featureGroup() });
+  window.__layerCtrl.mgr.registerLayer({ id: "__test_vis__", layer: L.featureGroup() });
   const newVisible = api.intentVisible ? api.intentVisible("__test_vis__") : null;
   // Cleanup
   api.unregisterLayer("__test_vis__");

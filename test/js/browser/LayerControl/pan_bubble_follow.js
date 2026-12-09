@@ -14,7 +14,11 @@ async data => {
     await new Promise(resolve => requestAnimationFrame(resolve));
   }
   const geo = L.geoJson(data);
-  api.registerLayer({ id: "pan_bubble", name: "PAN BUBBLE", layer: geo });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "pan_bubble",
+    name: "PAN BUBBLE",
+    layer: geo,
+  });
   ctrl.mgr.enforceOrder();
 
   ui.openStylePanel("pan_bubble");

@@ -18,7 +18,7 @@ async () => {
     kept: VALUES.length,
     total: VALUES.length,
   });
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: ID,
     name: "Touch scroll",
     // A leaf layer, not a group: a group is a container row now, and a
