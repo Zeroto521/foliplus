@@ -155,7 +155,7 @@ const runEffects = (ctx: EffectContext): OrderView => {
       if (!repaired) {
         repaired = true;
         try {
-          ctx.ports.repair?.({ effect: name, error });
+          ctx.ports.repair?.({ effect: name, error, view });
         } catch {
           // best effort: the tail still runs
         }

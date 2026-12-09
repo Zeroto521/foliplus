@@ -98,7 +98,6 @@ import {
   layerIdOf,
   layerKeyOf,
   normalizeFolderName,
-  resolveOrderView,
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
@@ -909,9 +908,17 @@ class LayerController implements LayerAPI {
           void version;
           this.publishViewChange(this.pendingViewHints ?? hints);
         },
-        repair: ({ effect, error }: { effect: string; error: unknown }) => {
+        repair: ({
+          effect,
+          error,
+          view,
+        }: {
+          effect: string;
+          error: unknown;
+          view: OrderView;
+        }) => {
           try {
-            this.lastView = resolveOrderView(this.orderDoc, this.layerRegistry.layers);
+            this.lastView = view;
             this.folderViewValue = this.lastView.folderView;
             this.ui?.bumpPanelVersion();
             this.log.warn(

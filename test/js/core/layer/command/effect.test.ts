@@ -236,6 +236,7 @@ describe("runEffects repair", () => {
     });
     expect(repair).toHaveBeenCalledTimes(1);
     expect(repair.mock.calls[0][0].effect).toBe("rebuild");
+    expect(repair.mock.calls[0][0].view).toEqual(view());
     expect(calls.filter(c => c === "version")).toHaveLength(1);
     expect(calls.filter(c => c.startsWith("publish"))).toHaveLength(1);
   });

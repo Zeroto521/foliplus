@@ -33,7 +33,7 @@ interface ApplyPorts {
   publish(version: number, hints: readonly ViewChangeHint[]): void;
   /** Re-derive the panel from the written doc after one effect threw. Must be
    *  idempotent: it neither allocates a version nor emits. Best effort only. */
-  repair?(input: { effect: string; error: unknown }): void;
+  repair?(input: { effect: string; error: unknown; view: OrderView }): void;
 }
 
 /** One apply's answer: the written doc and its resolved view, or null for a
