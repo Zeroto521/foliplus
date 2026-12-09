@@ -6,6 +6,7 @@
 import { authorNameWriteSites } from "./authorNameScan.js";
 import { overDepthDoc, overDepthKeys } from "./depthClampCheck.js";
 import { registerGuardProbe } from "./guardHygiene.js";
+import { priorityChainViolations } from "./invariantRegistry.js";
 import { bareProvenance } from "./styleProvenance.js";
 
 registerGuardProbe({
@@ -29,4 +30,13 @@ registerGuardProbe({
 registerGuardProbe({
   name: "style-provenance-literal:bare-literal",
   violations: () => bareProvenance('return "none";'),
+});
+
+registerGuardProbe({
+  name: "invariant-registry:priority-chain-reorg",
+  violations: () =>
+    priorityChainViolations(
+      "const merged = intent ?? layerInfo.declared;",
+      "foliplus/js/control/injected/priority.ts",
+    ),
 });

@@ -14,6 +14,7 @@ const EXPECTED = [
   "author-name-single-write:second-write",
   "nested-depth-clamp:over-depth-input",
   "style-provenance-literal:bare-literal",
+  "invariant-registry:priority-chain-reorg",
 ];
 
 describe("guard hygiene probes", () => {
