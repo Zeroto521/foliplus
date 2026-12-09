@@ -912,6 +912,30 @@ class LayerController implements LayerAPI {
           void version;
           this.publishViewChange(this.pendingViewHints ?? hints);
         },
+        repair: ({
+          effect,
+          error,
+          view,
+        }: {
+          effect: string;
+          error: unknown;
+          view: OrderView;
+        }) => {
+          try {
+            this.lastView = view;
+            this.folderViewValue = this.lastView.folderView;
+            this.ui?.bumpPanelVersion();
+            this.log.warn(
+              `order effect "${effect}" failed; the panel was re-derived`,
+              error,
+            );
+          } catch (repairError) {
+            this.log.warn(
+              `order effect "${effect}" failed and the repair failed`,
+              repairError,
+            );
+          }
+        },
       });
     };
     return forwardDispatch(cmd, { applyCommand: apply });

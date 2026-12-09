@@ -452,8 +452,8 @@ const bindLayerEvents = (ui: LayerUI): void => {
     event: E,
     handler: (payload: EventPayloadMap[E]) => void,
   ): ScopeSubscription => ({
-    // The event, stripped of the bus prefix and punctuation, is the step name
-    // the teardown reports a failure against: "layer-item-added", not index 7.
+    // The event, stripped of the bus prefix and punctuation, names the step
+    // the teardown reports: "foliplus:layer:x" -> "layer-x", not index 7.
     name: teardownStepName(String(event)),
     off: bus.on(event, handler, "internal"),
   });

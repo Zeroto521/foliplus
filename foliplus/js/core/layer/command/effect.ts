@@ -143,8 +143,24 @@ const runEffects = (ctx: EffectContext): OrderView => {
     ? viewChangeHintsOf(ctx.ports.current, ctx.next)
     : EMPTY_VIEW_CHANGE_HINTS;
   const withView: EffectWithView = { ...ctx, view, version, hints };
+  let repaired = false;
   for (const name of EFFECT_ORDER) {
-    if (name !== "assign") EFFECT_HANDLERS[name].run(withView);
+    if (name === "assign") continue;
+    try {
+      EFFECT_HANDLERS[name].run(withView);
+    } catch (error) {
+      // One repair for the first failure, then the tail keeps running: a
+      // broken effect must not strand the later ports. A throwing repair is
+      // contained too so it cannot abort the tail.
+      if (!repaired) {
+        repaired = true;
+        try {
+          ctx.ports.repair?.({ effect: name, error, view });
+        } catch {
+          // best effort: the tail still runs
+        }
+      }
+    }
   }
   return view;
 };

@@ -8,8 +8,8 @@
 // place that says "what dimensions exist, in which panel role, read from
 // which capability slot". Intent keys are a domain fact of the core table
 // (DIMENSION_REGISTRY), never a panel fact: the descriptor derives them.
-// Adding a dim means editing this table first; the parity test locks the
-// table against the registry and the capability interface.
+// A new core dimension is a compile error here until it gets a row; the
+// parity test locks the table against the registry and the capability interface.
 import {
   CAP_TIER,
   DIM,
