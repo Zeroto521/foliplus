@@ -100,7 +100,6 @@ describe("staleLineAllowlist", () => {
 /** Guards whose scan only needs comments blanked; string content stays
  *  visible on purpose for the guards that match tokens inside strings. */
 const SHARED_CODE_ONLY_GUARDS = [
-  "test/js/guard/author-name-single-write.test.ts",
   "test/js/guard/bare-timer.test.ts",
   "test/js/guard/crs-conversion-boundary.test.ts",
   "test/js/guard/crs-type-literal.test.ts",
