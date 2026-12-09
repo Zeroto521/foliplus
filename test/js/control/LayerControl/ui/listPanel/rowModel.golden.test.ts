@@ -1,9 +1,10 @@
 // test/js/control/LayerControl/ui/listPanel/rowModel.golden — model projection matches the current DOM exactly.
 import { attachedPanel, initFixture } from "../fixture.js";
 import { domRowKeys, modelInputOf } from "./rowModel.fixture.js";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { setActiveItem } from "#control/LayerControl/ui/listPanel/cursor.js";
 import { toggleFolderFold } from "#control/LayerControl/ui/listPanel/drag.js";
 import { rebuildList, toggleFold } from "#control/LayerControl/ui/listPanel/index.js";
 import { RAIL_ATTRIBUTE } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
@@ -40,6 +41,9 @@ const contentSnapshot = (panel: HTMLElement) =>
       checked: toggle ? toggle.checked : null,
       toggleAria: toggle?.getAttribute("aria-label") ?? null,
       ariaExpanded: el.getAttribute("aria-expanded"),
+      active: el.classList.contains(CONST.CLASSES.ACTIVE),
+      groupRow: el.classList.contains(CONST.CLASSES.GROUP_ROW),
+      focused: el.classList.contains(CONST.CLASSES.FOCUSED),
     };
   });
 
@@ -57,6 +61,16 @@ const expectGolden = (ui: Parameters<typeof modelInputOf>[0]): void => {
         el.getAttribute("aria-expanded") ??
         el.querySelector("[aria-expanded]")?.getAttribute("aria-expanded");
       expect(expanded).toBe(row.folded ? "false" : "true");
+      // The type cell repeats the count ("count · what it is"). Both halves
+      // must come from the same aggregate: render writes the sentence once,
+      // and a count-only repaint must refresh the count half or they drift.
+      const countText =
+        el.querySelector<HTMLElement>(CONST.SEL.COUNT_COL)?.textContent ?? "";
+      const typeTitle =
+        el
+          .querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`)
+          ?.getAttribute("title") ?? "";
+      if (countText) expect(typeTitle.split(" · ")[0]).toBe(countText);
     }
     if (row.key.startsWith("folder:")) {
       expect(el.classList.contains(CONST.CLASSES.FOLDED)).toBe(row.folded);
@@ -105,6 +119,11 @@ describe("row model golden DOM parity", () => {
     const { ui } = initFixture({ data });
     rebuildList(ui);
     expectGolden(ui);
+    // A checked layer row is highlighted; an all-false snapshot would make the
+    // ACTIVE comparison vacuous. Target a layer row: role/folder rows get
+    // ACTIVE from their own visibility writer, not from applyRowView.
+    const layerRow = attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="a"]`);
+    expect(layerRow?.classList.contains(CONST.CLASSES.ACTIVE)).toBe(true);
   });
 
   it("late registration follows the same pure frame as the initial render", () => {
@@ -136,5 +155,48 @@ describe("row model golden DOM parity", () => {
     rebuildList(ui);
     manager.moveLayerUp("y");
     expectGolden(ui);
+  });
+
+  it("matches a group row's classes and content", () => {
+    const leaf: any = { options: {} };
+    const group: any = {
+      options: {},
+      clearLayers: vi.fn(),
+      getBounds: vi.fn(),
+      addLayer: vi.fn(),
+      removeLayer: vi.fn(),
+      getLayers: vi.fn(() => [leaf, leaf]),
+      _layers: {},
+    };
+    group.eachLayer = vi.fn((fn: (child: unknown) => void) => {
+      for (const child of [leaf, leaf]) fn(child);
+    });
+    const { ui } = initFixture({
+      data: [...data, { id: "grp", name: "Group", role: ROLE.OVERLAY, layer: group }],
+    });
+    rebuildList(ui);
+    expectGolden(ui);
+    const panel = attachedPanel(ui);
+    const groupRow = panel.querySelector(`[${CONST.DATA.LAYER_ID}="grp"]`);
+    expect(groupRow?.classList.contains(CONST.CLASSES.GROUP_ROW)).toBe(true);
+    const leafRow = panel.querySelector(`[${CONST.DATA.LAYER_ID}="a"]`);
+    expect(leafRow?.classList.contains(CONST.CLASSES.GROUP_ROW)).toBe(false);
+  });
+
+  it("keeps the cursor's FOCUSED class on exactly one row", () => {
+    const { ui } = initFixture({ data });
+    rebuildList(ui);
+    const panel = attachedPanel(ui);
+    expect(panel.querySelectorAll(`.${CONST.CLASSES.FOCUSED}`).length).toBe(0);
+    setActiveItem(ui, 0);
+    expect(panel.querySelectorAll(`.${CONST.CLASSES.FOCUSED}`).length).toBe(1);
+    // Moving the cursor must move the marker, not accumulate a second one.
+    setActiveItem(ui, 1);
+    expect(panel.querySelectorAll(`.${CONST.CLASSES.FOCUSED}`).length).toBe(1);
+    // The full rebuild is the other path that mounts rows: it must not drop
+    // the cursor marker that the keyed commit path owns.
+    expectGolden(ui);
+    setActiveItem(ui, -1);
+    expect(panel.querySelectorAll(`.${CONST.CLASSES.FOCUSED}`).length).toBe(0);
   });
 });
