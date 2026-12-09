@@ -52,16 +52,31 @@ const readFilterIntent = (
   namespace: FilterNamespace,
 ): FilterIntent | undefined => filters?.[layerId]?.[namespace];
 
+/** Where a resolved filter came from: the user's stored intent or the
+ *  declaration fallback. Callers that mirror a value in their own UI need the
+ *  distinction; the value alone cannot tell a seeded declaration from a user
+ *  choice. */
+type FilterIntentSource = "intent" | "declared";
+
+/** One resolved filter slot: the value plus the channel it came from. */
+interface ResolvedFilterIntent {
+  readonly value: FilterValue | undefined;
+  readonly source: FilterIntentSource;
+}
+
 /** One read path for the panel: an explicit tombstone is `null`, a missing
- *  intent falls back to the declaration (which may itself be absent). */
+ *  intent falls back to the declaration (which may itself be absent). The
+ *  returned source names which of the two answered. */
 const resolveFilterIntent = (
   filters: FilterRecord | undefined,
   layerId: string,
   namespace: FilterNamespace,
   declared: LayerFilter,
-): FilterValue | undefined => {
+): ResolvedFilterIntent => {
   const intent = readFilterIntent(filters, layerId, namespace);
-  return intent === undefined ? (declared ?? undefined) : intent.value;
+  return intent === undefined
+    ? { value: declared ?? undefined, source: "declared" }
+    : { value: intent.value, source: "intent" };
 };
 
 /** Write one user slot immutably. `null` records an explicit clear; it is not
