@@ -80,6 +80,32 @@ type PathWithPane = L.Path & { options: L.PathOptions & { pane?: string } };
  *  lands in the shared runtime bundle, which is built as a plain string, so the
  *  rule is convention rather than local necessity; keeping the whole codebase
  *  Jinja-inert means nobody has to know which bundle a module ends up in. */
+/** Leaflet's own panes, plus the fallback family, are never a layer's content. */
+const DEFAULT_PANES: ReadonlySet<string> = new Set([
+  "overlayPane",
+  "markerPane",
+  "tilePane",
+  "shadowPane",
+  "mapPane",
+  "tooltipPane",
+  "popupPane",
+]);
+
+const isDefaultPaneName = (pane: string): boolean =>
+  DEFAULT_PANES.has(pane) || pane.startsWith(CONST.FALLBACK_PANE_PREFIX);
+
+/** Pane names one layer's content rides in, discovered from the layer tree.
+ *  Same walk and default-pane rule as PaneManager.getLayerPanes, for callers
+ *  that hold no PaneManager instance (the export renderer). */
+const layerPaneNamesOf = (layer: L.Layer): string[] => {
+  const panes = new Set<string>();
+  walkTree(layer as PinnableNode, n => {
+    const p = n.options.pane;
+    if (p && !isDefaultPaneName(p)) panes.add(p);
+  });
+  return [...panes];
+};
+
 class PaneManager {
   /** Read-only, and there is no accessor: no caller outside this class needs
    *  the map handle. */
@@ -87,7 +113,7 @@ class PaneManager {
   /** Leaflet's own panes, plus the auto-generated fallback family
    *  (`FALLBACK_PANE_PREFIX`). Kept public on purpose: `LayerControl/ui/focus`
    *  tests membership to skip the panes it must not touch. */
-  defaultPanes: Set<string>;
+  defaultPanes: ReadonlySet<string> = DEFAULT_PANES;
   /**
    * The panes a `createLayers({ panes })` call declared on this map, by name.
    * The spec answers two questions: whether a discovered child pane is ours
@@ -112,15 +138,6 @@ class PaneManager {
 
   constructor(map: L.Map) {
     this.map = map;
-    this.defaultPanes = new Set([
-      "overlayPane",
-      "markerPane",
-      "tilePane",
-      "shadowPane",
-      "mapPane",
-      "tooltipPane",
-      "popupPane",
-    ]);
   }
 
   /** The specs above, read-only. Specs are registered by `registerPaneSpecs`
@@ -767,7 +784,7 @@ class PaneManager {
   }
 
   isDefaultPane(pane: string): boolean {
-    return this.defaultPanes.has(pane) || pane.startsWith(CONST.FALLBACK_PANE_PREFIX);
+    return isDefaultPaneName(pane);
   }
 
   /** Write-side gate for Leaflet's shared panes — every pane-style write
@@ -842,4 +859,4 @@ class PaneManager {
   }
 }
 
-export { PaneManager };
+export { PaneManager, layerPaneNamesOf };

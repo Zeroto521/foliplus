@@ -28,6 +28,7 @@ import {
   contentPanesOf,
   findLayer,
   labelPaneNameOf,
+  layerPaneNamesOf,
 } from "#core/layer/index.js";
 import { layerUrl } from "#core/leafletAdapter.js";
 import type { ConfigExport } from "#foliplus/config-schema.js";
@@ -574,10 +575,10 @@ class ExportRenderer {
   /** Panes this layer's content walk must visit, with every shadow pane in
    *  `shadowPanes` removed. */
   resolveExportPanes(layer: L.Layer, shadowPanes: ReadonlySet<string>): string[] {
-    return contentPanesOf(
-      this.map.foliplus?.LayerAPI?.getLayerPanes(layer) ?? [],
-      shadowPanes,
-    );
+    const api = this.map.foliplus?.LayerAPI;
+    const id = api?.layers?.find(candidate => candidate.layer === layer)?.id;
+    const fromApi = id ? api?.getLayerPanes?.(id) : undefined;
+    return contentPanesOf(fromApi ?? layerPaneNamesOf(layer), shadowPanes);
   }
 
   /** Collect this layer's marker-shadow roots and record the pane names they

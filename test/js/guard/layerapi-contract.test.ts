@@ -206,9 +206,9 @@ const structuralViolations = (src: string): string[] => {
     !version ||
     !ts.isPropertyAssignment(version) ||
     !ts.isNumericLiteral(version.initializer) ||
-    version.initializer.text !== "1"
+    version.initializer.text !== "2"
   ) {
-    hits.push(`${CONST}: capabilities.version must be the literal 1`);
+    hits.push(`${CONST}: capabilities.version must be the literal 2`);
   }
   // S3/S4 are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
@@ -308,34 +308,6 @@ const documentedSurfaceNames = (src: string): string[] => {
   return rows.sort();
 };
 
-/** Legacy DOM/Leaflet tokens still on the public LayerAPI. This is an
- *  additive allowlist: v1.1 removes the signatures, so every entry names its
- *  sunset and is stale-checked. A fourth DOM token is a new escape hatch and
- *  fails without an entry. */
-type G5Allow = { file: string; anchor: string; reason: string; sunset: string };
-const G5_ALLOW: readonly G5Allow[] = [
-  {
-    file: QTYPE,
-    anchor: "registerLayer: (opts: RegisterLayerOpts) => HTMLElement | null;",
-    reason: "legacy row element; v1.1 returns void and the row is read through view()",
-    sunset: "v1.1",
-  },
-  {
-    file: QTYPE,
-    anchor: "getLayerPanes: (layer: L.Layer) => string[];",
-    reason: "legacy Leaflet parameter; v1.1 takes the layer id",
-    sunset: "v1.1",
-  },
-  {
-    file: QTYPE,
-    anchor: "getLayersByType:",
-    reason: "legacy return field layer; v1.1 drops it",
-    sunset: "v1.1",
-  },
-];
-
-/** DOM/Leaflet type tokens that must not grow on the public face. Concrete
- *  geometry types are not the opaque escape hatch this rule is about. */
 const isG5Token = (text: string): boolean =>
   text.endsWith("Element") ||
   (text.startsWith("L.") && text !== "L.Marker" && text !== "L.CircleMarker");
@@ -373,47 +345,11 @@ const g5Hits = (src: string): G5Hit[] => {
   return hits;
 };
 
-/** G5 violations: non-empty source, structured allow entries, each allow
- *  matching exactly one hit, every hit covered. */
-const g5Violations = (src: string, allow: readonly G5Allow[]): string[] => {
-  if (src.trim().length === 0) return [`{QTYPE}: empty source`];
-  const hits = g5Hits(src);
-  const problems: string[] = [];
-  const covered = new Set<number>();
-  for (const entry of allow) {
-    if (entry.file !== QTYPE) {
-      problems.push(`G5 allow ${entry.anchor}: file must be ${QTYPE}`);
-    }
-    if (!entry.reason.trim()) {
-      problems.push(`G5 allow ${entry.anchor}: reason is empty`);
-    }
-    if (entry.sunset !== "v1.1") {
-      problems.push(`G5 allow ${entry.anchor}: sunset must be v1.1`);
-    }
-    const matched = hits
-      .map((hit, index) => ({ hit, index }))
-      .filter(({ hit }) => hit.text.includes(entry.anchor));
-    if (matched.length !== 1) {
-      problems.push(
-        `G5 allow ${entry.anchor}: matched ${matched.length} DOM token(s), expected exactly 1 (stale or ambiguous)`,
-      );
-      continue;
-    }
-    covered.add(matched[0].index);
-  }
-  hits.forEach((hit, index) => {
-    if (!covered.has(index)) {
-      problems.push(`unallowlisted ${hit.token} in ${hit.context}`);
-    }
-  });
-  return problems;
-};
-
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
 
   it("publishes one frozen table whose advertised bits are implemented", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(1);
+    expect(LAYER_API_CAPABILITIES.version).toBe(2);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);
@@ -700,49 +636,25 @@ describe("LayerAPI mounted facade", () => {
   });
 });
 
-describe("G5 legacy DOM surface", () => {
-  it("allowlists every DOM/Leaflet token on the public face for v1.1", () => {
-    expect(
-      g5Violations(read(QTYPE), G5_ALLOW),
-      "every legacy DOM token needs a sunset allow entry",
-    ).toEqual([]);
+describe("G5 public DOM surface", () => {
+  it("keeps the public face free of DOM/Leaflet types", () => {
+    expect(g5Hits(read(QTYPE))).toEqual([]);
   });
 
-  it("turns RED on a stale allowlist anchor", () => {
-    const stale = G5_ALLOW.map((entry, index) =>
-      index === G5_ALLOW.length - 1
-        ? { ...entry, anchor: "getLayersByTypeGone:" }
-        : entry,
-    );
-    const problems = g5Violations(read(QTYPE), stale);
-    expect(problems.some(p => /matched 0 DOM token/.test(p))).toBe(true);
-    expect(problems).toContain("unallowlisted L.Layer in LayerAPI.getLayersByType");
-  });
+  it("turns RED on a DOM or Leaflet token", () => {
+    const inject = (member: string) =>
+      read(QTYPE).replace("  view(): LayerView;", `  view(): LayerView;\n${member}`);
+    const contexts = (src: string) =>
+      g5Hits(src).map(hit => `${hit.context}:${hit.token}`);
 
-  it("turns RED on a fourth DOM token", () => {
-    const injected = read(QTYPE).replace(
-      "  view(): LayerView;",
-      "  view(): LayerView;\n  probeDom(el: HTMLElement): void;",
-    );
-    expect(injected).not.toBe(read(QTYPE));
-    expect(g5Violations(injected, G5_ALLOW)).toContain(
-      "unallowlisted HTMLElement in LayerAPI.probeDom",
-    );
-    const canvas = read(QTYPE).replace(
-      "  view(): LayerView;",
-      "  view(): LayerView;\n  probeCanvas(el: HTMLCanvasElement): void;",
-    );
-    expect(g5Violations(canvas, G5_ALLOW)).toContain(
-      "unallowlisted HTMLCanvasElement in LayerAPI.probeCanvas",
-    );
-  });
+    const dom = inject("  probeDom(el: HTMLElement): void;");
+    expect(dom).not.toBe(read(QTYPE));
+    expect(contexts(dom)).toContain("LayerAPI.probeDom:HTMLElement");
 
-  it("turns RED when an allow entry loses its sunset", () => {
-    const bad = G5_ALLOW.map((entry, index) =>
-      index === 0 ? { ...entry, sunset: "" } : entry,
-    );
-    expect(
-      g5Violations(read(QTYPE), bad).some(p => /sunset must be v1\.1/.test(p)),
-    ).toBe(true);
+    const canvas = inject("  probeCanvas(el: HTMLCanvasElement): void;");
+    expect(contexts(canvas)).toContain("LayerAPI.probeCanvas:HTMLCanvasElement");
+
+    const leaflet = inject("  probeLayer(l: L.Layer): void;");
+    expect(contexts(leaflet)).toContain("LayerAPI.probeLayer:L.Layer");
   });
 });

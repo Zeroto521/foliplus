@@ -19,12 +19,12 @@ import { createLogger } from "#platform/log.js";
  *
  * The lightweight defaults:
  *   createLayers / createCanvas — fully functional (via LayerFactory)
- *   layers / registerLayer / unregisterLayer / deleteLayer / forgetSavedOrder
+ *   layers / unregisterLayer / deleteLayer / forgetSavedOrder
  *     / dropPersistedLayerState / bringLayerToFront — no-op
  *   setVisible / setLabel / setBorder — no-op
  *   moveLayerUp / moveLayerDown — omitted (read as `undefined`, i.e. no reorder
  *     possible); consumers treat the absent optional slot as `false`
- *   extractPoints / getLayerPanes / getLayersByType — return empty
+ *   extractPoints / getLayerPanes — return empty
  *   view / getLayer / dispatch — empty view (version 0), null, false
  *
  * @param map - Leaflet map instance.
@@ -71,7 +71,6 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // is true for an id this stub does not know.
     visibilityOf: () => null,
     layers: Object.freeze([]),
-    registerLayer: () => null,
     unregisterLayer: () => false,
     deleteLayer: () => false,
     forgetSavedOrder: () => false,
@@ -89,11 +88,10 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
     extractPoints: id => query.extractPoints(id),
+    getLayerPanes: () => [],
     forEachPoint: (id, fn) => query.forEachPoint(id, fn),
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
     dataChanged: () => {},
-    getLayerPanes: layer => query.getLayerPanes(layer),
-    getLayersByType: type => query.getLayersByType(type),
   } satisfies LayerAPI);
   return map.foliplus!.LayerAPI;
 };

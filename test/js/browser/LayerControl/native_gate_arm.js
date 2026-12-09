@@ -30,7 +30,7 @@ data => {
   // A GeoJSON layer carries zoomRange capability "pane", so its style panel
   // renders the dual-thumb slider.
   const geo = L.geoJson(data);
-  map.foliplus.LayerAPI.registerLayer({ id: "ng_gate", name: "NGGate", layer: geo });
+  ctrl.mgr.registerLayer({ id: "ng_gate", name: "NGGate", layer: geo });
   ctrl.mgr.enforceOrder();
   ui.openStylePanel("ng_gate");
 
