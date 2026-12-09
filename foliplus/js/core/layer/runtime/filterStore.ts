@@ -84,6 +84,14 @@ const createFilterStore = (
   const hosts = new Map<string, FilterSourceHost>();
   /** layerId -> source -> declaration. In-memory only (see setDeclaration). */
   const declarations = new Map<string, Map<string, LayerFilter>>();
+  /** Controller adapters in binding order. The last one is current; releasing
+   *  it falls back to the one below, never straight to memory, so a second
+   *  controller on the same map cannot cut the first one's persistence. */
+  const adapterStack: FilterStoreAdapter[] = [adapter];
+  /** Stable seam for the case where every bound adapter (including the one the
+   *  store was created with) has been released: values written here survive a
+   *  later bind/release cycle instead of starting from a fresh adapter. */
+  const memorySeam = memoryAdapter();
   let persistence = adapter;
 
   const readFilters = (): FilterRecord | undefined => persistence.read();
@@ -116,12 +124,17 @@ const createFilterStore = (
 
   const store: FilterStore = {
     setAdapter(next) {
+      adapterStack.push(next);
       persistence = next;
     },
     releaseAdapter(released) {
-      // Identity, not a boolean flag: a second controller may have rebound the
-      // store after this one bound it, and its adapter must survive.
-      if (persistence === released) persistence = memoryAdapter();
+      // Identity, not a boolean flag: remove exactly the released binding and
+      // restore the one below it. A stale release (a controller tearing down
+      // after another rebound the store) leaves the current adapter alone.
+      const index = adapterStack.lastIndexOf(released);
+      if (index < 0) return;
+      adapterStack.splice(index, 1);
+      persistence = adapterStack[adapterStack.length - 1] ?? memorySeam;
     },
     registerHost(layerId, name, host) {
       const hostKey = keyOf(layerId, name);
@@ -174,7 +187,7 @@ const createFilterStore = (
           layerId,
           namespaceOf(name),
           declarations.get(layerId)?.get(name),
-        ),
+        ).value,
       );
     },
     isOwned(layerId, name) {
@@ -188,7 +201,7 @@ const createFilterStore = (
     },
     resolve(layerId, name, declared) {
       return carrierValue(
-        resolveFilterIntent(readFilters(), layerId, namespaceOf(name), declared),
+        resolveFilterIntent(readFilters(), layerId, namespaceOf(name), declared).value,
       ) as LayerFilter;
     },
     setDeclaration(layerId, name, declared) {
@@ -243,7 +256,7 @@ const createFilterStore = (
       const owned = isFilterConditionOwned(filters, layerId, name);
       const declared = declarations.get(layerId)?.get(name);
       const current = carrierValue(
-        resolveFilterIntent(filters, layerId, namespace, declared),
+        resolveFilterIntent(filters, layerId, namespace, declared).value,
       );
       // Nothing to re-validate: no committed value and no declaration.
       if (current === undefined) return false;

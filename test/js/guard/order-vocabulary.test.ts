@@ -20,6 +20,7 @@ import {
   NODE_KEY_PREFIX,
   ORDER_KIND,
   ORDER_KIND_DESCRIPTOR,
+  resolveView,
 } from "#core/layer/index.js";
 
 const ROOTS = [
@@ -106,7 +107,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 29,
+    nearLine: 34,
     lineAnchor: 'role: "layer" | "label";',
     contextAnchor: 'key: string; role: "layer" | "label";',
     reason:
@@ -114,63 +115,63 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 38,
+    nearLine: 53,
     lineAnchor: 'role: "layer",',
-    contextAnchor: 'key: DIM.ICON, role: "layer",',
+    contextAnchor: '[DIM.ICON]: { role: "layer",',
     reason: 'STYLE_DIM_TABLE[ICON].role "layer" — style panel dimension role',
-  },
-  {
-    rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 45,
-    lineAnchor: 'role: "layer",',
-    contextAnchor: 'key: DIM.ICON_COLOR, role: "layer",',
-    reason: 'STYLE_DIM_TABLE[ICON_COLOR].role "layer" — style panel dimension role',
-  },
-  {
-    rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 52,
-    lineAnchor: 'role: "layer",',
-    contextAnchor: 'key: DIM.MARKER_COLOR, role: "layer",',
-    reason: 'STYLE_DIM_TABLE[MARKER_COLOR].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
     nearLine: 59,
     lineAnchor: 'role: "layer",',
-    contextAnchor: 'key: DIM.FILL, role: "layer",',
+    contextAnchor: '[DIM.ICON_COLOR]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[ICON_COLOR].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 65,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.MARKER_COLOR]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[MARKER_COLOR].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 71,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.FILL]: { role: "layer",',
     reason: 'STYLE_DIM_TABLE[FILL].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 66,
+    nearLine: 77,
     lineAnchor: 'role: "layer",',
-    contextAnchor: 'key: DIM.SIZE, role: "layer",',
+    contextAnchor: '[DIM.SIZE]: { role: "layer",',
     reason: 'STYLE_DIM_TABLE[SIZE].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 73,
+    nearLine: 83,
     lineAnchor: 'role: "layer",',
-    contextAnchor: 'key: DIM.BORDER, role: "layer",',
+    contextAnchor: '[DIM.BORDER]: { role: "layer",',
     reason: 'STYLE_DIM_TABLE[BORDER].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 80,
+    nearLine: 89,
     lineAnchor: 'role: "layer",',
-    contextAnchor: 'key: DIM.OPACITY, role: "layer",',
+    contextAnchor: '[DIM.OPACITY]: { role: "layer",',
     reason: 'STYLE_DIM_TABLE[OPACITY].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 87,
+    nearLine: 95,
     lineAnchor: 'role: "layer",',
-    contextAnchor: 'key: DIM.ZOOM_RANGE, role: "layer",',
+    contextAnchor: '[DIM.ZOOM_RANGE]: { role: "layer",',
     reason: 'STYLE_DIM_TABLE[ZOOM_RANGE].role "layer" — style panel dimension role',
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 132,
+    nearLine: 150,
     lineAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
     contextAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
     reason:
@@ -178,7 +179,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 137,
+    nearLine: 156,
     lineAnchor: 'd => !d.delegatedOwned && d.role === "layer",',
     contextAnchor:
       'const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.delegatedOwned && d.role === "layer",',
@@ -593,5 +594,231 @@ describe("kind descriptor is the single read source", () => {
         { rel: "layer/resolve/folderView.ts", src: 'const ROOT = "layer:";' },
       ]),
     ).toHaveLength(1);
+  });
+});
+
+describe("kind descriptor owns the kind faces", () => {
+  /** Every descriptor field, declarative facts and kind faces alike. A new
+   *  field is added here once; the completeness test then fails for every
+   *  descriptor that does not carry it, and the teeth test proves a deleted
+   *  field is actually reported. */
+  const KIND_DESCRIPTOR_FIELDS = [
+    "prefix",
+    "canContain",
+    "depthCost",
+    "zContribution",
+    "roleScoped",
+    "projectRow",
+    "projectBranch",
+    "validate",
+  ] as const;
+
+  const missingDescriptorFields = (descriptor: Record<string, unknown>): string[] =>
+    KIND_DESCRIPTOR_FIELDS.filter(field => !(field in descriptor));
+
+  it("every kind declares the full descriptor field set", () => {
+    for (const kind of Object.values(ORDER_KIND)) {
+      expect(
+        missingDescriptorFields(
+          ORDER_KIND_DESCRIPTOR[kind] as unknown as Record<string, unknown>,
+        ),
+        kind,
+      ).toEqual([]);
+    }
+  });
+
+  it("teeth: a deleted descriptor field is reported", () => {
+    const clone: Record<string, unknown> = {
+      ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
+    };
+    delete clone.validate;
+    expect(missingDescriptorFields(clone)).toEqual(["validate"]);
+  });
+
+  it("projectRow owns each kind's row face", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectRow({
+        kind: ORDER_KIND.LAYER,
+        hidden: true,
+      }),
+    ).toEqual({ hidden: true });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectRow({
+        kind: ORDER_KIND.FOLDER,
+        name: "roads",
+      }),
+    ).toEqual({ name: "roads" });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectRow({
+        kind: ORDER_KIND.GROUP,
+        name: "cluster",
+      }),
+    ).toEqual({ name: "cluster" });
+    // A node without a kind-owned field contributes an empty face, not an
+    // undefined-valued key: the view adapter spreads it over the shared frame.
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectRow({ kind: ORDER_KIND.LAYER }),
+    ).toEqual({});
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectRow({ kind: ORDER_KIND.FOLDER }),
+    ).toEqual({});
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectRow({ kind: ORDER_KIND.GROUP }),
+    ).toEqual({});
+  });
+
+  it("projectBranch is null for a leaf and carries the subtree leaves for a branch", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectBranch(
+        { kind: ORDER_KIND.LAYER },
+        ["layer:a"],
+      ),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectBranch(
+        { kind: ORDER_KIND.FOLDER, name: "roads" },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "roads", children: ["layer:a"] });
+    // No name: the `?? ""` arm (a folder may exist before its name is set).
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectBranch(
+        { kind: ORDER_KIND.FOLDER },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "", children: ["layer:a"] });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectBranch(
+        { kind: ORDER_KIND.GROUP },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "", children: ["layer:a"] });
+  });
+
+  it("validate answers the role contract the document model states", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].validate({ kind: ORDER_KIND.FOLDER }),
+    ).toBe("role-required");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].validate({
+        kind: ORDER_KIND.FOLDER,
+        role: "overlay",
+      }),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].validate({
+        kind: ORDER_KIND.LAYER,
+        role: "overlay",
+      }),
+    ).toBe("role-forbidden");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].validate({
+        kind: ORDER_KIND.GROUP,
+        role: "base",
+      }),
+    ).toBe("role-forbidden");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].validate({ kind: ORDER_KIND.LAYER }),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].validate({ kind: ORDER_KIND.GROUP }),
+    ).toBeNull();
+  });
+
+  /** A line that special-cases GROUP outside the descriptor is a table
+   *  bypass. core/layer is the scope: the panel still maps GROUP to its row
+   *  kinds, and that is a UI projection, not an order-engine branch. */
+  const groupBranchViolations = (
+    sources: readonly { rel: string; src: string }[],
+  ): string[] => {
+    const violations: string[] = [];
+    for (const { rel, src } of sources) {
+      if (rel === "model/kind.ts") continue;
+      stripComments(src)
+        .split("\n")
+        .forEach((line, i) => {
+          if (line.includes("ORDER_KIND.GROUP")) violations.push(`${rel}:${i + 1}`);
+        });
+    }
+    return violations;
+  };
+
+  it("teeth: GROUP has no special-case branch in core/layer outside the descriptor", () => {
+    const base = join(process.cwd(), "foliplus/js/core/layer");
+    const sources = [...walkFiles(base, { extensions: [".ts"] })].map(file => ({
+      rel: relative(base, file).replace(/\\/g, "/"),
+      src: readFileSync(file, "utf8"),
+    }));
+    expect(sources.length).toBeGreaterThan(0);
+    expect(groupBranchViolations(sources)).toEqual([]);
+    // The same predicate must report an injected bypass: a scan that cannot
+    // fail is not a guard.
+    expect(
+      groupBranchViolations([
+        {
+          rel: "resolve/tree.ts",
+          src: "if (node.kind === ORDER_KIND.GROUP) continue;",
+        },
+      ]),
+    ).toEqual(["resolve/tree.ts:1"]);
+  });
+});
+
+describe("descriptor faces agree with the resolve projection", () => {
+  it("projects the same row and branch fields for one document", () => {
+    // Parity pin: the descriptor faces are a second expression of what
+    // resolve/tree projects. Until the follow-up wiring lands, this test is
+    // the mechanism that keeps the two from drifting: any change to
+    // one side's name/hidden/children answers RED here.
+    const doc = {
+      nodes: {
+        "folder:overlay:roads": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a0",
+          name: "roads",
+          role: "overlay",
+        },
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: "folder:overlay:roads",
+          rank: "a0",
+          hidden: true,
+        },
+        "group:overlay:g": {
+          kind: ORDER_KIND.GROUP,
+          parent: null,
+          rank: "a1",
+        },
+        "layer:b": {
+          kind: ORDER_KIND.LAYER,
+          parent: "group:overlay:g",
+          rank: "a0",
+        },
+      },
+    } as unknown as Parameters<typeof resolveView>[0];
+    const view = resolveView(doc, () => true);
+    expect(view.rows.length).toBeGreaterThan(0);
+    expect(view.branches.length).toBe(2);
+    for (const row of view.rows) {
+      const face = ORDER_KIND_DESCRIPTOR[row.kind].projectRow(doc.nodes[row.key]);
+      expect(face).toEqual(
+        row.kind === ORDER_KIND.LAYER
+          ? row.hidden === true
+            ? { hidden: true }
+            : {}
+          : row.name === undefined
+            ? {}
+            : { name: row.name },
+      );
+    }
+    for (const branch of view.branches) {
+      expect(
+        ORDER_KIND_DESCRIPTOR[branch.kind].projectBranch(
+          doc.nodes[branch.key],
+          branch.children,
+        ),
+      ).toEqual({ name: branch.name, children: branch.children });
+    }
   });
 });

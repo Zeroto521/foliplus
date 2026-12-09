@@ -74,18 +74,30 @@ describe("filter intent writes", () => {
 
 describe("filter intent reads", () => {
   it("falls back to the declaration when no user intent exists", () => {
-    expect(resolveFilterIntent(undefined, "a", "generic", ATOM)).toEqual(ATOM);
+    expect(resolveFilterIntent(undefined, "a", "generic", ATOM)).toEqual({
+      value: ATOM,
+      source: "declared",
+    });
   });
   it("a tombstone wins over the declaration", () => {
     const next = setFilterIntent(undefined, "a", "generic", null);
-    expect(resolveFilterIntent(next, "a", "generic", ATOM)).toBeNull();
+    expect(resolveFilterIntent(next, "a", "generic", ATOM)).toEqual({
+      value: null,
+      source: "intent",
+    });
   });
   it("a committed value wins over the declaration", () => {
     const next = setFilterIntent(undefined, "a", "generic", OTHER);
-    expect(resolveFilterIntent(next, "a", "generic", ATOM)).toEqual(OTHER);
+    expect(resolveFilterIntent(next, "a", "generic", ATOM)).toEqual({
+      value: OTHER,
+      source: "intent",
+    });
   });
-  it("returns undefined when neither intent nor declaration exists", () => {
-    expect(resolveFilterIntent(undefined, "a", "generic", undefined)).toBeUndefined();
+  it("returns no value when neither intent nor declaration exists", () => {
+    expect(resolveFilterIntent(undefined, "a", "generic", undefined)).toEqual({
+      value: undefined,
+      source: "declared",
+    });
   });
 });
 

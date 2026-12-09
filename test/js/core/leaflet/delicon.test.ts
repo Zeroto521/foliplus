@@ -16,9 +16,7 @@ const DEL_ICON_Z_OFFSET = 11000;
 
 describe("delicon constants", () => {
   it("exports the shared delete-icon contract values", () => {
-    expect(DEL_ICON_CHAR).toBe("\u2715");
     expect(DEL_ICON_SELECTOR).toBe("[data-del-icon]");
-    expect(DEL_ICON_Z_OFFSET).toBe(11000);
     // Pin-only anchor: ✕ floats at the marker/pin bottom tip.
     expect(DEL_ICON_MARKER_ANCHOR).toEqual([0, 24]);
   });

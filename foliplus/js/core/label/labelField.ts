@@ -132,11 +132,5 @@ const defaultLabelField = (fields: LabelField[]): string =>
 const resolveSelectedField = (value: string, fields: LabelField[]): string =>
   fields.some(f => f.name === value) ? value : defaultLabelField(fields);
 
-export {
-  collectLabelFields,
-  defaultLabelField,
-  hasLabelField,
-  isNumericField,
-  resolveSelectedField,
-};
+export { collectLabelFields, hasLabelField, isNumericField, resolveSelectedField };
 export type { LabelField };

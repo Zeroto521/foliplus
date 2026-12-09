@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 import pytest
+from shared.name_table import diff_name_table
 
 ROOT = Path(__file__).resolve().parents[3]
 PKG = ROOT / "foliplus"
@@ -24,6 +25,12 @@ _NON_CONTROL_MODULES = frozenset({"BaseControl"})
 
 #: JS dirs that are shared runtime, not control components (mirrors build.mjs).
 _NON_COMPONENT_JS_DIRS = frozenset({"core", "common", "runtime", "type"})
+
+#: COMPONENTS entries that are controller plumbing, not control components.
+_NON_CONTROL_COMPONENTS = frozenset({"LayerController"})
+
+#: api.rst autosummary entries that are not control components.
+_NON_CONTROL_DOC_ENTRIES = frozenset({"BaseControl", "LocaleConfig", "locale"})
 
 #: Every miss-points here — the scaffold is the happy path, this test is the net.
 _SCAFFOLD = "Prefer: npm run new-control -- <NameControl>"
@@ -129,26 +136,51 @@ class TestPythonPackage:
 class TestJsRegistries:
     def test_listed_in_components_constant(self, controls: set[str]):
         text = _read(PKG / "js" / "core" / "lifecycle" / "component.ts")
-        missing = [n for n in sorted(controls) if f'{n}: "{n}"' not in text]
-        assert not missing, (
-            f"missing from core/lifecycle/component.ts COMPONENTS: {missing}\n"
-            f'Add `{{Name}}: "{{Name}}",`. {_SCAFFOLD}'
+        rows = [
+            n
+            for n in re.findall(r'^\s+(\w+): "\w+",', text, re.M)
+            if n not in _NON_CONTROL_COMPONENTS
+        ]
+        assert rows, "parsed no COMPONENTS entries from component.ts"
+        assert controls, "control set is empty"
+        diff = diff_name_table(rows, controls)
+        assert not diff.tableOnly and not diff.setOnly, (
+            f"core/lifecycle/component.ts COMPONENTS is out of sync: "
+            f"table-only={diff.tableOnly} set-only={diff.setOnly}\n"
+            f'Add `{{Name}}: "{{Name}}",` or remove the stale entry. {_SCAFFOLD}'
         )
+
+
+def _autosummary_entries(text: str) -> list[str]:
+    """Names in api.rst's autosummary block, ignoring other directives."""
+    block = re.search(r"^\.\. autosummary::\n(?:.*\n)*?(?=^\.\. |\Z)", text, re.M)
+    assert block, "api.rst has no autosummary directive"
+    return re.findall(r"^\s+([A-Za-z]\w*)\s*$", block.group(0), re.M)
 
 
 class TestDocs:
     def test_api_rst_lists_controls(self, controls: set[str]):
         text = _read(ROOT / "doc" / "source" / "api.rst")
-        missing = [
-            n for n in sorted(controls) if not re.search(rf"^\s+{n}\s*$", text, re.M)
+        rows = [
+            n for n in _autosummary_entries(text) if n not in _NON_CONTROL_DOC_ENTRIES
         ]
-        assert not missing, f"missing from doc/source/api.rst: {missing}\n{_SCAFFOLD}"
+        assert rows, "parsed no autosummary entries from api.rst"
+        assert controls, "control set is empty"
+        diff = diff_name_table(rows, controls)
+        assert not diff.tableOnly and not diff.setOnly, (
+            f"doc/source/api.rst is out of sync: table-only={diff.tableOnly} "
+            f"set-only={diff.setOnly}\n{_SCAFFOLD}"
+        )
 
     def test_readme_table_lists_controls(self, controls: set[str]):
         text = _read(ROOT / "README.md")
-        missing = [n for n in sorted(controls) if f"**{n}**" not in text]
-        assert not missing, (
-            f"missing from README.md features table: {missing}\n{_SCAFFOLD}"
+        rows = re.findall(r"\*\*([A-Za-z]\w*Control)\*\*", text)
+        assert rows, "parsed no **XControl** entries from README.md"
+        assert controls, "control set is empty"
+        diff = diff_name_table(rows, controls)
+        assert not diff.tableOnly and not diff.setOnly, (
+            f"README.md features table is out of sync: table-only="
+            f"{diff.tableOnly} set-only={diff.setOnly}\n{_SCAFFOLD}"
         )
 
 

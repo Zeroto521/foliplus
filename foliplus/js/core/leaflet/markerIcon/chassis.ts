@@ -14,6 +14,9 @@ import { isFiniteNumber } from "#core/value/index.js";
  *  background-position offset of one preset cell. */
 type ChassisSprite = { url: string; position: string };
 
+/** One source's natural icon geometry: the box and the anchor it scales about. */
+type SpriteBase = { width: number; height: number; anchorX: number; anchorY: number };
+
 /** The chassis sprite per preset name, read once from the live stylesheet
  *  (never hardcoded — the CDN URL is read, not written) or from an author
  *  div's inline style. Null-cached means "not readable here" (jsdom without a
@@ -63,26 +66,31 @@ const readChassisSprite = (
   return sprite;
 };
 
-/** Scale the built-in 25x41 marker box (and its [12,41] anchor) to a declared
- *  whole-icon pixel edge. The height/width ratio and the anchor's relative
- *  position are preserved, so the pin tip stays pinned and the glyph grows or
- *  shrinks as ONE box rather than a stretched glyph in a fixed frame. An
- *  absent/invalid declared size falls through to the built-in dimensions. */
+/** Scale a source's natural box and anchor to a declared whole-icon pixel
+ *  edge. One rule for every source (divIcon or sprite): the factor is
+ *  declared/width, the box grows by it, the horizontal anchor (a centre) is
+ *  floored so it stays inside the box, and the vertical anchor (the pin tip) is
+ *  rounded. An absent/invalid declared size is a no-op: factor 1, declared
+ *  false, the base geometry unchanged. */
+type IconScalePlan = {
+  factor: number;
+  declared: boolean;
+  size: [number, number];
+  anchor: [number, number];
+};
+
 const scaleBox = (
-  baseWidth: number,
-  baseHeight: number,
+  base: SpriteBase,
   declaredSize: number | undefined,
-): { size: [number, number]; anchor: [number, number] } => {
-  if (!isFiniteNumber(declaredSize) || declaredSize <= 0) {
-    return {
-      size: [baseWidth, baseHeight],
-      anchor: [Math.floor(baseWidth / 2), baseHeight],
-    };
-  }
-  const scale = declaredSize / baseWidth;
+): IconScalePlan => {
+  const size =
+    isFiniteNumber(declaredSize) && declaredSize > 0 ? declaredSize : undefined;
+  const factor = size === undefined ? 1 : size / base.width;
   return {
-    size: [Math.round(declaredSize), Math.round(baseHeight * scale)],
-    anchor: [Math.floor((baseWidth / 2) * scale), Math.round(baseHeight * scale)],
+    factor,
+    declared: size !== undefined,
+    size: [Math.round(base.width * factor), Math.round(base.height * factor)],
+    anchor: [Math.floor(base.anchorX * factor), Math.round(base.anchorY * factor)],
   };
 };
 /** Awesome-markers sprite natural box (the CDN's real geometry).
@@ -98,7 +106,6 @@ const AWESOME_MARKERS_DEFAULT_SIZE: [number, number] = [35, 45];
  *  [12,41], so a single hard-coded BASE_WIDTH would mis-scale one of them
  *  (the defect the task pins). Falls back to the awesome-markers default
  *  when the author names no size. */
-type SpriteBase = { width: number; height: number; anchorX: number; anchorY: number };
 const spriteBaseOf = (author: unknown): SpriteBase => {
   const opts = (
     author as {
@@ -155,4 +162,5 @@ const applyDeclaredIconScale = (
   div.appendChild(inner);
 };
 
+export type { IconScalePlan, SpriteBase };
 export { applyDeclaredIconScale, readChassisSprite, scaleBox, spriteBaseOf };

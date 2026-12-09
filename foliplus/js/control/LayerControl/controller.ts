@@ -42,6 +42,7 @@ import {
   type BorderPatch,
   COMMAND_TYPES,
   type Command,
+  type CommandOutcome,
   type CreateCanvasAPI,
   type CreateCanvasOpts,
   type CreateColorAPI,
@@ -362,8 +363,7 @@ class LayerController implements LayerAPI {
    *  controller's. */
   private readonly filterAdapter: Parameters<FilterStore["setAdapter"]>[0] = {
     read: () => this.orderDoc?.filters,
-    write: (filters, layerId) =>
-      this.persistenceFilterDoc.writeFilterDoc(filters, layerId),
+    write: filters => this.persistenceFilterDoc.writeFilterDoc(filters),
   };
   /** Generic filter hosts already registered on the store, per layer id. */
   /** The generic filter's hidden-leaf set per layer id, kept so the label
@@ -522,7 +522,6 @@ class LayerController implements LayerAPI {
     this.persistenceFilterDoc = createPersistenceFilterDoc({
       docOf: () => this.orderDoc,
       apply: cmd => this.applyCommand(cmd),
-      dataChanged: id => this.dataChanged(id),
     });
     this.persistenceSavedOrder = createPersistenceSavedOrder({
       docOf: () => this.orderDoc,
@@ -878,15 +877,14 @@ class LayerController implements LayerAPI {
     return this.lastView;
   }
 
-  /** Dispatch one validated command. applyOrder, the intent stamp and the
-   *  single order-doc write live in command/dispatch.ts; this method only wires
-   *  the controller's ports, so control-side callers cannot bypass validation
-   *  or add a second apply funnel. */
-  /** Public only as query/api.ts's forwardDispatch target: the one write
-   *  funnel stays here, no caller gains a second apply path. */
-  applyCommand(cmd: Command): void {
-    const apply = (next: Command): void => {
-      dispatchCommand(next, {
+  /** Dispatch one command and return its outcome; applyOrder, the intent
+   *  stamp, the rejection and the single order-doc write live in
+   *  command/dispatch.ts. Public only as query/api.ts's forwardDispatch target:
+   *  the one write funnel stays here, so callers cannot bypass validation or
+   *  add a second apply path. */
+  applyCommand(cmd: Command): CommandOutcome {
+    const apply = (next: Command): CommandOutcome => {
+      return dispatchCommand(next, {
         current: this.orderDoc,
         layers: this.layerRegistry.layers,
         assign: doc => {
@@ -912,7 +910,7 @@ class LayerController implements LayerAPI {
         },
       });
     };
-    forwardDispatch(cmd, { applyCommand: apply });
+    return forwardDispatch(cmd, { applyCommand: apply });
   }
 
   private markRetirementReplacement(id: string): void {
@@ -1208,10 +1206,10 @@ class LayerController implements LayerAPI {
     return this.counts.getFeatureCount(id);
   }
 
-  /** Bump a layer's content version so the count cache recomputes on the
-   *  next read. Single source of count invalidation: content changes call
-   *  this, style changes never do. */
+  /** The one content-change funnel: derived snapshot, filter classes and the
+   *  count cache all follow before the terminal event; style changes never do. */
   dataChanged(id: string): void {
+    this.filterHost.contentChanged(id);
     this.counts.dataChanged(id);
   }
 

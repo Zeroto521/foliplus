@@ -61,6 +61,7 @@ type FilterHost = {
   commit(id: string, filter: LayerFilter | undefined): void;
   applyClass(id: string, filter: LayerFilter | undefined, forceAll?: boolean): void;
   replay(id: string): void;
+  contentChanged(id: string): void;
 };
 
 const createFilterHost = (deps: FilterHostDeps): FilterHost => {
@@ -235,7 +236,24 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     applyClass(id, filter, true);
   };
 
-  return { ensureHost, hasFields, dimensions, counts, commit, applyClass, replay };
+  /** The content funnel's cascade: one content change moves the feature
+   *  snapshot, the leaf-set memo and the applied filter classes together. */
+  const contentChanged = (id: string): void => {
+    const runtime = deps.getUI()?.runtimeStore;
+    invalidateFilterLeafSet(runtime?.invalidateFilterSnapshot(id));
+    replay(id);
+  };
+
+  return {
+    ensureHost,
+    hasFields,
+    dimensions,
+    counts,
+    commit,
+    applyClass,
+    replay,
+    contentChanged,
+  };
 };
 
 export { createFilterHost };

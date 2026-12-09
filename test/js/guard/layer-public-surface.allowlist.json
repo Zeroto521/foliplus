@@ -94,10 +94,6 @@
     }
   },
   "foliplus/js/control/HeatmapControl/render/init.ts": {
-    "filterStep": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
     "normalizeFilter": {
       "reason": "normalizeFilter is named non-public in the filter sub-contract (extensions-contract 3.5); the clamp needs the owner's LayerSnapshot, which filterStore does not hold, so it cannot be internalized without moving snapshot knowledge into the store.",
       "card": "#1776"
@@ -128,10 +124,6 @@
     }
   },
   "foliplus/js/control/HeatmapControl/scan/filter.ts": {
-    "dropStaleFilter": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
-      "card": "#1776"
-    },
     "normalizeFilter": {
       "reason": "normalizeFilter is named non-public in the filter sub-contract (extensions-contract 3.5); the clamp needs the owner's LayerSnapshot, which filterStore does not hold, so it cannot be internalized without moving snapshot knowledge into the store.",
       "card": "#1776"
@@ -144,12 +136,6 @@
   "foliplus/js/control/MeasureControl/index.ts": {
     "ensureLayerAPI": {
       "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
-      "card": "#1776"
-    }
-  },
-  "foliplus/js/control/MeasureControl/manager/filter.ts": {
-    "matchesValues": {
-      "reason": "filter engine helpers are S2 public sub-contracts; admitted until the public filterStore seam covers them tracked in #1776",
       "card": "#1776"
     }
   },
