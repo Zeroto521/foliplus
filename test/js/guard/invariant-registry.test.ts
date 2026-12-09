@@ -130,4 +130,62 @@ describe("#5 priority chain scan", () => {
       ),
     ).toEqual([]);
   });
+
+  it("reports a two-word chain that never mentions intent (R1)", () => {
+    expect(
+      priorityChainViolations(
+        "const injected = declared ?? authorDefault;",
+        "foliplus/js/control/LayerControl/domain/count.ts",
+      ),
+    ).not.toEqual([]);
+  });
+
+  it("caps the owner chain: a second chain in the owner file is reported (R2)", () => {
+    const source = [
+      "return input.declared() ?? input.authorDefault ?? 1;",
+      "const injected = declared ?? authorDefault;",
+    ].join("\n");
+    const violations = priorityChainViolations(
+      source,
+      "foliplus/js/core/layer/paintObservation.ts",
+    );
+    expect(violations.some(v => v.includes("rebuilt outside"))).toBe(true);
+    expect(violations.some(v => v.includes("allowlist stale"))).toBe(false);
+  });
+
+  it("fails when the owner chain disappears (stale, R3)", () => {
+    expect(
+      priorityChainViolations(
+        "const x = 1;",
+        "foliplus/js/core/layer/paintObservation.ts",
+      ),
+    ).toContainEqual(expect.stringContaining("allowlist stale: expected 1, found 0"));
+  });
+
+  it("joins continuation lines before matching (R4)", () => {
+    expect(
+      priorityChainViolations(
+        "const injected = intent\n  ?? declared;",
+        "foliplus/js/control/LayerControl/domain/count.ts",
+      ),
+    ).not.toEqual([]);
+  });
+
+  it("keeps a joined dimension seam green (R6)", () => {
+    expect(
+      priorityChainViolations(
+        "const value = intent\n  ?? declared\n  ?? defaults;",
+        "foliplus/js/core/layer/resolve/dimension/label.ts",
+      ),
+    ).toEqual([]);
+  });
+
+  it("ignores priority words in comments", () => {
+    expect(
+      priorityChainViolations(
+        "// declared ?? authorDefault is the owner adapter chain",
+        "foliplus/js/control/LayerControl/domain/count.ts",
+      ),
+    ).toEqual([]);
+  });
 });
