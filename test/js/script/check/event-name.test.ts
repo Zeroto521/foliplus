@@ -222,6 +222,12 @@ describe("event catalog guard", () => {
     ).toMatch(/not in EVENTS/);
   });
 
+  it("turns RED on a duplicated catalog row", () => {
+    const catalog = [...realCatalog(), realCatalog()[0]];
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(violations.some(v => /more than once/.test(v.reason))).toBe(true);
+  });
+
   it("turns RED on an EVENTS entry missing from the catalog", () => {
     const catalog = realCatalog().filter(row => row.value !== EVENTS.LAYER_CHANGE);
     const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());

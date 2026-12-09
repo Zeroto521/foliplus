@@ -178,6 +178,18 @@ const findEventCatalogDrift = (entries, catalog, policies) => {
   const violations = [];
   const sourceNames = new Set(entries.map(e => e.value));
   const catalogNames = new Set(catalog.map(r => r.value));
+  const duplicateNames = catalog
+    .map(r => r.value)
+    .filter((value, index, all) => all.indexOf(value) !== index);
+  if (duplicateNames.length > 0) {
+    violations.push({
+      value: [...new Set(duplicateNames)].join(", "),
+      line: 0,
+      file: "doc",
+      reason: "the event catalog documents the same event more than once",
+      fix: "keep exactly one catalog row per event",
+    });
+  }
   if (catalog.length === 0) {
     violations.push({
       value: "(catalog)",
