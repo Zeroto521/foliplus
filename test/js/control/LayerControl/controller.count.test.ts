@@ -320,7 +320,7 @@ describe("LayerController", () => {
       // forgetCount deletes both maps' entries for the departed id, so a
       // re-add recomputes and a long session does not grow them forever.
       expect(cache.has("gone")).toBe(false);
-      expect(layerMod.revisionStore.get("layer:gone")).toBe(0);
+      expect(layerMod.revisionStore.get("layer:gone", manager.layerRegistry)).toBe(0);
     });
 
     it("counts only data features when a label sub-group is nested under mainLayer", () => {
@@ -566,7 +566,7 @@ describe("LayerController", () => {
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
       manager.dataChanged("alpha");
-      expect(layerMod.revisionStore.get("layer:alpha")).toBe(1);
+      expect(layerMod.revisionStore.get("layer:alpha", manager.layerRegistry)).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
         { id: "alpha" },
@@ -576,7 +576,7 @@ describe("LayerController", () => {
         },
       );
       manager.dataChanged("alpha");
-      expect(layerMod.revisionStore.get("layer:alpha")).toBe(2);
+      expect(layerMod.revisionStore.get("layer:alpha", manager.layerRegistry)).toBe(2);
     });
 
     it("the count cache follows the funnel revision, not a private version map", () => {
@@ -602,7 +602,7 @@ describe("LayerController", () => {
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
       manager.refreshCount("once");
-      expect(layerMod.revisionStore.get("layer:once")).toBe(1);
+      expect(layerMod.revisionStore.get("layer:once", manager.layerRegistry)).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
         { id: "once" },

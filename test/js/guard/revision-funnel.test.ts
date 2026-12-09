@@ -37,6 +37,8 @@ const BANNED = [
   { key: "revisionStore.bump", re: /\brevisionStore\s*\.\s*bump\s*\(/g },
   { key: "countCache.set", re: /\bcountCache\s*\.\s*set\s*\(/g },
   { key: "countCache.delete", re: /\bcountCache\s*\.\s*delete\s*\(/g },
+  { key: "revisionStore.clear", re: /\brevisionStore\s*\.\s*clear\s*\(/g },
+  { key: "revisionStore.delete", re: /\brevisionStore\s*\.\s*delete\s*\(/g },
   // The view-version bump has its own single-site count test below.
 ] as const;
 
@@ -68,6 +70,12 @@ const LEGACY: LegacySite[] = [
     key: "countCache.delete",
     count: 1,
     why: "the single feature-count cache forget site",
+  },
+  {
+    file: "control/LayerControl/domain/count.ts",
+    key: "revisionStore.delete",
+    count: 1,
+    why: "unregister drops the layer's scope row; it is a forget, not an invalidation",
   },
   {
     file: "core/layer/runtime/presence.ts",
@@ -157,6 +165,50 @@ describe("revision funnel", () => {
       ),
       "a second countCache.set is a second count writer",
     ).toEqual(["control/ScaleControl/const.ts:countCache.set has 1 sites, admitted 0"]);
+  });
+
+  it("kills a revision-store clear injected outside the funnel", () => {
+    expect(
+      findBumps(
+        {
+          "control/ScaleControl/const.ts":
+            "const probe = () => revisionStore.clear();\n",
+        },
+        false,
+      ),
+      "a revision-store clear is a global reset channel",
+    ).toEqual([
+      "control/ScaleControl/const.ts:revisionStore.clear has 1 sites, admitted 0",
+    ]);
+  });
+
+  it("kills a revision-store delete injected outside the funnel", () => {
+    expect(
+      findBumps(
+        {
+          "control/ScaleControl/const.ts":
+            'const probe = () => revisionStore.delete("layer:injected");\n',
+        },
+        false,
+      ),
+      "an unadmitted revisionStore.delete drops a scope outside the funnel",
+    ).toEqual([
+      "control/ScaleControl/const.ts:revisionStore.delete has 1 sites, admitted 0",
+    ]);
+  });
+
+  it("keeps the admitted revision-store delete live", () => {
+    const sources = realSources();
+    const count = "control/LayerControl/domain/count.ts";
+    sources[count] = sources[count].replace(
+      "revisionStore.delete(",
+      "revisionStore.deleteProbe(",
+    );
+    expect(
+      findBumps(sources).some(problem =>
+        problem.startsWith(count + ":revisionStore.delete: 1 admitted sites are gone"),
+      ),
+    ).toBe(true);
   });
 
   it("keeps the view-version bump in its single controller port", () => {

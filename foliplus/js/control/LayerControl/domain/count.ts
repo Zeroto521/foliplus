@@ -58,7 +58,9 @@ const createCounts = (deps: CountsDeps) => {
     /** Single source of count invalidation: content changes bump the layer's
      *  content version; style changes never do. */
     dataChanged(id: string, cause: "count" | "direct" = "direct"): void {
-      revisionStore.bump(layerKeyOf(id));
+      // The registry is the per-map identity: one LayerControl owns one registry,
+      // so a layer id shared by two maps keeps one revision row per map.
+      revisionStore.bump(layerKeyOf(id), registryOf());
       publish(
         eventsOf(),
         EVENTS.LAYER_ITEM_CONTENT_CHANGE,
@@ -121,7 +123,7 @@ const createCounts = (deps: CountsDeps) => {
       const layerInfo = registryOf().get(id);
       if (!layerInfo) return null;
       if (layerInfo.role === ROLE.BASE) return undefined;
-      const dataVersion = revisionStore.get(layerKeyOf(id));
+      const dataVersion = revisionStore.get(layerKeyOf(id), registryOf());
       const cached = countCache.get(id);
       if (cached?.dataVersion === dataVersion) return cached.count;
       const count = this.computeFeatureCount(id, layerInfo);
@@ -148,7 +150,7 @@ const createCounts = (deps: CountsDeps) => {
     /** Remove one layer's count-cache state on unregister. */
     forgetCount(id: string): void {
       countCache.delete(id);
-      revisionStore.delete(layerKeyOf(id));
+      revisionStore.delete(layerKeyOf(id), registryOf());
     },
 
     /** Emit-only provider notification; the one subscriber enters dataChanged. */
