@@ -176,6 +176,7 @@ const createFilterStore = (
       // user taking the slot, including re-affirming a seeded filter.
       if (filtersEqual(next, current) && (owned || next === undefined)) return false;
       commit(layerId, name, next);
+      host.invalidate?.();
       host.apply(next);
       host.publish?.(next);
       return true;
@@ -227,6 +228,7 @@ const createFilterStore = (
       dropSource(layerId, source);
       const host = hosts.get(keyOf(layerId, source));
       const declared = declarations.get(layerId)?.get(source);
+      host?.invalidate?.();
       host?.apply(declared);
       host?.publish?.(declared);
     },

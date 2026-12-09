@@ -164,6 +164,44 @@ describe("derived filter/type write funnels", () => {
   }
 });
 
+describe("second mirror write point", () => {
+  it("flags a write outside the declared funnel", () => {
+    const root = mkdtempSync(join(tmpdir(), "derived-write-second-"));
+    try {
+      const hostDir = join(root, "foliplus", "js", "control", "LayerControl", "domain");
+      const strayDir = join(root, "foliplus", "js", "control", "Y");
+      mkdirSync(hostDir, { recursive: true });
+      mkdirSync(strayDir, { recursive: true });
+      writeFileSync(
+        join(hostDir, "filterHost.ts"),
+        [
+          "function commit(layerInfo: { filter?: unknown }) {",
+          "  layerInfo.filter = 1;",
+          "}",
+          "export { commit };",
+        ].join("\n"),
+      );
+      writeFileSync(
+        join(strayDir, "y.ts"),
+        ["const li = { filter: 0 };", "li.filter = 2;"].join("\n"),
+      );
+      const sites = collect(root);
+      expect(sites.map(s => `${s.file}:${s.enclosing}`).sort()).toEqual([
+        "foliplus/js/control/LayerControl/domain/filterHost.ts:commit",
+        "foliplus/js/control/Y/y.ts:(top-level)",
+      ]);
+      const allowed = ALLOWED.filter;
+      const isAllowed = (site: Site): boolean =>
+        allowed.some(a => a.file === site.file && a.funnels.includes(site.enclosing));
+      expect(sites.filter(s => !isAllowed(s)).map(s => s.file)).toEqual([
+        "foliplus/js/control/Y/y.ts",
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("scan semantics", () => {
   it("goes RED for a bare write, including through an alias, and ignores prose/strings", () => {
     const root = mkdtempSync(join(tmpdir(), "derived-write-"));

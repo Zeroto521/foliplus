@@ -30,6 +30,11 @@ interface FilterSourceHost {
   normalize(filter: LayerFilter): LayerFilter;
   /** Write the committed filter to the surface's carrier. */
   apply(filter: LayerFilter): void;
+  /** Drop any memoised leaf-set for this surface before `apply` consumes the
+   *  new filter. Called by the store inside its one commit, so a surface that
+   *  keeps such a cache never needs a second invalidation path. Absent = the
+   *  surface keeps no such cache. */
+  invalidate?(): void;
   /** Announce the change. Absent = no notification. */
   publish?(filter: LayerFilter): void;
   /** The surface's filterable dimensions, in display order. */
