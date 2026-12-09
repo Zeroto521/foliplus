@@ -5,6 +5,16 @@
 // validates shared/invariantRegistry.ts against the guard directory, requires
 // every declared probe to report, and derives the missing #5 priority-chain
 // scan from the same table (no second guard file).
+//
+// Batch-K mutation map (R ids from the batch note; the review that proposed
+// them is not in the repo, so the mapping lives here):
+//   R1 delete one owner-guard row      -> "rejects a guarded row with no owner guard"
+//                                        + "rejects an owner guard that is not on disk"
+//   R2 a probe reports nothing        -> "declares only probes that are registered and report"
+//   R3 duplicate probe registration   -> shared/guardHygiene.test.ts "rejects a duplicate probe name"
+//   R4 mutate the returned probe list -> shared/guardHygiene.test.ts "hands out a frozen copy"
+//   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
+//   R6 delete a guard's RED self-test  -> NOT covered; no assertion owns this yet.
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
 import {
