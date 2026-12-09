@@ -524,7 +524,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "resolve-once":
     "the order resolve facade is called once per apply; no second projection or control-side resolve call",
   "invariant-registry":
-    "the §8 invariant registry names one owner guard per invariant, declares only live probes, and derives the #5 priority-chain scan",
+    "the section 8 invariant registry names one owner guard per invariant, declares only live probes, and derives the #5 priority-chain scan",
   "controller-size":
     "controller.ts raw lines only ratchet down; every I10a split batch lowers the pin and regrowth fails",
   "underscore-prefix":

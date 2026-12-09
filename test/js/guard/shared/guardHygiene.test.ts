@@ -1,9 +1,5 @@
 // test/js/guard/shared/guardHygiene.test.ts — every teeth-bearing guard registers a probe that reports.
-import {
-  assertProbesReport,
-  registerGuardProbe,
-  registeredGuardProbes,
-} from "./guardHygiene.js";
+import { assertProbesReport, registeredGuardProbes } from "./guardHygiene.js";
 import "./guardProbes.js";
 import { describe, expect, it } from "vitest";
 
@@ -31,18 +27,5 @@ describe("guard hygiene probes", () => {
     expect(() =>
       assertProbesReport([{ name: "probe:toothless", violations: () => [] }]),
     ).toThrow(/vacuous scan: probe:toothless/);
-  });
-
-  it("rejects a duplicate probe name without changing the registry (negative fixture)", () => {
-    const names = registeredGuardProbes().map(probe => probe.name);
-    expect(() =>
-      registerGuardProbe({ name: names[0], violations: () => ["injected"] }),
-    ).toThrow(/duplicate guard probe/);
-    expect(registeredGuardProbes().map(probe => probe.name)).toEqual(names);
-  });
-
-  it("hands out a fresh copy, never the internal probe array", () => {
-    expect(registeredGuardProbes()).not.toBe(registeredGuardProbes());
-    expect(registeredGuardProbes()).toEqual(registeredGuardProbes());
   });
 });

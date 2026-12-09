@@ -1,4 +1,4 @@
-// test/js/guard/shared/invariantRegistry — the §8 invariants, their owner guards, and the #5 scan.
+// test/js/guard/shared/invariantRegistry — the section 8 invariants, their owner guards, and the #5 scan.
 //
 // The design note lists 13 invariants with a guard idea per row. Nothing tied
 // that list to the guard tree: a row could lose its guard and stay green
@@ -14,7 +14,7 @@ import { codeOnly } from "./vocabulary-scan.js";
 
 type InvariantStatus = "guarded" | "test-only" | "waived";
 
-/** One §8 row: the invariant, the guard(s) that own it, and how it is proven. */
+/** One section 8 row: the invariant, the guard(s) that own it, and how it is proven. */
 type InvariantEntry = {
   readonly id: number;
   readonly invariant: string;
@@ -27,7 +27,7 @@ type InvariantEntry = {
   readonly reason?: string;
 };
 
-/** The one table. Keep it in §8 order. */
+/** The one table. Keep it in section 8 order. */
 const INVARIANTS: readonly InvariantEntry[] = [
   {
     id: 1,
@@ -90,10 +90,10 @@ const INVARIANTS: readonly InvariantEntry[] = [
   {
     id: 8,
     invariant: "rejections return a reasonCode and no side effect",
-    status: "waived",
-    guards: [],
+    status: "guarded",
+    guards: ["command-type-vocabulary"],
     reason:
-      "P2 carried by task-264 (in_progress): the reasonCode contract is not in production yet; re-home this row when it lands",
+      "A1 landed in #2043: dispatch returns a COMMAND_REJECTION member and the three rejection tests assert no port ran. the retired A1 card was deleted, not pending; the guard owns the vocabulary, the no-side-effect half is pinned by command/dispatch.test.ts",
   },
   {
     id: 9,
@@ -136,7 +136,7 @@ const INVARIANTS: readonly InvariantEntry[] = [
   },
 ];
 
-/** §8 has 13 rows; the registry may not drop or invent one. */
+/** section 8 has 13 rows; the registry may not drop or invent one. */
 const INVARIANT_IDS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 /** Validate the table itself. Returns human-readable problems; empty is green. */
@@ -152,7 +152,7 @@ const validateInvariantRegistry = (
   }
   for (const entry of entries) {
     if (!INVARIANT_IDS.includes(entry.id)) {
-      problems.push(`#${entry.id}: not a §8 invariant`);
+      problems.push(`#${entry.id}: not a section 8 invariant`);
     }
     if (entry.invariant.trim().length === 0) {
       problems.push(`#${entry.id}: empty invariant text`);

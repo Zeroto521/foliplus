@@ -1,4 +1,4 @@
-// test/js/guard/invariant-registry — the §8 invariant table has a live owner for every row.
+// test/js/guard/invariant-registry — the section 8 invariant table has a live owner for every row.
 //
 // A guard tree can grow while an invariant quietly loses its owner: nothing
 // compares the design note's rows with the files on disk. This meta-guard
@@ -36,7 +36,7 @@ const walk = (dir: string): string[] =>
 
 const rel = (path: string): string => relative(ROOT, path).replace(/\\/g, "/");
 
-describe("§8 invariant registry", () => {
+describe("section 8 invariant registry", () => {
   it("covers every invariant once, and every owner guard exists", () => {
     expect(validateInvariantRegistry(INVARIANTS, stem => guardStems.has(stem))).toEqual(
       [],
