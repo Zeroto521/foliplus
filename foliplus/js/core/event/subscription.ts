@@ -1,5 +1,4 @@
 // core/event/subscription — semantic-event subscriptions, merged per frame.
-import { EVENTS } from "./const.js";
 import { type ListenerPhase, ensureEvents } from "./eventBus.js";
 import type { EventMeta, EventPayloadMap } from "./type.js";
 import { throttleRaf } from "#platform/throttle.js";
@@ -111,34 +110,4 @@ const subscribe = <K extends keyof EventPayloadMap>(
   return teardown;
 };
 
-/** Which layers a subscription follows: a fixed id set, or a payload predicate. */
-type LayerPayload = EventPayloadMap[typeof EVENTS.LAYER_CHANGE];
-type LayerSelector = readonly string[] | ((payload: LayerPayload) => boolean);
-
-/** The layer preset over {@link subscribe}: LAYER_CHANGE, ids or predicate.
- *
- * This is a preset, not a second mechanism: it forwards to `subscribe` with
- * the layer channel and the id/predicate matcher. Following a different
- * channel means calling `subscribe` directly.
- */
-const subscribeLayers = (
-  map: L.Map,
-  selector: LayerSelector,
-  handler: (batch: readonly Delivery<typeof EVENTS.LAYER_CHANGE>[]) => void,
-  opts: SubscribeOptions = {},
-): (() => void) =>
-  subscribe(
-    map,
-    {
-      events: [EVENTS.LAYER_CHANGE],
-      match: payload => {
-        if (typeof selector === "function") return selector(payload);
-        const id = idOf(payload);
-        return id !== undefined && selector.includes(id);
-      },
-    },
-    handler,
-    opts,
-  );
-
-export { subscribe, subscribeLayers };
+export { subscribe };

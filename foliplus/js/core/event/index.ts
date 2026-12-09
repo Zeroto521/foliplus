@@ -1,6 +1,6 @@
 // core/event — cross-component event bus (per-map, singular dir).
 export { ensureEvents } from "./eventBus.js";
-export { subscribe, subscribeLayers } from "./subscription.js";
+export { subscribe } from "./subscription.js";
 export {
   EVENTS,
   EVENT_POLICY,
