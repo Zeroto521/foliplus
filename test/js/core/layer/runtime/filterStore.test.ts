@@ -48,6 +48,7 @@ const makeEnumHost = (domain: readonly string[]): FilterSourceHost => {
       return values.length > 0 ? { kind: "enum", field: "type", values } : undefined;
     },
     apply: vi.fn(),
+    invalidate: vi.fn(),
     publish: vi.fn(),
   };
 };
@@ -89,6 +90,37 @@ describe("filterStore — write funnel", () => {
     });
     expect(writes).toHaveLength(1);
     expect(writes[0].layerId).toBe("L1");
+  });
+
+  it("invalidates the leaf-set cache inside the commit, before apply and publish", () => {
+    const { store } = createMemoryStore();
+    const calls: string[] = [];
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      normalize: filter => filter,
+      invalidate: () => calls.push("invalidate"),
+      apply: () => calls.push("apply"),
+      publish: () => calls.push("publish"),
+    });
+    expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
+      true,
+    );
+    expect(calls).toEqual(["invalidate", "apply", "publish"]);
+  });
+
+  it("invalidates before re-applying a declaration on reset", () => {
+    const { store } = createMemoryStore();
+    const calls: string[] = [];
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      normalize: filter => filter,
+      invalidate: () => calls.push("invalidate"),
+      apply: () => calls.push("apply"),
+      publish: () => calls.push("publish"),
+    });
+    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    calls.length = 0;
+    store.reset("L1", FILTER_SOURCE.GENERIC);
+    expect(calls).toEqual(["invalidate", "apply", "publish"]);
   });
 
   it("reset(layerId, source) clears only that namespace and leaves siblings", () => {

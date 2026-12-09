@@ -195,6 +195,10 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     deps.filterStore.registerHost(id, FILTER_SOURCE.GENERIC, {
       normalize: (filter: LayerFilter) => filter,
       apply: (filter: LayerFilter) => applyClass(id, filter),
+      invalidate: () =>
+        invalidateFilterLeafSet(
+          deps.getUI()?.runtimeStore?.getFilterFeatures(id)?.features,
+        ),
       publish: () =>
         publish(
           deps.events,
@@ -208,16 +212,14 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     });
   };
 
-  /** The one write funnel: store_normalize/persist/apply/publish plus the
-   *  committed-value mirror on the registry row. Reset deletes intent. */
+  /** The registry-row mirror half of the write funnel: the store owns
+   *  normalize/persist/invalidate/apply/publish, and this keeps the committed
+   *  value on the row until A2-2 removes the mirror. Reset deletes intent. */
   // Named declaration, not an arrow: the derived-write guard pins the funnel
   // by the enclosing function name, so an anonymous site can never masquerade
   // as the one mirror write point.
   const commit = function commit(id: string, filter: LayerFilter | undefined): void {
     ensureHost(id);
-    invalidateFilterLeafSet(
-      deps.getUI()?.runtimeStore?.getFilterFeatures(id)?.features,
-    );
     if (filter === undefined) {
       deps.filterStore.reset(id, FILTER_SOURCE.GENERIC);
     } else {
