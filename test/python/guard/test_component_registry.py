@@ -135,11 +135,20 @@ def _glob_matches(path: str, pattern: str) -> bool:
     separators.
     """
     parts = pattern.split("/")
-    regex = "/".join(
-        ".*" if part == "**" else "[^/]*" if part == "*" else re.escape(part)
-        for part in parts
-    )
-    return re.fullmatch(regex, path) is not None
+    segments: list[str] = []
+    for index, part in enumerate(parts):
+        last = index == len(parts) - 1
+        if part == "**":
+            # A double star matches zero or more whole segments: a/**/b must
+            # also match a/b, so the separator is part of the optional group.
+            segments.append(".*" if last else "(?:[^/]+/)*")
+        elif part == "*":
+            segments.append("[^/]*")
+        else:
+            segments.append(re.escape(part))
+        if not last and part != "**":
+            segments.append("/")
+    return re.fullmatch("".join(segments), path) is not None
 
 
 def _vitest_index_problems(text: str, controls: set[str]) -> list[str]:
@@ -400,6 +409,8 @@ class TestRedTeeth:
             "foliplus/js/control/LayerControl/nested/index.ts", one
         )
         assert _glob_matches("foliplus/js/control/LayerControl/nested/index.ts", deep)
+        assert _glob_matches("a/x/b", "a/**/b")
+        assert _glob_matches("a/b", "a/**/b")
 
 
 class TestScaffoldWiring:
