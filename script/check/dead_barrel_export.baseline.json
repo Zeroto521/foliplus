@@ -673,22 +673,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/event/index.ts",
-      "symbol": "subscribeLayers",
-      "line": 3,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/event/subscription.ts",
-      "symbol": "subscribeLayers",
-      "line": 144,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/geocode/index.ts",
       "symbol": "BUILTIN_PROVIDERS",
       "line": 6,
