@@ -246,8 +246,8 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "mainBlob": "26b6ca090bc5d56eee05bc4a72f3d733f748692d",
-    "reason": "#1997 removes the persisted-condition write from the content funnel, so controller.ts drops from main's 2001 to 1999 and the ratchet is lowered to the measured value; main's pin is intentionally superseded, not reverted."
+    "mainBlob": "1e7fb121e4c465091387d02090a77abca0cca032",
+    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet is now the measured 2027. Main's pin is intentionally superseded, not reverted."
   },
   {
     "file": "test/js/guard/data-attribute-contract.test.ts",
