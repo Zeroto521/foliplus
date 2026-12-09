@@ -75,7 +75,6 @@ const showFocusDisabledHint = (
 };
 
 export {
-  focusDisabledLocaleKey,
   focusDisabledReason,
   focusDisabledText,
   showFocusDisabledHint,

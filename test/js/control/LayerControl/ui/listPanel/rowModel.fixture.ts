@@ -2,7 +2,9 @@
 import type { FolderView, LayerInfo, OrderView } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import type { RowsModelInput } from "#control/LayerControl/ui/listPanel/rowModel.js";
+import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
+
+type RowsModelInput = Parameters<typeof buildRowsModel>[0];
 
 /** Read the model inputs off a live UI without touching the DOM. */
 const modelInputOf = (ui: LayerUI): RowsModelInput => ({

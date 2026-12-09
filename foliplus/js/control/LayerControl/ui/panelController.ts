@@ -325,4 +325,4 @@ const attachPanel = (map: L.Map, controller: PanelController): (() => void) => {
 };
 
 export { DEFAULT_DISMISS, attachPanel, bindPanelPress, createPanel };
-export type { Dismiss, PanelController, PanelSpec };
+export type { Dismiss, PanelController };
