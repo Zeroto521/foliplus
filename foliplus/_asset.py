@@ -113,6 +113,10 @@ def _dist_signature(name: str | None = None) -> _DistSignature:
 # evict an entry and rebuild it, which costs time only - the key is complete,
 # so a rebuilt entry is never stale. The component set stays in the key so a
 # one-control page and a full page never share locale tables.
+# maxsize=8 is a memory bound, not a correctness bound: an evicted entry is
+# rebuilt from the same signature. The shared header has one entry per
+# dist/locale signature, so a normal page fits; raise it only with a measured
+# miss rate.
 @lru_cache(maxsize=8)
 def _build_shared_header_cached(
     dist_signature: _DistSignature,
@@ -233,6 +237,8 @@ def expected_artifacts() -> list[str]:
     return [p.name for name in names for p in control_assets(name)]
 
 
+# Same bounded memo as the shared header: eviction only recompiles the
+# template, never changes its output.
 @lru_cache(maxsize=8)
 def _build_component_template_cached(
     name: str, dist_signature: _DistSignature

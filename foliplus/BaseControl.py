@@ -262,6 +262,10 @@ class BaseControl(JSCSSMixin, MacroElement):
         ``<head>`` also guarantees they load before any control's body script runs.
         """
         figure = self.get_root()
+        # figure.header is branca's Element and _children is its name -> child
+        # mapping: a folium/branca private surface. The shared-asset tests in
+        # test/python/BaseControl/test_rendering.py pin the dedupe and suffix
+        # contract on this dict; keep the access here instead of spreading it.
         if isinstance(figure, Figure) and not any(
             getattr(child, _SHARED_ASSETS_MARKER, False)
             for child in figure.header._children.values()
