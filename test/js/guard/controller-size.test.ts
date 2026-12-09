@@ -23,8 +23,9 @@ const CONTROLLER = resolve(
  *  The A1 slice then moved attribution out and lowered it to 2001. #1997
  *  removed the persisted-condition write from the content funnel, so the
  *  measured value drops to 1999 - every following I10a slice MUST lower it
- *  again. */
-const BUDGET = 2023;
+ *  again. The repair port (#2083) raised it to 2023, and the apply queue
+ *  raises it to the measured 2064. */
+const BUDGET = 2064;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

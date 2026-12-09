@@ -40,6 +40,7 @@ import {
 } from "#core/event/index.js";
 import {
   type BorderPatch,
+  COMMAND_REJECTION,
   COMMAND_TYPES,
   type Command,
   type CommandOutcome,
@@ -263,6 +264,11 @@ class LayerController implements LayerAPI {
   });
   /** Only the nextViewVersion apply port increments this counter. */
   private viewVersion = 0;
+  /** One apply at a time: a reentrant call (an event handler or a port callback
+   *  dispatching while an outer apply is still running) is queued and drained
+   *  after the outer apply settles, never nested inside its effects. */
+  private applyInFlight = false;
+  private readonly applyQueue: Array<() => void> = [];
   /** The version most recently published on LAYER_VIEW_CHANGED. The one
    *  publication seam below never emits twice for a version, whether the
    *  version came from runEffects or from a panel-only bump. */
@@ -883,6 +889,41 @@ class LayerController implements LayerAPI {
    *  the one write funnel stays here, so callers cannot bypass validation or
    *  add a second apply path. */
   applyCommand(cmd: Command): CommandOutcome {
+    if (this.applyInFlight) {
+      // A dispatch from inside an apply's own effects (an event handler or a
+      // persistence adapter write) cannot nest: queue it and report that no
+      // synchronous outcome exists. The drain below still runs it exactly
+      // once, so a caller must not retry on this rejection.
+      this.applyQueue.push(() => this.runApply(cmd));
+      return { ok: false, reason: COMMAND_REJECTION.REENTRANT };
+    }
+    this.applyInFlight = true;
+    try {
+      return this.runApply(cmd);
+    } finally {
+      this.applyInFlight = false;
+      this.drainApplyQueue();
+    }
+  }
+
+  /** Run every queued apply in FIFO order, each as its own apply (own version
+   *  and operation). One queued command failing must not drop the rest. */
+  private drainApplyQueue(): void {
+    while (this.applyQueue.length > 0) {
+      const next = this.applyQueue.shift();
+      if (!next) continue;
+      this.applyInFlight = true;
+      try {
+        next();
+      } catch (err) {
+        this.log.warn("queued apply failed:", err);
+      } finally {
+        this.applyInFlight = false;
+      }
+    }
+  }
+
+  private runApply(cmd: Command): CommandOutcome {
     const apply = (next: Command): CommandOutcome => {
       return dispatchCommand(next, {
         current: this.orderDoc,
