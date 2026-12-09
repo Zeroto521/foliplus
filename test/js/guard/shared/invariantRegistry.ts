@@ -52,7 +52,7 @@ const INVARIANTS: readonly InvariantEntry[] = [
       "state-class-vocabulary",
     ],
     probeWaived:
-      "the owner guards carry their own negative controls (order-source, row-order-invariance, drag-row-source, state-class-vocabulary)",
+      "order-source, row-order-invariance and state-class-vocabulary carry their own negative controls; drag-row-source and panel-row-sequence have none yet, so this row is only partially covered",
   },
   {
     id: 3,
