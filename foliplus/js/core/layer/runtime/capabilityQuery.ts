@@ -86,34 +86,66 @@ const isVectorFamily = (layer: L.Layer): boolean => {
   return false;
 };
 
-/** Derive `kind` when the caller did not declare one.
- *
- *  `tile | vector` comes from the Leaflet layer family (GridLayer/TileLayer vs
- *  Path/Marker/LayerGroup) — the same probe family as capabilities. MarkerCluster
- *  may derive `"cluster"` so a folium plugin group still lands in the honest
- *  capability tier; callers should declare `kind: "cluster"` explicitly. */
-
-const deriveLayerKind = (opts: {
+/** The inputs kind derivation reads; `kind` is the caller's declaration and
+ *  wins before the table is consulted. */
+type KindDerivationInput = {
   kind?: LayerKind;
   color?: string | null;
   custom?: unknown;
   canvas?: boolean;
   layer?: L.Layer | null;
-}): LayerKind => {
-  if (opts.kind) return opts.kind;
-  if (opts.color != null) return CONST.LAYER_KIND.SOLID;
-  if (opts.custom !== undefined) return CONST.LAYER_KIND.CUSTOM;
-  if (opts.canvas && !opts.layer) return CONST.LAYER_KIND.CANVAS;
-  const layer = opts.layer;
-  if (layer && isMarkerCluster(layer)) return CONST.LAYER_KIND.CLUSTER;
-  if (layer && isTileFamily(layer)) return CONST.LAYER_KIND.TILE;
-  if (layer && isVectorFamily(layer)) return CONST.LAYER_KIND.VECTOR;
-  if (layer) return CONST.LAYER_KIND.VECTOR;
-  // No layer and no explicit non-layer carrier: a pending Leaflet-layer
-  // registration (folium script-stream). NOT "custom" — that kind means an
-  // explicit no-carrier third-party payload and would hide the entry from
-  // `hasUnresolvedLayers`.
-  return CONST.LAYER_KIND.VECTOR;
 };
 
-export { findLayer, isLayerInPanes, paintsAtZoom, deriveLayerKind };
+/** One derivation source, highest priority first: when the caller declares no
+ *  kind, the first row whose `matches` answers wins. The order is the contract
+ *  (color carrier > custom payload > canvas > Leaflet family probes), so a new
+ *  source is one row here - never a second if in deriveLayerKind. */
+const KIND_DERIVATIONS = [
+  {
+    kind: CONST.LAYER_KIND.SOLID,
+    matches: (input: KindDerivationInput) => input.color != null,
+  },
+  {
+    kind: CONST.LAYER_KIND.CUSTOM,
+    matches: (input: KindDerivationInput) => input.custom !== undefined,
+  },
+  {
+    kind: CONST.LAYER_KIND.CANVAS,
+    matches: (input: KindDerivationInput) => Boolean(input.canvas) && !input.layer,
+  },
+  {
+    kind: CONST.LAYER_KIND.CLUSTER,
+    matches: (input: KindDerivationInput) =>
+      input.layer != null && isMarkerCluster(input.layer),
+  },
+  {
+    kind: CONST.LAYER_KIND.TILE,
+    matches: (input: KindDerivationInput) =>
+      input.layer != null && isTileFamily(input.layer),
+  },
+  {
+    kind: CONST.LAYER_KIND.VECTOR,
+    matches: (input: KindDerivationInput) =>
+      input.layer != null && isVectorFamily(input.layer),
+  },
+] as const satisfies readonly {
+  kind: LayerKind;
+  matches: (input: KindDerivationInput) => boolean;
+}[];
+
+/** Derive `kind` when the caller did not declare one.
+ *
+ *  `tile | vector` comes from the Leaflet layer family (GridLayer/TileLayer vs
+ *  Path/Marker/LayerGroup) - the same probe family as capabilities. MarkerCluster
+ *  may derive `"cluster"` so a folium plugin group still lands in the honest
+ *  capability tier; callers should declare `kind: "cluster"` explicitly.
+ *
+ *  The fallback is vector, not custom: no layer and no explicit non-layer
+ *  carrier is a pending Leaflet-layer registration (folium script-stream), and
+ *  "custom" would hide the entry from `hasUnresolvedLayers`. */
+const deriveLayerKind = (opts: KindDerivationInput): LayerKind =>
+  opts.kind ??
+  KIND_DERIVATIONS.find(row => row.matches(opts))?.kind ??
+  CONST.LAYER_KIND.VECTOR;
+
+export { deriveLayerKind, findLayer, isLayerInPanes, paintsAtZoom };
