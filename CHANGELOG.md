@@ -121,7 +121,6 @@
 - `LayerControl`: folder names normalise the same whitespace set on both stacks so BOM/C0-C1 separators do not split a folder ([#2041](https://github.com/Zeroto521/foliplus/pull/2041))
 - `core/layer`: an invalid command is rejected with a closed reason code before any port runs, instead of being validated and then applied ([#2043](https://github.com/Zeroto521/foliplus/pull/2043))
 - `LayerControl` / `core/layer`: persisted state has one typed owner and readback surface — storage suffixes are classified, DOM intent is not read back, and folder-fold keys are normalised before pruning ([#2057](https://github.com/Zeroto521/foliplus/pull/2057))
-- `core/layer`: a failed order effect is repaired once and the remaining effects still run ([#2083](https://github.com/Zeroto521/foliplus/pull/2083))
 
 ## [v0.4.1] (2026-10-18)
 
