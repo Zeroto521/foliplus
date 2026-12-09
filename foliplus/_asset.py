@@ -118,6 +118,7 @@ def _build_shared_header_cached(
     dist_signature: _DistSignature,
     locale_signature: object,
     components: tuple[str, ...] | None,
+    locale_code: str | None,
 ) -> str:
     """Build the shared asset bundle (cache implementation).
 
@@ -158,7 +159,7 @@ def _build_shared_header_cached(
         "<script>\n"
         "window.foliplus = window.foliplus || {};\n"
         f"window.foliplus.localeTables = {_safe_json(_load_tables('common.*.json'))};\n"
-        f"window.foliplus.componentTables = {_safe_json(_component_tables_for(components))};\n"
+        f"window.foliplus.componentTables = {_safe_json(_component_tables_for(components, locale_code))};\n"
         f"window.foliplus.schema_fingerprint = {_safe_json(schema_fingerprint())};\n"
         "</script>\n"
         "<script>\n"
@@ -187,11 +188,18 @@ def _component_tables_for(
     }
 
 
-def _build_shared_header(components: Iterable[str] | None = None) -> str:
-    """Build the shared header, cached by dist freshness, locale bytes and the
-    figure's control set (so a one-control page and a full page differ)."""
+def _build_shared_header(
+    components: Iterable[str] | None = None,
+    locale_code: str | None = None,
+) -> str:
+    """Build the shared header, cached by dist freshness, locale bytes, the
+    figure's control set and the explicit locale code (so a one-control page,
+    a full page and an explicit-language page differ).
+    """
     key = None if components is None else tuple(sorted(set(components)))
-    return _build_shared_header_cached(_dist_signature(), _locale_signature(), key)
+    return _build_shared_header_cached(
+        _dist_signature(), _locale_signature(), key, locale_code
+    )
 
 
 def _load_asset(artifact: Path) -> str:

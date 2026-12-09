@@ -508,8 +508,19 @@ class TestLoadBuiltinTables:
             assert set(langs) == {"en"}
         assert "zh" not in en_only["HeatmapControl"]
         assert en_only["HeatmapControl"]["en"]["locale.code"] == "en"
-        # An unknown code is an empty payload, never the full table.
-        assert _load_component_tables("no-such-locale") == {}
+        zh_only = _load_component_tables("zh")
+        assert zh_only
+        for langs in zh_only.values():
+            assert set(langs) == {"zh"}
+        assert "en" not in zh_only["HeatmapControl"]
+
+    def test_load_component_tables_falls_back_to_en(self):
+        """An unknown code reads as English, never as the full table."""
+        fallback = _load_component_tables("no-such-locale")
+        assert fallback
+        for langs in fallback.values():
+            assert set(langs) == {"en"}
+        assert fallback["HeatmapControl"]["en"]["locale.code"] == "en"
 
     def test_load_component_tables_default_keeps_every_language(self):
         """The default stays unfiltered for runtime auto-detection."""

@@ -172,6 +172,28 @@ def test_shared_header_limits_component_tables_to_the_figure_controls(dist_copy)
     assert tables_of(_build_shared_header([])) == {}
 
 
+def test_shared_header_locale_code_trims_and_keeps_en_fallback(dist_copy):
+    """An explicit locale trims the payload; the default and cache stay intact."""
+
+    def tables_of(header: str) -> dict:
+        match = re.search(r"window\.foliplus\.componentTables = (.*?);\n", header, re.S)
+        assert match is not None
+        return json.loads(match.group(1))
+
+    components = ["LayerControl", "ExportControl"]
+    zh = tables_of(_build_shared_header(components, "zh"))
+    assert set(zh) == set(components)
+    assert all(set(langs) == {"zh"} for langs in zh.values())
+    assert all("en" not in langs for langs in zh.values())
+    # An illegal code falls back to en per component.
+    fallback = tables_of(_build_shared_header(components, "no-such-locale"))
+    assert all(set(langs) == {"en"} for langs in fallback.values())
+    # The default is not trimmed, and the code is part of the cache key.
+    full = tables_of(_build_shared_header(components))
+    assert any("zh" in langs for langs in full.values())
+    assert zh != full
+
+
 def test_component_tables_for_filters_an_explicit_locale_code():
     """An explicit locale_code trims languages; the default keeps them all.
 
@@ -189,8 +211,9 @@ def test_component_tables_for_filters_an_explicit_locale_code():
     assert set(en["LayerControl"]) == {"en"}
     assert "zh" not in json.dumps(en, ensure_ascii=False)
 
-    # An unknown code never falls back to the full table.
-    assert _component_tables_for(("LayerControl",), "no-such-locale") == {}
+    # An unknown code reads as English, never as the full table.
+    fallback = _component_tables_for(("LayerControl",), "no-such-locale")
+    assert set(fallback["LayerControl"]) == {"en"}
 
 
 def test_component_tables_for_multi_control_page_is_deterministic():
