@@ -200,37 +200,87 @@ const probeProblems = (
   return problems;
 };
 
-/** The user's choice, and the lower-precedence words it must not be recombined with. */
-const INTENT_WORD = /\bintent\b/;
-const OTHER_PRIORITY_WORD = /\bdeclared\b|\bauthor[A-Z]\w*/;
+/** The priority words a hand-written chain is assembled from. */
+const PRIORITY_WORD = [/\bintent\b/, /\bdeclared\b/, /\bauthorDefault\b/] as const;
 
 /** The one place a priority chain may be implemented. */
 const DIMENSION_SEAM = "/resolve/dimension/";
 
+/** An owner that keeps one adapter chain by design (section 5.2.1). */
+type OwnerChain = {
+  readonly file: string;
+  readonly anchor: string;
+  readonly expected: number;
+  readonly reason: string;
+};
+
+/** The only chains allowed outside the dimension seam, count-exact. */
+const OWNER_CHAINS: readonly OwnerChain[] = [
+  {
+    file: "foliplus/js/core/layer/paintObservation.ts",
+    anchor: "return input.declared() ?? input.authorDefault ?? 1;",
+    expected: 1,
+    reason:
+      "section 5.2.1 adapter form: the opacity owner keeps the chain; resolve/dimension/opacity only forwards",
+  },
+];
+
+const occurrences = (text: string, needle: string): number =>
+  text.split(needle).length - 1;
+
+/** Join continuation lines so a chain split over lines is still one statement. */
+const statementsOf = (lines: readonly string[]): { text: string; line: number }[] => {
+  const out: { text: string; line: number }[] = [];
+  let joined = "";
+  let start = 0;
+  lines.forEach((line, index) => {
+    if (joined.length === 0) start = index;
+    joined = joined.length === 0 ? line : `${joined} ${line.trim()}`;
+    const next = lines[index + 1] ?? "";
+    if (!/\?\?\s*$/.test(line) && !/^\s*\?\?/.test(next)) {
+      out.push({ text: joined, line: start + 1 });
+      joined = "";
+    }
+  });
+  if (joined.length > 0) out.push({ text: joined, line: start + 1 });
+  return out;
+};
+
 /**
  * Report priority-chain rebuilds in one source file. Comments are stripped
  * first; the dimension read seams are exempt because owning the chain is their
- * job. Two shapes are reported: a line that recombines the user's intent with a
- * lower-precedence word, and any read of a priority value through layerInfo.
- * An owner's adapter chain (declared ?? authorDefault ?? 1) never mentions
- * intent, so it stays green.
+ * job. A logical statement that mentions two priority words is reported unless
+ * it is the one allowlisted owner chain, and a layerInfo read is always
+ * reported. The owner allowlist is count-exact: a chain that disappears and a
+ * second one that appears both fail.
  */
 const priorityChainViolations = (source: string, relPath: string): string[] => {
-  if (relPath.replace(/\\/g, "/").includes(DIMENSION_SEAM)) return [];
+  const path = relPath.replace(/\\/g, "/");
+  if (path.includes(DIMENSION_SEAM)) return [];
   const violations: string[] = [];
-  const lines = codeOnly(source).split(/\r?\n/);
-  lines.forEach((line, index) => {
-    if (!line.includes("??")) return;
-    const where = `${relPath}:${index + 1}`;
-    if (/\?\?\s*layerInfo\./.test(line)) {
+  const code = codeOnly(source);
+  const owner = OWNER_CHAINS.find(entry => entry.file === path);
+  for (const statement of statementsOf(code.split(/\r?\n/))) {
+    if (!statement.text.includes("??")) continue;
+    const where = `${path}:${statement.line}`;
+    if (/\?\?\s*layerInfo\./.test(statement.text)) {
       violations.push(`${where}: priority chain reads layerInfo`);
     }
-    if (INTENT_WORD.test(line) && OTHER_PRIORITY_WORD.test(line)) {
+    const words = PRIORITY_WORD.filter(pattern => pattern.test(statement.text)).length;
+    if (words < 2) continue;
+    if (owner !== undefined && statement.text.includes(owner.anchor)) continue;
+    violations.push(`${where}: priority chain rebuilt outside the dimension registry`);
+  }
+  if (owner !== undefined) {
+    const found = occurrences(code, owner.anchor);
+    if (found !== owner.expected) {
       violations.push(
-        `${where}: priority chain rebuilt outside the dimension registry`,
+        `${path}: owner chain allowlist stale: expected ${owner.expected}, found ${
+          found
+        }`,
       );
     }
-  });
+  }
   return violations;
 };
 
