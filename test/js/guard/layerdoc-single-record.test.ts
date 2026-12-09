@@ -59,6 +59,23 @@ const suffixDeclarations = (
   return out;
 };
 
+/** The one file that may spell the aggregated suffix literal. */
+const SUFFIX_ALLOWLIST: Record<string, string> = {
+  [LAYER_DOC]: "the aggregated record's suffix declaration",
+};
+
+/** Files spelling the layer_doc literal in code, whatever the declaration
+ *  shape (const, object value, template string, single or double quotes). */
+const suffixLiteralSites = (sources: Map<string, string>): Map<string, number> => {
+  const out = new Map<string, number>();
+  for (const [file, src] of sources) {
+    const hits =
+      codeOnly(src).match(/"layer_doc"|'layer_doc'|`layer_doc`/g)?.length ?? 0;
+    if (hits > 0) out.set(file, hits);
+  }
+  return out;
+};
+
 /** Files naming a pre-aggregation key in code (comments stripped). */
 const legacyKeyHits = (sources: Map<string, string>): Map<string, number> => {
   const hits = new Map<string, number>();
@@ -102,6 +119,22 @@ describe("LayerDoc stays one record", () => {
   it("declares the layer_doc suffix exactly once, in layerDoc.ts", () => {
     const declarations = suffixDeclarations(sources).filter(d => d.suffix === SUFFIX);
     expect(declarations).toEqual([{ file: LAYER_DOC, suffix: SUFFIX }]);
+  });
+
+  it("spells the layer_doc literal only at the allowlisted owner", () => {
+    const sites = suffixLiteralSites(sources);
+    expect([...sites.keys()].sort()).toEqual(Object.keys(SUFFIX_ALLOWLIST).sort());
+    for (const file of Object.keys(SUFFIX_ALLOWLIST)) {
+      expect(sites.has(file), `stale allowlist entry: ${file}`).toBe(true);
+    }
+  });
+
+  it("turns RED on a second layer_doc spelling in any shape", () => {
+    const injected = new Map(sources);
+    injected.set("core/layer/model/fake.ts", 'const KEY = "layer_doc";');
+    expect([...suffixLiteralSites(injected).keys()]).toContain(
+      "core/layer/model/fake.ts",
+    );
   });
 
   it("names the pre-aggregation keys only at the allowlisted cleanup", () => {
