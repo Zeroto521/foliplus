@@ -27,7 +27,8 @@ const registerGuardProbe = (probe: GuardProbe): void => {
   probes.push(probe);
 };
 
-const registeredGuardProbes = (): readonly GuardProbe[] => probes;
+/** A copy: callers must not be able to mutate the registry through it. */
+const registeredGuardProbes = (): readonly GuardProbe[] => probes.slice();
 
 /** Every probe must report on its injected input, otherwise it proves nothing. */
 const assertProbesReport = (candidates: readonly GuardProbe[]): void => {

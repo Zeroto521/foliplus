@@ -1,0 +1,238 @@
+// test/js/guard/shared/invariantRegistry — the §8 invariants, their owner guards, and the #5 scan.
+//
+// The design note lists 13 invariants with a guard idea per row. Nothing tied
+// that list to the guard tree: a row could lose its guard and stay green
+// because no test owned the mapping. This module is the tracked table; the
+// invariant-registry meta-guard validates it against the guard directory and
+// checks that every declared probe really reports.
+//
+// #5 (priority chains live only in the dimension registry) has no repo-wide
+// scan of its own, so the same meta-guard derives one from this table: a line
+// outside resolve/dimension/ that rebuilds a chain from two priority words, or
+// that reads a priority value off layerInfo, is reported.
+import { codeOnly } from "./vocabulary-scan.js";
+
+type InvariantStatus = "guarded" | "test-only" | "waived";
+
+/** One §8 row: the invariant, the guard(s) that own it, and how it is proven. */
+type InvariantEntry = {
+  readonly id: number;
+  readonly invariant: string;
+  readonly status: InvariantStatus;
+  /** Stems under test/js/guard/ (a guard may own more than one invariant). */
+  readonly guards: readonly string[];
+  /** Probe registered in guardProbes.ts, when the guard has one. */
+  readonly probe?: string;
+  /** Why an invariant is test-only or waived; required for both. */
+  readonly reason?: string;
+};
+
+/** The one table. Keep it in §8 order. */
+const INVARIANTS: readonly InvariantEntry[] = [
+  {
+    id: 1,
+    invariant: "layer_doc is the one persisted record; legacy keys are delete-only",
+    status: "guarded",
+    guards: ["storage-key-vocabulary", "layerdoc-single-record"],
+  },
+  {
+    id: 2,
+    invariant: "derived structures are never read back as state",
+    status: "guarded",
+    guards: [
+      "order-source",
+      "row-order-invariance",
+      "drag-row-source",
+      "panel-row-sequence",
+      "state-class-vocabulary",
+    ],
+  },
+  {
+    id: 3,
+    invariant:
+      "resolve has one control call site and dimension modules never re-aggregate",
+    status: "guarded",
+    guards: ["resolve-once", "dimension-registry", "effect-handler-table"],
+  },
+  {
+    id: 4,
+    invariant: "doc writes go through apply; no direct layers/order assignment",
+    status: "guarded",
+    guards: [
+      "order-source",
+      "order-write-funnel",
+      "derived-field-write-points",
+      "revision-funnel",
+      "aggregate-funnel-writes",
+    ],
+  },
+  {
+    id: 5,
+    invariant: "priority chains live only in the dimension registry",
+    status: "guarded",
+    guards: ["invariant-registry"],
+    probe: "invariant-registry:priority-chain-reorg",
+  },
+  {
+    id: 6,
+    invariant: "kind behaviour lives only in its descriptor",
+    status: "guarded",
+    guards: ["order-vocabulary", "layer-kind-vocabulary"],
+  },
+  {
+    id: 7,
+    invariant: "a no-op produces no persist, event or rebuild",
+    status: "test-only",
+    guards: [],
+    reason:
+      "asserted by the apply-pipeline unit test (same doc reference returns null, ports are never called); no repo-wide guard can observe a no-op",
+  },
+  {
+    id: 8,
+    invariant: "rejections return a reasonCode and no side effect",
+    status: "waived",
+    guards: [],
+    reason:
+      "P2 carried by task-264 (in_progress): the reasonCode contract is not in production yet; re-home this row when it lands",
+  },
+  {
+    id: 9,
+    invariant: "row identity has one source (.foliplus-row)",
+    status: "guarded",
+    guards: ["row-identity"],
+  },
+  {
+    id: 10,
+    invariant:
+      "projected rows stop at nested depth 2; deeper docs clamp without dropping layers",
+    status: "guarded",
+    guards: ["nested-depth-clamp"],
+    probe: "nested-depth-clamp:over-depth-input",
+  },
+  {
+    id: 11,
+    invariant: "DOM row order equals View.rows; DOM is an id read face only",
+    status: "guarded",
+    guards: ["row-order-invariance", "panel-row-sequence"],
+  },
+  {
+    id: 12,
+    invariant:
+      "placement provenance vocabulary is unique (author/declared/intent; none is the unset sentinel)",
+    status: "guarded",
+    guards: [
+      "placement-provenance",
+      "provenance-vocabulary",
+      "assignment-schema",
+      "style-provenance-literal",
+    ],
+    probe: "style-provenance-literal:bare-literal",
+  },
+  {
+    id: 13,
+    invariant: "OrderNode.assignment persists three values with one write entry",
+    status: "guarded",
+    guards: ["assignment-schema", "order-write-funnel"],
+  },
+];
+
+/** §8 has 13 rows; the registry may not drop or invent one. */
+const INVARIANT_IDS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+
+/** Validate the table itself. Returns human-readable problems; empty is green. */
+const validateInvariantRegistry = (
+  entries: readonly InvariantEntry[],
+  guardExists: (stem: string) => boolean,
+): string[] => {
+  const problems: string[] = [];
+  const ids = entries.map(entry => entry.id);
+  for (const id of INVARIANT_IDS) {
+    const seen = ids.filter(candidate => candidate === id).length;
+    if (seen !== 1) problems.push(`#${id}: expected exactly one row, found ${seen}`);
+  }
+  for (const entry of entries) {
+    if (!INVARIANT_IDS.includes(entry.id))
+      {problems.push(`#${entry.id}: not a §8 invariant`);}
+    if (entry.invariant.trim().length === 0)
+      {problems.push(`#${entry.id}: empty invariant text`);}
+    if (entry.status === "guarded") {
+      if (entry.guards.length === 0) {
+        problems.push(`#${entry.id}: guarded without an owner guard`);
+      }
+      for (const guard of entry.guards) {
+        if (!guardExists(guard)) problems.push(`#${entry.id}: missing guard ${guard}`);
+      }
+      if (new Set(entry.guards).size !== entry.guards.length) {
+        problems.push(`#${entry.id}: duplicate guard in its own list`);
+      }
+    } else if ((entry.reason ?? "").trim().length === 0) {
+      problems.push(`#${entry.id}: ${entry.status} without a reason`);
+    }
+    if (entry.probe !== undefined) {
+      if (entry.status !== "guarded")
+        {problems.push(`#${entry.id}: probe on a non-guarded row`);}
+      if (entry.probe.trim().length === 0)
+        {problems.push(`#${entry.id}: empty probe name`);}
+    }
+  }
+  return problems;
+};
+
+/** Every declared probe must exist exactly once among the registered probes. */
+const probeProblems = (
+  entries: readonly InvariantEntry[],
+  registered: readonly string[],
+): string[] => {
+  const problems: string[] = [];
+  for (const entry of entries) {
+    if (entry.probe === undefined) continue;
+    const seen = registered.filter(name => name === entry.probe).length;
+    if (seen !== 1) {
+      problems.push(
+        `#${entry.id}: probe ${entry.probe} registered ${seen} times, expected 1`,
+      );
+    }
+  }
+  return problems;
+};
+
+/** The user's choice, and the lower-precedence words it must not be recombined with. */
+const INTENT_WORD = /\bintent\b/;
+const OTHER_PRIORITY_WORD = /\bdeclared\b|\bauthor[A-Z]\w*/;
+
+/** The one place a priority chain may be implemented. */
+const DIMENSION_SEAM = "/resolve/dimension/";
+
+/**
+ * Report priority-chain rebuilds in one source file. Comments are stripped
+ * first; the dimension read seams are exempt because owning the chain is their
+ * job. Two shapes are reported: a line that recombines the user's intent with a
+ * lower-precedence word, and any read of a priority value through layerInfo.
+ * An owner's adapter chain (declared ?? authorDefault ?? 1) never mentions
+ * intent, so it stays green.
+ */
+const priorityChainViolations = (source: string, relPath: string): string[] => {
+  if (relPath.replace(/\\/g, "/").includes(DIMENSION_SEAM)) return [];
+  const violations: string[] = [];
+  const lines = codeOnly(source).split(/\r?\n/);
+  lines.forEach((line, index) => {
+    if (!line.includes("??")) return;
+    const where = `${relPath}:${index + 1}`;
+    if (/\?\?\s*layerInfo\./.test(line)) {
+      violations.push(`${where}: priority chain reads layerInfo`);
+    }
+    if (INTENT_WORD.test(line) && OTHER_PRIORITY_WORD.test(line)) {
+      violations.push(
+        `${where}: priority chain rebuilt outside the dimension registry`,
+      );
+    }
+  });
+  return violations;
+};
+
+export {
+  INVARIANTS,
+  priorityChainViolations,
+  probeProblems,
+  validateInvariantRegistry,
+};
