@@ -75,6 +75,21 @@ const collectLocalSuffixes = (
   return out;
 };
 
+/** The one module allowed to spell the aggregated record's suffix literal. */
+const LAYER_DOC_OWNER = "core/layer/model/layerDoc.ts";
+const LAYER_DOC_LITERAL = '"layer_doc"';
+
+/** Every file that spells the layer_doc literal, with its occurrence count.
+ *  A second spelling (const KEY = "layer_doc", a template string or single
+ *  quotes) is not a STORAGE_SUFFIX declaration, so the declaration scan above
+ *  cannot see it; this scan is the backstop for the aggregated record's key. */
+const layerDocLiteralSites = (
+  sources: Iterable<{ file: string; src: string }>,
+): { file: string; count: number }[] =>
+  [...sources]
+    .map(({ file, src }) => ({ file, count: src.split(LAYER_DOC_LITERAL).length - 1 }))
+    .filter(site => site.count > 0);
+
 describe("storage-key suffixes stay local to their module", () => {
   it("finds no bare suffix literal passed to scopedStorageKey", () => {
     const violations: string[] = [];
@@ -136,5 +151,30 @@ describe("storage-key suffixes stay local to their module", () => {
     expect(
       findBareSuffixCalls("const k = scopedStorageKey(map, STORAGE_SUFFIX);"),
     ).toHaveLength(0);
+  });
+
+  it("spells the layer_doc literal only in its owner module", () => {
+    const sources = [...walkProductionTs(JS_ROOT)].map(file => ({
+      file: file.slice(JS_ROOT.length).split(/[\\/]/).join("/"),
+      src: readFileSync(file, "utf-8"),
+    }));
+    expect(sources.length, "the production walk must not be empty").toBeGreaterThan(
+      300,
+    );
+    // Count-exact allowlist: the owner may spell it, and nothing else may.
+    expect(layerDocLiteralSites(sources)).toEqual([
+      { file: `/${LAYER_DOC_OWNER}`, count: 1 },
+    ]);
+    // RED control: a second spelling outside the owner is caught even though
+    // it is not a STORAGE_SUFFIX declaration.
+    expect(
+      layerDocLiteralSites([
+        { file: "owner.ts", src: 'const STORAGE_SUFFIX = "layer_doc" as const;' },
+        { file: "other.ts", src: 'const KEY = "layer_doc";' },
+      ]),
+    ).toEqual([
+      { file: "owner.ts", count: 1 },
+      { file: "other.ts", count: 1 },
+    ]);
   });
 });
