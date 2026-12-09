@@ -30,7 +30,7 @@ const depsOf = (registry: LayerInfoRegistry) => ({
 describe("counts over the shared revision store", () => {
   beforeEach(() => revisionStore.clear());
 
-  it("recomputes in both instances after another map bumps the same scope", () => {
+  it("ignores another map's bump but recomputes on its own owner's bump", () => {
     let calls = 0;
     const infos = new Map([
       [
@@ -51,9 +51,15 @@ describe("counts over the shared revision store", () => {
     expect(second.getFeatureCount("layer-a")).toBe(3);
     expect(calls).toBe(2);
 
-    // Another map's content change for the same layer scope.
-    revisionStore.bump(layerKeyOf("layer-a"));
+    // Another map's content change for the same layer scope must miss this
+    // map's caches: revisions are keyed by the per-map owner.
+    revisionStore.bump(layerKeyOf("layer-a"), {});
+    expect(first.getFeatureCount("layer-a")).toBe(3);
+    expect(second.getFeatureCount("layer-a")).toBe(3);
+    expect(calls).toBe(2);
 
+    // The owning map's own bump does invalidate both instances.
+    revisionStore.bump(layerKeyOf("layer-a"), registry);
     expect(first.getFeatureCount("layer-a")).toBe(3);
     expect(second.getFeatureCount("layer-a")).toBe(3);
     expect(calls).toBe(4);
