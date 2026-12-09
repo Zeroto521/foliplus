@@ -151,10 +151,12 @@ const validateInvariantRegistry = (
     if (seen !== 1) problems.push(`#${id}: expected exactly one row, found ${seen}`);
   }
   for (const entry of entries) {
-    if (!INVARIANT_IDS.includes(entry.id))
-      {problems.push(`#${entry.id}: not a §8 invariant`);}
-    if (entry.invariant.trim().length === 0)
-      {problems.push(`#${entry.id}: empty invariant text`);}
+    if (!INVARIANT_IDS.includes(entry.id)) {
+      problems.push(`#${entry.id}: not a §8 invariant`);
+    }
+    if (entry.invariant.trim().length === 0) {
+      problems.push(`#${entry.id}: empty invariant text`);
+    }
     if (entry.status === "guarded") {
       if (entry.guards.length === 0) {
         problems.push(`#${entry.id}: guarded without an owner guard`);
@@ -169,10 +171,12 @@ const validateInvariantRegistry = (
       problems.push(`#${entry.id}: ${entry.status} without a reason`);
     }
     if (entry.probe !== undefined) {
-      if (entry.status !== "guarded")
-        {problems.push(`#${entry.id}: probe on a non-guarded row`);}
-      if (entry.probe.trim().length === 0)
-        {problems.push(`#${entry.id}: empty probe name`);}
+      if (entry.status !== "guarded") {
+        problems.push(`#${entry.id}: probe on a non-guarded row`);
+      }
+      if (entry.probe.trim().length === 0) {
+        problems.push(`#${entry.id}: empty probe name`);
+      }
     }
   }
   return problems;
