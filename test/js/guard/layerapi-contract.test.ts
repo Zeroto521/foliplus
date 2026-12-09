@@ -337,8 +337,7 @@ const G5_ALLOW: readonly G5Allow[] = [
 /** DOM/Leaflet type tokens that must not grow on the public face. Concrete
  *  geometry types are not the opaque escape hatch this rule is about. */
 const isG5Token = (text: string): boolean =>
-  text === "HTMLElement" ||
-  text === "Element" ||
+  text.endsWith("Element") ||
   (text.startsWith("L.") && text !== "L.Marker" && text !== "L.CircleMarker");
 
 type G5Hit = { context: string; text: string; token: string };
@@ -728,6 +727,13 @@ describe("G5 legacy DOM surface", () => {
     expect(injected).not.toBe(read(QTYPE));
     expect(g5Violations(injected, G5_ALLOW)).toContain(
       "unallowlisted HTMLElement in LayerAPI.probeDom",
+    );
+    const canvas = read(QTYPE).replace(
+      "  view(): LayerView;",
+      "  view(): LayerView;\n  probeCanvas(el: HTMLCanvasElement): void;",
+    );
+    expect(g5Violations(canvas, G5_ALLOW)).toContain(
+      "unallowlisted HTMLCanvasElement in LayerAPI.probeCanvas",
     );
   });
 
