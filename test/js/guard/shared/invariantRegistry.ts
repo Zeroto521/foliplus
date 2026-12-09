@@ -23,6 +23,9 @@ type InvariantEntry = {
   readonly guards: readonly string[];
   /** Probe registered in guardProbes.ts, when the guard has one. */
   readonly probe?: string;
+  /** Why this guarded row has no probe; required when probe is absent. A row
+   *  carries a probe or a probe waiver, never both. */
+  readonly probeWaived?: string;
   /** Why an invariant is test-only or waived; required for both. */
   readonly reason?: string;
 };
@@ -34,6 +37,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     invariant: "layer_doc is the one persisted record; legacy keys are delete-only",
     status: "guarded",
     guards: ["storage-key-vocabulary", "layerdoc-single-record"],
+    probeWaived:
+      "the owner guards carry their own negative controls; a probe would duplicate their injection",
   },
   {
     id: 2,
@@ -46,6 +51,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
       "panel-row-sequence",
       "state-class-vocabulary",
     ],
+    probeWaived:
+      "the owner guards carry their own negative controls (order-source, row-order-invariance, drag-row-source, state-class-vocabulary)",
   },
   {
     id: 3,
@@ -53,6 +60,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
       "resolve has one control call site and dimension modules never re-aggregate",
     status: "guarded",
     guards: ["resolve-once", "dimension-registry", "effect-handler-table"],
+    probeWaived:
+      "resolve-once and dimension-registry already turn RED on a second resolve or a ghost seam",
   },
   {
     id: 4,
@@ -65,6 +74,7 @@ const INVARIANTS: readonly InvariantEntry[] = [
       "revision-funnel",
       "aggregate-funnel-writes",
     ],
+    probeWaived: "the write-funnel guards already inject second write points",
   },
   {
     id: 5,
@@ -78,6 +88,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     invariant: "kind behaviour lives only in its descriptor",
     status: "guarded",
     guards: ["order-vocabulary", "layer-kind-vocabulary"],
+    probeWaived:
+      "order-vocabulary and layer-kind-vocabulary already turn RED on injected drift",
   },
   {
     id: 7,
@@ -94,12 +106,16 @@ const INVARIANTS: readonly InvariantEntry[] = [
     guards: ["command-type-vocabulary"],
     reason:
       "A1 landed in #2043: dispatch returns a COMMAND_REJECTION member and the three rejection tests assert no port ran. the retired A1 card was deleted, not pending; the guard owns the vocabulary, the no-side-effect half is pinned by command/dispatch.test.ts",
+    probeWaived:
+      "command-type-vocabulary turns RED on raw rejection vocabulary; the no-port half is a unit-test assertion a guard probe cannot observe",
   },
   {
     id: 9,
     invariant: "row identity has one source (.foliplus-row)",
     status: "guarded",
     guards: ["row-identity"],
+    probeWaived:
+      "row-identity has no injected or negative control; a probe is genuinely missing",
   },
   {
     id: 10,
@@ -114,6 +130,7 @@ const INVARIANTS: readonly InvariantEntry[] = [
     invariant: "DOM row order equals View.rows; DOM is an id read face only",
     status: "guarded",
     guards: ["row-order-invariance", "panel-row-sequence"],
+    probeWaived: "row-order-invariance already injects a mismatched row order",
   },
   {
     id: 12,
@@ -133,6 +150,7 @@ const INVARIANTS: readonly InvariantEntry[] = [
     invariant: "OrderNode.assignment persists three values with one write entry",
     status: "guarded",
     guards: ["assignment-schema", "order-write-funnel"],
+    probeWaived: "assignment-schema and order-write-funnel already inject drift",
   },
 ];
 
@@ -177,6 +195,24 @@ const validateInvariantRegistry = (
       if (entry.probe.trim().length === 0) {
         problems.push(`#${entry.id}: empty probe name`);
       }
+    }
+    if (entry.probe !== undefined && entry.probeWaived !== undefined) {
+      problems.push(`#${entry.id}: probe and probeWaived are mutually exclusive`);
+    }
+    if (entry.probeWaived !== undefined) {
+      if (entry.status !== "guarded") {
+        problems.push(`#${entry.id}: probeWaived on a non-guarded row`);
+      }
+      if (entry.probeWaived.trim().length === 0) {
+        problems.push(`#${entry.id}: probeWaived needs a reason`);
+      }
+    }
+    if (
+      entry.status === "guarded" &&
+      entry.probe === undefined &&
+      entry.probeWaived === undefined
+    ) {
+      problems.push(`#${entry.id}: guarded without a probe or a probe waiver`);
     }
   }
   return problems;
