@@ -441,6 +441,11 @@ describe("LayerController", () => {
     expect(api.getFeatureCount(id)).toBe(manager.getFeatureCount(id));
     expect(api.getStyle(id)).toEqual(manager.getStyle(id));
     expect(api.getLayerPanes(id)).toEqual(manager.getLayerPanes(id));
+    expect(api.getLayerPanes("missing")).toEqual([]);
+    // A registered row can carry no Leaflet layer (canvas/custom carriers):
+    // the optional read must short-circuit instead of walking undefined.
+    manager.registerLayer({ id: "facade_null", name: "Null", layer: null } as any);
+    expect(api.getLayerPanes("facade_null")).toEqual([]);
     // Writes and lifecycle.
     expect(typeof api.setVisible(id, false)).toBe("boolean");
     expect(typeof api.setLabel(id, {})).toBe("boolean");

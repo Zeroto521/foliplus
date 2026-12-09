@@ -74,6 +74,7 @@ describe("ensureLayerAPI", () => {
     expect(typeof api.createCanvas).toBe("function");
     expect(api.layers).toEqual([]);
     expect(api.extractPoints("x")).toEqual([]);
+    expect(api.getLayerPanes("x")).toEqual([]);
   });
   it("returns existing LayerAPI when already present", () => {
     const existing = { layers: [{ id: "a" }] } as any;

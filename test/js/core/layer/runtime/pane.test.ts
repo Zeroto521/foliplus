@@ -1,6 +1,6 @@
 import { resetLeafletMocks, specs } from "./pane.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PaneManager } from "#core/layer/index.js";
+import { PaneManager, layerPaneNamesOf } from "#core/layer/index.js";
 import * as CONST from "#core/layer/index.js";
 
 beforeEach(resetLeafletMocks);
@@ -191,6 +191,20 @@ describe("PaneManager", () => {
     const pm = new PaneManager(map);
     const result = pm.ensurePane("foliplus-measure-graph", true, "measure");
     expect(map._paneRenderers["foliplus-measure-graph"]).toBe(result.renderer);
+  });
+});
+
+describe("layerPaneNamesOf", () => {
+  it("keeps custom panes, drops default and absent ones", () => {
+    const group = {
+      options: {},
+      eachLayer: (fn: (l: unknown) => void) => {
+        fn({ options: { pane: "customPane" } });
+        fn({ options: { pane: "overlayPane" } });
+        fn({ options: {} });
+      },
+    };
+    expect(layerPaneNamesOf(group as never)).toEqual(["customPane"]);
   });
 });
 
