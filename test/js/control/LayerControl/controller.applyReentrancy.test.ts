@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/controller.applyReentrancy - an apply fired from
 // inside an apply's own effects is queued, never nested.
 import { initFixture, polygonLayer } from "./ui/fixture.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
   COMMAND_TYPES,
@@ -102,6 +102,26 @@ describe("apply reentrancy", () => {
     expect(calls).toBe(1);
     expect(depths.filter(depth => depth > 0)).toEqual([]);
     expect(store.getFilter("probe", FILTER_SOURCE.GENERIC)).toEqual(filter);
+  });
+
+  it("logs a failing queued apply and keeps the queue running (R4)", () => {
+    const { manager } = initFixture({
+      data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
+    });
+    const warn = vi.spyOn((manager as any).log, "warn");
+    const queue = (manager as any).applyQueue as Array<() => void>;
+    let ran = 0;
+    queue.push(() => {
+      throw new Error("queued boom");
+    });
+    queue.push(() => {
+      ran += 1;
+    });
+
+    register(manager, "probe3");
+
+    expect(warn).toHaveBeenCalledWith("queued apply failed:", expect.any(Error));
+    expect(ran).toBe(1);
   });
 
   it("runs a queued command exactly once when the handler throws (R3)", () => {

@@ -961,8 +961,7 @@ class LayerController implements LayerAPI {
    *  and operation). One queued command failing must not drop the rest. */
   private drainApplyQueue(): void {
     while (this.applyQueue.length > 0) {
-      const next = this.applyQueue.shift();
-      if (!next) continue;
+      const next = this.applyQueue.shift()!;
       try {
         next();
       } catch (err) {
