@@ -248,7 +248,7 @@ const LEAF_CAPABILITY_PROBES = {
 
 /** The table's keys as the slot union: `satisfies Record<ProbeBackedSlot, ...>`
  *  already proved the set total and closed, so the cast adds no assumption. */
-const PROBE_SLOTS = Object.keys(LEAF_CAPABILITY_PROBES) as ProbeBackedSlot[];
+const PROBE_SLOTS = Object.keys(LEAF_CAPABILITY_PROBES) as readonly ProbeBackedSlot[];
 
 /** The tier half of the probe answer, one row per table entry: the projection
  *  cannot list a slot the walk never fills. */
