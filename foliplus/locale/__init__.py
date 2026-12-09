@@ -101,6 +101,21 @@ def _load_component_tables_cached(
     return result
 
 
+def _trim_langs(
+    langs: dict[str, dict[str, str]], locale_code: str
+) -> dict[str, dict[str, str]]:
+    """Keep one language: the explicit code, else en, else the whole table.
+
+    The last fallback matters: a component without the requested language and
+    without en must not silently disappear from the page.
+    """
+    if locale_code in langs:
+        return {locale_code: langs[locale_code]}
+    if "en" in langs:
+        return {"en": langs["en"]}
+    return langs
+
+
 def _load_component_tables(
     locale_code: str | None = None,
 ) -> dict[str, dict[str, dict[str, str]]]:
@@ -119,12 +134,9 @@ def _load_component_tables(
         return tables
     filtered: dict[str, dict[str, dict[str, str]]] = {}
     for name, langs in tables.items():
-        # Keep the en fallback: an unknown code, or a component that does not
-        # ship the requested language, reads as English instead of shipping
-        # every language.
-        code = locale_code if locale_code in langs else "en"
-        if code in langs:
-            filtered[name] = {code: langs[code]}
+        trimmed = _trim_langs(langs, locale_code)
+        if trimmed:
+            filtered[name] = trimmed
     return filtered
 
 

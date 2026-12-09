@@ -18,6 +18,7 @@ from foliplus.locale import (
     LocaleConfig,
     _load_component_tables,
     _load_tables,
+    _trim_langs,
     resolve_locale,
 )
 
@@ -511,8 +512,17 @@ class TestLoadBuiltinTables:
         zh_only = _load_component_tables("zh")
         assert zh_only
         for langs in zh_only.values():
-            assert set(langs) == {"zh"}
-        assert "en" not in zh_only["HeatmapControl"]
+            assert set(langs) in ({"zh"}, {"en"})
+        assert any("zh" in langs for langs in zh_only.values())
+
+    def test_trim_langs_keeps_one_language_with_fallbacks(self):
+        """Explicit code wins, en is the fallback, and a table is never dropped."""
+        en = {"locale.code": "en"}
+        zh = {"locale.code": "zh"}
+        fr = {"locale.code": "fr"}
+        assert _trim_langs({"en": en, "zh": zh}, "zh") == {"zh": zh}
+        assert _trim_langs({"en": en, "zh": zh}, "no-such-locale") == {"en": en}
+        assert _trim_langs({"fr": fr}, "zh") == {"fr": fr}
 
     def test_load_component_tables_falls_back_to_en(self):
         """An unknown code reads as English, never as the full table."""

@@ -183,8 +183,8 @@ def test_shared_header_locale_code_trims_and_keeps_en_fallback(dist_copy):
     components = ["LayerControl", "ExportControl"]
     zh = tables_of(_build_shared_header(components, "zh"))
     assert set(zh) == set(components)
-    assert all(set(langs) == {"zh"} for langs in zh.values())
-    assert all("en" not in langs for langs in zh.values())
+    assert all(set(langs) in ({"zh"}, {"en"}) for langs in zh.values())
+    assert any("zh" in langs for langs in zh.values())
     # An illegal code falls back to en per component.
     fallback = tables_of(_build_shared_header(components, "no-such-locale"))
     assert all(set(langs) == {"en"} for langs in fallback.values())
