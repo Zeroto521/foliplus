@@ -722,17 +722,26 @@ describe("z-slot single source", () => {
       for (const [rel, src] of Object.entries(sources)) {
         const lines = strip(src).split(/\r?\n/);
         for (let i = 0; i < lines.length; i += 1) {
-          const start = lines[i].match(/\.style\.zIndex\s*=\s*(.*)$/);
+          // Compound assignments are writes too: a ||= / += that the scan
+          // counted as a read would slip past the named-owner check.
+          const start = lines[i].match(
+            /\.style\.zIndex\s*(\|\|=|\+=|\?\?=|-=|&=|\*=|=)\s*(.*)$/,
+          );
           if (!start) {
             if (/\.style\.zIndex\b/.test(lines[i])) reads[rel] = (reads[rel] ?? 0) + 1;
             continue;
           }
-          let rhs = start[1];
+          const operator = start[1];
+          let rhs = start[2];
           for (let j = i; !rhs.includes(";") && j + 1 < lines.length; j += 1) {
             rhs += ` ${lines[j + 1].trim()}`;
             i = j + 1;
           }
-          (writes[rel] ??= []).push(pricedKind(rhs.split(";")[0].trim()));
+          const kind =
+            operator === "="
+              ? pricedKind(rhs.split(";")[0].trim())
+              : `compound:${operator}`;
+          (writes[rel] ??= []).push(kind);
         }
       }
       for (const kinds of Object.values(writes)) kinds.sort();
@@ -743,7 +752,7 @@ describe("z-slot single source", () => {
     const findZViolations = (sources: Record<string, string>): string[] => {
       const { writes } = scanZ(sources);
       return Object.entries(writes).flatMap(([rel, kinds]) =>
-        kinds.filter(k => k === "UNPRICED").map(() => rel),
+        kinds.filter(k => k === "UNPRICED" || k.startsWith("compound:")).map(() => rel),
       );
     };
 
@@ -807,6 +816,24 @@ describe("z-slot single source", () => {
       expect(scanPricing(injected)).toEqual(scanPricing(sources));
       expect(findZViolations(injected)).toEqual(["core/layer/resolve/view.ts"]);
       expect(findZViolations(sources)).toEqual([]);
+    });
+
+    it("a compound z assignment is RED, not counted as a read", () => {
+      // ||= / += still write the inline z; a scan that only knows "=" would
+      // count them as reads and let a second formula through.
+      for (const op of ["||=", "+=", "??="]) {
+        expect(
+          findZViolations({
+            "core/layer/resolve/view.ts": `pane.style.zIndex ${op} "1";`,
+          }),
+        ).toEqual(["core/layer/resolve/view.ts"]);
+      }
+      // A plain "=" with an owned price stays green.
+      expect(
+        findZViolations({
+          "core/layer/runtime/pane.ts": "pane.style.zIndex = String(zFor({}));",
+        }),
+      ).toEqual([]);
     });
   });
 });
