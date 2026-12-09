@@ -15,6 +15,8 @@
 // constant without a type error - a typo stays green and the host page reads
 // a value the constant no longer declares. Comments are stripped first:
 // prose names all four words naturally and is not executable vocabulary.
+import { nonVacuous } from "./shared/guardHygiene.js";
+import { bareProvenance as bare } from "./shared/styleProvenance.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -26,7 +28,6 @@ const STYLE_QUERY = "foliplus/js/control/LayerControl/domain/styleQuery.ts";
 const PAINT = "foliplus/js/core/layer/paintObservation.ts";
 const REGISTRY = "foliplus/js/control/LayerControl/ui/style/registry.ts";
 const CONTROL_TYPE = "foliplus/js/control/LayerControl/type.ts";
-const QUOTED = /["'](?:intent|author|declared|none)["']/g;
 
 const read = (rel: string): string =>
   codeOnly(readFileSync(resolve(ROOT, rel), "utf8"));
@@ -60,8 +61,6 @@ const emitText = (): string =>
     between(read(PAINT), "source: style", ": NO_SOURCE,"),
   ].join("\n");
 
-const bare = (body: string): string[] => [...body.matchAll(QUOTED)].map(m => m[0]);
-
 const isDerivedType = (src: string): boolean =>
   /type StyleProvenance = \(typeof STYLE_PROVENANCE\)\[keyof typeof STYLE_PROVENANCE\];/.test(
     src,
@@ -94,7 +93,8 @@ describe("StyleProvenance vocabulary single source", () => {
   });
 
   it("emits provenance only through STYLE_PROVENANCE members", () => {
-    expect(bare(emitText())).toEqual([]);
+    const emitted = nonVacuous(emitText().split("\n"), "provenance emit blocks");
+    expect(bare(emitted.join("\n"))).toEqual([]);
   });
 
   // Negative controls: a reintroduced bare literal and a hand-written union
