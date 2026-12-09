@@ -11,12 +11,18 @@ import { walkFiles, walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DIM, DIMENSION_REGISTRY, INTENT } from "#core/layer/index.js";
+import {
+  DIM,
+  DIMENSION_REGISTRY,
+  INTENT,
+  dimensionOfIntentKey,
+} from "#core/layer/index.js";
 import {
   LIVE,
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
   STYLE_KEYS,
+  intentKeysOf,
 } from "#control/LayerControl/domain/dimensionVocabulary.js";
 import "#control/LayerControl/ui/style/border.js";
 import { STYLE_DIM_TABLE } from "#control/LayerControl/ui/style/dimTable.js";
@@ -36,6 +42,8 @@ import "#control/LayerControl/ui/style/zoomRange.js";
 const ROOT = process.cwd();
 const REGISTRY = "foliplus/js/core/layer/command/dimensionRegistry.ts";
 const DERIVATION = "foliplus/js/control/LayerControl/domain/dimensionVocabulary.ts";
+const STYLE_QUERY = "foliplus/js/control/LayerControl/domain/styleQuery.ts";
+const STYLE_UI = "foliplus/js/control/LayerControl/ui/style/index.ts";
 
 /** The persisted override order is observable: parseLayerState pushes keys in
  *  this order, so a reorder changes the stored array. Pin the historical order
@@ -106,6 +114,41 @@ describe("dimension registry table", () => {
   });
 });
 
+type IntentRow = { key: string; intent: readonly { key: string }[] };
+type DimensionDescriptor = { key: string; intentKeys?: readonly string[] };
+
+/** Every disagreement between the registry rows and the panel descriptors:
+ *  an intent key owned twice, a descriptor whose intentKeys differ from the
+ *  rows that own its dimension, or a duplicated intentKeys entry. */
+const intentMismatches = (
+  rows: readonly IntentRow[],
+  descriptors: ReadonlyMap<string, DimensionDescriptor>,
+  project: (dimKey: string) => readonly string[] = intentKeysOf,
+): string[] => {
+  const problems: string[] = [];
+  const owners = new Map<string, string>();
+  for (const row of rows) {
+    for (const spec of row.intent) {
+      const previous = owners.get(spec.key);
+      if (previous !== undefined) {
+        problems.push(`${spec.key}: owned by ${previous} and ${row.key}`);
+      }
+      owners.set(spec.key, row.key);
+    }
+  }
+  for (const [key, descriptor] of descriptors) {
+    const expected = [...project(key)].sort();
+    const actual = [...(descriptor.intentKeys ?? [])].sort();
+    if (new Set(actual).size !== actual.length) {
+      problems.push(`${key}: duplicate intentKeys`);
+    }
+    if (actual.join("|") !== expected.join("|")) {
+      problems.push(`${key}: intentKeys [${actual}] != table [${expected}]`);
+    }
+  }
+  return problems;
+};
+
 describe("control-side table and descriptors", () => {
   it("covers exactly the panel dimensions", () => {
     expect(new Set(STYLE_DIM_TABLE.map(spec => spec.key))).toEqual(
@@ -139,9 +182,86 @@ describe("control-side table and descriptors", () => {
       INTENT.OPACITY,
     ]);
   });
+
+  it("keeps every dimension's intentKeys equal to the table projection", () => {
+    const descriptors = new Map<string, DimensionDescriptor>(
+      Object.values(DIM).map(key => [key, getDimension(key)!]),
+    );
+    expect(descriptors.size).toBe(Object.values(DIM).length);
+    expect(intentMismatches(DIMENSION_REGISTRY, descriptors)).toEqual([]);
+    for (const row of DIMENSION_REGISTRY) {
+      const provenance = row.intent
+        .filter(spec => spec.provenance)
+        .map(spec => spec.key)
+        .sort();
+      expect([...intentKeysOf(row.key)].sort(), row.key).toEqual(provenance);
+      for (const spec of row.intent) {
+        expect(dimensionOfIntentKey(spec.key), spec.key).toBe(row.key);
+      }
+    }
+  });
+
+  it("catches a wrong non-opacity intentKeys set that the opacity-only check misses", () => {
+    const descriptors = new Map<string, DimensionDescriptor>(
+      Object.values(DIM).map(key => [key, getDimension(key)!]),
+    );
+    descriptors.set(DIM.SIZE, { ...descriptors.get(DIM.SIZE)!, intentKeys: [] });
+    expect(
+      intentMismatches(DIMENSION_REGISTRY, descriptors).some(problem =>
+        problem.startsWith(DIM.SIZE),
+      ),
+    ).toBe(true);
+    // The old assertion sampled OPACITY only, so it stays green under this injection.
+    const opacityOnly = (map: ReadonlyMap<string, DimensionDescriptor>): string[] => {
+      const row = DIMENSION_REGISTRY.find(candidate => candidate.key === DIM.OPACITY)!;
+      const expected = row.intent.map(spec => spec.key).sort();
+      const actual = [...(map.get(DIM.OPACITY)?.intentKeys ?? [])].sort();
+      return actual.join("|") === expected.join("|") ? [] : [DIM.OPACITY];
+    };
+    expect(opacityOnly(descriptors)).toEqual([]);
+  });
 });
 
 const DIMENSION_DIR = "foliplus/js/core/layer/resolve/dimension";
+
+type ProviderAllowlistEntry = {
+  symbol: string;
+  owner: string;
+  consumer: string;
+  reason: string;
+};
+
+/** Provider seams the control side consumes but DimensionSpec deliberately
+ *  does not model: that table declares read seams only. Every exported
+ *  *FromProvider under resolve/dimension must appear here, every consumer
+ *  must exist on disk, and a stale entry fails instead of silently widening
+ *  the exception. */
+const PROVIDER_ALLOWLIST: readonly ProviderAllowlistEntry[] = [
+  {
+    symbol: "borderPatchFromProvider",
+    owner: `${DIMENSION_DIR}/border.ts`,
+    consumer: STYLE_QUERY,
+    reason: "style query reads the border provider patch for the panel",
+  },
+  {
+    symbol: "borderPatchFromProvider",
+    owner: `${DIMENSION_DIR}/border.ts`,
+    consumer: STYLE_UI,
+    reason: "the style panel applies the border provider patch to defaults",
+  },
+  {
+    symbol: "labelFromProvider",
+    owner: `${DIMENSION_DIR}/label.ts`,
+    consumer: STYLE_QUERY,
+    reason: "style query merges the delegated label provider keys",
+  },
+  {
+    symbol: "labelPatchFromProvider",
+    owner: `${DIMENSION_DIR}/label.ts`,
+    consumer: STYLE_UI,
+    reason: "the style panel applies the label provider patch to defaults",
+  },
+];
 
 /** Every module under resolve/dimension, without extension. */
 const readModules = (): string[] =>
@@ -181,6 +301,93 @@ const unknownFns = (seams: Seam[], exportsOf: (module: string) => string[]): Sea
 
 const exportsOfModule = (module: string): string[] =>
   exportedNames(readFileSync(resolve(ROOT, DIMENSION_DIR, `${module}.ts`), "utf8"));
+
+type ProviderExport = { owner: string; symbol: string };
+
+const providerExports = (
+  modules: readonly string[],
+  read: (path: string) => string,
+): ProviderExport[] =>
+  modules.flatMap(module => {
+    const owner = `${DIMENSION_DIR}/${module}.ts`;
+    return exportedNames(read(owner))
+      .filter(symbol => /FromProvider$/.test(symbol))
+      .map(symbol => ({ owner, symbol }));
+  });
+
+const unregisteredProviders = (
+  exports: readonly ProviderExport[],
+  allowlist: readonly ProviderAllowlistEntry[],
+): string[] =>
+  exports
+    .filter(
+      entry =>
+        !allowlist.some(
+          allowed => allowed.owner === entry.owner && allowed.symbol === entry.symbol,
+        ),
+    )
+    .map(entry => `${entry.owner}: ${entry.symbol}`);
+
+const providerProblems = (
+  entries: readonly ProviderAllowlistEntry[],
+  read: (path: string) => string | null,
+  exportsOf: (path: string) => string[],
+): string[] => {
+  const problems: string[] = [];
+  for (const entry of entries) {
+    if (read(entry.owner) === null) {
+      problems.push(`${entry.symbol}: owner ${entry.owner} is missing`);
+    } else if (!exportsOf(entry.owner).includes(entry.symbol)) {
+      problems.push(`${entry.symbol}: ${entry.owner} does not export it`);
+    }
+    const consumer = read(entry.consumer);
+    if (consumer === null) {
+      problems.push(`${entry.symbol}: consumer ${entry.consumer} is missing`);
+    } else if (!new RegExp(`\\b${entry.symbol}\\b`).test(consumer)) {
+      problems.push(`${entry.symbol}: ${entry.consumer} does not use it`);
+    }
+  }
+  return problems;
+};
+
+const readOrNull = (path: string): string | null => {
+  try {
+    return readFileSync(resolve(ROOT, path), "utf8");
+  } catch {
+    return null;
+  }
+};
+
+const exportsOfPath = (path: string): string[] => exportedNames(readOrNull(path) ?? "");
+
+describe("provider seam allowlist", () => {
+  it("registers every control-side provider export", () => {
+    const exports = providerExports(readModules(), path =>
+      readFileSync(resolve(ROOT, path), "utf8"),
+    );
+    expect(exports.length, "the provider scan must not be empty").toBeGreaterThan(0);
+    expect(unregisteredProviders(exports, PROVIDER_ALLOWLIST)).toEqual([]);
+  });
+
+  it("keeps every allowlist entry live, not stale", () => {
+    expect(providerProblems(PROVIDER_ALLOWLIST, readOrNull, exportsOfPath)).toEqual([]);
+    // Teeth: a ghost entry is reported instead of silently accepted.
+    expect(
+      providerProblems(
+        [
+          {
+            symbol: "ghostFromProvider",
+            owner: `${DIMENSION_DIR}/border.ts`,
+            consumer: STYLE_QUERY,
+            reason: "probe",
+          },
+        ],
+        readOrNull,
+        exportsOfPath,
+      ),
+    ).not.toEqual([]);
+  });
+});
 
 describe("dimension read seam", () => {
   it("claims every resolve/dimension module exactly once", () => {

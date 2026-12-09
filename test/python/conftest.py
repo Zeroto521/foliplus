@@ -1229,6 +1229,30 @@ def rendered(base_map: folium.Map) -> str:
     return render(base_map)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _writable_tempdir(tmp_path_factory: pytest.TempPathFactory):
+    """Point the browser/driver temp dirs at a writable path before Playwright.
+
+    Chromium's driver creates temp directories while launching; on this host the
+    default temp dir is not writable from the sandbox, so mkdtemp raises EPERM.
+    The browser fixture is session-scoped, so this fixture must also be
+    session-scoped and autouse to be set up first (pytest sets up autouse
+    fixtures before the fixtures a test requests in the same scope).
+    """
+    root = tmp_path_factory.mktemp("playwright-tmp")
+    saved = {name: os.environ.get(name) for name in ("TMPDIR", "TEMP", "TMP")}
+    for name in saved:
+        os.environ[name] = str(root)
+    tempfile.tempdir = None  # drop tempfile's cached gettempdir()
+    yield
+    for name, value in saved.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
+    tempfile.tempdir = None
+
+
 @pytest.fixture(scope="session")
 def browser() -> Generator[_CdnBrowserProxy, None, None]:
     """Launch a headless Chromium once per session.

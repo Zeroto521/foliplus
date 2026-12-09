@@ -101,9 +101,10 @@ export {
   findNode,
   countChildLayers,
 } from "./runtime/walkLeaf.js";
-// The plain childrenOf name comes from the order resolve engine (re-exported
-// below from ./resolve/tree.js). The leaf-tree variant is aliased so tests reach
-// it through the barrel without shadowing the document query.
+// The childrenOf name in the barrel is the order resolve engine (exported
+// below from ./resolve/tree.js). The leaf-tree variant in runtime/walkLeaf.js is
+// deliberately NOT re-exported: same-cluster consumers import it from the owner
+// module directly, so the two childrenOf meanings never shadow each other.
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
 export { buildRoleAggregates } from "./resolve/aggregate.js";
@@ -345,7 +346,7 @@ export { createHiddenFilterQuery } from "./query/hidden.js";
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
-export type { Command } from "./command/dispatch.js";
+export type { Command, CommandOutcome } from "./command/dispatch.js";
 export {
   SAVE_DEBOUNCE_MS,
   clearLayerDocDomain,

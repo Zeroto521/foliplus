@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   collectLabelFields,
-  defaultLabelField,
   hasLabelField,
   isNumericField,
   resolveSelectedField,
@@ -140,10 +139,10 @@ describe("isNumericField", () => {
   });
 });
 
-describe("defaultLabelField", () => {
+describe("resolveSelectedField falls back to the default field", () => {
   it("prefers the first numeric field", () => {
     expect(
-      defaultLabelField([
+      resolveSelectedField("missing", [
         { name: "name", numeric: false },
         { name: "count", numeric: true },
         { name: "share", numeric: true },
@@ -153,7 +152,7 @@ describe("defaultLabelField", () => {
 
   it("falls back to the first field when nothing is numeric", () => {
     expect(
-      defaultLabelField([
+      resolveSelectedField("missing", [
         { name: "name", numeric: false },
         { name: "note", numeric: false },
       ]),
@@ -161,7 +160,7 @@ describe("defaultLabelField", () => {
   });
 
   it("returns an empty string for a fieldless layer", () => {
-    expect(defaultLabelField([])).toBe("");
+    expect(resolveSelectedField("missing", [])).toBe("");
   });
 });
 

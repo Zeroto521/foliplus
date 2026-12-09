@@ -173,31 +173,25 @@ const isPathLeaf = (node: unknown): boolean =>
 const hasFillLeaf = (node: unknown): boolean => someLeaf(node, isArealStyleLeaf);
 
 const probeLayerCarrier = (node: unknown): LayerCarrierProbe => {
-  let stroke = false;
-  let fill = false;
-  let radius = false;
-  let icon = false;
-  let iconColor = false;
-  let markerColor = false;
+  const hits = new Set<ProbeBackedSlot>();
   let known = 0;
   let unknown = 0;
   walkLeaf(node, leaf => {
-    if (!stroke && hasSetStyle(leaf)) stroke = true;
-    if (!fill && isArealStyleLeaf(leaf)) fill = true;
-    if (!radius && isPixelRadiusLeaf(leaf)) radius = true;
-    if (!icon && hasSetIcon(leaf)) icon = true;
-    if (!iconColor && hasIconColorLeaf(leaf)) iconColor = true;
-    if (!markerColor && hasMarkerColorLeaf(leaf)) markerColor = true;
+    for (const [slot, probe] of LEAF_CAPABILITY_PROBES) {
+      if (!hits.has(slot) && probe(leaf)) hits.add(slot);
+    }
     if (isMigratableLeaf(leaf)) known += 1;
     else unknown += 1;
   });
+  const tier = (slot: ProbeBackedSlot): LayerCarrierProbe[ProbeBackedSlot] =>
+    hits.has(slot) ? "native" : "none";
   return {
-    stroke: stroke ? "native" : "none",
-    fill: fill ? "native" : "none",
-    size: radius ? "native" : "none",
-    icon: icon ? "native" : "none",
-    iconColor: iconColor ? "native" : "none",
-    markerColor: markerColor ? "native" : "none",
+    stroke: tier("stroke"),
+    fill: tier("fill"),
+    size: tier("size"),
+    icon: tier("icon"),
+    iconColor: tier("iconColor"),
+    markerColor: tier("markerColor"),
     migratable: unknown > 0 ? "mixed" : known > 0 ? "ok" : "empty",
   };
 };
@@ -238,6 +232,29 @@ const isArealStyleLeaf = (node: unknown): boolean => {
   // 4. GeoJSON-observed geometry type.
   return AREAL_GEOMETRY_TYPES.has(observedGeometryType(n) ?? "");
 };
+
+/** One probe-backed carrier capability: the capability slot and its honest
+ *  single-leaf recognizer. probeLayerCarrier is the only consumer, so a new
+ *  probe-backed slot is one row here plus its slot on LayerCarrierProbe -
+ *  never a second if in the walk. */
+type ProbeBackedSlot = Exclude<keyof LayerCarrierProbe, "migratable">;
+
+/** The size probe is the adapter's recognizer behind a local wrapper: the
+ *  table is built at module init, and a test that mocks the adapter module
+ *  must not make that init read a binding the mock does not define. */
+const hasPixelRadius = (leaf: L.Layer): boolean => isPixelRadiusLeaf(leaf);
+
+const LEAF_CAPABILITY_PROBES = [
+  ["stroke", hasSetStyle],
+  ["fill", isArealStyleLeaf],
+  ["size", hasPixelRadius],
+  ["icon", hasSetIcon],
+  ["iconColor", hasIconColorLeaf],
+  ["markerColor", hasMarkerColorLeaf],
+] as const satisfies readonly (readonly [
+  ProbeBackedSlot,
+  (leaf: L.Layer) => boolean,
+])[];
 
 /** Honest capability profile for `kind: "cluster"`. Named so the UI and the
  *  regression suite share one answer: cluster icons live in the shared

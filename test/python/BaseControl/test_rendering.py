@@ -95,6 +95,84 @@ class TestBaseControlRendering:
         # ... and the shared bundle is still injected exactly once.
         assert html.count("window.foliplus.localeTables = {") == 1
 
+    def test_shared_assets_keep_the_canonical_name_without_a_collision(
+        self, base_map: folium.Map
+    ):
+        """No foreign child: the bundle owns the canonical header name."""
+        from foliplus._asset import _SHARED_ASSETS_NAME
+        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
+
+        SearchControl().add_to(base_map)
+        render(base_map)
+
+        children = base_map.get_root().header._children
+        assert (
+            getattr(children[_SHARED_ASSETS_NAME], _SHARED_ASSETS_MARKER, False) is True
+        )
+        assert not any(name.startswith(f"{_SHARED_ASSETS_NAME}_") for name in children)
+
+    def test_shared_assets_suffix_the_name_under_a_foreign_collision(
+        self, base_map: folium.Map
+    ):
+        """The author keeps the canonical name; the bundle takes the first suffix."""
+        from branca.element import Element
+
+        from foliplus._asset import _SHARED_ASSETS_NAME
+        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
+
+        author = Element("<meta name='author-owned' content='1'>")
+        header = base_map.get_root().header
+        header.add_child(author, name=_SHARED_ASSETS_NAME)
+        SearchControl().add_to(base_map)
+        render(base_map)
+
+        assert header._children[_SHARED_ASSETS_NAME] is author
+        bundle = header._children[f"{_SHARED_ASSETS_NAME}_1"]
+        assert getattr(bundle, _SHARED_ASSETS_MARKER, False) is True
+
+    def test_shared_assets_marker_survives_pickle(self, base_map: folium.Map):
+        """branca's pickle round-trip must preserve the identity marker."""
+        import pickle
+
+        from foliplus._asset import _SHARED_ASSETS_NAME
+        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
+
+        SearchControl().add_to(base_map)
+        render(base_map)
+        bundle = base_map.get_root().header._children[_SHARED_ASSETS_NAME]
+
+        restored = pickle.loads(pickle.dumps(bundle))
+        assert getattr(restored, _SHARED_ASSETS_MARKER, False) is True
+
+    def test_shared_assets_recover_after_a_late_canonical_overwrite(
+        self, base_map: folium.Map
+    ):
+        """A late author overwrite loses the marker; the next control must still
+        leave exactly one bundle on the page."""
+        from branca.element import Element
+
+        from foliplus._asset import _SHARED_ASSETS_NAME
+        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
+
+        header = base_map.get_root().header
+        SearchControl().add_to(base_map)
+        render(base_map)
+        author = Element("<meta name='late-author' content='1'>")
+        # branca's add_child assigns by name, so this replaces the bundle.
+        header.add_child(author, name=_SHARED_ASSETS_NAME)
+
+        LayerControl().add_to(base_map)
+        html = render(base_map)
+
+        assert header._children[_SHARED_ASSETS_NAME] is author
+        bundles = [
+            child
+            for child in header._children.values()
+            if getattr(child, _SHARED_ASSETS_MARKER, False)
+        ]
+        assert len(bundles) == 1
+        assert html.count("window.foliplus.localeTables = {") == 1
+
     # ── shared stylesheet design tokens ──
 
     def test_z_index_floating_css_variable(self, base_map: folium.Map):

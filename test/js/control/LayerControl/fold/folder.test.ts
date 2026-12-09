@@ -40,6 +40,50 @@ describe("pruneFolderFolds", () => {
       ),
     ).toEqual({ "folder:overlay:roads": true, "folder:base:water": false });
   });
+
+  it("keeps a live opinion whose stored key was not normalised", () => {
+    // Every writer goes through folderFoldKey, but a hand-edited or legacy
+    // key must not turn a live preference into a pruned one: rebuild the key
+    // through the same one builder before the doc lookup.
+    const doc = {
+      nodes: {
+        "folder:overlay:roads": { kind: "folder", parent: null, rank: "a0" },
+      },
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(pruneFolderFolds({ "folder:overlay:Roads ": true }, doc)).toEqual({
+      "folder:overlay:roads": true,
+    });
+  });
+
+  it("drops a malformed folder key instead of throwing", () => {
+    const doc = {
+      nodes: {},
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
+  });
+
+  it("never folds a key outside the folder namespace", () => {
+    // Without the prefix guard, "garbageoverlay:x" slices to "overlay:x" and a
+    // live folder node would keep a key that is not a folder opinion at all.
+    const doc = {
+      nodes: {
+        "folder:overlay:x": { kind: "folder", parent: null, rank: "a0" },
+      },
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(pruneFolderFolds({ "garbageoverlay:x": true }, doc)).toEqual({});
+  });
+
+  it("never reinterprets a malformed folder key as another folder", () => {
+    // Without the separator guard, "folder:broken" would split as
+    // ("broke", "broken") and could claim that folder's live opinion.
+    const doc = {
+      nodes: {
+        "folder:broken": { kind: "folder", parent: null, rank: "a0" },
+        "folder:broke:broken": { kind: "folder", parent: null, rank: "a1" },
+      },
+    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
+  });
 });
 
 describe("authorFoldedKeys", () => {

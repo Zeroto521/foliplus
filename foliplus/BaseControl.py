@@ -288,6 +288,11 @@ class BaseControl(JSCSSMixin, MacroElement):
         shipping every other control's tables. Nested children are walked
         because a control can be wrapped in a group.
         """
+        # figure._children is folium's private child container. The walk is
+        # read-only and tolerates non-control children through getattr, and it
+        # is the same private-API dependency as figure.header._children in
+        # render(); test/python/BaseControl/test_rendering.py fails loudly if
+        # folium changes the shape, so no second version guard is kept here.
         names: set[str] = set()
         stack: list[object] = list(figure._children.values())
         while stack:

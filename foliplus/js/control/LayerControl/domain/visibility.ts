@@ -1,7 +1,6 @@
 // control/LayerControl/domain/visibility — the visibility core: intent read, six-factor query and public verdict.
 //
 // Pure relocation of the controller's visibility block. The part owns no state: the panel, registry, map, resolved-layer walk, filter cache and store are explicit dependencies, so the public LayerAPI methods stay thin forwarders.
-import * as CONST from "../const.js";
 import { readDeclaredOpacity } from "../declared/index.js";
 import type { LayerUI } from "../ui/index.js";
 import { INTENT, getIntent } from "../ui/intent.js";
@@ -77,7 +76,8 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     const map = mapOf();
     const layer = resolveLayer(layerInfo);
 
-    // declared: the intent fact (user choice or author default).
+    // declared: the effective declared default - the user's intent when one
+    // exists, else the author's declaration.
     const declared = intentVisible(id);
 
     // container: on the map AND not carrying the HIDDEN class. The face may be
@@ -113,26 +113,16 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
       }
     }
 
-    // ancestor: every ancestor group expanded (not carrying FOLDED). A group
-    // row's own visibility gate - folded parent hides the child regardless of
-    // its own factors.
-    let ancestor = true;
-    if (layer) {
-      let node: unknown = layer;
-      const seen = new Set<unknown>();
-      while (node && !seen.has(node)) {
-        seen.add(node);
-        const el =
-          (node as { getContainer?: () => HTMLElement | null }).getContainer?.() ??
-          null;
-        if (el?.classList.contains(CONST.CLASSES.FOLDED)) {
-          ancestor = false;
-          break;
-        }
-        const parent = (node as { __parent?: unknown }).__parent;
-        node = parent;
-      }
-    }
+    // ancestor: every ancestor group expanded. Always true: the old readback
+    // walked the Leaflet container chain for FOLDED, but FOLDED is painted only
+    // on panel row elements (ui/listPanel/list.ts, ui/listPanel/rowFrame.ts
+    // paintRow) and nothing writes it to a layer container -- this walk was the
+    // only __parent reader in the tree, so it could never observe a fold. A
+    // folded parent hides its rows in the panel projection
+    // (RowModel.hiddenByAncestor), not on the map container. The factor stays
+    // in the verdict vocabulary for the resolve contract but contributes
+    // nothing.
+    const ancestor = true;
 
     // zoom: inside the layer's own minZoom/maxZoom (tile-layer gate; vector
     // layers pass by construction). Reuses the shared paintsAtZoom probe.

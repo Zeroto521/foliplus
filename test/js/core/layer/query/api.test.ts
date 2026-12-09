@@ -35,14 +35,15 @@ describe("layerQueryOf", () => {
 });
 
 describe("forwardDispatch", () => {
-  it("forwards the command verbatim to the one funnel", () => {
-    const funnel = { applyCommand: vi.fn() };
+  it("forwards the command verbatim and returns the funnel outcome", () => {
+    const outcome = { ok: true, result: null } as const;
+    const funnel = { applyCommand: vi.fn(() => outcome) };
     const cmd = {
       type: "reapply",
       doc: { nodes: {} },
       opts: { persist: false },
     } as Command;
-    forwardDispatch(cmd, funnel);
+    expect(forwardDispatch(cmd, funnel)).toEqual(outcome);
     expect(funnel.applyCommand).toHaveBeenCalledExactlyOnceWith(cmd);
   });
 });

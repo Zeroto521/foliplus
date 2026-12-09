@@ -50,6 +50,21 @@ const bareAttributeSites = (
   return found;
 };
 
+/** CONTRACT entries whose owner no longer spells the attribute (stale). */
+const staleContractEntries = (
+  sources: { rel: string; src: string }[],
+  contract: Record<string, string[]>,
+): string[] => {
+  const stale: string[] = [];
+  for (const [attr, owners] of Object.entries(contract)) {
+    for (const owner of owners) {
+      const source = sources.find(s => s.rel === owner);
+      if (!source || !source.src.includes(attr)) stale.push(`${attr}: ${owner}`);
+    }
+  }
+  return stale;
+};
+
 describe("data-attribute contract", () => {
   const sources = [...walkFiles(JS_ROOT, { extensions: [".ts"] })].map(file => ({
     rel: relative(JS_ROOT, file).replace(/\\/g, "/"),
@@ -67,6 +82,21 @@ describe("data-attribute contract", () => {
 
   it("every contract attribute name has exactly one spelling owner", () => {
     expect(bareAttributeSites(sources, CONTRACT)).toEqual([]);
+  });
+
+  it("keeps every contract entry live", () => {
+    expect(staleContractEntries(sources, CONTRACT)).toEqual([]);
+  });
+
+  it("goes RED on a stale contract entry", () => {
+    // An attribute the owner no longer spells must not stay a silent exemption.
+    const contract = {
+      ...CONTRACT,
+      "data-nowhere": ["control/LayerControl/const.ts"],
+    };
+    expect(staleContractEntries(sources, contract)).toEqual([
+      "data-nowhere: control/LayerControl/const.ts",
+    ]);
   });
 
   it("PaintDimension.key is the closed dimension vocabulary, not string", () => {

@@ -31,8 +31,8 @@
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "This PR adds reviewed exceptions for its intentional baseline and ceiling burn-down on top of main's existing exception list. Main's entries are preserved verbatim; only PR-owned entries were appended, so the allowlist file itself is not a reverted main change.",
-    "mainBlob": "aa74f219c60f91a77c247788c8a51c70ca82bada"
+    "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change.",
+    "mainBlob": "0889c34835c45d55232497291b986b628d9393bf"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -246,7 +246,7 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "mainBlob": "d4d30448eeb1fefcc5edd56cbd536a9fde835537",
-    "reason": "A1 moves 130 lines out of controller.ts, so the controller-size ratchet pin is lowered to the measured 2006 in this PR; main's #1979 pin (2136) is intentionally superseded by the slice's measured value, not reverted."
+    "mainBlob": "26b6ca090bc5d56eee05bc4a72f3d733f748692d",
+    "reason": "#1997 removes the persisted-condition write from the content funnel, so controller.ts drops from main's 2001 to 1999 and the ratchet is lowered to the measured value; main's pin is intentionally superseded, not reverted."
   }
 ]

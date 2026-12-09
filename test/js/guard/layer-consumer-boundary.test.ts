@@ -3,7 +3,7 @@ import { walkFiles } from "./shared/source-scan.js";
 // public LayerAPI + event symbols only, never panel DOM, core internals or a
 // second registry/DOM read of layer state.
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const CONSUMERS = [
@@ -39,6 +39,35 @@ const RULES = [
 const violations = (src: string): string[] =>
   RULES.filter(rule => rule.re.test(src)).map(rule => rule.label);
 
+/** The model tier is the bottom of core/layer: resolve projects it, never the
+ *  reverse. import-boundary only polices tier-to-tier edges, so the model ->
+ *  resolve direction needs its own scan (one rule, same walker). */
+const MODEL_DIR = resolve(process.cwd(), "foliplus", "js", "core", "layer", "model");
+const MODEL_RULES = [
+  { label: "resolve import", re: /from\s+["'][^"']*resolve\/[^"']+["']/ },
+] as const;
+
+const modelViolations = (sources: Map<string, string>): string[] => {
+  const out: string[] = [];
+  for (const [rel, src] of sources) {
+    for (const rule of MODEL_RULES) {
+      if (rule.re.test(src)) out.push(`${rel}: ${rule.label}`);
+    }
+  }
+  return out;
+};
+
+const modelSources = (): Map<string, string> =>
+  new Map(
+    [...walkFiles(MODEL_DIR, { extensions: [".ts"] })].map(
+      file =>
+        [
+          relative(MODEL_DIR, file).replace(/\\/g, "/"),
+          readFileSync(file, "utf8"),
+        ] as const,
+    ),
+  );
+
 describe("layer consumer boundary guard", () => {
   it("keeps every first-party consumer free of panel DOM and core internals", () => {
     const hits = CONSUMERS.flatMap(({ name, dir }) =>
@@ -64,5 +93,25 @@ describe("layer consumer boundary guard", () => {
     samples.forEach((sample, i) => {
       expect(violations(sample)).toContain(RULES[i].label);
     });
+  });
+});
+
+describe("layer model boundary guard", () => {
+  it("keeps every model module free of a resolve import", () => {
+    const sources = modelSources();
+    expect(sources.size).toBeGreaterThan(0);
+    expect(sources.has("kind.ts")).toBe(true);
+    expect(modelViolations(sources)).toEqual([]);
+  });
+
+  it("goes RED on a resolve import in the model", () => {
+    const sources = modelSources();
+    // Split literal: the import-boundary guard scans this file's source too,
+    // so the synthetic specifier must not appear contiguously here.
+    sources.set(
+      "injected.ts",
+      'import { resolveView } from "../resolve/' + 'view.js";',
+    );
+    expect(modelViolations(sources)).toEqual(["injected.ts: resolve import"]);
   });
 });

@@ -84,7 +84,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
     call: "repaintRowContent(ui, new Set([id]));",
     count: 2,
     reason:
-      "LAYER_VIEW_CHANGED row/membership effect and item-count change: the touched row repaints from the settled View",
+      "LAYER_VIEW_CHANGED row/membership effect and the terminal content-event handler: the touched row repaints from the settled View exactly once per fact",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",

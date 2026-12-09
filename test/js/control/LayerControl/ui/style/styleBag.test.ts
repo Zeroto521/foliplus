@@ -1081,7 +1081,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     vi.useRealTimers();
   });
 
-  it("a content-change replay (LAYER_ITEM_COUNT_CHANGE source) publishes none", () => {
+  it("a content-change replay (LAYER_ITEM_CONTENT_CHANGE source) publishes none", () => {
     const fixture = boot("vector");
     manager = fixture.manager;
     const ui = fixture.ui;
@@ -1094,7 +1094,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     // The source names the reflow, so the box must not announce a change
     // nobody made.
     scheduleStyleDimApply(FACE.FILL, "overlay1", () => undefined, {
-      source: EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      source: EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       owner: ui,
     });
     flushStyleDimApply(FACE.FILL, "overlay1");

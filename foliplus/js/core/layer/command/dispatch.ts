@@ -7,7 +7,7 @@
 import { layerKeyOf } from "../model/default.js";
 import { type OrderDoc, isOrderDoc } from "../model/doc.js";
 import type { LayerRole } from "../role.js";
-import { type ApplyPorts, applyOrder } from "./apply.js";
+import { type ApplyPorts, type ApplyResult, applyOrder } from "./apply.js";
 import { restore, suppress } from "./operation.js";
 import { markIntentPlacement, presentDeclared } from "./present.js";
 
@@ -27,6 +27,16 @@ const COMMAND_TYPES = {
 } as const;
 
 type CommandType = (typeof COMMAND_TYPES)[keyof typeof COMMAND_TYPES];
+
+/** Why the command funnel refused a command before any port ran. A closed set:
+ *  callers branch on the code, never on a message. */
+const COMMAND_REJECTION = {
+  UNKNOWN_TYPE: "unknown-type",
+  INVALID_DOC: "invalid-doc",
+  INVALID_PERSIST: "invalid-persist",
+} as const;
+
+type CommandRejection = (typeof COMMAND_REJECTION)[keyof typeof COMMAND_REJECTION];
 
 /** Commands whose doc is derived by the caller (reorder/rename/filter). */
 type DocCommand = {
@@ -63,15 +73,20 @@ type PresenceCommand =
 
 type Command = DocCommand | PresenceCommand;
 
-const validateCommand = (cmd: Command): string | null => {
+/** One dispatch answer: the apply result (null = same-reference no-op) or the
+ *  rejection that kept every port from running. */
+type CommandOutcome =
+  { ok: true; result: ApplyResult } | { ok: false; reason: CommandRejection };
+
+const validateCommand = (cmd: Command): CommandRejection | null => {
   if (!Object.values(COMMAND_TYPES).includes(cmd.type)) {
-    return `unknown command type ${cmd.type}`;
+    return COMMAND_REJECTION.UNKNOWN_TYPE;
   }
   if ("doc" in cmd && !isOrderDoc(cmd.doc)) {
-    return "command carries an invalid order doc";
+    return COMMAND_REJECTION.INVALID_DOC;
   }
   if (typeof cmd.opts?.persist !== "boolean" && cmd.opts?.persist !== "auto") {
-    return "opts.persist must be boolean or auto";
+    return COMMAND_REJECTION.INVALID_PERSIST;
   }
   return null;
 };
@@ -100,22 +115,19 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
   return cmd.doc;
 };
 
-/** The single dispatch entry. The intent stamp and apply order are identical
- *  to the previous controller-side applyDoc: force skips the stamp, every other
- *  command marks moved nodes intent before the one resolve. */
-const dispatchCommand = (cmd: Command, ports: ApplyPorts): void => {
-  // Validation is a guard-visible contract, not a runtime rejection: the old
-  // applyDoc accepted whatever the caller derived, and tests drive it with a
-  // minimal stub doc (dispatch.test.ts pins the legacy no-throw case). The
-  // result is deliberately not consumed here; a real rejection, if ever added,
-  // belongs to the public write bridge (forwardDispatch), which forwards
-  // verbatim today.
-  void validateCommand(cmd);
+/** The single dispatch entry. A command that fails validation is answered with
+ *  its rejection code and no port runs; a valid one is stamped, applied and
+ *  answered with the apply result. The intent stamp and apply order are
+ *  identical to the previous controller-side applyDoc: force skips the stamp,
+ *  every other command marks moved nodes intent before the one resolve. */
+const dispatchCommand = (cmd: Command, ports: ApplyPorts): CommandOutcome => {
+  const reason = validateCommand(cmd);
+  if (reason !== null) return { ok: false, reason };
   const next = runCommand(cmd, ports.current);
   const stamped =
     cmd.opts.force === true ? next : markIntentPlacement(next, ports.current);
-  applyOrder(stamped, cmd.opts, ports);
+  return { ok: true, result: applyOrder(stamped, cmd.opts, ports) };
 };
 
-export type { Command };
+export type { Command, CommandOutcome };
 export { COMMAND_TYPES, dispatchCommand };

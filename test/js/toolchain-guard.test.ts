@@ -515,6 +515,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":
     "DOM rows item-by-item equal View.rows per role; DOM is an id read face, not an order or ownership oracle",
+  "dom-state-readback":
+    "the domain layer reads no persisted UI intent back from the DOM; physical HIDDEN reads are allowlisted with reasons and stale entries fail",
   "face-dim-vocabulary":
     "every paint-face word is a dimension word or the one documented stroke/border alias; no silent face/dimension drift",
   "drag-row-source":
@@ -664,6 +666,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "UI-local state stays out of both persisted records; fold opinions live only in the control-local record",
   "storage-key-vocabulary":
     "every storage-key suffix is a module-local STORAGE_SUFFIX constant, never an inline literal",
+  "persisted-state-ownership":
+    "every storage suffix has an owner and a state classification; an unclassified key or a stale row fails",
   "style-dimension-cycle":
     "the border and fill style dimensions do not form a module cycle",
   "task-number-drift":

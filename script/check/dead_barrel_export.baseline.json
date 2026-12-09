@@ -744,22 +744,7 @@
       "card": 62,
       "reason": "move to live root"
     },
-    {
-      "path": "foliplus/js/core/label/index.ts",
-      "symbol": "defaultLabelField",
-      "line": 5,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/label/labelField.ts",
-      "symbol": "defaultLabelField",
-      "line": 147,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
+
     {
       "path": "foliplus/js/core/layer/canvasAlpha.ts",
       "symbol": "withLayerAlpha",

@@ -13,10 +13,12 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(".");
 const SOURCE = resolve(ROOT, "foliplus/js");
 // Any read of gcoord.transform is the boundary, called or not: the alias
-// (`const t = gcoord.transform`) skips a call-only scan. Optional chaining,
-// bracket access and a line break before the dot are the same read.
+// (`const t = gcoord.transform`), a parenthesized receiver
+// (`(gcoord).transform`) and a destructured binding
+// (`const { transform } = gcoord`) all skip a call-only scan. Optional
+// chaining, bracket access and a line break before the dot are the same read.
 const CALL =
-  /\b(toWgs84|fromWgs84)\s*\(|\bgcoord\s*(?:(?:\?\.|\.)\s*transform\b|(?:\?\.\s*)?\[\s*["']transform["']\s*\])/g;
+  /\b(toWgs84|fromWgs84)\s*\(|\bgcoord\s*(?:(?:\?\.|\.)\s*transform\b|(?:\?\.\s*)?\[\s*["']transform["']\s*\])|\(\s*gcoord\s*\)\s*(?:(?:\?\.|\.)\s*transform\b|\[\s*["']transform["']\s*\])|\{[^}]*\btransform\b[^}]*\}\s*=\s*gcoord\b/g;
 const ALLOWED = new Set([
   "foliplus/js/core/geocode/mapProvider.ts", // geocode provider boundary
   "foliplus/js/control/SearchControl/logic/search.ts", // provider + persisted history
@@ -72,6 +74,8 @@ describe("CRS conversion boundary", () => {
       ["__crs_optional_bracket_probe.ts", 'gcoord?.["transform"]([1, 2], 0, 1);\n'],
       ["__crs_newline_probe.ts", "gcoord\n  .transform([1, 2], 0, 1);\n"],
       ["__crs_alias_probe.ts", "const t = gcoord.transform;\n"],
+      ["__crs_paren_probe.ts", "(gcoord).transform([1, 2], 0, 1);\n"],
+      ["__crs_destructure_probe.ts", "const { transform } = gcoord;\n"],
     ];
     const transformProbes = transformSpellings.map(([name, source]) => {
       const file = join(dir, "foliplus", "js", "core", "geocode", name);

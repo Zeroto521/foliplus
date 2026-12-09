@@ -29,6 +29,7 @@ export {
   applyIconColorToLeaves,
   applyIconToLeaves,
   applyMarkerColorToLeaves,
+  planIconPaint,
   registerIconReplay,
   resetIconLeaves,
   unregisterIconReplay,
@@ -44,7 +45,7 @@ export {
   isIconLeaf,
   resolveChassisPaint,
 } from "./markerIcon/index.js";
-export type { AuthorGlyph } from "./markerIcon/index.js";
+export type { AuthorGlyph, IconPaintPlan } from "./markerIcon/index.js";
 export { buildMarkerIcon } from "./markerIcon/index.js";
 
 export {

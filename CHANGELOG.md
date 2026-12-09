@@ -57,6 +57,9 @@
 - `ui` / `LayerControl`: the drag insertion gap paints through one shared helper and a role row's computed style is pinned by test, so the drop indicator and the row it lands on read one style source ([#1853](https://github.com/Zeroto521/foliplus/pull/1853))
 - `core/layer`: the barrel and its source modules shed one batch of dead exports (the B5+B6 P1 slice), so the published surface keeps only names with a live reader ([#1863](https://github.com/Zeroto521/foliplus/pull/1863), [#1921](https://github.com/Zeroto521/foliplus/pull/1921))
 - `BaseControl` / JS runtime: the shared header injects component locale tables only for the controls present on the figure, keeping every language, so a single-control page no longer ships all controls' tables ([#1998](https://github.com/Zeroto521/foliplus/pull/1998))
+- `core/layer` / `LayerControl`: the kind descriptor owns its row and branch projections and its validation face, and the node-key prefixes derive from the kind table instead of a hand-written list ([#2042](https://github.com/Zeroto521/foliplus/pull/2042))
+- `core/layer` / `LayerControl`: capability detection, kind derivation and the style dimension table read their registries instead of hand-written chains, so a dropped probe or dimension row fails its guard ([#2046](https://github.com/Zeroto521/foliplus/pull/2046))
+- `core/leaflet`: a marker icon paints from one plan in the fast path, the divIcon branch and the sprite branch, so span, glyph and scale cannot drift between them ([#2050](https://github.com/Zeroto521/foliplus/pull/2050))
 
 ### Removed
 
@@ -109,7 +112,10 @@
 - `sanitize`: the third-party SVG gate closes CSS fetch channels and drops dangling paint references, so a kept `<style>` cannot load a resource ([#1791](https://github.com/Zeroto521/foliplus/pull/1791))
 - `core/geo`: a CRS conversion validates its input domain, so an invalid coordinate is left unconverted with one warning, and raw `gcoord` calls stay in their one owner ([#1906](https://github.com/Zeroto521/foliplus/pull/1906))
 - JS runtime: a second runtime on one page (two Figures, a re-executed script, a hot reload that keeps the page state) keeps the first build's shared module instances instead of replacing `window.foliplus.core` / `.platform` / `.ui` while the version and `BaseControl` stay from the first ([#1925](https://github.com/Zeroto521/foliplus/pull/1925))
+- `LayerControl` / `core/layer`: a content change (a provider's data update or a direct `LayerAPI.dataChanged`) invalidates one derived filter snapshot, replays the committed filter classes and repaints the row once; persisting a filter condition no longer re-enters that content funnel, so a committed write projects the hidden class exactly once ([#1997](https://github.com/Zeroto521/foliplus/pull/1997))
 - `LayerControl`: folder names normalise the same whitespace set on both stacks so BOM/C0-C1 separators do not split a folder ([#2041](https://github.com/Zeroto521/foliplus/pull/2041))
+- `core/layer`: an invalid command is rejected with a closed reason code before any port runs, instead of being validated and then applied ([#2043](https://github.com/Zeroto521/foliplus/pull/2043))
+- `LayerControl` / `core/layer`: persisted state has one typed owner and readback surface — storage suffixes are classified, DOM intent is not read back, and folder-fold keys are normalised before pruning ([#2057](https://github.com/Zeroto521/foliplus/pull/2057))
 
 ## [v0.4.1] (2026-10-18)
 
