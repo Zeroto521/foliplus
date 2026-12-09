@@ -24,10 +24,12 @@ const registerGuardProbe = (probe: GuardProbe): void => {
   if (probes.some(existing => existing.name === probe.name)) {
     throw new Error(`duplicate guard probe: ${probe.name}`);
   }
-  probes.push(probe);
+  probes.push(Object.freeze(probe));
 };
 
-const registeredGuardProbes = (): readonly GuardProbe[] => probes;
+/** A frozen copy: a caller can neither append to the registry nor rewrite one
+ *  of its probes, so reads are safe against accidental mutation. */
+const registeredGuardProbes = (): readonly GuardProbe[] => Object.freeze([...probes]);
 
 /** Every probe must report on its injected input, otherwise it proves nothing. */
 const assertProbesReport = (candidates: readonly GuardProbe[]): void => {
