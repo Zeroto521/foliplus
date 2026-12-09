@@ -1,7 +1,7 @@
 // Count-cache baseline: warm (cache hit) vs cold (forced invalidation) reads.
 //
-// The row count is a geometric derivation. It is read twice per row on every
-// rebuildList (initLayerItem + refreshAllCounts), so the cache keys the read by
+// The row count is a geometric derivation. It is read on the commit/repaint
+// path (repaintRowContent / writeRoleCount), so the cache keys the read by
 // (layerId, content version). This probe builds 20 layers of 1000 polygon
 // leaves (20k leaves total), then times a full count read of all layers in
 // two states in a real browser:
