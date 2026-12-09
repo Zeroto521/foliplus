@@ -62,6 +62,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
   "toolchain-guard":
     "build/tooling configuration guard (eslint scoping, script coverage), no single module",
   tsconfig: "test TypeScript config guard, no single module",
+  "control/LayerControl/controller.dataChanged":
+    "integrated dataChanged -> filter snapshot -> row terminal event across controller, filterHost and lifecycle; no single module file",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
   "control/HeatmapControl/filter.host":

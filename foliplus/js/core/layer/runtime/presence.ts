@@ -168,13 +168,22 @@ class LayerRuntimeStore {
     return this.rows.get(id)?.dataRevision ?? 0;
   }
 
-  /** Mark the layer's generic filter field caches stale. Uses `ensure`
-   *  so a bump on a layer with no runtime row still records the
-   *  invalidation — a probe that reads the revision before any bump sees
-   *  0, and one after sees 1, so the cache is never wrongly hit. */
-  bumpDataRevision(id: string): void {
+  /** The one content-change write channel into the filter caches: move the
+   *  snapshot revision and hand back the old feature array so its leaf-set
+   *  memo can be dropped. Uses `ensure` so an invalidation on a layer with no
+   *  runtime row still records the bump — a probe that reads the revision
+   *  before any bump sees 0, and one after sees 1, so the cache is never
+   *  wrongly hit. */
+  invalidateFilterSnapshot(id: string): LayerFilterFeatures["features"] | undefined {
     const row = this.ensure(id);
     row.dataRevision = (row.dataRevision ?? 0) + 1;
+    return row.filterFeatures?.features;
+  }
+
+  /** Revision-only entry for callers that keep the cached snapshot; the
+   *  invalidation above is the single write channel. */
+  bumpDataRevision(id: string): void {
+    this.invalidateFilterSnapshot(id);
   }
 
   // ── authorVisible (author-declared default snapshot) ───────────────

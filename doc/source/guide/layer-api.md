@@ -49,7 +49,7 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | `moveLayerUp` | write | Move a layer one slot toward index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`. |
 | `moveLayerDown` | write | Move a layer one slot away from index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`. |
 | `getStyle` | read | One layer's effective style snapshot with per-dimension provenance; the only public style read. |
-| `dataChanged` | write | The single content-change funnel: bump the layer's revision and publish the item-content event. |
+| `dataChanged` | write | The single content-change funnel: invalidates the derived filter snapshot, replays the committed filter classes, moves the count revision and publishes one terminal item-content event. Persisting a filter condition does not enter this funnel. |
 
 <!-- layer-api-surface-end -->
 

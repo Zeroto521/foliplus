@@ -877,13 +877,13 @@ describe("onLayerItemCountChange — the registry replays", () => {
       () => {
         throw new Error("label boom");
       },
-      { source: EVENTS.LAYER_ITEM_COUNT_CHANGE, owner: first.ui },
+      { source: EVENTS.LAYER_ITEM_CONTENT_CHANGE, owner: first.ui },
     );
     flushStyleDimApply(FACE.LABEL, "grp1", first.ui);
 
     expect(first.map.foliplus.onError).toHaveBeenCalledTimes(1);
     expect(first.map.foliplus.onError.mock.calls[0][0]).toBe(
-      EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
     );
     expect(second.map.foliplus.onError).not.toHaveBeenCalled();
     first.manager.destroy();

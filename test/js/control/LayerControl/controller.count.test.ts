@@ -3,6 +3,7 @@ import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
+import { initFixture } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { GEOM_TYPE } from "#core/layer/index.js";
@@ -570,7 +571,7 @@ describe("LayerController", () => {
       expect(handler).toHaveBeenCalledWith(
         { id: "alpha" },
         {
-          origin: { kind: "programmatic", via: "refresh" },
+          origin: { kind: "programmatic", via: "self" },
           revision: expect.any(Number),
         },
       );
@@ -595,11 +596,11 @@ describe("LayerController", () => {
       expect((manager as any).countDataVersion).toBeUndefined();
     });
 
-    it("refreshCount is one bump and one content event via the legacy subscriber", () => {
+    it("refreshCount is one bump and one count event via the legacy subscriber", () => {
       layerMod.revisionStore.clear();
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
       manager.refreshCount("once");
       expect(layerMod.revisionStore.get("layer:once")).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
@@ -610,6 +611,52 @@ describe("LayerController", () => {
           revision: expect.any(Number),
         },
       );
+    });
+
+    it("a provider count change repaints the row once", () => {
+      const { manager: m } = initFixture({
+        data: [
+          {
+            id: "dyn",
+            name: "Dyn",
+            role: "overlay",
+            featureCountProvider: () => 1,
+          },
+        ],
+      });
+      // The count handler repaints the row; the content-funnel handler must
+      // not repaint it again for the same fact.
+      const count = vi.spyOn(m.ui!.c, "getFeatureCount");
+      m.refreshCount("dyn");
+      expect(count).toHaveBeenCalledTimes(1);
+      // A direct funnel call must repaint too: if the narrow handler ignored
+      // its origin (or the origin were always REFRESH), this would be 0.
+      const origins: Array<string | undefined> = [];
+      m.events.on(
+        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+        (_p: unknown, meta?: { origin?: { via?: string } }) =>
+          origins.push(meta?.origin?.via),
+      );
+      count.mockClear();
+      m.dataChanged("dyn");
+      expect(count).toHaveBeenCalledTimes(1);
+      expect(origins).toEqual(["self"]);
+    });
+
+    it("dataChanged bumps the content revision and replays the filter", () => {
+      const { manager: m, ui } = initFixture({
+        data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
+      });
+      const cascade = vi.spyOn((m as any).filterHost, "contentChanged");
+      const revision = ui.runtimeStore.getDataRevision("dyn");
+
+      m.dataChanged("dyn");
+
+      // One funnel: the revision the filter snapshot is keyed by moved and the
+      // cascade was asked to replay the committed filter before the terminal
+      // event.
+      expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revision);
+      expect(cascade).toHaveBeenCalledWith("dyn");
     });
   });
 });

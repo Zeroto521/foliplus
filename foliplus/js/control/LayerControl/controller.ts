@@ -362,8 +362,7 @@ class LayerController implements LayerAPI {
    *  controller's. */
   private readonly filterAdapter: Parameters<FilterStore["setAdapter"]>[0] = {
     read: () => this.orderDoc?.filters,
-    write: (filters, layerId) =>
-      this.persistenceFilterDoc.writeFilterDoc(filters, layerId),
+    write: filters => this.persistenceFilterDoc.writeFilterDoc(filters),
   };
   /** Generic filter hosts already registered on the store, per layer id. */
   /** The generic filter's hidden-leaf set per layer id, kept so the label
@@ -522,7 +521,6 @@ class LayerController implements LayerAPI {
     this.persistenceFilterDoc = createPersistenceFilterDoc({
       docOf: () => this.orderDoc,
       apply: cmd => this.applyCommand(cmd),
-      dataChanged: id => this.dataChanged(id),
     });
     this.persistenceSavedOrder = createPersistenceSavedOrder({
       docOf: () => this.orderDoc,
@@ -1208,10 +1206,10 @@ class LayerController implements LayerAPI {
     return this.counts.getFeatureCount(id);
   }
 
-  /** Bump a layer's content version so the count cache recomputes on the
-   *  next read. Single source of count invalidation: content changes call
-   *  this, style changes never do. */
+  /** The one content-change funnel: derived snapshot, filter classes and the
+   *  count cache all follow before the terminal event; style changes never do. */
   dataChanged(id: string): void {
+    this.filterHost.contentChanged(id);
     this.counts.dataChanged(id);
   }
 
