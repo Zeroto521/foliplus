@@ -33,7 +33,7 @@ const EVENT_BUS_PATH = path.join(
   "doc",
   "source",
   "guide",
-  "event-bus.rst",
+  "event-bus.md",
 );
 
 /** The real parsed EVENTS entries (the script's CLI parses the same file). */
@@ -220,6 +220,12 @@ describe("event catalog guard", () => {
     expect(
       violations.find(v => v.value === "foliplus:layer:ghost-event")?.reason,
     ).toMatch(/not in EVENTS/);
+  });
+
+  it("turns RED on a duplicated catalog row", () => {
+    const catalog = [...realCatalog(), realCatalog()[0]];
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(violations.some(v => /more than once/.test(v.reason))).toBe(true);
   });
 
   it("turns RED on an EVENTS entry missing from the catalog", () => {

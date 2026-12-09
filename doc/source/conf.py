@@ -248,7 +248,7 @@ nb_mime_priority_overrides = [
 ]
 
 # ── MyST options ─────────────────────────────────────────────────────
-myst_enable_extensions = ["colon_fence", "substitution"]
+myst_enable_extensions = ["colon_fence", "deflist", "substitution"]
 
 # ── HTML output ───────────────────────────────────────────────────────
 html_theme = "pydata_sphinx_theme"
