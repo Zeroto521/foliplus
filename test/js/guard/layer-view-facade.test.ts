@@ -13,24 +13,63 @@ const ROOT = process.cwd();
 const CONTROL_DIR = resolve(ROOT, "foliplus", "js", "control", "LayerControl");
 const SEARCH_DIR = resolve(ROOT, "foliplus", "js", "control", "SearchControl");
 
-const countCalls = (dir: string, needle: string): string[] => {
-  const hits: string[] = [];
+/** Read one directory into a file -> source map; the rules below are pure, so
+ *  a synthetic map drives the same rule without touching disk. */
+const readSources = (dir: string): Record<string, string> => {
+  const out: Record<string, string> = {};
   for (const file of walkFiles(dir, { extensions: [".ts"] })) {
-    const n = codeOnly(readFileSync(file, "utf8")).split(needle).length - 1;
-    if (n > 0) hits.push(`${relative(ROOT, file).replace(/\\/g, "/")} x${n}`);
+    out[relative(ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
   }
-  return hits;
+  return out;
 };
+
+/** The rule: files that call the needle, with the per-file count. */
+const countHits = (sources: Record<string, string>, needle: string): string[] =>
+  Object.entries(sources)
+    .map(([file, src]) => [file, codeOnly(src).split(needle).length - 1] as const)
+    .filter(([, n]) => n > 0)
+    .map(([file, n]) => `${file} x${n}`);
+
+/** The rule: facade reads that re-sort or re-parent view rows. */
+const SEARCH_WRITE_PATTERNS = [
+  /view\(\)\.rows[^\n]*\.sort\(/,
+  /view\(\)\.rows[^\n]*parentKey\s*=/,
+] as const;
+const searchWrites = (src: string): string[] =>
+  SEARCH_WRITE_PATTERNS.filter(pattern => pattern.test(src)).map(pattern =>
+    String(pattern),
+  );
 
 describe("layer view facade guard", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("resolves the order document once in the command pipeline, never in control", () => {
-    const commandDir = resolve(ROOT, "foliplus", "js", "core", "layer", "command");
-    expect(countCalls(commandDir, "resolveOrderViewOf(")).toEqual([
+    const needle = "resolveOrderViewOf(";
+    const commands = readSources(
+      resolve(ROOT, "foliplus", "js", "core", "layer", "command"),
+    );
+    // Anti-vacuous: the walk really read the command tree.
+    expect(Object.keys(commands).length).toBeGreaterThan(3);
+    expect(countHits(commands, needle)).toEqual([
       "foliplus/js/core/layer/command/apply.ts x1",
     ]);
-    expect(countCalls(CONTROL_DIR, "resolveOrderViewOf(")).toEqual([]);
+    expect(countHits(readSources(CONTROL_DIR), needle)).toEqual([]);
+  });
+
+  it("reports a synthetic double resolve and a synthetic control call", () => {
+    const needle = "resolveOrderViewOf(";
+    const doubled = { "core/layer/command/fake.ts": `${needle}${needle}` };
+    // The injection really reached the scanned map ...
+    expect(Object.keys(doubled)).toContain("core/layer/command/fake.ts");
+    // ... and the x1 pin would fail on it.
+    expect(countHits(doubled, needle)).toEqual(["core/layer/command/fake.ts x2"]);
+    // A control-side call would fail the empty-array pin.
+    expect(countHits({ "control/fake.ts": needle }, needle)).toEqual([
+      "control/fake.ts x1",
+    ]);
+    // No false positive on a prefix-only name, and the legal x1 still reads x1.
+    expect(countHits({ "a.ts": "resolveOrderView();" }, needle)).toEqual([]);
+    expect(countHits({ "a.ts": needle }, needle)).toEqual(["a.ts x1"]);
   });
 
   it("caches view() on the controller instead of resolving again", () => {
@@ -42,11 +81,15 @@ describe("layer view facade guard", () => {
   });
 
   it("never re-sorts or re-parents view rows in SearchControl", () => {
-    const src = [...walkFiles(SEARCH_DIR, { extensions: [".ts"] })]
-      .map(file => readFileSync(file, "utf8"))
-      .join("\n");
-    expect(src).not.toMatch(/view\(\)\.rows[^\n]*\.sort\(/);
-    expect(src).not.toMatch(/view\(\)\.rows[^\n]*parentKey\s*=/);
+    const src = Object.values(readSources(SEARCH_DIR)).join("\n");
+    expect(src.length).toBeGreaterThan(0);
+    expect(searchWrites(src)).toEqual([]);
+  });
+
+  it("reports a synthetic sort and accepts a legal row read", () => {
+    expect(searchWrites("const rows = view().rows.sort(cmp);")).toHaveLength(1);
+    expect(searchWrites("const rows = view().rows.map(toRow);")).toEqual([]);
+    expect(searchWrites("row.parentKey = key;")).toEqual([]);
   });
 });
 
