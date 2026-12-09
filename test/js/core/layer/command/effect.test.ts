@@ -262,3 +262,25 @@ describe("runEffects repair", () => {
     expect(calls.filter(c => c.startsWith("publish"))).toHaveLength(1);
   });
 });
+
+describe("runEffects repair under two failures", () => {
+  it("repairs only once when two effects fail", () => {
+    const { p } = ports();
+    const repair = vi.fn();
+    p.repair = repair;
+    p.commit = () => {
+      throw new Error("commit boom");
+    };
+    p.rebuild = () => {
+      throw new Error("rebuild boom");
+    };
+    runEffects({
+      next: doc(),
+      opts: { persist: false },
+      ports: p,
+      resolve: () => view(),
+    });
+    expect(repair).toHaveBeenCalledTimes(1);
+    expect(repair.mock.calls[0][0].effect).toBe("commit");
+  });
+});
