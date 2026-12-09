@@ -10,8 +10,10 @@ this test fails with an explicit checklist instead.
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
@@ -31,6 +33,18 @@ _NON_CONTROL_COMPONENTS = frozenset({"LayerController"})
 
 #: api.rst autosummary entries that are not control components.
 _NON_CONTROL_DOC_ENTRIES = frozenset({"BaseControl", "LocaleConfig", "locale"})
+
+#: __all__ entries that are not control components.
+_NON_CONTROL_INIT_EXPORTS = frozenset({"BaseControl", "LocaleConfig"})
+
+#: Locale tables shared by every control, not owned by one.
+_NON_LOCALE_TABLES = frozenset({"common"})
+
+#: The one coverage-exclude glob for control entry modules.
+_VITEST_INDEX_GLOBS = (
+    "foliplus/js/control/*/index.ts",
+    "foliplus/js/control/**/index.ts",
+)
 
 #: Every miss-points here — the scaffold is the happy path, this test is the net.
 _SCAFFOLD = "Prefer: npm run new-control -- <NameControl>"
@@ -77,6 +91,80 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def _assert_two_way(rows: list[str], controls: set[str], *, source: str) -> None:
+    """Assert one registration table matches the control set in both directions.
+
+    An empty table or an empty control set is a vacuous pass, so both are
+    rejected before the diff: a scan that matched nothing must never be green.
+    """
+    assert rows, f"parsed no entries from {source}"
+    assert controls, "control set is empty"
+    diff = diff_name_table(rows, controls)
+    assert not diff.tableOnly and not diff.setOnly, (
+        f"{source} is out of sync: table-only={diff.tableOnly} "
+        f"set-only={diff.setOnly}\n{_SCAFFOLD}"
+    )
+
+
+def _init_import_rows(text: str) -> list[str]:
+    """Control names in foliplus/__init__.py's import table."""
+    return re.findall(r"^from \.control\.(\w+) import \1$", text, re.M)
+
+
+def _init_all_rows(text: str) -> list[str]:
+    """Control names in foliplus/__init__.py's __all__ table."""
+    block = re.search(r"^__all__ = \[(.*?)^\]", text, re.M | re.S)
+    assert block, "foliplus/__init__.py has no __all__ block"
+    return [
+        name
+        for name in re.findall(r'^\s+"(\w+)",$', block.group(1), re.M)
+        if name not in _NON_CONTROL_INIT_EXPORTS
+    ]
+
+
+def _locale_table_rows(stems: Iterable[str]) -> list[str]:
+    """Control names owning at least one locale table (common excluded)."""
+    return sorted({stem.split(".")[0] for stem in stems} - _NON_LOCALE_TABLES)
+
+
+def _vitest_index_problems(text: str, controls: set[str]) -> list[str]:
+    """Problems with the coverage-exclude entry for control index modules.
+
+    The glob string is pinned (a loose early return let it drift), it must
+    cover every control with fnmatch, and a per-control listing is diffed both
+    ways. An empty exclude block is reported, not treated as covered.
+    """
+    problems: list[str] = []
+    assert controls, "control set is empty"
+    block = re.search(r"exclude:\s*\[(.*?)\]", text, re.S)
+    if not block:
+        return ["vitest.config.mjs has no coverage exclude block"]
+    exclude = block.group(1)
+    globs = [glob for glob in _VITEST_INDEX_GLOBS if glob in exclude]
+    listing = re.findall(r"foliplus/js/control/(\w+)/index\.ts", exclude)
+    if globs:
+        if len(globs) > 1:
+            problems.append(f"more than one index glob: {globs}")
+        glob = globs[0]
+        uncovered = [
+            name
+            for name in sorted(controls)
+            if not fnmatch.fnmatch(f"foliplus/js/control/{name}/index.ts", glob)
+        ]
+        problems.extend(f"glob {glob} does not cover {name}" for name in uncovered)
+    elif listing:
+        diff = diff_name_table(listing, controls)
+        problems.extend(f"table-only: {name}" for name in diff.tableOnly)
+        problems.extend(f"set-only: {name}" for name in diff.setOnly)
+    elif "index.ts" in exclude:
+        problems.append(
+            "index.ts exclude is neither the pinned glob nor a per-control listing"
+        )
+    else:
+        problems.append("no control index.ts entry is excluded")
+    return problems
+
+
 @pytest.fixture(scope="module")
 def controls() -> set[str]:
     py = discover_python_controls()
@@ -102,24 +190,16 @@ class TestDiscovery:
 class TestPythonPackage:
     def test_exported_from_init(self, controls: set[str]):
         text = _read(PKG / "__init__.py")
-        missing = [
-            n
-            for n in sorted(controls)
-            if f"from .control.{n} import {n}" not in text or f'"{n}"' not in text
-        ]
-        assert not missing, (
-            f"missing from foliplus/__init__.py: {missing}\n"
-            f"Add `from .control.{{Name}} import {{Name}}` and __all__. {_SCAFFOLD}"
+        _assert_two_way(
+            _init_import_rows(text), controls, source="foliplus/__init__.py imports"
+        )
+        _assert_two_way(
+            _init_all_rows(text), controls, source="foliplus/__init__.py __all__"
         )
 
     def test_locale_tables_exist(self, controls: set[str]):
-        missing = []
-        for name in sorted(controls):
-            for code in ("en", "zh"):
-                path = PKG / "locale" / f"{name}.{code}.json"
-                if not path.is_file():
-                    missing.append(str(path.relative_to(ROOT)))
-        assert not missing, f"missing locale tables: {missing}\n{_SCAFFOLD}"
+        rows = _locale_table_rows(p.stem for p in (PKG / "locale").glob("*.json"))
+        _assert_two_way(rows, controls, source="foliplus/locale/*.json")
 
     def test_locale_tables_have_code_and_name(self, controls: set[str]):
         """Each table must declare its language so resolve_locale can pick it up."""
@@ -213,21 +293,78 @@ class TestPythonTests:
 class TestVitestCoverageExcludes:
     def test_index_entries_excluded(self, controls: set[str]):
         text = _read(ROOT / "vitest.config.mjs")
-        # Prefer a glob; fall back to per-control listing.
-        if (
-            "foliplus/js/control/*/index.ts" in text
-            or "foliplus/js/control/**/index.ts" in text
-        ):
-            return
-        missing = [
-            n
-            for n in sorted(controls)
-            if f"foliplus/js/control/{n}/index.ts" not in text
-        ]
-        assert not missing, (
-            f"vitest coverage exclude missing index.ts for: {missing}\n"
-            "Add them or switch the exclude to the glob foliplus/js/control/*/index.ts."
+        problems = _vitest_index_problems(text, controls)
+        assert not problems, f"vitest coverage exclude is not complete: {problems}"
+
+
+_CONTROL_PROBE = frozenset({"LayerControl", "SearchControl"})
+
+
+class TestRedTeeth:
+    """Each registration guard must go RED on a ghost, a reverse miss and an
+    empty source: a guard that only ever passes is not proven."""
+
+    @staticmethod
+    def _message(rows: list[str], controls: set[str]) -> str:
+        with pytest.raises(AssertionError) as caught:
+            _assert_two_way(rows, controls, source="probe")
+        return str(caught.value)
+
+    def test_init_import_table_reports_all_three_failures(self):
+        assert "table-only=['GhostControl']" in self._message(
+            ["GhostControl", "LayerControl", "SearchControl"], _CONTROL_PROBE
         )
+        assert "set-only=['SearchControl']" in self._message(
+            ["LayerControl"], _CONTROL_PROBE
+        )
+        assert "parsed no entries from probe" in self._message([], _CONTROL_PROBE)
+
+    def test_init_all_table_reports_all_three_failures(self):
+        text = '__all__ = [\n    "BaseControl",\n    "GhostControl",\n]\n'
+        rows = _init_all_rows(text)
+        assert rows == ["GhostControl"]  # BaseControl is non-control plumbing
+        assert "table-only=['GhostControl']" in self._message(rows, _CONTROL_PROBE)
+        assert "set-only=['SearchControl']" in self._message(
+            _init_all_rows('__all__ = [\n    "LayerControl",\n]\n'), _CONTROL_PROBE
+        )
+        assert "parsed no entries from probe" in self._message(
+            _init_all_rows("__all__ = [\n]\n"), _CONTROL_PROBE
+        )
+
+    def test_locale_table_reports_all_three_failures(self):
+        rows = _locale_table_rows(["LayerControl.en", "GhostControl.en", "common.en"])
+        assert rows == ["GhostControl", "LayerControl"]
+        assert "table-only=['GhostControl']" in self._message(rows, _CONTROL_PROBE)
+        assert "set-only=['SearchControl']" in self._message(
+            _locale_table_rows(["LayerControl.en"]), _CONTROL_PROBE
+        )
+        assert "parsed no entries from probe" in self._message(
+            _locale_table_rows(["common.en"]), _CONTROL_PROBE
+        )
+
+    def test_vitest_glob_is_pinned_and_covers_every_control(self):
+        text = 'coverage: { exclude: ["foliplus/js/control/*/index.ts"] }'
+        assert _vitest_index_problems(text, _CONTROL_PROBE) == []
+        unpinned = 'coverage: { exclude: ["foliplus/js/control/**/*/index.ts"] }'
+        assert _vitest_index_problems(unpinned, _CONTROL_PROBE) == [
+            "index.ts exclude is neither the pinned glob nor a per-control listing"
+        ]
+
+    def test_vitest_listing_reports_all_three_failures(self):
+        ghost = (
+            'exclude: ["foliplus/js/control/GhostControl/index.ts", '
+            '"foliplus/js/control/LayerControl/index.ts"]'
+        )
+        assert "table-only: GhostControl" in _vitest_index_problems(
+            ghost, _CONTROL_PROBE
+        )
+        missing = 'exclude: ["foliplus/js/control/LayerControl/index.ts"]'
+        assert "set-only: SearchControl" in _vitest_index_problems(
+            missing, _CONTROL_PROBE
+        )
+        assert _vitest_index_problems("coverage: { exclude: [] }", _CONTROL_PROBE) == [
+            "no control index.ts entry is excluded"
+        ]
 
 
 class TestScaffoldWiring:
