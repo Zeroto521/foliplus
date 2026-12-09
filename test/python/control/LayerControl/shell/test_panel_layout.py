@@ -97,11 +97,16 @@ class TestRowPanelMeasureOrderBrowser(LayerControlBrowserBase):
             assert narrow["panelWidth"] <= narrow["mapWidth"] - 15, narrow
             cap = float(narrow["cap"].removesuffix("px"))
             assert 0 < cap <= 600, narrow
-            # Wrapped label: the same name occupies no fewer lines and no less
-            # height after the card is narrowed - the height is a real layout
-            # result, not a constant.
+            # Wrapped-label half: explicitly NOT covered. The row label is
+            # clipped, not wrapped (its line count and height are unchanged even
+            # at a 200px viewport), and the style panel content does not overflow
+            # at either width. These equalities document that premise: if a future
+            # change makes either wrap, this test fails and the coverage claim
+            # must be revisited instead of silently staying weak.
             assert narrow["labelText"] == wide["labelText"], (wide, narrow)
-            assert narrow["labelLines"] >= wide["labelLines"], (wide, narrow)
-            assert narrow["labelHeight"] >= wide["labelHeight"], (wide, narrow)
+            assert narrow["labelLines"] == wide["labelLines"], (wide, narrow)
+            assert narrow["labelHeight"] == wide["labelHeight"], (wide, narrow)
+            assert narrow["contentHeight"] == narrow["contentClient"], narrow
+            # The covered half is the real narrowing of the card itself.
             assert narrow["panelWidth"] < wide["panelWidth"], (wide, narrow)
             assert not errors, f"JS errors: {errors}"

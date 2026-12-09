@@ -121,6 +121,9 @@
     labelRange.selectNodeContents(rowLabel);
     labelLines = labelRange.getClientRects().length;
   }
+  // Restore before reading the payload back, so these measurements are not
+  // appended to the recorded pass.
+  for (const restore of restores.reverse()) restore();
   const payload =
     panel && content
       ? {
@@ -137,6 +140,5 @@
           labelHeight: rowLabel ? rowLabel.getBoundingClientRect().height : null,
         }
       : { error: "panel missing after reopen", events };
-  for (const restore of restores.reverse()) restore();
   return payload;
 };
