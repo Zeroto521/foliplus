@@ -61,6 +61,10 @@
 - `core/layer` / `LayerControl`: capability detection, kind derivation and the style dimension table read their registries instead of hand-written chains, so a dropped probe or dimension row fails its guard ([#2046](https://github.com/Zeroto521/foliplus/pull/2046))
 - `core/leaflet`: a marker icon paints from one plan in the fast path, the divIcon branch and the sprite branch, so span, glyph and scale cannot drift between them ([#2050](https://github.com/Zeroto521/foliplus/pull/2050))
 
+### Deprecated
+
+- `LayerAPI`: `registerLayer`, `getLayerPanes` and `getLayersByType` are annotated `@deprecated` for removal in v1.1; this release keeps their signatures and only guards the legacy DOM allowlist.
+
 ### Removed
 
 - `Package`: the internal annotation aliases `ControlPosition`/`Fraction`/`PositiveInt`/`Zoom` are no longer importable from `foliplus` (**Breaking**) ([#787](https://github.com/Zeroto521/foliplus/pull/787))

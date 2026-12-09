@@ -24,7 +24,7 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | `capabilities` | read | Frozen API-shape descriptor (`version`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents. |
 | `visibilityOf` | read | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor. |
 | `layers` | read | Frozen snapshot of registered layers, not a live reference. Re-read it; do not hold it across registrations. |
-| `registerLayer` | write | Register a layer and obtain its panel row element (legacy diagnostic; do not retain or mutate the DOM). The row state itself is read through `view()`. |
+| `registerLayer` | write | Register a layer and obtain its panel row element (legacy diagnostic; do not retain or mutate the DOM). The row state itself is read through `view()`. Deprecated in v1.1: returns void. |
 | `unregisterLayer` | write | Remove a layer from the registry without erasing its stored user state. |
 | `deleteLayer` | write | Remove a layer and drop every persisted value the user set for it. The single destructive deletion path. |
 | `forgetSavedOrder` | write | Drop one id's saved order slot so its next registration lands at the top instead of returning to the arranged position. |
@@ -42,8 +42,8 @@ instead of sniffing the implementation or trying the slot and catching errors.
 | `createLayers` | factory | Create the standard layer set owned by a component. |
 | `extractPoints` | read | Read a layer's point coordinates for geometric scans; a snapshot, not a live marker handle. |
 | `forEachPoint` | read | Traverse point markers without allocating coordinate objects. Falls back to `extractPoints` on older runtimes. |
-| `getLayerPanes` | read | Pane names used by one Leaflet layer. |
-| `getLayersByType` | read | Layers of a given type as lightweight `{ id, name, layer }` snapshots. |
+| `getLayerPanes` | read | Pane names used by one Leaflet layer. Deprecated in v1.1: takes the layer id. |
+| `getLayersByType` | read | Layers of a given type as lightweight `{ id, name, layer }` snapshots. Deprecated in v1.1: the `layer` field is dropped. |
 | `getFeatureCount` | read | Number of countable features: `null` for an unknown id, `undefined` when the layer has no countable provider. |
 | `touchLayer` | write | Stamp a runtime mutation that did not re-register the layer. |
 | `moveLayerUp` | write | Move a layer one slot toward index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`. |

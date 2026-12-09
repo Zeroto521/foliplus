@@ -121,7 +121,8 @@ interface LayerAPI {
   visibilityOf: (id: string) => VisibilityVerdict | null;
   /** Ordered array of layers (frozen read-only snapshot of the registry). */
   layers: readonly LayerInfo[];
-  /** Register a layer; returns its row element (or null on failure). */
+  /** Register a layer; returns its row element (or null on failure).
+   *  @deprecated v1.1 - returns void; read the row through view() instead. */
   registerLayer: (opts: RegisterLayerOpts) => HTMLElement | null;
   /** Unregister and remove a layer; returns true if removed. */
   unregisterLayer: (id: string) => boolean;
@@ -255,7 +256,9 @@ interface LayerAPI {
    *  independently), and the lightweight API stub may skip it. Callers fall
    *  back to `extractPoints` when it is absent. */
   forEachPoint?: (id: string, fn: (marker: L.Marker | L.CircleMarker) => void) => void;
+  /** @deprecated v1.1 - takes the layer id instead of the Leaflet layer. */
   getLayerPanes: (layer: L.Layer) => string[];
+  /** @deprecated v1.1 - the returned `layer` field is dropped. */
   getLayersByType: (
     type: string,
   ) => Array<{ id: string; name: string; layer: L.Layer | null }>;

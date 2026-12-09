@@ -307,6 +307,109 @@ const documentedSurfaceNames = (src: string): string[] => {
   }
   return rows.sort();
 };
+
+/** Legacy DOM/Leaflet tokens still on the public LayerAPI. This is an
+ *  additive allowlist: v1.1 removes the signatures, so every entry names its
+ *  sunset and is stale-checked. A fourth DOM token is a new escape hatch and
+ *  fails without an entry. */
+type G5Allow = { file: string; anchor: string; reason: string; sunset: string };
+const G5_ALLOW: readonly G5Allow[] = [
+  {
+    file: QTYPE,
+    anchor: "registerLayer: (opts: RegisterLayerOpts) => HTMLElement | null;",
+    reason: "legacy row element; v1.1 returns void and the row is read through view()",
+    sunset: "v1.1",
+  },
+  {
+    file: QTYPE,
+    anchor: "getLayerPanes: (layer: L.Layer) => string[];",
+    reason: "legacy Leaflet parameter; v1.1 takes the layer id",
+    sunset: "v1.1",
+  },
+  {
+    file: QTYPE,
+    anchor: "getLayersByType:",
+    reason: "legacy return field layer; v1.1 drops it",
+    sunset: "v1.1",
+  },
+];
+
+/** DOM/Leaflet type tokens that must not grow on the public face. Concrete
+ *  geometry types are not the opaque escape hatch this rule is about. */
+const isG5Token = (text: string): boolean =>
+  text === "HTMLElement" ||
+  text === "Element" ||
+  (text.startsWith("L.") && text !== "L.Marker" && text !== "L.CircleMarker");
+
+type G5Hit = { context: string; text: string; token: string };
+
+/** Every DOM/Leaflet type token in the public type file, with the declaration
+ *  (and LayerAPI member) that owns it. AST-based, so comments cannot satisfy or
+ *  trip it. */
+const g5Hits = (src: string): G5Hit[] => {
+  const sf = parse(QTYPE, src);
+  const hits: G5Hit[] = [];
+  const collect = (node: ts.Node, context: string, text: string): void => {
+    if (ts.isTypeReferenceNode(node)) {
+      const token = node.typeName.getText(sf);
+      if (isG5Token(token)) hits.push({ context, text, token });
+    }
+    ts.forEachChild(node, child => collect(child, context, text));
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node)) {
+      for (const member of node.members) {
+        const memberName = member.name?.getText(sf) ?? "(anonymous)";
+        collect(member, `${node.name.text}.${memberName}`, member.getText(sf));
+      }
+      return;
+    }
+    if (ts.isTypeAliasDeclaration(node)) {
+      collect(node, node.name.text, node.getText(sf));
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
+/** G5 violations: non-empty source, structured allow entries, each allow
+ *  matching exactly one hit, every hit covered. */
+const g5Violations = (src: string, allow: readonly G5Allow[]): string[] => {
+  if (src.trim().length === 0) return [`{QTYPE}: empty source`];
+  const hits = g5Hits(src);
+  const problems: string[] = [];
+  const covered = new Set<number>();
+  for (const entry of allow) {
+    if (entry.file !== QTYPE) {
+      problems.push(`G5 allow ${entry.anchor}: file must be ${QTYPE}`);
+    }
+    if (!entry.reason.trim()) {
+      problems.push(`G5 allow ${entry.anchor}: reason is empty`);
+    }
+    if (entry.sunset !== "v1.1") {
+      problems.push(`G5 allow ${entry.anchor}: sunset must be v1.1`);
+    }
+    const matched = hits
+      .map((hit, index) => ({ hit, index }))
+      .filter(({ hit }) => hit.text.includes(entry.anchor));
+    if (matched.length !== 1) {
+      problems.push(
+        `G5 allow ${entry.anchor}: matched ${matched.length} DOM token(s), expected exactly 1 (stale or ambiguous)`,
+      );
+      continue;
+    }
+    covered.add(matched[0].index);
+  }
+  hits.forEach((hit, index) => {
+    if (!covered.has(index)) {
+      problems.push(`unallowlisted ${hit.token} in ${hit.context}`);
+    }
+  });
+  return problems;
+};
+
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
 
@@ -595,5 +698,45 @@ describe("LayerAPI mounted facade", () => {
     expect(publicInterfaceNames(read(QTYPE)).filter(key => !keys.has(key))).toEqual([
       "dataChanged",
     ]);
+  });
+});
+
+describe("G5 legacy DOM surface", () => {
+  it("allowlists every DOM/Leaflet token on the public face for v1.1", () => {
+    expect(
+      g5Violations(read(QTYPE), G5_ALLOW),
+      "every legacy DOM token needs a sunset allow entry",
+    ).toEqual([]);
+  });
+
+  it("turns RED on a stale allowlist anchor", () => {
+    const stale = G5_ALLOW.map((entry, index) =>
+      index === G5_ALLOW.length - 1
+        ? { ...entry, anchor: "getLayersByTypeGone:" }
+        : entry,
+    );
+    const problems = g5Violations(read(QTYPE), stale);
+    expect(problems.some(p => /matched 0 DOM token/.test(p))).toBe(true);
+    expect(problems).toContain("unallowlisted L.Layer in LayerAPI.getLayersByType");
+  });
+
+  it("turns RED on a fourth DOM token", () => {
+    const injected = read(QTYPE).replace(
+      "  view(): LayerView;",
+      "  view(): LayerView;\n  probeDom(el: HTMLElement): void;",
+    );
+    expect(injected).not.toBe(read(QTYPE));
+    expect(g5Violations(injected, G5_ALLOW)).toContain(
+      "unallowlisted HTMLElement in LayerAPI.probeDom",
+    );
+  });
+
+  it("turns RED when an allow entry loses its sunset", () => {
+    const bad = G5_ALLOW.map((entry, index) =>
+      index === 0 ? { ...entry, sunset: "" } : entry,
+    );
+    expect(
+      g5Violations(read(QTYPE), bad).some(p => /sunset must be v1\.1/.test(p)),
+    ).toBe(true);
   });
 });
