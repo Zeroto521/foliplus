@@ -108,42 +108,24 @@ Event catalog
    * - ``foliplus:layer:item-count-change``
      - terminal
      - ``{ id }`` — a layer's feature count changed (data update / feature add or remove).
+   * - ``foliplus:layer:item-content-change``
+     - terminal
+     - ``{ id }`` — a layer's content changed (features, fields or geometry); layer-scope derived caches are invalidated by the single ``dataChanged`` funnel.
    * - ``foliplus:layer:style-change``
      - terminal
      - ``{ id }`` — a layer's style value changed through the **foliplus style write path** (style panel, ``styleBag.apply``, the opacity projection, or a Heatmap/Measure setter). Programmatic ``layer.setStyle()`` on the underlying Leaflet layer bypasses this path and does **not** fire it. The event carries the id only; pull the fresh value from the layer's ``styleProvider``.
    * - ``foliplus:control:attached``
      - notification
      - ``{ component }`` — a control finished attaching to the map (``onAdd`` complete). Lets LayerControl run its init pass from a ready signal instead of a timer.
-   * - ``foliplus:layer:item-added``
-     - terminal
-     - ``{ id }`` — a new row entered the panel (the registry accepted a fresh id and the list needs to insert a row for it).
-   * - ``foliplus:layer:item-updated``
-     - terminal
-     - ``{ id }`` — an existing row was re-registered: its content or metadata changed and the row needs updating.
-   * - ``foliplus:layer:item-refreshed``
-     - terminal
-     - ``{ id }`` — a row's cells should re-render from the current state; the checkbox, type icon, count and label columns re-read the layer's live values.
-   * - ``foliplus:layer:capability-changed``
-     - notification
-     - ``{ id }`` — a surface's capability projection changed during an ordering pass (a foreign leaf left a registered tree, or a mixed tree degraded an axis). Separate from ``foliplus:layer:item-refreshed`` because it is raised inside the ordering pass.
-   * - ``foliplus:layer:item-removed``
-     - terminal
-     - ``{ id }`` — a row left the panel through the generic teardown path (``unregisterLayer``); wider reach than ``foliplus:layer:removed`` for the UI subscribers.
-   * - ``foliplus:layer:role-count-changed``
-     - terminal
-     - ``{ role }`` — the role's row count shifted (a row joined or left, the toggle-all checkbox tri-state may have changed).
-   * - ``foliplus:layer:list-rebuild``
-     - terminal
-     - ``(void)`` — the panel's row **order** changed (``bringLayerToFront``, ``moveLayerUp``/``moveLayerDown``, drag drop). The name is historical: the signal means "order changed", not "rebuild".
-   * - ``foliplus:layer:no-basemap-changed``
-     - terminal
-     - ``(void)`` — the solid-color basemap row's state changed; the panel's no-basemap hint / row state needs recomputing.
    * - ``foliplus:layer:overlay-clear``
      - notification
      - ``(void)`` — a floating overlay is being opened; every peer overlay (menu, attrs, style, rename, focus, and Leaflet's popups) tears itself down. Each peer decides for itself whether to close and how.
    * - ``foliplus:layer:filter-change``
      - notification
      - ``{ id }`` — a component's filter changed (component-internal). The filter's owner has already applied and re-rendered when this publishes; observers pull the fresh model through the same ``filterProvider``. This is *not* a public intent event — the public intent channel (``foliplus:layer:intent-change``) carries ``{ visible }``.
+   * - ``foliplus:layer:view-changed``
+     - notification
+     - ``{ version, changes }`` — the public layer view moved: ``version`` is the one version allocated at the resolve exit and ``changes`` are bounded category+key hints. Subscribers read the full view from ``map.foliplus.LayerAPI.view()``; this is the one channel for panel row, role, order, capability and basemap projections.
 
 Policy
 ------
@@ -232,6 +214,5 @@ on it firing with the documented payload shape. The **payload fields are
 implementation details** — they are typed and documented per release, but a
 subscriber should not treat a field it has not seen as guaranteed, and should
 never reconstruct a value it can read from ``LayerAPI`` or the owning control.
-Void events (``foliplus:layer:list-rebuild``, ``foliplus:layer:no-basemap-changed``,
-``foliplus:layer:overlay-clear``) carry no payload at all — their handler
-receives only the origin metadata.
+Void events (``foliplus:layer:overlay-clear``) carry no payload at all — their
+handler receives only the origin metadata.
