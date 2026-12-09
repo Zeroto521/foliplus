@@ -466,3 +466,31 @@ describe("isMarkerLeaf / isPathLeaf — the geometry predicates", () => {
     expect(isPathLeaf({ options: {} })).toBe(false);
   });
 });
+
+describe("probeLayerCarrier projection", () => {
+  const TIER_SLOTS = [
+    "stroke",
+    "fill",
+    "size",
+    "icon",
+    "iconColor",
+    "markerColor",
+  ] as const;
+
+  it("answers one tier per probe-backed slot", () => {
+    const probe = probeLayerCarrier({ options: {} } as L.Layer);
+    expect(Object.keys(probe).sort()).toEqual([...TIER_SLOTS, "migratable"].sort());
+    for (const slot of TIER_SLOTS) {
+      expect(["native", "none"]).toContain(probe[slot]);
+    }
+    expect(["mixed", "ok", "empty"]).toContain(probe.migratable);
+  });
+
+  it("fills the tiers the table recognises, not a hand-listed subset", () => {
+    const circle = { options: {}, setStyle: () => undefined, getRadius: () => 5 };
+    const probe = probeLayerCarrier(circle as unknown as L.Layer);
+    expect(probe.stroke).toBe("native");
+    expect(probe.fill).toBe("native");
+    expect(probe.markerColor).toBe("none");
+  });
+});

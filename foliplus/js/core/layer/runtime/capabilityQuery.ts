@@ -74,18 +74,6 @@ const isMarkerCluster = (layer: L.Layer): boolean => {
 const isTileFamily = (layer: L.Layer): boolean =>
   typeof L.GridLayer !== "undefined" && layer instanceof L.GridLayer;
 
-/** Whether the layer is in the Path/Marker vector family (or a group of
- *  them). Same probe family as capability detection — not a new duck type. */
-
-const isVectorFamily = (layer: L.Layer): boolean => {
-  if (typeof L.Path !== "undefined" && layer instanceof L.Path) return true;
-  if (typeof L.Marker !== "undefined" && layer instanceof L.Marker) return true;
-  if (typeof L.LayerGroup !== "undefined" && layer instanceof L.LayerGroup) {
-    return true;
-  }
-  return false;
-};
-
 /** The inputs kind derivation reads; `kind` is the caller's declaration and
  *  wins before the table is consulted. */
 type KindDerivationInput = {
@@ -123,15 +111,21 @@ const KIND_DERIVATIONS = [
     matches: (input: KindDerivationInput) =>
       input.layer != null && isTileFamily(input.layer),
   },
-  {
-    kind: CONST.LAYER_KIND.VECTOR,
-    matches: (input: KindDerivationInput) =>
-      input.layer != null && isVectorFamily(input.layer),
-  },
 ] as const satisfies readonly {
   kind: LayerKind;
   matches: (input: KindDerivationInput) => boolean;
 }[];
+
+/** The one kind no row derives: the documented fallback. The conditional is
+ *  never unless vector is the ONLY remaining kind, so a removed row or a new
+ *  LAYER_KIND is a type error instead of a silently masked gap. */
+type OnlyVectorRemains =
+  Exclude<LayerKind, (typeof KIND_DERIVATIONS)[number]["kind"]> extends infer R
+    ? [R] extends [typeof CONST.LAYER_KIND.VECTOR]
+      ? typeof CONST.LAYER_KIND.VECTOR
+      : never
+    : never;
+const FALLBACK_KIND: OnlyVectorRemains = CONST.LAYER_KIND.VECTOR;
 
 /** Derive `kind` when the caller did not declare one.
  *
@@ -144,8 +138,6 @@ const KIND_DERIVATIONS = [
  *  carrier is a pending Leaflet-layer registration (folium script-stream), and
  *  "custom" would hide the entry from `hasUnresolvedLayers`. */
 const deriveLayerKind = (opts: KindDerivationInput): LayerKind =>
-  opts.kind ??
-  KIND_DERIVATIONS.find(row => row.matches(opts))?.kind ??
-  CONST.LAYER_KIND.VECTOR;
+  opts.kind ?? KIND_DERIVATIONS.find(row => row.matches(opts))?.kind ?? FALLBACK_KIND;
 
 export { deriveLayerKind, findLayer, isLayerInPanes, paintsAtZoom };
