@@ -664,4 +664,149 @@ describe("z-slot single source", () => {
     dynamic[controller] += '\nconst { zFor } = await import("#core/layer/index.js");\n';
     expect(scanPricing(dynamic).zForImports).toContain(controller);
   });
+
+  // The z policy is a table, not a habit: the three-family ladder lives in
+  // css/common/token.css and the layer ladder in core/layer/runtime/z.ts.
+  // order-source is the only guard that names zFor/zIndex, so the table pin
+  // lives here instead of a second guard file.
+  describe("z policy table and DOM z writers", () => {
+    const TOKEN_CSS = join(process.cwd(), "foliplus", "css", "common", "token.css");
+
+    /** [value, family] rows of the three-family ladder, in document order. */
+    const parseZFamilies = (css: string): string[] => {
+      const start = css.indexOf("Z-index");
+      if (start === -1) return [];
+      const rows: string[] = [];
+      for (const line of css.slice(start).split("\n")) {
+        const m = line.match(/^\s{5,}(\S+)\s{2,}(layer|control|export) z\b/);
+        if (m) rows.push(`${m[1]} ${m[2]}`);
+      }
+      return rows;
+    };
+
+    // The one ladder: every row's value and family, in order. Editing a number
+    // or moving a family is RED here, not only in a rendered-page test.
+    const Z_FAMILY_ROWS = [
+      "200+n·10 layer",
+      "600+n·10 layer",
+      "1001 control",
+      "9490 export",
+      "8990 layer",
+      "9000 layer",
+      "9500+N export",
+      "9700 export",
+      "9990 control",
+      "10000 control",
+      "99999 control",
+      "100000 control",
+    ];
+
+    /** A DOM z write must name its price owner; a raw number is a second formula. */
+    const pricedKind = (rhs: string): string => {
+      if (/zFor\s*\(/.test(rhs)) return "zFor";
+      if (/NATIVE_PANE_Z_OFFSET/.test(rhs)) return "nativePane";
+      if (/FOCUS_Z/.test(rhs)) return "focus";
+      if (/^String\(z\)$/.test(rhs)) return "focusLift";
+      if (/zIndexBase\s*\(/.test(rhs)) return "hint";
+      if (/^String\(base \+ \d+\)$/.test(rhs)) return "panelChrome";
+      if (/^orig$/.test(rhs) || /^z$/.test(rhs)) return "restore";
+      if (/^\s*"?\s*"?$/.test(rhs)) return "clear";
+      return "UNPRICED";
+    };
+
+    /** file -> sorted write kinds, and read count per file. Multi-line RHS is
+     *  joined up to the terminating semicolon before it is priced. */
+    const scanZ = (sources: Record<string, string>) => {
+      const writes: Record<string, string[]> = {};
+      const reads: Record<string, number> = {};
+      for (const [rel, src] of Object.entries(sources)) {
+        const lines = strip(src).split(/\r?\n/);
+        for (let i = 0; i < lines.length; i += 1) {
+          const start = lines[i].match(/\.style\.zIndex\s*=\s*(.*)$/);
+          if (!start) {
+            if (/\.style\.zIndex\b/.test(lines[i])) reads[rel] = (reads[rel] ?? 0) + 1;
+            continue;
+          }
+          let rhs = start[1];
+          for (let j = i; !rhs.includes(";") && j + 1 < lines.length; j += 1) {
+            rhs += ` ${lines[j + 1].trim()}`;
+            i = j + 1;
+          }
+          (writes[rel] ??= []).push(pricedKind(rhs.split(";")[0].trim()));
+        }
+      }
+      for (const kinds of Object.values(writes)) kinds.sort();
+      return { writes, reads };
+    };
+
+    /** The pure checker: a second formula anywhere in the scanned sources. */
+    const findZViolations = (sources: Record<string, string>): string[] => {
+      const { writes } = scanZ(sources);
+      return Object.entries(writes).flatMap(([rel, kinds]) =>
+        kinds.filter(k => k === "UNPRICED").map(() => rel),
+      );
+    };
+
+    const realSources = (): Record<string, string> => {
+      const out: Record<string, string> = {};
+      for (const file of walkFiles(JS_ROOT, {
+        skip: EXEMPT_DIRS,
+        extensions: [".ts"],
+      })) {
+        out[relative(JS_ROOT, file).replaceAll("\\", "/")] = readFileSync(file, "utf8");
+      }
+      return out;
+    };
+
+    it("pins the three-family z ladder in token.css", () => {
+      const rows = parseZFamilies(readFileSync(TOKEN_CSS, "utf8"));
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows).toEqual(Z_FAMILY_ROWS);
+    });
+
+    it("every DOM z write names its price owner and every read is allowlisted", () => {
+      const { writes, reads } = scanZ(realSources());
+      expect(Object.keys(writes).length).toBeGreaterThan(0);
+      // Exact both ways: a new writer, a dropped writer, or a changed kind is
+      // RED. Each entry is a named owner, never a bare literal.
+      expect(writes).toEqual({
+        "control/LayerControl/domain/orchestration.ts": [
+          "nativePane",
+          "nativePane",
+          "nativePane",
+        ],
+        "control/LayerControl/ui/focus/overlay.ts": ["focus"],
+        "control/LayerControl/ui/focus/pane.ts": [
+          "focusLift",
+          "restore",
+          "restore",
+          "zFor",
+        ],
+        "core/layer/runtime/layerFactory.ts": ["zFor"],
+        "core/layer/runtime/layerSurface.ts": ["restore", "zFor"],
+        "core/layer/runtime/pane.ts": ["zFor"],
+        "core/overlay/hint.ts": ["hint"],
+        "ui/panel/fold.ts": ["clear", "clear", "panelChrome", "panelChrome"],
+      });
+      // Reading an inline z is only the focus lift's save/restore and the
+      // surface's override snapshot.
+      expect(reads).toEqual({
+        "control/LayerControl/ui/focus/pane.ts": 2,
+        "core/layer/runtime/layerSurface.ts": 1,
+      });
+    });
+
+    it("a second z formula in a resolve module is RED (the old scan stays green)", () => {
+      const sources = realSources();
+      const injected = {
+        ...sources,
+        "core/layer/resolve/view.ts": `${sources["core/layer/resolve/view.ts"]}\npane.style.zIndex = String(123);\n`,
+      };
+      // The old pricing scan cannot tell the two source maps apart: it looks for
+      // zFor/slotAt, not for a raw zIndex formula. That blind spot is the gap.
+      expect(scanPricing(injected)).toEqual(scanPricing(sources));
+      expect(findZViolations(injected)).toEqual(["core/layer/resolve/view.ts"]);
+      expect(findZViolations(sources)).toEqual([]);
+    });
+  });
 });
