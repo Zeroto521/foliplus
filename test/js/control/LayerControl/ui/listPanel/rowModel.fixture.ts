@@ -2,7 +2,7 @@
 import type { FolderView, LayerInfo, OrderView } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
+import type { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
 type RowsModelInput = Parameters<typeof buildRowsModel>[0];
 
