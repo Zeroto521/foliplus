@@ -581,8 +581,14 @@ describe("z-slot single source", () => {
       if (code.includes("count: this.layers.length")) slotHits.push(rel);
       if (/\bzFor\s*\(/.test(code)) zForFiles.push(rel);
       // The call scan cannot see an import that is not called yet; the
-      // controller must not even gain the pricing entry point.
-      if (/import[^;]*\bzFor\b[^;]*from/.test(code)) zForImports.push(rel);
+      // controller must not even gain the pricing entry point. A re-export
+      // and a destructured dynamic import are the same gain, so they count.
+      if (
+        /(?:import|export)[^;]*\bzFor\b[^;]*from/.test(code) ||
+        /\{[^}]*\bzFor\b[^}]*\}\s*=\s*(?:await\s*)?import\s*\(/.test(code)
+      ) {
+        zForImports.push(rel);
+      }
     }
     return {
       slotAtFiles: slotAtFiles.sort(),
@@ -646,5 +652,16 @@ describe("z-slot single source", () => {
     const controller = "control/LayerControl/controller.ts";
     sources[controller] += '\nimport { zFor } from "#core/layer/index.js";\n';
     expect(scanPricing(sources).zForImports).toContain(controller);
+  });
+
+  it("a zFor re-export or dynamic-import alias is RED too", () => {
+    const controller = "control/LayerControl/controller.ts";
+    const reExport = realSources();
+    reExport[controller] += '\nexport { zFor } from "#core/layer/index.js";\n';
+    expect(scanPricing(reExport).zForImports).toContain(controller);
+
+    const dynamic = realSources();
+    dynamic[controller] += '\nconst { zFor } = await import("#core/layer/index.js");\n';
+    expect(scanPricing(dynamic).zForImports).toContain(controller);
   });
 });

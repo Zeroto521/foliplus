@@ -2,12 +2,11 @@
 // markerIcon aspect: the horizontal 1 CSS px residual of a declared icon size.
 //
 // A declared icon size scales two different bases: the built-in divIcon derives
-// its x anchor from half the width (floor), while an awesome-markers sprite
-// carries the author's explicit anchor (round today; #2050 proposes floor for
-// both). round and floor differ by at most one CSS px, and only when the
-// fractional part of the exact scaled anchor is >= 0.5. This matrix records the
-// residual instead of an exact value snapshot, so the deliberate #2050
-// round->floor change stays green while any drift outside the 1 px band fails.
+// its x anchor from half the width, while an awesome-markers sprite carries the
+// author's explicit anchor. Both are floored (#2050), so either base differs
+// from the exact scaled anchor by less than one CSS px, and only when the
+// fractional part is >= 0.5. This matrix records the residual instead of an
+// exact value snapshot, so any drift outside the 1 px band fails.
 import {
   makeAuthorIcon,
   makeDefaultIconAuthor,
@@ -56,8 +55,9 @@ describe("declared icon size anchor residual", () => {
     for (const declaredSize of RESIDUAL_MATRIX) {
       const exact = (SPRITE_BASE.anchorX * declaredSize) / SPRITE_BASE.width;
       const [x] = anchorOf(spriteAuthor(), declaredSize);
-      // Both rules are legal answers in the band: round (today) and floor
-      // (#2050). Anything else - a 2 px drift, or a silent extra shift - fails.
+      // floor is the landed rule for both bases (#2050); the band check keeps
+      // accepting round as the other legal answer inside the residual band.
+      // Anything outside the band - a 2 px drift or a silent extra shift - fails.
       expect([Math.floor(exact), Math.round(exact)], String(declaredSize)).toContain(x);
       expect(Math.abs(x - exact)).toBeLessThanOrEqual(1);
     }

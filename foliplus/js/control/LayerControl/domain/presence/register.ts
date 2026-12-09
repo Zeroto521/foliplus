@@ -160,9 +160,8 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
     // rebuilds. Cheap (no walk), and a first registration is a no-op bump
     // against the initial revision 0. Optional-chained: a pre-attach
     // registration (no ui yet) has no cache to invalidate.
-    host.ui?.runtimeStore?.bumpDataRevision?.(opts.id);
-    const revisionedFeatures = host.ui?.runtimeStore?.getFilterFeatures(opts.id);
-    if (revisionedFeatures) invalidateFilterLeafSet(revisionedFeatures.features);
+    const staleFeatures = host.ui?.runtimeStore?.invalidateFilterSnapshot?.(opts.id);
+    invalidateFilterLeafSet(staleFeatures);
 
     const { layerInfo, hidden, mutation } = domain.registerEntry(
       opts,

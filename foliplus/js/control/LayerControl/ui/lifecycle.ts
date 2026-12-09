@@ -429,13 +429,16 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // MORE_BTN is focused and opens/closes the menu accordingly. Do NOT
   // add a separate container keydown listener here.
 
-  // Subscribe to feature-count change events so a third-party provider
-  // (Canvas layers) can update a single row without a full re-render.
+  // The content funnel's terminal event is the single row-content entry: a
+  // provider count change and a direct LayerAPI.dataChanged both reach it
+  // through the one dataChanged funnel, so there is no second subscription
+  // and no origin split to keep in sync.
   const bus = ensureEvents(ui.c.map);
-  ui.unsubscribeCountChange = bus.on(
-    EVENTS.LAYER_ITEM_COUNT_CHANGE,
+  const offContentRow = bus.on(
+    EVENTS.LAYER_ITEM_CONTENT_CHANGE,
     (payload: { id: string }) => onLayerItemCountChange(ui, payload.id),
   );
+  ui.unsubscribeCountChange = offContentRow;
 
   // Layer-signal events — the manager emits these instead of calling UI
   // methods directly, so the manager no longer holds a hard dependency on
@@ -565,10 +568,11 @@ const bindLayerEvents = (ui: LayerUI): void => {
   ui.unsubscribeLayerSignals = signalHandlers;
 };
 
-/** Called when a layer's content changes (count or type may shift at runtime).
- *  Re-computes geometry type so a layer that mixes geometry through the
- *  createLayers API (Point + LineString, etc.) shows the correct icon,
- *  not the one cached at initial attach. */
+/** Called once per content fact from the funnel's terminal
+ *  LAYER_ITEM_CONTENT_CHANGE: count, geometry type and the style faces may
+ *  shift at runtime. Re-computes geometry type so a layer that mixes geometry
+ *  through the createLayers API (Point + LineString, etc.) shows the correct
+ *  icon, not the one cached at initial attach. */
 const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   if (!ui.uiContainer) return;
   const item = ui.uiContainer.querySelector(
@@ -629,7 +633,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
     }
     if (policy.when?.(ui, id) === false) continue;
     scheduleStyleDimApply(policy.face, id, () => policy.run(ui, id), {
-      source: EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      source: EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       owner: ui,
     });
   }

@@ -537,13 +537,13 @@ const setStyleApplyFailureReporter = (
 const applyKey = (face: SchedulerFace, layerId: string): string => `${face}:${layerId}`;
 
 /** Publish one LAYER_STYLE_CHANGE after a user-originated apply lands.
- *  Content-change replays (LAYER_ITEM_COUNT_CHANGE source) and owner-less
+ *  Content-change replays (LAYER_ITEM_CONTENT_CHANGE source) and owner-less
  *  test scopes (no bus) stay silent: the first re-applies stored intent to
  *  newly added leaves (not a user style edit), the second exercises the
  *  scheduler without a live map to notify. One intent converges to one
  *  event per rAF batch. */
 const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
-  if (box.source === EVENTS.LAYER_ITEM_COUNT_CHANGE) return;
+  if (box.source === EVENTS.LAYER_ITEM_CONTENT_CHANGE) return;
   const bus = (owner as Partial<LayerUI>).events;
   if (!bus) return;
   publish(

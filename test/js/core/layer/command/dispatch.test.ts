@@ -14,7 +14,7 @@ const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerInfo
 const doc = (): OrderDoc =>
   ({
     nodes: {
-      "layer:a": { kind: "layer", rank: "a0", hidden: false },
+      "layer:a": { kind: "layer", rank: "a0", parent: null },
     },
   }) as unknown as OrderDoc;
 
@@ -57,11 +57,15 @@ describe("dispatchCommand", () => {
     const current = doc();
     const next = doc();
     const { p, calls } = ports(current);
-    dispatchCommand({ type: "reapply", doc: next, opts: { persist: true } }, p);
+    const outcome = dispatchCommand(
+      { type: "reapply", doc: next, opts: { persist: true } },
+      p,
+    );
+    expect(outcome.ok).toBe(true);
     expect(calls).toEqual(STEPS);
   });
 
-  it("keeps validation observational so legacy stub callers stay green", () => {
+  it("rejects an unknown command type before any port runs", () => {
     const current = doc();
     const { p, calls } = ports(current);
     const legacy = {
@@ -69,7 +73,49 @@ describe("dispatchCommand", () => {
       doc: current,
       opts: { persist: true, force: true },
     } as unknown as Command;
-    expect(() => dispatchCommand(legacy, p)).not.toThrow();
-    expect(calls).toEqual(STEPS);
+    expect(dispatchCommand(legacy, p)).toEqual({
+      ok: false,
+      reason: "unknown-type",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("rejects a command carrying an invalid order doc", () => {
+    const current = doc();
+    const { p, calls } = ports(current);
+    const invalid = {
+      type: "reapply",
+      doc: { nodes: "not-a-node-map" },
+      opts: { persist: true },
+    } as unknown as Command;
+    expect(dispatchCommand(invalid, p)).toEqual({
+      ok: false,
+      reason: "invalid-doc",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("rejects an invalid persist option", () => {
+    const current = doc();
+    const { p, calls } = ports(current);
+    const invalid = {
+      type: "reapply",
+      doc: current,
+      opts: { persist: "sometimes" },
+    } as unknown as Command;
+    expect(dispatchCommand(invalid, p)).toEqual({
+      ok: false,
+      reason: "invalid-persist",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("reports a same-reference no-op as an ok outcome with no result", () => {
+    const current = doc();
+    const { p, calls } = ports(current);
+    expect(
+      dispatchCommand({ type: "reapply", doc: current, opts: { persist: true } }, p),
+    ).toEqual({ ok: true, result: null });
+    expect(calls).toEqual([]);
   });
 });

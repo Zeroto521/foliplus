@@ -5,12 +5,15 @@
 // "folder" / "group" literal or concatenate a "layer:"-style prefix by hand
 // (guarded by test/js/guard/order-vocabulary.test.ts).
 //
-// ORDER_KIND_DESCRIPTOR is the kind registry: the declarative facts every
-// read path shares (key prefix, parent-to-child permission, role ownership, depth
-// and z contribution). Projection functions (projectRow/projectBranch) stay in
-// resolve/tree.ts — a model module must not import the view tier. A physical
-// Leaflet container is a runtime fact (traverse/isGroupLayer) and is deliberately
-// NOT a doc kind; the two vocabularies never mix.
+// ORDER_KIND_DESCRIPTOR is the kind registry: every kind fact in one table -
+// key prefix, parent-to-child permission, role ownership, depth and z
+// contribution, and the kind faces (projectRow / projectBranch / validate).
+// The faces read and return model-level fragments only: the view adapter owns
+// the shared row frame, so a model module never imports the view tier. A
+// physical Leaflet container is a runtime fact (traverse/isGroupLayer) and is
+// deliberately NOT a doc kind; the two vocabularies never mix.
+import type { LayerRole } from "../role.js";
+
 const ORDER_KIND = {
   LAYER: "layer",
   FOLDER: "folder",
@@ -20,13 +23,52 @@ const ORDER_KIND = {
 type OrderKind = (typeof ORDER_KIND)[keyof typeof ORDER_KIND];
 type BranchKind = Exclude<OrderKind, typeof ORDER_KIND.LAYER>;
 
+/** The node facts a kind face may read. Deliberately narrower than OrderNode
+ *  so this model module does not depend on the document module. */
+interface KindNode {
+  readonly kind: OrderKind;
+  readonly name?: string;
+  readonly hidden?: true;
+  readonly role?: LayerRole;
+}
+
+/** The kind-owned fields of one panel row; the view adapter owns the shared
+ *  frame (key, depth, parent, ancestors, sibling flag). */
+interface KindRowFace {
+  readonly name?: string;
+  readonly hidden?: true;
+}
+
+/** The kind-owned fields of one branch block; the view adapter owns the
+ *  frame around them. */
+interface KindBranchFace {
+  readonly name: string;
+  readonly children: readonly string[];
+}
+
+/** A structural reason a node is illegal for its kind, or null when it is
+ *  legal. Words, not sentences: the caller owns the message. */
+type KindReason = "role-required" | "role-forbidden";
+
 type KindDescriptor = {
   prefix: string;
   canContain: readonly OrderKind[];
   depthCost: 1;
   zContribution: "none";
   roleScoped: boolean;
+  /** The row face this kind projects. */
+  projectRow(node: KindNode): KindRowFace;
+  /** The branch face, or null for a kind that never opens a branch. */
+  projectBranch(node: KindNode, leaves: readonly string[]): KindBranchFace | null;
+  /** The kind-owned structural validation. Parent/child permission stays
+   *  canContain's; this is the field contract the document model states
+   *  (a role is required on role-scoped kinds and forbidden elsewhere). */
+  validate(node: KindNode): KindReason | null;
 };
+
+/** A leaf never opens a branch, but keeps the descriptor's two-argument
+ *  signature so every kind answers the same call. */
+const noBranch: KindDescriptor["projectBranch"] = () => null;
 
 /** The single capability table for parent → child permission. Validation and
  *  cleanup consult this table; neither infers capacity from a DOM tree or a
@@ -42,6 +84,9 @@ const ORDER_KIND_DESCRIPTOR = {
     depthCost: 1,
     zContribution: "none",
     roleScoped: false,
+    projectRow: node => (node.hidden === true ? { hidden: true } : {}),
+    projectBranch: noBranch,
+    validate: node => (node.role === undefined ? null : "role-forbidden"),
   },
   [ORDER_KIND.FOLDER]: {
     prefix: "folder:",
@@ -49,6 +94,12 @@ const ORDER_KIND_DESCRIPTOR = {
     depthCost: 1,
     zContribution: "none",
     roleScoped: true,
+    projectRow: node => (node.name === undefined ? {} : { name: node.name }),
+    projectBranch: (node, leaves) => ({
+      name: node.name ?? "",
+      children: leaves,
+    }),
+    validate: node => (node.role === undefined ? "role-required" : null),
   },
   [ORDER_KIND.GROUP]: {
     prefix: "group:",
@@ -56,19 +107,29 @@ const ORDER_KIND_DESCRIPTOR = {
     depthCost: 1,
     zContribution: "none",
     roleScoped: false,
+    projectRow: node => (node.name === undefined ? {} : { name: node.name }),
+    projectBranch: (node, leaves) => ({
+      name: node.name ?? "",
+      children: leaves,
+    }),
+    validate: node => (node.role === undefined ? null : "role-forbidden"),
   },
 } as const satisfies Record<OrderKind, KindDescriptor>;
 
 /** All kinds, in the fixed order used for key parsing and validation. */
 const ORDER_KINDS: readonly OrderKind[] = Object.values(ORDER_KIND);
 
-/** The node-key prefix for each kind — DERIVED from the descriptor, never a
- *  second literal table. */
-const NODE_KEY_PREFIX = {
-  LAYER: ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].prefix,
-  FOLDER: ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].prefix,
-  GROUP: ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].prefix,
-} as const;
+/** Upper-cased kind is the historical key spelling of NODE_KEY_PREFIX. */
+type NodeKeyPrefix = { readonly [K in OrderKind as Uppercase<K>]: string };
+
+/** The node-key prefix for each kind - DERIVED from the descriptor, never a
+ *  second literal table. The one assertion covers Object.fromEntries losing
+ *  the key correlation; the mapped type keeps the map total over ORDER_KIND. */
+const NODE_KEY_PREFIX = Object.fromEntries(
+  ORDER_KINDS.map(
+    kind => [kind.toUpperCase(), ORDER_KIND_DESCRIPTOR[kind].prefix] as const,
+  ),
+) as NodeKeyPrefix;
 
 /** Parse a node key through the descriptor's prefixes (one read seam). */
 const kindOfKey = (key: string): OrderKind | null =>

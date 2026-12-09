@@ -540,11 +540,21 @@ describe("LayerAPI.getStyle", () => {
       [...readersBody.matchAll(/\[DIM\.(\w+)\]/g)].map(m => m[1]),
     );
     expect(readerKeys.size).toBeGreaterThan(0);
-    // Scan STYLE_DIM_TABLE body for `key: DIM.X` entries
-    const tableStart = dimTableSrc.indexOf("const STYLE_DIM_TABLE");
-    const tableEnd = dimTableSrc.indexOf("\n];", tableStart);
-    const tableBody = dimTableSrc.slice(tableStart, tableEnd);
-    const dimKeys = new Set([...tableBody.matchAll(/key: DIM\.(\w+)/g)].map(m => m[1]));
+    // Scan PANEL_FACT for `[DIM.X]:` keys, dropping the explicit-null rows
+    // (visible/name own intent keys but no style row). The key is the DIM
+    // constant name, the same token space as the reader scan above.
+    const panelStart = dimTableSrc.indexOf("const PANEL_FACT");
+    expect(
+      panelStart,
+      "PANEL_FACT table missing in dimTable.ts",
+    ).toBeGreaterThanOrEqual(0);
+    const panelEnd = dimTableSrc.indexOf("\n} as const satisfies", panelStart);
+    const panelBody = dimTableSrc.slice(panelStart, panelEnd);
+    const dimKeys = new Set(
+      [...panelBody.matchAll(/\[DIM\.(\w+)\]:\s*(null|\{)/g)]
+        .filter(m => m[2] !== "null")
+        .map(m => m[1]),
+    );
     // SNAPSHOT_READERS covers exactly the layer-role style dims (excluding
     // LABEL, which is the Label role's content dimension, not a paint dim).
     const styleDims = new Set([...dimKeys].filter(k => k !== "LABEL"));

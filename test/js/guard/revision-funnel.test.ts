@@ -70,22 +70,10 @@ const LEGACY: LegacySite[] = [
     why: "the single feature-count cache forget site",
   },
   {
-    file: "control/LayerControl/domain/presence/register.ts",
-    key: "bumpDataRevision",
-    count: 1,
-    why: "legacy registerLayer bump; moves into the single content-change funnel",
-  },
-  {
     file: "core/layer/runtime/presence.ts",
     key: "bumpDataRevision",
     count: 1,
-    why: "legacy store method; disappears when the single revision store takes over",
-  },
-  {
-    file: "control/LayerControl/ui/style/label.ts",
-    key: "bumpDataRevision",
-    count: 1,
-    why: "legacy label content sink; moves into the single content-change funnel",
+    why: "the store's revision-only entry; its snapshot invalidation is the single content-change channel",
   },
   {
     file: "control/LayerControl/ui/index.ts",

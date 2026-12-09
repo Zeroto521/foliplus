@@ -1,10 +1,11 @@
 // test/js/guard/command-type-vocabulary — command types are one source; callers never spell a type literal.
 //
-// The dispatcher owns COMMAND_TYPES. Controller and command modules must pass a
-// named vocabulary constant to applyCommand/dispatchCommand; a raw type literal
-// here is a drift risk because validation observes instead of rejecting.
-// Test fixtures are intentionally out of scope: they construct legacy stub
-// commands with arbitrary types to pin the observational-validation contract.
+// The dispatcher owns COMMAND_TYPES and COMMAND_REJECTION. Controller and
+// command modules must pass a named vocabulary constant to
+// applyCommand/dispatchCommand and return a COMMAND_REJECTION member instead of
+// a reason literal: a raw value on either surface is a drift risk.
+// Test fixtures are intentionally out of scope: they construct invalid stub
+// commands to pin the rejection contract.
 import { staleLineAllowlist } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -18,6 +19,7 @@ const ORDER_COMMANDS = resolve(
   ROOT,
   "foliplus/js/control/LayerControl/domain/orderCommand.ts",
 );
+const QUERY_API = resolve(ROOT, "foliplus/js/core/layer/query/api.ts");
 
 /** Exact file|source-line exemptions; test fixtures are excluded by scope. */
 const ALLOWED_RAW_TYPES: Record<string, string> = {};
@@ -28,6 +30,11 @@ const commandDirFiles = (): string[] => {
 };
 
 const scanned = (): string[] => [...commandDirFiles(), CONTROLLER, ORDER_COMMANDS];
+
+/** The rejection vocabulary is owned by the command tier and consumed by the
+ *  controller's one apply funnel (plus the write bridge). orderCommand's folder
+ *  refusal reasons are a different vocabulary with their own owner. */
+const rejectionScanned = (): string[] => [...commandDirFiles(), CONTROLLER, QUERY_API];
 
 const rawTypeViolations = (
   file: string,
@@ -50,6 +57,23 @@ const vocabularyOf = (src: string): string[] => {
   return [...block.matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
 };
 
+const rejectionOf = (src: string): string[] => {
+  const block =
+    src.match(/const COMMAND_REJECTION = \{([\s\S]*?)\} as const/)?.[1] ?? "";
+  return [...block.matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
+};
+
+/** A reason handed back as a literal forks the rejection vocabulary: the
+ *  caller cannot branch on it and a typo silently invents a new code. */
+const rawReasonViolations = (file: string, src: string): string[] => {
+  const hits: string[] = [];
+  for (const [i, line] of src.split("\n").entries()) {
+    const m = line.match(/\breason:\s*(["'])([a-z-]+)\1/);
+    if (m) hits.push(`${file}:${i + 1}: raw rejection reason ${m[2]}`);
+  }
+  return hits;
+};
+
 describe("command type vocabulary", () => {
   it("declares one ten-value vocabulary in dispatch.ts", () => {
     const src = readFileSync(COMMAND, "utf8");
@@ -69,6 +93,38 @@ describe("command type vocabulary", () => {
     expect(src).toMatch(
       /type CommandType = \(typeof COMMAND_TYPES\)\[keyof typeof COMMAND_TYPES\]/,
     );
+  });
+
+  it("declares one three-value rejection vocabulary in dispatch.ts", () => {
+    const src = readFileSync(COMMAND, "utf8");
+    expect(rejectionOf(src)).toEqual([
+      "unknown-type",
+      "invalid-doc",
+      "invalid-persist",
+    ]);
+    expect(src).toMatch(
+      /type CommandRejection = \(typeof COMMAND_REJECTION\)\[keyof typeof COMMAND_REJECTION\]/,
+    );
+  });
+
+  it("uses no raw rejection reason literal in controller or command modules", () => {
+    const violations = rejectionScanned().flatMap(file =>
+      rawReasonViolations(file, readFileSync(file, "utf8")),
+    );
+    expect(
+      violations,
+      "return a COMMAND_REJECTION member instead of a literal",
+    ).toEqual([]);
+  });
+
+  it("detects an injected raw rejection reason", () => {
+    const command = readFileSync(COMMAND, "utf8");
+    expect(
+      rawReasonViolations(
+        COMMAND,
+        `${command}\nconst probe = { ok: false, reason: "declare" };\n`,
+      ),
+    ).not.toEqual([]);
   });
 
   it("uses no raw command type literal in controller or command modules", () => {

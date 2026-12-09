@@ -2,18 +2,9 @@
 // The ESC order, row-panel ranks and fold-panel press priorities all derive
 // from this table; a drift here silently reorders every Escape/containment
 // decision. Pin the numeric order and the unknown-id fallback as behavior.
+import { orderOf } from "./overlayRegistry.fixture.js";
 import { describe, expect, it } from "vitest";
-import {
-  ESC_PRIORITY,
-  OVERLAY_IDS,
-  rankForId,
-  rankForPanel,
-} from "#core/overlay/index.js";
-
-/** Local mirror of the retired helper: the registry ranks by ESC_PRIORITY and
- *  unknown ids sort last. */
-const orderOf = (id: string): number =>
-  (ESC_PRIORITY as Record<string, number>)[id] ?? Number.NEGATIVE_INFINITY;
+import { OVERLAY_IDS, rankForId, rankForPanel } from "#core/overlay/index.js";
 
 describe("panelRank", () => {
   it("derives the ten fixed ESC_PRIORITY values exactly", () => {

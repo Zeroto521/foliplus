@@ -67,7 +67,7 @@ describe("domain/visibility part", () => {
     expect(part.visibilityQueryOf("l1")).toBeNull();
   });
 
-  it("reads the container face, the filter factor and a folded ancestor", () => {
+  it("reads the container face and the filter factor, not a folded DOM class", () => {
     const face = document.createElement("div");
     const folded = document.createElement("div");
     folded.classList.add(CONST.CLASSES.FOLDED);
@@ -85,7 +85,10 @@ describe("domain/visibility part", () => {
     expect(query).not.toBeNull();
     expect(query!.factors.container).toBe(true);
     expect(query!.factors.filter).toBe(true);
-    expect(query!.factors.ancestor).toBe(false);
+    // Runtime proof for the removed readback: FOLDED is painted on panel rows,
+    // not on layer containers, so even an injected class on the container chain
+    // must not flip the ancestor factor (the fold owner is the fold store).
+    expect(query!.factors.ancestor).toBe(true);
   });
 
   it("keeps the filter factor true when a layer has features but no filter", () => {

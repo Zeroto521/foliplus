@@ -57,13 +57,19 @@ const createCounts = (deps: CountsDeps) => {
 
     /** Single source of count invalidation: content changes bump the layer's
      *  content version; style changes never do. */
-    dataChanged(id: string): void {
+    dataChanged(id: string, cause: "count" | "direct" = "direct"): void {
       revisionStore.bump(layerKeyOf(id));
       publish(
         eventsOf(),
         EVENTS.LAYER_ITEM_CONTENT_CHANGE,
         { id },
-        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
+        {
+          kind: ORIGIN_KIND.PROGRAMMATIC,
+          // A count event already repainted the row through its own handler;
+          // SELF marks the funnel's direct terminal event so the narrow row
+          // repaint runs once per fact, not twice.
+          via: cause === "count" ? PROGRAMMATIC_VIA.REFRESH : PROGRAMMATIC_VIA.SELF,
+        },
       );
     },
 
@@ -162,7 +168,7 @@ const createCounts = (deps: CountsDeps) => {
       if (changeOff) return;
       changeOff = eventsOf().on(
         EVENTS.LAYER_ITEM_COUNT_CHANGE,
-        ({ id }: { id: string }) => this.dataChanged(id),
+        ({ id }: { id: string }) => this.dataChanged(id, "count"),
         "internal",
       );
     },

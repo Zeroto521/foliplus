@@ -44,10 +44,8 @@ const invalidateFieldCache = (ui: LayerUI, layerId: string): void => {
   // Tier1 presence probe knows its cached answer is stale too. The two
   // invalidations live here because this is the single confluence point
   // for membership/row view hints and LAYER_ITEM_COUNT_CHANGE.
-  const cachedFeatures = ui.runtimeStore?.getFilterFeatures?.(layerId);
-  if (cachedFeatures) invalidateFilterLeafSet(cachedFeatures.features);
+  invalidateFilterLeafSet(ui.runtimeStore.invalidateFilterSnapshot(layerId));
   ui.runtimeStore.deleteFilterFeatures(layerId);
-  ui.runtimeStore.bumpDataRevision(layerId);
 };
 
 /** Rebuild this layer's label text from the tree it has *now*. Expensive:

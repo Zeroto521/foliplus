@@ -108,6 +108,11 @@ def _dist_signature(name: str | None = None) -> _DistSignature:
     )
 
 
+# Keyed by (dist signature, locale signature, component set). maxsize=8 bounds
+# the retained bundles: more than 8 distinct control sets in one process can
+# evict an entry and rebuild it, which costs time only - the key is complete,
+# so a rebuilt entry is never stale. The component set stays in the key so a
+# one-control page and a full page never share locale tables.
 @lru_cache(maxsize=8)
 def _build_shared_header_cached(
     dist_signature: _DistSignature,

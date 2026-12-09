@@ -201,6 +201,18 @@ const uncardedEntries = (list: Allowlist): string[] =>
       .map(([name]) => `${file}: ${name}`),
   );
 
+/** Admissions whose name has become public: the exemption is obsolete and
+ *  must be deleted, not carried as a permanent pass. */
+const obsoleteAdmissions = (
+  list: Allowlist,
+  publicSet: ReadonlySet<string>,
+): string[] =>
+  Object.entries(list).flatMap(([file, names]) =>
+    Object.keys(names)
+      .filter(name => publicSet.has(name))
+      .map(name => `${file}: ${name}`),
+  );
+
 describe("layer public surface (G3)", () => {
   const sources = productionSources();
   const imports = coreImports(sources);
@@ -302,5 +314,15 @@ describe("layer public surface (G3)", () => {
     shrunk.set(file, (sources.get(file) ?? "").replace(/LayerInfo\b/g, "RemovedInfo"));
     expect(staleEntries(coreImports(shrunk), list)).toContain(`${file}: LayerInfo`);
     expect(staleEntries(imports, list)).toEqual([]);
+  });
+
+  it("keeps no admission whose name is now public", () => {
+    expect(obsoleteAdmissions(list, publicSet)).toEqual([]);
+    // Teeth: a real public name admitted by hand is reported, not silently kept.
+    const injected: Allowlist = {
+      ...list,
+      "injected.ts": { view: { reason: "probe", card: "#1" } },
+    };
+    expect(obsoleteAdmissions(injected, publicSet)).toEqual(["injected.ts: view"]);
   });
 });
