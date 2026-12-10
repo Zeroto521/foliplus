@@ -113,6 +113,8 @@
 - `HeatmapControl`: destroying a never-built or already-destroyed manager no longer resolves the lazy manager getter ([#1441](https://github.com/Zeroto521/foliplus/pull/1441))
 - `CSS`: the rail cell is one state machine, so a focused folder member shows its drag grip exactly like a root row ([#1453](https://github.com/Zeroto521/foliplus/pull/1453))
 - `ExportControl`: an opened export preview now mounts on the covering fullscreen surface, so it stays visible in native and pseudo fullscreen instead of being hidden behind the fullscreen element ([#1455](https://github.com/Zeroto521/foliplus/pull/1455), [#1468](https://github.com/Zeroto521/foliplus/pull/1468))
+- `assets`: render caches are keyed by the dist and the locale freshness, so a page never serves a stale sprite or locale table after an upgrade ([#1541](https://github.com/Zeroto521/foliplus/pull/1541))
+- `assets`: the loader cache follows `cdn.json` freshness, so an updated CDN asset is picked up without a page reload ([#1585](https://github.com/Zeroto521/foliplus/pull/1585))
 - `SearchControl` / JS runtime: a custom `base_url` for a built-in geocode provider is a distinct identity, so a self-hosted instance no longer reuses the public instance's cached addresses or its rate-limit clock ([#1731](https://github.com/Zeroto521/foliplus/pull/1731))
 - `sanitize`: the third-party SVG gate closes CSS fetch channels and drops dangling paint references, so a kept `<style>` cannot load a resource ([#1791](https://github.com/Zeroto521/foliplus/pull/1791))
 - `core/geo`: a CRS conversion validates its input domain, so an invalid coordinate is left unconverted with one warning, and raw `gcoord` calls stay in their one owner ([#1906](https://github.com/Zeroto521/foliplus/pull/1906))
