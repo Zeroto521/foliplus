@@ -22,7 +22,9 @@ import {
   moveInto,
   moveToIndex,
   pruneEmptyFolders,
+  restore,
   stepNode,
+  suppress,
 } from "#core/layer/index.js";
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
@@ -248,6 +250,46 @@ describe("dropNode missing-key no-op", () => {
     const out = dropNode(d, "layer:a");
     expect(Object.keys(out.nodes)).toEqual(["layer:b"]);
     expect(out.nodes["layer:b"]).toEqual(d.nodes["layer:b"]);
+  });
+});
+
+describe("leaf-only operations leave branches alone (R1-R4)", () => {
+  // suppress / restore write the hidden marker on a leaf only: a folder or
+  // group has no hidden marker of its own (its members carry it).
+  it("suppress and restore are leaf-only (R1/R2)", () => {
+    const d = doc({
+      "folder:overlay:f": folder("folder:overlay:f", "F", "a0"),
+      "layer:a": layer("folder:overlay:f", "b0"),
+    });
+    expect(suppress(d, "folder:overlay:f")).toBe(d);
+    expect(restore(d, "folder:overlay:f")).toBe(d);
+    const hidden = suppress(d, "layer:a");
+    expect(hidden.nodes["layer:a"].hidden).toBe(true);
+    expect(restore(hidden, "layer:a").nodes["layer:a"].hidden).toBeUndefined();
+  });
+
+  // moveInto takes a leaf source and a branch container; the branch source and
+  // the leaf container are both no-ops.
+  it("moveInto moves a leaf into a branch, never a branch or into a leaf (R3)", () => {
+    const d = doc({
+      "folder:overlay:f": folder("folder:overlay:f", "F", "a0"),
+      "layer:a": layer(null, "b0"),
+    });
+    expect(moveInto(d, "folder:overlay:f", "folder:overlay:f", 0)).toBe(d);
+    expect(moveInto(d, "layer:a", "layer:a", 0)).toBe(d);
+    expect(moveInto(d, "layer:a", "folder:overlay:f", 0).nodes["layer:a"].parent).toBe(
+      "folder:overlay:f",
+    );
+  });
+
+  // moveToIndex is the leaf-only face of moveNodeToIndex.
+  it("moveToIndex is leaf-only (R4)", () => {
+    const d = doc({
+      "folder:overlay:f": folder("folder:overlay:f", "F", "a0"),
+      "layer:a": layer(null, "b0"),
+    });
+    expect(moveToIndex(d, "folder:overlay:f", null, 0)).toBe(d);
+    expect(moveToIndex(d, "layer:a", null, 0)).not.toBe(d);
   });
 });
 
