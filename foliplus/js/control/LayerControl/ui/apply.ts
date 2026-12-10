@@ -8,7 +8,7 @@
 // by id, and picked per-dimension helpers — is what made the three
 // regressions structurally reachable:
 //
-//   - late-registration replay: the sweep only ran on `applyUserState`
+//   - late-registration replay: the sweep only ran on `applyIntentState`
 //     entry; a layer whose stored dimensions arrived after its own
 //     registration were only picked up by the id-specified drain, so a
 //     missed sweep silently meant a lost opacity / zoom range.
@@ -33,6 +33,8 @@ import type { LayerUI } from "./surface.js";
 import {
   type DispatchFailure,
   EVENTS,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
   type SettledOperation,
 } from "#core/event/index.js";
 import {
@@ -161,20 +163,20 @@ const authorZoomBoundsForLayer = (ui: LayerUI, layerId: string): [number, number
  *  converges to the slider's terminal position — no more waiting
  *  for pan/zoom. */
 const OPACITY_REPAINT_DEBOUNCE_MS = 60;
-const pendingRedraws = new WeakMap<LayerInfo, number>();
 const scheduleOpacityRedraw = (
+  ui: LayerUI,
   layerInfo: LayerInfo,
   mode: "debounce" | "none" = "none",
 ): void => {
   if (mode === "none") return;
-  const prev = pendingRedraws.get(layerInfo);
-  if (prev !== undefined) clearTimeout(prev);
-  pendingRedraws.set(
-    layerInfo,
-    setTimeout(() => {
-      pendingRedraws.delete(layerInfo);
-      layerInfo.onOpacity?.(getLayerAlpha(layerInfo.canvas));
-    }, OPACITY_REPAINT_DEBOUNCE_MS),
+  // The repaint is the panel's timer, named by layer: re-scheduling one layer
+  // replaces its pending paint (the primitive releases the previous timer), and
+  // the panel's teardown disposes the owner, so a removed panel cannot paint
+  // into a canvas it no longer owns.
+  ui.timers.timeout(
+    `opacity:${layerInfo.id}`,
+    () => layerInfo.onOpacity?.(getLayerAlpha(layerInfo.canvas)),
+    OPACITY_REPAINT_DEBOUNCE_MS,
   );
 };
 
@@ -318,7 +320,7 @@ const dispatchStateOp = (
         // canvas and repaints, then clears the CSS so the two never
         // compound.
         layerInfo.canvas.style.opacity = String(value);
-        scheduleOpacityRedraw(layerInfo, repaintMode);
+        scheduleOpacityRedraw(ui, layerInfo, repaintMode);
       }
       layerInfo.opacity = value;
       return false;
@@ -522,7 +524,7 @@ const projectEntry = (
   // linked) and that the user never touched is not this executor's to
   // decide — writing `effectiveShown` for it would turn a guess into an add.
   const hasUserIntent =
-    ui.intentStore.isUserSet(id, INTENT.VISIBLE) ||
+    ui.intentStore.isIntentSet(id, INTENT.VISIBLE) ||
     typeof getIntent(ui, id, INTENT.VISIBLE) === "boolean";
   const authorised = hasUserIntent || ui.runtimeStore.hasAuthorVisible(id);
   // Current visibility, read from the carrier the write would land on.
@@ -683,7 +685,7 @@ const emitDelta = (
         id: layerInfo.id,
         kind: layerInfo.kind,
       },
-      { kind: "programmatic", via: "self" },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
     );
   }
   if (delta.intentMoved) {
@@ -703,7 +705,7 @@ const emitDelta = (
         kind: layerInfo.kind,
         intent: { visible: intentVisibleOf(ui, layerInfo.id) },
       },
-      { kind: "programmatic", via: "self" },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
     );
     // The CHANGE half's failure is the one to surface: it happened first, and
     // an INTENT that never ran because the CHANGE consumer threw is exactly
@@ -796,7 +798,7 @@ const collectDeltas = (
 };
 
 /** Diff every layer's projection. Called on attach, on late
- *  registration (`applyUserState`), and on zoom-end / focus dismiss.
+ *  registration (`applyIntentState`), and on zoom-end / focus dismiss.
  *  Idempotent — a changeless call is a no-op because every diff misses.
  *
  *  When the zoom sweep finishes, every layer's `effectiveShown` may have

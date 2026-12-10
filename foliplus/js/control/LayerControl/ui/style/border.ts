@@ -24,27 +24,30 @@
 // paints through `setStyle` or through a component's own canvas.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  getDimension,
+  resetIntentKeys,
+  resolveIntent,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { buildValueDetail, hasValueField, resolvedValue, valueFields } from "./fill.js";
 import { paintsPerFeatureFill } from "./fillAuthor.js";
-import { valueSchemeForUi, valueSchemes } from "./fillValue.js";
+import { convergeClassesRow, valueSchemeForUi, valueSchemes } from "./fillValue.js";
 import { buildOriginalDetail } from "./originalDetail.js";
 import {
   type PaintDimension,
   type PaintRowChrome,
   type PaintSubDimension,
+  STYLE_DIM_ATTR,
   applyPaintToLayer,
   bindPaintDetail,
   bindPaintRow,
   buildPaintRow,
 } from "./paintDimension.js";
+import { createPickerHolder } from "./pickerHolder.js";
 import { pinStyleOnHighlight } from "./pin.js";
-import {
-  getDimension,
-  registerDimension,
-  resetIntentKeys,
-  writeIntentKeys,
-} from "./registry.js";
-import { registerFaceReplay } from "./replay.js";
+import { createReplayGate, registerFaceReplay } from "./replay.js";
 import { applyValueStroke, resolveStrokeMode } from "./strokeValue.js";
 import {
   FACE,
@@ -64,7 +67,7 @@ import {
   styleDimPayload,
   walkStyleLeaves,
 } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate } from "./styleCapability.js";
 import {
   DIM,
   GEOM_TYPE,
@@ -72,11 +75,14 @@ import {
   type StyleMode,
   type ValueConfig,
 } from "#core/layer/index.js";
-import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
+import {
+  ESC_PRIORITY,
+  OVERLAY_IDS,
+  ensureOverlayRegistry,
+} from "#core/overlay/index.js";
 import {
   CATEGORY_SCHEMES,
   CLASS_COUNT,
-  CLASS_COUNT_VALUES,
   DEFAULT_SCHEMES,
   VALUE_KIND,
   getColorScale,
@@ -86,28 +92,27 @@ import {
   type DisplayModeSpec,
   resolveDisplayMode,
 } from "#foliplus/style/displayMode.js";
+import { isHexColor, normalizeHexColor, parseColorAlpha } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
-import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
+import { dropdownSurface } from "#platform/fullscreen.js";
 import {
   BORDER_WEIGHT,
   PANEL_CLASS,
-  type SchemePicker,
   bindLiveColor,
   bindLiveNumber,
   colorInput,
   createSchemePicker,
-  dropdownOf,
   inlineControls,
-  normalizeHexColor,
   numberInput,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { readDeclaredBorder } from "#control/LayerControl/declaredParse.js";
+import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
+import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
 
 /** Shared border-row shell. Two callers — the vector `buildBorderRow`
  *  (which supplies `setStyle` chrome + hooks) and the delegated drawer's
- *  `buildBorderRow` (which supplies plain chrome + `styleSetters` write
+ *  `buildBorderRow` (which supplies plain chrome + `setBorder` write
  *  target) — both need a color swatch plus a width number input wired to a
  *  live commit path. The shell owns the row DOM and the bind recipe; the
  *  caller supplies its own chrome and write callbacks.
@@ -162,15 +167,14 @@ interface BorderRowBindTarget {
  *  Pure capability check: `capabilities.stroke === "native"`.
  *
  *  The stroke capability is probe-derived at the surface (see
- *  `detectCapabilities` in core/layer/LayerSurface.ts) — a layer whose
+ *  `detectCapabilities` in core/layer/runtime/layerSurface.ts) — a layer whose
  *  tree has no `setStyle` leaf declares `"none"`, so the gate rejects
  *  it naturally. Canvas layers, MarkerCluster, GridLayer / ImageOverlay,
  *  and the color basemap all declare `"none"` for stroke. No extra
  *  checks belong here: the invariant is that `gate` is exactly the
  *  capability check, no carrier probes, no `isColorBasemap`
  *  special-cases, no canvas exclusion. */
-const layerCanBorder = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.border;
+const layerCanBorder = capabilityGate(DIM.BORDER);
 
 /** The authored border of one layer, or the Leaflet defaults for a layer
  *  that has no declared style. Reads the captured base first — `setStyle`
@@ -190,20 +194,11 @@ const authoredBorder = (
   color: authorFaceOf(ui, layerId, FACE.STROKE, "color") ?? STYLE_BAG_DEFAULTS.color,
   weight: authorFaceOf(ui, layerId, FACE.STROKE, "weight") ?? STYLE_BAG_DEFAULTS.weight,
 });
-const BORDER_INTENT_KEYS: readonly IntentKey[] = [
-  INTENT.BORDER_COLOR,
-  INTENT.BORDER_WEIGHT,
-  INTENT.BORDER_VALUE,
-  INTENT.BORDER_STYLE_MODE,
-];
+const BORDER_INTENT_KEYS: readonly IntentKey[] = intentKeysOf(DIM.BORDER);
 
-/** The scheme picker owned by the open style panel's border value detail.
- *  One entry per UI (a map owns one LayerControl instance); the panel must
- *  destroy it when it closes or rebuilds the detail, or a stale picker
- *  answers the next click. Mirrors fill's per-UI picker slot. */
-const borderSchemePickerByUi = new WeakMap<LayerUI, SchemePicker>();
-/** Unregister for the picker's overlay-registry entry (one per UI). */
-const borderSchemeOverlayByUi = new WeakMap<LayerUI, () => void>();
+/** The border channel's per-UI scheme-picker slot (one entry per map; see
+ *  pickerHolder). */
+const borderPickerHolder = createPickerHolder();
 
 /** The border's value config — the config the stroke classifies by.
  *
@@ -221,17 +216,38 @@ const borderSchemeOverlayByUi = new WeakMap<LayerUI, () => void>();
 const declaredBorderValue = (ui: LayerUI, layerId: string): ValueConfig | undefined => {
   if (getIntent(ui, layerId, INTENT.BORDER_VALUE) !== undefined) return undefined;
   if (getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE) !== undefined) return undefined;
-  const layerInfo = ui.c.layerRegistry.get(layerId);
-  const read = readDeclaredBorder(layerInfo?.layer ?? ui.c.findLayer(layerId), layerId);
+  const read = declaredBorderRecord(ui, layerId);
   return read.declared === STYLE_MODE.VALUE ? read.declaredValue : undefined;
 };
+
+/** One layer's raw border declaration read (the reader caches per layer
+ *  object; this helper only resolves the carrier, registry first with the
+ *  controller's live lookup as the late-binding fallback). */
+const declaredBorderRecord = (ui: LayerUI, layerId: string) => {
+  const layerInfo = ui.c.layerRegistry.get(layerId);
+  return readDeclaredBorder(layerInfo?.layer ?? ui.c.findLayer(layerId), layerId);
+};
+
+/** The declared solid colour, unless the user owns the colour intent. A
+ *  read-time default the solid row and the paint both read. */
+const declaredBorderColor = (ui: LayerUI, layerId: string): string | undefined =>
+  getIntent(ui, layerId, INTENT.BORDER_COLOR) !== undefined
+    ? undefined
+    : declaredBorderRecord(ui, layerId).declaredColor;
+
+/** The declared stroke width, unless the user owns the weight intent. It rides
+ *  every mode, which is why it is read on its own axis. */
+const declaredBorderWeight = (ui: LayerUI, layerId: string): number | undefined =>
+  getIntent(ui, layerId, INTENT.BORDER_WEIGHT) !== undefined
+    ? undefined
+    : declaredBorderRecord(ui, layerId).declaredWeight;
 
 /** The value config in force on the border face: the user's stored intent
  *  first, then the author's declared value mode (foliplus.border value
  *  declaration). A stored value always wins; the declaration is a read-time
  *  default that a later panel edit supersedes. */
 const effectiveBorderValue = (ui: LayerUI, layerId: string): ValueConfig | undefined =>
-  getIntent(ui, layerId, INTENT.BORDER_VALUE) ?? declaredBorderValue(ui, layerId);
+  resolveIntent(ui, layerId, INTENT.BORDER_VALUE);
 
 /** The author's declared border mode default (foliplus.border), read as
  *  a read-time default under the user's stored choice. The declaration is
@@ -259,6 +275,12 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
   if (declared === STYLE_MODE.VALUE) {
     return borderCarriesValue(ui, layerId) ? declared : undefined;
   }
+  // A solid/original declaration is the panel row's own read-time default: it
+  // is applicable on every border-capable channel (the border is either the
+  // element's primary colour or its outline, and both paint one stroke).
+  if (declared === STYLE_MODE.SOLID || declared === STYLE_MODE.ORIGINAL) {
+    return declared;
+  }
   return undefined;
 };
 
@@ -271,7 +293,7 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
  *  the fill's config. */
 const effectiveBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
   resolveStrokeMode(
-    getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE) ?? declaredBorderMode(ui, layerId),
+    resolveIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
     effectiveBorderValue(ui, layerId),
   );
 
@@ -422,7 +444,7 @@ const writeBorderValue = (
  *  `stroke: false` (quickstart Facility Points). Reset restores the author's
  *  stroke flag from the captured base.
  *
- *  Called from the two commit paths and from the applyUserState sweep, so
+ *  Called from the two commit paths and from the applyIntentState sweep, so
  *  the walk is the single writer of a border style — the commits only record
  *  intent. */
 const derivedFillColor = (node: StyleSetter): string | undefined => {
@@ -455,7 +477,7 @@ const applyValueStrokeToLayer = (ui: LayerUI, layerId: string): void => {
     stored => resolvedValue(ui, layerId, stored)!,
     () => effectiveBorderValue(ui, layerId),
     () => effectiveBorderMode(ui, layerId),
-    getIntent(ui, layerId, INTENT.BORDER_WEIGHT),
+    resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT),
   );
 };
 
@@ -485,14 +507,14 @@ const applySolidStrokeToLayer = (
   // getIntent ?? solidColorOf while making the engine-passed base the
   // authoritative source instead of an advisory dead parameter.
   const solidColor =
-    getIntent(ui, layerId, INTENT.BORDER_COLOR) ??
+    resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ??
     (deriveSolidBase ? (base ?? solidColorOf(ui, layerId, FACE.STROKE)) : undefined);
   const color = original
     ? undefined
     : followFill
       ? undefined // per-leaf derived below (no single intent to read)
       : solidColor;
-  const weight = getIntent(ui, layerId, INTENT.BORDER_WEIGHT);
+  const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT);
   const layer = ui.c.findLayer(layerId) as StyleCarrier | null;
   if (!layer) return;
   // Follow-fill always owns an override even though no colour intent is
@@ -547,7 +569,7 @@ const applySolidStrokeToLayer = (
       // The author's own stroke is the paint in ORIGINAL: folium's mouseout
       // restore already put it back, so there is no user face to replay.
       if (effectiveBorderMode(ui, layerId) === STYLE_MODE.ORIGINAL) return null;
-      const w = getIntent(ui, layerId, INTENT.BORDER_WEIGHT);
+      const w = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT);
       // Follow-fill replays this leaf's CURRENT derived colour, so a fill
       // change followed by a highlight restore keeps the border in step.
       // For solid, replay the derived base only when the user owns the paint:
@@ -558,7 +580,9 @@ const applySolidStrokeToLayer = (
         getIntent(ui, layerId, INTENT.BORDER_COLOR) !== undefined ||
         getIntent(ui, layerId, INTENT.BORDER_WEIGHT) !== undefined ||
         getIntent(ui, layerId, INTENT.BORDER_VALUE) !== undefined ||
-        getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE) !== undefined;
+        getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE) !== undefined ||
+        declaredBorderColor(ui, layerId) !== undefined ||
+        declaredBorderWeight(ui, layerId) !== undefined;
       const c = followFill
         ? derivedFillColor(node)
         : ownIntent
@@ -681,26 +705,22 @@ const resetLayerBorder = (ui: LayerUI, layerId: string): void => {
  *  will not accept is passed through untouched, so an unpaintable declaration
  *  is not silently invented into one that can be painted. */
 const displayColor = (value: string): string => {
-  if (/^#[0-9a-f]{6}$/i.test(value)) return value.toLowerCase();
-  const probe = document.createElement("span");
-  probe.style.color = value;
+  // isHexColor also admits the 3-digit form; normalizeHexColor brings both
+  // shapes to the #rrggbb the color input's value is defined for.
+  if (isHexColor(value)) return normalizeHexColor(value).toLowerCase();
+  const probe = dom.el("span", { style: { color: value } });
   if (!probe.style.color) return value;
   // Why the probe is CONNECTED: jsdom 31's CSS engine does not resolve
   // computed styles on elements not attached to the document, so a detached
   // probe would read back the default #000000 instead of "gray" / "hsl(...)".
   // Attach for the read, remove immediately — the live document is untouched.
+  // body-mount-exempt: color measurement probe, never visible to the user
   document.body.append(probe);
   try {
-    const match = /^rgba?\(([^)]+)\)$/.exec(getComputedStyle(probe).color);
-    const channels = (match?.[1] ?? "")
-      .split(/[\s,/]+/)
-      .filter(Boolean)
-      .map(part => parseInt(part, 10));
-    if (channels.length < 3 || channels.some(Number.isNaN)) return value;
-    return `#${channels
-      .slice(0, 3)
-      .map(part => part.toString(16).padStart(2, "0"))
-      .join("")}`;
+    // The rgb/rgba parse belongs to platform/color — its header forbids a
+    // second copy of that regex. A value it cannot parse stays as declared,
+    // the same honest pass-through the empty-probe check above gives.
+    return parseColorAlpha(getComputedStyle(probe).color)?.hex ?? value;
   } finally {
     probe.remove();
   }
@@ -820,7 +840,7 @@ const buildBorderWidthOnlyRow = (
   layerId: string,
   author: { weight: number },
 ): HTMLElement => {
-  const weight = getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight;
+  const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight;
   return buildBorderRowShell({
     rowClass: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_BORDER_ROW} ${CONST.CLASSES.STYLE_SIZE_ROW}`,
     label: ui.T("border"),
@@ -873,7 +893,7 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
       ];
     }
     const color = displayColor(author.color);
-    const weight = getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight;
+    const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight;
     // Same colour control as the single-color mode (buildBorderRowShell ->
     // colorInput), only inert: the author's stroke is not the user's to change.
     // Reusing the real input keeps the ORIGINAL row pixel-identical to SINGLE
@@ -899,8 +919,10 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
     buildBorderRowShell({
       rowClass: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_BORDER_ROW}`,
       label: ui.T("border"),
-      color: displayColor(getIntent(ui, layerId, INTENT.BORDER_COLOR) ?? author.color),
-      weight: getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight,
+      color: displayColor(
+        resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ?? author.color,
+      ),
+      weight: resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight,
       hasColorInput: true,
       hasWeightInput: true,
       className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
@@ -914,12 +936,9 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
 
 /** Destroy the panel's border scheme picker, if any. Idempotent; also
  *  called when a mode switch rebuilds the value detail so a stale picker
- *  cannot answer the next click. Mirrors fill's disposeFillRow. */
+ *  cannot answer the next click. */
 const disposeBorderRow = (ui: LayerUI): void => {
-  borderSchemeOverlayByUi.get(ui)?.();
-  borderSchemeOverlayByUi.delete(ui);
-  borderSchemePickerByUi.get(ui)?.destroy();
-  borderSchemePickerByUi.delete(ui);
+  borderPickerHolder.dispose(ui);
 };
 
 /** The border mode the row's select shows. The default is "original"
@@ -1043,20 +1062,6 @@ const borderDetailBuilder = (
 const buildBorderRow = (ui: LayerUI, layerId: string): HTMLElement =>
   buildPaintRow(BORDER_ADAPTER, ui, layerId);
 
-/** Drop the out-of-vocabulary class option once the user picks a 2..9 count;
- *  mirrors fill's convergeClassesRow. */
-const convergeBorderClassesRow = (select: HTMLSelectElement, classes: number): void => {
-  const extra = Array.from(select.options).find(
-    option => !CLASS_COUNT_VALUES.includes(Number(option.value)),
-  );
-  if (!extra) return;
-  extra.remove();
-  select.value = String(classes);
-  const dropdown = dropdownOf(select);
-  dropdown?.setHint("");
-  dropdown?.refresh();
-};
-
 /** Bind the value detail's three controls (field / method+classes / scheme)
  *  plus the scheme picker. Mirrors fill's bindValueDetail but writes through
  *  the border dimension and registers the border picker overlay id. */
@@ -1081,23 +1086,18 @@ const bindBorderValueDetail = (
     colorScale: getColorScale,
     numClasses: value.classes,
     portal: true,
-    resolveHost: () => fullscreenSurface(ui.c.map.getContainer()),
-    onSurfaceChange: onFullscreenSurfaceChange,
+    ...dropdownSurface(ui.c.map.getContainer()),
     label: ui.T("style_fill_scheme"),
     onChange: name => writeBorderValue(ui, layerId, { scheme: name }),
-  });
-  borderSchemePickerByUi.set(ui, picker);
-  borderSchemeOverlayByUi.set(
-    ui,
-    ensureOverlayRegistry(ui.c.map).register({
+    // The picker's open list registers itself with the per-map overlay registry
+    // (one Escape closes the picker, never the host style panel).
+    overlay: {
+      register: entry => ensureOverlayRegistry(ui.c.map).register(entry),
       id: OVERLAY_IDS.BORDER_PICKER_DROPDOWN,
-      isOpen: () => picker.getDropdown() !== null,
-      panels: () => [trigger],
-      close: ({ restoreFocus }) => picker.close({ restoreFocus }),
-      dismissOn: "click",
-      pressPriority: 845,
-    }),
-  );
+      rank: ESC_PRIORITY[OVERLAY_IDS.BORDER_PICKER_DROPDOWN],
+    },
+  });
+  borderPickerHolder.set(ui, picker);
 
   const fieldSelect = detail.querySelector(
     `.${CONST.CLASSES.STYLE_FILL_FIELD_SELECT}`,
@@ -1127,7 +1127,7 @@ const bindBorderValueDetail = (
         classes: parseInt(classesSelect.value, 10),
       });
       picker.setNumClasses(next.classes);
-      convergeBorderClassesRow(classesSelect, next.classes);
+      convergeClassesRow(classesSelect, next.classes);
     };
   }
 };
@@ -1186,8 +1186,8 @@ const borderDetailBinder = (
 const BORDER_ADAPTER: PaintDimension = {
   key: DIM.BORDER,
   chrome: borderChrome,
-  intentKeys: BORDER_INTENT_KEYS,
   face: FACE.STROKE,
+  intentKeys: intentKeysOf(DIM.BORDER),
   gate: layerCanBorder,
   authorFace: (ui, layerId, key) => authorFaceOf(ui, layerId, FACE.STROKE, key),
   needsDerivation: (ui, layerId) => needsDerivation(ui, layerId, FACE.STROKE),
@@ -1216,7 +1216,7 @@ const BORDER_ADAPTER: PaintDimension = {
 };
 
 const bindBorderRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
-  const block = (row.closest("[data-style-dim='border']") ??
+  const block = (row.closest(`[${STYLE_DIM_ATTR}='${DIM.BORDER}']`) ??
     row.closest(`.${CONST.CLASSES.STYLE_BORDER_BLOCK}`)) as HTMLElement | null;
   if (!block) {
     // The row shell owns no block (a direct bind call): bind the solid controls.
@@ -1255,7 +1255,18 @@ const bindBorderRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => 
  *  Registered ahead of `opacity` and `zoomRange` in `DIM_ORDER`
  *  (see `./registry.js`): border comes second in the label panel's
  *  Layer section, right after fill. */
-const BORDER_DIMENSION = registerDimension<{
+/** The author-side default per border intent key: the one table the
+ *  descriptor's fallback slot reads. A key without a row has no declaration. */
+const DECLARED_BORDER: Partial<
+  Record<IntentKey, (ui: LayerUI, layerId: string) => unknown>
+> = {
+  [INTENT.BORDER_COLOR]: declaredBorderColor,
+  [INTENT.BORDER_WEIGHT]: declaredBorderWeight,
+  [INTENT.BORDER_VALUE]: declaredBorderValue,
+  [INTENT.BORDER_STYLE_MODE]: declaredBorderMode,
+};
+
+const BORDER_DIMENSION = defineDimension<{
   color: string;
   weight: number;
   mode: StyleMode;
@@ -1263,14 +1274,15 @@ const BORDER_DIMENSION = registerDimension<{
 }>({
   key: DIM.BORDER,
   gate: layerCanBorder,
+  fallback: (ui, layerId, key) => DECLARED_BORDER[key]?.(ui, layerId),
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);
     if (!layerInfo) return undefined;
     const author = authoredBorder(ui, layerId);
     const value = effectiveBorderValue(ui, layerId);
     return {
-      color: getIntent(ui, layerId, INTENT.BORDER_COLOR) ?? author.color,
-      weight: getIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight,
+      color: resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ?? author.color,
+      weight: resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight,
       mode: effectiveBorderMode(ui, layerId),
       value: value === undefined ? undefined : resolvedValue(ui, layerId, value),
     };
@@ -1304,7 +1316,7 @@ const BORDER_DIMENSION = registerDimension<{
     // user's intent must reveal the author's declared border (follow the
     // fill), not the per-feature stroke beneath. Applying here reads the
     // declaration from the layer (no intent left) — mirror of fill's reset.
-    if (declaredBorderMode(ui, layerId) === STYLE_MODE.FOLLOW_FILL) {
+    if (declaredBorderRecord(ui, layerId).declared !== undefined) {
       applyBorderToLayer(ui, layerId);
       return;
     }
@@ -1313,7 +1325,6 @@ const BORDER_DIMENSION = registerDimension<{
     // Same restore walk as fill — one styleBag contract, not two copies.
     walkStyleLeaves(layer, node => restoreStyleDim(node, FACE.STROKE));
   },
-  intentKeys: BORDER_INTENT_KEYS,
   /** Content-change replay: a stroke chosen before a leaf landed reaches it
    *  through the same coalesced walk an edit takes. The when-gate mirrors
    *  applyBorderToLayer's own bail, before any scheduler box is allocated. */
@@ -1332,17 +1343,17 @@ const BORDER_DIMENSION = registerDimension<{
       // never reach a leaf added after the panel opened. The value arm is
       // what recovers a CircleMarker whose geometry/fields read unknown at
       // the one-shot attach sweep (#1285).
-      declaredBorderMode(ui, layerId) === STYLE_MODE.FOLLOW_FILL ||
-      declaredBorderMode(ui, layerId) === STYLE_MODE.VALUE,
+      declaredBorderRecord(ui, layerId).declared !== undefined,
     run: (ui, layerId) => applyBorderToLayer(ui, layerId),
   },
 });
 
-const declaredReplayed = new WeakMap<LayerUI, Set<string>>();
+/** One attach-sweep paint per layer — see createReplayGate. */
+const declaredReplayGate = createReplayGate();
 
 /** Replay a layer's declared follow_fill border onto the map. A declaration
  *  is a read-time default, not a stored override, so the provenance sweep in
- *  applyUserState never reaches it; without this pass the border would open
+ *  applyIntentState never reaches it; without this pass the border would open
  *  on the author's stroke until the first panel touch — the mirror of
  *  replayDeclaredFill. Called once per layer on attach. */
 const replayDeclaredBorder = (ui: LayerUI, layerId: string): void => {
@@ -1358,15 +1369,10 @@ const replayDeclaredBorder = (ui: LayerUI, layerId: string): void => {
   // carries value) inside declaredBorderMode, so applying here is a no-op
   // there — same honest degradation a stored value gets.
   const declared = declaredBorderMode(ui, layerId);
-  if (declared !== STYLE_MODE.FOLLOW_FILL && declared !== STYLE_MODE.VALUE) return;
-  let painted = declaredReplayed.get(ui);
-  if (painted?.has(layerId)) return;
+  if (declared === undefined) return;
+  if (declaredReplayGate.has(ui, layerId)) return;
   applyBorderToLayer(ui, layerId);
-  if (!painted) {
-    painted = new Set();
-    declaredReplayed.set(ui, painted);
-  }
-  painted.add(layerId);
+  declaredReplayGate.mark(ui, layerId);
 };
 
 export {

@@ -18,12 +18,13 @@ import { INTENT, getIntent } from "../intent.js";
 import { authorZoomRowRange } from "../projection.js";
 import type { LayerUI } from "../surface.js";
 import {
+  defineDimension,
   getDimension,
-  registerDimension,
   resetIntentKeys,
   writeIntentKeys,
-} from "./registry.js";
-import { styleCapability } from "./styleCapability.js";
+} from "./dimensionRegistry.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
+import { capabilityGate } from "./styleCapability.js";
 import { type AuthorZoomRange, DIM } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
@@ -33,14 +34,13 @@ import * as CONST from "#control/LayerControl/const.js";
  *  Pure capability check: capabilities.zoomRange !== "none".
  *
  *  The zoomRange capability is derived at the surface (see
- *  detectCapabilities in core/layer/LayerSurface.ts). MarkerCluster
+ *  detectCapabilities in core/layer/runtime/layerSurface.ts). MarkerCluster
  *  and ImageOverlay declare "none" — a row that persists a value
  *  the write cannot apply is a lie that survives reload. The color
  *  basemap declares "pane" (the executor's visible op is the
  *  carrier, same as every other surface). No isColorBasemap
  *  special-case, no group exemption: capability alone decides. */
-const layerCanZoomRange = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.zoomRange;
+const layerCanZoomRange = capabilityGate(DIM.ZOOM_RANGE);
 
 /** The current level's label is hidden when it would sit closer than this
  *  (percentage points) to either end, where the limit's own number already
@@ -184,7 +184,7 @@ const buildZoomRangeRow = (ui: LayerUI, layerId: string): HTMLElement => {
     "div",
     {
       class: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_ZOOM_RANGE_ROW}`,
-      "data-style-dim": "zoomRange",
+      [STYLE_DIM_ATTR]: DIM.ZOOM_RANGE,
     },
     dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, ui.T("style_zoom_range")),
     dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, host),
@@ -278,7 +278,7 @@ const resetLayerZoomRange = (
 
 /** Register zoom range as a per-layer dimension. The descriptor owns the
  *  intent+persist slots. Live preview stays value-only until commit. */
-const ZOOM_RANGE_DIMENSION = registerDimension<{ min: number; max: number }>({
+const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
   key: DIM.ZOOM_RANGE,
   gate: layerCanZoomRange,
   value: (ui, layerId) => {
@@ -324,7 +324,6 @@ const ZOOM_RANGE_DIMENSION = registerDimension<{ min: number; max: number }>({
     if (!layerInfo) return;
     return applyProjection(ui, layerId);
   },
-  intentKeys: [INTENT.ZOOM_RANGE],
   /** No content-change replay: zoom range is a visibility gate over zoom
    *  level, not a per-leaf write — the zoom-end projection sweep owns it. */
   contentChange: { kind: "none" },

@@ -14,6 +14,16 @@ const NUMBER_FORMAT = {
   PERCENT: "percent",
 } as const satisfies Record<"AUTO" | "INT" | "COMMA" | "PERCENT", NumberStyle>;
 
+/** Shared border-weight bounds for hexagon outlines. Owned by platform because
+ *  both the panel form builder (ui/form) and the persisted-record parser
+ *  (core/layer dimension registry) read them, and ui may not import core. */
+const BORDER_WEIGHT = {
+  MIN: 0,
+  MAX: 10,
+  STEP: 0.5,
+  DEFAULT: 1,
+} as const;
+
 /**
  * Format a number for display.
  * @param val Value to format
@@ -29,6 +39,23 @@ const NUMBER_FORMAT = {
  *               0 for whole numbers to drop the ".0". For 'percent' it caps
  *               the decimals instead (max-only, trailing digits trim).
  */
+/** Formatters are immutable and expensive to construct (tens of µs each);
+ *  label paths call this once per feature, so a fresh instance per call would
+ *  dominate the formatting. Keyed by the complete constructor input. */
+const formatters = new Map<string, Intl.NumberFormat>();
+const numberFormat = (
+  locale: string,
+  options: Intl.NumberFormatOptions,
+): Intl.NumberFormat => {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let nf = formatters.get(key);
+  if (!nf) {
+    nf = new Intl.NumberFormat(locale, options);
+    formatters.set(key, nf);
+  }
+  return nf;
+};
+
 const formatNumber = (
   val: number,
   style: NumberStyle = NUMBER_FORMAT.AUTO,
@@ -37,7 +64,7 @@ const formatNumber = (
 ): string => {
   // 'comma' is language-agnostic: always en grouping, fixed fraction digits.
   if (style === NUMBER_FORMAT.COMMA) {
-    return new Intl.NumberFormat("en", {
+    return numberFormat("en", {
       minimumFractionDigits: fractionDigits,
       maximumFractionDigits: fractionDigits,
     }).format(val);
@@ -46,7 +73,7 @@ const formatNumber = (
   const absVal = Math.abs(val);
 
   const fmt = (maxFrac: number) =>
-    new Intl.NumberFormat(locale, {
+    numberFormat(locale, {
       notation: style === NUMBER_FORMAT.AUTO && absVal >= 1000 ? "compact" : "standard",
       compactDisplay: "short",
       maximumFractionDigits: maxFrac,
@@ -55,7 +82,7 @@ const formatNumber = (
   // int: plain integer, no grouping separator (6000) — distinct from comma's
   // thousands separator (6,000). Both are locale-agnostic.
   if (style === NUMBER_FORMAT.INT) {
-    return new Intl.NumberFormat(locale, {
+    return numberFormat(locale, {
       maximumFractionDigits: 0,
       useGrouping: false,
     }).format(val);
@@ -66,7 +93,7 @@ const formatNumber = (
   // other standard-notation format. `fractionDigits` caps the decimals
   // (max-only: trailing zeros trim, 0.3333 → 33.3% at 1, → 33% at 0).
   if (style === NUMBER_FORMAT.PERCENT) {
-    return new Intl.NumberFormat(locale, {
+    return numberFormat(locale, {
       style: "percent",
       maximumFractionDigits: fractionDigits,
     }).format(val);
@@ -149,11 +176,11 @@ const formatTimestamp = (value: number | string, locale: string = "en"): string 
 const withUnit = (label: string, unit: string): string => `${label} (${unit})`;
 
 export {
+  BORDER_WEIGHT,
   NUMBER_FORMAT,
   withUnit,
   formatNumber,
   formatTimestamp,
-  LAT_LNG_PRECISION,
   formatCoord,
   formatLabelNumber,
   formatLatLng,

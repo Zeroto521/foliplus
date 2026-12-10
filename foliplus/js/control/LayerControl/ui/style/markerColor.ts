@@ -19,23 +19,31 @@
 // construction.
 //
 // The Leaflet-facing half (capture / derive / apply / reset walks) lives in
-// core/leaflet/markerIcon.ts; this file keeps only the intent slot, the FACE
+// core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel row.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  resetIntentKeys,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { currentGlyph } from "./icon.js";
-import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
+import { createReplayGate } from "./replay.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
-import { DIM, walkLeaf } from "#core/layer/index.js";
+import { capabilityGate } from "./styleCapability.js";
+import { DIM } from "#core/layer/index.js";
 import {
   MARKER_COLOR_PRESET_HEX,
   applyMarkerColorToLeaves,
   authorGlyphName as authorGlyphNameOnLayer,
-  authorIconOf,
+  authorMarkerColor,
+  authorMarkerColorHex,
+  markerColorHexOf,
   resetIconLeaves,
+  resolveChassisPaint as resolveChassisPaintCore,
 } from "#core/leaflet/index.js";
-import { isHexColor, normalizeHexColor } from "#platform/color.js";
+import { isHexColor } from "#platform/color.js";
 import { withUnit } from "#platform/format.js";
 import {
   bindLiveNumber,
@@ -46,9 +54,12 @@ import {
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
+  type DeclaredIconFace,
+  readDeclaredIcon,
   readDeclaredIconSize,
   readDeclaredMarkerColor,
-} from "#control/LayerControl/declaredParse.js";
+  readDeclaredMarkerColorOpacity,
+} from "#control/LayerControl/declared/index.js";
 
 /** The author-declared icon pixel size for this layer (foliplus icon_size),
  *  or undefined when the layer declares none -- the whole-icon box edge the
@@ -58,77 +69,40 @@ import {
 const declaredIconSizeOf = (layer: unknown): number | undefined =>
   readDeclaredIconSize(layer).declared;
 
+/** The author-declared icon face (foliplus icon face), or undefined when the
+ *  layer declares none. A chassis write is orthogonal to the glyph / glyph
+ *  colour, but it re-derives the whole icon, so it must carry the declared
+ *  defaults exactly like it carries the user's intents. */
+const declaredIconOf = (
+  layer: unknown,
+  layerId?: string,
+): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
+
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the marker-color capability (an awesome-markers chassis carrier —
  *  a bare divIcon / L.Icon.Default img has no sprite chassis to repaint). */
-const layerCanMarkerColor = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.markerColor;
-
-/** The author's own chassis preset for the layer, read with the SAME walk the
- *  capability gate uses (walkLeaf — a nested group is descended, not read one
- *  level). The row and the gate must agree on the same tree: the bug this
- *  closes was a one-level read that answered "no preset" for a nested group
- *  while the gate admitted it and the map drew the author's chassis.
- *  First painted leaf wins (informational — the row shows one value for the
- *  whole layer; it is not a write intent, the write applies to every leaf). */
-const authorMarkerColor = (layer: unknown): string | null => {
-  let found: string | null = null;
-  walkLeaf(layer, leaf => {
-    if (found) return;
-    const icon = authorIconOf(leaf);
-    if (!icon) return;
-    const own = (
-      icon as {
-        options?: { markerColor?: unknown };
-      }
-    ).options?.markerColor;
-    if (typeof own === "string" && own) found = own;
-  });
-  return found;
-};
-
-/** The author's own chassis hex, or null when the author declares no chassis
- *  (or names a value that is neither a preset nor a 6-digit hex). The
- *  awesome-markers default blue is NOT conflated with the absence — the
- *  absence is a distinct state so a foliplus-declared chassis (or the
- *  derived default) can take the paint. A non-preset author value (a hex the
- *  author painted directly) is used as-is; a preset name is mapped forward
- *  through the preset table. */
-const authorMarkerColorHex = (layer: unknown): string | null => {
-  const author = authorMarkerColor(layer);
-  if (!author) return null;
-  if (/^#[0-9a-f]{6}$/i.test(author)) return author.toLowerCase();
-  const mapped = (MARKER_COLOR_PRESET_HEX as Record<string, string | undefined>)[
-    author
-  ];
-  return mapped ?? null;
-};
+const layerCanMarkerColor = capabilityGate(DIM.MARKER_COLOR);
 
 /** The chassis paint when the user has not picked one: the author's own
  *  chassis, else the author-declared foliplus marker_color, else the
- *  awesome-markers default blue. The declaration is a read-time default the
- *  paint and the row both read — a panel pick wins and Reset returns here. */
-const resolveChassisPaint = (layer: unknown): string =>
-  authorMarkerColorHex(layer) ??
-  declaredMarkerColorHex(layer) ??
-  MARKER_COLOR_PRESET_HEX.blue;
+ *  awesome-markers default blue. The priority chain and the hex/preset mapping
+ *  live in core (`resolveChassisPaint`, `markerColorHexOf`) — the same readers
+ *  the paint read uses — so this wrapper only supplies the declaration value,
+ *  which the control layer owns. A panel pick wins and Reset returns here.
+ *
+ *  One paint, two words: core calls the marker body the `chassis` (its sprite
+ *  and DOM), this dimension calls the same paint `markerColor` (the intent key
+ *  it persists). The wrapper is the only bridge, so the control side keeps the
+ *  `markerColor` name and core keeps the render-side one. */
+const resolveMarkerColor = (layer: unknown): string =>
+  resolveChassisPaintCore(layer, readDeclaredMarkerColor(layer).declared ?? null);
 
-/** The chassis hex the AUTHOR DECLARED via foliplus={"marker_color": "<preset>"}
- *  or a CSS hex, or null when the layer declares nothing (or an
- *  out-of-vocabulary name, which declaredMarkerColor warns about and reads as
- *  not-declared). This is the lowest-priority chassis source: a panel pick
- *  (intent) or the author's own painted/preset colour both win over it, and it
- *  only replaces the derived default blue. A preset name maps forward through
- *  the same table a panel pick uses, so a declared chassis lands on the library
- *  sprite; a declared hex is used as-is (the flat mask path paints any hex). */
-const declaredMarkerColorHex = (layer: unknown): string | null => {
-  const { declared } = readDeclaredMarkerColor(layer);
-  if (!declared) return null;
-  if (isHexColor(declared)) return normalizeHexColor(declared).toLowerCase();
-  return (
-    (MARKER_COLOR_PRESET_HEX as Record<string, string | undefined>)[declared] ?? null
-  );
-};
+/** The chassis hex the author DECLARED via foliplus marker_color, or null when
+ *  the layer declares nothing (or an out-of-vocabulary name, which the reader
+ *  warns about and reads as not-declared). The mapping is core's
+ *  `markerColorHexOf`, so the declared path and the author path cannot drift. */
+const declaredMarkerColorHex = (layer: unknown): string | null =>
+  markerColorHexOf(readDeclaredMarkerColor(layer).declared ?? null);
 
 /** Apply the layer's stored chassis color + opacity to every marker leaf,
  *  re-deriving the icon in ONE construction with the current glyph and icon
@@ -145,15 +119,21 @@ const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
   // orthogonal: a user glyph wins, else the author's own glyph name. The
   // icon color rides the same one-shot construction.
   const paint =
-    typeof markerColor === "string" ? markerColor : resolveChassisPaint(layer);
+    typeof markerColor === "string" ? markerColor : resolveMarkerColor(layer);
+  const declared = declaredIconOf(layer, layerId);
   const glyph =
-    currentGlyph(ui, layerId) ?? authorGlyphNameOnLayer(layer)?.name ?? null;
-  const iconColor = getIntent(ui, layerId, INTENT.ICON_COLOR);
+    currentGlyph(ui, layerId) ??
+    declared?.glyph ??
+    authorGlyphNameOnLayer(layer)?.name ??
+    null;
+  const iconColorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
+  const iconColor =
+    typeof iconColorIntent === "string" ? iconColorIntent : declared?.color;
   applyMarkerColorToLeaves(
     layer,
     paint,
     glyph,
-    typeof iconColor === "string" ? iconColor : undefined,
+    iconColor,
     typeof opacity === "number" ? opacity : undefined,
     declaredIconSizeOf(layer),
   );
@@ -209,22 +189,32 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
   if (!layer) return;
   // Re-derive with the author chassis: drop the intents, then walk with the
   // current glyph and icon color so both survive the chassis reset.
+  const declared = declaredIconOf(layer, layerId);
   const glyph =
-    currentGlyph(ui, layerId) ?? authorGlyphNameOnLayer(layer)?.name ?? null;
-  const iconColor = getIntent(ui, layerId, INTENT.ICON_COLOR);
-  const authorName = authorMarkerColor(layer);
-  if (authorName) {
+    currentGlyph(ui, layerId) ??
+    declared?.glyph ??
+    authorGlyphNameOnLayer(layer)?.name ??
+    null;
+  const iconColorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
+  const iconColor =
+    typeof iconColorIntent === "string" ? iconColorIntent : declared?.color;
+  const authorChassis = authorMarkerColor(layer);
+  if (authorChassis) {
     // The author declares a chassis: re-derive at the author's hex (a preset
     // name maps forward through the table; a non-preset hex is used as-is).
-    const authorHex = /^#[0-9a-f]{6}$/i.test(authorName)
-      ? authorName.toLowerCase()
-      : ((MARKER_COLOR_PRESET_HEX as Record<string, string | undefined>)[authorName] ??
-        MARKER_COLOR_PRESET_HEX.blue);
+    // isHexColor also admits the 3-digit form, but this branch feeds a
+    // chassis the swatch row shows as 6 digits, so keep the 6-digit shape.
+    const authorHex =
+      isHexColor(authorChassis) && authorChassis.length === 7
+        ? authorChassis.toLowerCase()
+        : ((MARKER_COLOR_PRESET_HEX as Record<string, string | undefined>)[
+            authorChassis
+          ] ?? MARKER_COLOR_PRESET_HEX.blue);
     applyMarkerColorToLeaves(
       layer,
       authorHex,
       glyph,
-      typeof iconColor === "string" ? iconColor : undefined,
+      iconColor,
       declaredIconSizeOf(layer),
     );
   } else {
@@ -236,9 +226,9 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
     if (glyph || typeof iconColor === "string") {
       applyMarkerColorToLeaves(
         layer,
-        resolveChassisPaint(layer),
+        resolveMarkerColor(layer),
         glyph,
-        typeof iconColor === "string" ? iconColor : undefined,
+        iconColor,
         declaredIconSizeOf(layer),
       );
     }
@@ -247,12 +237,12 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
 
 /** Attach-sweep replay for an author-declared chassis only.
  *
- *  The provenance loop in applyUserState reaches only layers the user
+ *  The provenance loop in applyIntentState reaches only layers the user
  *  touched; a layer whose marker_color is declared but never edited is
  *  absent from it, and only a declaration needs the extra pass. Layers with a
  *  stored intent are skipped so the sweep does not apply the same chassis
  *  twice. Mirrors replayDeclaredFill / replayDeclaredBorder. */
-const declaredReplayed = new WeakMap<LayerUI, Set<string>>();
+const declaredReplayGate = createReplayGate();
 
 const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
   if (
@@ -264,8 +254,7 @@ const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return;
   if (declaredMarkerColorHex(layer) === null) return;
-  let painted = declaredReplayed.get(ui);
-  if (painted?.has(layerId)) return;
+  if (declaredReplayGate.has(ui, layerId)) return;
   // An author-chassis marker needs no replay (the author icon is the map
   // state); only a declared chassis with no author chassis is a read-time
   // default the paint must apply.
@@ -273,16 +262,14 @@ const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
     applyMarkerColorToLeaves(
       layer,
       declaredMarkerColorHex(layer)!,
-      authorGlyphNameOnLayer(layer)?.name ?? null,
-      undefined,
+      declaredIconOf(layer, layerId)?.glyph ??
+        authorGlyphNameOnLayer(layer)?.name ??
+        null,
+      declaredIconOf(layer, layerId)?.color,
       declaredIconSizeOf(layer),
     );
   }
-  if (!painted) {
-    painted = new Set();
-    declaredReplayed.set(ui, painted);
-  }
-  painted.add(layerId);
+  declaredReplayGate.mark(ui, layerId);
 };
 
 /** Build the marker-color row: a swatch input plus a chassis-opacity number
@@ -296,14 +283,20 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
   // A panel pick wins; else the author's own chassis; else the
   // author-declared foliplus marker_color (the read-time default Reset
   // returns to); else the awesome-markers blue.
-  const value = typeof current === "string" ? current : resolveChassisPaint(layer);
+  const value = typeof current === "string" ? current : resolveMarkerColor(layer);
   const input = colorInput({
     value,
     ariaLabel: ui.T("style_marker_color"),
   }) as HTMLInputElement;
   const storedOpacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+  // The row's opacity is the user intent, else the author-declared chassis
+  // alpha (the read-time default Reset returns to), else 100%.
+  const declaredOpacity = readDeclaredMarkerColorOpacity(
+    ui.c.findLayer(layerId),
+    layerId,
+  ).declared;
   const opacityGroup = numberInput({
-    value: typeof storedOpacity === "number" ? storedOpacity : 100,
+    value: typeof storedOpacity === "number" ? storedOpacity : (declaredOpacity ?? 100),
     min: 0,
     max: 100,
     step: 1,
@@ -320,7 +313,7 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
   row.dataset.styleDim = "markerColor";
   input.addEventListener("input", () => {
     const next = input.value;
-    if (!/^#[0-9a-f]{6}$/i.test(next)) return;
+    if (!isHexColor(next)) return;
     commitMarkerColor(ui, layerId, next);
   });
   bindLiveNumber(opacityInput, {
@@ -333,7 +326,7 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
 };
 
 /** Register marker-color as a per-layer dimension. */
-const MARKER_COLOR_DIMENSION = registerDimension<{
+const MARKER_COLOR_DIMENSION = defineDimension<{
   value?: string;
   opacity?: number;
 }>({
@@ -374,7 +367,6 @@ const MARKER_COLOR_DIMENSION = registerDimension<{
     );
   },
   reset: (ui, layerId) => resetLayerMarkerColor(ui, layerId),
-  intentKeys: [INTENT.MARKER_COLOR, INTENT.MARKER_COLOR_OPACITY],
   contentChange: {
     kind: "frame",
     face: FACE.MARKER_COLOR,
@@ -393,5 +385,6 @@ export {
   commitMarkerColorOpacity,
   layerCanMarkerColor,
   replayDeclaredMarkerColor,
+  resolveMarkerColor,
   resetLayerMarkerColor,
 };

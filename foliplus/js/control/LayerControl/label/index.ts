@@ -17,7 +17,7 @@ import {
   layoutLabel,
   planLabelLayout,
 } from "./layout.js";
-import { EVENTS, ensureEvents } from "#core/event/index.js";
+import { EVENTS, ensureEvents, subscribe } from "#core/event/index.js";
 import { areaCentroid } from "#core/geo/index.js";
 import {
   type Box,
@@ -26,22 +26,26 @@ import {
   resolveSelectedField,
   withinRect,
 } from "#core/label/index.js";
-import { NO_FEATURE_TREE_KINDS, findNode, walkLeaf } from "#core/layer/index.js";
+import {
+  type LabelResolution,
+  NO_FEATURE_TREE_KINDS,
+  labelOf,
+  labelProjection,
+  walkLeaf,
+} from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
-import type { NumberStyle } from "#foliplus/config-schema.js";
+import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
-import { NUMBER_FORMAT, formatLabelNumber } from "#platform/format.js";
+import { formatLabelNumber } from "#platform/format.js";
 import { createLogger } from "#platform/log.js";
 import {
   type CanvasLabelStyle,
   LABEL_CLASS,
-  clampLabelSize,
-  normalizeHexColor,
   resolveCanvasLabelStyle,
   withLabelPaint,
 } from "#ui/index.js";
 
-// The component's prefix, not the folder's: `Annotation` is an internal
+// The component's prefix, not the folder's: `Label` is an internal
 // subsystem name a user never sees, and every diagnostic from a mounted
 // LayerControl should grep as `[LayerControl]` — the same rule the UI modules
 // follow through `ui.log`.
@@ -58,25 +62,12 @@ interface LayerLabel {
   priority: number;
 }
 
-/** The foliplus-owned slice of a layer's options — the one namespaced corner
- *  of a record Leaflet, folium and third-party layers all write into. */
-type FoliplusLayerOptions = {
-  foliplus?: FoliplusDeclaration;
-};
-
-/** A declaration an author leaves on the layer itself — `explore(foliplus=...)`
- *  in folium, serialized onto `layer.options.foliplus` by the layer's own
- *  template. Only the dimensions this control consumes are typed; everything
- *  else rides the index signature and is ignored, so a newer dimension
- *  (`icon`, label typography) degrades instead of throwing.
- *
- *  Hand-written rather than schema-generated: the value never crosses from
- *  Python, so there is no Python source for the generator to read. */
-type FoliplusDeclaration = {
-  /** The author-facing key. */
-  label?: Partial<LabelConfig>;
-  [key: string]: unknown;
-};
+/** The normalised per-layer label declaration, the CONF fact Python ships in
+ *  `data[].label`. `normalise_label` (foliplus/_declaration/label.py) owns
+ *  every value judgement — the format vocabulary, the hex shape, the size
+ *  bounds, the key types — and warns once at collection time for a key it
+ *  rejects, so the raw `foliplus` namespace is never a second label channel. */
+type DeclaredLabel = NonNullable<LayerData[number]["label"]>;
 
 // CONFIG is a free variable from the IIFE template wrapper.
 
@@ -93,56 +84,25 @@ const ANCHOR_CULL_MARGIN = 300;
  *  is part of the shared planner's candidate contract. */
 const LABEL_PRIORITY = 50;
 
-/** Whether a string is one of the declared number formats — a typo has to
- *  degrade to the default, not reach the label renderer unresolved. */
-const isDeclaredFormat = (format: string): format is NumberStyle =>
-  (Object.values(NUMBER_FORMAT) as NumberStyle[]).includes(format as NumberStyle);
-
-/** Whether a string is a hex color the label renderer can paint — the panel's
- *  color input and the built-in default are both hex, so anything else is a
- *  typo and degrades to the token default instead of reaching the canvas.
- *  `#rgb` is accepted and normalised to `#rrggbb` so a declared color and a
- *  later panel edit compare equal. */
-const isDeclaredColor = (color: string): boolean =>
-  /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color);
-
-/** The label keys an author declared for one layer — a PARTIAL record:
- *  only the keys actually declared are returned. An absent key must stay
- *  absent so the default below it survives the merge; coercing a full config
- *  (`coerceAnnotationFields`, ui/style/label.ts) would read an undeclared
- *  `collide` as `true` and shadow the page-level `label_collide` — the author
- *  named one field and the whole page's avoidance silently changed.
+/** The label keys the author declared for one layer — a PARTIAL record: only
+ *  the keys that survived Python's normaliser are present. An absent key must
+ *  stay absent so the default below it survives the merge; coercing a full
+ *  config (`coerceLabelFields`, ui/style/label.ts) would read an
+ *  undeclared `collide` as `true` and shadow the page-level `label_collide` —
+ *  the author named one field and the whole page's avoidance silently changed.
+ *
+ *  The record is read, not re-validated: CONF is the trust boundary here, the
+ *  same split `declared/filter` follows. A second shape judgement in JS would
+ *  be a second source for a fact Python already normalised, and the two sides
+ *  could disagree on what an author may write. The "declaring a field turns
+ *  the labels on" rule lives in the normaliser for the same reason.
  *
  *  Keys stay SHORT here because the declaration's own `label` namespace
  *  already says label: the `label_` prefix belongs to the flat surfaces
  *  (Python kwargs, CONF, locale), where `show`/`color` would collide with
  *  other parameters. */
-const pickDeclaredAnnotation = (
-  raw: Partial<LabelConfig> | undefined,
-): Partial<LabelConfig> => {
-  if (!raw) return {};
-  const out: Partial<LabelConfig> = {};
-  if (typeof raw.field === "string") out.field = raw.field;
-  if (typeof raw.format === "string" && isDeclaredFormat(raw.format)) {
-    out.format = raw.format;
-  }
-  if (typeof raw.color === "string" && isDeclaredColor(raw.color)) {
-    out.color = normalizeHexColor(raw.color);
-  }
-  // The panel clamps the size input to the shared bounds; a declaration goes
-  // through the same clamp so a hand-written 99px cannot reach the canvas.
-  if (typeof raw.size === "number" && Number.isFinite(raw.size)) {
-    out.size = clampLabelSize(raw.size);
-  }
-  if (typeof raw.collide === "boolean") out.collide = raw.collide;
-  // Declaring a field turns the layer's labels on — the built-in default is off,
-  // so a field alone would be visible only as the panel's starting value. An
-  // explicit `show: false` is the escape hatch: name a field for the panel's
-  // starting point while keeping the map clean.
-  if (typeof raw.show === "boolean") out.show = raw.show;
-  else if (out.field !== undefined) out.show = true;
-  return out;
-};
+const readDeclaredLabel = (raw: DeclaredLabel | undefined): Partial<LabelConfig> =>
+  raw ?? {};
 
 /**
  * LabelManager owns per-layer label state, the per-layer plans and the
@@ -164,10 +124,15 @@ class LabelManager {
   /** The field each layer's labels read, resolved from its config and its
    *  fields. Dropped when the config or the layer's features change. */
   private readonly resolvedFieldCache: Map<string, string>;
-  /** Author-declared label keys per id. Cached: getConfig runs once per
-   *  layer per frame (refreshPan → layerSpec/paintStyle), and a declaration
-   *  is static for the life of the page, so the tree walk underneath runs once. */
-  private readonly authorCache: Map<string, Partial<LabelConfig>>;
+  /** The normalised author declarations, keyed by layer id. CONF is static for
+   *  the life of the rendered control, so one read at construction builds the
+   *  whole map; getConfig then runs once per layer per frame
+   *  (refreshPan → layerSpec/paintStyle). */
+  /** Component config injected by the controller — this module never reads
+   *  the free CONFIG global, so a second LayerControl on the same page cannot
+   *  leak one map's declaration/defaults into another's labels. */
+  private readonly configRef: ConfigLayer;
+  private readonly declared: Map<string, Partial<LabelConfig>>;
   /** The labels each layer wants drawn. */
   private readonly labelsByLayer = new Map<string, LayerLabel[]>();
   private readonly canvases = new Map<string, LabelCanvas>();
@@ -201,12 +166,20 @@ class LabelManager {
   /** What the last full plan handed each canvas, kept for the pan translate. */
   private readonly lastPlanned = new Map<string, PlannedLabel[]>();
 
-  constructor(opts: { map: L.Map; layerFind: (id: string) => L.Layer | null }) {
+  constructor(opts: {
+    map: L.Map;
+    layerFind: (id: string) => L.Layer | null;
+    config: ConfigLayer;
+  }) {
     this.map = opts.map;
     this.layerFind = opts.layerFind;
+    this.configRef = opts.config;
     this.config = new Map();
     this.resolvedFieldCache = new Map();
-    this.authorCache = new Map();
+    this.declared = new Map();
+    for (const row of this.configRef.data ?? []) {
+      if (row.label) this.declared.set(row.id, readDeclaredLabel(row.label));
+    }
 
     // The same event contract HeatmapControl's canvas uses. A pan translates
     // every label by the same delta, so the collision decision stands — only
@@ -238,34 +211,62 @@ class LabelManager {
     // script. The bus also filters out the unrelated activity the raw pair
     // used to fire for (markers and overlays the other controls add), which is
     // why HeatmapControl switched the same way.
+    // Membership changes are batched, not handled per emit: a bulk registration
+    // (or a container expand) can fire dozens of LAYER_CHANGE in one task, and a
+    // synchronous repaint per emit is dozens of passes for one frame of output.
+    // `subscribe` merges them per (event, id) and delivers once in the next
+    // frame, so the burst costs one pass over the distinct ids. Repaint stays
+    // per layer — only the layer that moved re-plans.
     this.unsubscribe.push(
+      subscribe(
+        this.map,
+        { events: [EVENTS.LAYER_CHANGE] },
+        batch => {
+          for (const { payload } of batch) {
+            // Guard: third-party or historical bare emit (no payload).
+            // All product emit sites carry {id, kind} — a missing payload here
+            // means an external caller fired the event without the contract.
+            // Fallback to full refresh (repaint every label-bearing layer), which
+            // is the old raw layeradd/layerremove behavior.
+            if (!payload) {
+              this.refresh();
+              continue;
+            }
+            const { id, kind } = payload;
+            // A tile basemap, a solid color face, and a self-drawn canvas never
+            // get a label pane — the registration edge declares it only for
+            // a labelable feature tree — so they can never own a canvas to repaint.
+            if (NO_FEATURE_TREE_KINDS.has(kind)) continue;
+            this.onLayerMembership(id);
+          }
+        },
+        { phase: "internal" },
+      ),
+      // Export safety: the exporter's locked path grows the container and shifts
+      // the view, then captures on the very next frame — so the redraw here is
+      // synchronous on purpose. A coalesced one would land a frame late and the
+      // capture would read the pre-export canvas. Same reason the filter change
+      // below stays synchronous: its hidden-leaf walk must be reflected before
+      // the next paint commits, not merged into a later frame.
+      events.on(EVENTS.BEFORE_EXPORT, () => this.refresh(), "internal"),
+      events.on(EVENTS.AFTER_EXPORT, () => this.refresh(), "internal"),
+      // A filter change rewrites which leaves the label walk may draw, so the
+      // changed layer's labels must be re-derived (and cleared when the filter
+      // now excludes every leaf). Per layer by the same argument as
+      // LAYER_CHANGE: only that layer's plan and collision decision change.
+      // A bare emit (no payload) falls back to a full refresh, matching the
+      // LAYER_CHANGE handler's third-party guard.
       events.on(
-        EVENTS.LAYER_CHANGE,
+        EVENTS.LAYER_FILTER_CHANGE,
         payload => {
-          // Guard: third-party or historical bare emit (no payload).
-          // All product emit sites carry {id, kind} — a missing payload here
-          // means an external caller fired the event without the contract.
-          // Fallback to full refresh (repaint every label-bearing layer), which
-          // is the old raw layeradd/layerremove behavior.
           if (!payload) {
             this.refresh();
             return;
           }
-          const { id, kind } = payload;
-          // A tile basemap, a solid color face, and a self-drawn canvas never
-          // get an label pane — the registration edge declares it only for
-          // a labelable feature tree — so they can never own a canvas to repaint.
-          if (NO_FEATURE_TREE_KINDS.has(kind)) return;
-          this.onLayerMembership(id);
+          this.renderLabels(payload.id);
         },
         "internal",
       ),
-      // Export safety: the exporter's locked path grows the container and shifts
-      // the view, then captures on the very next frame — so the redraw here is
-      // synchronous. A throttled one would land a frame late and the capture
-      // would read the pre-export canvas.
-      events.on(EVENTS.BEFORE_EXPORT, () => this.refresh(), "internal"),
-      events.on(EVENTS.AFTER_EXPORT, () => this.refresh(), "internal"),
     );
   }
 
@@ -274,18 +275,27 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      collide: CONFIG.label_collide ?? true,
+      collide: this.configRef.label_collide,
     };
   }
 
-  /** Read the config for a layer: built-in defaults, the author's declaration,
-   *  then the user's stored choice — each layer overriding the one below. */
+  /** Read the config for a layer: built-in defaults, the layer's declaration,
+   *  then the user's stored choice — each layer overriding the one below. The
+   *  merge itself lives in the core seam so getStyle and every panel reader
+   *  share one implementation. */
   getConfig(id: string): LabelConfig {
-    return {
-      ...this.defaultConfig(),
-      ...this.authorAnnotation(id),
-      ...(this.config.get(id) ?? {}),
-    };
+    return this.resolveConfig(id).value;
+  }
+
+  /** Resolve one layer's label config and its provenance through the shared
+   *  core seam. getStyle reads this, so the public snapshot reports exactly
+   *  the value (and owner) the panel reads. */
+  resolveConfig(id: string): LabelResolution {
+    return labelOf({
+      defaults: this.defaultConfig(),
+      declared: this.declaredLabel(id),
+      intent: this.config.get(id),
+    });
   }
 
   /** The label keys the author declared on this layer, as a PARTIAL record.
@@ -296,24 +306,8 @@ class LabelManager {
    *  Nothing goes into the intent store: this is an author's default, not user
    *  intent, and the store's document domain is user intent. getConfig is the
    *  single read point, so no consumer has to know the declaration exists. */
-  private authorAnnotation(id: string): Partial<LabelConfig> {
-    const cached = this.authorCache.get(id);
-    if (cached !== undefined) return cached;
-    const layer = this.layerFind(id);
-    if (!layer) return {}; // not linked yet — leave unknown, never cache it
-    const declared = findNode(
-      layer,
-      node => (node.options as FoliplusLayerOptions | undefined)?.foliplus,
-    );
-    // No foliplus namespace yet: the load-time sweep can read a layer before
-    // it has attached one (folium lands a layer's script after the control's),
-    // so an empty read is provisional — caching it would shadow the declaration
-    // that arrives later, for the life of the page. Only a resolved namespace
-    // is static and cacheable.
-    if (!declared) return {};
-    const out = pickDeclaredAnnotation(declared.label);
-    this.authorCache.set(id, out); // the declaration is static once resolved
-    return out;
+  private declaredLabel(id: string): Partial<LabelConfig> {
+    return this.declared.get(id) ?? {};
   }
 
   setConfig(id: string, cfg: LabelConfig): void {
@@ -326,9 +320,7 @@ class LabelManager {
    *  writing a full default record is what lets the author's declaration show
    *  through: getConfig then reads "built-in defaults ⊕ author declaration",
    *  and collide still comes from the page-level `label_collide` default.
-   *  Distinct from `unloadLayer`, which must keep the config across a teardown.
-   *  `authorCache` is deliberately left alone — the declaration belongs to the
-   *  layer, not the user, so only `destroyLayer` drops that entry. */
+   *  Distinct from `unloadLayer`, which must keep the config across a teardown. */
   clearConfig(id: string): void {
     this.config.delete(id);
     this.resolvedFieldCache.delete(id);
@@ -348,7 +340,7 @@ class LabelManager {
   }
 
   /** Collect the layer's labelable fields, with each key's sampled type.
-   *  Both string and numeric fields are returned (annotations are not limited
+   *  Both string and numeric fields are returned (labels are not limited
    *  to numeric columns); the type only drives the number-format row. The
    *  returned names are the bare property names (no "properties." prefix) so
    *  callers store and compare them uniformly — the same contract HeatmapControl
@@ -356,8 +348,8 @@ class LabelManager {
    *
    *  The *walk* runs through core/labelField's collector; what stays local is
    *  the leaf traversal. HeatmapControl keeps its own collection (fed from
-   *  extractPoints, numeric only) but shares the bare-name field contract,
-   *  the default pick, and `bareFieldName` for legacy configs. */
+   *  extractPoints, numeric only) but shares the bare-name field contract
+   *  and the default pick. */
   collectFields(id: string): LabelField[] {
     const layer = this.layerFind(id);
     if (!layer) return [];
@@ -496,7 +488,7 @@ class LabelManager {
     if (!field) return clearAnd();
     const layer = this.layerFind(id);
     if (!layer) return clearAnd();
-    const locale = CONFIG.locale_code ?? "en";
+    const locale = this.configRef.locale_code ?? "en";
     const labels: LayerLabel[] = [];
 
     walkLeaf(layer, (leaf: L.Layer) => {
@@ -581,7 +573,6 @@ class LabelManager {
   destroyLayer(id: string): void {
     this.unloadLayer(id);
     this.config.delete(id);
-    this.authorCache.delete(id);
     this.layerAlphas.delete(id);
   }
 
@@ -609,7 +600,6 @@ class LabelManager {
     this.planOrigins.clear();
     this.config.clear();
     this.resolvedFieldCache.clear();
-    this.authorCache.clear();
     this.layerAlphas.clear();
   }
 
@@ -812,13 +802,23 @@ class LabelManager {
   /** Whether a layer's labels take part right now: it has to be on the map, and
    *  — while a focus is active — it has to be the spotlighted layer.
    *
-   *  Uses `map.hasLayer` rather than `paintsAtZoom` because annotations are
+   *  Uses `map.hasLayer` rather than `paintsAtZoom` because labels are
    *  rendered on a vector canvas — there is no GridLayer zoom gate that
    *  would skip drawing outside `minZoom`/`maxZoom`. */
   private isVisible(id: string): boolean {
-    if (this.focusFilter !== null && id !== this.focusFilter) return false;
     const layer = this.layerFind(id);
-    return !!layer && this.map.hasLayer(layer);
+    const focused = this.focusFilter === null || id === this.focusFilter;
+    return labelProjection(
+      {
+        declared: true,
+        container: !!layer && this.map.hasLayer(layer),
+        zoom: true,
+        opacity: true,
+        filter: true,
+        ancestor: true,
+      },
+      focused,
+    );
   }
 
   /** Mount a layer's label canvas into its surface-declared label pane.

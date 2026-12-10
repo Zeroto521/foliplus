@@ -1,0 +1,286 @@
+// test/js/core/layer/command/effect.test.ts — the ordered effect handler table.
+import { describe, expect, it, vi } from "vitest";
+import type { ViewChangeHint } from "#core/event/index.js";
+import { runEffects } from "#core/layer/command/effect.js";
+import type { ApplyPorts, LayerInfo, OrderDoc, OrderView } from "#core/layer/index.js";
+
+const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerInfo[];
+
+const node = (
+  over: Partial<{
+    kind: string;
+    parent: string | null;
+    rank: string;
+    hidden: boolean;
+    name: string;
+    assignment: string;
+  }> = {},
+): unknown => ({ kind: "layer", parent: null, rank: "a0", ...over });
+
+const docWith = (nodes: Record<string, unknown>): OrderDoc =>
+  ({ nodes }) as unknown as OrderDoc;
+
+const docWithFilters = (filters: unknown): OrderDoc =>
+  ({ nodes: {}, filters }) as unknown as OrderDoc;
+
+const doc = (): OrderDoc =>
+  ({ nodes: { "layer:a": { kind: "layer", rank: "a0" } } }) as unknown as OrderDoc;
+
+const manyDoc = (count = 17): OrderDoc =>
+  ({
+    nodes: Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [
+        `layer:n${i}`,
+        { kind: "layer", rank: `r${i}` },
+      ]),
+    ),
+  }) as unknown as OrderDoc;
+
+const view = (): OrderView =>
+  ({ rows: {}, z: ["z"], folderView: {} }) as unknown as OrderView;
+
+const ports = (listeners = true, current: OrderDoc = doc()) => {
+  const calls: string[] = [];
+  const seen: { version?: number; hints?: readonly ViewChangeHint[] } = {};
+  const p: ApplyPorts = {
+    current,
+    layers,
+    assign: () => calls.push("assign"),
+    commit: () => calls.push("commit"),
+    normalizeGroups: () => calls.push("normalizeGroups"),
+    persist: () => calls.push("persist"),
+    nextViewVersion: () => {
+      calls.push("version");
+      return 7;
+    },
+    hasViewChangedListeners: () => listeners,
+    rebuild: version => {
+      seen.version = version;
+      calls.push(`rebuild:${version}`);
+    },
+    publish: (version, hints) => {
+      seen.hints = hints;
+      calls.push(`publish:${version}:${hints.length}`);
+    },
+  };
+  return { p, calls, seen };
+};
+
+const publishedHints = (current: OrderDoc, next: OrderDoc) => {
+  const { p, seen } = ports(true, current);
+  runEffects({ next, opts: { persist: false }, ports: p, resolve: () => view() });
+  return seen.hints!;
+};
+
+describe("runEffects", () => {
+  it("allocates the version once at the resolve exit and shares it with rebuild/publish", () => {
+    const { p, calls, seen } = ports();
+    const resolved = view();
+    const resolve = vi.fn(() => {
+      calls.push("resolve");
+      return resolved;
+    });
+    const got = runEffects({ next: doc(), opts: { persist: true }, ports: p, resolve });
+    expect(got).toBe(resolved);
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual([
+      "assign",
+      "resolve",
+      "version",
+      "commit",
+      "normalizeGroups",
+      "persist",
+      "rebuild:7",
+      "publish:7:1",
+    ]);
+    expect(seen.version).toBe(7);
+    expect(seen.hints!.length).toBe(1);
+  });
+
+  it("skips only persist when opts.persist is false", () => {
+    const { p, calls } = ports();
+    runEffects({
+      next: doc(),
+      opts: { persist: false },
+      ports: p,
+      resolve: () => {
+        calls.push("resolve");
+        return view();
+      },
+    });
+    expect(calls).toEqual([
+      "assign",
+      "resolve",
+      "version",
+      "commit",
+      "normalizeGroups",
+      "rebuild:7",
+      "publish:7:1",
+    ]);
+  });
+
+  it("still allocates one version but publishes an empty hint list with no listeners", () => {
+    const { p, calls, seen } = ports(false);
+    const versionPort = vi.spyOn(p, "nextViewVersion");
+    runEffects({
+      next: doc(),
+      opts: { persist: true },
+      ports: p,
+      resolve: () => view(),
+    });
+    expect(versionPort).toHaveBeenCalledTimes(1);
+    expect(calls.filter(c => c === "version")).toHaveLength(1);
+    expect(seen.version).toBe(7);
+    expect(seen.hints).toEqual([]);
+    expect(calls).toContain("publish:7:0");
+  });
+
+  it("derives each hint kind from a real node transition", () => {
+    const cases: Array<{
+      name: string;
+      current: OrderDoc;
+      next: OrderDoc;
+      expected: ViewChangeHint;
+    }> = [
+      {
+        name: "row: added node",
+        current: docWith({}),
+        next: docWith({ "layer:a": node() }),
+        expected: { kind: "row", key: "layer:a" },
+      },
+      {
+        name: "row: removed node",
+        current: docWith({ "layer:a": node() }),
+        next: docWith({}),
+        expected: { kind: "row", key: "layer:a" },
+      },
+      {
+        name: "membership: hidden toggled",
+        current: docWith({ "layer:a": node({ hidden: false }) }),
+        next: docWith({ "layer:a": node({ hidden: true }) }),
+        expected: { kind: "membership", key: "layer:a" },
+      },
+      {
+        name: "order: rank moved",
+        current: docWith({ "layer:a": node({ rank: "a0" }) }),
+        next: docWith({ "layer:a": node({ rank: "a1" }) }),
+        expected: { kind: "order", key: "layer:a" },
+      },
+      {
+        name: "view: name changed without movement",
+        current: docWith({
+          "folder:overlay:x": node({ kind: "folder", name: "x" }),
+        }),
+        next: docWith({
+          "folder:overlay:x": node({ kind: "folder", name: "y" }),
+        }),
+        expected: { kind: "view", key: "folder:overlay:x" },
+      },
+    ];
+    for (const c of cases) {
+      expect(publishedHints(c.current, c.next), c.name).toEqual([c.expected]);
+    }
+  });
+
+  it("emits one sorted hint per changed key and deduplicates fields on the same key", () => {
+    const current = docWith({
+      "layer:a": node({ rank: "a0", hidden: false, name: "old" }),
+      "layer:b": node({ rank: "b0" }),
+    });
+    const next = docWith({
+      // Two fields changed on the same key: still exactly one hint, classified
+      // by the first matching category (membership beats view/name).
+      "layer:a": node({ rank: "a0", hidden: true, name: "new" }),
+      "layer:b": node({ rank: "b1" }),
+    });
+    expect(publishedHints(current, next)).toEqual([
+      { kind: "membership", key: "layer:a" },
+      { kind: "order", key: "layer:b" },
+    ]);
+  });
+
+  it("emits sixteen per-key hints at the cap and collapses the seventeenth to one aggregate hint", () => {
+    const empty = docWith({});
+    expect(publishedHints(empty, manyDoc(16))).toHaveLength(16);
+    expect(publishedHints(empty, manyDoc(16)).every(h => h.kind === "row")).toBe(true);
+    expect(publishedHints(empty, manyDoc())).toEqual([{ kind: "aggregate", key: "*" }]);
+  });
+
+  it("emits a filters hint when the filter record identity changes", () => {
+    expect(
+      publishedHints(docWithFilters({}), docWithFilters({ "layer:a": {} })),
+    ).toEqual([{ kind: "row", key: "filters" }]);
+  });
+
+  it("emits no per-key hints when the document is structurally unchanged", () => {
+    const current = docWith({ "layer:a": node() });
+    const next = docWith({ "layer:a": node() });
+    expect(publishedHints(current, next)).toEqual([{ kind: "view", key: "*" }]);
+  });
+});
+
+describe("runEffects repair", () => {
+  it("repairs exactly once on the first failure and still publishes", () => {
+    const { p, calls } = ports();
+    const repair = vi.fn();
+    p.repair = repair;
+    p.rebuild = () => {
+      calls.push("rebuild");
+      throw new Error("boom");
+    };
+    runEffects({
+      next: doc(),
+      opts: { persist: false },
+      ports: p,
+      resolve: () => view(),
+    });
+    expect(repair).toHaveBeenCalledTimes(1);
+    expect(repair.mock.calls[0][0].effect).toBe("rebuild");
+    expect(repair.mock.calls[0][0].view).toEqual(view());
+    expect(calls.filter(c => c === "version")).toHaveLength(1);
+    expect(calls.filter(c => c.startsWith("publish"))).toHaveLength(1);
+  });
+
+  it("does not retry repair and keeps the tail running when repair throws", () => {
+    const { p, calls } = ports();
+    const repair = vi.fn(() => {
+      throw new Error("repair failed");
+    });
+    p.repair = repair;
+    p.rebuild = () => {
+      calls.push("rebuild");
+      throw new Error("boom");
+    };
+    runEffects({
+      next: doc(),
+      opts: { persist: false },
+      ports: p,
+      resolve: () => view(),
+    });
+    expect(repair).toHaveBeenCalledTimes(1);
+    expect(calls.filter(c => c === "version")).toHaveLength(1);
+    expect(calls.filter(c => c.startsWith("publish"))).toHaveLength(1);
+  });
+});
+
+describe("runEffects repair under two failures", () => {
+  it("repairs only once when two effects fail", () => {
+    const { p } = ports();
+    const repair = vi.fn();
+    p.repair = repair;
+    p.commit = () => {
+      throw new Error("commit boom");
+    };
+    p.rebuild = () => {
+      throw new Error("rebuild boom");
+    };
+    runEffects({
+      next: doc(),
+      opts: { persist: false },
+      ports: p,
+      resolve: () => view(),
+    });
+    expect(repair).toHaveBeenCalledTimes(1);
+    expect(repair.mock.calls[0][0].effect).toBe("commit");
+  });
+});

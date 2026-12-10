@@ -668,11 +668,12 @@ describe("main", () => {
 
   it("uses process.cwd() when --root is absent", () => {
     // The real repo is the clean baseline; no --root means the default
-    // (process.cwd()) is scanned and the baseline passes.
+    // (process.cwd()) is scanned. --check, so a failure here is red in this
+    // test too instead of only in the npm lint inventory run.
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(main([])).toBe(0);
+      expect(main(["--check"])).toBe(0);
     } finally {
       logSpy.mockRestore();
       errorSpy.mockRestore();
@@ -681,11 +682,11 @@ describe("main", () => {
 
   it("falls back to the caller root when --root has no value", () => {
     // A dangling --root (no value) leaves the caller-supplied root in place;
-    // the real repo is clean, so the scan passes and exit is 0.
+    // --check proves the real repo passes the failing mode, not just inventory.
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(main(["--root"])).toBe(0);
+      expect(main(["--check", "--root"])).toBe(0);
     } finally {
       logSpy.mockRestore();
       errorSpy.mockRestore();

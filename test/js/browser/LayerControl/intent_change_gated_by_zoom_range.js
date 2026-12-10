@@ -21,10 +21,10 @@ data => {
 
   const geo = L.geoJson(data);
   const id = "__test_intent_gated__";
-  api.registerLayer({ id, name: "IntentGated", layer: geo });
+  window.__layerCtrl.mgr.registerLayer({ id, name: "IntentGated", layer: geo });
   ctrl.mgr.enforceOrder();
 
-  const layerObj = api.findLayer(id);
+  const layerObj = ctrl.mgr.findLayer(id);
   if (!layerObj) return { error: "layer not on the map" };
 
   // Push the range entirely above the current zoom (12): the layer is

@@ -1,4 +1,4 @@
-"""Tests for `script/check/smoke-wheel.py`, the release CI's wheel verifier.
+"""Tests for `script/check/smoke_wheel.py`, the release CI's wheel verifier.
 
 The script only runs against an installed wheel in the `release` job, but its
 manifest check is pure enough to exercise here — and it is the one assertion
@@ -27,7 +27,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[3]
-SCRIPT = REPO_ROOT / "script" / "check" / "smoke-wheel.py"
+SCRIPT = REPO_ROOT / "script" / "check" / "smoke_wheel.py"
 
 # `locate_controls()` inspects `dir(foliplus)`, so the stub must look like a
 # real package surface. Sorted to match `sorted(dir(...))` inside the script.
@@ -50,7 +50,7 @@ def _make_stub(package_dir: Path | None = None) -> types.ModuleType:
 
 @pytest.fixture
 def smoke():
-    """`script/check/smoke-wheel.py`, loaded without importing folium or foliplus."""
+    """`script/check/smoke_wheel.py`, loaded without importing folium or foliplus."""
     spec = importlib.util.spec_from_file_location("smoke_wheel", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -94,6 +94,14 @@ def test_artifact_name_builds_both_halves(smoke):
     """The naming scheme matches what `BaseControl.control_assets()` emits."""
     assert smoke.artifact_name("ScaleControl", "js") == "foliplus-ScaleControl.min.js"
     assert smoke.artifact_name("ScaleControl", "css") == "foliplus-ScaleControl.min.css"
+
+
+def test_docstring_names_the_ci_only_smoke_coverage(smoke):
+    """The script docstring must own the local-vs-release coverage boundary."""
+    doc = smoke.__doc__ or ""
+    assert ".github/workflows/release.yaml" in doc
+    assert "no make target" in doc.lower()
+    assert "test/python/script/check/test_smoke_wheel.py" in doc
 
 
 def test_artifact_name_is_the_only_naming_site(smoke):

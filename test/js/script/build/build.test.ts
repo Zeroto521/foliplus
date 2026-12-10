@@ -1,6 +1,7 @@
-import { execFileSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -8,9 +9,14 @@ import {
   writeFileSync,
 } from "fs";
 import { tmpdir } from "os";
-import { join, resolve } from "path";
+import { dirname, join, resolve } from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SCHEMA_FINGERPRINT } from "#foliplus/config-schema.js";
+import { verifyDist } from "#script/build/dist-verify.mjs";
 import { esbuildCfgFor } from "#script/build/esbuild-config.mjs";
+import { registryProblems } from "#script/build/registry-assert.mjs";
+import { computeSourceHash } from "#script/build/source-hash.mjs";
+import { resolveVersion } from "#script/build/version.mjs";
 
 // Vitest runs with the repo root as cwd, same convention bundle-size-check
 // relies on — so dist/ resolves without a parent-directory walk.
@@ -28,18 +34,66 @@ const distDir = resolve(ROOT, "foliplus/dist");
 // of crashing the whole file at import time.
 const manifestPath = resolve(distDir, "manifest.json");
 const distReady = existsSync(manifestPath);
-const names: string[] = distReady
-  ? (
-      JSON.parse(readFileSync(manifestPath, "utf-8")) as {
-        artifacts: string[];
-      }
-    ).artifacts
-  : [];
+interface BuildManifest {
+  artifacts: string[];
+  sourceHash?: string;
+  buildVersion?: string;
+}
+const manifest: BuildManifest | null = distReady
+  ? (JSON.parse(readFileSync(manifestPath, "utf-8")) as BuildManifest)
+  : null;
+const names: string[] = manifest?.artifacts ?? [];
 const artifactsFor = (ext: string): string[] =>
   names.map(name => `foliplus-${name}.min.${ext}`);
 
 const JS_ARTIFACTS = artifactsFor("js");
 const CSS_ARTIFACTS = artifactsFor("css");
+
+describe("component compatibility wiring", () => {
+  it("runtime publishes each build fact from one canonical binding", () => {
+    const source = readFileSync(resolve(ROOT, "foliplus/js/runtime/index.ts"), "utf-8");
+    expect(source.match(/__FOLIPLUS_VERSION__/g)).toHaveLength(1);
+    expect(source.match(/__FOLIPLUS_SCHEMA__/g)).toHaveLength(1);
+    expect(source).toContain("const buildVersion = __FOLIPLUS_VERSION__;");
+    expect(source).toContain("const schemaFingerprint = __FOLIPLUS_SCHEMA__;");
+    expect(source).toContain("foliplus.version = buildVersion;");
+    expect(source).toContain("foliplus.schema = schemaFingerprint;");
+    expect(source).not.toContain("buildIdentity");
+  });
+
+  it("defineControl owns the compatibility check before env setup", () => {
+    const source = readFileSync(
+      resolve(ROOT, "foliplus/js/core/lifecycle/defineControl.ts"),
+      "utf-8",
+    );
+    const callAt = source.indexOf("assertCompatible(");
+    const envAt = source.indexOf("createControlEnv(");
+    const setupAt = source.indexOf("setup?.(env)");
+    expect(source).toContain("expectedIdentity?: ExpectedIdentity");
+    expect(callAt).toBeGreaterThanOrEqual(0);
+    expect(envAt).toBeGreaterThan(callAt);
+    expect(setupAt).toBeGreaterThan(callAt);
+  });
+
+  it("every component entry supplies identity data without check logic", () => {
+    const controlRoot = resolve(ROOT, "foliplus/js/control");
+    const components = readdirSync(controlRoot, { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name)
+      .sort();
+    for (const component of components) {
+      const source = readFileSync(resolve(controlRoot, component, "index.ts"), "utf-8");
+      expect(source.match(/__FOLIPLUS_VERSION__/g), component).toHaveLength(1);
+      expect(source.match(/__FOLIPLUS_SCHEMA__/g), component).toHaveLength(1);
+      expect(source, component).toContain(
+        "expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ }",
+      );
+      expect(source, component).not.toContain("assertCompatible");
+      expect(source, component).not.toContain("typeof window.foliplus.version");
+      expect(source, component).not.toContain("typeof window.foliplus.schema");
+    }
+  });
+});
 
 describe.skipIf(!distReady)("build artifacts", () => {
   it("all JS artifacts exist", () => {
@@ -72,8 +126,10 @@ describe.skipIf(!distReady)("build artifacts", () => {
     // foliplus.BaseControl IS the class (not a { BaseControl } wrapper), so a
     // component can write `class X extends foliplus.BaseControl`. The wrapper
     // form would make that a TypeError at runtime.
-    expect(content).toMatch(/foliplus\.BaseControl\s*=\s*[A-Za-z_$][\w$]*/);
-    expect(content).not.toMatch(/foliplus\.BaseControl\s*=\s*\{\s*BaseControl\s*\}/);
+    expect(content).toMatch(/foliplus\.BaseControl\s*(?:\?\?=|=)\s*[A-Za-z_$][\w$]*/);
+    expect(content).not.toMatch(
+      /foliplus\.BaseControl\s*(?:\?\?=|=)\s*\{\s*BaseControl\s*\}/,
+    );
   });
 
   it("common JS no longer publishes the manual core.component/core.mode entries", () => {
@@ -98,18 +154,39 @@ describe.skipIf(!distReady)("build artifacts", () => {
 
   it("common JS exposes foliplus.version", () => {
     const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
-    // Assert the assigned value, not the identifier: the bundler renames the
-    // module-local `foliplus` binding under `build` (minified), so the bare
-    // text "foliplus.version" only held for a `build:dev` artifact. The value
-    // is a compile-time define and is never renamed.
-    //
-    // The value is read from the banner rather than assuming a shape: `git
-    // describe --tags --always` yields `v0.4.0-7-g43d90a9c` on a tagged
-    // checkout but a bare short hash (`ce0770b`) on CI's tagless detached
-    // checkout, so banner and runtime property are asserted as one pair.
+    // The bundler renames the module-local `foliplus` binding under `build`
+    // (minified), so assert the assignment shape rather than that identifier.
     const banner = /foliplus@([^\s*]+)/.exec(content)?.[1];
     expect(banner, "version banner missing").toBeTruthy();
-    expect(/\.version\s*=\s*["']([^"']+)["']/.exec(content)?.[1]).toBe(banner);
+    const assignments = [...content.matchAll(/\.version\s*=\s*([^,;]+)/g)].map(match =>
+      match[1].trim(),
+    );
+    expect(
+      assignments.some(
+        assignment =>
+          assignment === JSON.stringify(banner) ||
+          /^[A-Za-z_$][\w$]*\.version$/.test(assignment) ||
+          /^[A-Za-z_$][\w$]*$/.test(assignment),
+      ),
+      `unexpected version assignments: ${assignments.join(" | ")}`,
+    ).toBe(true);
+  });
+
+  it("common JS exposes the flat schema fingerprint", () => {
+    const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
+    const assignments = [...content.matchAll(/\.schema\s*=\s*([^,;]+)/g)].map(match =>
+      match[1].trim(),
+    );
+    expect(
+      assignments.some(
+        assignment =>
+          assignment === JSON.stringify(SCHEMA_FINGERPRINT) ||
+          assignment === `'${SCHEMA_FINGERPRINT}'` ||
+          /^[A-Za-z_$][\w$]*$/.test(assignment),
+      ),
+      `unexpected schema assignments: ${assignments.join(" | ")}`,
+    ).toBe(true);
+    expect(content).not.toContain("buildIdentity");
   });
 
   it("component JS externalizes the shared control factory", () => {
@@ -122,6 +199,28 @@ describe.skipIf(!distReady)("build artifacts", () => {
     // (the sub scan-registry folds into), so the externalisation marker is the
     // lifecycle namespace, not a flattened core.defineControl.
     expect(content).toContain("foliplus.core.lifecycle");
+  });
+
+  it("common JS owns the compatibility implementation", () => {
+    const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
+    expect(content).toContain("mixed foliplus builds");
+    expect(content).toContain("diagnostic only");
+    expect(content).not.toContain("buildIdentity");
+  });
+
+  it("every component carries only its expected identity data", () => {
+    for (const artifact of JS_ARTIFACTS.filter(a => a !== "foliplus-common.min.js")) {
+      const content = readFileSync(resolve(distDir, artifact), "utf-8");
+      const banner = /foliplus@([^\s*]+)/.exec(content)?.[1];
+      expect(banner, artifact).toBeTruthy();
+      expect(content, artifact).toContain("expectedIdentity");
+      expect(content, artifact).toContain(SCHEMA_FINGERPRINT);
+      expect(content.split(banner ?? "").length - 1, artifact).toBeGreaterThanOrEqual(
+        2,
+      );
+      expect(content, artifact).not.toContain("assertCompatible");
+      expect(content, artifact).not.toContain("buildIdentity");
+    }
   });
 
   it("component JS externalizes common modules", () => {
@@ -309,6 +408,150 @@ describe("minify invariant", () => {
       const a = buildWithConfig(SRC, cfg);
       const c = buildWithConfig(blank, cfg);
       expect(Buffer.compare(a, c)).toBe(0);
+    },
+  );
+});
+
+// ── Dist freshness (manifest sourceHash / buildVersion) ─────────────
+//
+// `--verify` used to prove only that the artifact names existed, so a source
+// edit without a rebuild passed and the Python tests rendered the old bundle.
+// The manifest now records the source-tree hash and the build version; these
+// tests pin the writer, the reader, and the CLI exit code on a stale tree.
+
+const gateRoots: string[] = [];
+
+/** A throwaway project root with a foliplus/js + foliplus/css source tree. */
+const gateTree = (files: Record<string, string>): string => {
+  const root = mkdtempSync(join(tmpdir(), "build-gate-"));
+  gateRoots.push(root);
+  for (const [rel, content] of Object.entries(files)) {
+    const abs = resolve(root, rel);
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, content);
+  }
+  // The build inlines __FOLIPLUS_SCHEMA__ from the SCHEMA_FINGERPRINT embedded
+  // in the generated config-schema.ts (esbuild-config.mjs reads it back); a
+  // gate tree that drives the real esbuildCfgFor must carry one too.
+  const schemaTs = resolve(root, "foliplus/js/config-schema.ts");
+  if (!existsSync(schemaTs)) {
+    mkdirSync(dirname(schemaTs), { recursive: true });
+    writeFileSync(schemaTs, 'const SCHEMA_FINGERPRINT = "0123456789ab";\n', "utf-8");
+  }
+  return root;
+};
+
+afterAll(() => {
+  while (gateRoots.length > 0) {
+    const root = gateRoots.pop();
+    if (root) rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/** A dist tree the manifest claims was built from `sourceHash`. */
+const fakeDist = (root: string, sourceHash: string | null): void => {
+  const dist = resolve(root, "foliplus/dist");
+  mkdirSync(dist, { recursive: true });
+  for (const ext of ["js", "css"]) {
+    writeFileSync(resolve(dist, `foliplus-common.min.${ext}`), "// built\n");
+  }
+  const data: Record<string, unknown> = {
+    artifacts: ["common"],
+    buildVersion: resolveVersion(),
+  };
+  if (sourceHash !== null) data.sourceHash = sourceHash;
+  writeFileSync(resolve(dist, "manifest.json"), `${JSON.stringify(data, null, 2)}\n`);
+};
+
+const runBuild = (root: string, ...args: string[]) =>
+  spawnSync(
+    process.execPath,
+    [resolve(ROOT, "script/build/build.mjs"), "--root", root, ...args],
+    { cwd: ROOT, encoding: "utf-8" },
+  );
+
+describe("dist freshness manifest", () => {
+  it.skipIf(!distReady)("records the hash of the tree it was built from", () => {
+    expect(manifest?.sourceHash).toBe(computeSourceHash(ROOT));
+  });
+
+  it.skipIf(!distReady)("records the version this build reports", () => {
+    expect(manifest?.buildVersion).toBe(resolveVersion());
+  });
+
+  it.skipIf(!distReady)("accepts the current dist tree", () => {
+    expect(verifyDist({ root: ROOT, buildVersion: resolveVersion() })).toEqual([]);
+  });
+
+  it.skipIf(!distReady)("the generated registry covers every scanned spec", () => {
+    const registry = readFileSync(
+      resolve(ROOT, "foliplus/.build/js/_shared-registry.ts"),
+      "utf-8",
+    );
+    const used = JSON.parse(
+      readFileSync(
+        resolve(ROOT, "foliplus/.build/js/registry-used-exports.json"),
+        "utf-8",
+      ),
+    );
+    expect(registryProblems(registry, used)).toEqual([]);
+  });
+});
+
+describe("build gate CLI", () => {
+  it(
+    "--verify exits non-zero on a stale dist and names the rebuild",
+    { timeout: 30_000 },
+    () => {
+      const root = gateTree({
+        "foliplus/js/a.ts": "export const a = 1;\n",
+        "foliplus/css/a.css": ".a { color: red; }\n",
+      });
+      const staleHash = computeSourceHash(root);
+      // The source moves after the "build": the manifest now lies about it.
+      writeFileSync(resolve(root, "foliplus/js/a.ts"), "export const a = 2;\n");
+      fakeDist(root, staleHash);
+
+      const run = runBuild(root, "--verify");
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("stale dist:");
+      expect(run.stderr).toContain("npm run build");
+    },
+  );
+
+  it(
+    "--verify exits zero on a dist that matches the sources",
+    { timeout: 30_000 },
+    () => {
+      const root = gateTree({
+        "foliplus/js/a.ts": "export const a = 1;\n",
+        "foliplus/css/a.css": ".a { color: red; }\n",
+      });
+      fakeDist(root, computeSourceHash(root));
+
+      const run = runBuild(root, "--verify");
+      expect(run.status).toBe(0);
+      expect(run.stdout).toContain("complete and was built from this source tree");
+    },
+  );
+
+  it(
+    "a build exits non-zero when the registry would miss a used spec",
+    { timeout: 30_000 },
+    () => {
+      const root = gateTree({
+        "foliplus/js/platform/index.ts": "export {};\n",
+        "foliplus/js/ui/index.ts": "export {};\n",
+        "foliplus/js/core/index.ts": "export {};\n",
+        // core/nope is not a module: the generator silently drops the spec, and
+        // the assertion must fail the build before esbuild ever runs.
+        "foliplus/js/control/Foo/index.ts":
+          'import { nope } from "#core/nope.js";\nexport const Foo = nope;\n',
+      });
+      const run = runBuild(root);
+      expect(run.status).not.toBe(0);
+      expect(run.stderr).toContain("Shared registry is incomplete");
+      expect(run.stderr).toContain("core/nope");
     },
   );
 });

@@ -1,5 +1,5 @@
-// Row lookup: updateLayerItemLabel must resolve the row by data-layer-id, not by the
-// layer's registry index.
+// Row lookup: the content repaint must resolve the row by data-layer-id, not
+// by the layer's registry index.
 //
 // Reorder the registry so a neighbor sits at alpha's registry index, then
 // rename alpha in place. An index-based lookup would have written the new name
@@ -19,7 +19,12 @@
   const regIdx = id => m.layers.findIndex(l => l.id === id);
   // Move beta ahead of alpha in the registry only; the rows keep their DOM
   // order. reorder goes through the method — the registry's view is read-only.
-  m.layerRegistry.reorder(regIdx("beta"), regIdx("alpha"));
+  {
+    const arr = m.layerRegistry.layers.slice();
+    const [mv] = arr.splice(regIdx("beta"), 1);
+    arr.splice(regIdx("alpha"), 0, mv);
+    m.layerRegistry.replace(arr);
+  }
 
   const domOrder = [...ui.uiContainer.querySelectorAll(".foliplus-layer-item")].map(
     e => e.dataset.layerId,
@@ -32,7 +37,7 @@
   }
 
   m.layerRegistry.byId.get("alpha").name = "A2";
-  ui.updateLayerItemLabel(m.layerRegistry.byId.get("alpha"));
+  ui.repaintRowContent(new Set(["alpha"]));
 
   return {
     alphaRegistryIndex: alphaIdx,

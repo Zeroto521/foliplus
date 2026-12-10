@@ -1,9 +1,9 @@
 // ExportControl crop box editing — pointer drag, keyboard nudge, pixel limit.
-// Function expressions are installed on ExportManager.prototype so `this` is
-// the manager and instance spies stay interceptable.
+// Bodies take the ExportHost; composition.ts binds one host and the manager's
+// explicit class methods delegate here, so cross-part calls stay spyable.
 import * as CONST from "./const.js";
+import type { ExportHost } from "./host.js";
 import { registerDrag } from "./interaction.js";
-import type { ExportManager } from "./manager.js";
 import type { CropRect } from "./type.js";
 import { beginDragSession } from "#platform/dragSession.js";
 import { rafLoop } from "#platform/rafLoop.js";
@@ -21,21 +21,21 @@ const nudgeDirection = (key: string): { x: number; y: number } =>
           : { x: 0, y: 0 };
 
 /** True while the crop box is open and being edited (not locked). */
-const isEditing = function (this: ExportManager): boolean {
-  return !!this.cropState && !this.cropState.locked;
+const isEditing = (m: ExportHost): boolean => {
+  return !!m.cropState && !m.cropState.locked;
 };
 
 /** Apply a new rect: update state, box style, and (optionally) the size hint. */
-const applyRect = function (this: ExportManager, r: CropRect, withHint = true) {
-  if (!this.cropState) return;
-  this.cropState.rect = r;
-  this.updateBoxStyle(this.cropState.box, r);
-  if (withHint) this.showHintWithInfo(r, this.T("hint_unlocked"));
+const applyRect = (m: ExportHost, r: CropRect, withHint = true) => {
+  if (!m.cropState) return;
+  m.cropState.rect = r;
+  m.updateBoxStyle(m.cropState.box, r);
+  if (withHint) m.showHintWithInfo(r, m.T("hint_unlocked"));
 };
 
 /** Default centered crop box (same as the no-history branch of showCropBox). */
-const defaultRect = function (this: ExportManager): CropRect {
-  const mapRect = this.mapContainer.getBoundingClientRect();
+const defaultRect = (m: ExportHost): CropRect => {
+  const mapRect = m.mapContainer.getBoundingClientRect();
   const padW = mapRect.width * CONST.CROP.PADDING_RATIO;
   const padH = mapRect.height * CONST.CROP.PADDING_RATIO;
   return {
@@ -47,9 +47,9 @@ const defaultRect = function (this: ExportManager): CropRect {
 };
 
 /** Reset the unlocked crop box to the default centered size. */
-const resetCropBox = function (this: ExportManager) {
-  if (!this.isEditing()) return;
-  this.applyRect(this.defaultRect());
+const resetCropBox = (m: ExportHost) => {
+  if (!m.isEditing()) return;
+  m.applyRect(m.defaultRect());
 };
 
 /** Apply an already-computed (possibly fractional) delta to the crop box.
@@ -57,53 +57,53 @@ const resetCropBox = function (this: ExportManager) {
  *  position stays integral while the caller carries the decimal remainder in
  *  an accumulator — giving smooth continuous motion at a controlled speed.
  *  Clamps within the same map bounds as nudgeCropBox(). */
-const nudgeCropBoxDelta = function (this: ExportManager, dx: number, dy: number) {
-  const st = this.cropState;
+const nudgeCropBoxDelta = (m: ExportHost, dx: number, dy: number) => {
+  const st = m.cropState;
   if (!st) return;
-  const mapRect = this.nudgeMapRect ?? this.mapContainer.getBoundingClientRect();
+  const mapRect = m.nudgeMapRect ?? m.mapContainer.getBoundingClientRect();
   const r = Object.assign({}, st.rect);
   r.left = Math.max(0, Math.min(mapRect.width - r.width, r.left + Math.floor(dx)));
   r.top = Math.max(0, Math.min(mapRect.height - r.height, r.top + Math.floor(dy)));
   st.box.classList.add(CONST.CLASSES.DRAGGING);
-  this.applyRect(r, false);
+  m.applyRect(r, false);
 };
 
 /** Nudge the unlocked crop box by NUDGE_STEP px in an arrow direction. */
-const nudgeCropBox = function (this: ExportManager, key: string) {
-  if (!this.isEditing()) return;
+const nudgeCropBox = (m: ExportHost, key: string) => {
+  if (!m.isEditing()) return;
   const d = nudgeDirection(key);
   // Call through the instance so a test that replaces
   // manager.nudgeCropBoxDelta still intercepts.
-  this.nudgeCropBoxDelta(d.x * CONST.CROP.NUDGE_STEP, d.y * CONST.CROP.NUDGE_STEP);
+  m.nudgeCropBoxDelta(d.x * CONST.CROP.NUDGE_STEP, d.y * CONST.CROP.NUDGE_STEP);
 };
 
 /** Stop the smooth-nudge loop. Also clears the suppressed-transition
  *  class; when nudgeStart() re-creates a loop (direction switch) the very
  *  next sync tick re-adds it, so there is no visible flicker. */
-const nudgeStop = function (this: ExportManager) {
-  const loop = this.nudgeLoop;
-  this.nudgeLoop = undefined;
-  this.nudgeMapRect = undefined;
-  this.nudgeActiveKey = undefined;
-  this.cropState?.box.classList.remove(CONST.CLASSES.DRAGGING);
+const nudgeStop = (m: ExportHost) => {
+  const loop = m.nudgeLoop;
+  m.nudgeLoop = undefined;
+  m.nudgeMapRect = undefined;
+  m.nudgeActiveKey = undefined;
+  m.cropState?.box.classList.remove(CONST.CLASSES.DRAGGING);
   loop?.stop();
 };
 
 /** Start the smooth-nudge loop for a held arrow key. */
-const nudgeStart = function (this: ExportManager, key: string) {
-  if (!this.isEditing()) return;
+const nudgeStart = (m: ExportHost, key: string) => {
+  if (!m.isEditing()) return;
   // Stop any loop running for a previous direction first, so holding Right
   // then pressing Up doesn't leave a stale loop nudging right for ~500ms.
-  this.nudgeStop();
+  m.nudgeStop();
   // Cache the map container rect once at loop start. The map can't move
   // while the loop runs (map keyboard drag/zoom are disabled via
   // ModeManager), so getBoundingClientRect() is stable — avoids calling it
   // 60 times per second inside the rafLoop.
-  this.nudgeMapRect = this.mapContainer.getBoundingClientRect();
+  m.nudgeMapRect = m.mapContainer.getBoundingClientRect();
   // Remember which arrow key this loop is for so a fresh press of a
   // different direction re-starts, while OS auto-repeat of the same key is
   // ignored (one tap = exactly one sync frame regardless of repeat rate).
-  this.nudgeActiveKey = key;
+  m.nudgeActiveKey = key;
   // Fractional accumulator so held-key motion is smooth at 60fps: each
   // scheduled frame adds perFrame px, the floored integer is applied, and
   // the remainder carries forward. Running at the loop's native 16ms cadence
@@ -120,20 +120,17 @@ const nudgeStart = function (this: ExportManager, key: string) {
   // OS auto-repeat rate or how quickly the user releases.
   // Capture press time once at entry; the elapsed check lives inside the
   // rafLoop tick so we don't need a separate setTimeout call (which would
-  // require calling this.scheduler as a method and throw Illegal invocation
+  // require calling m.scheduler as a method and throw Illegal invocation
   // in production).
   const pressTime = performance.now();
-  this.nudgeLoop = rafLoop(
+  m.nudgeLoop = rafLoop(
     (k?: string) => {
       const d = nudgeDirection(k ?? key);
       if (syncFrame) {
         syncFrame = false;
-        this.nudgeCropBoxDelta(
-          d.x * CONST.CROP.NUDGE_STEP,
-          d.y * CONST.CROP.NUDGE_STEP,
-        );
+        m.nudgeCropBoxDelta(d.x * CONST.CROP.NUDGE_STEP, d.y * CONST.CROP.NUDGE_STEP);
       } else if (performance.now() - pressTime > CONST.CROP.NUDGE_HOLD_DELAY) {
-        this.nudgeCropBoxDelta(d.x * (accX + perFrame), d.y * (accY + perFrame));
+        m.nudgeCropBoxDelta(d.x * (accX + perFrame), d.y * (accY + perFrame));
         accX = (accX + perFrame) % 1;
         accY = (accY + perFrame) % 1;
       }
@@ -142,38 +139,38 @@ const nudgeStart = function (this: ExportManager, key: string) {
       // If the box was locked or removed (e.g. Enter, Escape) the nudge
       // returns early, but it doesn't return true — detect it explicitly
       // and stop the loop so we never write to a gone/locked box.
-      if (!this.isEditing()) {
+      if (!m.isEditing()) {
         // Clean up the suppressed-transition class on auto-stop. Explicit
         // nudgeStop() (from keyup) also clears it, so this covers the Enter/
         // Escape path where keyup never fires for the arrow key.
-        this.cropState?.box.classList.remove(CONST.CLASSES.DRAGGING);
+        m.cropState?.box.classList.remove(CONST.CLASSES.DRAGGING);
         return true;
       }
       return false;
     },
-    { scheduler: this.scheduler },
+    { scheduler: m.scheduler },
   );
-  this.nudgeLoop.start(key);
+  m.nudgeLoop.start(key);
 };
 
 /** Check pixel limit and set pixelOverLimit flag. */
-const checkPixelLimit = function (this: ExportManager, r: CropRect) {
+const checkPixelLimit = (m: ExportHost, r: CropRect) => {
   // Pixel limit applies to the crop area itself (not scaled by export
   // DPI). The override of r.width/r.height happens in doRender, so the
   // check here matches the actual exported dimensions.
   const totalPixels = Math.round(r.width) * Math.round(r.height);
-  this.pixelOverLimit = CONFIG.max_pixels != null && totalPixels > CONFIG.max_pixels;
+  m.pixelOverLimit = CONFIG.max_pixels != null && totalPixels > CONFIG.max_pixels;
 };
 
-const onPointerDown = function (this: ExportManager, event: PointerEvent) {
-  const st = this.cropState;
+const onPointerDown = (m: ExportHost, event: PointerEvent) => {
+  const st = m.cropState;
   if (!st || st.locked) return;
   // One gesture at a time. A second pointer arriving mid-drag would overwrite
   // both cleanups below, leaking the first pair: the document drag listeners
   // and the page-level interrupt subscription would never be released, and the
   // first pointer's session would be unreachable. The slider primitive states
   // the same rule for the same reason.
-  if (this.dragState.dragging) return;
+  if (m.dragState.dragging) return;
   const target = event.target as HTMLElement;
   let type: string | null = null;
   if (target.classList.contains(CONST.CLASSES.HANDLE)) {
@@ -214,7 +211,7 @@ const onPointerDown = function (this: ExportManager, event: PointerEvent) {
       // Remembered so an interrupt (which names no target) can give the
       // capture back: a capture never released keeps routing moves to an
       // element the user has left.
-      this.dragState.captureTarget = target;
+      m.dragState.captureTarget = target;
     } catch {
       // best-effort — some browsers reject capture during the same
       // gesture that started it; the incremental-delta fallback below
@@ -222,9 +219,9 @@ const onPointerDown = function (this: ExportManager, event: PointerEvent) {
     }
   }
 
-  this.dragState.dragging = true;
-  this.dragState.dragType = type;
-  this.dragState.pointerId = event.pointerId ?? null;
+  m.dragState.dragging = true;
+  m.dragState.dragType = type;
+  m.dragState.pointerId = event.pointerId ?? null;
   // Disable the box transition during drag so it tracks the cursor
   // instantly (the 0.15s lag made the box feel "behind" the cursor and
   // caused accidental drags). Re-enabled in onPointerUp.
@@ -232,36 +229,36 @@ const onPointerDown = function (this: ExportManager, event: PointerEvent) {
   // Anchor the first delta to the pointer position at press time so the
   // box doesn't lurch by the distance already travelled before
   // registerDrag's document listeners fire.
-  this.dragState.lastX = event.clientX;
-  this.dragState.lastY = event.clientY;
-  this.dragCleanup = registerDrag(this);
+  m.dragState.lastX = event.clientX;
+  m.dragState.lastY = event.clientY;
+  m.dragCleanup = registerDrag(m);
   // A pointerup only reaches a focused page, so the gesture needs an ending
   // that does not depend on it: the drag session ends this one on the
   // pointer's own button state or on the page-level interrupt, exactly once.
-  this.dragSession = beginDragSession(finishCropDrag.bind(this), {
+  m.dragSession = beginDragSession(() => finishCropDrag(m), {
     pointerId: event.pointerId ?? null,
   });
 };
 
-const onPointerMove = function (this: ExportManager, event: PointerEvent) {
-  const st = this.cropState;
-  if (!st || !this.dragState.dragging) return;
+const onPointerMove = (m: ExportHost, event: PointerEvent) => {
+  const st = m.cropState;
+  if (!st || !m.dragState.dragging) return;
   // The move carries the truth about the button: `buttons === 0` means the
   // release already happened, somewhere this page could not hear it. The
   // session ends the gesture and this move is not applied.
-  if (this.dragSession && !this.dragSession.track(event)) return;
+  if (m.dragSession && !m.dragSession.track(event)) return;
   // Resolve the box before consuming the anchor: an event arriving after
   // the crop box was removed must not advance lastX/lastY, or the next
   // drag's first move would measure from a stale point.
-  const type = this.dragState.dragType;
+  const type = m.dragState.dragType;
   // Incremental delta from the last pointer position, applied to the
   // *current* rect. The deltas telescope into the total displacement, so
   // clamping one frame never accumulates into a jump on the next.
-  const dx = event.clientX - this.dragState.lastX;
-  const dy = event.clientY - this.dragState.lastY;
-  this.dragState.lastX = event.clientX;
-  this.dragState.lastY = event.clientY;
-  const mapRect = this.mapContainer.getBoundingClientRect();
+  const dx = event.clientX - m.dragState.lastX;
+  const dy = event.clientY - m.dragState.lastY;
+  m.dragState.lastX = event.clientX;
+  m.dragState.lastY = event.clientY;
+  const mapRect = m.mapContainer.getBoundingClientRect();
   const cur = st.rect;
   const r = Object.assign({}, cur);
   if (type === "move") {
@@ -294,9 +291,9 @@ const onPointerMove = function (this: ExportManager, event: PointerEvent) {
     }
   }
   st.rect = r;
-  this.updateBoxStyle(st.box, r);
+  m.updateBoxStyle(st.box, r);
   // Only update the hint when the size changes (resize), not on pure move
-  if (type !== "move") this.showHintWithInfo(r, this.T("hint_unlocked"));
+  if (type !== "move") m.showHintWithInfo(r, m.T("hint_unlocked"));
 };
 
 /** The one restore path. Every ending arrives here through the drag session —
@@ -304,24 +301,24 @@ const onPointerMove = function (this: ExportManager, event: PointerEvent) {
  *  hidden tab, a cancelled pointer — so the box cannot be left mid-drag and
  *  the document listeners cannot outlive the gesture. The session guarantees
  *  exactly one call. */
-const finishCropDrag = function (this: ExportManager) {
-  const event = this.dragEndEvent;
-  this.dragEndEvent = null;
-  this.dragSession = null;
-  const wasDragging = this.dragState.dragging;
-  const pointerId = this.dragState.pointerId;
-  const captureTarget = this.dragState.captureTarget;
-  this.dragState.dragging = false;
-  this.dragState.dragType = null;
-  this.dragState.pointerId = null;
-  this.dragState.captureTarget = null;
+const finishCropDrag = (m: ExportHost) => {
+  const event = m.dragEndEvent;
+  m.dragEndEvent = null;
+  m.dragSession = null;
+  const wasDragging = m.dragState.dragging;
+  const pointerId = m.dragState.pointerId;
+  const captureTarget = m.dragState.captureTarget;
+  m.dragState.dragging = false;
+  m.dragState.dragType = null;
+  m.dragState.pointerId = null;
+  m.dragState.captureTarget = null;
   // Drop the document-level drag listeners — the gesture is over. Every
   // pointerdown registered a fresh set via registerDrag, so without this
   // each drag accumulates three more entries (shortcuts array growth, and
   // every pointer event re-sorting them) until the crop box closes.
   if (wasDragging) {
-    this.dragCleanup?.();
-    this.dragCleanup = undefined;
+    m.dragCleanup?.();
+    m.dragCleanup = undefined;
   }
   // Give the pointer back. A release carries the element that holds it; an
   // interrupt names no target, so the one recorded at press time is used.
@@ -343,71 +340,71 @@ const finishCropDrag = function (this: ExportManager) {
   }
   // Re-enable transition so the box animates smoothly to its final
   // position on the next non-drag style update (e.g. after unlock).
-  if (wasDragging && this.cropState?.box) {
-    this.cropState.box.classList.remove(CONST.CLASSES.DRAGGING);
+  if (wasDragging && m.cropState?.box) {
+    m.cropState.box.classList.remove(CONST.CLASSES.DRAGGING);
   }
 };
 
 /** The release path: hand the event to the session, which owns the restore.
  *  Keeping this thin is deliberate — all the resetting lives in one place
  *  (finishCropDrag), so the release and the interrupt cannot drift apart. */
-const onPointerUp = function (this: ExportManager, event: PointerEvent) {
-  this.dragEndEvent = event ?? null;
-  if (this.dragSession) {
-    this.dragSession.end();
+const onPointerUp = (m: ExportHost, event: PointerEvent) => {
+  m.dragEndEvent = event ?? null;
+  if (m.dragSession) {
+    m.dragSession.end();
     return;
   }
   // A release with no session: nothing owns it, but the recorded state (a
   // synthetic pointerup, a caller that assembled the state itself) still has
   // to be reset so the box cannot be left mid-drag.
-  finishCropDrag.call(this);
+  finishCropDrag(m);
 };
 
-const onPointerCancel = function (this: ExportManager, event: PointerEvent) {
+const onPointerCancel = (m: ExportHost, event: PointerEvent) => {
   // Fires when the browser takes the pointer away (touch pinch, an OS
   // drag, a browser gesture) and never delivers a matching pointerup.
   // Without this the gesture would leave `dragging` set and the listeners
   // registered, so the next drag inherited the stale lastX/lastY anchor
   // and its first move jumped.
-  this.onPointerUp(event);
+  m.onPointerUp(event);
 };
 
-const onKeyDown = function (this: ExportManager, event: KeyboardEvent) {
+const onKeyDown = (m: ExportHost, event: KeyboardEvent) => {
   if (event.key === "Escape") {
-    if (this.cropState?.locked) this.unlockCropBox();
-    else this.removeCropBox();
+    if (m.cropState?.locked) m.unlockCropBox();
+    else m.removeCropBox();
   } else if (event.key === "Enter") {
-    if (this.isEditing()) this.lockCropBox();
-    else if (this.cropState?.locked) this.doExport();
+    if (m.isEditing()) m.lockCropBox();
+    else if (m.cropState?.locked) m.doExport();
   } else if (event.key === "r" || event.key === "R") {
     // R: reset the crop box to the default centered size. Stop any
     // running nudge loop first so the box stays put after reset instead
     // of being shoved off by an ongoing rafLoop.
-    this.nudgeStop();
-    if (this.isEditing()) this.resetCropBox();
+    m.nudgeStop();
+    if (m.isEditing()) m.resetCropBox();
   } else if (CONST.NUDGE_KEYS.includes(event.key)) {
     // Arrow keys: start continuous smooth nudging while the key is held.
     // On initial press the loop nudges one step synchronously (so the box
     // moves the moment the key is pressed), then keeps nudging at ~60Hz
     // so holding the key feels continuous. Stop on keyup.
-    if (this.isEditing() && event.key !== this.nudgeActiveKey) {
-      this.nudgeStart(event.key);
+    if (m.isEditing() && event.key !== m.nudgeActiveKey) {
+      m.nudgeStart(event.key);
     }
   }
 };
 
 /** Key release: restore the box transition suppressed during arrow-key nudging. */
-const onKeyUp = function (this: ExportManager, event: KeyboardEvent) {
+const onKeyUp = (m: ExportHost, event: KeyboardEvent) => {
   if (CONST.NUDGE_KEYS.includes(event.key)) {
     // Stop the smooth-nudge loop — keyup is the release signal. The rafLoop
     // keeps ticking at ~60Hz until stopped, so without this the box would
     // drift forever after a single press. nudgeStop() clears the
     // suppressed-transition class, so there's nothing left to do here.
-    this.nudgeStop();
+    m.nudgeStop();
   }
 };
 
-/** Method table installed on ExportManager.prototype. */
+/** Function table bound to one host by composition.ts. */
 const cropMethods = {
   applyRect,
   checkPixelLimit,

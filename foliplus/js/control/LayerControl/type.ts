@@ -12,11 +12,16 @@
 import type { ProjectionDelta } from "./ui/apply.js";
 import type { SchedulerFace } from "./ui/style/styleBag.js";
 import type { LayerUI } from "./ui/surface.js";
-import type { IntentKey, LayerDimKey, PersistedLayerState } from "#core/layer/index.js";
+import type {
+  IntentKey,
+  LayerDimKey,
+  PersistedLayerState,
+  STYLE_PROVENANCE,
+  StyleProvenance,
+} from "#core/layer/index.js";
 
 export type {
   LabelConfig,
-  AppliedProjection,
   IntentRow,
   LayerIntent,
   LayerOverride,
@@ -25,40 +30,16 @@ export type {
   Projection,
 } from "#core/layer/index.js";
 
-/** Everything LayerControl persists, in one record per map. Intent only:
- *  declarations and derived state (what is actually on the map, z-indexes) are
- *  recomputed on every load and never written -- a zoom range is a declaration
- *  until the user moves the handles, which turns it into intent.
+/** Everything LayerControl persists, in the layer_doc record's `intent`
+ *  domain. Intent only: declarations and derived state (what is actually on the
+ *  map, z-indexes) are recomputed on every load and never written -- a zoom
+ *  range is a declaration until the user moves the handles, which turns it into
+ *  intent.
  *
- *  `version` is present on every write (stamped by `mergeFields`), and the
- *  only place a reader distinguishes shape: `parseRecord` copies a stored
- *  `version` through only when it matches `RECORD_VERSION`, otherwise the
- *  segment is dropped and the next write re-stamps it. Older records, which
- *  have no `version` at all, fall through the same branch and are stamped on
- *  the next write — no migration, no data loss on read. */
+ *  The domain carries no version of its own: the layer_doc record version is the
+ *  one shape gate, so an older-generation record is discarded before this
+ *  parser runs and no reader needs a migration branch. */
 type LayerPersistedRecord = {
-  version: number;
-  /** Layer ids in the panel's order, or null when the user never reordered. */
-  order: string[] | null;
-  /** Layer ids the user deleted, in the order they were deleted.
-   *
-   *  One-way: nothing removes an entry and `deleteLayer` is the only writer.
-   *  It is read at the registration entry point alone (`LayerController
-   *  .registerLayer`) so a deleted id can never re-enter the registry;
-   *  nothing downstream consults it, because a deleted id is simply never
-   *  registered and so never reaches them. */
-  removed: string[];
-  /** Per-role user fold opinion. Key = role ("base" | "overlay"), value =
-   *  true (fold) or false (explicit expand). Absent key = no user opinion,
-   *  so the role follows the author default then the built-in expanded
-   *  default. Recording both directions is what lets a user expand an
-   *  author-folded role and keep it expanded across a reload. */
-  foldedRoles: Record<string, boolean>;
-  /** Folded folder identities the user collapsed: `role::normalizedFolderName`
-   *  (the same two-part key the folder row writes on itself). A user override —
-   *  author defaults fall below it, built-in "all expanded" below
-   *  that. */
-  foldedFolders: Record<string, boolean>;
   /** Layer id → user-assigned display name. */
   renamedNames: Record<string, string>;
   /** Layer id → the user's per-layer intent. Empty means the user changed
@@ -66,11 +47,12 @@ type LayerPersistedRecord = {
   layers: Record<string, PersistedLayerState>;
 };
 
-/** Who currently owns this dimension's effective value. `"user"` — the
- *  store holds a provenance marker; `"author"` — declared default still in
- *  force; `"none"` — the gate rejects the layer for this dimension (an
- *  unfilled dimension is not "user" and not "author"). */
-type DimensionValueSource = "user" | "author" | "none";
+/** Who currently owns this dimension's effective value. The three
+ *  value-source tiers are the STYLE_PROVENANCE vocabulary minus
+ *  DECLARATION: a dimension source never reports CONFIG-seeded declaration,
+ *  while the host-facing StyleProvenance snapshot does. Deriving here keeps
+ *  the two related vocabularies from drifting apart. */
+type DimensionValueSource = Exclude<StyleProvenance, typeof STYLE_PROVENANCE.DECLARED>;
 
 /** One per-layer dimension. `key` is the persistence-identifier and the
  *  registry key — one of `DIM`'s names (`"opacity"`, `"fill"`, `"border"`,
@@ -115,7 +97,7 @@ type LayerDimension<D = unknown> = {
   /** The intent keys this dimension owns — the provenance markers a user
    *  write stamps. When present (and `valueSource` is not), the registry
    *  installs the default three-state valueSource from `gate` + these keys:
-   *  gate rejects → "none"; any key user-set → "user"; else "author". A
+   *  gate rejects → "none"; any key user-set → "intent"; else "author". A
    *  content dimension (label) has no keys and omits this field by design
    *  (see registry.ts header). */
   intentKeys?: readonly IntentKey[];
@@ -126,7 +108,7 @@ type LayerDimension<D = unknown> = {
    *     declared capability is the single source of truth for whether this
    *     row is honest to render.
    *  Nothing else: no carrier probes, no `isColorBasemap` special-cases,
-   *  no canvas/styleSetters exclusion (a canvas-only surface already
+   *  no canvas/style-delegation exclusion (a canvas-only surface already
    *     declares `"none"` for the dimension it can't carry, so the gate
    *  rejects it naturally). See the registry file header for the full
    *  invariant. */
@@ -135,6 +117,10 @@ type LayerDimension<D = unknown> = {
    *  the author's declared default when the user has never touched the
    *  dimension. `undefined` when the layer is not in the registry. */
   value: (ui: LayerUI, layerId: string) => D | undefined;
+  /** The author-side default for one intent key, read only when the user has no
+   *  stored intent. `resolveIntent` (ui/style/registry.ts) is the one caller:
+   *  the precedence intent > declared lives there, never at each consumer. */
+  fallback?: (ui: LayerUI, layerId: string, key: IntentKey) => unknown;
   /** Build the style-panel row. The descriptor owns the DOM shape.
    *
    *  The panel assembly calls `row()` then immediately hands the result to
@@ -167,7 +153,7 @@ type LayerDimension<D = unknown> = {
    *  slot (see registry.ts header). */
   reset?: (ui: LayerUI, layerId: string) => ProjectionDelta | void;
   /** Three-state source of the effective value. Gate rejects → `"none"`;
-   *  store provenance → `"user"`; otherwise `"author"`. Style-value dimensions
+   *  store provenance → `"intent"`; otherwise `"author"`. Style-value dimensions
    *  only — a content dimension (label) has no provenance tiers, so it omits
    *  this slot. */
   valueSource?: (ui: LayerUI, layerId: string) => DimensionValueSource;
@@ -178,4 +164,26 @@ type LayerDimension<D = unknown> = {
   contentChange: ContentChangePolicy;
 };
 
-export type { DimensionValueSource, LayerDimension, LayerPersistedRecord };
+/** Cross-session UI-local state owned by LayerControl, not by the layer doc.
+ *  The two fold opinion maps moved here from `LayerPersistedRecord` so a panel
+ *  presentation choice never shares a record with layer intent; the panel's
+ *  open intent joins them in the layer_doc record's `ui` domain rather than a
+ *  second storage key. */
+type ControlStateRecord = {
+  /** Per-role user fold opinion. Key = role ("base" | "overlay"), value =
+   *  true (fold) or false (explicit expand). Absent key = no user opinion. */
+  foldedRoles: Record<string, boolean>;
+  /** Folded folder identities the user collapsed: `role::normalizedFolderName`. */
+  foldedFolders: Record<string, boolean>;
+  /** The user's open/closed intent for the LayerControl panel. `undefined` =
+   *  the user never expressed one, so mounting falls back to the author's
+   *  `CONFIG.panel_open` (intent > declared > author). */
+  panelOpen?: boolean;
+};
+
+export type {
+  ControlStateRecord,
+  DimensionValueSource,
+  LayerDimension,
+  LayerPersistedRecord,
+};

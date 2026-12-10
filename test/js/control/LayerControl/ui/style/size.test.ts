@@ -2,7 +2,7 @@ import { findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { DIM } from "#core/layer/index.js";
-import { PANEL_CLASS } from "#ui/panelClassName.js";
+import { PANEL_CLASS } from "#ui/panel/className.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -290,7 +290,7 @@ describe("commitSize", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer());
     commitSize(ui, "overlay1", 30);
     expect(getIntent(ui, "overlay1", "size")).toBe(30);
-    expect(ui.intentStore.isUserSet("overlay1", "size")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(true);
     flushSize("overlay1");
     expect(layer.setRadius).toHaveBeenCalledWith(30);
   });
@@ -340,7 +340,7 @@ describe("commitSize", () => {
   it("persists under layers[id].size with its provenance marker", () => {
     commitSize(ui, "overlay1", 30);
     ui.c.persistence.flushAll();
-    const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!);
+    const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
     expect(rec.layers.overlay1.size).toBe(30);
     expect(rec.layers.overlay1.overrides).toContain("size");
   });
@@ -348,8 +348,8 @@ describe("commitSize", () => {
   it("only writes the radius key", () => {
     commitSize(ui, "overlay1", 30);
     ui.c.persistence.flushAll();
-    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).layers
-      .overlay1;
+    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent
+      .layers.overlay1;
     expect(entry).toEqual({ size: 30, overrides: ["size"] });
   });
 });
@@ -427,9 +427,9 @@ describe("resetLayerSize", () => {
     ui.c.persistence.flushAll();
     expect(layer.getRadius()).toBe(12);
     expect(getIntent(ui, "overlay1", "size")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "size")).toBe(false);
-    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).layers
-      ?.overlay1;
+    expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(false);
+    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent
+      .layers?.overlay1;
     expect(entry?.size).toBeUndefined();
     expect(entry?.overrides ?? []).not.toContain("size");
   });
@@ -632,7 +632,10 @@ describe("panel integration", () => {
     const layer = makeRadiusLeaf(10);
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ layers: { overlay1: { size: 30, overrides: ["size"] } } }),
+      JSON.stringify({
+        version: 1,
+        intent: { layers: { overlay1: { size: 30, overrides: ["size"] } } },
+      }),
     );
     ({ manager, ui } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
@@ -669,7 +672,7 @@ describe("SIZE_DIMENSION", () => {
     expect(SIZE_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     commitSize(ui, "overlay1", 30);
     expect(SIZE_DIMENSION.value(ui, "overlay1")).toBe(30);
-    expect(SIZE_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(SIZE_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
     // The descriptor builds the same row the direct helper builds.
     expect(
       SIZE_DIMENSION.row(ui, "overlay1").querySelector(
@@ -685,7 +688,7 @@ describe("SIZE_DIMENSION", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(10));
     SIZE_DIMENSION.write!(ui, "overlay1", 30);
     expect(getIntent(ui, "overlay1", "size")).toBe(30);
-    expect(ui.intentStore.isUserSet("overlay1", "size")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(true);
     flushSize("overlay1");
     expect(layer.getRadius()).toBe(30);
     // A patch the descriptor cannot interpret is dropped rather than coerced
@@ -703,7 +706,7 @@ describe("SIZE_DIMENSION", () => {
     expect(layer.getRadius()).toBe(30);
     SIZE_DIMENSION.reset!(ui, "overlay1");
     expect(getIntent(ui, "overlay1", "size")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "size")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(false);
     expect(layer.getRadius()).toBe(10);
   });
 
@@ -854,7 +857,7 @@ describe("content-change replay", () => {
 
     // A leaf lands while the user already has a size chosen.
     children.push(late);
-    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     flushSize("grp1");
 
     expect(late.getRadius()).toBe(30);
@@ -880,7 +883,7 @@ describe("content-change replay", () => {
 
     for (let i = 0; i < 5; i++) {
       children.push(makeRadiusLeaf(4 + i));
-      ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+      ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     }
     // Five content changes, one pending frame: nothing walked yet.
     expect(early.setRadius).toHaveBeenCalledTimes(1);
@@ -901,7 +904,7 @@ describe("content-change replay", () => {
     ({ manager, ui } = initFixture({
       data: [{ id: "o1", name: "O", role: "overlay", layer: leaf }, BASE_LAYER],
     }));
-    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "o1" });
+    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "o1" });
     flushSize("o1");
     expect(leaf.setRadius).not.toHaveBeenCalled();
     expect(leaf.getRadius()).toBe(9);

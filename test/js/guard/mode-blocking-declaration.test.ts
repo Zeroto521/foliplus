@@ -1,0 +1,119 @@
+// test/js/guard/mode-blocking-declaration — every registered component declares a mode role.
+// The blocking matrix is derived from these declarations; adding an interactive
+// component without a role would otherwise let guardBlocked silently allow it.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  COMPONENTS,
+  MAP_OWNING_COMPONENTS,
+  blockedComponentsFor,
+} from "#core/lifecycle/index.js";
+
+const ROOT = process.cwd();
+const COMPONENT_FILE = "foliplus/js/core/lifecycle/component.ts";
+const MODE_FILE = "foliplus/js/core/lifecycle/mode.ts";
+
+type Sources = Record<string, string>;
+
+const read = (rel: string, sources: Sources): string =>
+  sources[rel] ?? readFileSync(resolve(ROOT, rel), "utf8");
+
+const declaredNames = (src: string, label: string): string[] => {
+  const match = src.match(
+    new RegExp(`const ${label} = new Set<string>\\(\\[([\\s\\S]*?)\\n\\]\\);`),
+  );
+  return match ? [...match[1].matchAll(/COMPONENTS\.(\w+)/g)].map(hit => hit[1]) : [];
+};
+
+/** Pure source check so a synthetic new component can prove the guard has teeth. */
+const roleFindings = (sources: Sources = {}): string[] => {
+  const component = read(COMPONENT_FILE, sources);
+  const registry = component.match(/const COMPONENTS = \{([\s\S]*?)\n\} as const;/);
+  const names = registry
+    ? [...registry[1].matchAll(/^\s{2}(\w+):/gm)].map(hit => hit[1])
+    : [];
+  const owners = declaredNames(component, "MAP_OWNING_COMPONENTS");
+  const consumers = declaredNames(component, "MODE_CONSUMER_COMPONENTS");
+  const exempt = declaredNames(component, "MODE_EXEMPT_COMPONENTS");
+  const findings: string[] = [];
+  const roles = [owners, consumers, exempt];
+
+  for (const name of names) {
+    if (!roles.some(role => role.includes(name))) {
+      findings.push(`${name}: registered component has no mode role declaration`);
+    }
+  }
+  for (const [index, role] of roles.entries()) {
+    const label = ["map owner", "consumer", "exempt"][index];
+    for (const name of role) {
+      if (!names.includes(name)) {
+        findings.push(`${label} role names an unregistered component: ${name}`);
+      }
+      if (roles.filter(other => other.includes(name)).length > 1) {
+        findings.push(`${name}: declared in more than one mode role`);
+      }
+    }
+  }
+  if (owners.length === 0) findings.push("no map-owning component declared");
+
+  const mode = read(MODE_FILE, sources);
+  if (!/const MODE_BLOCKS/.test(mode)) {
+    findings.push("mode.ts no longer derives blocks from the declarations");
+  }
+  if (/const BLOCKED_BY\b/.test(mode)) {
+    findings.push("mode.ts reintroduced a hand-written BLOCKED_BY matrix");
+  }
+  return findings;
+};
+
+describe("mode blocking declarations", () => {
+  it("every registered component declares exactly one mode role", () => {
+    expect(roleFindings()).toEqual([]);
+  });
+
+  it("teeth: a newly registered component without a role is reported", () => {
+    const component = read(COMPONENT_FILE, {}).replace(
+      '  ScaleControl: "ScaleControl",',
+      '  ScaleControl: "ScaleControl",\n  NewControl: "NewControl",',
+    );
+    const findings = roleFindings({ [COMPONENT_FILE]: component });
+    expect(findings.some(f => f.includes("NewControl"))).toBe(true);
+  });
+
+  it("teeth: a hand-written blocking matrix is reported", () => {
+    const mode = read(MODE_FILE, {}).replace(
+      "const MODE_BLOCKS",
+      "const BLOCKED_BY = {};\nconst MODE_BLOCKS",
+    );
+    expect(roleFindings({ [MODE_FILE]: mode })).toContain(
+      "mode.ts reintroduced a hand-written BLOCKED_BY matrix",
+    );
+  });
+
+  it("derived blocks keep the original owner/consumer policy", () => {
+    const owners = [...MAP_OWNING_COMPONENTS].sort();
+    expect(owners).toEqual(
+      [
+        COMPONENTS.ExportControl,
+        COMPONENTS.LayerControl,
+        COMPONENTS.MeasureControl,
+      ].sort(),
+    );
+    for (const owner of owners) {
+      expect(blockedComponentsFor(owner).sort()).toEqual(
+        [
+          COMPONENTS.ExportControl,
+          COMPONENTS.LayerControl,
+          COMPONENTS.LocateControl,
+          COMPONENTS.MeasureControl,
+          COMPONENTS.SearchControl,
+        ]
+          .filter(name => name !== owner)
+          .sort(),
+      );
+    }
+    expect(blockedComponentsFor(COMPONENTS.SearchControl)).toEqual([]);
+    expect(blockedComponentsFor(COMPONENTS.FullscreenControl)).toEqual([]);
+  });
+});

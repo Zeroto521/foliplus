@@ -8,7 +8,6 @@ import {
   buildRamp,
   categoryLabel,
   colorFor,
-  isFiniteNumber,
   leafPropertyValue,
 } from "#core/value/index.js";
 
@@ -253,26 +252,6 @@ describe("leafPropertyValue", () => {
 
   it("accepts a plain Leaflet-style path without a feature", () => {
     expect(leafPropertyValue({ options: {} }, "category")).toBeUndefined();
-  });
-});
-
-describe("isFiniteNumber", () => {
-  it("accepts a finite number", () => {
-    expect(isFiniteNumber(3.14)).toBe(true);
-    expect(isFiniteNumber(0)).toBe(true);
-  });
-
-  it("rejects NaN and Infinity", () => {
-    expect(isFiniteNumber(Number.NaN)).toBe(false);
-    expect(isFiniteNumber(Number.POSITIVE_INFINITY)).toBe(false);
-    expect(isFiniteNumber(Number.NEGATIVE_INFINITY)).toBe(false);
-  });
-
-  it("rejects non-numbers", () => {
-    expect(isFiniteNumber("3")).toBe(false);
-    expect(isFiniteNumber(null)).toBe(false);
-    expect(isFiniteNumber(undefined)).toBe(false);
-    expect(isFiniteNumber({})).toBe(false);
   });
 });
 

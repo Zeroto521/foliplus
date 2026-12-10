@@ -62,6 +62,7 @@ COUNT_KEYS = ("paths", "labels", "dots")
 _DRAW_ALL = _js("MeasureControl/draw_all")
 
 _READ_STATE = _js("MeasureControl/read_state")
+_QUEUE = _js("MeasureControl/queue_filter_same_frame")
 
 _DECLARED = {
     "kind": "enum",
@@ -129,7 +130,12 @@ def _select(page, values):
     _open_filter(page)
     result = page.evaluate(_js("MeasureControl/set_filter_values"), values)
     assert result["ok"], result
-    page.wait_for_timeout(250)
+    # Capability writes are queued: wait for the frame to flush before the
+    # read, so the model observed here is the last committed value.
+    page.wait_for_function(
+        "() => window.__measureManager.filterFrame.pending() === 0",
+        timeout=5000,
+    )
     return page.evaluate(READ_STATE)
 
 
@@ -178,7 +184,10 @@ class TestMeasureTypeFilterBrowser:
             ), (two, per_type)
 
             assert page.evaluate(CLEAR)
-            page.wait_for_timeout(250)
+            page.wait_for_function(
+                "() => window.__measureManager.filterFrame.pending() === 0",
+                timeout=5000,
+            )
             cleared = page.evaluate(READ_STATE)
             assert cleared["filter"] is None, cleared
             assert _count(cleared) == 4, cleared
@@ -186,7 +195,7 @@ class TestMeasureTypeFilterBrowser:
             assert _counts(cleared) == _counts(baseline), (cleared, baseline)
             assert not errors, f"JS errors: {errors}"
 
-    def test_filter_survives_reload_and_drops_stale_records(self, browser, tmp_path):
+    def test_filter_survives_reload_and_restores_seeded_intent(self, browser, tmp_path):
         with use_page(_make_page, browser, tmp_path) as (page, errors):
             baseline = _draw_all(page)
             distance_only = _select(page, ["distance"])
@@ -200,6 +209,9 @@ class TestMeasureTypeFilterBrowser:
             _open_filter(page)
             restored = page.evaluate(READ_STATE)
 
+            # One persistence rule for every control: a user filter is an
+            # OrderDoc.filters intent and reload restores it, not session-only
+            # state owned by the panel.
             assert restored["filter"] == {
                 "kind": "enum",
                 "field": "type",
@@ -208,27 +220,27 @@ class TestMeasureTypeFilterBrowser:
             assert restored["visible"] == ["distance"], restored
             assert _count(restored) == 1, restored
             assert "25%" in restored["result"], restored
-            # The rebuilt leaves are hidden again after restore: exact counts,
-            # not just "fewer than baseline".
             assert _counts(restored) == distance_counts, (restored, distance_counts)
 
-            assert page.evaluate(CLEAR)
-            page.wait_for_timeout(250)
-            cleared = page.evaluate(READ_STATE)
-            assert _counts(cleared) == _counts(baseline), (cleared, baseline)
-
-            # A stale condition from an older record must read as no filter.
-            page.evaluate(_js("MeasureControl/seed_stale_filter"))
+            # A persisted intent written before load is restored and applied,
+            # exactly like a panel write. No stale-record concept survives the
+            # removal of the old filter_store mechanism.
+            page.evaluate(_js("MeasureControl/seed_persisted_intent"))
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(
                 ".foliplus-measure-ctrl", state="attached", timeout=10000
             )
             page.wait_for_timeout(600)
             _open_filter(page)
-            stale = page.evaluate(READ_STATE)
-            assert stale["filter"] is None, stale
-            assert _count(stale) == 4, stale
-            assert _counts(stale) == _counts(baseline), (stale, baseline)
+            seeded = page.evaluate(READ_STATE)
+            assert seeded["filter"] == {
+                "kind": "enum",
+                "field": "type",
+                "values": ["circle"],
+            }, seeded
+            assert seeded["visible"] == ["circle"], seeded
+            assert _count(seeded) == 1, seeded
+            assert "25%" in seeded["result"], seeded
             assert not errors, f"JS errors: {errors}"
 
     def test_measurement_drawn_under_filter_starts_hidden(self, browser, tmp_path):
@@ -260,7 +272,10 @@ class TestMeasureTypeFilterBrowser:
             )
 
             assert page.evaluate(CLEAR)
-            page.wait_for_timeout(300)
+            page.wait_for_function(
+                "() => window.__measureManager.filterFrame.pending() === 0",
+                timeout=5000,
+            )
             cleared = page.evaluate(READ_STATE)
             assert _count(cleared) == 6, cleared
             assert "100%" in cleared["result"], cleared
@@ -516,6 +531,28 @@ def _draw_and_read(page):
 
 
 class TestDeclaredMeasureFilterBrowser:
+    def test_queued_writes_are_invisible_in_the_same_frame(self, browser, tmp_path):
+        """The capability setter queues; a same-frame read still sees the old
+        model and the last of two writes wins after the frame."""
+        with use_page(_make_page, browser, tmp_path) as (page, errors):
+            # The filter row only exists once a measurement exists.
+            _draw_all(page)
+            _open_filter(page)
+            before = page.evaluate(_QUEUE)
+            assert before["before"] is None, before
+            assert before["pending"] == 1, before
+            page.wait_for_function(
+                "() => window.__measureManager.filterFrame.pending() === 0",
+                timeout=5000,
+            )
+            state = page.evaluate(_READ_STATE)
+            assert state["filter"] == {
+                "kind": "enum",
+                "field": "type",
+                "values": ["polygon"],
+            }, state
+            assert not errors, f"JS errors: {errors}"
+
     def test_declared_types_are_the_first_render(self, browser, tmp_path):
         with use_page(
             _declared_make_page,

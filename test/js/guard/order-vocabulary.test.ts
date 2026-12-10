@@ -1,0 +1,824 @@
+import { walkFiles } from "./shared/source-scan.js";
+// test/js/guard/order-vocabulary - the order-domain vocabulary is single-sourced
+// in core/layer/model/kind.ts (ORDER_KIND, NODE_KEY_PREFIX) and core/layer/const.ts
+// (ROLE). A bare "layer"/"folder"/"group"/"overlay"/"base" literal or a
+// hand-concatenated "layer:"-style prefix anywhere in the order engine, the
+// view adapter, or the LayerControl / HeatmapControl UI is a drift risk: a
+// new kind added to the constants would not touch the literal sites. This
+// guard flags them. Node-key prefixes ("layer:" / "folder:" / "group:") have
+// exactly one definition site — model/kind.ts — even in layer-tier files
+// outside the model/ owner module; a second prefix literal there is a new owner.
+// Legitimate coincidental strings (UI owner tags, ARIA
+// roles, dimension roles, the focus-disabled reason code "base", the row-noun
+// single source, HeatmapControl T("layer") / warnDeclaration("layer")) are
+// registered in ALLOW_ENTRIES with a reason, so a NEW bare literal still fails.
+import { readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  NODE_KEY_PREFIX,
+  ORDER_KIND,
+  ORDER_KIND_DESCRIPTOR,
+  resolveView,
+} from "#core/layer/index.js";
+
+const ROOTS = [
+  {
+    name: "layer",
+    base: join(process.cwd(), "foliplus/js/core/layer"),
+    dirs: ["resolve"],
+  },
+  {
+    name: "LayerControl",
+    base: join(process.cwd(), "foliplus/js/control/LayerControl"),
+    dirs: ["."],
+  },
+  {
+    name: "HeatmapControl",
+    base: join(process.cwd(), "foliplus/js/control/HeatmapControl"),
+    dirs: ["."],
+  },
+];
+
+// Files that OWN the vocabulary - a bare literal here is the single source.
+const ALLOW_FILES = new Set(["layer/model/kind.ts", "layer/const.ts", "layer/role.ts"]);
+
+// Symbol anchors for legitimate coincidental literals. A rel:line lookup went
+// stale whenever an import moved; each entry keeps its exact line anchor plus
+// a nearby context and line hint, so small moves stay allowed while a NEW bare
+// literal still fails.
+type AllowEntry = {
+  rel: string;
+  nearLine: number;
+  lineAnchor: string;
+  contextAnchor: string;
+  reason: string;
+};
+
+// Provenance: the main-side `rel:line` keys carried into this merge:
+//   "LayerControl/ui/style/index.ts:454":
+//   "LayerControl/ui/overlayPanel/attr.ts:243":
+//   "LayerControl/ui/overlayPanel/filter.ts:509":
+// The live allowlist below uses rel + anchors so an import move does not go stale.
+
+// Provenance: the main-side `rel:line` keys carried into this merge (#1502):
+//   "LayerControl/ui/style/index.ts:452":
+//   "LayerControl/ui/overlayPanel/attr.ts:244":
+//   "LayerControl/ui/overlayPanel/filter.ts:507":
+// The live allowlist below uses rel + anchors so an import move does not go stale.
+// Provenance (this merge): the Heatmap entries were relocated from
+// extract.ts/manager.ts/ui.ts to scan/extract.ts, manager/core.ts and
+// ui/panel.ts by the manager/+ui/ split (surface.ts was later folded into
+// manager/composition.ts); main's
+// reason strings are kept verbatim at the new mirrored paths.
+
+const ALLOW_ENTRIES: readonly AllowEntry[] = [
+  {
+    rel: "LayerControl/ui/focus/hint.ts",
+    nearLine: 13,
+    lineAnchor:
+      'type FocusDisabledReason = "hidden" | "base" | "no_bounds" | undefined;',
+    contextAnchor:
+      'type FocusDisabledReason = "hidden" | "base" | "no_bounds" | undefined;',
+    reason:
+      'FocusDisabledReason: "base" is a focus-disabled reason code (a basemap with no bounds), not the layer role; hint.ts:57 already compares ROLE.BASE',
+  },
+  {
+    rel: "LayerControl/ui/rowNoun.ts",
+    nearLine: 19,
+    lineAnchor: 'LAYER: "layer",',
+    contextAnchor: 'const ROW_NOUN = { LAYER: "layer",',
+    reason: "ROW_NOUN.LAYER — single source for the row noun vocabulary",
+  },
+  {
+    rel: "LayerControl/ui/rowNoun.ts",
+    nearLine: 20,
+    lineAnchor: 'FOLDER: "folder",',
+    contextAnchor: 'LAYER: "layer", FOLDER: "folder",',
+    reason: "ROW_NOUN.FOLDER — single source for the row noun vocabulary",
+  },
+  {
+    rel: "LayerControl/ui/rowNoun.ts",
+    nearLine: 21,
+    lineAnchor: 'GROUP: "group",',
+    contextAnchor: 'FOLDER: "folder", GROUP: "group",',
+    reason: "ROW_NOUN.GROUP — single source for the row noun vocabulary",
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 34,
+    lineAnchor: 'role: "layer" | "label";',
+    contextAnchor: 'key: string; role: "layer" | "label";',
+    reason:
+      'StyleDimSpec.role: "layer" | "label" — the style panel dimension-role vocabulary, NOT the order node kind',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 53,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.ICON]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[ICON].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 59,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.ICON_COLOR]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[ICON_COLOR].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 65,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.MARKER_COLOR]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[MARKER_COLOR].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 71,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.FILL]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[FILL].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 77,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.SIZE]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[SIZE].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 83,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.BORDER]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[BORDER].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 89,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.OPACITY]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[OPACITY].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 95,
+    lineAnchor: 'role: "layer",',
+    contextAnchor: '[DIM.ZOOM_RANGE]: { role: "layer",',
+    reason: 'STYLE_DIM_TABLE[ZOOM_RANGE].role "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 150,
+    lineAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
+    contextAnchor: 'const dimsInRole = (role: "layer" | "label"): readonly string[] =>',
+    reason:
+      'dimsInRole role param type "layer" | "label" — style panel dimension role vocabulary',
+  },
+  {
+    rel: "LayerControl/ui/style/dimTable.ts",
+    nearLine: 156,
+    lineAnchor: 'd => !d.delegatedOwned && d.role === "layer",',
+    contextAnchor:
+      'const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.delegatedOwned && d.role === "layer",',
+    reason:
+      'DELEGATED_DIM_ORDER filter d.role === "layer" — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/ui/overlayPanel/filterBody.ts",
+    nearLine: 312,
+    lineAnchor: 'control.setAttribute("role", "group");',
+    contextAnchor:
+      'control.dataset.filterValue = FILTER_KIND.ENUM; control.setAttribute("role", "group");',
+    reason: 'ARIA role="group" (DOM accessibility), not the order kind',
+  },
+  {
+    rel: "LayerControl/ui/style/originalDetail.ts",
+    nearLine: 196,
+    lineAnchor: '{ role: "group" },',
+    contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD, { role: "group" },',
+    reason: 'ARIA role="group" (DOM accessibility), not the order kind',
+  },
+  {
+    rel: "LayerControl/ui/style/originalDetail.ts",
+    nearLine: 213,
+    lineAnchor: '{ role: "group" },',
+    contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_COUNT, { role: "group" },',
+    reason: 'ARIA role="group" (DOM accessibility), not the order kind',
+  },
+  {
+    rel: "LayerControl/ui/style/index.ts",
+    nearLine: 464,
+    lineAnchor: 'owner: "layer",',
+    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    reason: 'createPanel owner:"layer" — UI panel owner tag, not the order kind',
+  },
+  {
+    rel: "LayerControl/ui/overlayPanel/attr.ts",
+    nearLine: 243,
+    lineAnchor: 'owner: "layer",',
+    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    reason: 'createPanel owner:"layer" — UI panel owner tag',
+  },
+  {
+    rel: "LayerControl/ui/overlayPanel/filter.ts",
+    nearLine: 523,
+    lineAnchor: 'owner: "layer",',
+    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    reason: 'createPanel owner:"layer" — UI panel owner tag',
+  },
+  {
+    rel: "LayerControl/ui/overlayPanel/menu.ts",
+    nearLine: 197,
+    lineAnchor: 'owner: "layer",',
+    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    reason: 'createPanel owner:"layer" — UI panel owner tag',
+  },
+  {
+    rel: "LayerControl/ui/style/registry.ts",
+    nearLine: 98,
+    lineAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
+    contextAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
+    reason: 'dimsInRole("layer") — style panel dimension role',
+  },
+  {
+    rel: "LayerControl/declared/const.ts",
+    nearLine: 27,
+    lineAnchor: 'FOLDER: "folder",',
+    contextAnchor: 'ZOOM_RANGE: "zoom_range", FOLDER: "folder",',
+    reason:
+      'DECLARED_KEY.FOLDER: "folder" — the JS declared-key vocabulary single source (declared/const.ts), not the order node kind',
+  },
+  {
+    rel: "HeatmapControl/scan/extract.ts",
+    nearLine: 186,
+    lineAnchor: 'm.warnDeclaration("layer", m.declaredLayer);',
+    contextAnchor:
+      'if (!hit) { m.warnDeclaration("layer", m.declaredLayer); return null;',
+    reason:
+      'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
+  },
+  {
+    rel: "HeatmapControl/scan/extract.ts",
+    nearLine: 240,
+    lineAnchor:
+      'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
+    contextAnchor:
+      'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
+    reason:
+      'warnDeclaration kind: "layer" | "field" — Heatmap declaration kind vocabulary',
+  },
+  {
+    rel: "HeatmapControl/manager/core.ts",
+    nearLine: 277,
+    lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
+    contextAnchor:
+      'warnDeclaration(kind: "layer" | "field", name: string): void { return this.parts.extract.warnDeclaration(kind, name);',
+    reason:
+      'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
+  },
+  {
+    rel: "HeatmapControl/manager/composition.ts",
+    nearLine: 84,
+    lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
+    contextAnchor:
+      'invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => extractMethods.warnDeclaration(host, kind, name),',
+    reason:
+      'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
+  },
+  {
+    rel: "HeatmapControl/template.ts",
+    nearLine: 23,
+    lineAnchor: '<label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
+    contextAnchor:
+      '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
+    reason: 'T("layer") — Heatmap locale key, not the order kind',
+  },
+  {
+    rel: "HeatmapControl/ui/panel.ts",
+    nearLine: 63,
+    lineAnchor: 'ariaLabel: ctrl.T("layer"),',
+    contextAnchor: 'nativeSelect: ctrl.layerSelect, ariaLabel: ctrl.T("layer"),',
+    reason: 'T("layer") — Heatmap locale key, not the order kind',
+  },
+];
+
+const stripComments = (src: string): string =>
+  src.replace(
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
+    (m, quoted) => (quoted ? quoted : m.replace(/[^\r\n]/g, " ")),
+  );
+
+const VOCAB = ["layer", "folder", "group", "overlay", "base"];
+const PREFIXES = Object.values(NODE_KEY_PREFIX);
+
+const QUOTE_CLASS = '["\x27\x60]';
+
+/** One prefix detector for both scans. A quoted span that contains the prefix
+ *  is a spelling owner: an exact literal, a template opening (`layer:${id}`),
+ *  a concatenation frag, or a URL segment ("http://x/layer:") all count.
+ *  Reading NODE_KEY_PREFIX never matches because it has no quoted prefix. */
+const spellsPrefix = (line: string, prefix: string): boolean => {
+  for (const q of ['"', "'", String.fromCharCode(96)]) {
+    let from = 0;
+    while (from < line.length) {
+      const start = line.indexOf(q, from);
+      if (start < 0) break;
+      let end = start + 1;
+      while (end < line.length) {
+        if (line[end] === "\\") {
+          end += 2;
+          continue;
+        }
+        if (line[end] === q) {
+          break;
+        }
+        end += 1;
+      }
+      if (line.slice(start + 1, Math.min(end, line.length)).includes(prefix)) {
+        return true;
+      }
+      from = end + 1;
+    }
+  }
+  return false;
+};
+/** The one file allowed to spell a node-key prefix literal. */
+const PREFIX_OWNER = "layer/model/kind.ts";
+
+/** Second owners of a node-key prefix, keyed by file:line. The pure form lets
+ *  the teeth below prove the check fails on a freshly added duplicate. */
+const foreignPrefixOwners = (sources: { rel: string; src: string }[]): string[] => {
+  const found: string[] = [];
+  for (const { rel, src } of sources) {
+    if (rel === PREFIX_OWNER) continue;
+    stripComments(src)
+      .split("\n")
+      .forEach((line, i) => {
+        for (const prefix of PREFIXES) {
+          if (spellsPrefix(line, prefix)) {
+            found.push(`${rel}:${i + 1}: second owner of "${prefix}"`);
+          }
+        }
+      });
+  }
+  return found;
+};
+
+describe("order-vocabulary guard", () => {
+  const violations: string[] = [];
+  let fileCount = 0;
+  for (const root of ROOTS) {
+    for (const dir of root.dirs) {
+      const scanBase = join(root.base, dir);
+      for (const file of walkFiles(scanBase, { extensions: [".ts"] })) {
+        fileCount += 1;
+        const rel = relative(root.base, file).replace(/\\/g, "/");
+        const keyBase = root.name === "layer" ? `layer/${rel}` : `${root.name}/${rel}`;
+        if (ALLOW_FILES.has(keyBase)) continue;
+        const src = stripComments(readFileSync(file, "utf8"));
+        const lines = src.split("\n");
+        lines.forEach((line, i) => {
+          const lineNo = i + 1;
+          // Accept an exempt literal only inside its own source neighbourhood.
+          // Moving a line by a few imports no longer invents a new drift, but a
+          // new bare literal elsewhere in the file still has no matching anchor.
+          const allowed = ALLOW_ENTRIES.some(entry => {
+            if (entry.rel !== keyBase || Math.abs(lineNo - entry.nearLine) > 4) {
+              return false;
+            }
+            const around = lines
+              .slice(Math.max(0, entry.nearLine - 2), entry.nearLine + 1)
+              .join(" ")
+              .replace(/\s+/g, " ")
+              .trim();
+            return (
+              around.includes(entry.contextAnchor) && line.includes(entry.lineAnchor)
+            );
+          });
+          for (const word of VOCAB) {
+            const q = new RegExp(QUOTE_CLASS + word + QUOTE_CLASS);
+            if (q.test(line) && !allowed) {
+              violations.push(`${keyBase}:${i + 1}: bare "${word}" literal`);
+            }
+          }
+          for (const prefix of PREFIXES) {
+            if (!allowed && spellsPrefix(line, prefix)) {
+              violations.push(
+                `${keyBase}:${i + 1}: hand-concatenated "${prefix}" prefix`,
+              );
+            }
+          }
+        });
+      }
+    }
+  }
+
+  it("no bare order-vocabulary literal or hand-made prefix in the engine/UI", () => {
+    expect(fileCount).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  });
+
+  it("node-key prefixes have exactly one owner (model/kind.ts)", () => {
+    const base = join(process.cwd(), "foliplus/js/core/layer");
+    const sources = [...walkFiles(base, { extensions: [".ts"] })].map(file => ({
+      rel: `layer/${relative(base, file).replace(/\\/g, "/")}`,
+      src: readFileSync(file, "utf8"),
+    }));
+    expect(sources.length).toBeGreaterThan(0);
+    const owner = sources.find(s => s.rel === PREFIX_OWNER);
+    expect(owner).toBeDefined();
+    for (const prefix of PREFIXES) {
+      const spells = stripComments(owner?.src ?? "")
+        .split("\n")
+        .filter(line => spellsPrefix(line, prefix));
+      expect(spells, `owner must spell ${prefix} exactly once`).toHaveLength(1);
+    }
+    expect(foreignPrefixOwners(sources)).toEqual([]);
+  });
+
+  it("teeth: the engine/UI scan uses the shared prefix detector", () => {
+    // Regression: an earlier rewrite used line.includes for quoted/template openings,
+    // which missed URL segments and template fragments. Pin the shared predicate
+    // into the scan source so both the owner check and the scan stay in step.
+    const src = readFileSync(fileURLToPath(import.meta.url), "utf8");
+    const scan = src.slice(
+      src.indexOf("const violations"),
+      src.indexOf('it("no bare order-vocabulary'),
+    );
+    expect(scan).toContain("spellsPrefix(line, prefix)");
+    expect(scan).not.toContain("line.includes(word)");
+    expect(spellsPrefix('const url = "http://x/layer:";', "layer:")).toBe(true);
+    expect(spellsPrefix("const p = `layer:${id}`;", "layer:")).toBe(true);
+  });
+
+  it("teeth: a second prefix literal outside the owner is reported", () => {
+    const owner = { rel: PREFIX_OWNER, src: 'const P = { LAYER: "layer:" };' };
+    const duplicate = {
+      rel: "layer/resolve/folderView.ts",
+      src: 'const ROOT_LAYER_PREFIX = "layer:";',
+    };
+    expect(foreignPrefixOwners([owner, duplicate])).toEqual([
+      'layer/resolve/folderView.ts:1: second owner of "layer:"',
+    ]);
+    const composite = {
+      rel: "layer/resolve/folderView.ts",
+      src: "const P = `layer:${id}`;",
+    };
+    expect(foreignPrefixOwners([owner, composite])).toEqual([
+      'layer/resolve/folderView.ts:1: second owner of "layer:"',
+    ]);
+    const url = {
+      rel: "layer/resolve/folderView.ts",
+      src: 'const url = "http://x/layer:";',
+    };
+    expect(foreignPrefixOwners([owner, url])).toEqual([
+      'layer/resolve/folderView.ts:1: second owner of "layer:"',
+    ]);
+    expect(
+      foreignPrefixOwners([
+        owner,
+        { rel: "layer/resolve/folderView.ts", src: "const p = NODE_KEY_PREFIX.LAYER;" },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("every allowlist entry still finds its anchor near the recorded line", () => {
+    const linesByRel = new Map<string, string[]>();
+    for (const root of ROOTS) {
+      for (const dir of root.dirs) {
+        for (const file of walkFiles(join(root.base, dir), { extensions: [".ts"] })) {
+          const rel = relative(root.base, file).replace(/\\/g, "/");
+          const keyBase =
+            root.name === "layer" ? `layer/${rel}` : `${root.name}/${rel}`;
+          linesByRel.set(keyBase, readFileSync(file, "utf8").split("\n"));
+        }
+      }
+    }
+    for (const entry of ALLOW_ENTRIES) {
+      const lines = linesByRel.get(entry.rel);
+      expect(lines, `${entry.rel}: allowlist names no source file`).toBeDefined();
+      const around = (lines ?? [])
+        .slice(Math.max(0, entry.nearLine - 2), entry.nearLine + 1)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      expect(
+        around.includes(entry.contextAnchor),
+        `${entry.rel}: near line ${entry.nearLine} lost ${entry.contextAnchor}`,
+      ).toBe(true);
+    }
+  });
+
+  it("teeth: a bare literal outside its anchor neighbourhood is still reported", () => {
+    const lines = [
+      'const ROW_NOUN = { LAYER: "layer",',
+      '  FOLDER: "folder",',
+      "};",
+      'const drift = "layer";',
+    ];
+    const probe = {
+      rel: "LayerControl/ui/rowNoun.ts",
+      nearLine: 2,
+      lineAnchor: 'LAYER: "layer",',
+      contextAnchor: 'const ROW_NOUN = { LAYER: "layer",',
+      reason: "synthetic",
+    };
+    const allowedAt = (lineNo: number): boolean =>
+      Math.abs(lineNo - probe.nearLine) <= 4 &&
+      lines
+        .slice(Math.max(0, probe.nearLine - 2), probe.nearLine + 1)
+        .join(" ")
+        .includes(probe.contextAnchor) &&
+      lines[lineNo - 1].includes(probe.lineAnchor);
+    expect(allowedAt(1)).toBe(true);
+    expect(allowedAt(4)).toBe(false);
+  });
+});
+
+describe("kind descriptor is the single read source", () => {
+  it("node-key prefixes are the descriptor\u2019s, pinned to their spelling", () => {
+    // Literal pin: comparing the derived map to the descriptor again would stay
+    // green if a descriptor prefix were renamed (for example layer: -> lyr:).
+    expect(NODE_KEY_PREFIX).toEqual({
+      LAYER: "layer:",
+      FOLDER: "folder:",
+      GROUP: "group:",
+    });
+    // And no second table: every descriptor prefix is unique.
+    const prefixes = Object.values(ORDER_KIND_DESCRIPTOR).map(desc => desc.prefix);
+    expect(new Set(prefixes).size).toBe(prefixes.length);
+  });
+
+  it("canContain stays a closed, kind-scoped permission set", () => {
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].canContain).toEqual([]);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].canContain).toEqual([
+      ORDER_KIND.LAYER,
+    ]);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].canContain).toEqual([
+      ORDER_KIND.LAYER,
+      ORDER_KIND.GROUP,
+    ]);
+  });
+
+  it("roleScoped, depthCost and zContribution match the design contract", () => {
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].roleScoped).toBe(true);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].roleScoped).toBe(false);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped).toBe(false);
+    for (const kind of Object.values(ORDER_KIND)) {
+      expect(ORDER_KIND_DESCRIPTOR[kind].depthCost).toBe(1);
+      expect(ORDER_KIND_DESCRIPTOR[kind].zContribution).toBe("none");
+    }
+  });
+
+  it("negative controls stay red for the four drift shapes", () => {
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].canContain).not.toContain(
+      ORDER_KIND.FOLDER,
+    );
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped).not.toBe(true);
+    const wrongRole = {
+      ...ORDER_KIND_DESCRIPTOR,
+      [ORDER_KIND.GROUP]: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP],
+        roleScoped: true,
+      },
+    };
+    expect(wrongRole[ORDER_KIND.GROUP].roleScoped).toBe(
+      !ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped,
+    );
+    expect(
+      foreignPrefixOwners([
+        { rel: PREFIX_OWNER, src: 'const P = { LAYER: "layer:" };' },
+        { rel: "layer/resolve/folderView.ts", src: 'const ROOT = "layer:";' },
+      ]),
+    ).toHaveLength(1);
+  });
+});
+
+describe("kind descriptor owns the kind faces", () => {
+  /** Every descriptor field, declarative facts and kind faces alike. A new
+   *  field is added here once; the completeness test then fails for every
+   *  descriptor that does not carry it, and the teeth test proves a deleted
+   *  field is actually reported. */
+  const KIND_DESCRIPTOR_FIELDS = [
+    "prefix",
+    "canContain",
+    "depthCost",
+    "zContribution",
+    "roleScoped",
+    "projectRow",
+    "projectBranch",
+    "validate",
+  ] as const;
+
+  const missingDescriptorFields = (descriptor: Record<string, unknown>): string[] =>
+    KIND_DESCRIPTOR_FIELDS.filter(field => !(field in descriptor));
+
+  it("every kind declares the full descriptor field set", () => {
+    for (const kind of Object.values(ORDER_KIND)) {
+      expect(
+        missingDescriptorFields(
+          ORDER_KIND_DESCRIPTOR[kind] as unknown as Record<string, unknown>,
+        ),
+        kind,
+      ).toEqual([]);
+    }
+  });
+
+  it("teeth: a deleted descriptor field is reported", () => {
+    const clone: Record<string, unknown> = {
+      ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
+    };
+    delete clone.validate;
+    expect(missingDescriptorFields(clone)).toEqual(["validate"]);
+  });
+
+  it("projectRow owns each kind's row face", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectRow({
+        kind: ORDER_KIND.LAYER,
+        hidden: true,
+      }),
+    ).toEqual({ hidden: true });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectRow({
+        kind: ORDER_KIND.FOLDER,
+        name: "roads",
+      }),
+    ).toEqual({ name: "roads" });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectRow({
+        kind: ORDER_KIND.GROUP,
+        name: "cluster",
+      }),
+    ).toEqual({ name: "cluster" });
+    // A node without a kind-owned field contributes an empty face, not an
+    // undefined-valued key: the view adapter spreads it over the shared frame.
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectRow({ kind: ORDER_KIND.LAYER }),
+    ).toEqual({});
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectRow({ kind: ORDER_KIND.FOLDER }),
+    ).toEqual({});
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectRow({ kind: ORDER_KIND.GROUP }),
+    ).toEqual({});
+  });
+
+  it("projectBranch is null for a leaf and carries the subtree leaves for a branch", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectBranch(
+        { kind: ORDER_KIND.LAYER },
+        ["layer:a"],
+      ),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectBranch(
+        { kind: ORDER_KIND.FOLDER, name: "roads" },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "roads", children: ["layer:a"] });
+    // No name: the `?? ""` arm (a folder may exist before its name is set).
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectBranch(
+        { kind: ORDER_KIND.FOLDER },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "", children: ["layer:a"] });
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].projectBranch(
+        { kind: ORDER_KIND.GROUP },
+        ["layer:a"],
+      ),
+    ).toEqual({ name: "", children: ["layer:a"] });
+  });
+
+  it("validate answers the role contract the document model states", () => {
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].validate({ kind: ORDER_KIND.FOLDER }),
+    ).toBe("role-required");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].validate({
+        kind: ORDER_KIND.FOLDER,
+        role: "overlay",
+      }),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].validate({
+        kind: ORDER_KIND.LAYER,
+        role: "overlay",
+      }),
+    ).toBe("role-forbidden");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].validate({
+        kind: ORDER_KIND.GROUP,
+        role: "base",
+      }),
+    ).toBe("role-forbidden");
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].validate({ kind: ORDER_KIND.LAYER }),
+    ).toBeNull();
+    expect(
+      ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].validate({ kind: ORDER_KIND.GROUP }),
+    ).toBeNull();
+  });
+
+  /** A line that special-cases GROUP outside the descriptor is a table
+   *  bypass. core/layer is the scope: the panel still maps GROUP to its row
+   *  kinds, and that is a UI projection, not an order-engine branch. */
+  const groupBranchViolations = (
+    sources: readonly { rel: string; src: string }[],
+  ): string[] => {
+    const violations: string[] = [];
+    for (const { rel, src } of sources) {
+      if (rel === "model/kind.ts") continue;
+      stripComments(src)
+        .split("\n")
+        .forEach((line, i) => {
+          if (line.includes("ORDER_KIND.GROUP")) violations.push(`${rel}:${i + 1}`);
+        });
+    }
+    return violations;
+  };
+
+  it("teeth: GROUP has no special-case branch in core/layer outside the descriptor", () => {
+    const base = join(process.cwd(), "foliplus/js/core/layer");
+    const sources = [...walkFiles(base, { extensions: [".ts"] })].map(file => ({
+      rel: relative(base, file).replace(/\\/g, "/"),
+      src: readFileSync(file, "utf8"),
+    }));
+    expect(sources.length).toBeGreaterThan(0);
+    expect(groupBranchViolations(sources)).toEqual([]);
+    // The same predicate must report an injected bypass: a scan that cannot
+    // fail is not a guard.
+    expect(
+      groupBranchViolations([
+        {
+          rel: "resolve/tree.ts",
+          src: "if (node.kind === ORDER_KIND.GROUP) continue;",
+        },
+      ]),
+    ).toEqual(["resolve/tree.ts:1"]);
+  });
+});
+
+describe("descriptor faces agree with the resolve projection", () => {
+  it("projects the same row and branch fields for one document", () => {
+    // Parity pin: the descriptor faces are a second expression of what
+    // resolve/tree projects. Until the follow-up wiring lands, this test is
+    // the mechanism that keeps the two from drifting: any change to
+    // one side's name/hidden/children answers RED here.
+    const doc = {
+      nodes: {
+        "folder:overlay:roads": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a0",
+          name: "roads",
+          role: "overlay",
+        },
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: "folder:overlay:roads",
+          rank: "a0",
+          hidden: true,
+        },
+        "group:overlay:g": {
+          kind: ORDER_KIND.GROUP,
+          parent: null,
+          rank: "a1",
+        },
+        "layer:b": {
+          kind: ORDER_KIND.LAYER,
+          parent: "group:overlay:g",
+          rank: "a0",
+        },
+      },
+    } as unknown as Parameters<typeof resolveView>[0];
+    const view = resolveView(doc, () => true);
+    expect(view.rows.length).toBeGreaterThan(0);
+    expect(view.branches.length).toBe(2);
+    for (const row of view.rows) {
+      const face = ORDER_KIND_DESCRIPTOR[row.kind].projectRow(doc.nodes[row.key]);
+      expect(face).toEqual(
+        row.kind === ORDER_KIND.LAYER
+          ? row.hidden === true
+            ? { hidden: true }
+            : {}
+          : row.name === undefined
+            ? {}
+            : { name: row.name },
+      );
+    }
+    for (const branch of view.branches) {
+      expect(
+        ORDER_KIND_DESCRIPTOR[branch.kind].projectBranch(
+          doc.nodes[branch.key],
+          branch.children,
+        ),
+      ).toEqual({ name: branch.name, children: branch.children });
+    }
+  });
+});

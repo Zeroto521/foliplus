@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { markRequest } from "#core/geocode/index.js";
+import { lastRequestAt, markRequest, resolveProvider } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { Cache } from "#foliplus/platform/cache.js";
-import { AUTOCOMPLETE, MODE, ZOOM } from "#control/SearchControl/const.js";
+import { createTimers } from "#platform/timer.js";
+import { AUTOCOMPLETE, MODE } from "#control/SearchControl/const.js";
 import {
-  buildSearchUrl,
   fetchSuggestions,
   initDebouncedFetch,
   searchAddress,
@@ -16,9 +16,9 @@ import {
 // `vi.clearAllMocks()` runs globally from setup.ts (resetState) — no need
 // to repeat here.
 beforeEach(() => {
-  // Reset the provider-wide request clock (shared module state) so a prior
-  // test's suggestion/geocoder request never throttles this one.
-  markRequest("nominatim", 0);
+  // Reset the resolved identity's request clock (shared module state) so a
+  // prior test's suggestion/geocoder request never throttles this one.
+  markRequest(resolveProvider().id, 0);
 });
 
 // A stub that records the URL of every fetch and holds each response until
@@ -65,7 +65,7 @@ const makeFixture = (extra: Record<string, unknown> = {}) =>
     mode: MODE.ADDR,
     cachedSuggestions: new Cache<string, object>(50),
     panelWrap: null,
-    throttleTimer: null,
+    timers: createTimers(),
     selectedIdx: -1,
     lastSuggestFetch: 0,
     suggestSeq: 0,
@@ -109,7 +109,7 @@ describe("initDebouncedFetch", () => {
         debouncedFetch: null,
         cachedSuggestions: new Cache<string, object>(50),
         panelWrap: null,
-        throttleTimer: null,
+        timers: createTimers(),
         selectedIdx: -1,
         lastSuggestFetch: 0,
         suggestSeq: 0,
@@ -130,27 +130,41 @@ describe("initDebouncedFetch", () => {
   });
 });
 
-describe("buildSearchUrl", () => {
+describe("fetchSuggestions request URL", () => {
+  /** Call fetchSuggestions and return the URL it hands to fetch. The response
+   *  never settles: these cases assert the request, not the rendered result. */
+  const urlFor = (ctrl: any, q: string): string => {
+    const calls: unknown[] = [];
+    globalThis.fetch = vi.fn((url: unknown) => {
+      calls.push(url);
+      return new Promise(() => {});
+    }) as unknown as typeof fetch;
+    fetchSuggestions(ctrl, q);
+    return String(calls[0]);
+  };
+
   it("includes query, limit, and center coordinates", () => {
-    const ctrl: any = { ...ctx() };
-    const url = buildSearchUrl(ctrl, "test query", 5);
+    const url = urlFor(makeFixture(), "test query");
     expect(url).toContain("q=test+query");
-    expect(url).toContain("limit=5");
+    expect(url).toContain(`limit=${AUTOCOMPLETE.MAX_ITEMS}`);
     expect(url).toContain("lon=119.3");
     expect(url).toContain("lat=26.08");
     expect(url).toContain("nominatim.openstreetmap.org");
   });
 
   it("sends the active locale as accept-language so results match the UI language", () => {
-    const ctrl: any = { ...ctx(), config: { ...ctx().config, locale_code: "zh" } };
-    const url = buildSearchUrl(ctrl, "test", 5);
-    expect(url).toContain("accept-language=zh");
+    const ctrl = makeFixture({ config: { ...ctx().config, locale_code: "zh" } });
+    expect(urlFor(ctrl, "test")).toContain("accept-language=zh");
   });
 
   it("falls back to en when no locale is configured", () => {
-    const ctrl: any = { ...ctx(), config: { ...ctx().config, locale_code: undefined } };
-    const url = buildSearchUrl(ctrl, "test", 5);
-    expect(url).toContain("accept-language=en");
+    const ctrl = makeFixture({ config: { ...ctx().config, locale_code: undefined } });
+    expect(urlFor(ctrl, "test")).toContain("accept-language=en");
+  });
+
+  it("falls back to Nominatim when the configured provider id is unknown", () => {
+    const ctrl = makeFixture({ config: { ...ctx().config, provider: "bogus" } });
+    expect(urlFor(ctrl, "Paris")).toContain("nominatim.openstreetmap.org/search");
   });
 });
 
@@ -158,10 +172,11 @@ describe("searchCoord", () => {
   it("shows hint and clears input for invalid coordinates", () => {
     const ctrl: any = { ...ctx(), inp: { value: "" }, marker: null, searchHistory: [] };
     searchCoord(ctrl, "abc");
-    expect(window.map.foliplus.showHint).toHaveBeenCalledWith(
+    expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
+      "",
       "SearchControl.coord_error",
-      4000,
+      { duration: 4000 },
     );
     expect(ctrl.inp.value).toBe("");
   });
@@ -169,7 +184,7 @@ describe("searchCoord", () => {
   it("shows hint for out-of-range values", () => {
     const ctrl: any = { ...ctx(), inp: { value: "" }, marker: null, searchHistory: [] };
     searchCoord(ctrl, "200,100");
-    expect(window.map.foliplus.showHint).toHaveBeenCalled();
+    expect(window.map.foliplus.hint.set).toHaveBeenCalled();
     expect(ctrl.inp.value).toBe("");
   });
 
@@ -234,7 +249,7 @@ describe("searchAddress", () => {
       ...ctx(),
       config: {
         ...ctx().config,
-        provider: { id: "myapi", baseUrl: "https://x.example.com" },
+        provider: { id: "myapi", base_url: "https://x.example.com" },
         provider_config: null,
       },
       cachedAddress: {},
@@ -249,7 +264,7 @@ describe("searchAddress", () => {
       map,
       "X",
       "en",
-      { id: "myapi", baseUrl: "https://x.example.com" },
+      { id: "myapi", base_url: "https://x.example.com" },
       null,
     );
   });
@@ -265,10 +280,11 @@ describe("searchAddress", () => {
     searchAddress(ctrl, "nowhere");
     await new Promise(r => setTimeout(r, 0));
     await new Promise(r => setTimeout(r, 0));
-    expect(window.map.foliplus.showHint).toHaveBeenLastCalledWith(
+    expect(window.map.foliplus.hint.set).toHaveBeenLastCalledWith(
       "SearchControl",
+      "",
       "SearchControl.addr_not_found",
-      4000,
+      { duration: 4000 },
     );
     expect(ctrl.inp.value).toBe("");
   });
@@ -291,7 +307,7 @@ describe("searchAddress", () => {
     searchAddress(ctrl, "X");
     await new Promise(r => setTimeout(r, 0));
     await new Promise(r => setTimeout(r, 0));
-    expect(window.map.foliplus.hideHint).toHaveBeenCalledWith("SearchControl");
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith("SearchControl");
     expect(map.flyTo).toHaveBeenCalledWith([30.2, 120.5], expect.any(Number));
     expect(ctrl.marker).not.toBeNull();
   });
@@ -335,13 +351,11 @@ describe("searchAddress", () => {
     // Hint text is rendered as a TextNode, so an inline SVG would appear as
     // source code instead of an icon; withLoadingIcon renders the built-in
     // spinner in the hint's icon slot instead.
-    expect(window.map.foliplus.showHint).toHaveBeenCalledWith(
+    expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
+      "",
       "SearchControl.popup_loading",
-      0,
-      undefined,
-      undefined,
-      true,
+      { duration: 0, icon: "loading" },
     );
   });
 });
@@ -352,7 +366,7 @@ describe("fetchSuggestions", () => {
       ...ctx(),
       mode: "coord",
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
     };
     fetchSuggestions(ctrl, "abc");
@@ -364,7 +378,7 @@ describe("fetchSuggestions", () => {
       ...ctx(),
       mode: "addr",
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
     };
     fetchSuggestions(ctrl, "ab");
@@ -380,7 +394,7 @@ describe("fetchSuggestions", () => {
       mode: "addr",
       cachedSuggestions: cache,
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
@@ -401,7 +415,7 @@ describe("fetchSuggestions", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
@@ -426,7 +440,7 @@ describe("fetchSuggestions", () => {
         return c;
       })(),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
@@ -450,7 +464,7 @@ describe("fetchSuggestions", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -475,13 +489,8 @@ describe("fetchSuggestions", () => {
       expect.any(String),
       undefined,
       undefined,
+      "en",
     );
-  });
-
-  it("falls back to Nominatim when the configured provider id is unknown", () => {
-    const ctrl: any = { ...ctx(), config: { ...ctx().config, provider: "bogus" } };
-    const url = buildSearchUrl(ctrl, "Paris", 5);
-    expect(url).toContain("nominatim.openstreetmap.org/search");
   });
 
   it("discards a suggestion response when the query changed meanwhile", async () => {
@@ -506,7 +515,7 @@ describe("fetchSuggestions", () => {
       mode: "addr",
       cachedSuggestions: cache,
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -523,15 +532,15 @@ describe("fetchSuggestions", () => {
     expect(ctrl.panelWrap).toBeNull(); // never rendered
   });
 
-  it("defers a suggestion when the provider-wide window is still cooling down", () => {
+  it("defers a suggestion when the identity window is still cooling down", () => {
     globalThis.fetch = vi.fn();
-    markRequest("nominatim", Date.now()); // a geocoder request just landed
+    markRequest(resolveProvider().id, Date.now()); // a geocoder request just landed
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       ctrl: {
@@ -541,7 +550,37 @@ describe("fetchSuggestions", () => {
     };
     fetchSuggestions(ctrl, "abc");
     expect(globalThis.fetch).not.toHaveBeenCalled(); // deferred, not issued
-    expect(ctrl.throttleTimer).not.toBeNull();
+    expect(ctrl.timers.names()).toContain("suggest-retry");
+  });
+
+  it("keys the suggestion clock by provider identity, not by the family kind", () => {
+    // A second instance of the same kind (a self-hosted Nominatim) has its own
+    // throttle bucket: its clock must not defer this control's suggestion, and
+    // this suggestion must write only its own identity's clock.
+    globalThis.fetch = vi.fn(() => new Promise<never>(() => {}));
+    const other = "nominatim@https://self-hosted.example";
+    const otherClock = Date.now();
+    markRequest(other, otherClock);
+    const ctrl: any = {
+      ...ctx(),
+      mode: "addr",
+      cachedSuggestions: new Cache<string, object>(50),
+      panelWrap: null,
+      timers: createTimers(),
+      selectedIdx: -1,
+      lastSuggestFetch: 0,
+      ctrl: {
+        getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
+      },
+      inp: { value: "abc" },
+    };
+
+    fetchSuggestions(ctrl, "abc");
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(lastRequestAt(resolveProvider().id)).toBeGreaterThan(0);
+    // The other instance's clock is untouched by our request.
+    expect(lastRequestAt(other)).toBe(otherClock);
   });
 });
 
@@ -564,16 +603,16 @@ describe("searchCoord edge cases", () => {
     expect(map.flyTo).toHaveBeenCalledWith([31.23, 121.47], 14);
   });
 
-  it("falls back to ZOOM.MAX when CONFIG.zoom is unset", () => {
+  it("flies to the zoom supplied by CONFIG", () => {
     const ctrl: any = {
       ...ctx(),
-      config: { ...ctx().config, zoom: undefined },
+      config: { ...ctx().config, zoom: 14 },
       inp: { value: "121.47,31.23" },
       marker: null,
       searchHistory: [],
     };
     searchCoord(ctrl, "121.47,31.23");
-    expect(map.flyTo).toHaveBeenCalledWith([31.23, 121.47], ZOOM.MAX);
+    expect(map.flyTo).toHaveBeenCalledWith([31.23, 121.47], 14);
   });
 
   it("is blocked when MeasureControl is active", () => {
@@ -586,10 +625,11 @@ describe("searchCoord edge cases", () => {
     };
     searchCoord(ctrl, "121.47,31.23");
     expect(map.flyTo).not.toHaveBeenCalled();
-    expect(window.map.foliplus.showHint).toHaveBeenCalledWith(
+    expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
+      "",
       "SearchControl.blocked",
-      expect.any(Number),
+      { duration: expect.any(Number) },
     );
     ensureModes(window.map).setMode("MeasureControl", null);
   });
@@ -615,11 +655,12 @@ describe("searchAddress error paths", () => {
     searchAddress(ctrl, "X");
     await new Promise(r => setTimeout(r, 0));
     await new Promise(r => setTimeout(r, 0));
-    expect(window.map.foliplus.hideHint).toHaveBeenCalledWith("SearchControl");
-    expect(window.map.foliplus.showHint).toHaveBeenCalledWith(
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith("SearchControl");
+    expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
+      "",
       "SearchControl.addr_error",
-      4000,
+      { duration: 4000 },
     );
   });
 
@@ -665,7 +706,7 @@ describe("fetchSuggestions: throttle and abort", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -680,7 +721,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     // Second call — throttled, schedules a timer.
     fetchSuggestions(ctrl, "abc");
-    expect(ctrl.throttleTimer).toBeDefined();
+    expect(ctrl.timers.names()).toContain("suggest-retry");
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     // Advance time past throttle window → callback fires and re-invokes
     // fetchSuggestions. Cache hit → no second fetch.
@@ -698,7 +739,7 @@ describe("fetchSuggestions: throttle and abort", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -713,11 +754,11 @@ describe("fetchSuggestions: throttle and abort", () => {
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     // Second call — throttled, schedules a timer.
     fetchSuggestions(ctrl, "abc");
-    expect(ctrl.throttleTimer).toBeDefined();
-    const timerBefore = ctrl.throttleTimer;
-    // Third call before the timer fires — must clear the previous timer.
+    expect(ctrl.timers.names()).toContain("suggest-retry");
+    // Third call before the timer fires: one name, one live timer — the
+    // primitive releases the previous retry instead of stacking a second one.
     fetchSuggestions(ctrl, "abc");
-    expect(ctrl.throttleTimer).not.toBe(timerBefore);
+    expect(ctrl.timers.names()).toEqual(["suggest-retry"]);
   });
 
   it("aborts previous request when new query arrives", () => {
@@ -726,7 +767,7 @@ describe("fetchSuggestions: throttle and abort", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -740,9 +781,9 @@ describe("fetchSuggestions: throttle and abort", () => {
     const prev = ctrl.suggestAbortController;
     expect(prev).toBeInstanceOf(AbortController);
     // Move both clocks back so the second call passes the throttle window
-    // (the first call also marked the provider-wide clock).
+    // (the first call also marked the identity clock).
     ctrl.lastSuggestFetch = Date.now() - 2000;
-    markRequest("nominatim", Date.now() - 2000);
+    markRequest(resolveProvider().id, Date.now() - 2000);
     fetchSuggestions(ctrl, "def");
     expect(prev.signal.aborted).toBe(true);
   });
@@ -753,7 +794,7 @@ describe("fetchSuggestions: throttle and abort", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -827,7 +868,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     fetchSuggestions(ctrl, "abc");
     // Second call lands inside the throttle window and schedules a retry.
     fetchSuggestions(ctrl, "abc");
-    expect(ctrl.throttleTimer).toBeDefined();
+    expect(ctrl.timers.names()).toContain("suggest-retry");
     // The user keeps typing while the retry is pending.
     ctrl.inp.value = "defg";
     await vi.advanceTimersByTimeAsync(1000);
@@ -873,7 +914,7 @@ describe("fetchSuggestions: empty query shows history", () => {
       ...ctx(),
       mode: "coord",
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       searchHistory: [
         {
@@ -904,7 +945,7 @@ describe("fetchSuggestions: empty query shows history", () => {
       ...ctx(),
       mode: "coord",
       panelWrap: el,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: 0,
       searchHistory: [],
       ctrl: {
@@ -921,7 +962,7 @@ describe("fetchSuggestions: empty query shows history", () => {
       ...ctx(),
       mode: "addr",
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       searchHistory: [
         {
@@ -962,7 +1003,7 @@ describe("fetchSuggestions: render behavior", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -989,7 +1030,7 @@ describe("fetchSuggestions: render behavior", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: el,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -1018,7 +1059,7 @@ describe("fetchSuggestions: render behavior", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -1039,6 +1080,7 @@ describe("fetchSuggestions: render behavior", () => {
       expect.any(String),
       undefined,
       undefined,
+      "en",
     );
     expect(
       ctrl.panelWrap.querySelectorAll(".foliplus-search-result-item"),
@@ -1060,7 +1102,7 @@ describe("fetchSuggestions: render behavior", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -1077,9 +1119,48 @@ describe("fetchSuggestions: render behavior", () => {
       "abc",
       120,
       30,
-      "abc", // formatAddress("12345") returns "" → falls back to the query
+      "12345", // raw provider display_name; formatting happens on cache read
       undefined,
       undefined,
+      "en",
+    );
+    cacheSuggestionSpy.mockRestore();
+  });
+
+  it("uses the raw query and en locale when the suggestion has no display name or locale", async () => {
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve({
+        json: () => Promise.resolve([{ lat: "30.0", lon: "120.0", display_name: "" }]),
+      }),
+    ) as unknown as typeof fetch;
+    const cacheSuggestionSpy = vi.spyOn(window.foliplus, "cacheSuggestion");
+    const ctrl: any = {
+      ...ctx(),
+      config: { ...ctx().config, locale_code: undefined },
+      mode: "addr",
+      cachedSuggestions: new Cache<string, object>(50),
+      panelWrap: null,
+      timers: createTimers(),
+      selectedIdx: -1,
+      lastSuggestFetch: 0,
+      suggestSeq: 0,
+      suggestAbortController: null,
+      ctrl: {
+        getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
+      },
+      inp: { value: "abc" },
+    };
+    fetchSuggestions(ctrl, "abc");
+    await new Promise(r => setTimeout(r, 50));
+    expect(cacheSuggestionSpy).toHaveBeenCalledWith(
+      map,
+      "abc",
+      120,
+      30,
+      "abc",
+      undefined,
+      undefined,
+      "en",
     );
     cacheSuggestionSpy.mockRestore();
   });
@@ -1103,7 +1184,7 @@ describe("fetchSuggestions: render behavior", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -1239,7 +1320,7 @@ describe("fetchSuggestions: render behavior", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: el,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -1272,7 +1353,7 @@ describe("fetchSuggestions: render behavior", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -1312,7 +1393,7 @@ describe("mode-lock guard: suggestion click when a mode is held", () => {
       mode: "addr",
       cachedSuggestions: new Cache<string, object>(50),
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       lastSuggestFetch: 0,
       suggestSeq: 0,
@@ -1339,10 +1420,11 @@ describe("mode-lock guard: suggestion click when a mode is held", () => {
     // No marker placed, no history recorded.
     expect(ctrl.marker).toBeNull();
     expect(ctrl.searchHistory).toHaveLength(0);
-    expect(window.map.foliplus.showHint).toHaveBeenCalledWith(
+    expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
+      "",
       "SearchControl.blocked",
-      expect.any(Number),
+      { duration: expect.any(Number) },
     );
     ensureModes(window.map).setMode("MeasureControl", null);
     vi.restoreAllMocks();
@@ -1355,7 +1437,7 @@ describe("fetchSuggestions — empty input renders history", () => {
       ...ctx(),
       mode: "addr",
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
@@ -1386,7 +1468,7 @@ describe("fetchSuggestions — empty input renders history", () => {
       ...ctx(),
       mode: "addr",
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       searchHistory: [],
     };
@@ -1399,7 +1481,7 @@ describe("fetchSuggestions — empty input renders history", () => {
       ...ctx(),
       mode: "addr",
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
@@ -1435,7 +1517,7 @@ describe("fetchSuggestions — history does not interfere with suggestions", () 
       mode: "addr",
       cachedSuggestions: cache,
       panelWrap: null,
-      throttleTimer: null,
+      timers: createTimers(),
       selectedIdx: -1,
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
@@ -1459,5 +1541,56 @@ describe("fetchSuggestions — history does not interfere with suggestions", () 
     expect(
       ctrl.panelWrap.querySelector(".foliplus-search-history-group-header"),
     ).toBeNull();
+  });
+});
+
+// ── Request lifecycle ────────────────────────────────────────────
+// The address path shares the map with the suggestion path: a stale provider
+// response must not repaint a newer query's result (or fly the map to the old
+// place after the user already searched again).
+
+describe("searchAddress request lifecycle", () => {
+  const deferredGeocode = () => {
+    const pending: Array<(value: unknown) => void> = [];
+    (window.foliplus.geocode as any).mockImplementation(
+      () => new Promise<unknown>(resolve => pending.push(resolve)),
+    );
+    return pending;
+  };
+
+  const addressCtrl = (extra: Record<string, unknown> = {}) =>
+    ({
+      ...ctx(),
+      inp: { value: "B" },
+      marker: null,
+      delIcon: null,
+      searchHistory: [],
+      ...extra,
+    }) as any;
+
+  it("ignores a late result for a superseded query", async () => {
+    const pending = deferredGeocode();
+    const ctrl = addressCtrl();
+    searchAddress(ctrl, "A");
+    ctrl.inp.value = "B";
+    searchAddress(ctrl, "B");
+
+    // B (the newest request) settles first and paints the map.
+    pending[1]({ lat: 2, lng: 2, display_name: "B place" });
+    await tick();
+    await tick();
+    expect(map.flyTo).toHaveBeenLastCalledWith([2, 2], expect.any(Number));
+    const markerB = ctrl.marker;
+    expect(markerB).not.toBeNull();
+    (map.flyTo as any).mockClear();
+
+    // A arrives after its query was superseded — it must not fly back, replace
+    // B's pin, or clear the loading hint for a search nobody is running.
+    pending[0]({ lat: 1, lng: 1, display_name: "A place" });
+    await tick();
+    await tick();
+    expect(map.flyTo).not.toHaveBeenCalled();
+    expect(ctrl.marker).toBe(markerB);
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledTimes(1);
   });
 });

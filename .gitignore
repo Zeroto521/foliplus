@@ -14,6 +14,10 @@ eggs/
 .eggs/
 lib/
 lib64/
+!script/check/lib/
+!script/check/lib/**
+!test/js/script/check/lib/
+!test/js/script/check/lib/**
 parts/
 sdist/
 var/
@@ -70,6 +74,10 @@ tmp/
 .pytest_cache/
 .playwright-mcp
 .playwright-cli/
+# Playwright browser profile scratch: a local browser run writes its profile
+# here, and `git add -A` must never pick it up.
+.temp/
+playwright_*_profile-*/
 
 # Node / npm
 .npmrc
@@ -93,6 +101,8 @@ package-lock.json
 # name starts with .agents but is not the .agents/ tree; keep those out too.
 .agents*/
 .foliplus/
+# Root-level bot PR-body drafts and scratch files (e.g. .foliplus-pr-body.md).
+.foliplus-*
 memory/
 .myagents/
 myagents_files/
@@ -112,3 +122,10 @@ debug.log
 nul
 # PR body drafts are scratch files, never committed.
 .pr-body-*.md
+
+# Playwright browser profile scratch (never commit)
+.temp/
+
+# Background probe output (pytest/nohup redirects from long-running sessions)
+.brow*.out
+nohup.out

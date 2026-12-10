@@ -1,5 +1,6 @@
+// control/MeasureControl/mode/circle — circle radius mode: click the centre then the edge, then keep the radius label editable.
 import * as CONST from "../const.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import { attachCircleUI } from "../ui/index.js";
 import * as Util from "../util.js";
 import { PreviewMode, mountMeasureDelIcon } from "./base.js";
@@ -151,10 +152,11 @@ class CircleMode extends PreviewMode {
           CONST.PANES.NODE,
         );
         phase = 1;
-        this.map.foliplus!.showHint(
+        this.map.foliplus!.hint.set(
           this.config.name,
+          "",
           this.T("hint_circle_radius"),
-          HINT_DURATION.PERSIST,
+          { duration: HINT_DURATION.PERSIST },
         );
       } else if (phase === 1) {
         const r = Util.distance(center!, event.latlng);
@@ -167,10 +169,17 @@ class CircleMode extends PreviewMode {
         this.cleanup();
         this.mgr.clearActiveMode();
         isFinalizing = true;
-        setTimeout(() => {
-          finishCircle(savedCenter!, r, event.latlng);
-          isFinalizing = false;
-        }, CONST.TIMING.FINALIZE_DELAY);
+        // The completion is the manager's timer: a control torn down inside the
+        // delay disposes the owner, so the circle is never added to a map the
+        // manager no longer owns.
+        this.mgr.timers.timeout(
+          "circle-finalize",
+          () => {
+            finishCircle(savedCenter!, r, event.latlng);
+            isFinalizing = false;
+          },
+          CONST.TIMING.FINALIZE_DELAY,
+        );
       }
     };
 
@@ -215,6 +224,15 @@ class CircleMode extends PreviewMode {
           ),
       );
     };
+
+    // A circle requires a second click to confirm the radius. After only the
+    // center is placed (phase 1), the radius follows the cursor and was never
+    // confirmed by the user — finalizing here would freeze an arbitrary mouse
+    // position as a measurement result. Distance (2 points) and polygon
+    // (3 points) differ: each vertex is a discrete click, so the geometry is
+    // fully user-confirmed. finishOnExit therefore always returns false; ESC
+    // cancels, drops the preview and the row, and only a second click commits.
+    this.finishOnExit = () => false;
 
     const onContext = (event: L.LeafletMouseEvent) => {
       stopEvent(event);
@@ -340,16 +358,19 @@ class CircleMode extends PreviewMode {
     ] as MapEventHandlers;
     bindMapEvents(this.map, circleEvents);
 
-    this._cleanup = () => {
+    this.modeCleanup = () => {
       unbindMapEvents(this.map, circleEvents);
       this.clearCursorNode();
       resetPreviews();
-      this.map.foliplus!.hideHint(this.config.name);
+      this.map.foliplus!.hint.clear(this.config.name);
     };
   }
 
   /** GeoJSON feature for a circle — properties carry id, radius and center. */
-  static toGeoFeature(env: ControlEnv, data: MeasureData): GeoJSON.Feature {
+  static toGeoFeature(
+    env: Pick<ControlEnv, "log" | "_">,
+    data: MeasureData,
+  ): GeoJSON.Feature {
     const center = data.center;
     const r = data.radius ?? 0;
     if (!center || r <= 0) {

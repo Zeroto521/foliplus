@@ -1,7 +1,7 @@
 // MeasureControl distance UI — finalized distance edit bindings: node ✕ handles, segment labels, drag, overlay, delete.
 import * as CONST from "../const.js";
 import { bindNodeDrag, markDragSyntheticClick } from "../edit.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import { attachDelLifecycle, mountMeasureDelIcon } from "../mode/base.js";
 import type { DragBind } from "../type.js";
 import * as Util from "../util.js";

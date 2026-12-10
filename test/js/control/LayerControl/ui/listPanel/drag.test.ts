@@ -1,19 +1,22 @@
-// LayerControl drag reorder — arming by identity, mid-gesture validation and
-// the commit through the controller's reorder funnel. The gesture spans
-// events and timers, so every test arms with a real registry entry and the
-// handlers re-resolve positions at each use; the real-fixture matrix covers
-// what can happen between dragstart and drop.
+// test/js/control/LayerControl/ui/style/drag — the drag engine, blocked hint and hover chrome.
 import { attachedPanel, initFixture } from "../fixture.js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENTS } from "#core/event/index.js";
-import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
-import { type LayerInfo, ROLE } from "#foliplus/core/layer/index.js";
-import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
-  isFolderFolded,
-  toggleFolderFold,
-} from "#control/LayerControl/ui/listPanel/drag.js";
+  dragEvent,
+  folderFixture,
+  folderRowOf,
+  makeUi,
+  orderOf,
+  overlays,
+  pinRect,
+  rowOf,
+} from "./drag.fixture.js";
+import { describe, expect, it, vi } from "vitest";
+import { EVENTS } from "#core/event/index.js";
+import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import { ROLE } from "#foliplus/core/layer/index.js";
+import * as CONST from "#control/LayerControl/const.js";
+import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import { clearDragState } from "#control/LayerControl/ui/listPanel/drag.js";
 import {
   handleDragEnd,
   handleDragLeave,
@@ -23,144 +26,17 @@ import {
   showReorderBlockedHint,
   toggleFold,
 } from "#control/LayerControl/ui/listPanel/index.js";
-import { handleKeyDown } from "#control/LayerControl/ui/listPanel/keyboard.js";
-
-const dragEvent = (target: HTMLElement, dataTransfer = {}, clientY = 0): DragEvent =>
-  ({
-    target,
-    clientY,
-    preventDefault: vi.fn(),
-    stopPropagation: vi.fn(),
-    dataTransfer,
-  }) as unknown as DragEvent;
-
-/** Pin a row's box. jsdom reports a zero-height rect for every element, and a
- *  zero-height row is the "into" zone — the before/after edges only exist once
- *  the row has a height. */
-const pinRect = (row: HTMLElement, top: number, height: number): void => {
-  row.getBoundingClientRect = () =>
-    ({
-      top,
-      height,
-      bottom: top + height,
-      left: 0,
-      right: 0,
-      width: 0,
-      x: 0,
-      y: top,
-      toJSON: () => ({}),
-    }) as DOMRect;
-};
-
-/** Overlay rows for a real fixture: n data layers, ids `L<i>`. */
-const overlays = (n: number) =>
-  Array.from({ length: n }, (_, i) => ({
-    id: `L${i}`,
-    name: `L${i}`,
-    role: "overlay" as const,
-  }));
-
-const rowOf = (ui: LayerUI, id: string): HTMLElement =>
-  attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="${id}"]`) as HTMLElement;
-
-const orderOf = (manager: { layers: readonly LayerInfo[] }) =>
-  manager.layers.filter(l => l.role === ROLE.OVERLAY).map(l => l.id);
-
-const makeUi = (
-  opts: {
-    layers?: LayerInfo[];
-    containers?: string[];
-  } = {},
-): LayerUI => {
-  const layers =
-    opts.layers ??
-    (opts.containers ?? []).map(id => ({ id, name: id, role: "overlay" }) as LayerInfo);
-  const uiContainer = document.createElement("div");
-  for (const id of opts.containers ?? []) {
-    const row = document.createElement("div");
-    row.className = CONST.CLASSES.LAYER_ITEM;
-    row.setAttribute(CONST.DATA.LAYER_ID, id);
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.checked = true;
-    row.appendChild(box);
-    uiContainer.appendChild(row);
-  }
-  return {
-    uiContainer,
-    foldedRoles: {},
-    listPanel: {
-      foldedRoles: {},
-      checkedCount: {},
-      dragEntry: null,
-      lastDragHintAt: 0,
-      lastDragOverItem: null,
-    },
-    saveFoldState: vi.fn(),
-    lastDragOverItem: null,
-    c: {
-      layers,
-      findLayer: vi.fn(() => ({ options: {} })),
-      map: {
-        on: vi.fn(),
-        off: vi.fn(),
-        hasLayer: vi.fn(() => true),
-        removeLayer: vi.fn(),
-        addLayer: vi.fn(),
-        foliplus: { showHint: vi.fn() },
-      },
-      debouncedEnforce: vi.fn(),
-      saveOrder: vi.fn(),
-      enforceOrder: vi.fn(),
-      reorderLayer: vi.fn(),
-      layerRegistry: {
-        get: (id: string) => layers.find(l => l.id === id),
-        indexOf: (entry: LayerInfo) => layers.indexOf(entry),
-        indexOfId: (id: string) => layers.findIndex(l => l.id === id),
-        at: (idx: number) => layers[idx],
-      },
-      persistence: { schedule: vi.fn() } as any,
-    },
-  } as unknown as LayerUI;
-};
-
-/** A layout document with the given overlay folder keys in block order. */
-const folderLayoutDoc = (keys: string[]) => ({
-  version: 2,
-  folders: keys.map(k => ({ key: k, name: k })),
-  order: { overlay: keys },
-  members: {},
-});
-
-const folderFixture = (keys: string[]) =>
-  initFixture({
-    seedLayout: folderLayoutDoc(keys),
-    data: keys.map(k => ({
-      id: `${k}1`,
-      name: `${k}1`,
-      role: "overlay" as const,
-      folder: k,
-      layer: { options: {}, eachLayer: vi.fn() },
-    })),
-  });
-
-const folderRowOf = (ui: LayerUI, key: string): HTMLElement =>
-  attachedPanel(ui).querySelector(`[${CONST.DATA.FOLDER_KEY}="${key}"]`) as HTMLElement;
-
-/** A layer group layer stub, so isGroupDrag answers true. */
-const groupLayerFixture = () => ({
-  options: {},
-  eachLayer: vi.fn(),
-  _layers: {},
-  addLayer: vi.fn(),
-  getLayers: vi.fn(() => []),
-});
+import { flushRailState } from "#control/LayerControl/ui/listPanel/railAdapter.js";
+import {
+  RAIL_ATTRIBUTE,
+  RAIL_DROP_STATE,
+} from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 
 describe("ui/drag", () => {
-  describe("folder block drag (issue 9)", () => {
-    it("arms a folder row with the block identity and auto-folds it", () => {
-      // A folder row owns no registry entry, so the gesture carries the block
-      // identity (role + key) the layout knows. The auto-fold makes the block
+  describe("folder branch drag (issue 9)", () => {
+    it("arms a folder row with the branch identity and auto-folds it", () => {
+      // A folder row owns no registry entry, so the gesture carries the branch
+      // identity (role + key) the layout knows. The auto-fold makes the branch
       // read as one unit while it travels.
       const { ui } = folderFixture(["a", "b"]);
       const row = folderRowOf(ui, "a");
@@ -172,43 +48,43 @@ describe("ui/drag", () => {
       expect(row.classList.contains(CONST.CLASSES.DRAGGING)).toBe(true);
       // The gesture is not a fold decision: nothing persisted.
       const saved = window.localStorage.getItem(CONST.STORAGE.KEY) ?? "";
-      expect(saved).not.toContain("overlay::a");
+      expect(saved).not.toContain("folder:overlay:a");
     });
 
-    it("drops a folder block after another folder", () => {
+    it("drops a folder branch after another folder", () => {
       const { ui } = folderFixture(["a", "b"]);
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       const target = folderRowOf(ui, "b");
       // jsdom rects are all zero, so any positive clientY is the bottom half.
       handleDrop(ui, dragEvent(target, {}, 10));
-      expect(ui.c.folderLayoutView.order.overlay).toEqual(["b", "a"]);
+      expect(ui.c.folderView.order.overlay).toEqual(["b", "a"]);
       expect(ui.listPanel.dragFolder).toBeNull();
     });
 
     it("leaves the fold state alone across a folder drag", () => {
       const { ui } = folderFixture(["a", "b"]);
-      ui.listPanel.foldedFolders["overlay::a"] = true;
+      ui.listPanel.foldedFolders["folder:overlay:a"] = true;
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       handleDragEnd(ui);
-      expect(ui.listPanel.foldedFolders["overlay::a"]).toBe(true);
+      expect(ui.listPanel.foldedFolders["folder:overlay:a"]).toBe(true);
     });
 
     it("refuses a drop onto a layer row or the other role", () => {
       const { ui } = folderFixture(["a", "b"]);
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-      const before = [...(ui.c.folderLayoutView.order.overlay ?? [])];
-      // A layer row is not a block target.
+      const before = [...(ui.c.folderView.order.overlay ?? [])];
+      // A layer row is not a branch target.
       const layerRow = attachedPanel(ui).querySelector(
         `[${CONST.DATA.LAYER_ID}="b1"]`,
       ) as HTMLElement;
       handleDrop(ui, dragEvent(layerRow));
-      expect(ui.c.folderLayoutView.order.overlay).toEqual(before);
+      expect(ui.c.folderView.order.overlay).toEqual(before);
     });
 
     it("drops a folder before a root layer row (P1 #1289 regression)", () => {
       // Clean localStorage: a folder declared by the author (member a1 sits
       // between the two root layers by registration order) and two unassigned
-      // root layers. The user drags the folder block onto the root2 row.
+      // root layers. The user drags the folder branch onto the root2 row.
       const { manager, ui } = initFixture({
         seedLayout: {
           version: 2,
@@ -233,7 +109,7 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       // Pointer on the top edge of root2's row: the folder lands BEFORE it.
       handleDrop(ui, dragEvent(row, {}, 102));
-      expect(manager.folderLayoutView.order.overlay).toEqual([
+      expect(manager.folderView.order.overlay).toEqual([
         "layer:root1",
         "a",
         "layer:root2",
@@ -241,7 +117,7 @@ describe("ui/drag", () => {
     });
   });
 
-  describe("folder block drag — hover chrome", () => {
+  describe("folder branch drag — hover chrome", () => {
     it("marks the folder row under the pointer and clears the previous one", () => {
       const { ui } = folderFixture(["a", "b", "c"]);
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
@@ -255,7 +131,7 @@ describe("ui/drag", () => {
       expect(overB.dataTransfer!.dropEffect).toBe("move");
       expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(true);
       expect(ui.listPanel.lastDragOverItem).toBe(b);
-      // Moving to another block takes the chrome off the previous one.
+      // Moving to another branch takes the chrome off the previous one.
       handleDragOver(ui, dragEvent(c, { dropEffect: "" }, 170));
       expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(false);
       expect(c.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(true);
@@ -274,7 +150,7 @@ describe("ui/drag", () => {
 
     it("refuses a folder dropped into another folder", () => {
       const { ui } = folderFixture(["a", "b"]);
-      const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
+      const showHint = vi.spyOn(ui.c.map.foliplus.hint, "set");
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       const b = folderRowOf(ui, "b");
       pinRect(b, 100, 36);
@@ -288,11 +164,9 @@ describe("ui/drag", () => {
       // the row is a strip that neither lights up nor accepts.
       expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(true);
       expect(ui.listPanel.lastDragOverItem).toBe(b);
-      expect(showHint).toHaveBeenCalledWith(
-        ui.config.name,
-        ui.T("no_nest"),
-        expect.anything(),
-      );
+      expect(showHint).toHaveBeenCalledWith(ui.config.name, "", ui.T("no_nest"), {
+        duration: expect.anything(),
+      });
     });
 
     it("clears the chrome when the pointer leaves the folder rows", () => {
@@ -300,7 +174,7 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
       const b = folderRowOf(ui, "b");
       handleDragOver(ui, dragEvent(b, { dropEffect: "" }, 10));
-      // A role header is not a block target: the chrome must clear.
+      // A role header is not a branch target: the chrome must clear.
       const roleRow = attachedPanel(ui).querySelector(
         `${CONST.SEL.TOGGLE_ALL}[data-role="${ROLE.OVERLAY}"]`,
       ) as HTMLElement;
@@ -319,21 +193,59 @@ describe("ui/drag", () => {
       handleDragOver(ui, own);
       expect(own.dataTransfer!.dropEffect).toBe("none");
       expect(ui.listPanel.lastDragOverItem).toBeNull();
-      // A folder row of the other role is not a block target either.
+      // A folder row of the other role is not a branch target either. The
+      // role comes from the committed model, so republish the frame; the DOM
+      // attribute is not an input.
       const b = folderRowOf(ui, "b");
-      b.setAttribute(CONST.DATA.ROLE, "base");
+      const frame = ui.listPanel.rowFrame!;
+      ui.listPanel.rowFrame = {
+        ...frame,
+        rowAt: element => {
+          const row = frame.rowAt(element);
+          return row?.key === "folder:overlay:b" ? { ...row, role: ROLE.BASE } : row;
+        },
+      };
       const otherRole = dragEvent(b, { dropEffect: "" }, 10);
       handleDragOver(ui, otherRole);
       expect(otherRole.dataTransfer!.dropEffect).toBe("none");
       expect(ui.listPanel.lastDragOverItem).toBeNull();
     });
 
-    it("ignores a folder row that carries no role", () => {
+    it("ignores a row the committed frame does not know", () => {
       const { ui } = folderFixture(["a", "b"]);
       const row = folderRowOf(ui, "a");
-      row.removeAttribute(CONST.DATA.ROLE);
+      const frame = ui.listPanel.rowFrame!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => null };
       handleDragStart(ui, dragEvent(row, { effectAllowed: "" }));
       expect(ui.listPanel.dragFolder).toBeNull();
+    });
+
+    it("ignores a known frame row that owns no layer", () => {
+      const { ui } = folderFixture(["a", "b"]);
+      const row = folderRowOf(ui, "a");
+      const frame = ui.listPanel.rowFrame!;
+      const header = frame.rows.find(r => r.key.startsWith("role:"))!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => header };
+      handleDragStart(ui, dragEvent(row, { effectAllowed: "" }));
+      expect(ui.listPanel.dragFolder).toBeNull();
+      expect(ui.listPanel.dragEntry).toBeNull();
+    });
+  });
+
+  describe("clearing a gesture", () => {
+    it("starts the next gesture from a clean list", () => {
+      // The clearDragState comment promises a clean slate. Without this direct
+      // pin, a leftover armed entry or hover item would make the next gesture
+      // resolve against the previous one - the assertions below are that claim.
+      const { ui } = folderFixture(["a", "b"]);
+      handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
+      handleDragOver(ui, dragEvent(folderRowOf(ui, "b"), { dropEffect: "" }, 10));
+      expect(ui.listPanel.dragFolder).not.toBeNull();
+      expect(ui.listPanel.lastDragOverItem).not.toBeNull();
+      clearDragState(ui);
+      expect(ui.listPanel.dragEntry).toBeNull();
+      expect(ui.listPanel.dragFolder).toBeNull();
+      expect(ui.listPanel.lastDragOverItem).toBeNull();
     });
   });
 
@@ -480,6 +392,23 @@ describe("ui/drag", () => {
 
       expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
     });
+
+    it("handleDragLeave also clears the rail drop target when given the UI", () => {
+      const { ui } = folderFixture(["a", "b"]);
+      const row = folderRowOf(ui, "b");
+      handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
+      pinRect(row, 100, 36);
+      handleDragOver(ui, dragEvent(row, { dropEffect: "" }, 104));
+      expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(true);
+      flushRailState(ui);
+      expect(row.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.BEFORE);
+      // The ui-bearing overload clears both the legacy class and the
+      // reducer-owned drop target; the class-only overload cannot.
+      handleDragLeave(dragEvent(row), ui);
+      expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
+      flushRailState(ui);
+      expect(row.hasAttribute(RAIL_ATTRIBUTE.DROP)).toBe(false);
+    });
   });
 
   describe("mid-gesture validation — the session is identity-checked at use", () => {
@@ -558,6 +487,21 @@ describe("ui/drag", () => {
       expect(ui.listPanel.lastDragOverItem).toBeNull();
     });
 
+    it("handleDragOver paints no marker over a target with no layer identity", () => {
+      const { ui } = initFixture({ data: overlays(3) });
+      const row = rowOf(ui, "L0");
+      handleDragStart(ui, dragEvent(rowOf(ui, "L2")));
+      const frame = ui.listPanel.rowFrame!;
+      const header = frame.rows.find(r => r.key.startsWith("role:"))!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => header };
+
+      handleDragOver(ui, dragEvent(row));
+
+      expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
+      expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(false);
+      expect(ui.listPanel.lastDragOverItem).toBeNull();
+    });
+
     it("handleDragOver is a no-op when the hover lands outside any row", () => {
       const { ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
@@ -567,6 +511,20 @@ describe("ui/drag", () => {
       handleDragOver(ui, dragEvent(shell));
 
       expect(ui.listPanel.lastDragOverItem).toBeNull();
+    });
+
+    it("handleDrop retires the gesture on a target with no layer identity", () => {
+      const { ui, manager } = initFixture({ data: overlays(3) });
+      handleDragStart(ui, dragEvent(rowOf(ui, "L2")));
+      const frame = ui.listPanel.rowFrame!;
+      const header = frame.rows.find(r => r.key.startsWith("role:"))!;
+      ui.listPanel.rowFrame = { ...frame, rowAt: () => header };
+      const before = orderOf(manager);
+
+      handleDrop(ui, dragEvent(rowOf(ui, "L0"), {}, 10));
+
+      expect(ui.listPanel.dragEntry).toBeNull();
+      expect(orderOf(manager)).toEqual(before);
     });
 
     it("handleDragOver paints the top marker and moves it between rows", () => {
@@ -680,7 +638,7 @@ describe("ui/drag", () => {
       expect(orderOf(manager)).toEqual(before);
     });
 
-    it("a drop outside every row lands the layer at the block tail", () => {
+    it("a drop outside every row lands the layer at the entry tail", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const shell = document.createElement("div");
@@ -689,12 +647,12 @@ describe("ui/drag", () => {
 
       handleDrop(ui, dragEvent(shell));
 
-      // No row under the pointer: the layer becomes a root block at the tail
-      // of the role's block order (jsdom rects are all zero, so no row is
+      // No row under the pointer: the layer becomes a root entry at the tail
+      // of the role's entry order (jsdom rects are all zero, so no row is
       // "before" the pointer), which the registry order follows.
       expect(before).toEqual(["L0", "L1", "L2"]);
       expect(orderOf(manager)).toEqual(["L0", "L2", "L1"]);
-      expect(manager.folderLayoutView.order.overlay ?? []).toContain("layer:L1");
+      expect(manager.folderView.order.overlay ?? []).toContain("layer:L1");
       expect(ui.listPanel.dragEntry).toBeNull();
     });
 
@@ -708,9 +666,9 @@ describe("ui/drag", () => {
       });
       handleDragStart(ui, dragEvent(rowOf(ui, "B0")));
       const before = orderOf(manager);
-      // The runtime hint system binds map.foliplus.showHint during attach,
+      // The runtime hint system binds map.foliplus.hint.set during attach,
       // so the spy wraps the bound function the drop actually calls.
-      const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
+      const showHint = vi.spyOn(ui.c.map.foliplus.hint, "set");
 
       handleDrop(ui, dragEvent(rowOf(ui, "L0")));
 
@@ -751,7 +709,7 @@ describe("ui/drag", () => {
       expect(ui.listPanel.lastDragOverItem).toBeNull();
     });
 
-    it("handleDragOver and handleDrop ignore a row carrying no identity", () => {
+    it("handleDragOver and handleDrop ignore a row the frame does not know", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const orphan = document.createElement("div");
@@ -761,7 +719,7 @@ describe("ui/drag", () => {
       handleDragOver(ui, dragEvent(orphan));
       handleDrop(ui, dragEvent(orphan));
 
-      // The row names no layer and no folder, so neither handler acts on it.
+      // The row names no model row, so neither handler acts on it.
       expect(orphan.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
       expect(orphan.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(false);
       expect(orphan.classList.contains(CONST.CLASSES.DRAG_OVER_INTO)).toBe(false);
@@ -788,7 +746,7 @@ describe("ui/drag", () => {
         }) as DOMRect;
     };
 
-    it("places the layer before the block when the pointer is on the top edge", () => {
+    it("places the layer before the entry when the pointer is on the top edge", () => {
       const { manager, ui } = folderFixture(["a", "b"]);
       manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
       const row = folderRowOf(ui, "b");
@@ -797,11 +755,11 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(rowOf(ui, "R1")));
       handleDrop(ui, dragEvent(row, {}, 102));
 
-      expect(manager.folderLayoutView.order.overlay).toEqual(["a", "layer:R1", "b"]);
+      expect(manager.folderView.order.overlay).toEqual(["a", "layer:R1", "b"]);
       expect(manager.folderNameOf("R1")).toBeNull();
     });
 
-    it("places the layer after the block when the pointer is on the bottom edge", () => {
+    it("places the layer after the entry when the pointer is on the bottom edge", () => {
       const { manager, ui } = folderFixture(["a", "b"]);
       manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
       const row = folderRowOf(ui, "b");
@@ -810,7 +768,7 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(rowOf(ui, "R1")));
       handleDrop(ui, dragEvent(row, {}, 134));
 
-      expect(manager.folderLayoutView.order.overlay).toEqual(["a", "b", "layer:R1"]);
+      expect(manager.folderView.order.overlay).toEqual(["a", "b", "layer:R1"]);
     });
 
     it("takes the layer into the folder when the pointer is in the middle", () => {
@@ -854,7 +812,7 @@ describe("ui/drag", () => {
         eachLayer: vi.fn(),
         _layers: {},
       })) as never;
-      const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
+      const showHint = vi.spyOn(ui.c.map.foliplus.hint, "set");
       const member = rowOf(ui, "b1");
       withRect(member, 100, 36);
 
@@ -872,9 +830,11 @@ describe("ui/drag", () => {
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const rebuilds: string[] = [];
       const changes: string[] = [];
-      ui.events.on(EVENTS.LAYER_LIST_REBUILD, () =>
-        rebuilds.push(orderOf(manager).join(",")),
-      );
+      ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+        if (payload.changes.some(hint => hint.kind === "order")) {
+          rebuilds.push(orderOf(manager).join(","));
+        }
+      });
       ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
 
       handleDrop(ui, dragEvent(rowOf(ui, "L0")));
@@ -911,21 +871,21 @@ describe("ui/drag", () => {
       expect(orderOf(manager)).toEqual(["L0", "L1", "L2"]);
     });
 
-    it("a throwing list subscriber still tears the gesture down", () => {
+    it("a throwing view subscriber cannot interrupt the drop", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const changes: string[] = [];
       ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
-      ui.events.on(EVENTS.LAYER_LIST_REBUILD, () => {
+      ui.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
         throw new Error("observer boom");
       });
 
-      // The terminal failure propagates out of the drop — but the settled
-      // operation has already landed the commit and delivered the CHANGE
-      // past it, and the gesture state comes down with the throw instead of
-      // waiting for a native dragend that a programmatic caller never sent.
-      expect(() => handleDrop(ui, dragEvent(rowOf(ui, "L0")))).toThrow("observer boom");
+      // VIEW_CHANGED is a notification: a consumer failure is recorded, not
+      // raised, so the committed order survives and the gesture still retires
+      // without waiting for a native dragend.
+      handleDrop(ui, dragEvent(rowOf(ui, "L0")));
 
+      expect(ui.listPanel.dragEntry).toBeNull();
       expect(orderOf(manager)).toEqual(["L1", "L0", "L2"]);
       expect(changes).toEqual(["L1"]);
       expect(ui.listPanel.dragEntry).toBeNull();
@@ -983,17 +943,24 @@ describe("ui/drag", () => {
       expect(chrome.length).toBe(0);
     });
 
-    it("toggleFold still routes through the full rebuild", () => {
-      // The fold path is the rebuild counterweight to the incremental
-      // reorder path; the drag module owns it and must keep it.
+    it("toggleFold repaints the mounted rows instead of rebuilding them", () => {
+      // A fold changes only which rows an ancestor hides, never the row set:
+      // the nodes (and the focus, panel anchors and drag session living in
+      // them) must survive the gesture in both directions.
       const { manager, ui } = initFixture({ data: overlays(2) });
-      const before = Array.from(attachedPanel(ui).children);
+      const panel = attachedPanel(ui);
+      const before = Array.from(panel.children);
+      const roleRow = panel.querySelector(
+        `.${CONST.CLASSES.TOGGLE_ALL}[data-role="${ROLE.OVERLAY}"]`,
+      )!;
 
       toggleFold(ui, ROLE.OVERLAY);
-      toggleFold(ui, ROLE.OVERLAY);
+      expect(Array.from(panel.children)).toEqual(before);
+      expect(roleRow.classList.contains(CONST.CLASSES.FOLDED)).toBe(true);
 
-      // Rows re-created (not the same elements), both directions exercised.
-      expect(Array.from(attachedPanel(ui).children)).not.toEqual(before);
+      toggleFold(ui, ROLE.OVERLAY);
+      expect(Array.from(panel.children)).toEqual(before);
+      expect(roleRow.classList.contains(CONST.CLASSES.FOLDED)).toBe(false);
       expect(orderOf(manager)).toEqual(["L0", "L1"]);
     });
   });
@@ -1006,7 +973,9 @@ describe("showReorderBlockedHint", () => {
       config: { name: "LayerControl" },
       T: (k: string) => k,
       c: {
-        map: { foliplus: { showHint } },
+        map: {
+          foliplus: { hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() } },
+        },
       },
       listPanel: {
         lastDragHintAt: 0,
@@ -1019,11 +988,9 @@ describe("showReorderBlockedHint", () => {
 
     showReorderBlockedHint(ui);
     expect(showHint).toHaveBeenCalledTimes(1);
-    expect(showHint).toHaveBeenCalledWith(
-      "LayerControl",
-      "same_role_only",
-      HINT_DURATION.SHORT,
-    );
+    expect(showHint).toHaveBeenCalledWith("LayerControl", "", "same_role_only", {
+      duration: expect.anything(),
+    });
 
     // A second attempt inside the cooldown window stays silent.
     showReorderBlockedHint(ui);
@@ -1115,7 +1082,7 @@ describe("layer drop on a folder row — hover chrome", () => {
     });
     const row = folderRowOf(ui, "b");
     withRect(row, 100, 36);
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
+    const showHint = vi.spyOn(ui.c.map.foliplus.hint, "set");
     handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
 
     handleDragOver(ui, dragEvent(row, {}, 118));
@@ -1142,22 +1109,20 @@ describe("layer drop on a folder row — hover chrome", () => {
     });
     const row = rowOf(ui, "G2");
     withRect(row, 100, 36);
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
+    const showHint = vi.spyOn(ui.c.map.foliplus.hint, "set");
     handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
 
     handleDragOver(ui, dragEvent(row, {}, 118));
 
-    expect(showHint).toHaveBeenCalledWith(
-      ui.config.name,
-      ui.T("no_nest"),
-      expect.anything(),
-    );
+    expect(showHint).toHaveBeenCalledWith(ui.config.name, "", ui.T("no_nest"), {
+      duration: expect.anything(),
+    });
     expect(ui.listPanel.lastDragOverItem).toBeNull();
     expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_INTO)).toBe(false);
   });
 
   it("refuses a folder drag over a group row and names the reason", () => {
-    // A folder block and a group row are different kinds of block; a
+    // A folder branch and a group row are different kinds of entry; a
     // folder cannot adopt a group, so the hover answers with the
     // dedicated sentence instead of reading as a silent dead drop.
     const { manager, ui } = folderFixture(["a", "b"]);
@@ -1167,1266 +1132,12 @@ describe("layer drop on a folder row — hover chrome", () => {
       role: "overlay",
       layer: groupLayerFixture(),
     });
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
+    const showHint = vi.spyOn(ui.c.map.foliplus.hint, "set");
     handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
 
     handleDragOver(ui, dragEvent(rowOf(ui, "G1"), {}, 0));
 
     expect(showHint).toHaveBeenCalled();
     expect(ui.listPanel.lastDragOverItem).toBeNull();
-  });
-});
-
-describe("block-order gap drop", () => {
-  /** Pin a row's box so the gap scan is deterministic (jsdom rects are 0). */
-  const withRect = (row: HTMLElement, top: number, height: number): void => {
-    row.getBoundingClientRect = () =>
-      ({
-        top,
-        height,
-        bottom: top + height,
-        left: 0,
-        right: 0,
-        width: 0,
-        x: 0,
-        y: top,
-        toJSON: () => ({}),
-      }) as DOMRect;
-  };
-
-  /** A drop outside every row resolves the position from the rows' boxes. */
-  const dropInGap = (ui: LayerUI, clientY: number): void => {
-    const shell = document.createElement("div");
-    attachedPanel(ui).appendChild(shell);
-    handleDrop(ui, dragEvent(shell, {}, clientY));
-  };
-
-  it("lands the layer before the first folder block", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    withRect(folderRowOf(ui, "a"), 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-
-    dropInGap(ui, 110);
-
-    // The gap before folder "a": the layer becomes a root block before it.
-    expect(move).toHaveBeenCalledWith("a1", "a");
-    expect(ui.listPanel.dragEntry).toBeNull();
-  });
-
-  it("resolves a member row to the folder block above it", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    withRect(rowOf(ui, "a1"), 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "b1"), { effectAllowed: "" }));
-
-    dropInGap(ui, 110);
-
-    // A drop in the middle of a folder's members lands before that folder.
-    expect(move).toHaveBeenCalledWith("b1", "a");
-    expect(ui.listPanel.dragEntry).toBeNull();
-  });
-
-  it("stops the walk at the role header and falls back to the root entry", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    const panel = attachedPanel(ui);
-    const rootItem = Array.from(
-      panel.querySelectorAll<HTMLElement>(".foliplus-layer-item[data-layer-id]"),
-    ).find(el => {
-      const id = el.getAttribute(CONST.DATA.LAYER_ID);
-      return id && id !== "a1" && id !== "b1";
-    })!;
-    withRect(rootItem, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-
-    dropInGap(ui, 110);
-
-    // A root row below its role header resolves to its own root entry, not a
-    // folder block the walk would have to fabricate.
-    expect(move).toHaveBeenCalledWith("a1", "layer:foliplus_color_map");
-  });
-
-  it("drops after the last block when the folder is the tail", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    const row = folderRowOf(ui, "b");
-    withRect(row, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-
-    // The bottom third of the last folder: nothing follows, so the position
-    // is the tail (blockEntryAfter answers null).
-    handleDrop(ui, dragEvent(row, {}, 134));
-
-    expect(move).toHaveBeenCalledWith("a1", null);
-  });
-
-  it("tolerates a panel that is already gone", () => {
-    // The gap scan reads uiContainer through an optional chain; a teardown
-    // that nulls it must not throw, and the drop resolves to the tail.
-    const { ui } = folderFixture(["a", "b"]);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-    // The getter reads c.uiContainer, so the teardown that nulls the panel
-    // is exercised through the controller field.
-    ui.c.uiContainer = null;
-
-    handleDrop(ui, dragEvent(document.createElement("div"), {}, 0));
-
-    expect(move).toHaveBeenCalledWith("a1", null);
-    expect(ui.listPanel.dragEntry).toBeNull();
-  });
-
-  it("walks through a member row to the folder block above its folder", () => {
-    // Two members share folder "a": a drop on the second member's row walks the
-    // sibling chain (member row → folder row) instead of reading its own row as
-    // a block. The position resolves to the shared folder.
-    const { ui } = initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [{ key: "a", name: "a" }],
-        order: { overlay: ["a"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "a2",
-          name: "a2",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    const a2 = rowOf(ui, "a2");
-    withRect(a2, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-    const shell = document.createElement("div");
-    attachedPanel(ui).appendChild(shell);
-
-    handleDrop(ui, dragEvent(shell, {}, 110));
-
-    // a1 is dropped on a2's row: the target is the shared folder block "a".
-    expect(move).toHaveBeenCalledWith("a1", "a");
-  });
-
-  it("refuses a layer on the other role's folder row and names the reason", () => {
-    // Folders are per-role blocks: an overlay layer dragged onto a base folder
-    // row would materialise a same-named folder in the overlay role, reading as
-    // a duplicate. The guard clears the hover chrome and answers with the same
-    // sentence the folder-drag path uses.
-    const { ui } = initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [
-          { key: "a", name: "a" },
-          { key: "b", name: "b" },
-        ],
-        order: { overlay: ["a"], base: ["b"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "b1",
-          name: "b1",
-          role: "base",
-          folder: "b",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "R1",
-          name: "R1",
-          role: "overlay",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    const baseFolderB = attachedPanel(ui).querySelector<HTMLElement>(
-      `[${CONST.DATA.FOLDER_KEY}="b"]`,
-    )!;
-    withRect(baseFolderB, 100, 36);
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
-    handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));
-
-    handleDragOver(ui, dragEvent(baseFolderB, { dropEffect: "" }, 118));
-
-    expect(showHint).toHaveBeenCalled();
-    expect(ui.listPanel.lastDragOverItem).toBeNull();
-  });
-
-  it("throttles repeated refusals to one hint per gesture", () => {
-    // The same refusal twice inside the cooldown window shows one toast: a drag
-    // that keeps crossing a dead zone must not stack hints.
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({
-      id: "G1",
-      name: "G1",
-      role: "overlay",
-      layer: groupLayerFixture(),
-    });
-    const row = folderRowOf(ui, "b");
-    withRect(row, 100, 36);
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
-    handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
-
-    handleDragOver(ui, dragEvent(row, {}, 118));
-    handleDragOver(ui, dragEvent(row, {}, 118));
-
-    expect(showHint).toHaveBeenCalledTimes(1);
-  });
-
-  it("answers a hover over empty space with a move cursor", () => {
-    // A layer dragged across the gap between rows: the drop target is the block
-    // position, so the hover reports a valid move even with no row under it.
-    const { ui } = folderFixture(["a", "b"]);
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-    const shell = document.createElement("div");
-    attachedPanel(ui).appendChild(shell);
-
-    handleDragOver(ui, dragEvent(shell, { dropEffect: "" }, 0));
-
-    expect(ui.listPanel.lastDragOverItem).toBeNull();
-  });
-
-  it("refuses a group over a folder member row with the folder sentence", () => {
-    // A group over a member row would join that member's folder, which a
-    // layer group cannot do — the inside path must answer like the folder row.
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({
-      id: "G1",
-      name: "G1",
-      role: "overlay",
-      layer: groupLayerFixture(),
-    });
-    const member = rowOf(ui, "b1");
-    withRect(member, 100, 36);
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
-    handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
-    const dataTransfer = { dropEffect: "" };
-
-    handleDragOver(ui, dragEvent(member, dataTransfer, 118));
-
-    expect(dataTransfer.dropEffect).toBe("none");
-    expect(showHint).toHaveBeenCalled();
-  });
-
-  it("lands the layer before a folder when dropped on its top zone", () => {
-    // Dropping a layer on a folder row's before-zone moves it to the folder's
-    // block position, not into the folder: the folder-key is the position.
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
-    const row = folderRowOf(ui, "b");
-    withRect(row, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));
-
-    handleDrop(ui, dragEvent(row, {}, 102));
-
-    expect(move).toHaveBeenCalledWith("R1", "b");
-  });
-});
-
-describe("drop adopts the target row's folder", () => {
-  it("moves a root layer onto a member row into that member's folder", () => {
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
-    const member = rowOf(ui, "b1");
-    member.getBoundingClientRect = () =>
-      ({
-        top: 100,
-        height: 36,
-        bottom: 136,
-        left: 0,
-        right: 0,
-        width: 0,
-        x: 0,
-        y: 100,
-        toJSON: () => ({}),
-      }) as DOMRect;
-
-    handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));
-    handleDrop(ui, dragEvent(member, {}, 118));
-
-    // The drop adopts the row's folder: R1 joins b, matching the tree guide
-    // a keyboard or API move would produce.
-    expect(manager.folderNameOf("R1")).toBe("b");
-    expect(ui.listPanel.dragEntry).toBeNull();
-  });
-});
-
-describe("drag — the dataTransfer is always optional", () => {
-  /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
-  const withRect = (row: HTMLElement, top: number, height: number): void => {
-    row.getBoundingClientRect = () =>
-      ({
-        top,
-        height,
-        bottom: top + height,
-        left: 0,
-        right: 0,
-        width: 0,
-        x: 0,
-        y: top,
-        toJSON: () => ({}),
-      }) as DOMRect;
-  };
-
-  /** A drag event without a dataTransfer: jsdom and some browsers omit it. */
-  const noTransfer = (target: HTMLElement, clientY = 0): DragEvent =>
-    ({
-      target,
-      clientY,
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn(),
-      dataTransfer: null,
-    }) as unknown as DragEvent;
-
-  it("arms a folder drag on an event without a dataTransfer", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    const row = folderRowOf(ui, "a");
-
-    handleDragStart(ui, noTransfer(row));
-
-    // The gesture is armed regardless: the dataTransfer only carries the
-    // cursor affordance the browser paints.
-    expect(ui.listPanel.dragFolder).toEqual({ role: "overlay", key: "a" });
-    expect(row.classList.contains(CONST.CLASSES.DRAGGING)).toBe(true);
-  });
-
-  it("paints a folder drag's hover marker without a dataTransfer", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-    const row = folderRowOf(ui, "b");
-    pinRect(row, 100, 36);
-
-    handleDragOver(ui, noTransfer(row, 104));
-
-    expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(true);
-    expect(ui.listPanel.lastDragOverItem).toBe(row);
-  });
-
-  it("refuses a folder drag over a group row without a dataTransfer", () => {
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({
-      id: "G1",
-      name: "G1",
-      role: "overlay",
-      layer: groupLayerFixture(),
-    });
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-
-    handleDragOver(ui, noTransfer(rowOf(ui, "G1")));
-
-    expect(showHint).toHaveBeenCalled();
-    expect(ui.listPanel.lastDragOverItem).toBeNull();
-  });
-
-  it("answers a layer hover over a gap without a dataTransfer", () => {
-    const { ui } = folderFixture(["a", "b"]);
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-    const shell = document.createElement("div");
-    attachedPanel(ui).appendChild(shell);
-
-    expect(() => handleDragOver(ui, noTransfer(shell))).not.toThrow();
-    expect(ui.listPanel.lastDragOverItem).toBeNull();
-  });
-
-  it("refuses a layer on the other role's folder row without a dataTransfer", () => {
-    // The cross-role guard must not depend on the dataTransfer: a refusal
-    // that silently turns into a drop is worse than no marker at all.
-    const { ui } = initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [
-          { key: "a", name: "a" },
-          { key: "b", name: "b" },
-        ],
-        order: { overlay: ["a"], base: ["b"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "b1",
-          name: "b1",
-          role: "base",
-          folder: "b",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "R1",
-          name: "R1",
-          role: "overlay",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    const baseFolder = attachedPanel(ui).querySelector<HTMLElement>(
-      `[${CONST.DATA.FOLDER_KEY}="b"]`,
-    )!;
-    handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));
-
-    expect(() => handleDragOver(ui, noTransfer(baseFolder))).not.toThrow();
-  });
-
-  it("refuses a group on a folder's middle zone without a dataTransfer", () => {
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({
-      id: "G1",
-      name: "G1",
-      role: "overlay",
-      layer: groupLayerFixture(),
-    });
-    const row = folderRowOf(ui, "b");
-    withRect(row, 100, 36);
-    handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
-
-    expect(() => handleDragOver(ui, noTransfer(row, 118))).not.toThrow();
-  });
-
-  it("refuses a group over a member row without a dataTransfer", () => {
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({
-      id: "G1",
-      name: "G1",
-      role: "overlay",
-      layer: groupLayerFixture(),
-    });
-    const member = rowOf(ui, "b1");
-    handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
-
-    expect(() => handleDragOver(ui, noTransfer(member))).not.toThrow();
-  });
-
-  it("drops a layer into a folder row whose box is not measurable", () => {
-    // jsdom rows carry zero boxes, and so can a row mid-layout: the zone
-    // answers "into", so the drop joins the folder instead of guessing a
-    // block position.
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
-    const move = vi.spyOn(ui.c, "moveLayerToFolder");
-    handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));
-
-    handleDrop(ui, dragEvent(folderRowOf(ui, "a"), {}, 0));
-
-    expect(move).toHaveBeenCalledWith("R1", "a");
-  });
-});
-
-describe("drag — block order across root layers", () => {
-  /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
-  const withRect = (row: HTMLElement, top: number, height: number): void => {
-    row.getBoundingClientRect = () =>
-      ({
-        top,
-        height,
-        bottom: top + height,
-        left: 0,
-        right: 0,
-        width: 0,
-        x: 0,
-        y: top,
-        toJSON: () => ({}),
-      }) as DOMRect;
-  };
-
-  /** A role's block order holding a root layer between two folder blocks. */
-  const interleavedFixture = () =>
-    initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [
-          { key: "a", name: "a" },
-          { key: "b", name: "b" },
-        ],
-        order: { overlay: ["a", "layer:R1", "b"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "b1",
-          name: "b1",
-          role: "overlay",
-          folder: "b",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "R1",
-          name: "R1",
-          role: "overlay",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-
-  it("places a layer after the folder block that precedes a root layer", () => {
-    // A root layer sits between the two folder blocks: dropping a layer on
-    // folder "a"'s after-zone lands it before that root block, not after
-    // folder "b" — the position follows the block order, not the row order.
-    const { manager, ui } = interleavedFixture();
-    manager.registerLayer({ id: "R2", name: "R2", role: "overlay" });
-    const row = folderRowOf(ui, "a");
-    withRect(row, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "R2"), { effectAllowed: "" }));
-
-    handleDrop(ui, dragEvent(row, {}, 134));
-
-    expect(move).toHaveBeenCalledWith("R2", "layer:R1");
-  });
-
-  it("drops at the block tail when the pointer is below every row", () => {
-    // No row sits above the pointer, so there is no block to insert before:
-    // the layer becomes a root block at the tail of the role's order.
-    const { ui } = folderFixture(["a", "b"]);
-    withRect(folderRowOf(ui, "a"), 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "b1"), { effectAllowed: "" }));
-    const shell = document.createElement("div");
-    attachedPanel(ui).appendChild(shell);
-
-    handleDrop(ui, dragEvent(shell, {}, 400));
-
-    expect(move).toHaveBeenCalledWith("b1", null);
-  });
-
-  it("lands at the block tail when the pointer sits over the role header", () => {
-    // The role header names no folder and no layer, so it is not a block
-    // boundary: a drop in its row has nothing to insert before and lands at
-    // the tail.
-    const { ui } = folderFixture(["a", "b"]);
-    const header = attachedPanel(ui).querySelector<HTMLElement>(
-      `[${CONST.DATA.ROLE}="overlay"]`,
-    )!;
-    withRect(header, 40, 30);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "b1"), { effectAllowed: "" }));
-    const shell = document.createElement("div");
-    attachedPanel(ui).appendChild(shell);
-
-    handleDrop(ui, dragEvent(shell, {}, 50));
-
-    expect(move).toHaveBeenCalledWith("b1", null);
-  });
-
-  it("drops after a folder row that carries no role", () => {
-    // A folder row without its role cannot be placed relative to its block
-    // order, so the drop falls back to the tail of the role's order.
-    const { ui } = folderFixture(["a", "b"]);
-    const row = folderRowOf(ui, "b");
-    row.removeAttribute(CONST.DATA.ROLE);
-    withRect(row, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-
-    handleDrop(ui, dragEvent(row, {}, 134));
-
-    expect(move).toHaveBeenCalledWith("a1", null);
-  });
-});
-
-describe("drag — block resolution at the role edges", () => {
-  /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
-  const withRect = (row: HTMLElement, top: number, height: number): void => {
-    row.getBoundingClientRect = () =>
-      ({
-        top,
-        height,
-        bottom: top + height,
-        left: 0,
-        right: 0,
-        width: 0,
-        x: 0,
-        y: top,
-        toJSON: () => ({}),
-      }) as DOMRect;
-  };
-
-  it("drops a folder beside the block a member row belongs to", () => {
-    // A member row is not a block of its own: it belongs to the folder block
-    // above it, so dropping a folder on it places the folder beside THAT block
-    // instead of refusing a zone the user reads as a valid target.
-    const { ui } = folderFixture(["a", "b"]);
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-    const memberRow = rowOf(ui, "b1");
-    pinRect(memberRow, 100, 36);
-    const dataTransfer = { dropEffect: "" };
-
-    handleDragOver(ui, dragEvent(memberRow, dataTransfer, 130));
-
-    expect(dataTransfer.dropEffect).toBe("move");
-    expect(memberRow.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(true);
-
-    handleDrop(ui, dragEvent(memberRow, { dropEffect: "" }, 130));
-    expect(ui.c.folderLayoutView.order.overlay).toEqual(["b", "a"]);
-  });
-
-  it("places a layer after a folder block that precedes a root layer", () => {
-    // The block order can interleave a root layer between folder blocks: the
-    // position after folder "a" is that root block, not folder "b".
-    const { manager, ui } = initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [
-          { key: "a", name: "a" },
-          { key: "b", name: "b" },
-        ],
-        order: { overlay: ["a", "layer:R1", "b"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "b1",
-          name: "b1",
-          role: "overlay",
-          folder: "b",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "R1",
-          name: "R1",
-          role: "overlay",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    manager.registerLayer({ id: "R2", name: "R2", role: "overlay" });
-    const row = folderRowOf(ui, "a");
-    withRect(row, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "R2"), { effectAllowed: "" }));
-
-    handleDrop(ui, dragEvent(row, {}, 134));
-
-    expect(move).toHaveBeenCalledWith("R2", "layer:R1");
-  });
-
-  it("joins a folder row that lost its role", () => {
-    // The role is read defensively: a folder row without it still takes the
-    // layer in its middle zone, and the cross-role guard skips it rather than
-    // refusing a same-role move it cannot classify.
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
-    const row = folderRowOf(ui, "b");
-    row.removeAttribute(CONST.DATA.ROLE);
-    withRect(row, 100, 36);
-    const dataTransfer = { dropEffect: "" };
-    handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));
-
-    handleDragOver(ui, dragEvent(row, dataTransfer, 118));
-
-    expect(dataTransfer.dropEffect).toBe("move");
-    expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_INTO)).toBe(true);
-  });
-
-  it("paints a folder join marker when the drag carries no dataTransfer", () => {
-    // The affordance is optional: the pointer state must still paint when the
-    // browser omits the transfer, and the drop must still join the folder.
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({ id: "R1", name: "R1", role: "overlay" });
-    const row = folderRowOf(ui, "b");
-    withRect(row, 100, 36);
-    handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));
-    const event = {
-      target: row,
-      clientY: 118,
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn(),
-      dataTransfer: null,
-    } as unknown as DragEvent;
-
-    expect(() => handleDragOver(ui, event)).not.toThrow();
-
-    expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_INTO)).toBe(true);
-    expect(ui.listPanel.lastDragOverItem).toBe(row);
-  });
-});
-
-describe("drag — placing a layer after a folder block", () => {
-  /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
-  const withRect = (row: HTMLElement, top: number, height: number): void => {
-    row.getBoundingClientRect = () =>
-      ({
-        top,
-        height,
-        bottom: top + height,
-        left: 0,
-        right: 0,
-        width: 0,
-        x: 0,
-        y: top,
-        toJSON: () => ({}),
-      }) as DOMRect;
-  };
-
-  it("places a layer before the folder block that follows", () => {
-    // Inserting after one folder block is the same position as before the
-    // block that follows it, so the resolver names that neighbour folder.
-    const { ui } = folderFixture(["a", "b"]);
-    const row = folderRowOf(ui, "a");
-    withRect(row, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-
-    handleDrop(ui, dragEvent(row, {}, 134));
-
-    expect(move).toHaveBeenCalledWith("a1", "b");
-  });
-
-  it("places a layer after a folder that follows a root block", () => {
-    // The resolver walks the role's block list to find the folder: a root
-    // block ahead of it is not the position, so the search keeps walking.
-    const { ui } = initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [
-          { key: "a", name: "a" },
-          { key: "b", name: "b" },
-        ],
-        order: { overlay: ["layer:R0", "a", "b"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "b1",
-          name: "b1",
-          role: "overlay",
-          folder: "b",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "R0",
-          name: "R0",
-          role: "overlay",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    const row = folderRowOf(ui, "a");
-    withRect(row, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-
-    handleDrop(ui, dragEvent(row, {}, 134));
-
-    expect(move).toHaveBeenCalledWith("a1", "b");
-  });
-
-  it("places a layer before the root block that follows the folder", () => {
-    // The role's block order can interleave a root layer between folders: the
-    // position after folder "a" is that root block, not folder "b".
-    const { ui } = initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [
-          { key: "a", name: "a" },
-          { key: "b", name: "b" },
-        ],
-        order: { overlay: ["a", "layer:R0", "b"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "b1",
-          name: "b1",
-          role: "overlay",
-          folder: "b",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "R0",
-          name: "R0",
-          role: "overlay",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    const row = folderRowOf(ui, "a");
-    withRect(row, 100, 36);
-    const move = vi.spyOn(ui.c, "moveLayerToRootAt");
-    handleDragStart(ui, dragEvent(rowOf(ui, "a1"), { effectAllowed: "" }));
-
-    handleDrop(ui, dragEvent(row, {}, 134));
-
-    expect(move).toHaveBeenCalledWith("a1", "layer:R0");
-  });
-});
-
-describe("ui/list folder rows (fold)", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-    document.body.innerHTML = "";
-  });
-  afterEach(() => {
-    document.body.innerHTML = "";
-    vi.useRealTimers();
-  });
-
-  const layoutFromRoles = (
-    sections: Record<string, string[]>,
-  ): Record<string, unknown> => {
-    const keys = new Set<string>();
-    for (const list of Object.values(sections)) for (const k of list) keys.add(k);
-    return {
-      version: 2,
-      folders: [...keys].map(k => ({ key: k, name: k })),
-      order: sections,
-      members: {},
-    };
-  };
-
-  const polygonLayer = () => ({
-    options: {},
-    getBounds: () => ({ isValid: () => true }),
-  });
-
-  it("toggleFolderFold hides members and persists foldedFolders", () => {
-    const { ui } = initFixture({
-      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
-      data: [
-        {
-          id: "rd1",
-          name: "Roads",
-          role: "overlay",
-          folder: "roads",
-          layer: polygonLayer(),
-        },
-      ],
-    });
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(false);
-    toggleFolderFold(ui, "overlay", "roads");
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
-    const memberRow = ui.uiContainer!.querySelector(`[data-layer-id="rd1"]`);
-    expect(memberRow!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
-    // The in-memory fold set is the single source (persistence schedules it).
-    expect(ui.listPanel.foldedFolders["overlay::roads"]).toBe(true);
-  });
-
-  it("keeps the folded folder row visible and hides only its members (issue 10)", () => {
-    // The header is the only way back to the members, so folding must never
-    // hide it. Two classes carry two different meanings: FOLDED is the row's
-    // own state (chevron direction, accent rail), GROUP_FOLDED is "hidden
-    // because my group is folded" and belongs to the members alone. Putting
-    // GROUP_FOLDED on the header hid the whole folder from the panel.
-    const { ui } = initFixture({
-      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
-      data: [
-        {
-          id: "rd1",
-          name: "Roads",
-          role: "overlay",
-          folder: "roads",
-          layer: polygonLayer(),
-        },
-      ],
-    });
-    toggleFolderFold(ui, "overlay", "roads");
-    const folderRow = ui.uiContainer!.querySelector(`.${CONST.CLASSES.FOLDER_ROW}`)!;
-    expect(folderRow.classList.contains(CONST.CLASSES.FOLDED)).toBe(true);
-    expect(folderRow.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(false);
-    const memberRow = ui.uiContainer!.querySelector('[data-layer-id="rd1"]')!;
-    expect(memberRow.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
-  });
-
-  it("persists foldedFolders when the save debounce flushes", () => {
-    const { ui } = initFixture({
-      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
-      data: [
-        {
-          id: "rd1",
-          name: "Roads",
-          role: "overlay",
-          folder: "roads",
-          layer: polygonLayer(),
-        },
-      ],
-    });
-    // initFixture ends with real timers; take fake timers AFTER the fixture
-    // so the save debounce can be flushed deterministically.
-    vi.useFakeTimers();
-    try {
-      toggleFolderFold(ui, "overlay", "roads");
-      // Flush the persistence debounce so the foldedFolders writer runs
-      // (state.ts:38) and the record hits storage.
-      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
-      const rec = ui.c.persistence.load();
-      expect(rec.foldedFolders["overlay::roads"]).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("keyboard Enter on a folder chevron folds the folder, not the role", () => {
-    const { ui } = initFixture({
-      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
-      data: [
-        {
-          id: "rd1",
-          name: "Roads",
-          role: "overlay",
-          folder: "roads",
-          layer: polygonLayer(),
-        },
-      ],
-    });
-    const foldBtn = ui.uiContainer!.querySelector(
-      `.${CONST.CLASSES.FOLDER_ROW} .${CONST.CLASSES.FOLD_BTN}`,
-    ) as HTMLButtonElement;
-    foldBtn.focus();
-    const event = new KeyboardEvent("keydown", {
-      key: "Enter",
-      bubbles: true,
-      cancelable: true,
-    });
-    handleKeyDown(ui, event);
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
-    expect(ui.listPanel.foldedRoles.overlay).toBeUndefined();
-  });
-
-  it("whole-row click on a folder row folds the folder", () => {
-    const { ui } = initFixture({
-      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
-      data: [
-        {
-          id: "rd1",
-          name: "Roads",
-          role: "overlay",
-          folder: "roads",
-          layer: polygonLayer(),
-        },
-      ],
-    });
-    const folderRow = ui.uiContainer!.querySelector(
-      `.${CONST.CLASSES.FOLDER_ROW}`,
-    ) as HTMLElement;
-    folderRow.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
-  });
-
-  it("toggleFolderFold folds then unfolds a folder", () => {
-    const { ui } = initFixture({
-      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
-      data: [
-        {
-          id: "rd1",
-          name: "Roads",
-          role: "overlay",
-          folder: "roads",
-          layer: polygonLayer(),
-        },
-      ],
-    });
-    toggleFolderFold(ui, "overlay", "roads");
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
-    toggleFolderFold(ui, "overlay", "roads");
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(false);
-  });
-
-  it("applies the author-declared default fold to the folder row (TDD, issue 10)", () => {
-    window.CONFIG.folders = {
-      overlay: [{ name: "roads", folded: true }],
-      base: [],
-    };
-    try {
-      const { ui } = initFixture({
-        seedLayout: layoutFromRoles({ overlay: ["roads"] }),
-        data: [
-          {
-            id: "rd1",
-            name: "Roads",
-            role: "overlay",
-            folder: "roads",
-            layer: polygonLayer(),
-          },
-        ],
-      });
-      const folderRow = ui.uiContainer!.querySelector(`.${CONST.CLASSES.FOLDER_ROW}`);
-      expect(folderRow).not.toBeNull();
-      expect(folderRow!.getAttribute("aria-expanded")).toBe("false");
-      // The header carries its own fold state, never the members' hidden flag.
-      expect(folderRow!.classList.contains(CONST.CLASSES.FOLDED)).toBe(true);
-      expect(folderRow!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(false);
-      // The member row is folded too.
-      const member = ui.uiContainer!.querySelector('[data-layer-id="rd1"]');
-      expect(member!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
-    } finally {
-      delete window.CONFIG.folders;
-    }
-  });
-});
-
-describe("folder drag — beside-placement and refusal arms (round 4)", () => {
-  /** A drag event with no dataTransfer: the pointer affordance is optional. */
-  const noTransfer = (target: HTMLElement, clientY = 0): DragEvent =>
-    ({
-      target,
-      clientY,
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn(),
-      dataTransfer: null,
-    }) as unknown as DragEvent;
-
-  /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
-  const pinRect = (row: HTMLElement, top: number, height: number): void => {
-    row.getBoundingClientRect = () =>
-      ({
-        top,
-        height,
-        bottom: top + height,
-        left: 0,
-        right: 0,
-        width: 0,
-        x: 0,
-        y: top,
-        toJSON: () => ({}),
-      }) as DOMRect;
-  };
-
-  it("a folder drag over a same-role layer row with no transfer paints the beside marker", () => {
-    // A member row belongs to the folder block above it: hovering folder b's
-    // member resolves to folder b's block, which is a legal beside-placement
-    // target for a folder drag. The pointer affordance is optional, so the
-    // marker must paint without it.
-    const { ui } = folderFixture(["a", "b"]);
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-    const row = rowOf(ui, "b1");
-    pinRect(row, 100, 36);
-
-    handleDragOver(ui, noTransfer(row, 104));
-
-    expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(true);
-    expect(ui.listPanel.lastDragOverItem).toBe(row);
-  });
-
-  it("a folder drag over its own member row is a no-op", () => {
-    // A member row belongs to the folder block above it. Hovering the dragged
-    // folder's own members resolves to the dragged block, which is a no-op:
-    // the folder cannot be placed beside itself.
-    const { ui } = folderFixture(["a", "b"]);
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-    const member = rowOf(ui, "a1");
-    pinRect(member, 100, 36);
-    const over = dragEvent(member, { dropEffect: "" }, 130);
-
-    handleDragOver(ui, over);
-
-    expect(over.preventDefault).not.toHaveBeenCalled();
-    expect(member.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
-    expect(member.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(false);
-    expect(ui.listPanel.lastDragOverItem).toBeNull();
-  });
-
-  it("a folder drag over a cross-role layer row names same_role_only", () => {
-    // A layer row of the other role is not a block target: the folder can only
-    // reorder blocks inside its own section, so the refusal is named.
-    const { ui } = initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [
-          { key: "a", name: "a" },
-          { key: "b", name: "b" },
-        ],
-        order: { overlay: ["a"], base: ["b"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "b1",
-          name: "b1",
-          role: "base",
-          folder: "b",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-    const member = rowOf(ui, "b1");
-    pinRect(member, 100, 36);
-    const over = dragEvent(member, { dropEffect: "" }, 130);
-
-    handleDragOver(ui, over);
-
-    expect(showHint).toHaveBeenCalledWith(
-      ui.config.name,
-      ui.T("same_role_only"),
-      expect.anything(),
-    );
-    expect(ui.listPanel.lastDragOverItem).toBeNull();
-  });
-
-  it("a folder dragged into a folder's middle zone without a transfer still draws the refusal", () => {
-    // The "into" refusal does not depend on the pointer affordance: the dashed
-    // blocked chrome and the no_nest sentence must appear without it.
-    const { ui } = folderFixture(["a", "b"]);
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-    const b = folderRowOf(ui, "b");
-    pinRect(b, 100, 36);
-
-    handleDragOver(ui, noTransfer(b, 118));
-
-    expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(true);
-    expect(ui.listPanel.lastDragOverItem).toBe(b);
-    expect(showHint).toHaveBeenCalled();
-  });
-
-  it("a group on another group's middle zone without a transfer refuses by name", () => {
-    // Two layer groups never nest; the refusal is named whether or not the
-    // browser supplied a dataTransfer.
-    const { manager, ui } = folderFixture(["a", "b"]);
-    manager.registerLayer({
-      id: "G1",
-      name: "G1",
-      role: "overlay",
-      layer: groupLayerFixture(),
-    });
-    manager.registerLayer({
-      id: "G2",
-      name: "G2",
-      role: "overlay",
-      layer: groupLayerFixture(),
-    });
-    const row = rowOf(ui, "G2");
-    pinRect(row, 100, 36);
-    const showHint = vi.spyOn(ui.c.map.foliplus, "showHint");
-    handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
-
-    handleDragOver(ui, noTransfer(row, 118));
-
-    expect(showHint).toHaveBeenCalled();
-    expect(ui.listPanel.lastDragOverItem).toBeNull();
-  });
-
-  it("a folder dropped on a row of the other role commits nothing", () => {
-    // The else-if block-order resolution refuses a cross-role target: the drop
-    // must not move the folder into the other section.
-    const { ui } = initFixture({
-      seedLayout: {
-        version: 2,
-        folders: [
-          { key: "a", name: "a" },
-          { key: "b", name: "b" },
-        ],
-        order: { overlay: ["a"], base: ["b"] },
-        members: {},
-      },
-      data: [
-        {
-          id: "a1",
-          name: "a1",
-          role: "overlay",
-          folder: "a",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-        {
-          id: "b1",
-          name: "b1",
-          role: "base",
-          folder: "b",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-    const before = [...(ui.c.folderLayoutView.order.overlay ?? [])];
-
-    handleDrop(ui, dragEvent(rowOf(ui, "b1"), {}, 130));
-
-    expect(ui.c.folderLayoutView.order.overlay).toEqual(before);
-    expect(ui.listPanel.dragFolder).toBeNull();
-  });
-
-  it("a folder dropped on a member of its own folder commits nothing", () => {
-    // A member row belongs to the folder block above it; dropping a folder on
-    // a member of ITS OWN block resolves to the dragged block, which is a
-    // no-op rather than a reorder against itself.
-    const { ui } = folderFixture(["a", "b"]);
-    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
-    const before = [...(ui.c.folderLayoutView.order.overlay ?? [])];
-
-    handleDrop(ui, dragEvent(rowOf(ui, "a1"), {}, 130));
-
-    expect(ui.c.folderLayoutView.order.overlay).toEqual(before);
-    expect(ui.listPanel.dragFolder).toBeNull();
-  });
-
-  it("folderDropTarget returns null when no folder drag is armed", () => {
-    // The defensive guard at drag.ts:148: a dragover with no armed folder
-    // drag (dragFolder null) must no-op rather than dereference it.
-    const { ui } = initFixture({
-      data: [
-        {
-          id: "fold1",
-          name: "F1",
-          role: "overlay",
-          folder: "roads",
-          layer: { options: {}, eachLayer: vi.fn() },
-        },
-      ],
-    });
-    const row = attachedPanel(ui).querySelector(
-      `.${CONST.CLASSES.FOLDER_ROW}`,
-    ) as HTMLElement;
-    const before = row.className;
-    handleDragOver(ui, dragEvent(row));
-    expect(row.className).toBe(before);
   });
 });

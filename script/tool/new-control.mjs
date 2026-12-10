@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// script/tool/new-control — scaffolds a control and patches every registration point, so a new control cannot be half-wired
 /**
  * Scaffold a new foliplus control and patch every registration point.
  *
@@ -17,8 +18,8 @@
  * Auto-derived (no patch): test_build.py COMPONENTS, vitest index.ts glob.
  */
 import { help, parseArgs as parseArgsCore } from "../args.mjs";
-import { repoRoot } from "../build-path.mjs";
-import { FAIL, OK } from "../glyph.mjs";
+import { repoRoot } from "../build/build-path.mjs";
+import { FAIL, OK } from "../build/glyph.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, relative, resolve } from "path";
 import { pathToFileURL } from "url";

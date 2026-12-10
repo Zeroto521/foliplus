@@ -22,6 +22,16 @@ from conftest import (
 
 from foliplus import LayerControl, SearchControl
 
+from .helper_browser import (
+    expand,
+    make_search_page,
+    measure_row_highlight,
+    open_history_panel,
+    panel_up,
+    placement_geometry,
+    wait_panel_settled,
+)
+
 
 class TestSearchControlConstructor:
     """Python-side property tests."""
@@ -92,25 +102,25 @@ class TestSearchControlConstructor:
 
     def test_provider_config_passthrough(self):
         ctrl = SearchControl(
-            provider="photon", provider_config={"baseUrl": "https://x"}
+            provider="photon", provider_config={"base_url": "https://x"}
         )
-        assert ctrl.provider_config == {"baseUrl": "https://x"}
+        assert ctrl.provider_config == {"base_url": "https://x"}
 
     def test_provider_config_non_dict_raises(self):
         with pytest.raises(ValueError, match="provider_config must be a dict"):
             SearchControl(provider="photon", provider_config="nope")
 
     def test_custom_provider_dict(self):
-        ctrl = SearchControl(provider={"id": "myapi", "baseUrl": "https://x"})
-        assert ctrl.provider == {"id": "myapi", "baseUrl": "https://x"}
+        ctrl = SearchControl(provider={"id": "myapi", "base_url": "https://x"})
+        assert ctrl.provider == {"id": "myapi", "base_url": "https://x"}
 
     def test_custom_provider_dict_missing_id_raises(self):
         with pytest.raises(ValueError, match="must contain an 'id' key"):
-            SearchControl(provider={"baseUrl": "https://x"})
+            SearchControl(provider={"base_url": "https://x"})
 
     def test_provider_config_with_dict_provider_raises(self):
         with pytest.raises(ValueError, match="only valid with a built-in"):
-            SearchControl(provider={"id": "myapi"}, provider_config={"baseUrl": "x"})
+            SearchControl(provider={"id": "myapi"}, provider_config={"base_url": "x"})
 
     def test_provider_not_str_or_dict_raises(self):
         with pytest.raises(ValueError, match="provider must be a str or dict"):
@@ -127,18 +137,18 @@ class TestSearchControlProviderConfig:
     def test_provider_config_serialized_in_config(self):
         ctrl = SearchControl(
             provider="pelias",
-            provider_config={"baseUrl": "https://geocode.example.com"},
+            provider_config={"base_url": "https://geocode.example.com"},
         )
         assert_config_block(
             ctrl,
             {
                 "provider": "pelias",
-                "provider_config": {"baseUrl": "https://geocode.example.com"},
+                "provider_config": {"base_url": "https://geocode.example.com"},
             },
         )
 
     def test_custom_provider_serialized_in_config(self):
-        provider = {"id": "myapi", "baseUrl": "https://x.example.com"}
+        provider = {"id": "myapi", "base_url": "https://x.example.com"}
         ctrl = SearchControl(provider=provider)
         assert_config_block(ctrl, {"provider": provider})
 
@@ -191,20 +201,8 @@ class TestSearchControlRendering:
 class TestSearchControlBrowser:
     """Browser-based smoke tests for SearchControl."""
 
-    def _make_page(self, browser, tmp_path, **kwargs):
-        m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-        SearchControl(**kwargs).add_to(m)
-        html = m.get_root().render()
-        page, errors = make_browser_page(browser, tmp_path, html, "search")
-        page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
-        return page, errors
-
-    def _expand(self, page):
-        """Click the toggle button and wait for the expanded state."""
-        page.evaluate(_js("SearchControl/click_toggle_btn"))
-        page.wait_for_selector(
-            ".foliplus-search.foliplus-is-expanded", state="attached", timeout=5000
-        )
+    _make_page = staticmethod(make_search_page)
+    _expand = staticmethod(expand)
 
     def test_initial_mode_addr(self, browser, tmp_path):
         """Verify that mode='addr' renders the address-search UI
@@ -441,6 +439,29 @@ class TestSearchControlBrowser:
                 f"Placeholder should not be empty, got: '{placeholder}'"
             )
 
+    @pytest.mark.browser
+    def test_result_row_uses_menu_row_height(self, browser, tmp_path):
+        """A search result row resolves to the shared menu-row height."""
+        with use_page(self._make_page, browser, tmp_path) as (page, errors):
+            # A seeded coord-history entry renders a result row offline.
+            page.evaluate(_js("SearchControl/seed_history_entry"))
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
+            self._expand(page)
+            page.wait_for_selector(
+                ".foliplus-search-result-item", state="attached", timeout=5000
+            )
+            row = page.evaluate(
+                _js("_row_metrics"), {"selector": ".foliplus-search-result-item"}
+            )
+            assert row.get("ok"), row
+            assert row["minHeight"] == row["menuRowToken"], (
+                "search result row is not --foliplus-menu-row-h: "
+                f"{row['minHeight']} != {row['menuRowToken']}"
+            )
+            assert row["boxSizing"] == "border-box"
+            assert not errors, f"JS errors: {errors}"
+
     def test_coord_history_click_restores_coord_display(self, browser, tmp_path):
         """Clicking a coord history entry puts the coord display into the
         input so it matches what the panel shows (the reverse-geocoded
@@ -534,9 +555,7 @@ class TestSearchControlBrowser:
             assert after_bottom["zoom"] == zoom_before, (zoom_before, after_bottom)
 
             # Scroll back to the top boundary and keep wheeling up: no zoom.
-            page.evaluate(
-                "() => { const p = document.querySelector('.foliplus-search-result-panel'); p.scrollTop = 0; }"
-            )
+            assert page.evaluate(_js("SearchControl/scroll_panel_to_top"))
             page.mouse.move(after_bottom["wheelX"], after_bottom["wheelY"])
             page.mouse.wheel(0, -240)
             page.wait_for_timeout(200)
@@ -562,260 +581,4 @@ class TestSearchControlBrowser:
             assert result and result.get("ok"), result
             assert result["anyScrolled"], result
             assert result["allActiveInView"], result
-            assert not errors, f"JS errors: {errors}"
-
-
-def _panel_up(geom: dict) -> bool:
-    """True when the panel carries the up class (the class-list form).
-
-    The null assertion matters: `panelUp == panelUp` would false-pass when the
-    panel is fully dropped (None == None), so reading the class name forces the
-    empty-panel case to fail loudly instead."""
-    cls = geom["panelClass"]
-    assert cls is not None, "placement panel missing: panelClass is None"
-    return "foliplus-search-result-panel-up" in cls.split()
-
-
-class TestSearchControlPlacementBrowser:
-    """B-probes: floating panel placement geometry (S2b acceptance).
-
-    Exercises the kernel-driven placement: side flip (B1/B2), horizontal clamp
-    on a small viewport (B3), max-height scroll cap (B4), the map-container
-    boundary (B5), and the re-pin flush after a resize (B6).
-    """
-
-    def _make_page(self, browser, tmp_path, **kwargs):
-        m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-        SearchControl(**kwargs).add_to(m)
-        html = m.get_root().render()
-        page, errors = make_browser_page(browser, tmp_path, html, "placement")
-        page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
-        return page, errors
-
-    def _open_history_panel(self, page, count=1):
-        """Seed history and expand the control to mount the floating panel."""
-        page.evaluate(_js("SearchControl/seed_many_history"), count)
-        page.reload(wait_until="domcontentloaded")
-        page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
-        page.evaluate(_js("SearchControl/click_toggle_btn"))
-        page.wait_for_selector(
-            ".foliplus-search-result-item", state="attached", timeout=5000
-        )
-
-    def _wait_panel_settled(self, page):
-        """Wait for the shared menu entrance animation to finish so the rect
-        reflects the final (post-fade) position."""
-        page.wait_for_function(
-            _js("SearchControl/read_result_panel_settled"), timeout=8000
-        )
-
-    def _geometry(self, page):
-        return page.evaluate(_js("SearchControl/read_placement_geometry"))
-
-    def test_b1_flip_above_at_bottom(self, browser, tmp_path):
-        """B1: control at the viewport bottom -> panel flips above the trigger."""
-        with use_page(self._make_page, browser, tmp_path, position="bottomleft") as (
-            page,
-            errors,
-        ):
-            self._open_history_panel(page)
-            g = self._geometry(page)
-            p, c, v = g["panel"], g["control"], g["viewport"]
-            assert p is not None, "panel not mounted"
-            assert p["bottom"] <= v["innerHeight"] + 1, (
-                f"panel bottom {p['bottom']} exceeds viewport {v['innerHeight']}"
-            )
-            assert p["bottom"] <= c["top"] + 1, (
-                f"panel did not flip above the trigger: bottom {p['bottom']} > top {c['top']}"
-            )
-            assert _panel_up(g), f"panel did not flip above: class={g['panelClass']!r}"
-            assert not errors, errors
-
-    def test_b2_below_at_top(self, browser, tmp_path):
-        """B2: control at the viewport top -> panel stays below the trigger."""
-        with use_page(self._make_page, browser, tmp_path, position="topleft") as (
-            page,
-            errors,
-        ):
-            self._open_history_panel(page)
-            g = self._geometry(page)
-            p, c = g["panel"], g["control"]
-            assert p is not None, "panel not mounted"
-            assert p["top"] >= -1, f"panel top {p['top']} spills above the viewport"
-            assert p["top"] >= c["bottom"] - 1, (
-                f"panel is not below the trigger: top {p['top']} < bottom {c['bottom']}"
-            )
-            assert not _panel_up(g), (
-                f"panel has an up class but should stay below: class={g['panelClass']!r}"
-            )
-            assert not errors, errors
-
-    def test_b3_horizontal_clamp_small_screen(self, browser, tmp_path):
-        """B3: 360px viewport -> the panel stays inside the viewport horizontally."""
-        with use_page(self._make_page, browser, tmp_path, position="topright") as (
-            page,
-            errors,
-        ):
-            page.set_viewport_size({"width": 360, "height": 640})
-            page.wait_for_timeout(300)
-            self._open_history_panel(page)
-            g = self._geometry(page)
-            p, v = g["panel"], g["viewport"]
-            assert p is not None, "panel not mounted"
-            assert p["left"] >= -1, f"panel left {p['left']} spills left"
-            assert p["right"] <= v["innerWidth"] + 1, (
-                f"panel right {p['right']} exceeds viewport width {v['innerWidth']}"
-            )
-            assert not errors, errors
-
-    def test_b4_max_height_scroll_cap(self, browser, tmp_path):
-        """B4: tall history -> panel caps its height and scrolls, staying in view."""
-        with use_page(self._make_page, browser, tmp_path, position="topleft") as (
-            page,
-            errors,
-        ):
-            self._open_history_panel(page, count=30)
-            g = self._geometry(page)
-            p, v = g["panel"], g["viewport"]
-            assert p is not None, "panel not mounted"
-            max_h = float(g["panelComputed"]["maxHeight"].replace("px", ""))
-            assert max_h <= v["innerHeight"] + 1, (
-                f"max-height {max_h} exceeds viewport {v['innerHeight']}"
-            )
-            # Death-shape: the max-height must not collapse (a "max-height: 0"
-            # or absent floor would pass the <= viewport check alone). The panel
-            # keeps at least 2 result rows visible.
-            assert max_h >= 2 * g["itemHeight"], (
-                f"max-height {max_h} below 2 rows ({g['itemHeight']} px each)"
-            )
-            assert (
-                g["panelScroll"]["scrollHeight"] > g["panelScroll"]["clientHeight"]
-            ), "tall panel must scroll (scrollHeight > clientHeight)"
-            assert p["top"] >= -1 and p["bottom"] <= v["innerHeight"] + 1, (
-                "panel spills outside the viewport vertically"
-            )
-            assert not errors, errors
-
-    def test_b5_map_container_boundary(self, browser, tmp_path):
-        """B5: the panel stays inside the map container (the placement bounds).
-
-        The map is shrunk to a 600x400 box (smaller than the viewport) BEFORE the
-        panel opens, so the kernel clamps to the smaller map bounds rather than the
-        full viewport. The shrink must happen after the reload — the reload resets
-        the CSS width/height override.
-        """
-        with use_page(self._make_page, browser, tmp_path, position="topleft") as (
-            page,
-            errors,
-        ):
-            # Seed + reload WITHOUT the toggle (the reload would reset the size).
-            page.evaluate(_js("SearchControl/seed_many_history"), 1)
-            page.reload(wait_until="domcontentloaded")
-            page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
-            # Shrink the map to a 600x400 box (smaller than the viewport).
-            page.evaluate(
-                _js("SearchControl/set_map_box"), {"width": 600, "height": 400}
-            )
-            page.wait_for_timeout(300)
-            page.evaluate(_js("SearchControl/click_toggle_btn"))
-            page.wait_for_selector(
-                ".foliplus-search-result-item", state="attached", timeout=5000
-            )
-            g = self._geometry(page)
-            p, m, v = g["panel"], g["mapRect"], g["viewport"]
-            assert p is not None, "panel not mounted"
-            assert m["width"] < v["innerWidth"], (
-                f"map not shrunk: {m['width']} vs viewport {v['innerWidth']}"
-            )
-            assert m["height"] < v["innerHeight"], (
-                f"map not shrunk: {m['height']} vs viewport {v['innerHeight']}"
-            )
-            assert p["left"] >= m["left"] - 1, (
-                f"panel left {p['left']} < map left {m['left']}"
-            )
-            assert p["right"] <= m["right"] + 1, (
-                f"panel right {p['right']} > map right {m['right']}"
-            )
-            assert p["top"] >= m["top"] - 1, (
-                f"panel top {p['top']} < map top {m['top']}"
-            )
-            assert p["bottom"] <= m["bottom"] + 1, (
-                f"panel bottom {p['bottom']} > map bottom {m['bottom']}"
-            )
-            assert not errors, errors
-
-    def test_b6_repin_stays_flush(self, browser, tmp_path):
-        """B6: resizing keeps the panel flush with the trigger and inside bounds."""
-        with use_page(self._make_page, browser, tmp_path, position="topleft") as (
-            page,
-            errors,
-        ):
-            self._open_history_panel(page)
-            self._wait_panel_settled(page)
-            g1 = self._geometry(page)
-            page.set_viewport_size({"width": 1000, "height": 600})
-            self._wait_panel_settled(page)
-            g2 = self._geometry(page)
-            assert g1["panel"] is not None and g2["panel"] is not None, (
-                "panel not mounted"
-            )
-            # The gap between the panel and the trigger must be preserved (flush).
-            d1 = g1["panel"]["top"] - g1["control"]["bottom"]
-            d2 = g2["panel"]["top"] - g2["control"]["bottom"]
-            assert abs(d1 - d2) < 3, f"top gap changed on resize: {d1} -> {d2}"
-            l1 = g1["panel"]["left"] - g1["control"]["left"]
-            l2 = g2["panel"]["left"] - g2["control"]["left"]
-            assert abs(l1 - l2) < 3, f"left gap changed on resize: {l1} -> {l2}"
-            # Death-shape: a flip to the other side would keep |Δgap| small, so
-            # also assert the side is stable across the resize.
-            assert _panel_up(g1) == _panel_up(g2), (
-                f"panel flipped on resize: before class={g1['panelClass']!r}, after class={g2['panelClass']!r}"
-            )
-            p2, v2 = g2["panel"], g2["viewport"]
-            assert p2["top"] >= -1 and p2["bottom"] <= v2["innerHeight"] + 1, (
-                "panel spills outside the viewport after resize"
-            )
-            assert not errors, errors
-
-
-class TestSearchPanelTouchBrowser:
-    """A touch drag over the result panel scrolls it instead of the map."""
-
-    def test_touch_drag_over_the_result_panel_does_not_pan_the_map(
-        self, touch_browser, tmp_path
-    ):
-        m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-        SearchControl(mode="addr").add_to(m)
-        html = m.get_root().render()
-        with use_page(make_browser_page, touch_browser, tmp_path, html, "search") as (
-            page,
-            errors,
-        ):
-            page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
-            # 25 history entries overflow the panel, so it can actually scroll.
-            page.evaluate(snippet("SearchControl/seed_search_history"))
-            page.reload(wait_until="domcontentloaded")
-            page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
-            page.evaluate(
-                "document.querySelector('.foliplus-search .foliplus-toggle-btn')?.click()"
-            )
-            page.wait_for_selector(
-                ".foliplus-search.foliplus-is-expanded", state="attached", timeout=5000
-            )
-            page.wait_for_timeout(400)
-            rect = page.evaluate(
-                f"({snippet_fn('common/element_rect')})('.foliplus-search-result-panel')"
-            )
-            scrolled = f"({snippet_fn('common/read_scroll_top')})('.foliplus-search-result-panel')"
-            st0 = page.evaluate(scrolled)
-            before = map_center_zoom(page)
-            touch_drag(
-                page,
-                rect["x"] + rect["w"] / 2,
-                rect["y"] + rect["h"] / 2,
-                rect["y"] + rect["h"] / 2 - 100,
-            )
-            page.wait_for_timeout(300)
-            assert_map_unchanged(before, map_center_zoom(page))
-            assert page.evaluate(scrolled) != st0
             assert not errors, f"JS errors: {errors}"

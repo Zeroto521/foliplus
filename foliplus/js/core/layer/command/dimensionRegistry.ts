@@ -1,0 +1,151 @@
+// core/layer/command/dimensionRegistry — the one dimension registry: what dimensions exist and which intent keys they own.
+//
+// Before this table the same facts lived in four places: intent.ts (INTENT /
+// LIVE / STYLE_KEYS / LayerOverride), persistence.ts (PARSE_OVERRIDE plus its
+// helper parsers), ui/style/dimTable.ts (STYLE_DIM_TABLE) and ui/style/
+// registry.ts (the per-dimension descriptors). Adding a dimension meant editing
+// all four. Now this table is the single data source; the projections it feeds
+// (LIVE / STYLE_KEYS / PARSE_OVERRIDE / OVERRIDE_VALUES) live control-side,
+// where their only consumers are, so the shared runtime pays for the data once
+// and not for the behaviour every control does not use. Persisted shapes and
+// RECORD_VERSION do not change: only where the declarations live.
+//
+// Scope rule: this file owns declarative data only. Panel rows, gates, writes
+// and disk parsers still belong to the control-side LayerDimension descriptor;
+// the registry supplies the key, intent keys and typed-presence rule each one
+// must use, so the two cannot disagree on what a dimension is.
+import { DIM } from "../const.js";
+import { INTENT, type IntentKey } from "../intent.js";
+
+/** Typed-presence rule tag for one intent key. The predicate itself lives
+ *  control-side; the tag is data so the shared runtime does not carry the
+ *  closures for keys only the panel reads. */
+type LiveRule =
+  | "any"
+  | "boolean"
+  | "string"
+  | "number"
+  | "finiteNumber"
+  | "array"
+  | "valueConfig"
+  | "styleMode"
+  | "icon"
+  | "hex7"
+  | "percent";
+
+/** One intent key owned by a dimension. A key with provenance also owns a
+ *  persisted override slot and a control-side disk parser. */
+interface IntentSpec {
+  /** The INTENT word this key is spelled with. */
+  key: IntentKey;
+  /** True when a user write on this key stamps provenance (LayerOverride). */
+  provenance: boolean;
+  /** Typed-presence rule: is the stored value the type the key promises? */
+  live: LiveRule;
+}
+
+/** The read seam for a dimension: the module under resolve/dimension and
+ *  the function that resolves a dimension value from the OrderDoc/View. This
+ *  table models read seams only: control-side provider/write/style seams
+ *  (e.g. borderPatchFromProvider, labelFromProvider) are not declared here;
+ *  they are registered in PROVIDER_ALLOWLIST in
+ *  test/js/guard/dimension-registry.test.ts instead. The guard locks the pair
+ *  against the modules on disk, so a module cannot appear twice and a renamed
+ *  function cannot leave a stale entry. */
+interface DimensionRead {
+  module: string;
+  fn: string;
+}
+
+/** A dimension's declarative facts: its key, the intent specs it owns, and
+ *  the one read seam when it has a resolve module.
+ *  Visibility and name are non-panel dimensions that still own intent keys. */
+interface DimensionSpec {
+  key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
+  intent: readonly IntentSpec[];
+  read?: DimensionRead;
+}
+
+const DIMENSION_REGISTRY = [
+  {
+    key: "visible",
+    intent: [{ key: INTENT.VISIBLE, provenance: true, live: "boolean" }],
+    read: { module: "visibility", fn: "visibilityOf" },
+  },
+  {
+    key: DIM.FILL,
+    intent: [
+      { key: INTENT.FILL_COLOR, provenance: true, live: "string" },
+      { key: INTENT.FILL_OPACITY, provenance: true, live: "number" },
+      { key: INTENT.FILL_VALUE, provenance: true, live: "valueConfig" },
+      { key: INTENT.FILL_MODE, provenance: true, live: "styleMode" },
+    ],
+  },
+  {
+    key: DIM.BORDER,
+    read: { module: "border", fn: "borderPatch" },
+    intent: [
+      { key: INTENT.BORDER_COLOR, provenance: true, live: "string" },
+      { key: INTENT.BORDER_WEIGHT, provenance: true, live: "number" },
+      { key: INTENT.BORDER_VALUE, provenance: true, live: "valueConfig" },
+      { key: INTENT.BORDER_STYLE_MODE, provenance: true, live: "styleMode" },
+    ],
+  },
+  {
+    key: DIM.OPACITY,
+    read: { module: "opacity", fn: "opacityOf" },
+    intent: [{ key: INTENT.OPACITY, provenance: true, live: "number" }],
+  },
+  {
+    key: DIM.ZOOM_RANGE,
+    intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
+  },
+  {
+    key: DIM.SIZE,
+    intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
+  },
+  {
+    key: DIM.ICON,
+    read: { module: "icon", fn: "glyphColorOf" },
+    intent: [{ key: INTENT.ICON, provenance: true, live: "icon" }],
+  },
+  {
+    key: DIM.ICON_COLOR,
+    intent: [
+      { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
+      { key: INTENT.ICON_COLOR_OPACITY, provenance: true, live: "percent" },
+    ],
+  },
+  {
+    key: DIM.MARKER_COLOR,
+    intent: [
+      { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
+      { key: INTENT.MARKER_COLOR_OPACITY, provenance: true, live: "percent" },
+    ],
+  },
+  {
+    key: DIM.LABEL,
+    intent: [{ key: INTENT.LABEL, provenance: false, live: "any" }],
+    read: { module: "label", fn: "labelOf" },
+  },
+  {
+    key: "name",
+    intent: [{ key: INTENT.NAME, provenance: false, live: "string" }],
+  },
+] as const satisfies readonly DimensionSpec[];
+
+/** Intent key -> the one dimension that owns it. Derived from the table, so a
+ *  key cannot be claimed twice and a consumer routes through the owner instead
+ *  of re-spelling the pair. */
+const INTENT_DIMENSION: ReadonlyMap<IntentKey, DimensionSpec["key"]> = new Map(
+  DIMENSION_REGISTRY.flatMap(dimension =>
+    dimension.intent.map(spec => [spec.key, dimension.key] as const),
+  ),
+);
+
+/** The dimension owning an intent key, or undefined for a foreign key. */
+const dimensionOfIntentKey = (key: IntentKey): DimensionSpec["key"] | undefined =>
+  INTENT_DIMENSION.get(key);
+
+export { DIMENSION_REGISTRY, dimensionOfIntentKey };
+export type { IntentSpec, LiveRule };

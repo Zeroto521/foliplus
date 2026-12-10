@@ -202,3 +202,12 @@ describe("Nominatim provider — normalizers", () => {
     expect(items[0].display_name).toBe("");
   });
 });
+
+describe("provider base URL normalization", () => {
+  it("publishes the same normalized base URL the identity key uses", () => {
+    const selfHosted = createNominatim("  https://geo.example.com/  ");
+
+    expect(selfHosted.baseUrl).toBe("https://geo.example.com");
+    expect(selfHosted.id).toBe("nominatim@https://geo.example.com");
+  });
+});

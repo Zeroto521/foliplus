@@ -18,11 +18,11 @@ async () => {
 
   const stored = () => {
     const key = Object.keys(localStorage).find(k =>
-      k.startsWith("foliplus_layer_state_"),
+      k.startsWith("foliplus_layer_doc_"),
     );
     if (!key) return null;
     const record = JSON.parse(localStorage.getItem(key));
-    const entry = record && record.layers ? record.layers[lid()] : null;
+    const entry = record?.intent?.layers ? record.intent.layers[lid()] : null;
     if (!entry) return null;
     return {
       visible: "visible" in entry ? entry.visible : null,

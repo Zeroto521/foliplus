@@ -103,11 +103,15 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
   set fillStyle(_: unknown) {},
 })) as any;
 
+// Build-time macros are normally inlined by esbuild. Entry-level unit tests
+// import the source directly, so provide deterministic defaults before imports;
+// runtime tests may still override them with vi.stubGlobal.
+vi.stubGlobal("__FOLIPLUS_VERSION__", "test-version");
+vi.stubGlobal("__FOLIPLUS_SCHEMA__", "test-schema");
+
 // Mock window.foliplus runtime (must be set before module imports that capture it)
 window.foliplus = {
-  showHint: vi.fn(),
-  hideHint: vi.fn(),
-  registerHintIcon: vi.fn(),
+  hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
   geocode: vi.fn(),
   reverseGeocode: vi.fn(() => Promise.resolve("")),
   cacheSuggestion: vi.fn(),
@@ -182,8 +186,7 @@ window.CONFIG = makeConfig("SearchControl", {
 });
 window.map = {
   foliplus: {
-    showHint: vi.fn(),
-    hideHint: vi.fn(),
+    hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
   },
   flyTo: vi.fn(),
   addLayer: vi.fn(),

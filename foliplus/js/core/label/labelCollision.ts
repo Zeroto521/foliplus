@@ -14,6 +14,7 @@
 //      width. Labels are flat horizontal bars, so readability fails
 //      horizontally; judging on that axis (not 2D area) is what keeps a light
 //      edge graze from flickering a label out.
+import { HIDE_OVERLAP, hides } from "./hide.js";
 
 /** Axis-aligned pixel box, container-relative. */
 interface Box {
@@ -30,14 +31,6 @@ interface PlacedLabel {
   /** 0–100; the lowest values drop out first when two labels overlap heavily. */
   priority: number;
 }
-
-/**
- * A label is hidden only when the horizontal overlap covers at least this
- * fraction of the narrower label's width. 0.75 lets labels coexist while merely
- * grazing or overlapping lightly, and only drops one when they are effectively
- * stacked.
- */
-const HIDE_OVERLAP = 0.75;
 
 /**
  * Collision grid cell size, in container pixels — around one label, so a label
@@ -64,27 +57,6 @@ const GRID_THRESHOLD = 256;
  * guards against a broken or deliberately unbounded box.
  */
 const GRID_MAX_SPAN = 4096;
-
-/** Horizontal overlap width of two boxes, or 0 when they do not overlap on the
- *  x-axis. */
-const horizontalOverlap = (a: Box, b: Box): number =>
-  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
-
-/** Vertical overlap height of two boxes, or 0 when they do not overlap on the
- *  y-axis. */
-const verticalOverlap = (a: Box, b: Box): number =>
-  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-
-/** True when two labels overlap enough on screen to warrant hiding one.
- *  `hides(a, b) ≡ hides(b, a)` — symmetric by `Math.min` and the symmetric
- *  y-overlap test, so the sweep's argument order is irrelevant.
- *
- *  `overlap` is the caller's threshold, defaulted to {@link HIDE_OVERLAP}: how
- *  much of the narrower label must be covered before one of them drops. Only the
- *  caller knows its label shape — flat bars tolerate the default, taller or
- *  boxier ones may want more before a hide is worth it. */
-const hides = (a: Box, b: Box, overlap: number = HIDE_OVERLAP): boolean =>
-  verticalOverlap(a, b) > 0 && horizontalOverlap(a, b) >= Math.min(a.w, b.w) * overlap;
 
 /**
  * Which labels survive one pass: for every heavily-overlapping group the
@@ -212,5 +184,5 @@ const intersects = (a: Box, b: Box): boolean =>
 const withinRect = <T extends PlacedLabel>(labels: readonly T[], rect: Box): T[] =>
   labels.filter(label => intersects(label.box, rect));
 
-export { HIDE_OVERLAP, hides, planVisible, withinRect };
+export { HIDE_OVERLAP, planVisible, withinRect };
 export type { Box };

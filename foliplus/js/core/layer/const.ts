@@ -1,6 +1,6 @@
-// core constants — shared by LayerInfoRegistry / PaneManager.
+// core/layer/const — shared by LayerInfoRegistry / PaneManager.
 // Pure values, no DOM / CONFIG dependency. Re-exported by LayerControl/const.
-import type { LayerKind } from "./type.js";
+import { BORDER_WEIGHT } from "#platform/format.js";
 
 /** Layer-stack z bases — the "layer z" family. Values are frozen; the
  *  three-family z policy table (layer / control / export) lives in
@@ -8,6 +8,31 @@ import type { LayerKind } from "./type.js";
 const Z_INDEX = { BASE: 600, TILE_BASE: 200, STEP: 10 };
 
 const RECURSION = { PANE_DEPTH: 5, LAYER_DEPTH: 10 };
+
+/** One dimension's provenance in a style snapshot — who owns the effective
+ *  value right now. INTENT: a stored user override; AUTHOR: declared default
+ *  still in force; DECLARED: Python CONFIG seeded a declared value; NONE: the
+ *  gate rejects the layer for this dimension. One vocabulary; the
+ *  StyleProvenance type and every consumer derive from it. */
+const STYLE_PROVENANCE = {
+  INTENT: "intent",
+  AUTHOR: "author",
+  DECLARED: "declared",
+  NONE: "none",
+} as const;
+
+/** One dimension's provenance in a style snapshot, derived from the table so
+ *  the read face and the stored values cannot drift. `intent` = a stored user
+ *  override; `author` = declared default still in force; `declared` = Python
+ *  CONFIG seeded a declared value; `none` = the gate rejects the dimension. */
+type StyleProvenance = (typeof STYLE_PROVENANCE)[keyof typeof STYLE_PROVENANCE];
+
+/** The `uiIntent` vocabulary — UI-only metadata a visibility write may carry.
+ *  `REVEAL` asks the panel to show a row (unfold it, scroll it into view,
+ *  briefly highlight) without touching stored visibility; `NONE` is the
+ *  explicit "no UI work" value. The words cross the LayerAPI boundary, so they
+ *  live in one table and `UIIntent` (query/type.ts) derives from it. */
+const UI_INTENT = { REVEAL: "reveal", NONE: "none" } as const;
 
 /** Upper bound on memoised child-pane discovery results. Entries are keyed by
  *  `L.stamp`, which Leaflet never reuses, so layer churn would otherwise
@@ -95,7 +120,7 @@ const ROLE = { OVERLAY: "overlay", BASE: "base" } as const;
  *  | "solid" | "cluster" | "custom"). Owned by core so the factory, registry,
  *  and surface probe stamp and compare against one definition; `LayerKind` in
  *  type.ts derives from it, so the vocabulary cannot drift. */
-const KIND = {
+const LAYER_KIND = {
   TILE: "tile",
   VECTOR: "vector",
   CANVAS: "canvas",
@@ -103,14 +128,6 @@ const KIND = {
   CLUSTER: "cluster",
   CUSTOM: "custom",
 } as const;
-
-/** Layer kinds that own no feature tree — no addressable geometry and no
- *  `feature.properties`. A tile basemap paints through a renderer, a solid
- *  face is one flat fill, and a self-drawn canvas is imagery; none of the
- *  three exposes individual features. Defined here so a kind gate elsewhere
- *  reads one triple instead of restating it (HeatmapControl's point scan,
- *  LabelManager's label repaint). */
-const NO_FEATURE_TREE_KINDS = new Set<LayerKind>([KIND.TILE, KIND.SOLID, KIND.CANVAS]);
 
 /** Dimension-key names — the shared word face of `LayerDimension.key`,
  *  `DIM_ORDER`, and the capability slots ("opacity" | "fill" | "size" |
@@ -129,10 +146,27 @@ const DIM = {
   LABEL: "label",
 } as const;
 
+/** Shared bounds for a layer's fixed pixel radius (CircleMarker only). One
+ *  home so the number field, the persistence parser and the write path cannot
+ *  drift apart. Moved here from LayerControl/const so the dimension registry
+ *  can parse the stored value without importing the control layer. */
+const SIZE = {
+  MIN: 1,
+  MAX: 64,
+  STEP: 1,
+  /** The value an empty entry lands on. Matches the CircleMarker radius an
+   *  author gets without specifying one (folium 0.20.0 and Leaflet both
+   *  default to 10), so a cleared field returns to where a freshly drawn,
+   *  un-declared marker sits. Only reachable through the invalid-input branch
+   *  and the no-leaf fallback — never a bound. */
+  DEFAULT: 10,
+} as const;
+
 /** Capability-tier names — how a surface honestly carries a write
  *  ("native" | "pane" | "none"). The `LayerCapabilities` slots' value face:
  *  `detectCapabilities` stamps these, the style gates and the executor
- *  compare against them. Slot *names* stay plain property identifiers. */
+ *  compare against them. `CapTier` in `runtime/type.ts` derives from it, so
+ *  the vocabulary cannot drift. Slot *names* stay plain property identifiers. */
 const CAP_TIER = {
   NATIVE: "native",
   PANE: "pane",
@@ -149,7 +183,11 @@ const CAP_TIER = {
  *  per-layer marker-shadow pane a `LayerSurface` synthesizes (see
  *  `addShadowPane` there). Keeping it in this vocabulary is what lets z
  *  arithmetic and the focus rules price or exclude it without a name-pattern
- *  check. */
+ *  check.
+ *
+ *  This is the pane vocabulary, NOT the layer vocabulary: `PANE_ROLE.BASE` and
+ *  `ROLE.BASE` are both the string "base" but answer different questions (which
+ *  pane vs which layer), so never compare, log or pin one as the other. */
 const PANE_ROLE = {
   BASE: "base",
   SUB: "sub",
@@ -205,12 +243,16 @@ export {
   FALLBACK_PANE_PREFIX,
   GEOM_TYPE,
   HIDDEN,
-  KIND,
-  NO_FEATURE_TREE_KINDS,
+  LAYER_KIND,
   PANE_NAME_PATTERN,
   PANE_OWNER,
   PANE_ROLE,
+  BORDER_WEIGHT,
   RECURSION,
   ROLE,
+  SIZE,
+  STYLE_PROVENANCE,
+  UI_INTENT,
   Z_INDEX,
 };
+export type { StyleProvenance };

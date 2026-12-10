@@ -9,18 +9,24 @@ import type { LayerUI } from "../surface.js";
 import {
   cursorRef,
   getNavigableItems,
+  reconcileCursorAfterFold,
   reconcileCursorByIdentity,
   restoreCursor,
   syncListCursor,
 } from "./cursor.js";
+import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.js";
+/* istanbul ignore next -- import line, not an executable statement. */
+import { ROW_KEY_PREFIX, ROW_KIND } from "./railVocabulary.js";
+import { rolesWithHeader } from "./rolesWithHeader.js";
+/* istanbul ignore next -- import line, not an executable statement. */
+import { buildRowFrame, commitRowFrame, publishRowFrame } from "./rowFrame.js";
+/* istanbul ignore next -- type-only import, not an executable statement. */
+import type { RowModel } from "./rowModel.js";
 import {
-  applyRowView,
-  buildRowCell,
   countLabelTitle,
   countTooltip,
   displayName,
   roleCountText,
-  writeTriState,
 } from "./rowView.js";
 import {
   type RoleAggregates,
@@ -29,20 +35,68 @@ import {
   syncToggleAll,
 } from "./visibility.js";
 import {
+  type LayerInfo,
   type LayerRole,
+  ORDER_KIND,
+  type ProjectedEntry,
   ROLE,
+  ROLE_ORDER,
+  folderDocKey,
   folderEntries,
   folderOf,
-  groupByFolder,
-  roleBlocks,
+  layerKeyOf,
 } from "#core/layer/index.js";
-import { dom, updateItemLabel } from "#platform/dom.js";
+import { dom } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
-import { finishSlidersIn, sectionDivider } from "#ui/index.js";
+import {
+  applyExpandedA11y,
+  createCheckbox,
+  finishSlidersIn,
+  sectionDivider,
+  triStateOf,
+} from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { effectiveFolderFolded } from "#control/LayerControl/declaredFolder.js";
-import { effectiveRoleFolded } from "#control/LayerControl/declaredRole.js";
+import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
+
+type BranchEntry = Extract<ProjectedEntry, { members: LayerInfo[] }>;
+type OrderView = ReturnType<LayerUI["c"]["orderView"]>;
+type MemberSlot = { branchKey: string; isLast: boolean };
+type ViewIndex = {
+  branches: Map<string, Map<string, BranchEntry>>;
+  members: Map<string, Map<string, MemberSlot>>;
+};
+
+// One index per resolved View object (the controller reuses lastView until the
+// next applyDoc), not per row and not per draw. Shared by both reads, it
+// avoids a second registry projection or a linear scan of
+// View.entries on every pass.
+const viewIndexByView = new WeakMap<OrderView, ViewIndex>();
+const indexOfView = (view: OrderView): ViewIndex => {
+  let index = viewIndexByView.get(view);
+  if (!index) {
+    index = { branches: new Map(), members: new Map() };
+    for (const role of Object.keys(view.entries) as LayerRole[]) {
+      const branches = new Map<string, BranchEntry>();
+      const members = new Map<string, MemberSlot>();
+      for (const entry of view.entries[role]) {
+        if (!isBranchEntry(entry)) continue;
+        branches.set(entry.key, entry);
+        const lastId = entry.members[entry.members.length - 1]?.id;
+        for (const member of entry.members) {
+          members.set(member.id, {
+            branchKey: entry.key,
+            isLast: member.id === lastId,
+          });
+        }
+      }
+      index.branches.set(role, branches);
+      index.members.set(role, members);
+    }
+    viewIndexByView.set(view, index);
+  }
+  return index;
+};
 
 /** Full re-scan of every row (used on attach/fold-toggle). Idempotent —
  *  re-run on each CONTROL_ATTACHED so late-registering components are
@@ -52,16 +106,26 @@ import * as SVGs from "#control/LayerControl/icon.js";
  *  that own the panel — attach, the init timer, the control-attached re-run and
  *  `rebuildList` — finish their own rows, counts and readiness first, and only
  *  they know when that is done. */
-const initTypesAndVisibility = (ui: LayerUI): ProjectionBatch => {
-  // The color basemap is a first-class base-role layer: `getColorSurface`
-  // registers it and returns the surface; a re-run is a no-op. Only after the
-  // registry entry exists is its author default marked hidden — the entry is
-  // what `setAuthorVisible` keys on.
-  getColorSurface(ui);
-  const colorLi = ui.c.layerRegistry.get(CONST.SOLID_BASEMAP_ID);
-  if (colorLi) {
-    // The color basemap starts unchecked (hidden) by default.
-    ui.runtimeStore.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);
+const initTypesAndVisibility = (
+  ui: LayerUI,
+  opts: { replay?: boolean } = {},
+): ProjectionBatch => {
+  // A fold repaint only changes which rows are visible; it must NOT re-seed
+  // the color basemap default or replay the saved order doc. Both are version
+  // funnels (setAuthorVisible / applyDoc) and would invalidate the role
+  // aggregate cache even though a fold changes no count. The skip is opt-in:
+  // the attach/init paths keep the full pass and its one replay round.
+  if (opts.replay !== false) {
+    // The color basemap is a first-class base-role layer: `getColorSurface`
+    // registers it and returns the surface; a re-run is a no-op. Only after the
+    // registry entry exists is its author default marked hidden — the entry is
+    // what `setAuthorVisible` keys on.
+    getColorSurface(ui);
+    const colorLi = ui.c.layerRegistry.get(CONST.SOLID_BASEMAP_ID);
+    if (colorLi) {
+      // The color basemap starts unchecked (hidden) by default.
+      ui.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);
+    }
   }
 
   // Apply persisted hidden state first so initLayerItem reads the corrected
@@ -70,22 +134,23 @@ const initTypesAndVisibility = (ui: LayerUI): ProjectionBatch => {
   // registry is skipped by the sweep, not dropped from the record —
   // stored
   // state is erased only by an explicit delete.
-  const moved = ui.c.replayStoredStateAll();
+  const moved = opts.replay === false ? [] : ui.c.replayStoredStateAll();
 
   // First-load visibility is the author's `show=`: no code fallback for
   // "no basemap visible" — the A′ hatch (see paintNoBasemapHatch) is the
   // honest empty state. Adding a color layer here would violate the
   // intent-only invariant: derived state may suppress display but never
   // authorize it.
-  for (let i = 0; i < ui.c.layers.length; i++) {
-    initLayerItem(ui, ui.c.layers[i]);
-  }
   ui.c.enforceOrder();
   syncToggleAll(ui, ROLE.OVERLAY);
   syncToggleAll(ui, ROLE.BASE);
   syncNoBasemap(ui);
   // enforceOrder may have moved rows; keep roving tabindex aligned.
   syncListCursor(ui);
+  // Content last, from the settled state: the old incremental sweep ran here
+  // too, after order/visibility/cursor had their say, so a count or label
+  // painted from a filter model sees the final one. The commit never reorders.
+  repaintRowContent(ui);
   return moved;
 };
 
@@ -103,18 +168,50 @@ const markSettled = (ui: LayerUI): void => {
  *  `data-ready` comes down first: the rows are about to be replaced with bare
  *  ones, and leaving the previous pass's value up would report an arrangement
  *  that no longer exists as settled. */
-const rebuildList = (ui: LayerUI): void => {
+const rebuildList = (ui: LayerUI, opts: { replay?: boolean } = {}): void => {
   const container = ui.uiContainer;
   if (!container) return;
   container.removeAttribute("data-ready");
   renderInitialList(ui);
-  const moved = initTypesAndVisibility(ui);
-  ui.refreshAllCounts();
+  const moved = initTypesAndVisibility(ui, opts);
   container.setAttribute("data-ready", "true");
   // Last: the rows are painted, the counts and the tri-state agree with them,
   // and the readiness flag is up — a subscriber that re-enters reads a
   // finished panel rather than the bare list this pass started from.
   notifyDeltas(ui, moved);
+};
+
+/** Repaint the fold projection in place. A fold changes which rows an ancestor
+ *  hides, never the row set, the order or a count (roleAggregates explicitly
+ *  does not depend on folds), so the keyed commit paints FOLDED /
+ *  GROUP_FOLDED / aria-expanded from the same RowModel frame every other path
+ *  reads and leaves the row nodes — and the focus, panel anchors and drag
+ *  session living in them — in place. */
+const refreshFoldRows = (ui: LayerUI): void => {
+  const container = ui.uiContainer;
+  if (!container) return;
+  // Parity with the rebuild path: a row panel anchored in a row the fold is
+  // about to hide closes instead of floating over a hidden row.
+  closeStylePanel(ui, false);
+  closeAttrsPanel(ui, false);
+  // Sliders are deliberately not finished here: the rebuild path finishes them
+  // because it is about to destroy their rows, while this path keeps every
+  // node. A slider hidden mid-drag is a residual edge (its pointerup may never
+  // reach it), but no state is destroyed and the next open repaints it.
+  //
+  // A live drag is left alone too: a fold only toggles a class on the source
+  // row (the node survives), so dragend still resolves and clears the session,
+  // and a hidden row cannot be a pointer drop target. Cancelling the gesture
+  // here would also cancel a drag when an unrelated folder folds.
+
+  const ref = cursorRef(ui);
+  commitRowFrame(ui, buildRowFrame(ui, undefined, { content: false }), {
+    needsMove: needsMoveFor(container),
+  });
+  reconcileCursorAfterFold(ui, ref);
+  markRailRowsDirty(ui);
+  syncRailState(ui);
+  flushRailState(ui);
 };
 
 /** Index path from `root` down to `target`, for a `target` the caller has
@@ -279,14 +376,10 @@ const removeDuplicateNode = (
  *  `data-ready` never comes down — the list stays complete and readable
  *  throughout.
  *
- *  The reconcile is one pass over `container.children`, not a
- *  `querySelector` per row: the panel's row set is exactly the registry's
- *  (rows are added/removed only by insertLayerItem / retireEntry), so the
- *  ids found in this scan are the ids the registry walk below will ask
- *  for. A persistent id → row index was considered and rejected: it would
- *  have to be maintained at every write site across two modules, and a
- *  missed rebuild would hand out detached nodes — for no gain over this
- *  single scan.
+ *  The scan and the keyed diff live in `commitRowFrame` (`rowFrame.ts`), the
+ *  panel's only structural writer: this function captures the cursor by
+ *  identity, commits, and reconciles the metadata afterwards. It keeps no
+ *  second id → row index of its own.
  *
  *  Focus travels with the nodes: an in-place `insertBefore` keeps DOM focus
  *  on the moved row's focused descendant (checkbox, ⋮ button, a panel
@@ -298,120 +391,64 @@ const removeDuplicateNode = (
 const syncRowOrder = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
-  const rows = new Map<string, HTMLElement>();
-  const anchors = new Map<string, HTMLElement>();
-  const folderRows = new Map<string, HTMLElement>();
-  for (const child of Array.from(container.children)) {
-    const el = child as HTMLElement;
-    const folderKey = el.getAttribute(CONST.DATA.FOLDER_KEY);
-    if (folderKey) {
-      folderRows.set(folderKey, el);
-      continue;
-    }
-    const id = el.getAttribute(CONST.DATA.LAYER_ID);
-    if (id) {
-      // A duplicate id means two write paths raced or one leaked. The later
-      // node wins — it is what the newest insert mounted — so the earlier
-      // duplicate is removed here rather than left to intercept the clicks,
-      // focus and drags aimed at the live row. A warn alone left both nodes
-      // in the DOM and the Map silently answering with the last one.
-      const previous = rows.get(id);
-      if (previous) {
-        ui.log?.warn(`syncRowOrder: duplicate row for layer "${id}"`);
-        removeDuplicateNode(ui, previous, el, () => el);
-      }
-      rows.set(id, el);
-    } else if (el.classList.contains(CONST.CLASSES.TOGGLE_ALL)) {
-      const role = el.getAttribute("data-role");
-      if (role) {
-        const previous = anchors.get(role);
-        if (previous) {
-          // Same repair rule as rows: the later anchor is the one the newest
-          // pass mounted, so the earlier duplicate must not stay behind to
-          // intercept clicks. The shared helper moves the cursor when the
-          // anchor was active and returns focus to the same fold control.
-          ui.log?.warn(`syncRowOrder: duplicate toggle-all anchor for "${role}"`);
-          removeDuplicateNode(ui, previous, el, () =>
-            el.querySelector<HTMLElement>("input, button, [tabindex]"),
-          );
-        }
-        anchors.set(role, el);
-      }
-    }
-  }
-
-  const targets: HTMLElement[] = [];
-  // The target sequence is the BLOCK order, not the registry order: a folder
-  // row is a block header, and a root layer can sit between two folder blocks.
-  // Walking the registry alone left every folder row out of `targets`, so the
-  // moves below pushed them to the end of the panel.
-  const anchorSeen = new Set<string>();
-  const pushRole = (role: string): void => {
-    if (anchorSeen.has(role) || !rolesWithHeader(ui, role)) return;
-    anchorSeen.add(role);
-    const anchor = anchors.get(role);
-    if (anchor) targets.push(anchor);
-    else ui.log?.warn("syncRowOrder: role rows present, anchor missing");
-    // A stub surface (tests, a panel built before the layout exists) has no
-    // block order to walk: the registry order is the whole sequence.
-    if (!ui.c.folderLayoutView) {
-      for (const layerInfo of ui.c.layers) {
-        if (layerInfo.role !== role) continue;
-        const row = rows.get(layerInfo.id);
-        if (row) targets.push(row);
-      }
-      return;
-    }
-    for (const block of displayBlocks(ui, role)) {
-      if (block.kind === "folder") {
-        const row = folderRows.get(block.key);
-        if (row) targets.push(row);
-        // The block's members follow its header — a folder row without them
-        // would leave every member row behind at the panel's tail.
-        for (const member of block.block.members) {
-          const memberRow = rows.get(member.id);
-          if (memberRow) targets.push(memberRow);
-        }
-      } else {
-        const row = rows.get(block.layer.id);
-        if (row) targets.push(row);
-      }
-    }
-  };
-  for (const layerInfo of ui.c.layers) pushRole(layerInfo.role);
-  for (const role of [ROLE.OVERLAY, ROLE.BASE]) pushRole(role);
-  // The length check is the cheap side of the panel-matches-registry
-  // invariant; only when it breaks is the diff computed and named, so the
-  // hot path never pays for the diagnostics. One warn names both sides of
-  // the drift — an empty list reads as "[ ]", which is itself the answer.
-  if (
-    rows.size !==
-    targets.filter(t => t.getAttribute(CONST.DATA.LAYER_ID) !== null).length
-  ) {
-    const missing = ui.c.layers.filter(l => !rows.has(l.id)).map(l => l.id);
-    const known = new Set(ui.c.layers.map(l => l.id));
-    const unknown = [...rows.keys()].filter(id => !known.has(id));
-    ui.log?.warn(
-      `syncRowOrder: panel/registry drift — rows without entries [${unknown.join(", ")}], entries without rows [${missing.join(", ")}]`,
-    );
-  }
-  if (targets.length === 0) return;
+  // Row order has exactly one source: the resolved View. A stub surface with
+  // no View cannot order rows — leave the DOM untouched rather than falling
+  // back to registry order, which would be a second truth.
+  if (typeof ui.c.orderView !== "function") return;
+  // The target sequence is the pure row projection from the same resolved
+  // View. DOM is only an id read face; no sibling/registry order is inferred.
+  // Content is not repainted here: a reorder moves existing rows and the
+  // content paths (label / count / hint) own their own commits.
+  const frame = buildRowFrame(ui, undefined, { content: false });
 
   // The cursor is captured by identity before any move: activeIdx is a
   // position, and positions are exactly what is about to change.
-  const ref = cursorRef(ui);
-  const active = document.activeElement as HTMLElement | null;
-  let settled: HTMLElement | null = null;
-  for (const node of targets) {
-    if (settled) {
-      if (node.previousElementSibling !== settled) {
-        container.insertBefore(node, settled.nextSibling);
-      }
-    } else if (container.firstElementChild !== node) {
-      container.insertBefore(node, container.firstElementChild);
-    }
-    settled = node;
-  }
+  let ref = cursorRef(ui);
+  let active = document.activeElement as HTMLElement | null;
+  // Reorder-only: an existing DOM row is moved, never synthesised here. A
+  // missing row means a render/insert path owes it; creating one in the
+  // order sync would resurrect a folder header whose last member was deleted.
+  commitRowFrame(ui, frame, {
+    needsMove: needsMoveFor(container),
+    // Keep the two named diagnostics the removed pre-scan used to emit: the
+    // keyed commit is the one repair path now, and its key carries the row
+    // kind as a prefix.
+    warnDuplicate: key => {
+      const separator = key.indexOf(":");
+      const kind = key.slice(0, separator);
+      const id = key.slice(separator + 1);
+      ui.log?.warn(
+        key.startsWith(ROW_KEY_PREFIX.ROLE)
+          ? `syncRowOrder: duplicate toggle-all anchor for "${id}"`
+          : `syncRowOrder: duplicate row for ${kind} "${id}"`,
+      );
+    },
+    onDuplicate: (previous, survivor, fallback) => {
+      removeDuplicateNode(ui, previous, survivor, fallback);
+      // The repair may have moved the cursor onto the survivor (the duplicate
+      // was active). Re-capture identity AND the focus target before the move
+      // pass: the old ref would name the removed node, and the old active
+      // target is disconnected, so the post-move refocus would skip it and
+      // leave focus on <body>.
+      ref = cursorRef(ui);
+      active = document.activeElement as HTMLElement | null;
+    },
+    duplicateFallback: survivor => () =>
+      survivor.querySelector<HTMLElement>("input, button, [tabindex]"),
+    // The one place that names a leaked row or a model entry with no node.
+    // The commit's scan is the identity source (duplicates already repaired),
+    // so the diagnostic cannot disagree with what the commit actually saw.
+    onScan: ({ layerIds }) => {
+      const expected = new Set(frame.flatMap(row => (row.layer ? [row.layer.id] : [])));
+      const mounted = new Set(layerIds);
+      const missing = [...expected].filter(id => !mounted.has(id));
+      const unknown = [...mounted].filter(id => !expected.has(id));
+      if (missing.length === 0 && unknown.length === 0) return;
+      ui.log?.warn(
+        `syncRowOrder: panel/registry drift rows without entries [${unknown.join(", ")}], entries without rows [${missing.join(", ")}]`,
+      );
+    },
+  });
 
   // Rows moved: the cursor metadata follows by identity — the roving tab
   // stop repaints, activeIdx re-homes, and DOM focus is left where the
@@ -427,75 +464,59 @@ const syncRowOrder = (ui: LayerUI): void => {
     active.focus();
   }
   // The rows moved, so the ├/└ connectors they carry may no longer match the
-  // block they sit in.
+  // entry they sit in.
   refreshTreeConnectors(ui);
+  markRailRowsDirty(ui);
+  syncRailState(ui);
+  flushRailState(ui);
 };
 
 /** Re-derive each member row's tree connector (├ vs └) from the layout.
  *
  *  The class is written at render time, but syncRowOrder moves rows without
- *  re-rendering them: a member that became its block's last kept its ├ and the
- *  stem ran past the block, and one that stopped being last kept its └ and
+ *  re-rendering them: a member that became its entry's last kept its ├ and the
+ *  stem ran past the entry, and one that stopped being last kept its └ and
  *  broke the line. Repeated drags accumulated both. One pass over the rows is
  *  cheap and self-healing. */
 const refreshTreeConnectors = (ui: LayerUI): void => {
   const container = ui.uiContainer;
   if (!container) return;
-  const layout = ui.c.folderLayoutView;
-  // One block map per role, built once. memberInfo() rebuilds the whole role's
-  // block map per row, which made every reorder O(rows × registry) — the one
-  // path that runs on every drag, not just on a full rebuild.
-  const blocksByRole = new Map<string, ReturnType<typeof groupByFolder>>();
-  const blocksFor = (role: string) => {
-    let blocks = blocksByRole.get(role);
-    if (!blocks) {
-      blocks = groupByFolder(ui.c.layers, role as LayerRole, layout);
-      blocksByRole.set(role, blocks);
-    }
-    return blocks;
-  };
+  // One View read per pass. No per-role registry projection is rebuilt;
+  // branch membership comes from the SAME View that rendered the rows, and
+  // the row's own data-member-of carries its branch identity (an id read,
+  // never a sibling walk).
+  // One branchKey -> entry table per View, shared with memberInfo's member
+  // index. The old per-row filter(...).find(...) was O(rows × entries) on every
+  // drag; both lookups are now O(1) against the same resolved View.
+  const branches = indexOfView(ui.c.orderView()).branches;
   for (const row of container.querySelectorAll<HTMLElement>(CONST.SEL.LAYER_ITEM)) {
     const tree = row.querySelector<HTMLElement>(CONST.SEL.FOLD_TREE);
     if (!tree) continue;
     const id = row.getAttribute(CONST.DATA.LAYER_ID);
-    const info = id ? ui.c.layerRegistry.get(id) : undefined;
-    if (!info) continue;
-    const folderKey = folderOf(layout, info);
-    const block = folderKey ? blocksFor(info.role).get(folderKey) : undefined;
-    // Only a member row carries a tree guide, so a missing block means "not a
-    // member" and the connector is irrelevant.
-    const isLast = block
-      ? block.members[block.members.length - 1]?.id === info.id
-      : false;
+    if (!id || !ui.c.layerRegistry.get(id)) continue;
+    const branchKey = row.getAttribute(CONST.DATA.MEMBER_OF);
+    const role = row.getAttribute(CONST.DATA.LAYER_TYPE) ?? "";
+    const entry = branchKey ? branches.get(role)?.get(branchKey) : undefined;
+    const isLast = entry?.members[entry.members.length - 1]?.id === id;
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_LAST, isLast);
     tree.classList.toggle(CONST.CLASSES.FOLD_TREE_MID, !isLast);
   }
 };
 
-/** Whether the given role should render its toggle-all header row.
- *  Shared by renderInitialList, syncRowOrder, insertLayerItem and retireRow so
- *  the four cannot drift apart (builder-4 ②③④). A role keeps its header
- *  while it owns at least one live layer OR at least one folder key in the
- *  persisted order — the latter keeps the empty-folder cleanup button reachable
- *  after the role's layers are gone (hard constraint 1).
- *  @param {LayerUI} ui - The control surface.
- *  @param {string} role - A LayerRole ("overlay" | "base").
- *  @returns {boolean} True when the header must be rendered. */
-const rolesWithHeader = (ui: LayerUI, role: string): boolean => {
-  if (ui.c.layers.some(l => l.role === role)) return true;
-  // A stub surface may carry no layout at all; an absent layout owns no keys.
-  const layout = ui.c.folderLayoutView;
-  const keys = layout?.order[role as keyof typeof layout.order];
-  return Boolean(keys && keys.length > 0);
-};
+/** Adapt the shared gate once; a stub surface may carry no layout at all. */
+const hasHeader = (ui: LayerUI, role: string): boolean =>
+  rolesWithHeader(
+    { layers: ui.c.layers, folderView: ui.c.folderView },
+    role as LayerRole,
+  );
 
 /** True when the panel owns at least one folder key (any role). The
  *  conditional-render gate: no folders → the rail slot stays exactly as
  *  today (byte-identical); at least one folder → every row adds its rail
  *  content and the role row gains divider/count/type-icon/more. */
 const hasAnyFolder = (ui: LayerUI): boolean => {
-  const layout = ui.c.folderLayoutView;
-  // A folder exists if a role holds an ordered block key, OR any live member
+  const layout = ui.c.folderView;
+  // An entry exists if a role holds an ordered entry key, OR any live member
   // is assigned to a folder. Declared-only grouping (no persisted order yet)
   // materialises the folder row from the member assignments, so the gate must
   // read members too — checking only `order` leaves a declared folder invisible
@@ -507,27 +528,44 @@ const hasAnyFolder = (ui: LayerUI): boolean => {
   );
 };
 
-/** The panel's row sequence for one role: the shared block sequence, projected
- *  into the shape the renderer walks. The ORDER lives in `roleBlocks` — the
+/** The panel's row sequence for one role: the shared entry sequence, projected
+ *  into the shape the renderer walks. The ORDER lives in the derived folder
  *  same function the stacking order uses — so a row can never paint in one
  *  place and stack in another. */
-const displayBlocks = (
+const needsMoveFor =
+  (container: HTMLElement) =>
+  (node: HTMLElement, settled: HTMLElement | null): boolean =>
+    settled
+      ? node.previousElementSibling !== settled
+      : container.firstElementChild !== node;
+
+/** Repaint row content through the one keyed commit. `layers` narrows the
+ *  paint to those rows (a single-row update); omitted paints every row (a
+ *  counts refresh). Fold/order-only commits stay content-free. */
+const repaintRowContent = (ui: LayerUI, layers?: ReadonlySet<string>): void => {
+  if (!ui.uiContainer) return;
+  commitRowFrame(
+    ui,
+    buildRowFrame(ui, undefined, {
+      // Content-only pass: role/folder counts have their own painters, and
+      // moving rows is syncRowOrder's job, so this commit never reorders.
+      contentFor: { layers, roles: new Set() },
+    }),
+    { needsMove: () => false },
+  );
+};
+/* istanbul ignore next -- closing line, not an executable statement. */
+
+/** The role header's label key: the base role names the basemap section, every
+ *  other role the data-layer section. One definition for both row builders. */
+const roleLabel = (role: string): string =>
+  role === ROLE.BASE ? "base_map_label" : "data_layer_label";
+
+const displayEntries = (
   ui: LayerUI,
   role: string,
-): Array<
-  | { kind: "folder"; key: string; name: string; block: { members: LayerInfo[] } }
-  | { kind: "layer"; layer: LayerInfo }
-> =>
-  roleBlocks(role as LayerRole, ui.c.layers, ui.c.folderLayoutView).map(block =>
-    block.kind === "folder"
-      ? {
-          kind: "folder" as const,
-          key: block.key,
-          name: block.displayName,
-          block: { members: block.members },
-        }
-      : { kind: "layer" as const, layer: block.info },
-  );
+  view?: OrderView,
+): ProjectedEntry[] => (view ?? ui.c.orderView()).entries[role as LayerRole] ?? [];
 const renderInitialList = (ui: LayerUI) => {
   // Take the container once: nothing below notifies, so this local stays the
   // live panel for the whole pass.
@@ -539,6 +577,7 @@ const renderInitialList = (ui: LayerUI) => {
   // tracks the row through a reorder. Null means the cursor was never
   // established or Escape cleared it, and either way it should stay cleared.
   const ref = cursorRef(ui);
+  const view = ui.c.orderView();
   const frag = document.createDocumentFragment();
   // Headers follow the layer order: a role's header is appended the first
   // time the loop sees one of its rows, so a two-role panel keeps
@@ -548,54 +587,43 @@ const renderInitialList = (ui: LayerUI) => {
   // empty-folder cleanup button reachable (hard constraint 1 / builder-4 ②).
   const headerSeen = new Set<string>();
   // Folder-aware row order: for each role with a header, emit the role row,
-  // then each folder block (folder row + members) and the role's root layers
-  // in the exact `roleOrder` sequence (folderLayout.ts).
-  const roleLabel = (role: string) =>
-    role === ROLE.BASE ? "base_map_label" : "data_layer_label";
+  // then each folder entry (folder entry + members) and the role's root layers
+  // in the exact derived folder-layout sequence.
   const emitRole = (role: string) => {
-    if (headerSeen.has(role) || !rolesWithHeader(ui, role)) return;
+    if (headerSeen.has(role) || !hasHeader(ui, role)) return;
     headerSeen.add(role);
     // One aggregate pass per role, shared by the role header and every folder
     // row of the role: the header used to compute its own copy, so a single
     // render walked the registry twice per role.
     const aggregates = roleAggregates(ui, role);
     frag.appendChild(renderToggleAllRow(ui, role, roleLabel(role), aggregates));
-    const roleFolded = effectiveRoleFolded(
-      ui.listPanel.foldedRoles,
-      ui.listPanel.authorDefaultFoldedRoles,
-      role,
-    );
-    for (const block of displayBlocks(ui, role)) {
-      if (block.kind === "folder") {
+    const roleFolded = readRoleFold(ui.listPanel, role);
+    for (const entry of displayEntries(ui, role, view)) {
+      if (entry.kind === ORDER_KIND.FOLDER) {
         const row = renderFolderRow(
           ui,
           role,
-          block.key,
-          block.name,
-          aggregates.folders.get(block.key) ?? { total: 0, on: 0 },
+          entry.key,
+          entry.name,
+          aggregates.folders.get(entry.key) ?? { total: 0, on: 0 },
         );
-        const folderFolded = effectiveFolderFolded(
-          ui.listPanel.authorFoldedFolders,
-          ui.listPanel.foldedFolders,
-          role,
-          block.key,
-        );
+        const folderFolded = readFolderFold(ui.listPanel, role, entry.key);
         // The row paints its own fold state (renderFolderRow). A folded ROLE
-        // hides the whole block, header included — otherwise folding a role
+        // hides the whole entry, header included — otherwise folding a role
         // left its folder rows on screen and only their members went away.
         // The folder's own fold state is untouched, so unfolding the role
         // restores exactly the view the user had.
         if (roleFolded) row.classList.add(CONST.CLASSES.GROUP_FOLDED);
         frag.appendChild(row);
-        for (const member of block.block.members) {
-          const item = renderLayerItem(ui, member);
+        for (const member of entry.members) {
+          const item = renderLayerItem(ui, member, view);
           if (roleFolded || folderFolded) {
             item.classList.add(CONST.CLASSES.GROUP_FOLDED);
           }
           frag.appendChild(item);
         }
-      } else {
-        const item = renderLayerItem(ui, block.layer);
+      } else if (entry.kind === ORDER_KIND.LAYER) {
+        const item = renderLayerItem(ui, entry.layer, view);
         if (roleFolded) {
           item.classList.add(CONST.CLASSES.GROUP_FOLDED);
         }
@@ -605,6 +633,8 @@ const renderInitialList = (ui: LayerUI) => {
   };
   // Roles in the order the layer sequence introduces them (overlay then base
   // for a two-role panel), then any role that owns only an empty folder key.
+  // An empty role's header intentionally trails the live rows (see the
+  // empty-role test); syncRowOrder re-anchors headers to ROLE_ORDER afterwards.
   const seenRoleOrder: string[] = [];
   for (const layerInfo of ui.c.layers) {
     if (!seenRoleOrder.includes(layerInfo.role)) {
@@ -612,7 +642,7 @@ const renderInitialList = (ui: LayerUI) => {
       emitRole(layerInfo.role);
     }
   }
-  for (const role of [ROLE.OVERLAY, ROLE.BASE]) {
+  for (const role of ROLE_ORDER) {
     if (!headerSeen.has(role)) emitRole(role);
   }
 
@@ -628,8 +658,13 @@ const renderInitialList = (ui: LayerUI) => {
   // list is not a reason to clear the map highlight.
   closeStylePanel(ui, false);
   closeAttrsPanel(ui, false);
-  container.innerHTML = "";
+  // Clear the owned container before the rebuilt row fragment is appended.
+  container.replaceChildren();
   container.appendChild(frag);
+  // The rebuild painted rows directly, so the committed frame index is stale
+  // until it is refreshed here: the drag path resolves rows through it and a
+  // fold could otherwise leave every gesture reading the previous frame.
+  publishRowFrame(ui);
 
   // ARIA + roving tabindex on the rebuilt rows. setIndex follows activeIdx
   // without painting the cursor class — restoreCursor() owns that visual.
@@ -641,21 +676,61 @@ const renderInitialList = (ui: LayerUI) => {
   // container guard requires focus inside the panel, so without this the
   // cursor dies the moment the list is rebuilt (e.g. after a fold click).
   restoreCursor(ui, ref);
+  markRailRowsDirty(ui);
+  syncRailState(ui);
+  flushRailState(ui);
 };
 
 /** Ensure the shared ListCursor and re-apply ARIA / roving tabindex.
  *  setIndex, not adopt: callers that already painted FOCUSED (keyboard /
  *  restoreCursor) must keep it; only the pointer path adopts (strips). */
 
-const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
-  const idx = ui.c.layerRegistry.indexOf(layerInfo);
-  if (idx === -1) return;
+const createRowNode = (
+  ui: LayerUI,
+  row: RowModel,
+  view: OrderView,
+): HTMLElement | null => {
+  if (row.kind === ROW_KIND.ROLE) {
+    return renderToggleAllRow(
+      ui,
+      row.role,
+      roleLabel(row.role),
+      roleAggregates(ui, row.role),
+    );
+  }
+  if (row.kind === ROW_KIND.LAYER && row.layer) {
+    const node = renderLayerItem(ui, row.layer, view);
+    if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
+    return node;
+  }
+  /* istanbul ignore else -- the frame is built from a folder entry; a folder row without a keyed entry is rejected by buildRowsModel. */
+  if (row.kind === ROW_KIND.FOLDER && row.entry && "key" in row.entry) {
+    const aggregates = roleAggregates(ui, row.role);
+    const node = renderFolderRow(
+      ui,
+      row.role,
+      row.entry.key,
+      row.entry.name,
+      /* istanbul ignore next -- a newly mounted folder row has no aggregate until the paint adapter runs; zero is the intentional initial count. */
+      aggregates.folders.get(row.entry.key) ?? { total: 0, on: 0 },
+    );
+    /* istanbul ignore next -- only a folded role/folder produces hidden folder rows; the visible insert path is the common case. */
+    if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
+    return node;
+  }
+  return null;
+};
+
+const insertLateRow = (ui: LayerUI, layerInfo: LayerInfo) => {
+  // Identity, not position: the registry owns id → entry, and a late row must
+  // never be inserted for a layer that is no longer registered.
+  if (!ui.c.layerRegistry.has(layerInfo.id)) return;
   const container = ui.uiContainer;
   if (!container) {
     // Only reachable when a teardown retired the control between the signal
     // and this pass — the row simply has nowhere to go. Debug level: a normal
     // teardown no-ops here, and the trace is for "why did my row not appear".
-    ui.log.debug(`insertLayerItem: panel is gone, dropping row "${layerInfo.id}"`);
+    ui.log.debug(`insertLateRow: panel is gone, dropping row "${layerInfo.id}"`);
     return;
   }
   // Capture the cursor by identity before the row lands: a late
@@ -663,67 +738,28 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // ledger would hand the cursor, marker and tab stop to the newcomer while
   // DOM focus stayed on the row the user is actually in.
   const ref = cursorRef(ui);
-  const role = layerInfo.role;
+  const view = ui.c.orderView();
 
-  // `firstOfGroup` anchors the INSERT position: the first ROW of this role,
-  // not the role header. The header is checked separately so a late row
-  // lands at its registry depth (beside its role's other rows) instead of
-  // being wedged above the header — the TOGGLE_ALL match must not become an
-  // insertion anchor, so the header stays adjacent to its rows.
-  const firstRowSel =
-    role === ROLE.BASE
-      ? `${CONST.SEL.LEAF_ITEM}[data-layer-type="${ROLE.BASE}"]`
-      : `${CONST.SEL.LEAF_ITEM}:not([data-layer-type="${ROLE.BASE}"])`;
-  const firstOfGroup = container.querySelector(firstRowSel);
-  const header = container.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[data-role="${role}"]`,
-  );
-
-  const frag = document.createDocumentFragment();
-  if (!header) {
-    frag.appendChild(
-      renderToggleAllRow(
-        ui,
-        role,
-        role === ROLE.BASE ? "base_map_label" : "data_layer_label",
-      ),
-    );
-  }
-  const item = renderLayerItem(ui, layerInfo);
-  if (
-    effectiveRoleFolded(
-      ui.listPanel.foldedRoles,
-      ui.listPanel.authorDefaultFoldedRoles,
-      role,
-    )
-  ) {
-    item.classList.add(CONST.CLASSES.GROUP_FOLDED);
-  }
-  frag.appendChild(item);
-
-  if (!firstOfGroup) {
-    // BASE inserts before the first base row (end of the base role).
-    // OVERLAY inserts before the first base row; when none exists, append at
-    // the end.
-    const nextAnchor = container.querySelector(
-      `${CONST.SEL.LAYER_ITEM}[data-layer-type="${ROLE.BASE}"]`,
-    );
-    if (nextAnchor) container.insertBefore(frag, nextAnchor);
-    else container.appendChild(frag);
-  } else {
-    // The row lands where the registry put the layer, not at the role's top: a
-    // late registration replayed onto a stored slot must sit at that depth in
-    // the panel too, so the panel's visual order matches the drawn z-order.
-    // The neighbor above is used rather than the one below so the last row of
-    // a role has something to anchor on at all.
-    const above = idx > 0 ? ui.c.layers[idx - 1] : null;
-    const anchor =
-      above?.role === layerInfo.role
-        ? container.querySelector(`[${CONST.DATA.LAYER_ID}="${CSS.escape(above.id)}"]`)
-        : null;
-    if (anchor) anchor.after(frag);
-    else container.insertBefore(frag, firstOfGroup);
-  }
+  // One keyed commit from the pure View projection: the late row, and any
+  // header or folder row it needs, are created and placed in a single pass.
+  // No sibling/registry neighbour is an order oracle here — the frame is.
+  // The created row is painted by createRowNode; existing rows are untouched by
+  // a late insert, so this commit must not repaint the whole list's content
+  // (that made batch registration quadratic - see rowModel.cost.test.ts).
+  const desired = buildRowFrame(ui, layerInfo, { content: false });
+  commitRowFrame(ui, desired, {
+    createNode: row => createRowNode(ui, row, view),
+    // A folder branch is only a placement anchor when its header is already
+    // mounted. Synthesising it for a late member leaves an orphan header after
+    // the member is deleted — the exact folder-cleanup regression.
+    shouldCreate: row =>
+      row.kind !== ROW_KIND.FOLDER ||
+      container.querySelector(
+        /* istanbul ignore next -- a folder row without a keyed entry has no mounted anchor; row.key is the defensive identity. */
+        `[${CONST.DATA.FOLDER_KEY}="${CSS.escape(row.entry && "key" in row.entry ? row.entry.key : row.key)}"]`,
+      ) !== null,
+    needsMove: needsMoveFor(container),
+  });
 
   // Late registration — seed the author's default here, once per id.
   // Initial layers were already seeded in `LayerUI`'s constructor; a
@@ -735,31 +771,23 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
   // (registerLayer) owns that pass and its notify, so a subscriber sees the
   // finished row, count and order before any CHANGE — and this insertion is
   // also one half of the attach-time pending drain, whose other half (the
-  // full `applyUserState` sweep) covers the same ids.
+  // full `applyIntentState` sweep) covers the same ids.
   // The new row joins the roving tabindex / ARIA set, and the cursor ledger
   // re-homes by identity: syncListCursor alone would repaint from the stale
   // numeric index, which now names a different row.
   syncListCursor(ui);
   reconcileCursorByIdentity(ui, ref);
-};
-
-const updateLayerItemLabel = (ui: LayerUI, layerInfo: LayerInfo) => {
-  const item = ui.uiContainer?.querySelector(
-    `[${CONST.DATA.LAYER_ID}="${CSS.escape(layerInfo.id)}"]`,
-  ) as HTMLElement | null;
-  if (!item) return;
-  // updateItemLabel writes the row label, its resident full-name tooltip and
-  // the checkbox's aria-label, so a re-registration refreshes the hover name
-  // too; the row's own tooltip stays the feature count + type.
-  updateItemLabel(item, displayName(ui, layerInfo.id));
+  markRailRowsDirty(ui);
+  syncRailState(ui);
+  flushRailState(ui);
 };
 
 /** Count the role's empty folder keys (key present, zero live members).
  *  A key is empty when no live layer in the role has normalize(folder)===key.
  *  Called on every render — never cached (hard constraint 3). */
 const emptyFolderKeys = (ui: LayerUI, role: string): string[] => {
-  const layout = ui.c.folderLayoutView;
-  // Only folder keys are candidates: the block order also carries root-layer
+  const layout = ui.c.folderView;
+  // Only folder keys are candidates: the entry order also carries root-layer
   // entries ("layer:<id>"), and a root layer has no folder, so treating those
   // as folder keys would report every root layer as an empty folder.
   const keys = folderEntries(layout.order[role as keyof typeof layout.order] ?? []);
@@ -779,50 +807,42 @@ const renderToggleAllRow = (
   labelKey: string,
   aggregates?: RoleAggregates,
 ) => {
-  const isFolded = effectiveRoleFolded(
-    ui.listPanel.foldedRoles,
-    ui.listPanel.authorDefaultFoldedRoles,
-    role,
-  );
+  const isFolded = readRoleFold(ui.listPanel, role);
   // Role-level count: aggregated with the same source as the checkbox
   // (role count and checkbox state come from one aggregator). A caller that
   // already holds the role's table passes it in; the insert path (a late
   // registration) has none and computes one.
   const vis = aggregates ?? roleAggregates(ui, role);
   const countText = roleCountText(vis.total, vis.on);
+  // The arrow's direction is driven by aria-expanded alone: row.css turns
+  // the svg on [aria-expanded="true"], reading the angle out of token.css, so
+  // a folder row or a container row (#1276) that reuses this button gets the
+  // same turn. Same isFolded that picks the FOLDED class and the title
+  // above - one state, three projections. The helper is the single writer.
+  const toggleAllButton = dom.el(
+    "button",
+    {
+      class: CONST.CLASSES.FOLD_BTN,
+      // Same contract as the folder row's chevron: the state is
+      // aria-expanded and the accessible name is the row's own label, so a
+      // screen reader announces "数据图层, collapsed, button" instead of an
+      // unnamed button.
+      "aria-label": ui.T(labelKey),
+    },
+    { html: SVGs.ICON_FOLD },
+  );
+  applyExpandedA11y(toggleAllButton, !isFolded);
   const children: HTMLElement[] = [
-    dom.el(
-      "button",
-      {
-        class: CONST.CLASSES.FOLD_BTN,
-        // The arrow's direction is driven by this attribute alone: row.css turns
-        // the svg on [aria-expanded="true"], reading the angle out of token.css, so
-        // a folder row or a container row (#1276) that reuses this button gets the
-        // same turn. Same isFolded that picks the FOLDED class and the title
-        // above - one state, three projections.
-        "aria-expanded": isFolded ? "false" : "true",
-        // Same contract as the folder row's chevron: the state is
-        // aria-expanded and the accessible name is the row's own label, so a
-        // screen reader announces "数据图层, collapsed, button" instead of an
-        // unnamed button.
-        "aria-label": ui.T(labelKey),
+    toggleAllButton,
+    // Shared tri-state primitive: the aggregate { total, on } maps to a state
+    // and the primitive paints checked/indeterminate/aria-checked together.
+    createCheckbox({
+      triState: triStateOf(vis.total, vis.on),
+      attributes: {
+        [CONST.DATA.ROLE]: CONST.TOGGLE_ALL_ROLE,
+        title: ui.T("toggle_all_deselect_tooltip"),
       },
-      { html: SVGs.ICON_FOLD },
-    ),
-    dom.el(
-      "div",
-      { class: CONST.CLASSES.CHECKBOX },
-      (() => {
-        const input = dom.el("input", {
-          type: "checkbox",
-          "data-role": CONST.TOGGLE_ALL_ROLE,
-          checked: "",
-          title: ui.T("toggle_all_deselect_tooltip"),
-        }) as HTMLInputElement;
-        writeTriState(input, vis.total, vis.on);
-        return input;
-      })(),
-    ),
+    }).host,
     // The label and the divider share one flex cell: as two grid items in the
     // same column they overlapped, and the divider's left fade started under
     // the name instead of after it.
@@ -892,9 +912,9 @@ const renderToggleAllRow = (
       // the "Shared row cells" block in row.css).
       // ACTIVE is the icon wake: a group row whose members are on reads as
       // active exactly like a checked layer row.
-      class: `${CONST.CLASSES.FOLD_BTN_CTR} ${CONST.CLASSES.TOGGLE_ALL} ${CONST.CLASSES.ROLE_ROW}${isFolded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
+      class: `${CONST.CLASSES.ROW} ${CONST.CLASSES.FOLD_BTN_CTR} ${CONST.CLASSES.TOGGLE_ALL} ${CONST.CLASSES.ROLE_ROW}${isFolded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
       tabindex: "0",
-      "data-role": role,
+      [CONST.DATA.ROLE]: role,
       title: ui.T(isFolded ? "unfold_tooltip" : "fold_tooltip"),
     },
     ...children,
@@ -914,53 +934,41 @@ const renderFolderRow = (
   folderName: string,
   vis: { total: number; on: number },
 ) => {
-  const folded = effectiveFolderFolded(
-    ui.listPanel.authorFoldedFolders,
-    ui.listPanel.foldedFolders,
-    role,
-    folderKey,
-  );
+  const folded = readFolderFold(ui.listPanel, role, folderKey);
   const countText = roleCountText(vis.total, vis.on);
-  return dom.el(
+  const foldButton = dom.el(
+    "button",
+    {
+      class: CONST.CLASSES.FOLD_BTN,
+      // The folder name is the accessible name; the state is aria-expanded.
+      "aria-label": folderName,
+      title: ui.T(folded ? "unfold_tooltip" : "fold_tooltip"),
+    },
+    { html: SVGs.ICON_FOLD },
+  );
+  applyExpandedA11y(foldButton, !folded);
+  const folderRow = dom.el(
     "div",
     {
       // FOLDED is the row's own state (chevron direction, accent rail);
       // GROUP_FOLDED means "hidden because my group is folded" and belongs to
       // the members only — putting it here hid the header itself, which is the
       // only way back to the members.
-      class: `${CONST.CLASSES.LAYER_ITEM} ${CONST.CLASSES.FOLDER_ROW}${folded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
+      class: `${CONST.CLASSES.ROW} ${CONST.CLASSES.LAYER_ITEM} ${CONST.CLASSES.FOLDER_ROW}${folded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
       tabindex: "0",
       [CONST.DATA.ROLE]: role,
       [CONST.DATA.FOLDER_KEY]: folderKey,
       [CONST.DATA.FOLDER_NAME]: folderName,
-      "aria-expanded": folded ? "false" : "true",
+      [CONST.DATA.ORDER_KEY]: folderDocKey(role as LayerRole, folderKey),
       draggable: "true",
     },
-    dom.el(
-      "button",
-      {
-        class: CONST.CLASSES.FOLD_BTN,
-        "aria-expanded": folded ? "false" : "true",
-        // The folder name is the accessible name; the state is aria-expanded.
-        "aria-label": folderName,
-        title: ui.T(folded ? "unfold_tooltip" : "fold_tooltip"),
-      },
-      { html: SVGs.ICON_FOLD },
-    ),
-    dom.el(
-      "div",
-      { class: CONST.CLASSES.CHECKBOX },
-      (() => {
-        const input = dom.el("input", {
-          type: "checkbox",
-          checked: "",
-          "aria-label": folderName,
-          title: ui.T(vis.on > 0 ? "deselect_tooltip" : "select_tooltip"),
-        }) as HTMLInputElement;
-        writeTriState(input, vis.total, vis.on);
-        return input;
-      })(),
-    ),
+    foldButton,
+    // Shared tri-state primitive (same paint as the role header above).
+    createCheckbox({
+      triState: triStateOf(vis.total, vis.on),
+      ariaLabel: folderName,
+      attributes: { title: ui.T(vis.on > 0 ? "deselect_tooltip" : "select_tooltip") },
+    }).host,
     dom.el(
       "label",
       {
@@ -998,21 +1006,25 @@ const renderFolderRow = (
       { html: SVGs.ICON_MORE },
     ),
   );
+  applyExpandedA11y(folderRow, !folded);
+  return folderRow;
 };
 
-/** Whether a layer is a folder member and, if so, whether it is the last one
- *  in its folder (drives the └ vs ├ tree connector). */
+/** Whether a layer is a folder member, which branch owns it, and whether
+ *  it is the last member (drives the └ vs ├ tree connector). The membership is
+ *  read from the SAME View the rows were rendered from — the shared index
+ *  is not re-projected from the registry. */
 const memberInfo = (
   ui: LayerUI,
   layerInfo: LayerInfo,
-): { isMember: boolean; isLast: boolean } => {
-  const layout = ui.c.folderLayoutView;
-  const folderKey = folderOf(layout, layerInfo);
-  if (!folderKey) return { isMember: false, isLast: false };
-  const block = groupByFolder(ui.c.layers, layerInfo.role, layout).get(folderKey);
-  if (!block) return { isMember: false, isLast: false };
-  const idx = block.members.findIndex(m => m.id === layerInfo.id);
-  return { isMember: true, isLast: idx === block.members.length - 1 };
+  view?: OrderView,
+): { isMember: boolean; isLast: boolean; branchKey: string } => {
+  const slot = indexOfView(view ?? ui.c.orderView())
+    .members.get(layerInfo.role)
+    ?.get(layerInfo.id);
+  return slot
+    ? { isMember: true, isLast: slot.isLast, branchKey: slot.branchKey }
+    : { isMember: false, isLast: false, branchKey: "" };
 };
 
 /** Render a single layer row.
@@ -1023,10 +1035,11 @@ const memberInfo = (
  *  render time) and refreshed by onLayerItemCountChange.
  *  @param {LayerInfo} layerInfo - Layer metadata.
  *  @returns {HTMLElement} The row element. */
-const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
+const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) => {
   const name = displayName(ui, layerInfo.id);
 
   const typeIconEl = dom.el("div", { class: CONST.CLASSES.TYPE_ICON_COL });
+  // dom-exempt: static module-owned icon SVG, never caller text
   if (layerInfo.iconSvg) typeIconEl.innerHTML = layerInfo.iconSvg;
 
   const moreBtn = dom.el(
@@ -1046,13 +1059,13 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
 
   const withFolders = hasAnyFolder(ui);
   const railChildren: HTMLElement[] = [];
+  const mem = memberInfo(ui, layerInfo, view);
   if (withFolders) {
     // v3.6: with folders the rail slot is the tree-line (member) or empty
     // (root) at rest, and the drag grip appears on hover. The grip element is
     // always present (existing drag-probe readers query it); the tree node is
     // the sibling the hover swap toggles. At rest the grip is opacity 0
     // (existing recipe) and the tree is the visible occupant.
-    const mem = memberInfo(ui, layerInfo);
     if (mem.isMember) {
       railChildren.push(
         dom.el("span", {
@@ -1071,22 +1084,16 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     { class: CONST.CLASSES.RAIL_CELL, title: ui.T("drag_tooltip") },
     ...railChildren,
   );
+  // dom-exempt: static drag-handle SVG literal
   railCell.insertAdjacentHTML("beforeend", SVGs.ICON_DRAG_HANDLE);
   const children: HTMLElement[] = [
     railCell,
-    dom.el(
-      "div",
-      { class: CONST.CLASSES.CHECKBOX },
-      dom.el("input", {
-        type: "checkbox",
-        checked: "",
-        // The name reaches assistive tech via aria-label. `title` is the
-        // Select/Deselect slot — initLayerItem sets it per checked state
-        // before this row can be hovered, so leave it unseeded rather than
-        // flashing the layer name.
-        "aria-label": name,
-      }),
-    ),
+    // Shared checkbox primitive; a layer row's own box is always binary.
+    // The name reaches assistive tech via aria-label. `title` is the
+    // Select/Deselect slot — initLayerItem sets it per checked state before
+    // this row can be hovered, so leave it unseeded rather than flashing the
+    // layer name.
+    createCheckbox({ checked: true, ariaLabel: name }).host,
     dom.el("label", { class: CONST.CLASSES.LAYER_LABEL }, name),
     dom.el("span", {
       class: CONST.CLASSES.COUNT_COL,
@@ -1096,14 +1103,17 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     moreBtn,
   ];
 
+  const memberOf = mem.branchKey;
   return dom.el(
     "div",
     {
-      class: CONST.CLASSES.LAYER_ITEM,
+      class: `${CONST.CLASSES.ROW} ${CONST.CLASSES.LAYER_ITEM}`,
       draggable: "true",
       tabindex: "0",
       [CONST.DATA.LAYER_ID]: layerInfo.id,
-      "data-layer-type": layerInfo.role,
+      [CONST.DATA.ORDER_KEY]: layerKeyOf(layerInfo.id),
+      [CONST.DATA.LAYER_TYPE]: layerInfo.role,
+      ...(memberOf ? { [CONST.DATA.MEMBER_OF]: memberOf } : {}),
     },
     ...children,
   );
@@ -1113,35 +1123,6 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
  *  present, else the locale label. Name is persisted rename or locale label. */
 const colorLayerName = (ui: LayerUI): string => {
   return displayName(ui, CONST.SOLID_BASEMAP_ID);
-};
-
-/** Initialize one layer row's checkbox + type icon (incremental path).
- *  @returns {boolean} true when the row is a visible base layer. */
-const initLayerItem = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
-  if (!ui.c.layerRegistry.has(layerInfo.id)) return false;
-  const container = ui.uiContainer;
-  if (!container) {
-    // Normal-teardown no-op (the panel is gone); debug trace for the case
-    // that is not normal.
-    ui.log.debug(`initLayerItem: panel is gone, row "${layerInfo.id}" unpainted`);
-    return false;
-  }
-  const cell = buildRowCell(ui, layerInfo);
-  // Resolve the row by data-layer-id: a late registration lands where its
-  // stored slot puts it, so the DOM order can diverge from the registry — an
-  // index-based lookup would write the checkbox and type column into a
-  // neighbor's row.
-  const item = container.querySelector(
-    `[${CONST.DATA.LAYER_ID}="${CSS.escape(layerInfo.id)}"]`,
-  ) as HTMLElement | null;
-  if (!item) return false;
-
-  applyRowView(ui, item, cell);
-  // Map membership was already written by the executor's projection sweep
-  // that runs before this row lands, so the visible mirror here matches
-  // what the map actually shows.
-
-  return cell.shown && layerInfo.role === ROLE.BASE;
 };
 
 /**
@@ -1156,19 +1137,22 @@ const initLayerItem = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
  *     the layer focus overlay, or the row keyboard cursor
  */
 
+const isBranchEntry = (e: ProjectedEntry): e is BranchEntry =>
+  e.kind !== ORDER_KIND.LAYER;
+
 export {
-  displayBlocks,
+  displayEntries,
   emptyFolderKeys,
   initTypesAndVisibility,
   markSettled,
   rebuildList,
   syncRowOrder,
   renderInitialList,
-  insertLayerItem,
-  updateLayerItemLabel,
+  insertLateRow,
+  repaintRowContent,
   renderToggleAllRow,
   renderLayerItem,
   colorLayerName,
-  initLayerItem,
+  refreshFoldRows,
   refreshTreeConnectors,
 };

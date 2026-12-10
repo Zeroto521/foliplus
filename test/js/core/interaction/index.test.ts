@@ -580,9 +580,10 @@ describe("InteractionManager", () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const map = makeMap();
     const im = ensureInteraction(map);
+    const handler = vi.fn();
 
     im.register("BeforeDestroy", [
-      { key: "Escape", handler: vi.fn() },
+      { key: "Escape", handler },
       { key: "Enter", handler: vi.fn() },
     ]);
     expect(im["shortcuts"]).toHaveLength(2);
@@ -590,8 +591,11 @@ describe("InteractionManager", () => {
     im.destroy();
     // shortcuts cleared
     expect(im["shortcuts"]).toHaveLength(0);
-    // doc listeners removed
-    expect(im["docListeners"].size).toBe(0);
+    // no document listener still routes the key to the destroyed manager
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    expect(handler).not.toHaveBeenCalled();
   });
 
   it("clear() removes element-bound listeners when shortcuts include element bindings", async () => {

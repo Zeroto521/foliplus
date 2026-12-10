@@ -1,8 +1,10 @@
+import { createHash } from "crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join, resolve } from "path";
+import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  IMPORTS,
   PrettierOptions,
   buildConfigSchema,
   collectNamedTypes,
@@ -25,7 +27,12 @@ const SLOW = 30000;
 // output to one line so an assertion checks content, not layout.
 const oneLine = (text: string) => text.replace(/\s+/g, " ");
 
-// A minimal but representative schema dump (shape matches foliplus/_config_schema.py).
+// The fingerprint buildConfigSchema embeds when called directly (the real
+// value comes from main(), which hashes the dump). A fixed 12-hex value keeps
+// the type-rendering assertions independent of the schema's hash.
+const TEST_FP = "aaaaaaaaaaaa";
+
+// A minimal but representative schema dump (shape matches the foliplus._config_schema dump).
 const schema = {
   version: 1,
   shared: {
@@ -213,6 +220,16 @@ describe("renderShape", () => {
     expect(renderShape("array_string")).toBe("string[]");
   });
 
+  it("renders the object_unknown leaf as an open value bag", () => {
+    // LayerData[].filter carries the normalised filter AST, whose inner shape is
+    // arbitrary: Record<string, unknown> is the honest type and is a leaf
+    // because the grammar has no inline open-object tag.
+    expect(renderShape("object_unknown")).toBe("Record<string, unknown>");
+    expect(renderShape({ filter: [["object_unknown", "null"], "?"] })).toBe(
+      "{ filter?: Record<string, unknown> | null }",
+    );
+  });
+
   it("renders a list of primitive names as an unquoted primitive union", () => {
     expect(renderShape(["string", "number"])).toBe("string | number");
     expect(renderShape(["bool", "null"])).toBe("boolean | null");
@@ -321,7 +338,7 @@ describe("renderShape", () => {
     // Mirrors validate_shape's message on the Python side, which sorts the
     // accepted names.
     expect(() => renderShape("integer", "T.count")).toThrow(
-      `Unknown shape primitive "integer" at T.count — expected one of array_string, bool, null, number, string`,
+      `Unknown shape primitive "integer" at T.count — expected one of array_string, bool, null, number, object_unknown, string`,
     );
     // A prototype-chain name must take this path too, not resolve to Object's
     // constructor and be returned as if it were a TS primitive.
@@ -349,11 +366,11 @@ describe("collectNamedTypes", () => {
     expect(named.get("NumberStyle")).toBe('"auto" | "int" | "comma"');
   });
 
-  it("skips a named field that has no renderable descriptor", () => {
+  it("fails loud on a named field that has no renderable descriptor", () => {
     // The dumper cannot produce this — derive_schema requires a shape for a
-    // named non-union type — but a hand-edited dump would reach the branch:
-    // renderType still renders the name, so the missing alias surfaces as a
-    // "Cannot find name" typecheck error rather than a silent bad type.
+    // named non-union type — but a hand-edited dump would otherwise reach the
+    // renderer and emit a reference to an undeclared alias. Fail at generation
+    // time instead of waiting for a downstream "Cannot find name" error.
     const orphan = {
       version: 1,
       shared: {},
@@ -363,7 +380,7 @@ describe("collectNamedTypes", () => {
         },
       },
     };
-    expect(collectNamedTypes(orphan).size).toBe(0);
+    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderConfig/);
   });
 });
 
@@ -374,7 +391,7 @@ describe("PrettierOptions", () => {
     // locally and nothing in CI, leaving format() on bare prettier defaults.
     // The build's byte-exact verify then rejected that output with a
     // misleading "config-schema.ts is out of date" message pointing at
-    // _config_schema.py.
+    // the schema dump.
     const config = PrettierOptions as unknown as Record<string, unknown>;
     expect(Object.keys(config).length).toBeGreaterThan(0);
     expect(Array.isArray(config.plugins)).toBe(true);
@@ -398,11 +415,21 @@ describe("PrettierOptions", () => {
   });
 });
 
+// prettier's first format() in a worker pays for loading its parser and the
+// repo plugins; under the suite's parallel load that single call was observed
+// timing out even at the 30 s budget (junit: 16.5 s for the first call in a
+// loaded run). Twelve assertions format the same fixture and the output is a
+// pure function of the schema, so format it once and share. The determinism
+// test still calls buildConfigSchema directly — memoizing there would make it
+// compare a value with itself.
+let schemaText: Promise<string> | null = null;
+const formattedSchema = () => (schemaText ??= buildConfigSchema(schema, TEST_FP));
+
 describe("buildConfigSchema", () => {
   it(
     "per-control interfaces extend ConfigCommon",
     async () => {
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       expect(text).toContain("interface ConfigFullscreen extends ConfigCommon {");
       expect(text).toContain("interface ConfigScale extends ConfigCommon {");
       expect(text).toContain("interface ConfigSearch extends ConfigCommon {");
@@ -413,7 +440,7 @@ describe("buildConfigSchema", () => {
   it(
     "keeps ConfigCommon standalone",
     async () => {
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       expect(text).toMatch(/interface ConfigCommon \{\n  name: string;/);
       // No `extends` on either standalone interface.
       expect(text).not.toContain("interface ConfigCommon extends");
@@ -424,7 +451,7 @@ describe("buildConfigSchema", () => {
   it(
     "flat ComponentConfig: all fields optional except name, plus escape hatch",
     async () => {
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       expect(text).toMatch(/interface ComponentConfig \{\n  name: string;/);
       expect(text).toContain("hide_self?: boolean;");
       expect(text).toContain("position?: ControlPosition;");
@@ -439,7 +466,7 @@ describe("buildConfigSchema", () => {
       // shared merges before controls and runtime_only, so ConfigCommon's type wins
       // and the duplicate declarations never reach the flat type. Scoped to the
       // flat block: ConfigCollision legitimately carries its own `position` spelling.
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       const flat = text.slice(text.indexOf("interface ComponentConfig"));
       expect(flat).toContain("position?: ControlPosition;");
       expect(flat).not.toContain("position?: string;");
@@ -450,7 +477,7 @@ describe("buildConfigSchema", () => {
   it(
     "renders union and nullable types",
     async () => {
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       expect(text).toContain('mode: "coord" | "addr";');
       expect(text).toContain("provider_config?: ProviderConfig | null;");
       expect(text).toContain("entries?: LayerData;");
@@ -461,7 +488,7 @@ describe("buildConfigSchema", () => {
   it(
     "emits a single bottom export type block",
     async () => {
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       const tail = text.slice(text.indexOf("export type"));
       expect(tail).toContain("ConfigCommon");
       expect(tail).toContain("ConfigFullscreen");
@@ -482,7 +509,7 @@ describe("buildConfigSchema", () => {
   it(
     "declares each named alias once and lets fields reference it by name",
     async () => {
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       const flat = oneLine(text);
       expect(text.match(/^type \w+ = /gm)).toHaveLength(3);
       expect(flat).toContain(
@@ -526,7 +553,7 @@ describe("buildConfigSchema", () => {
           },
         },
       };
-      const text = await buildConfigSchema(bare);
+      const text = await buildConfigSchema(bare, TEST_FP);
       expect(text).not.toMatch(/^type \w+ = /m);
       expect(oneLine(text)).toContain(
         "export type { ConfigCommon, ConfigFullscreen, ComponentConfig };",
@@ -538,7 +565,7 @@ describe("buildConfigSchema", () => {
   it(
     "renders a short single-line note as a trailing comment",
     async () => {
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       expect(text).toContain("short_note?: string; // short");
     },
     SLOW,
@@ -549,7 +576,7 @@ describe("buildConfigSchema", () => {
     async () => {
       // Dropping the note was the failure mode this guards against: a note that
       // would wrap badly in a trailing comment becomes a block instead.
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       const block = text
         .split("\n")
         .find(l => l.includes(LONG_NOTE) && l.trim().startsWith("/**"));
@@ -564,7 +591,7 @@ describe("buildConfigSchema", () => {
     async () => {
       // A line break forces the block form even when the note is short: a wrapped
       // trailing comment would silently keep only the first line.
-      const text = await buildConfigSchema(schema);
+      const text = await formattedSchema();
       expect(text).toContain("/** first line");
       expect(text).toContain("second line */");
       expect(text).not.toContain("multi_line_note?: string; //");
@@ -574,19 +601,21 @@ describe("buildConfigSchema", () => {
 
   it("throws on a union without values", async () => {
     const bad = { ...schema, shared: { mode: { ts: "union", values: [] } } };
-    await expect(buildConfigSchema(bad)).rejects.toThrow("non-empty values");
+    await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow("non-empty values");
   });
 
   it("throws on an unknown ts tag", async () => {
     const bad = { ...schema, shared: { bogus: { ts: "bogus" } } };
-    await expect(buildConfigSchema(bad)).rejects.toThrow("Unknown FieldSpec.ts tag");
+    await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow(
+      "Unknown FieldSpec.ts tag",
+    );
   });
 
   it(
     "is deterministic across calls",
     async () => {
-      const a = await buildConfigSchema(schema);
-      const b = await buildConfigSchema(schema);
+      const a = await buildConfigSchema(schema, TEST_FP);
+      const b = await buildConfigSchema(schema, TEST_FP);
       expect(a).toBe(b);
     },
     SLOW,
@@ -618,6 +647,18 @@ describe("main", () => {
       expect(text).toContain("AUTO-GENERATED by script/build/emit-config-schema.mjs");
       expect(text).toContain("interface ConfigSearch extends ConfigCommon {");
       expect(text).toContain("export type {");
+      // Write mode embeds the fingerprint in the generated file — no separate
+      // stamp beside it (the value is the dump hash, so it is regenerated with
+      // the file and can never drift).
+      const fp = createHash("sha256")
+        .update(JSON.stringify(schema).replace(/\r\n/g, "\n"), "utf-8")
+        .digest("hex")
+        .slice(0, 12);
+      expect(text).toContain(`const SCHEMA_FINGERPRINT = "${fp}";`);
+      expect(text).toContain("export { SCHEMA_FINGERPRINT };");
+      expect(existsSync(join(dirname(outPath), "config-schema.fingerprint"))).toBe(
+        false,
+      );
     },
     SLOW,
   );
@@ -645,7 +686,13 @@ describe("main", () => {
     "verify reports a stale file and exits 1",
     async () => {
       withTmp();
-      writeFileSync(outPath, "stale\n", "utf-8");
+      // Stale CONTENT but a valid embedded fingerprint: the fingerprint check
+      // passes, so the byte compare is what catches the drift.
+      writeFileSync(
+        outPath,
+        'const SCHEMA_FINGERPRINT = "b2f05631993b";\nstale\n',
+        "utf-8",
+      );
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
         throw new Error("exit:1");
@@ -658,6 +705,68 @@ describe("main", () => {
         expect(errorSpy.mock.calls.join("\n")).toContain(
           "foliplus/js/config-schema.ts is out of date",
         );
+      } finally {
+        errorSpy.mockRestore();
+        exitSpy.mockRestore();
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    "verify reports a stale embedded SCHEMA_FINGERPRINT and exits 1",
+    async () => {
+      withTmp();
+      // Generate the file, then hand-edit ONLY the embedded fingerprint to a
+      // stale value. The rest of the file stays byte-identical, so this is the
+      // exact drift --verify must catch on its own (the runtime guard would
+      // otherwise compare the wrong schema build).
+      await main({ json: jsonPath, out: outPath } as any);
+      const text = readFileSync(outPath, "utf-8").replace(
+        /const SCHEMA_FINGERPRINT = "[0-9a-f]{12}";/,
+        'const SCHEMA_FINGERPRINT = "000000000000";',
+      );
+      writeFileSync(outPath, text, "utf-8");
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("exit:1");
+      });
+      try {
+        await expect(
+          main({ json: jsonPath, out: outPath, verify: true } as any),
+        ).rejects.toThrow("exit:1");
+        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(errorSpy.mock.calls.join("\n")).toContain("stale SCHEMA_FINGERPRINT");
+      } finally {
+        errorSpy.mockRestore();
+        exitSpy.mockRestore();
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    "verify reports a missing SCHEMA_FINGERPRINT and exits 1",
+    async () => {
+      withTmp();
+      // A generated file whose fingerprint line was deleted (hand-edit, or a
+      // pre-embedding commit) must fail with the targeted message, not pass.
+      await main({ json: jsonPath, out: outPath } as any);
+      const text = readFileSync(outPath, "utf-8").replace(
+        /const SCHEMA_FINGERPRINT = "[0-9a-f]{12}";\n/,
+        "",
+      );
+      writeFileSync(outPath, text, "utf-8");
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("exit:1");
+      });
+      try {
+        await expect(
+          main({ json: jsonPath, out: outPath, verify: true } as any),
+        ).rejects.toThrow("exit:1");
+        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(errorSpy.mock.calls.join("\n")).toContain("stale SCHEMA_FINGERPRINT");
       } finally {
         errorSpy.mockRestore();
         exitSpy.mockRestore();
@@ -696,7 +805,10 @@ describe("main", () => {
         const mod = await import("#script/build/emit-config-schema.mjs");
         await mod.main({ out: outPath } as any);
         expect(readFileSyncMock).toHaveBeenCalledWith(0, "utf-8");
+        // Write mode emits only config-schema.ts — the fingerprint is embedded
+        // in the file itself, so no stamp is written beside it.
         expect(writeFileSyncMock).toHaveBeenCalledTimes(1);
+        expect(writeFileSyncMock).toHaveBeenCalledWith(outPath, "formatted", "utf-8");
       } finally {
         vi.doUnmock("fs");
         vi.doUnmock("prettier");
@@ -779,4 +891,61 @@ describe("CLI entry", () => {
     },
     SLOW,
   );
+});
+
+describe("shape and alias fail-loud", () => {
+  it("rejects multi-element array descriptors instead of truncating them", () => {
+    expect(() => renderShape([{ id: "string" }, { name: "string" }], "T.rows")).toThrow(
+      /array shape must have exactly one element/,
+    );
+    expect(() =>
+      renderShape([["string", "number"], { x: "number" }], "T.rows"),
+    ).toThrow(/array shape must have exactly one element/);
+    expect(() => renderShape({ rows: [{ id: "string" }, "string"] }, "T")).toThrow(
+      /T.rows/,
+    );
+  });
+
+  it("rejects one alias name declared with two different shapes", () => {
+    const collision = {
+      version: 1,
+      shared: {
+        a: { ts: "object", name: "Alias", shape: { x: "string" } },
+      },
+      controls: {
+        DemoControl: {
+          b: { ts: "object", name: "Alias", shape: { y: "number" } },
+        },
+      },
+    };
+    expect(() => collectNamedTypes(collision)).toThrow(/Alias/);
+  });
+
+  it("rejects a named field whose alias has no renderable descriptor", () => {
+    const orphan = {
+      version: 1,
+      shared: {},
+      controls: {
+        SearchControl: {
+          provider_config: { ts: "ProviderConfig", name: "ProviderConfig" },
+        },
+      },
+    };
+    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderConfig/);
+  });
+});
+
+describe("Python / JS IMPORTS mirror", () => {
+  it("keeps the generator import list identical to tag.py", () => {
+    const python = readFileSync(
+      resolve(process.cwd(), "foliplus/_config_schema/tag.py"),
+      "utf-8",
+    );
+    const mirror =
+      python.match(/IMPORTS: dict\[str, str\] = \{([\s\S]*?)\}/)?.[1] ?? "";
+    const pythonImports = [...mirror.matchAll(/"([A-Za-z0-9_]+)":\s*"([^"]+)"/g)]
+      .map(match => [match[1], match[2]])
+      .sort();
+    expect(IMPORTS.map(item => [item.name, item.from]).sort()).toEqual(pythonImports);
+  });
 });

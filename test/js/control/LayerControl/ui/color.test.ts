@@ -160,7 +160,9 @@ describe("ui/color", () => {
       `[${CONST.DATA.LAYER_ID}="base_nochk"]`,
     );
     row!.innerHTML = "";
-    expect(() => showSolidBasemap(ui, "#ff0000")).not.toThrow();
+    showSolidBasemap(ui, "#ff0000");
+    expect((ui as any).currentColor).toBe("#ff0000");
+    expect((ui.c as any).enforceOrder).toHaveBeenCalledTimes(1);
   });
 
   it("showSolidBasemap orders the stack synchronously", () => {
@@ -206,6 +208,10 @@ describe("ui/color", () => {
       colorSurface: surface,
       currentColor: "#ff0000",
       runtimeStore: new LayerRuntimeStore(),
+      bumpPanelVersion: vi.fn(),
+      setAuthorVisible(id: string, visible: boolean) {
+        ui.runtimeStore.setAuthorVisible(id, visible);
+      },
       saveState,
     } as unknown as LayerUI;
     ui.runtimeStore.setAuthorVisible(CONST.SOLID_BASEMAP_ID, true);

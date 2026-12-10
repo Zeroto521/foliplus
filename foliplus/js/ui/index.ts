@@ -6,37 +6,52 @@
 // not ripple through call sites. The index *is* the directory's export point;
 // a re-export layer beyond it (an alias module forwarding another file, or a
 // second barrel) is what the layering keeps out.
-export { buttonRow, closeButton, panelButton, sectionDivider } from "./panelChrome.js";
+export { buttonRow, closeButton, panelButton, sectionDivider } from "./panel/chrome.js";
+export { createPanelControl } from "./panel/host.js";
+export {
+  adjustPanelZIndex,
+  bindFoldOverlay,
+  bindFoldToggle,
+  bindOutsideCollapse,
+  bindPanelToggle,
+  createFoldControl,
+  createPanelHeader,
+} from "./panel/fold.js";
+export { createRowPanel, pinRowPanel, unpinRowPanel } from "./panel/rowPanel.js";
 export {
   drawCanvasLabel,
   prepareCanvasLabel,
   resolveCanvasLabelStyle,
   withLabelPaint,
 } from "./canvasLabel.js";
-export { nextOptionId } from "./optionRow.js";
-export { PANEL_CLASS } from "./panelClassName.js";
+export { applyExpandedA11y, ariaBool } from "./aria.js";
+export {
+  applyTriggerA11y,
+  nextOptionId,
+  paintOptionRowContract,
+  paintOptionRowSelected,
+} from "./listbox/optionRow.js";
+export { PANEL_CLASS } from "./panel/className.js";
 export { BUTTON_CLASS } from "./buttonClassName.js";
 export {
-  createPanelResetOutcome,
   finishPanelReset,
   firstUsableControl,
-  runResetSteps,
   syncPanelAction,
-} from "./panelReset.js";
+} from "./panel/reset.js";
 export { SCALE_CLASS } from "./scaleClassName.js";
-export { FORM_CLASS } from "./formClassName.js";
+export { FORM_CLASS } from "./form/formClassName.js";
 export { GLYPH_CLASS } from "./glyphClassName.js";
 export {
-  POPUP_ESCAPE_DELTA,
-  POPUP_HOST_RANK,
   POPUP_OVERLAY_RANK,
   applyOptionRowA11y,
   createDropdown,
   dropdownOf,
   dropdownOverlay,
-} from "./dropdown.js";
-export type { DropdownOverlay } from "./dropdown.js";
-export { createListbox } from "./listbox.js";
+} from "./listbox/dropdown.js";
+export type { DropdownOverlay } from "./listbox/dropdown.js";
+export { writeSelectValue } from "./listbox/selectSync.js";
+export { createListbox } from "./listbox/listbox.js";
+export { ListCursor } from "./listCursor.js";
 export {
   bindLiveColor,
   bindLiveNumber,
@@ -48,20 +63,23 @@ export {
   inlineControls,
   DEFAULT_LABEL_COLOR,
   LABEL_SIZE,
-  normalizeHexColor,
   numberInput,
   selectInput,
-} from "./form.js";
-export { clamp, computePlacement, intersect, isDegenerate } from "./placement.js";
-export { applyPlacement, placeSurface, viewportBounds } from "./placementAdapter.js";
-export { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
-export { createSchemePicker } from "./schemePicker.js";
-export { readOnlyValue } from "./panelField.js";
-export { Slider, finishSlidersIn, sliderOf } from "./slider.js";
+} from "./form/form.js";
+export { computePlacement } from "./placement/index.js";
+export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
+export { SCHEME_PICKER_CLASS } from "./scheme/schemePickerClassName.js";
+export { createSchemePicker } from "./scheme/schemePicker.js";
+export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";
 export { SLIDER_CLASS } from "./sliderClassName.js";
+export { CHECKBOX_CLASS } from "./checkboxClassName.js";
+export { createCheckbox, setCheckboxState, triStateOf } from "./checkbox.js";
 export { LABEL_CLASS } from "./labelClassName.js";
-export { ensureActiveVisible } from "./scrollIntoView.js";
-export { STYLE_MODE_KEY } from "./styleModeKey.js";
+export { numberFormatOptions, renderLabelControls } from "./labelControl.js";
+export type { LabelStyleValues } from "./labelControl.js";
+export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./form/rampForm.js";
+export { ensureActiveVisible } from "./listbox/scrollIntoView.js";
+export { publishScrollbarLane } from "./listbox/scrollbarLane.js";
 export type {
   CanvasLabelStyle,
   Dropdown,

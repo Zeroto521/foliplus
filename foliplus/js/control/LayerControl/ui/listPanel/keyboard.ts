@@ -14,9 +14,10 @@ import {
   syncActiveItem,
 } from "./cursor.js";
 import { toggleFold, toggleFolderFold } from "./drag.js";
-import { isNativeControl } from "#core/interaction/index.js";
+import { clearRailCursor } from "./railAdapter.js";
 import { ROLE } from "#core/layer/index.js";
 import { HINT_DURATION, isInsideOverlay } from "#core/overlay/index.js";
+import { isNativeControl } from "#platform/inputOwnership.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /**
@@ -67,6 +68,7 @@ const handleOutsideMousedown = (ui: LayerUI, event: MouseEvent): void => {
   // there is still "inside" the row's surface, so the keyboard cursor stays.
   if (!inStyleOverlay && !target.closest(`.${CONST.CLASSES.CTRL}`)) {
     clearActiveItem(ui);
+    clearRailCursor(ui);
   }
 };
 
@@ -132,33 +134,32 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
   const item = items[idx];
 
   if (event.ctrlKey || event.metaKey) {
-    const id = item.getAttribute(CONST.DATA.LAYER_ID) ?? "";
-    if (event.key === "ArrowUp") {
+    // Reorder by the row's order key so a folder/group row steps its whole
+    // branch (its data-layer-id is absent — the folder key is not a layer id).
+    const rowKey = item.getAttribute(CONST.DATA.ORDER_KEY) ?? "";
+    const up = event.key === "ArrowUp";
+    const down = event.key === "ArrowDown";
+    if (up || down) {
       event.preventDefault();
-      const moved = ui.c.moveLayerUp(id);
+      const moved = up ? ui.c.moveRow(rowKey, true) : ui.c.moveRow(rowKey, false);
       if (!moved) {
-        ui.c.map.foliplus!.showHint(
+        ui.c.map.foliplus!.hint.set(
           ui.config.name,
-          ui.T("reorder_top"),
-          HINT_DURATION.SHORT,
+          "",
+          ui.T(up ? "reorder_top" : "reorder_bottom"),
+          {
+            duration: HINT_DURATION.SHORT,
+          },
         );
       }
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      const moved = ui.c.moveLayerDown(id);
-      if (!moved) {
-        ui.c.map.foliplus!.showHint(
-          ui.config.name,
-          ui.T("reorder_bottom"),
-          HINT_DURATION.SHORT,
-        );
-      }
+      const newItems = getNavigableItems(ui);
+      const next = newItems.findIndex(
+        el => el.getAttribute(CONST.DATA.ORDER_KEY) === rowKey,
+      );
+      // findIndex yields -1 if the row is gone (e.g. layer removed mid-drag);
+      // normalize it so activeIdx never holds an invalid index.
+      ui.listPanel.activeIdx = next === -1 ? null : next;
     }
-    const newItems = getNavigableItems(ui);
-    const next = newItems.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === id);
-    // findIndex yields -1 if the row is gone (e.g. layer removed mid-drag);
-    // normalize it so activeIdx never holds an invalid index.
-    ui.listPanel.activeIdx = next === -1 ? null : next;
     return;
   }
 
@@ -177,13 +178,13 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
   switch (event.key) {
     case "ArrowUp": {
       event.preventDefault();
-      const up = findVisibleNeighbor(items, idx, -1);
+      const up = findVisibleNeighbor(ui, items, idx, -1);
       if (up !== -1) setActiveItem(ui, up);
       break;
     }
     case "ArrowDown": {
       event.preventDefault();
-      const down = findVisibleNeighbor(items, idx, 1);
+      const down = findVisibleNeighbor(ui, items, idx, 1);
       if (down !== -1) setActiveItem(ui, down);
       break;
     }
@@ -280,6 +281,7 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
 
 const escapeClearCursor = (ui: LayerUI): void => {
   blurActiveItem(ui);
+  clearRailCursor(ui);
 };
 
 /** Return DOM focus to a layer's row. Used by the Escape-rename path:
@@ -318,7 +320,7 @@ const handleDblClick = (ui: LayerUI, event: MouseEvent): void => {
   // silently ignoring the double-click. Hidden layers ARE passed through:
   // focusLayer shows the "hidden" hint for them.
   if (item.dataset.layerType === ROLE.BASE) {
-    showFocusDisabledHint(ui, "base");
+    showFocusDisabledHint(ui, ROLE.BASE);
     return;
   }
   const layerId = item.getAttribute(CONST.DATA.LAYER_ID) ?? "";

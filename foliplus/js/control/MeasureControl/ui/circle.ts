@@ -1,7 +1,7 @@
 // MeasureControl circle UI — finalized circle edit bindings: center/radius drag, radius label, overlay, delete.
 import * as CONST from "../const.js";
 import { bindNodeDrag, markDragSyntheticClick } from "../edit.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import { attachDelLifecycle } from "../mode/base.js";
 import type { DragBind } from "../type.js";
 import * as Util from "../util.js";

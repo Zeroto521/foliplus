@@ -1,7 +1,15 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeManager } from "./fixture.js";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
+import { HINT_DURATION } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
-import { ExportManager, canvasToBlob } from "#control/ExportControl/manager.js";
+import { canvasToBlob } from "#control/ExportControl/manager.js";
+import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
+
+// Drive the production native binding instead of importing the private announcer.
+const announceFullscreenSurface = (): void => {
+  document.dispatchEvent(new Event("fullscreenchange"));
+};
 
 const modeMocks = vi.hoisted(() => ({
   guardBlocked: vi.fn(() => false),
@@ -37,47 +45,6 @@ vi.mock("geotiff", () => ({
 }));
 vi.mock("pako", async () => vi.importActual("pako"));
 
-function makeMapMock() {
-  const container = document.createElement("div");
-  return {
-    getContainer: () => container,
-    getBounds: () => ({
-      getSouth: () => -90,
-      getNorth: () => 90,
-      getEast: () => 180,
-      getWest: () => -180,
-    }),
-    latLngToContainerPoint: vi.fn(({ lat, lng }) => ({ x: lng, y: lat })),
-    dragging: { disable: vi.fn(), enable: vi.fn() },
-    scrollWheelZoom: { disable: vi.fn(), enable: vi.fn() },
-    doubleClickZoom: { disable: vi.fn(), enable: vi.fn() },
-    boxZoom: { disable: vi.fn(), enable: vi.fn() },
-    keyboard: { disable: vi.fn(), enable: vi.fn() },
-    touchZoom: { disable: vi.fn(), enable: vi.fn() },
-    foliplus: { showHint: vi.fn(), hideHint: vi.fn() },
-    on: vi.fn(),
-    off: vi.fn(),
-    eachLayer: vi.fn(),
-  };
-}
-
-function makeManager(
-  scheduler?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>,
-) {
-  window.CONFIG = { ...window.CONFIG, name: "ExportControl", timeout: 7500 };
-  const manager = scheduler
-    ? new ExportManager(makeMapMock(), scheduler)
-    : new ExportManager(makeMapMock());
-  manager.showCropBox = vi.fn();
-  manager.lockCropBox = vi.fn();
-  manager.unlockCropBox = vi.fn();
-  manager.removeCropBox = vi.fn();
-  manager.updateBoxStyle = vi.fn();
-  manager.showHintWithInfo = vi.fn();
-  manager.showGlobalHint = vi.fn();
-  return manager;
-}
-
 function setCropState(
   manager: any,
   rect = { left: 10, top: 10, width: 100, height: 100 },
@@ -104,7 +71,24 @@ describe("sessionMethods — export events", () => {
       {
         component: "ExportControl",
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
+    );
+  });
+
+  it("ignores progress reported by a retired render", () => {
+    // abortExport() bumps the render generation, so the progress closure doExport
+    // handed to the renderer is stale and must not keep repainting the hint.
+    manager.doRender = vi.fn();
+    manager.doExport();
+
+    const onProgress = vi.mocked(manager.doRender).mock.calls[0][4]!;
+    manager.abortExport();
+    onProgress(42);
+
+    expect(manager.showGlobalHint).not.toHaveBeenCalledWith(
+      expect.stringContaining("42%"),
+      0,
+      true,
     );
   });
 
@@ -197,6 +181,59 @@ describe("sessionMethods — export events", () => {
     modeMocks.guardBlocked.mockReturnValue(false);
   });
 
+  it("drops a render failure that lands after abortExport", async () => {
+    // The failure half of the render generation: a rejection delivered after
+    // teardown must not reach onRenderError (which shows a fail hint and
+    // publishes AFTER_EXPORT on a control that is going away).
+    const renderSpy = vi
+      .spyOn(ExportRenderer.prototype, "render")
+      .mockRejectedValue(new Error("tile boom"));
+    manager.onRenderError = vi.fn();
+    const hidden = document.createElement("div");
+    hidden.className = "leaflet-control-container";
+    manager.mapContainer.appendChild(hidden);
+
+    try {
+      const pending = manager.doRender(
+        { left: 0, top: 0, width: 10, height: 10 },
+        1,
+        undefined,
+        undefined,
+      );
+      manager.abortExport();
+      await pending;
+
+      expect(manager.onRenderError).not.toHaveBeenCalled();
+      expect(hidden.classList.contains("foliplus-hidden")).toBe(false);
+    } finally {
+      renderSpy.mockRestore();
+    }
+  });
+
+  it("routes a live render failure to onRenderError", async () => {
+    // The other side of the generation guard: a failure with no teardown in
+    // between must still reach onRenderError (fail hint + AFTER_EXPORT).
+    const renderSpy = vi
+      .spyOn(ExportRenderer.prototype, "render")
+      .mockRejectedValue(new Error("tile boom"));
+    manager.onRenderError = vi.fn();
+
+    try {
+      await manager.doRender(
+        { left: 0, top: 0, width: 10, height: 10 },
+        1,
+        undefined,
+        undefined,
+      );
+      expect(manager.onRenderError).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.anything(),
+      );
+    } finally {
+      renderSpy.mockRestore();
+    }
+  });
+
   it("onRenderSuccess emits after:export event", async () => {
     const events = ensureEvents(manager.map);
     vi.spyOn(events, "emitSettled");
@@ -213,7 +250,7 @@ describe("sessionMethods — export events", () => {
       {
         component: "ExportControl",
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 
@@ -227,7 +264,7 @@ describe("sessionMethods — export events", () => {
       {
         component: "ExportControl",
       },
-      { kind: "user", via: "panel" },
+      { kind: "intent", via: "panel" },
     );
   });
 });
@@ -290,7 +327,11 @@ describe("sessionMethods — download paths", () => {
     try {
       manager.onRenderSuccess(document.createElement("canvas"), []);
       await new Promise(r => setTimeout(r, 0));
-      expect(spy).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(
+        expect.any(HTMLCanvasElement),
+        expect.any(String),
+      );
     } finally {
       HTMLCanvasElement.prototype.toBlob = origToBlob;
       spy.mockRestore();
@@ -637,5 +678,249 @@ describe("sessionMethods — download paths", () => {
 
     canvas.toBlob = vi.fn(cb => cb(null));
     expect(await canvasToBlob(canvas, "image/png")).toBeNull();
+  });
+});
+
+// The preview outlives the export that produced it, so its auto-dismiss is the
+// one timer the manager schedules long after the pipeline has ended. Owning it
+// on the manager (rather than a bare setTimeout) is what lets a destroyed
+// control release it instead of letting it fire into a dead instance.
+describe("sessionMethods — preview auto-dismiss timer", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    document.body
+      .querySelectorAll("img.foliplus-export-preview")
+      .forEach(el => el.remove());
+    vi.useRealTimers();
+  });
+
+  it("registers the dismissal as one named timer", () => {
+    const manager = makeManager();
+    const before = document.body.querySelectorAll("img.foliplus-export-preview").length;
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(document.body.querySelectorAll("img.foliplus-export-preview").length).toBe(
+      before + 1,
+    );
+    expect(manager.timers.names()).toEqual(["preview"]);
+  });
+
+  it("dismisses the preview after the short hint duration", () => {
+    const manager = makeManager();
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+    const before = document.body.querySelectorAll("img.foliplus-export-preview").length;
+
+    vi.advanceTimersByTime(HINT_DURATION.SHORT);
+
+    expect(document.body.querySelectorAll("img.foliplus-export-preview").length).toBe(
+      before - 1,
+    );
+    expect(manager.timers.names()).toEqual([]);
+  });
+
+  it("does not fire once the manager released its timers", () => {
+    const manager = makeManager();
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+    const before = document.body.querySelectorAll("img.foliplus-export-preview").length;
+
+    // What destroy() does: the control is gone, so its pending effects are too.
+    manager.timers.dispose();
+    vi.advanceTimersByTime(HINT_DURATION.SHORT * 2);
+
+    expect(document.body.querySelectorAll("img.foliplus-export-preview").length).toBe(
+      before,
+    );
+    expect(manager.timers.names()).toEqual([]);
+  });
+});
+
+// The preview is a body-level overlay. In either fullscreen mode only the
+// covering surface's subtree is rendered: native fullscreen renders only the
+// fullscreen element, and foliplus's pseudo-fullscreen covers the viewport
+// with the opaque map. showPreview mounts on the covering surface for THIS
+// map (platform/fullscreen fullscreenSurface) so it stays visible in both.
+describe("sessionMethods — preview mount under fullscreen", () => {
+  const setNativeFullscreen = (el: Element | null): void => {
+    Object.defineProperty(document, "fullscreenElement", {
+      value: el,
+      configurable: true,
+      writable: true,
+    });
+  };
+  const preview = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>("img.foliplus-export-preview");
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    setNativeFullscreen(null);
+    document.body
+      .querySelectorAll("img.foliplus-export-preview")
+      .forEach(el => el.remove());
+    vi.useRealTimers();
+  });
+
+  it("mounts the preview inside the native fullscreen element while active", () => {
+    const surface = document.createElement("div");
+    document.body.appendChild(surface);
+    setNativeFullscreen(surface);
+    // The native fullscreen element must relate to the map container for
+    // fullscreenSurface(scope) to answer it (fullscreenSurface guards on
+    // fs === scope || fs.contains(scope) || scope.contains(fs)).
+    const manager = makeManager();
+    surface.appendChild(manager.mapContainer as HTMLElement);
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(preview()).not.toBeNull();
+    // The preview is a descendant of the surface, not of body directly:
+    // the surface itself is what the page paints during the session.
+    expect(preview()!.parentElement).toBe(surface);
+    surface.remove();
+  });
+
+  it("mounts the preview on this map's pseudo-fullscreen container", () => {
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    document.body.appendChild(container);
+    container.classList.add("leaflet-pseudo-fullscreen");
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(preview()).not.toBeNull();
+    expect(preview()!.parentElement).toBe(container);
+    container.remove();
+  });
+
+  it("mounts the preview on document.body when no fullscreen is active", () => {
+    const manager = makeManager();
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(preview()!.parentElement).toBe(document.body);
+  });
+
+  it("falls back to document.body once the fullscreen session ends", () => {
+    const surface = document.createElement("div");
+    document.body.appendChild(surface);
+    setNativeFullscreen(surface);
+    setNativeFullscreen(null);
+    surface.remove();
+    const manager = makeManager();
+
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(preview()!.parentElement).toBe(document.body);
+  });
+});
+
+// The export blocker is a body-level shield only when no covering surface is
+// active. Entering/exiting native or pseudo fullscreen mid-export must move it
+// with the surface, otherwise the shield is painted behind the opaque surface
+// and Leaflet's SVG paths resume receiving hover/click events.
+describe("sessionMethods — blocker mount under fullscreen", () => {
+  const blocker = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>(".foliplus-export-blocker");
+  const setNativeFullscreen = (el: Element | null): void => {
+    Object.defineProperty(document, "fullscreenElement", {
+      value: el,
+      configurable: true,
+      writable: true,
+    });
+  };
+
+  afterEach(() => {
+    setNativeFullscreen(null);
+    document.querySelectorAll(".foliplus-export-blocker").forEach(el => el.remove());
+    document
+      .querySelectorAll(".leaflet-pseudo-fullscreen")
+      .forEach(el => el.classList.remove("leaflet-pseudo-fullscreen"));
+    announceFullscreenSurface();
+  });
+
+  it("re-seats the blocker when pseudo fullscreen starts and ends", () => {
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    document.body.appendChild(container);
+
+    manager.mountExportBlocker();
+    expect(blocker()!.parentElement).toBe(document.body);
+
+    // A surface announcement with no change is a no-op: the shield is already
+    // on the covering host, so the listener must not re-append it.
+    announceFullscreenSurface();
+    expect(blocker()!.parentElement).toBe(document.body);
+    expect(blocker()!.isConnected).toBe(true);
+
+    container.classList.add("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+    expect(blocker()!.parentElement).toBe(container);
+    expect(blocker()!.isConnected).toBe(true);
+
+    container.classList.remove("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+    expect(blocker()!.parentElement).toBe(document.body);
+
+    manager.removeExportOverlay();
+    expect(blocker()).toBeNull();
+    container.remove();
+  });
+
+  it("follows the native fullscreen element during an export", () => {
+    const surface = document.createElement("div");
+    document.body.appendChild(surface);
+    setNativeFullscreen(surface);
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    surface.appendChild(container);
+
+    manager.mountExportBlocker();
+    expect(blocker()!.parentElement).toBe(surface);
+    expect(blocker()!.isConnected).toBe(true);
+
+    setNativeFullscreen(null);
+    // Drive the real native binding, not the announcer directly: the listener
+    // on document.fullscreenchange is the production path being tested.
+    document.dispatchEvent(new Event("fullscreenchange"));
+    expect(blocker()!.parentElement).toBe(document.body);
+    expect(blocker()!.isConnected).toBe(true);
+    manager.removeExportOverlay();
+    surface.remove();
+  });
+
+  it("stops following surface changes once the overlay is torn down", () => {
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    document.body.appendChild(container);
+    manager.mountExportBlocker();
+    manager.removeExportOverlay();
+
+    container.classList.add("leaflet-pseudo-fullscreen");
+    announceFullscreenSurface();
+
+    expect(blocker()).toBeNull();
+    container.remove();
+  });
+
+  it("ignores announcements after its overlay reference is cleared", () => {
+    const manager = makeManager();
+    const container = manager.mapContainer as HTMLElement;
+    document.body.appendChild(container);
+    manager.mountExportBlocker();
+    blocker()!.remove();
+    // The listener is still subscribed here: the guard inside it must tolerate
+    // a cleared overlay reference instead of throwing or re-appending the node.
+    manager.exportOverlay = null;
+    announceFullscreenSurface();
+    expect(blocker()).toBeNull();
+    manager.removeExportOverlay();
+    manager.removeExportOverlay();
+    container.remove();
   });
 });

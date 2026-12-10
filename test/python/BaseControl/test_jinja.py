@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-from textwrap import dedent
+import sys
+from unittest.mock import patch
 
 import folium
 import pytest
 from conftest import render
+from jinja2 import Template as JinjaTemplate
 
 from foliplus import (
     ExportControl,
@@ -20,7 +20,7 @@ from foliplus import (
     ScaleControl,
     SearchControl,
 )
-from foliplus.BaseControl import _load_asset, control_assets
+from foliplus.BaseControl import _build_component_template
 
 # All controls with their CONST.name value
 _CONTROLS = {
@@ -38,60 +38,26 @@ _CONTROLS = {
 class TestJinjaIntegrity:
     """Verify BaseControl templates contain valid Jinja2 template tags."""
 
-    @pytest.fixture
-    def template_sources(self) -> dict[str, str]:
-        """Build template source strings for all controls."""
-        sources = {}
+    def test_real_template_source_is_valid_jinja(self):
+        """Compile the template production compiles, not a hand-copied stand-in.
+
+        The captured source is the one ``_asset.py`` hands to Jinja for each
+        control; a broken delimiter or an unbalanced tag fails the compile here
+        instead of at render time. There is deliberately no second, hand-built
+        template copy: it would drift from the builder it claims to validate.
+        """
+        module = sys.modules[_build_component_template.__module__]
         for name in _CONTROLS:
-            js_artifact, css_artifact = control_assets(name)
-            js = _load_asset(js_artifact)
-            css = _load_asset(css_artifact)
-            sources[name] = dedent(f"""
-    {{% macro html(this, kwargs) %}}
-    <style>
-    {css}
-    </style>
-    {{% endmacro %}}
+            captured: list[str] = []
 
-    {{% macro script(this, kwargs) %}}
-    (() => {{
-    const map = {{{{ this._parent.get_name() }}}};
-    const CONFIG = {{{{ this._config_block | safe }}}};
-    {js}
-    }})();
-    {{% endmacro %}}
-""")
-        return sources
+            def capture(source: str, *args, **kwargs):
+                captured.append(source)
+                return JinjaTemplate(source, *args, **kwargs)
 
-    def test_no_broken_jinja_tags(self, template_sources: dict[str, str]):
-        broken = [
-            (r"\{ \{", "{{"),
-            (r"\{% -", "{%-"),
-            (r"% \}", "%}"),
-            (r"\{ %", "{%"),
-        ]
-        errors = []
-        for name, source in template_sources.items():
-            for pattern, correct in broken:
-                if re.search(pattern, source):
-                    errors.append(
-                        f"Broken Jinja2 tag matching '{pattern}' in {name}. "
-                        f"Should be '{correct}'."
-                    )
-        if errors:
-            pytest.fail("\n".join(errors))
-
-    def test_brace_balance(self, template_sources: dict[str, str]):
-        errors = []
-        for name, source in template_sources.items():
-            opens = source.count("{")
-            closes = source.count("}")
-            if opens != closes:
-                errors.append(
-                    f"{name}: {{ {opens} vs }} {closes} (diff={opens - closes})"
-                )
-        if errors:
-            pytest.fail("Brace imbalance:\n" + "\n".join(errors))
+            with patch.object(module, "Template", capture):
+                module._build_component_template_cached.cache_clear()
+                _build_component_template(name)
+            assert captured, f"{name}: Jinja never compiled a template source"
 
     def test_all_components_render(self):
         m = folium.Map()
@@ -116,8 +82,9 @@ class TestJinjaIntegrity:
         m = folium.Map()
         SearchControl(locale="zh").add_to(m)
         html = render(m)
-        assert "SearchControl.coord_placeholder" in html
-        assert '"zh"' in html
+        # The translated value, not just the key or the locale code: a partial
+        # locale table that ships the key but drops the message fails here.
+        assert "请输入：经度,纬度" in html
 
     def test_all_components_render_with_zh(self):
         """All components must render without error with Chinese locale."""

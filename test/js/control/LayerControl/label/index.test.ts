@@ -2,16 +2,24 @@
 // The canvas is stubbed (it is the browser tests' job to verify drawing), and
 // the map is a stub carrying the panes, the container box and the projection
 // the plan needs.
+import { makeConfig } from "../../config-fixture.js";
 import { loadGeometry } from "../fixture.js";
 import { initFixture } from "../ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
-import { LABEL_SIZE } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LabelManager } from "#control/LayerControl/label/index.js";
 import { applyProjection } from "#control/LayerControl/ui/apply.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
+
+// The shared CONFIG baseline is a SearchControl payload. LayerManager reads the
+// LayerControl schema fields directly now, so seed the generated defaults once
+// per test (per-test overrides still win).
+beforeEach(() => {
+  const w = window as { CONFIG?: Record<string, unknown> };
+  w.CONFIG = { ...makeConfig("LayerControl"), ...w.CONFIG };
+});
 
 const mocks = vi.hoisted(() => {
   interface MockCanvas {
@@ -121,6 +129,7 @@ const CONFIG = {
 describe("LabelManager — formatting and fields", () => {
   const { map } = makeMap();
   const mgr = new LabelManager({
+    config: window.CONFIG,
     map,
     layerFind: () => null,
   });
@@ -263,6 +272,7 @@ describe("LabelManager — formatting and fields", () => {
       mkLeaf({ props: { count: 2.5 } }),
     ]);
     const m = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => group,
     });
@@ -281,6 +291,7 @@ describe("LabelManager — config", () => {
   it("round-trips a config, defaulting collide from the page", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => null,
     });
@@ -322,6 +333,7 @@ describe("LabelManager — config", () => {
     // reuse the base spec object rather than allocating a copy.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -335,7 +347,11 @@ describe("LabelManager — config", () => {
     const { map } = makeMap();
     const leaf = mkLeaf({ props: { v: "1200" }, latlng: { lat: 40, lng: -74 } });
     const group = mkGroup([leaf]);
-    const mgr = new LabelManager({ map, layerFind: () => group });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => group,
+    });
     mgr.setConfig("a", { ...CONFIG, size: 12 });
     // Wire the generic data-layer filter's hidden-leaf check (the controller
     // calls setHiddenCheck once after construction); a not-hidden leaf is
@@ -353,7 +369,11 @@ describe("LabelManager — config", () => {
     const { map } = makeMap();
     const leaf = mkLeaf({ props: { v: "1200" }, latlng: { lat: 40, lng: -74 } });
     const group = mkGroup([leaf]);
-    const mgr = new LabelManager({ map, layerFind: () => group });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => group,
+    });
     // Size != 12 keeps the layerSpec short-circuit out of the way, so the
     // label walk reaches the check with hiddenCheck still null — the
     // optional-chain skip branch (no filter wired = draw everything).
@@ -371,6 +391,7 @@ describe("LabelManager — config", () => {
     try {
       const { map } = makeMap();
       const mgr = new LabelManager({
+        config: window.CONFIG,
         map,
         layerFind: () => null,
       });
@@ -383,6 +404,7 @@ describe("LabelManager — config", () => {
   it("resolves a fieldless config to the layer's default and caches it", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () =>
         mkGroup([mkLeaf({ props: { v: "1200" }, latlng: { lat: 40, lng: -74 } })]),
@@ -401,6 +423,7 @@ describe("LabelManager — config", () => {
     // not leave the labels reading nothing.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () =>
         mkGroup([mkLeaf({ props: { name: "x" }, latlng: { lat: 40, lng: -74 } })]),
@@ -413,6 +436,7 @@ describe("LabelManager — config", () => {
   it("re-resolves after the config names a different field", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () =>
         mkGroup([
@@ -429,298 +453,219 @@ describe("LabelManager — config", () => {
 });
 
 describe("LabelManager — author-declared label", () => {
-  const pageCollideOff = (fn: () => void) => {
-    const saved = (window as { CONFIG?: Record<string, unknown> }).CONFIG;
-    (window as { CONFIG?: Record<string, unknown> }).CONFIG = {
-      ...saved,
-      label_collide: false,
-    };
+  /** Run fn with the rendered CONFIG overridden. The author declaration now
+   *  rides the normalised CONF fact `data[].label` (never the raw layer
+   *  namespace), so these tests seed that fact. */
+  const withConfig = (config: Record<string, unknown>, fn: () => void) => {
+    const w = window as { CONFIG?: Record<string, unknown> };
+    const saved = w.CONFIG;
+    w.CONFIG = { ...saved, ...config };
     try {
       fn();
     } finally {
-      (window as { CONFIG?: Record<string, unknown> }).CONFIG = saved;
+      w.CONFIG = saved;
     }
   };
 
-  it("reads the declaration off the layer itself", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: { foliplus: { label: { field: "store", format: "comma" } } },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
+  /** Run fn with one layer's normalised declaration in CONF data. */
+  const withDeclared = (label: Record<string, unknown> | undefined, fn: () => void) =>
+    withConfig({ data: label ? [{ id: "l1", label }] : [] }, fn);
 
-    const cfg = mgr.getConfig("l1");
-    expect(cfg.field).toBe("store");
-    expect(cfg.format).toBe(NUMBER_FORMAT.COMMA);
-    // Only the declared keys travel up. A declared field also turns the labels
-    // on — the built-in default is off, so a field alone would show nowhere.
-    expect(cfg.collide).toBe(true);
-    expect(cfg.show).toBe(true);
+  it("falls back to the en locale when the injected conf has no locale_code", () => {
+    withConfig({ locale_code: undefined }, () => {
+      const { map } = makeMap();
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () =>
+          mkGroup([mkLeaf({ props: { v: 6000 }, latlng: { lat: 40, lng: -74 } })]),
+      });
+      mgr.setConfig("a", {
+        ...CONFIG,
+        show: true,
+        field: "v",
+        format: NUMBER_FORMAT.COMMA,
+      });
+      expect(mgr.renderLabels("a")[0].text).toBe("6,000");
+    });
   });
 
-  it("falls back to the built-in defaults when the declaration has no label key", () => {
-    // A declaration with no `label` key declares nothing: the built-in
-    // defaults apply and nothing is logged.
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
+  it("reads the normalised declaration from CONF data", () => {
+    // show: true is what Python derives from a declared field; the record is
+    // the complete fact, so the reader consumes it instead of re-deriving it.
+    withDeclared({ field: "store", format: NUMBER_FORMAT.COMMA, show: true }, () => {
       const { map } = makeMap();
-      const layer = {
-        options: { foliplus: { icon: { field: "retired" } } },
-      } as unknown as L.Layer;
-      const mgr = new LabelManager({ map, layerFind: () => layer });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
 
       const cfg = mgr.getConfig("l1");
-      expect(cfg.field).toBe(CONST.DEFAULT_LABEL.field);
-      expect(cfg.show).toBe(CONST.DEFAULT_LABEL.show);
-      expect(warn).not.toHaveBeenCalled();
+      expect(cfg.field).toBe("store");
+      expect(cfg.format).toBe(NUMBER_FORMAT.COMMA);
+      // The page-level default still owns an undeclared collide.
+      expect(cfg.collide).toBe(true);
+      expect(cfg.show).toBe(true);
+    });
+  });
+
+  it("reads only the normalised CONF fact, not the raw layer namespace", () => {
+    withDeclared({ field: "store" }, () => {
+      const { map } = makeMap();
+      const layer = {
+        options: { foliplus: { label: { field: "raw", format: "comma" } } },
+      } as unknown as L.Layer;
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => layer,
+      });
+
+      const cfg = mgr.getConfig("l1");
+      // The normalised record wins; the raw namespace is no longer a second
+      // label channel (Python validates it and ships the record instead).
+      expect(cfg.field).toBe("store");
+      expect(cfg.format).toBe(CONST.DEFAULT_LABEL.format);
+    });
+  });
+
+  it("gives a layer with no CONF row no author defaults", () => {
+    // A runtime-registered/third-party layer never went through Python's
+    // normaliser, so there is no claim to read - not a second validation path,
+    // and the raw namespace is not silently trusted instead.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      withConfig({ data: [] }, () => {
+        const { map } = makeMap();
+        const layer = {
+          options: { foliplus: { label: { field: "late" } } },
+        } as unknown as L.Layer;
+        const mgr = new LabelManager({
+          config: window.CONFIG,
+          map,
+          layerFind: () => layer,
+        });
+
+        const cfg = mgr.getConfig("l1");
+        expect(cfg.field).toBe(CONST.DEFAULT_LABEL.field);
+        expect(cfg.show).toBe(CONST.DEFAULT_LABEL.show);
+        expect(warn).not.toHaveBeenCalled();
+      });
     } finally {
       warn.mockRestore();
     }
   });
 
-  it("descends into a container's children for a nested declaration", () => {
-    const child = {
-      options: { foliplus: { label: { field: "nested" } } },
-    } as unknown as L.Layer;
-    const { map } = makeMap();
-    const mgr = new LabelManager({
-      map,
-      layerFind: () => mkGroup([child]),
-    });
-
-    expect(mgr.getConfig("l1").field).toBe("nested");
-  });
-
-  it("does not cache a layer that cannot be resolved yet", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: { foliplus: { label: { field: "late" } } },
-    } as unknown as L.Layer;
-    let resolved = false;
-    const find = vi.fn(() => (resolved ? layer : null));
-    const mgr = new LabelManager({ map, layerFind: find });
-
-    expect(mgr.getConfig("l1").field).toBe(CONST.DEFAULT_LABEL.field);
-    resolved = true;
-    expect(mgr.getConfig("l1").field).toBe("late");
-  });
-
-  it("does not cache an empty read for a layer that declares later", () => {
-    // folium lands a layer's script after the control's own, so the load-time
-    // sweep can read a layer while it still carries no foliplus namespace.
-    // Caching that empty read would shadow the declaration that arrives a tick
-    // later — for the life of the page.
-    const { map } = makeMap();
-    const layer = { options: {} } as unknown as L.Layer & {
-      options: Record<string, unknown>;
-    };
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-
-    expect(mgr.getConfig("l1").show).toBe(CONST.DEFAULT_LABEL.show);
-
-    layer.options.foliplus = { label: { field: "store" } };
-    expect(mgr.getConfig("l1").field).toBe("store");
-    expect(mgr.getConfig("l1").show).toBe(true);
-  });
-
-  it("caches the read once the layer is resolved", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: { foliplus: { label: { field: "cached" } } },
-    } as unknown as L.Layer;
-    const find = vi.fn(() => layer);
-    const mgr = new LabelManager({ map, layerFind: find });
-
-    expect(mgr.getConfig("l1").field).toBe("cached");
-    expect(mgr.getConfig("l1").field).toBe("cached");
-    expect(find).toHaveBeenCalledTimes(1);
-  });
-
   it("keeps the page-level collide when only a field is declared", () => {
-    pageCollideOff(() => {
-      const { map } = makeMap();
-      const layer = {
-        options: { foliplus: { label: { field: "store" } } },
-      } as unknown as L.Layer;
-      const mgr = new LabelManager({ map, layerFind: () => layer });
+    withConfig(
+      { label_collide: false, data: [{ id: "l1", label: { field: "store" } }] },
+      () => {
+        const { map } = makeMap();
+        const mgr = new LabelManager({
+          config: window.CONFIG,
+          map,
+          layerFind: () => null,
+        });
 
-      const cfg = mgr.getConfig("l1");
-      expect(cfg.field).toBe("store");
-      // The declaration is PARTIAL: an undeclared collide must stay off, not
-      // be coerced to true. This is what coerceAnnotationFields would clobber.
-      expect(cfg.collide).toBe(false);
-    });
+        const cfg = mgr.getConfig("l1");
+        expect(cfg.field).toBe("store");
+        // The declaration is PARTIAL: an undeclared collide must stay off, not
+        // be coerced to true. This is what coerceLabelFields would clobber.
+        expect(cfg.collide).toBe(false);
+      },
+    );
   });
 
   it("lets the declared collide win over the page-level default", () => {
-    pageCollideOff(() => {
+    withConfig(
+      {
+        label_collide: false,
+        data: [{ id: "l1", label: { field: "store", collide: true } }],
+      },
+      () => {
+        const { map } = makeMap();
+        const mgr = new LabelManager({
+          config: window.CONFIG,
+          map,
+          layerFind: () => null,
+        });
+
+        expect(mgr.getConfig("l1").collide).toBe(true);
+      },
+    );
+  });
+
+  it("applies the colour and size exactly as Python normalised them", () => {
+    withDeclared({ field: "store", color: "#00ff00", size: 32 }, () => {
       const { map } = makeMap();
-      const layer = {
-        options: { foliplus: { label: { field: "store", collide: true } } },
-      } as unknown as L.Layer;
-      const mgr = new LabelManager({ map, layerFind: () => layer });
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
 
-      expect(mgr.getConfig("l1").collide).toBe(true);
+      const cfg = mgr.getConfig("l1");
+      // #rgb was expanded and lowered by Python; the reader neither repeats
+      // that nor re-clamps a value the normaliser already bounded.
+      expect(cfg.color).toBe("#00ff00");
+      expect(cfg.size).toBe(32);
+      expect(cfg.field).toBe("store");
     });
-  });
-
-  it("drops undeclared and invalid keys", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: {
-        foliplus: {
-          label: {
-            field: "store",
-            format: "thousands",
-            collide: "yes",
-            color: "green",
-            show: true,
-          },
-        },
-      },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-
-    const cfg = mgr.getConfig("l1");
-    expect(cfg.field).toBe("store");
-    // An unknown format degrades to the default instead of being written
-    // through, and a non-boolean collide is dropped rather than coerced.
-    expect(cfg.format).toBe(CONST.DEFAULT_LABEL.format);
-    expect(cfg.collide).toBe(true);
-    // `show` is a legal declaration key now, so an explicit `true` survives;
-    // `color` is legal too, but `green` is not a hex color — it degrades to
-    // the default rather than reaching the canvas as an invalid fill.
-    expect(cfg.show).toBe(true);
-    expect(cfg.color).toBe(CONST.DEFAULT_LABEL.color);
-  });
-
-  it("applies a declared color and size, normalised and clamped", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: {
-        foliplus: {
-          label: { field: "store", color: "#0F0", size: 99 },
-        },
-      },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-
-    const cfg = mgr.getConfig("l1");
-    // #rgb expands to #rrggbb (lowercase) so a later panel edit compares equal.
-    expect(cfg.color).toBe("#00ff00");
-    // The panel's own bounds still apply: a 99px declaration is clamped, not
-    // passed through as a size the UI could never produce.
-    expect(cfg.size).toBe(LABEL_SIZE.SIZE_MAX);
-    expect(cfg.field).toBe("store");
-  });
-
-  it("drops a non-numeric size and keeps the default", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: {
-        foliplus: { label: { field: "store", size: "12" } },
-      },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-
-    expect(mgr.getConfig("l1").size).toBe(CONST.DEFAULT_LABEL.size);
-  });
-
-  it("falls back when the declared field is not a string", () => {
-    // A number is the realistic typo: an author passes a column value instead of
-    // a column name. It must not reach the label renderer as text.
-    const { map } = makeMap();
-    const layer = {
-      options: { foliplus: { label: { field: 1200, format: "comma" } } },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-
-    const cfg = mgr.getConfig("l1");
-    expect(cfg.field).toBe(CONST.DEFAULT_LABEL.field);
-    // A valid sibling still applies — the bad key drops out on its own.
-    expect(cfg.format).toBe(NUMBER_FORMAT.COMMA);
-    // Activation rides on a real field name: a field that did not survive
-    // validation must not turn the labels on.
-    expect(cfg.show).toBe(CONST.DEFAULT_LABEL.show);
   });
 
   it("keeps labels off when the author declares show: false", () => {
-    // The escape hatch: the field is named so the panel starts on a sensible
-    // value, but the author wants no labels on the map.
-    const { map } = makeMap();
-    const layer = {
-      options: {
-        foliplus: { label: { field: "store", show: false } },
-      },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
+    withDeclared({ field: "store", show: false }, () => {
+      const { map } = makeMap();
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
 
-    const cfg = mgr.getConfig("l1");
-    expect(cfg.field).toBe("store");
-    expect(cfg.show).toBe(false);
-  });
-
-  it("reads nothing when foliplus carries no label", () => {
-    // `foliplus` is a namespace folium and third-party layers share, so a layer
-    // can carry other dimensions (`icon`, label typography) with nothing declared
-    // for this control. The declaration is absent, not empty — every key stays at
-    // the built-in default.
-    const { map } = makeMap();
-    const layer = {
-      options: { foliplus: { icon: { color: "#ff0000" } } },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-
-    expect(mgr.getConfig("l1")).toEqual(mgr.defaultConfig());
+      const cfg = mgr.getConfig("l1");
+      expect(cfg.field).toBe("store");
+      expect(cfg.show).toBe(false);
+    });
   });
 
   it("takes the user's stored choice over the declaration", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: { foliplus: { label: { field: "store", format: "comma" } } },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-    mgr.setConfig("l1", {
-      ...mgr.getConfig("l1"),
-      field: "other",
-      format: NUMBER_FORMAT.PERCENT,
+    withDeclared({ field: "store", format: NUMBER_FORMAT.COMMA }, () => {
+      const { map } = makeMap();
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
+      mgr.setConfig("l1", {
+        ...mgr.getConfig("l1"),
+        field: "other",
+        format: NUMBER_FORMAT.PERCENT,
+      });
+
+      const cfg = mgr.getConfig("l1");
+      expect(cfg.field).toBe("other");
+      expect(cfg.format).toBe(NUMBER_FORMAT.PERCENT);
     });
-
-    const cfg = mgr.getConfig("l1");
-    expect(cfg.field).toBe("other");
-    expect(cfg.format).toBe(NUMBER_FORMAT.PERCENT);
-  });
-
-  it("tolerates keys the control does not consume", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: {
-        foliplus: {
-          icon: { color: "#ff0000" },
-          label: { field: "store" },
-        },
-      },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-
-    expect(() => mgr.getConfig("l1")).not.toThrow();
-    expect(mgr.getConfig("l1").field).toBe("store");
   });
 
   it("clearConfig deletes the entry so the declaration shows through", () => {
-    const { map } = makeMap();
-    const layer = {
-      options: { foliplus: { label: { field: "store" } } },
-    } as unknown as L.Layer;
-    const mgr = new LabelManager({ map, layerFind: () => layer });
-    mgr.setConfig("l1", { ...mgr.getConfig("l1"), field: "other" });
-    expect(mgr.getConfig("l1").field).toBe("other");
+    withDeclared({ field: "store" }, () => {
+      const { map } = makeMap();
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
+      mgr.setConfig("l1", { ...mgr.getConfig("l1"), field: "other" });
+      expect(mgr.getConfig("l1").field).toBe("other");
 
-    mgr.clearConfig("l1");
+      mgr.clearConfig("l1");
 
-    expect(mgr.hasConfig("l1")).toBe(false);
-    expect(mgr.configEntries()).toHaveLength(0);
-    expect(mgr.getConfig("l1").field).toBe("store");
+      expect(mgr.hasConfig("l1")).toBe(false);
+      expect(mgr.configEntries()).toHaveLength(0);
+      expect(mgr.getConfig("l1").field).toBe("store");
+    });
   });
 });
 
@@ -732,6 +677,7 @@ describe("LabelManager — render & plan", () => {
   it("gives each layer its own pane, canvas and labels", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -750,9 +696,30 @@ describe("LabelManager — render & plan", () => {
     expect(painted(0)[0]!.text).toBe("1.2K");
   });
 
+  it("falls back to English when the optional locale_code is absent", () => {
+    // locale_code is optional in the generated schema; the other branch
+    // (a resolved code) is covered by the rendering tests above.
+    const w = window as { CONFIG?: Record<string, unknown> };
+    const saved = w.CONFIG;
+    w.CONFIG = { ...saved, locale_code: undefined };
+    try {
+      const { map } = makeMap();
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => oneLabel(),
+      });
+      mgr.setConfig("a", CONFIG);
+      expect(mgr.renderLabels("a")).toHaveLength(1);
+    } finally {
+      w.CONFIG = saved;
+    }
+  });
+
   it("creates nothing when the toggle is off", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -766,6 +733,7 @@ describe("LabelManager — render & plan", () => {
     const { map } = makeMap();
     (map as unknown as { hasLayer: () => boolean }).hasLayer = () => false;
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -778,6 +746,7 @@ describe("LabelManager — render & plan", () => {
   it("plans only the spotlighted layer while a focus filter is set", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -806,6 +775,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "2" }, latlng: { lat: 40, lng: -74 } }), // same anchor
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => group,
     });
@@ -823,6 +793,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "2" }, latlng: { lat: 40, lng: -74 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => group,
     });
@@ -840,6 +811,7 @@ describe("LabelManager — render & plan", () => {
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -876,6 +848,7 @@ describe("LabelManager — render & plan", () => {
     (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -902,6 +875,7 @@ describe("LabelManager — render & plan", () => {
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -920,13 +894,14 @@ describe("LabelManager — render & plan", () => {
     expect(proj.mock.calls.length).toBeGreaterThan(callsAfterFullPlan);
   });
 
-  it("repaints only the layer whose map membership changed", () => {
+  it("repaints only the layer whose map membership changed", async () => {
     const { map } = makeMap();
     const layerA = oneLabel();
     const layerB = mkGroup([
       mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => (id === "a" ? layerA : layerB),
     });
@@ -948,6 +923,7 @@ describe("LabelManager — render & plan", () => {
         };
       }
     ).foliplus.events.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
+    await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
 
     // Only the layer that left the map is re-planned; the other keeps its
     // boxes and its collision decision.
@@ -955,7 +931,101 @@ describe("LabelManager — render & plan", () => {
     expect(canvasB!.paint).not.toHaveBeenCalled();
   });
 
-  it("repaints every layer on a bare LAYER_CHANGE (third-party payload-less emit)", () => {
+  it("coalesces a burst of LAYER_CHANGE in one frame into one repaint per layer", async () => {
+    // A bulk registration (or a container expand) emits dozens of LAYER_CHANGE
+    // in one task. The subscription merges them per (event, id), so the manager
+    // sees one delivery in the next frame and repaints each affected layer
+    // once — not once per emit.
+    const { map } = makeMap();
+    const layers: Record<string, L.Layer> = {
+      a: oneLabel(),
+      b: oneLabel(),
+      c: oneLabel(),
+    };
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: id => layers[id] ?? null,
+    });
+    for (const id of ["a", "b", "c"]) {
+      mgr.setConfig(id, CONFIG);
+      mgr.renderLabels(id);
+    }
+    const [canvasA, canvasB, canvasC] = mocks.instances;
+    for (const instance of mocks.instances) instance!.paint.mockClear();
+    const events = (
+      map as unknown as {
+        foliplus: { events: { emit: (e: string, p: unknown) => void } };
+      }
+    ).foliplus.events;
+
+    // A burst inside one task: repeated ids collapse, distinct ids stay.
+    events.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
+    events.emit(EVENTS.LAYER_CHANGE, { id: "b", kind: "vector" });
+    events.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
+    events.emit(EVENTS.LAYER_CHANGE, { id: "c", kind: "vector" });
+
+    // Still inside the frame: coalescing means nothing paints synchronously.
+    expect(canvasA!.paint).not.toHaveBeenCalled();
+    expect(canvasB!.paint).not.toHaveBeenCalled();
+    expect(canvasC!.paint).not.toHaveBeenCalled();
+
+    await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
+
+    // One delivery covered all three ids, and none was repainted twice.
+    expect(canvasA!.paint).toHaveBeenCalledTimes(1);
+    expect(canvasB!.paint).toHaveBeenCalledTimes(1);
+    expect(canvasC!.paint).toHaveBeenCalledTimes(1);
+  });
+
+  it("repaints only the layer whose filter changed", () => {
+    // The generic filter's hidden-leaf walk is consulted during renderLabels;
+    // a LAYER_FILTER_CHANGE must re-run that walk for the changed layer so a
+    // slider write (which publishes per drag) drops the now-hidden labels
+    // instead of leaving them painted over the hidden geometry. Only the
+    // changed layer repaints; the other layer's plan and collision stand.
+    const { map } = makeMap();
+    const layerA = oneLabel();
+    const layerB = mkGroup([
+      mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
+    ]);
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: id => (id === "a" ? layerA : layerB),
+    });
+    mgr.setConfig("a", CONFIG);
+    mgr.setConfig("b", CONFIG);
+    // Wire the generic filter's hidden-leaf check (the controller calls
+    // setHiddenCheck once after construction). Not hidden: the label walk
+    // draws the leaf while the check is false.
+    const check = vi.fn(() => false);
+    mgr.setHiddenCheck(check);
+    mgr.renderLabels("a");
+    mgr.renderLabels("b");
+    const [canvasA, canvasB] = mocks.instances;
+    canvasA!.paint.mockClear();
+    canvasB!.paint.mockClear();
+    check.mockClear();
+
+    (
+      map as unknown as {
+        foliplus: {
+          events: {
+            publish: (e: string, p: unknown) => void;
+          };
+        };
+      }
+    ).foliplus.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "a" });
+
+    // The filter change re-consults the hidden-leaf check for that layer
+    // only and repaints its canvas; the other layer is untouched.
+    expect(check).toHaveBeenCalled();
+    expect(canvasA!.paint).toHaveBeenCalled();
+    expect(canvasB!.paint).not.toHaveBeenCalled();
+  });
+
+  it("repaints every layer on a bare LAYER_CHANGE (third-party payload-less emit)", async () => {
     // Defense branch for the handler's `!payload` fallback: when an emit arrives
     // with no payload (legacy / third-party code, or a pre-refactor emit), the
     // handler can't know which layer moved — it falls back to a full repaint
@@ -969,6 +1039,7 @@ describe("LabelManager — render & plan", () => {
       mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => (id === "a" ? layerA : layerB),
     });
@@ -985,6 +1056,40 @@ describe("LabelManager — render & plan", () => {
         foliplus: { events: { emit: (e: string, p?: unknown) => void } };
       }
     ).foliplus.events.emit(EVENTS.LAYER_CHANGE as never);
+    await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
+
+    expect(canvasA!.paint).toHaveBeenCalled();
+    expect(canvasB!.paint).toHaveBeenCalled();
+  });
+
+  it("repaints every layer on a bare LAYER_FILTER_CHANGE (payload-less emit)", () => {
+    // Covers the no-payload branch of the filter-change handler: a legacy or
+    // third-party emit with no payload cannot say which layer moved, so the
+    // handler falls back to a full repaint rather than guessing. Pins the
+    // fallback so a future refactor cannot narrow it to the payload path only.
+    const { map } = makeMap();
+    const layerA = oneLabel();
+    const layerB = mkGroup([
+      mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
+    ]);
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: id => (id === "a" ? layerA : layerB),
+    });
+    mgr.setConfig("a", CONFIG);
+    mgr.setConfig("b", CONFIG);
+    mgr.renderLabels("a");
+    mgr.renderLabels("b");
+    const [canvasA, canvasB] = mocks.instances;
+    canvasA!.paint.mockClear();
+    canvasB!.paint.mockClear();
+
+    (
+      map as unknown as {
+        foliplus: { events: { publish: (e: string, p: unknown) => void } };
+      }
+    ).foliplus.events.publish(EVENTS.LAYER_FILTER_CHANGE, undefined);
 
     expect(canvasA!.paint).toHaveBeenCalled();
     expect(canvasB!.paint).toHaveBeenCalled();
@@ -996,6 +1101,7 @@ describe("LabelManager — render & plan", () => {
       map as unknown as { latLngToContainerPoint: () => unknown }
     ).latLngToContainerPoint = () => ({ x: -10000, y: -10000 });
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1015,6 +1121,7 @@ describe("LabelManager — render & plan", () => {
     (map as unknown as { getPane: (n: string) => HTMLElement | null }).getPane = () =>
       null;
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1033,6 +1140,7 @@ describe("LabelManager — render & plan", () => {
     // Forgetting the config is deleteLayer's alone.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1051,6 +1159,7 @@ describe("LabelManager — render & plan", () => {
   it("destroy tears down the map wiring and the canvases", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1072,6 +1181,7 @@ describe("LabelManager — render & plan", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1104,6 +1214,7 @@ describe("LabelManager — render & plan", () => {
     // replacement and leak the canvas this teardown owns.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1134,6 +1245,7 @@ describe("LabelManager — render & plan", () => {
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1157,6 +1269,7 @@ describe("LabelManager — render & plan", () => {
   it("clears a layer's labels and tears its canvas down", () => {
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1178,6 +1291,7 @@ describe("LabelManager — render & plan", () => {
     // canvas must never be recycled into the second mount.
     const { map, panes } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1200,6 +1314,7 @@ describe("LabelManager — render & plan", () => {
   it("hides the canvases during a zoom animation and redraws on zoomend", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1228,6 +1343,7 @@ describe("LabelManager — render & plan", () => {
   it("redraws synchronously around an export", () => {
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1365,6 +1481,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
     // CSS and bakes instead, so the replay is load-bearing.
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => null,
     } as never);
@@ -1383,6 +1500,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
       getLatLng: () => ({ lat: 1, lng: 2 }),
     } as unknown as L.Layer;
     const mgr2 = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => leaf,
     } as never);
@@ -1407,6 +1525,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
     // is the late-carrier replay).
     const { map } = makeMap();
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => null,
       paneNameFor: () => null,
@@ -1418,7 +1537,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
 
 describe("LabelManager — renderLabels on a departing layer", () => {
   // The unregister path (controller → label.unloadLayer) tears the
-  // labels and the canvas down BEFORE LAYER_ITEM_REMOVED is emitted, and a
+  // labels and the canvas down BEFORE the removal membership hint is emitted, and a
   // scheduled replay can also fire after the layer left the map. What
   // renderLabels does then is the contract this pins: clear whatever is
   // left, never (re)build a canvas for a layer that is already gone.
@@ -1427,7 +1546,11 @@ describe("LabelManager — renderLabels on a departing layer", () => {
       mkLeaf({ props: { v: "1" }, latlng: { lat: 40, lng: -74 } }),
     ]);
     const { map } = makeMap();
-    const mgr = new LabelManager({ map, layerFind: () => layer });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => layer,
+    });
     mgr.setConfig("gone", { ...CONFIG });
     expect(mgr.renderLabels("gone")).toHaveLength(1);
     const canvasesBefore = mocks.instances.length;
@@ -1454,6 +1577,7 @@ describe("LabelManager — per-layer repaint", () => {
       ]);
     }
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => groups[id] ?? null,
     });
@@ -1529,6 +1653,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     let panePos = { x: 0, y: 0 };
     paneDom(() => panePos);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1561,6 +1686,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
       mkLeaf({ props: { v: "7" }, latlng: { lat: 41, lng: -75 } }),
     ]);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: id => (id === "a" ? oneLabel() : other),
     });
@@ -1594,6 +1720,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     const { map } = makeMap();
     paneDom(() => ({ x: 0, y: 0 }));
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1619,6 +1746,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     let panePos = { x: 0, y: 0 };
     paneDom(() => panePos);
     const mgr = new LabelManager({
+      config: window.CONFIG,
       map,
       layerFind: () => oneLabel(),
     });
@@ -1675,7 +1803,11 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     panePos(() => pos);
     let panes: { mapPane?: HTMLElement } = {};
     (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
-    const mgr = new LabelManager({ map, layerFind: () => oneLabel() });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => oneLabel(),
+    });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     const c = canvas();
@@ -1706,7 +1838,11 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     const pos = { x: 0, y: 0 };
     panePos(() => pos);
     const proj = vi.spyOn(map, "latLngToContainerPoint");
-    const mgr = new LabelManager({ map, layerFind: () => oneLabel() });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => oneLabel(),
+    });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     const c = canvas();
@@ -1728,7 +1864,11 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     const { map } = makeMap();
     let pos = { x: 0, y: 0 };
     panePos(() => pos);
-    const mgr = new LabelManager({ map, layerFind: () => oneLabel() });
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => oneLabel(),
+    });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     const c = canvas();

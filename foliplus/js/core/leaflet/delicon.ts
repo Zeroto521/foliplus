@@ -1,7 +1,8 @@
-// Delete-icon marker utilities — shared by LocateControl, SearchControl and
+// core/leaflet/delicon — Delete-icon marker utilities, shared by LocateControl, SearchControl and
 // MeasureControl. A floating "✕" marker that can be shown/hidden and clicked
 // to delete.
-import { DEL_ICON_CLASS } from "./deliconClassName.js";
+import { DEL_ICON_CLASS, DEL_ICON_VISIBLE } from "./deliconClassName.js";
+import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
 import { stopEvent } from "#platform/dom.js";
 
 /** Click target data-role for the delete icon span. */
@@ -38,7 +39,7 @@ const buildDelIcon = (
   return L.marker(latlng, {
     icon: L.divIcon({
       className: (className ? `${className} ` : "") + DEL_ICON_CLASS,
-      html: `<span data-${DEL_ICON_ROLE}="" data-foliplus-export="exclude">${DEL_ICON_CHAR}</span>`,
+      html: `<span data-${DEL_ICON_ROLE}="" ${EXPORT_ATTR}="${EXPORT_VALUE.EXCLUDE}">${DEL_ICON_CHAR}</span>`,
       iconSize: [0, 0],
       iconAnchor,
     }),
@@ -64,14 +65,14 @@ const toggleDelIcon = (marker: L.Layer, show: boolean) => {
   const el = (marker as L.Marker).getElement();
   if (!el) return;
   const icon = el.querySelector(`[data-${DEL_ICON_ROLE}]`);
-  if (icon) icon.classList.toggle("visible", show);
+  if (icon) icon.classList.toggle(DEL_ICON_VISIBLE, show);
 };
 
 /** Hide all visible delete icons on the page. */
 const hideDelIcons = () => {
   document
-    .querySelectorAll(`[data-${DEL_ICON_ROLE}].visible`)
-    .forEach(el => el.classList.remove("visible"));
+    .querySelectorAll(`[data-${DEL_ICON_ROLE}].${DEL_ICON_VISIBLE}`)
+    .forEach(el => el.classList.remove(DEL_ICON_VISIBLE));
 };
 
 /**
@@ -85,10 +86,8 @@ const bindDelIconToPopup = (marker: L.Marker | null, delIcon: L.Layer) => {
 };
 
 export {
-  DEL_ICON_CHAR,
   DEL_ICON_MARKER_ANCHOR,
   DEL_ICON_SELECTOR,
-  DEL_ICON_Z_OFFSET,
   attachDelClick,
   hideDelIcons,
   buildDelIcon,

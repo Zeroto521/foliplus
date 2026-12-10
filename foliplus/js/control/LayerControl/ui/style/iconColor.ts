@@ -15,7 +15,7 @@
 // into the same `buildMarkerIcon` construction.
 //
 // The Leaflet-facing half (capture / derive / apply / reset walks) lives in
-// core/leaflet/markerIcon.ts; this file keeps only the intent slot, the FACE
+// core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel row.
 //
 // NOTE (S5e, user decision Q3): the hard default #ffffff below is kept on
@@ -28,20 +28,24 @@
 // collapsing these two.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  resetIntentKeys,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { currentGlyph } from "./icon.js";
-import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
-import { DIM, walkLeaf } from "#core/layer/index.js";
+import { capabilityGate } from "./styleCapability.js";
+import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
 import {
   applyIconColorToLeaves,
-  authorGlyphColorOf,
   authorGlyphName as authorGlyphNameOnLayer,
   authorIconOf,
   coerceGlyphPrefix,
   parseColorAlpha,
   resetIconLeaves,
 } from "#core/leaflet/index.js";
+import { isHexColor } from "#platform/color.js";
 import { withUnit } from "#platform/format.js";
 import {
   bindLiveNumber,
@@ -51,7 +55,12 @@ import {
   numberInput,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { readDeclaredIconSize } from "#control/LayerControl/declaredParse.js";
+import {
+  type DeclaredIconFace,
+  readDeclaredIcon,
+  readDeclaredIconColorOpacity,
+  readDeclaredIconSize,
+} from "#control/LayerControl/declared/index.js";
 
 /** The author-declared icon pixel size for this layer (foliplus icon_size),
  *  or undefined when the layer declares none -- the whole-icon box edge the
@@ -61,11 +70,18 @@ import { readDeclaredIconSize } from "#control/LayerControl/declaredParse.js";
 const declaredIconSizeOf = (layer: unknown): number | undefined =>
   readDeclaredIconSize(layer).declared;
 
+/** The author-declared icon face (foliplus icon face), or undefined when the
+ *  layer declares none. The face reader owns normalisation + warnings; this
+ *  module only reads the colour / alpha / glyph it carries. */
+const declaredIconOf = (
+  layer: unknown,
+  layerId?: string,
+): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
+
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the icon-color capability (an awesome-markers carrier — a plain
  *  divIcon / iconUrl has no glyph-color face to write). */
-const layerCanIconColor = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.iconColor;
+const layerCanIconColor = capabilityGate(DIM.ICON_COLOR);
 
 /** The author's own glyph paint for the layer, read with the SAME walk the
  *  capability gate uses (walkLeaf — a nested group is descended, not read one
@@ -79,6 +95,11 @@ const layerCanIconColor = (ui: LayerUI, layerId: string): boolean =>
 const authorIconColor = (ui: LayerUI, layerId: string): string | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
+  // The declared glyph colour is the read-time default the row shows and
+  // Reset returns to; the author's drawn paint is the fallback only when the
+  // face declares no colour (declaration beats the draw, intent beats both).
+  const declared = declaredIconOf(layer, layerId)?.color;
+  if (declared !== undefined) return declared;
   let found: string | null = null;
   walkLeaf(layer, leaf => {
     if (found) return;
@@ -87,7 +108,7 @@ const authorIconColor = (ui: LayerUI, layerId: string): string | null => {
     // show the user's paint as the author's. The captured icon is what
     // reset restores, so the row and reset agree.
     const icon = authorIconOf(leaf);
-    const paint = authorGlyphColorOf(icon);
+    const paint = glyphColorOf(icon);
     if (paint) found = paint;
   });
   return found;
@@ -106,11 +127,16 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
   // A missing intent is a no-op — a layer the user never touched keeps
   // exactly what the author declared.
   if (!hasColor && !hasOpacity) return;
-  // The glyph is orthogonal: a user glyph wins, else the author's own
-  // glyph name (the core falls back to the author icon's inner glyph), so a
-  // color write never forces a glyph the author never drew.
+  const declared = declaredIconOf(layer, layerId);
+  // The glyph is orthogonal: a user glyph wins, then the declared glyph (the
+  // read-time default), then the author's own glyph name (the core falls back
+  // to the author icon's inner glyph), so a color write never forces a glyph
+  // the author never drew.
   const glyph =
-    currentGlyph(ui, layerId) ?? authorGlyphNameOnLayer(layer)?.name ?? null;
+    currentGlyph(ui, layerId) ??
+    declared?.glyph ??
+    authorGlyphNameOnLayer(layer)?.name ??
+    null;
   // The color: the user's, else the author's own paint (an opacity-only
   // write must keep the author's color and only change the alpha), else
   // white — the same default the derive path uses.
@@ -120,8 +146,8 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
     layer,
     color,
     glyph,
-    hasOpacity ? opacityIntent : undefined,
-    coerceGlyphPrefix(ui.config.icon_prefix ?? undefined),
+    hasOpacity ? opacityIntent : (declared?.colorOpacity ?? undefined),
+    coerceGlyphPrefix(ui.config.icon_prefix),
     declaredIconSizeOf(layer),
   );
 };
@@ -177,13 +203,29 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
   cancelStyleDimApply(FACE.ICON_COLOR, layerId, ui);
   const layer = ui.c.findLayer(layerId);
   if (!layer) return;
-  // Re-derive with the author paint: drop both intents, then walk with the
-  // current glyph so the glyph survives the color reset. The derive parses
-  // the author's own alpha when the color is author-derived (no user
-  // opacity), so an author paint that is translucent stays translucent.
+  // Re-derive with the read-time default: drop both intents, then walk with
+  // the current glyph so the glyph survives the color reset. The declared
+  // colour / alpha is what Reset returns to; without a declaration the derive
+  // falls back to the author's own paint (parsing its alpha, so an author
+  // paint that is translucent stays translucent).
+  const declared = declaredIconOf(layer, layerId);
   const glyph =
-    currentGlyph(ui, layerId) ?? authorGlyphNameOnLayer(layer)?.name ?? null;
+    currentGlyph(ui, layerId) ??
+    declared?.glyph ??
+    authorGlyphNameOnLayer(layer)?.name ??
+    null;
   const authorColor = authorIconColor(ui, layerId);
+  if (declared !== undefined) {
+    applyIconColorToLeaves(
+      layer,
+      authorColor ?? "#ffffff",
+      glyph,
+      declared.colorOpacity,
+      coerceGlyphPrefix(ui.config.icon_prefix),
+      declaredIconSizeOf(layer),
+    );
+    return;
+  }
   if (authorColor) {
     // Re-derive with the author paint and the current glyph — color and
     // glyph never split across two writes.
@@ -192,7 +234,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
       authorColor,
       glyph,
       undefined,
-      coerceGlyphPrefix(ui.config.icon_prefix ?? undefined),
+      coerceGlyphPrefix(ui.config.icon_prefix),
       declaredIconSizeOf(layer),
     );
   } else {
@@ -205,7 +247,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
         "#ffffff",
         glyph,
         undefined,
-        coerceGlyphPrefix(ui.config.icon_prefix ?? undefined),
+        coerceGlyphPrefix(ui.config.icon_prefix),
         declaredIconSizeOf(layer),
       );
     }
@@ -233,8 +275,14 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
     ariaLabel: ui.T("style_icon_color"),
   }) as HTMLInputElement;
   const storedOpacity = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+  // The row's opacity is the user intent, else the author-declared glyph alpha
+  // (the read-time default Reset returns to), else 100%.
+  const declaredOpacity = readDeclaredIconColorOpacity(
+    ui.c.findLayer(layerId),
+    layerId,
+  ).declared;
   const opacityGroup = numberInput({
-    value: typeof storedOpacity === "number" ? storedOpacity : 100,
+    value: typeof storedOpacity === "number" ? storedOpacity : (declaredOpacity ?? 100),
     min: 0,
     max: 100,
     step: 1,
@@ -251,7 +299,7 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
   row.dataset.styleDim = "iconColor";
   input.addEventListener("input", () => {
     const next = input.value;
-    if (!/^#[0-9a-f]{6}$/i.test(next)) return;
+    if (!isHexColor(next)) return;
     commitIconColor(ui, layerId, next);
   });
   bindLiveNumber(opacityInput, {
@@ -264,7 +312,7 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
 };
 
 /** Register icon-color as a per-layer dimension. */
-const ICON_COLOR_DIMENSION = registerDimension<{
+const ICON_COLOR_DIMENSION = defineDimension<{
   value?: string;
   opacity?: number;
 }>({
@@ -305,7 +353,6 @@ const ICON_COLOR_DIMENSION = registerDimension<{
     );
   },
   reset: (ui, layerId) => resetLayerIconColor(ui, layerId),
-  intentKeys: [INTENT.ICON_COLOR, INTENT.ICON_COLOR_OPACITY],
   contentChange: {
     kind: "frame",
     face: FACE.ICON_COLOR,
@@ -319,6 +366,7 @@ const ICON_COLOR_DIMENSION = registerDimension<{
 export {
   ICON_COLOR_DIMENSION,
   applyIconColorToLayer,
+  authorIconColor,
   buildIconColorRow,
   commitIconColor,
   commitIconColorOpacity,

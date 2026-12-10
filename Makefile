@@ -1,13 +1,13 @@
 .PHONY : help
-.PHONY: lint html info env
+.PHONY: lint lint-py lint-js html info env
 .PHONY: dist build-js build-js-dev build-python
-.PHONY: test test-browser test-python test-python-fast test-js
+.PHONY: test test-browser test-python test-python-fast test-js config-schema-verify
 .PHONY: bundle-size-check
 .PHONY: clean clean-build clean-pyc clean-cov clean-html clean-bundle-treemap
 
 help:
 	@echo "'clean'        - remove all build/cache artifacts"
-	@echo "'lint'         - run pre-commit hooks"
+	@echo "'lint'         - local aggregate of the CI quality gates: pre-commit (py) + prettier/eslint/tsc (js)"
 	@echo "'html'         - build HTML docs in doc/_build/html"
 	@echo "'info'         - show environment info"
 	@echo "'env'          - bootstrap per-worktree .venv with uv"
@@ -22,7 +22,9 @@ help:
 	@echo "'test-python'  - run all Python tests (unit + browser)"
 	@echo "'test-python-fast' - run Python tests without the browser (local quick pass)"
 	@echo "'test-js'      - run JS tests (skip Python)"
-	@echo "'bundle-size-check'   - print bundle sizes (brotli) of the current build"
+	@echo "'config-schema-verify' - regenerate the CONFIG schema and assert the committed copy matches"
+	@echo "'bundle-size-check'   - report-only bundle sizes (brotli); stale or missing baseline warns, never fails"
+	@echo "'bundle-size:strict' - opt-in npm script: same table with --enforce (fails on stale/missing baseline or breach)"
 	@echo "'bundle-gates'   - build + run fuse and delta gates (CI)"
 	@echo "'clean-build'  - remove build artifacts"
 	@echo "'clean-pyc'    - remove Python cache files"
@@ -53,8 +55,25 @@ clean-bundle-treemap:
 
 clean: clean-build clean-pyc clean-cov clean-html clean-bundle-treemap
 
-lint:
+# Local aggregate of the required CI quality gates (format / lint /
+# typecheck in .github/workflows/test.yaml, plus the pre-commit hooks CI only
+# reaches through pre-commit.ci). One command, same verdicts as CI:
+#   lint-py — pre-commit run -a: ruff, ruff-format, mypy, codespell and the ten
+#             repo-local guards (style_check, dead_barrel_export,
+#             module_size_check, python_test_layout, config_key_style,
+#             docstring_check, mojibake_check, bare_reload, changelog_order,
+#             test_size). They are already hooks, so one run covers them.
+#   lint-js — prettier, eslint (with the ten script/check .mjs gates) and tsc,
+#             in CI's job order; the cheapest signal fails first.
+lint: lint-py lint-js
+
+lint-py:
 	pre-commit run -a -v
+
+lint-js:
+	npm run format:check
+	npm run lint
+	npm run typecheck
 
 dist: build-js build-python
 
@@ -64,6 +83,12 @@ build-js:
 build-js-dev:
 	npm run build:dev
 
+# Local default is report-only: print the table (or the bare size listing),
+# warn on a stale or missing baseline, and never fail. A hard gate is opt-in
+# via npm run bundle-size:strict, which passes --baseline=base-sizes.json and
+# --enforce. CI's bundle job runs its own enforce step, but that job is not a
+# required check, so the local default stays advisory. Capture a baseline with
+# node script/build/bundle-size-check.mjs --emit=base-sizes.json first.
 bundle-size-check: build-js
 	npm run bundle-size:check
 
@@ -72,7 +97,7 @@ bundle-gates: build-js
 	@if [ -f base-sizes.json ]; then \
 		node script/build/bundle-size-check.mjs --baseline=base-sizes.json --enforce; \
 	else \
-		@echo "No baseline — skipping delta check."; \
+		echo "No baseline — skipping delta check."; \
 	fi
 
 build-python:
@@ -110,7 +135,16 @@ test-browser: build-js-dev
 # smoke so a broken probe is visible without the full browser suite.
 test-browser-probe:
 	node script/check/browser-probe.mjs --strict
-	pytest -v -r a --color=yes --tb=short -m "browser" test/python/infra/test_browser_probe_smoke.py
+	pytest -v -r a --color=yes --tb=short -m "browser" test/python/guard/test_browser_probe.py
+
+# CONFIG contract gate: the generated declaration file is committed, so a
+# Python-side field change must be regenerated (never hand-edited) and every
+# contract key must be snake_case on both sides. Runs in the CI python job.
+config-schema-verify:
+	@mkdir -p foliplus/.build/js
+	python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json
+	node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json --verify
+	python script/check/config_key_style.py --dump foliplus/.build/js/config-schema.json
 
 test-js: build-js-dev
 	npm test

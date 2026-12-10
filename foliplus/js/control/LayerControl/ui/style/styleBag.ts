@@ -17,8 +17,8 @@
 // so walks below descend `eachLayer` first and treat a setter as a leaf.
 import type { LayerUI } from "../surface.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
-import { EVENTS, publish } from "#core/event/index.js";
-import { findLeaf, isArealStyleLeaf, walkLeaf } from "#core/layer/index.js";
+import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
+import { DIM, findLeaf, isArealStyleLeaf, walkLeaf } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import { throttleRaf } from "#platform/throttle.js";
 
@@ -67,13 +67,16 @@ type StyleFace = "fill" | "stroke";
  *  frame coalescer (see `SchedulerFace`), and one vocabulary for "what the
  *  coalescer keys on" keeps callers off bare literals. */
 const FACE = {
-  FILL: "fill",
+  FILL: DIM.FILL,
+  // The paint-face spelling of `DIM.BORDER`: Leaflet calls a border's paint the
+  // stroke, and the style bag keys that slice on "stroke". The value is a face
+  // key, not a dimension key, so the one alias is explicit instead of shared.
   STROKE: "stroke",
-  SIZE: "size",
-  ICON: "icon",
-  ICON_COLOR: "iconColor",
-  MARKER_COLOR: "markerColor",
-  LABEL: "label",
+  SIZE: DIM.SIZE,
+  ICON: DIM.ICON,
+  ICON_COLOR: DIM.ICON_COLOR,
+  MARKER_COLOR: DIM.MARKER_COLOR,
+  LABEL: DIM.LABEL,
 } as const;
 
 /** Every face the coalescer keys on, derived from `FACE` so a new member
@@ -433,7 +436,7 @@ const commitStyleDimMerged = (
 // a fresh box for the NEXT frame instead of mutating the one executing.
 //
 // The wrapper is the scheduler's async error boundary. The operation that
-// scheduled a walk (a panel write, or the terminal LAYER_ITEM_COUNT_CHANGE
+// scheduled a walk (a panel write, or the terminal LAYER_ITEM_CONTENT_CHANGE
 // whose replay this carries) has already returned by the time a trailing
 // frame runs, so a throw can no longer ride that operation's error
 // contract — it is recorded (diagnostic log + the map's onError hook, the
@@ -534,20 +537,20 @@ const setStyleApplyFailureReporter = (
 const applyKey = (face: SchedulerFace, layerId: string): string => `${face}:${layerId}`;
 
 /** Publish one LAYER_STYLE_CHANGE after a user-originated apply lands.
- *  Content-change replays (LAYER_ITEM_COUNT_CHANGE source) and owner-less
+ *  Content-change replays (LAYER_ITEM_CONTENT_CHANGE source) and owner-less
  *  test scopes (no bus) stay silent: the first re-applies stored intent to
  *  newly added leaves (not a user style edit), the second exercises the
  *  scheduler without a live map to notify. One intent converges to one
  *  event per rAF batch. */
 const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
-  if (box.source === EVENTS.LAYER_ITEM_COUNT_CHANGE) return;
+  if (box.source === EVENTS.LAYER_ITEM_CONTENT_CHANGE) return;
   const bus = (owner as Partial<LayerUI>).events;
   if (!bus) return;
   publish(
     bus,
     EVENTS.LAYER_STYLE_CHANGE,
     { id: box.layerId },
-    { kind: "user", via: "panel" },
+    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
   );
 };
 /** Execute one box: reclaim the entry first, run inside the boundary

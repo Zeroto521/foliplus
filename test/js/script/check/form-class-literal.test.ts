@@ -20,7 +20,7 @@ const REPO_ROOT = process.cwd();
 describe("FORM_CLASS literals use the shared vocabulary", () => {
   it("keeps FORM_CLASS pinned to the two shared tokens", () => {
     const f = readFileSync(
-      resolve(REPO_ROOT, "foliplus", "js", "ui", "formClassName.ts"),
+      resolve(REPO_ROOT, "foliplus", "js", "ui", "form", "formClassName.ts"),
       "utf8",
     );
     expect(f).toMatch(/INPUT_SKIN: "foliplus-input-skin"/);
@@ -179,5 +179,9 @@ describe("FORM_CLASS literals use the shared vocabulary", () => {
     expect(code).toBe(1);
     expect(log.join("\n")).toContain("foliplus/js/ui/bad.ts:1");
     expect(log.join("\n")).not.toContain("${h.file}");
+    // Same regression for the token: the report must interpolate the hit's
+    // source line, not print the template placeholder verbatim.
+    expect(log.join("\n")).not.toContain("${h.text}");
+    expect(log.join("\n")).toContain('bare class literal "const x =');
   });
 });

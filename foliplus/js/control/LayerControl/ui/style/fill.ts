@@ -22,6 +22,13 @@
 import { showSolidBasemap } from "../color.js";
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  getDimension,
+  resetIntentKeys,
+  resolveIntent,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
 import {
   VISIBLE_FILL_OPACITY,
@@ -29,16 +36,21 @@ import {
   commitFillOpacity,
 } from "./fillOpacity.js";
 import {
+  DECLARED_FILL,
   applyValueFill,
   bindValueDetail,
   buildValueDetail,
   declaredFill,
+  declaredFillColor,
+  declaredFillMode,
+  declaredFillOpacity,
   declaredValue,
   disposeFillRow,
   effectiveFillValue,
-  hasDeclaredValue,
+  hasDeclaredFill,
   hasValueField,
   resolvedValue,
+  revalidateDeclaredFill,
   valueFields,
   valueForUi,
   writeFillMode,
@@ -50,18 +62,13 @@ import {
 import {
   type PaintDimension,
   type PaintSubDimension,
+  STYLE_DIM_ATTR,
   applyPaintToLayer,
   bindPaintRow,
   buildPaintRow,
 } from "./paintDimension.js";
 import { pinStyleOnHighlight } from "./pin.js";
-import {
-  getDimension,
-  registerDimension,
-  resetIntentKeys,
-  writeIntentKeys,
-} from "./registry.js";
-import { replayFace } from "./replay.js";
+import { createReplayGate, replayFace } from "./replay.js";
 import {
   FACE,
   STYLE_BAG_DEFAULTS,
@@ -80,17 +87,16 @@ import {
   styleDimPayload,
   walkFillLeaves,
 } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate } from "./styleCapability.js";
 import {
   DIM,
-  type LayerOverride,
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
   readFeatureFillColors,
 } from "#core/layer/index.js";
 import { resolveDisplayMode } from "#foliplus/style/displayMode.js";
-import { isHexColor } from "#platform/color.js";
+import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 import {
   PANEL_CLASS,
@@ -99,16 +105,16 @@ import {
   colorInput as formColorInput,
   formRow,
   inlineControls,
-  normalizeHexColor,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { readDeclaredBorder } from "#control/LayerControl/declaredParse.js";
+import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
+import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
 
 /** Whether the layer's surface can honestly carry a fill write.
  *  Pure capability check: `capabilities.fill === "native"`.
  *
  *  The fill capability is probe-derived at the surface (see
- *  `detectCapabilities` in core/layer/LayerSurface.ts) — a layer whose
+ *  `detectCapabilities` in core/layer/runtime/layerSurface.ts) — a layer whose
  *  tree has no areal `setStyle` leaf (Polygon, Circle, CircleMarker)
  *  declares `"none"`, so the gate rejects it naturally. Line-only layers
  *  (Polyline), markers, canvas layers, MarkerCluster, GridLayer /
@@ -117,8 +123,7 @@ import { readDeclaredBorder } from "#control/LayerControl/declaredParse.js";
  *  No extra checks belong here: the invariant is that `gate` is exactly
  *  the capability check, no carrier probes, no `isColorBasemap`
  *  special-cases, no canvas exclusion. */
-const layerCanFill = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.fill;
+const layerCanFill = capabilityGate(DIM.FILL);
 
 /** Normalize a color for `<input type=color>`, which only accepts hex.
  *  3-digit hex passes through `normalizeHexColor`; named and functional
@@ -128,26 +133,19 @@ const layerCanFill = (ui: LayerUI, layerId: string): boolean =>
  *  hex. */
 const toHexColor = (value: string): string => {
   if (isHexColor(value)) return normalizeHexColor(value);
-  const probe = document.createElement("input");
-  probe.type = "color";
-  probe.value = value;
+  const probe = dom.el("input", { type: "color", value }) as HTMLInputElement;
   // The platform sanitizes every rejected value to `#000000` (and resolves a
   // name it knows), so the readback is always a valid simple color — no second
   // guard can ever fire here.
   return probe.value;
 };
 
-/** Every fill-dimension intent key the user can own. The reset list, the
- *  valueSource check and the replay guard must agree on this set, so they
- *  name one array instead of each spelling the four keys — adding a key and
- *  updating only one of the three is the bug a reload with a persisted value fill
- *  would otherwise hide. */
-const FILL_INTENT_KEYS: readonly LayerOverride[] = [
-  INTENT.FILL_COLOR,
-  INTENT.FILL_OPACITY,
-  INTENT.FILL_VALUE,
-  INTENT.FILL_MODE,
-];
+/** Every fill-dimension intent key the user can own, derived from the core
+ *  table. The reset list, the valueSource check and the replay guard must
+ *  agree on this set, so they name one array instead of each spelling the
+ *  keys — adding a key and updating only one consumer is the bug a reload
+ *  with a persisted value fill would otherwise hide. */
+const FILL_INTENT_KEYS: readonly IntentKey[] = intentKeysOf(DIM.FILL);
 
 /** Apply the value-fill branch: paint the column the row shows (the stored
  *  config's field resolved against the current data, the same rule
@@ -193,7 +191,7 @@ const applySolidFillToLayer = (
   const deriveSolidBase =
     solid && !isColorBasemap(layerInfo) && needsDerivation(ui, layerId, FACE.FILL);
   const solidColor =
-    getIntent(ui, layerId, INTENT.FILL_COLOR) ??
+    resolveIntent(ui, layerId, INTENT.FILL_COLOR) ??
     (deriveSolidBase
       ? solidColorOf(ui, layerId, FACE.FILL, { excludeBasemap: true })
       : undefined);
@@ -202,7 +200,7 @@ const applySolidFillToLayer = (
   // transparency is a real face the map must paint (the colour stays the
   // author's). The original-guard would silently drop an
   // opacity-only override the moment the mode reads ORIGINAL.
-  const opacity = getIntent(ui, layerId, INTENT.FILL_OPACITY);
+  const opacity = resolveIntent(ui, layerId, INTENT.FILL_OPACITY);
 
   // Solid-color basemap: the fill is the pane's paint, not a vector style.
   // Route to showSolidBasemap instead of walking leaves (the basemap has none).
@@ -272,7 +270,7 @@ const applySolidFillToLayer = (
         // restore already put them back, so there is no colour face to replay
         // over it. An opacity override still rides the mode (#953) and must
         // survive the hover — replay that alone.
-        const o = getIntent(ui, layerId, INTENT.FILL_OPACITY);
+        const o = resolveIntent(ui, layerId, INTENT.FILL_OPACITY);
         return o === undefined ? null : styleDimPayload({ fillOpacity: o }, FACE.FILL);
       }
       // Same derivation as the apply: a solid mode with no FILL_COLOR intent
@@ -287,9 +285,11 @@ const applySolidFillToLayer = (
         getIntent(ui, layerId, INTENT.FILL_COLOR) !== undefined ||
         getIntent(ui, layerId, INTENT.FILL_OPACITY) !== undefined ||
         getIntent(ui, layerId, INTENT.FILL_VALUE) !== undefined ||
-        getIntent(ui, layerId, INTENT.FILL_MODE) !== undefined;
+        getIntent(ui, layerId, INTENT.FILL_MODE) !== undefined ||
+        declaredFillColor(ui, layerId) !== undefined ||
+        declaredFillOpacity(ui, layerId) !== undefined;
       const c = ownIntent ? solidColor : undefined;
-      const o = getIntent(ui, layerId, INTENT.FILL_OPACITY);
+      const o = resolveIntent(ui, layerId, INTENT.FILL_OPACITY);
       if (c === undefined && o === undefined) return null;
       // fill:true rides the replay too — folium's resetStyle would otherwise
       // re-apply the author's fill:false on mouseout and hide the fill.
@@ -382,11 +382,12 @@ const resetLayerFill = (ui: LayerUI, layerId: string): void => {
  *  layer whose record has since disappeared) reads as the normal modes instead
  *  of a state the layer cannot paint. Before any fill intent exists an explore
  *  layer opens on its author's colors without writing one — a stored value fill
- *  config is the pre-fillMode shape of "the user already classified". */
+ *  config is a record without a mode: "the user already classified". */
 const displayFillMode = (ui: LayerUI, layerId: string): StyleMode => {
   const value = getIntent(ui, layerId, INTENT.FILL_VALUE);
   return resolveDisplayMode({
     stored: getIntent(ui, layerId, INTENT.FILL_MODE),
+    declaredMode: declaredFillMode(ui, layerId),
     declaredValue: declaredValue(ui, layerId) !== undefined,
     colorIntent: getIntent(ui, layerId, INTENT.FILL_COLOR) !== undefined,
     valueIntent: value !== undefined,
@@ -401,14 +402,16 @@ const displayFillMode = (ui: LayerUI, layerId: string): StyleMode => {
  *  means — so the mode stays on a single line instead of two stacked rows. */
 const buildSolidDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
   const base = styleBaseOf(ui, layerId);
-  const storedColor = getIntent(ui, layerId, INTENT.FILL_COLOR);
+  const storedColor = resolveIntent(ui, layerId, INTENT.FILL_COLOR);
   const colorInput = formColorInput({
     value: toHexColor(storedColor ?? base.fillColor),
     className: CONST.CLASSES.STYLE_FILL_COLOR_INPUT,
     ariaLabel: ui.T("style_fill"),
   }) as HTMLInputElement;
 
-  const opacityInput = buildFillOpacityInput(ui, layerId, base);
+  const opacityInput = buildFillOpacityInput(ui, layerId, {
+    fillOpacity: declaredFillOpacity(ui, layerId) ?? base.fillOpacity,
+  });
 
   return [
     formRow(
@@ -454,7 +457,9 @@ const fillDetailBuilder = (
  *  swatch row (no modes, no per-feature values to classify). */
 const buildFillBasemapRow = (ui: LayerUI, layerId: string): HTMLElement => {
   const colorInput = formColorInput({
-    value: toHexColor(getIntent(ui, layerId, INTENT.FILL_COLOR) ?? CONST.COLOR.DEFAULT),
+    value: toHexColor(
+      resolveIntent(ui, layerId, INTENT.FILL_COLOR) ?? CONST.COLOR.DEFAULT,
+    ),
     className: CONST.CLASSES.STYLE_FILL_COLOR_INPUT,
     ariaLabel: ui.T("style_fill"),
   }) as HTMLInputElement;
@@ -465,7 +470,7 @@ const buildFillBasemapRow = (ui: LayerUI, layerId: string): HTMLElement => {
   );
   return dom.el(
     "div",
-    { class: CONST.CLASSES.STYLE_FILL_BLOCK, "data-style-dim": "fill" },
+    { class: CONST.CLASSES.STYLE_FILL_BLOCK, [STYLE_DIM_ATTR]: DIM.FILL },
     row,
   );
 };
@@ -591,7 +596,7 @@ const fillDetailBinder = (
  *  write path. A color basemap row or a layer with one mode (no numeric field)
  *  has no mode select and only owns the solid controls. */
 const bindFillRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
-  const block = (row.closest("[data-style-dim='fill']") ??
+  const block = (row.closest(`[${STYLE_DIM_ATTR}='${DIM.FILL}']`) ??
     row.closest(`.${CONST.CLASSES.STYLE_FILL_BLOCK}`)) as HTMLElement | null;
   if (!block) {
     // Color basemap: the single swatch row, no modes.
@@ -616,13 +621,14 @@ const bindFillRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
 const FILL_ADAPTER: PaintDimension = {
   key: DIM.FILL,
   chrome: fillChrome,
-  intentKeys: FILL_INTENT_KEYS,
   face: FACE.FILL,
+  intentKeys: intentKeysOf(DIM.FILL),
   gate: layerCanFill,
   authorFace: (ui, layerId, key) => authorFaceOf(ui, layerId, FACE.FILL, key),
   needsDerivation: (ui, layerId) => needsDerivation(ui, layerId, FACE.FILL),
   displaySpec: (ui, layerId) => ({
     stored: getIntent(ui, layerId, INTENT.FILL_MODE),
+    declaredMode: declaredFillMode(ui, layerId),
     declaredValue: declaredValue(ui, layerId) !== undefined,
     colorIntent: getIntent(ui, layerId, INTENT.FILL_COLOR) !== undefined,
     valueIntent: getIntent(ui, layerId, INTENT.FILL_VALUE) !== undefined,
@@ -651,10 +657,10 @@ const FILL_ADAPTER: PaintDimension = {
   modeRowHint: fillModeRowHint,
 };
 
-/** One attach-sweep paint per layer: `applyUserState()` also runs on folds
+/** One attach-sweep paint per layer: `applyIntentState()` also runs on folds
  *  and renames, and a declared value fill reclassifies every leaf — an idempotent
  *  but O(N) walk the sweep should not repeat. */
-const declaredReplayed = new WeakMap<LayerUI, Set<string>>();
+const declaredReplayGate = createReplayGate();
 
 /** Attach-sweep replay for author-declared fills only.
  *
@@ -667,18 +673,13 @@ const replayDeclaredFill = (ui: LayerUI, id: string): void => {
     if (getIntent(ui, id, key) !== undefined) return;
   }
   if (declaredFill(ui, id) === undefined) return;
-  let painted = declaredReplayed.get(ui);
-  if (painted?.has(id)) return;
+  if (declaredReplayGate.has(ui, id)) return;
   applyFillToLayer(ui, id);
-  if (!painted) {
-    painted = new Set();
-    declaredReplayed.set(ui, painted);
-  }
-  painted.add(id);
+  declaredReplayGate.mark(ui, id);
 };
 
 /** Replay a layer's stored fill state (color + opacity) onto the map.
- *  Called from `applyUserState` on attach and late registration so a
+ *  Called from `applyIntentState` on attach and late registration so a
  *  persisted value survives a reload. */
 const replayFillState = (ui: LayerUI, id: string): void => {
   for (const key of FILL_INTENT_KEYS) {
@@ -702,7 +703,7 @@ const replayFillState = (ui: LayerUI, id: string): void => {
  *  Registered ahead of `border` and `opacity` in `DIM_ORDER`
  *  (see `./registry.js`): fill comes first in the label panel's
  *  Layer section. */
-const FILL_DIMENSION = registerDimension<{
+const FILL_DIMENSION = defineDimension<{
   color: string;
   opacity: number | null;
   /** The active mode. "solid" is the derived default — it doubles as the
@@ -714,6 +715,7 @@ const FILL_DIMENSION = registerDimension<{
 }>({
   key: DIM.FILL,
   gate: layerCanFill,
+  fallback: (ui, layerId, key) => DECLARED_FILL[key]?.(ui, layerId),
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);
     if (!layerInfo) return undefined;
@@ -721,8 +723,8 @@ const FILL_DIMENSION = registerDimension<{
     // doubled the findLayer + firstStyleLeaf traversal per paint.
     const base = styleBaseOf(ui, layerId);
     return {
-      color: getIntent(ui, layerId, INTENT.FILL_COLOR) ?? base.fillColor,
-      opacity: getIntent(ui, layerId, INTENT.FILL_OPACITY) ?? base.fillOpacity,
+      color: resolveIntent(ui, layerId, INTENT.FILL_COLOR) ?? base.fillColor,
+      opacity: resolveIntent(ui, layerId, INTENT.FILL_OPACITY) ?? base.fillOpacity,
       // The same resolver the row and apply use: "solid" is derived, not
       // authored, so the readout defers to whether a value config exists (and,
       // on an explore layer, to the author's own colors) rather than claiming
@@ -803,7 +805,6 @@ const FILL_DIMENSION = registerDimension<{
     }
     walkFillLeaves(layer, node => restoreStyleDim(node, FACE.FILL));
   },
-  intentKeys: FILL_INTENT_KEYS,
   /** Content-change replay: a stored fill repaints the leaves that just
    *  landed — without it a streamed addData keeps the new features at the
    *  author's color and a running value fill classifies on stale breaks. The
@@ -816,8 +817,11 @@ const FILL_DIMENSION = registerDimension<{
     face: FACE.FILL,
     when: (ui, layerId) =>
       FILL_INTENT_KEYS.some(key => getIntent(ui, layerId, key) !== undefined) ||
-      hasDeclaredValue(ui, layerId),
-    run: (ui, layerId) => applyFillToLayer(ui, layerId),
+      hasDeclaredFill(ui, layerId),
+    run: (ui, layerId) => {
+      revalidateDeclaredFill(ui, layerId);
+      applyFillToLayer(ui, layerId);
+    },
   },
 });
 

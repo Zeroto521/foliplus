@@ -15,13 +15,15 @@
 // hits, and `detectCapabilities` reads that spec back). A second probe in
 // the gate would be exactly the drift the gate invariant forbids.
 import type { LayerUI } from "../surface.js";
+import { defineDimension } from "./dimensionRegistry.js";
 import { layerFields, replayLabelState, syncFormatRow } from "./label.js";
-import { registerDimension } from "./registry.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { FACE } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
-import { numberFormatOptions, resolveSelectedField } from "#core/label/index.js";
+import { capabilityGate } from "./styleCapability.js";
+import { resolveSelectedField } from "#core/label/index.js";
 import { DIM } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import { normalizeHexColor } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 import { NUMBER_FORMAT, withUnit } from "#platform/format.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
@@ -37,8 +39,9 @@ import {
   numberInput as formNumberInput,
   formRow,
   inlineControls,
-  normalizeHexColor,
+  numberFormatOptions,
   selectInput,
+  writeSelectValue,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LabelConfig } from "#control/LayerControl/type.js";
@@ -49,8 +52,7 @@ import type { LabelConfig } from "#control/LayerControl/type.js";
  *  `hasLabelField` probe already decided that, so this stays a pure
  *  capability bit). The ⋮ menu's Style item keys off the same function —
  *  one source for "can this layer show a Label section". */
-const layerCanLabel = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.label;
+const layerCanLabel = capabilityGate(DIM.LABEL);
 
 /** Build the Label section's rows: the label toggle, then the body (field
  *  picker → appearance → number format → avoid-overlap). Returned as the
@@ -145,7 +147,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     },
     ...formatOpts,
   );
-  (formatSelect as HTMLSelectElement).value = cfg.format || NUMBER_FORMAT.AUTO;
+  writeSelectValue(formatSelect as HTMLSelectElement, cfg.format || NUMBER_FORMAT.AUTO);
   const formatDropdown = createDropdown({
     nativeSelect: formatSelect as HTMLSelectElement,
     ariaLabel: ui._("foliplus.label_format"),
@@ -206,7 +208,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
 
   return dom.el(
     "div",
-    { class: CONST.CLASSES.STYLE_LABEL_SECTION, "data-style-dim": "label" },
+    { class: CONST.CLASSES.STYLE_LABEL_SECTION, [STYLE_DIM_ATTR]: DIM.LABEL },
     dom.el(
       "div",
       { class: PANEL_CLASS.FORM_ROW },
@@ -228,13 +230,13 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
   );
 };
 
-/** The Label section's registry entry. `value` hands back the resolved
- *  config (user's stored choice merged over the defaults) — what a future
- *  schema-style consumer reads without re-deriving it. */
-const LABEL_DIMENSION = registerDimension<LabelConfig>({
+/** The Label section's registry entry. `value` hands back the snapshot's
+ *  label block — the same read LayerAPI.getStyle publishes, resolved by the
+ *  core label seam, so a consumer never re-derives the merge. */
+const LABEL_DIMENSION = defineDimension<Partial<LabelConfig>>({
   key: DIM.LABEL,
   gate: layerCanLabel,
-  value: (ui, layerId) => ui.c.label.getConfig(layerId),
+  value: (ui, layerId) => ui.c.getStyle(layerId)?.label,
   row: buildLabelBlock,
   /** Content-change replay: labels rebuild from the tree the change just
    *  landed — the most expensive of the replays (full walk + canvas

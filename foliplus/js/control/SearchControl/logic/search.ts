@@ -3,12 +3,14 @@
 import { AUTOCOMPLETE, MODE, SOURCE, ZOOM } from "../const.js";
 import type { AddressResult, ResultItem } from "../type.js";
 import { recordHistorySearch, renderHistory, saveHistory } from "./history.js";
+import { ownLayer } from "./owned.js";
 import {
   attachSearchDelIcon,
   positionPanel,
   removePanel,
   renderResults,
 } from "./panel.js";
+import { beginRequest, requestCurrent } from "./request.js";
 import { type SearchControlCtx, parseCoord } from "./util.js";
 import { createLocationMarker, fromWgs84, toWgs84 } from "#core/geo/index.js";
 import {
@@ -21,14 +23,14 @@ import {
 } from "#core/geocode/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
+import type { ConfigSearch, ProviderConfig } from "#foliplus/config-schema.js";
 import { debounce } from "#platform/debounce.js";
 import { fetchWithTimeout } from "#platform/fetch.js";
 import { formatLatLng } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
 
 /** Resolve the configured geocode provider (falls back to Nominatim). */
-const getProvider = (config: ComponentConfig): GeocodeProvider => {
+const getProvider = (config: ConfigSearch): GeocodeProvider => {
   try {
     return resolveProvider(
       config.provider as string | ProviderConfig | undefined,
@@ -42,7 +44,7 @@ const getProvider = (config: ComponentConfig): GeocodeProvider => {
 /** Raw provider spec from CONFIG, forwarded to the shared runtime geocoder so
  *  custom providers resolve identically there (cache keys stay consistent). */
 const providerArgs = (
-  config: ComponentConfig,
+  config: ConfigSearch,
 ): [
   string | ProviderConfig | undefined,
   Record<string, unknown> | null | undefined,
@@ -59,7 +61,9 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
   const parsed = parseCoord(raw);
   if (!parsed) {
-    map.foliplus!.showHint(ctrl.config.name, ctrl.T("coord_error"), HINT_DURATION.LONG);
+    map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("coord_error"), {
+      duration: HINT_DURATION.LONG,
+    });
     ctrl.inp.value = "";
     return;
   }
@@ -67,20 +71,24 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   // Canonical key, not the raw input: otherwise "120,32" and "120, 32"
   // would be stored as two entries that display identically.
   const key = `${lng},${lat}`;
-  map.foliplus!.hideHint(ctrl.config.name);
-  map.flyTo([lat, lng], ctrl.config.zoom ?? ZOOM.MAX);
-  ctrl.marker = createLocationMarker(
-    map,
-    lng,
-    lat,
-    null,
-    ctrl.T("popup_title_coord"),
-    ctrl.T("popup_loading"),
-    ctrl.T("popup_loc_label"),
-    ctrl.T("popup_addr_label"),
-    ctrl._("foliplus.close_label"),
-    ctrl.config.locale_code,
-    ctrl.marker,
+  map.foliplus!.hint.clear(ctrl.config.name);
+  map.flyTo([lat, lng], ctrl.config.zoom);
+  ownLayer(
+    ctrl,
+    "marker",
+    createLocationMarker(
+      map,
+      lng,
+      lat,
+      null,
+      ctrl.T("popup_title_coord"),
+      ctrl.T("popup_loading"),
+      ctrl.T("popup_loc_label"),
+      ctrl.T("popup_addr_label"),
+      ctrl._("foliplus.close_label"),
+      ctrl.config.locale_code,
+      ctrl.marker,
+    ),
   );
   attachSearchDelIcon(ctrl, [lat, lng]);
 
@@ -90,6 +98,9 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   // incrementing the count (a later addHistoryEntry for the same type:query
   // key would treat it as a repeat).
   recordHistorySearch(ctrl, key, MODE.COORD, coordDisplay, "", lng, lat);
+  // The gate covers the reverse read too: its late address label must not write
+  // history after a newer search or after the control was removed.
+  const reverseSeq = beginRequest(ctrl, "reverse");
   window.foliplus
     .reverseGeocode(
       map,
@@ -99,6 +110,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
       ...providerArgs(ctrl.config),
     )
     .then(addr => {
+      if (!requestCurrent(ctrl, "reverse", reverseSeq)) return;
       if (addr) {
         const entry = ctrl.searchHistory.find(e => e.query === key);
         if (entry) {
@@ -119,26 +131,24 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
  */
 const searchAddress = (ctrl: SearchControlCtx, query: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
+  if (ctrl.disposed) return;
   // foliplus.geocode handles caching (CRS-aware), timeout, and CRS conversion internally.
-  map.foliplus!.showHint(
-    ctrl.config.name,
-    ctrl.T("popup_loading"),
-    HINT_DURATION.PERSIST,
-    undefined,
-    undefined,
-    true,
-  );
-
+  map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("popup_loading"), {
+    duration: HINT_DURATION.PERSIST,
+    icon: "loading",
+  });
+  // One gate for the whole read: the newest query owns the map, and teardown
+  // invalidates the counter so a late response cannot place a pin.
+  const addrSeq = beginRequest(ctrl, "address");
   window.foliplus
     .geocode(map, query, ctrl.config.locale_code, ...providerArgs(ctrl.config))
     .then(result => {
-      map.foliplus!.hideHint(ctrl.config.name);
+      if (!requestCurrent(ctrl, "address", addrSeq)) return;
+      map.foliplus!.hint.clear(ctrl.config.name);
       if (!result) {
-        map.foliplus!.showHint(
-          ctrl.config.name,
-          ctrl.T("addr_not_found"),
-          HINT_DURATION.LONG,
-        );
+        map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("addr_not_found"), {
+          duration: HINT_DURATION.LONG,
+        });
         ctrl.inp.value = "";
         return;
       }
@@ -163,12 +173,11 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
       );
     })
     .catch(() => {
-      map.foliplus!.hideHint(ctrl.config.name);
-      map.foliplus!.showHint(
-        ctrl.config.name,
-        ctrl.T("addr_error"),
-        HINT_DURATION.LONG,
-      );
+      if (!requestCurrent(ctrl, "address", addrSeq)) return;
+      map.foliplus!.hint.clear(ctrl.config.name);
+      map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("addr_error"), {
+        duration: HINT_DURATION.LONG,
+      });
     });
 };
 
@@ -204,18 +213,22 @@ const renderAddressResult = (
     Math.max(ZOOM.MIN, ZOOM.BASE - Math.floor(displayName.length / ZOOM.DIVISOR)),
   );
   map.flyTo([lat, lng], zoom);
-  ctrl.marker = createLocationMarker(
-    map,
-    lng,
-    lat,
-    displayName,
-    ctrl.T("popup_title_addr"),
-    ctrl.T("popup_loading"),
-    ctrl.T("popup_loc_label"),
-    ctrl.T("popup_addr_label"),
-    ctrl._("foliplus.close_label"),
-    ctrl.config.locale_code,
-    ctrl.marker,
+  ownLayer(
+    ctrl,
+    "marker",
+    createLocationMarker(
+      map,
+      lng,
+      lat,
+      displayName,
+      ctrl.T("popup_title_addr"),
+      ctrl.T("popup_loading"),
+      ctrl.T("popup_loc_label"),
+      ctrl.T("popup_addr_label"),
+      ctrl._("foliplus.close_label"),
+      ctrl.config.locale_code,
+      ctrl.marker,
+    ),
   );
   attachSearchDelIcon(ctrl, [lat, lng]);
   return true;
@@ -273,6 +286,7 @@ const compareWithInput = (ctrl: SearchControlCtx, query: string): boolean =>
 
 const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
+  if (ctrl.disposed) return;
 
   if (query.length === 0) {
     if (ctrl.searchHistory.length > 0) renderHistory(ctrl, ctrl.mode);
@@ -302,16 +316,19 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
 
   const provider = getProvider(ctrl.config);
   const now = Date.now();
-  // The window shares the provider-wide last-request time (also updated by the
-  // runtime geocoder's queue), so suggestions never race past the rate limit.
+  // The window shares the identity-wide last-request time (kind + base URL,
+  // also updated by the runtime geocoder's queue), so suggestions never race
+  // past the rate limit.
   const since = Math.max(ctrl.lastSuggestFetch, lastRequestAt(provider.id));
   if (now - since < provider.throttleMs) {
-    if (ctrl.throttleTimer) clearTimeout(ctrl.throttleTimer);
     // Re-read the input at fire time, not the `query` this call was handed:
     // the retry outlives the keystroke that queued it, so the user may have
     // typed on. Capturing `query` here would target a string no longer in
     // the box, and a cache hit on it would paint the wrong results.
-    ctrl.throttleTimer = setTimeout(
+    // Named, so a new keystroke replaces this retry and the control's teardown
+    // drops it instead of firing a lookup against a closed panel.
+    ctrl.timers.timeout(
+      "suggest-retry",
       () => {
         fetchSuggestions(ctrl, ctrl.inp.value.trim());
       },
@@ -320,11 +337,10 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
     return;
   }
   ctrl.lastSuggestFetch = Date.now();
-  markRequest(provider.id); // share with the runtime geocoder's queue
+  markRequest(provider.id); // share with the runtime geocoder's identity queue
   if (ctrl.suggestAbortController) ctrl.suggestAbortController.abort();
   ctrl.suggestAbortController = new AbortController();
-  ctrl.suggestSeq += 1;
-  const reqSeq = ctrl.suggestSeq;
+  const reqSeq = beginRequest(ctrl, "suggest");
 
   const suggestRequest = fetchWithTimeout(
     buildSearchUrl(ctrl, query, AUTOCOMPLETE.MAX_ITEMS),
@@ -339,7 +355,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
         const [lng, lat] = fromWgs84(map, parseFloat(item.lng), parseFloat(item.lat));
         return { ...item, lng: String(lng), lat: String(lat) };
       });
-      if (reqSeq !== ctrl.suggestSeq) return;
+      if (!requestCurrent(ctrl, "suggest", reqSeq)) return;
       // Same live-input check as the cache-hit path above, via one helper so
       // the two call sites cannot drift. Silently discarded: the request that
       // retired this panel already ran, so there is nothing to close, and
@@ -356,14 +372,16 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
           query,
           parseFloat(first.lng),
           parseFloat(first.lat),
-          formatAddress(first.display_name, map, ctrl.config.locale_code) || query,
+          first.display_name || query,
           ...providerArgs(ctrl.config),
+          ctrl.config.locale_code ?? "en",
         );
       }
       renderSuggestions(ctrl, results, query);
     })
     .catch(err => {
       if (err.name === "AbortError") return;
+      if (!requestCurrent(ctrl, "suggest", reqSeq)) return;
       try {
         ctrl.log.warn("suggestion fetch failed:", err);
       } finally {
@@ -398,7 +416,6 @@ const buildSearchUrl = (ctrl: SearchControlCtx, q: string, limit: number) => {
 
 export {
   attachSearchDelIcon,
-  buildSearchUrl,
   fetchSuggestions,
   initDebouncedFetch,
   positionPanel,

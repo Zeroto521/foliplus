@@ -19,7 +19,11 @@ async data => {
     await new Promise(resolve => requestAnimationFrame(resolve));
   }
   const geo = L.geoJson(data);
-  api.registerLayer({ id: "blur_bubble", name: "BLUR BUBBLE", layer: geo });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "blur_bubble",
+    name: "BLUR BUBBLE",
+    layer: geo,
+  });
   ctrl.mgr.enforceOrder();
   await new Promise(resolve => window.setTimeout(resolve, 120));
 

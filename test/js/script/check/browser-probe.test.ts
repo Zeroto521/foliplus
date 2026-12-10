@@ -123,6 +123,10 @@ describe("errorMessage", () => {
 });
 
 describe("runCli", () => {
+  // The matching-entry branch runs main() over the real corpus: ~1.2 s under
+  // coverage in a loaded full-suite run (junit), and it tripped the 10 s
+  // default ceiling once on a shared, loaded host. Budget carries that
+  // measurement; the assertions are unchanged.
   it("sets the exit code only when the entry is this module", () => {
     const own: { exitCode?: number } = {};
     runCli(["--strict"], resolve("script/check/browser-probe.mjs"), own);
@@ -135,7 +139,7 @@ describe("runCli", () => {
     const missing: { exitCode?: number } = {};
     runCli(["--strict"], undefined, missing);
     expect(missing.exitCode).toBeUndefined();
-  });
+  }, 30_000);
 });
 
 describe("buildReport — inline JS strings", () => {
@@ -381,4 +385,17 @@ describe("main — CLI contract", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("files under test/js/browser");
   }, 30_000);
+});
+
+describe("CI coverage documentation", () => {
+  it("names the informational job and the required js backstop", () => {
+    const workflow = readFileSync(join(ROOT, ".github/workflows/test.yaml"), "utf8");
+    const script = readFileSync(join(ROOT, "script/check/browser-probe.mjs"), "utf8");
+    expect(workflow).toContain("continue-on-error: true");
+    expect(workflow).toContain("test/js/script/check/browser-probe.test.ts");
+    expect(workflow).toContain("required");
+    expect(script).toContain("informational");
+    expect(script).toContain("test/js/script/check/browser-probe.test.ts");
+    expect(script).toContain("--strict");
+  });
 });

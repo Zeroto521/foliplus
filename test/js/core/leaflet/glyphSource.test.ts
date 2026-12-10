@@ -4,7 +4,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_GLYPH_PREFIX,
-  GLYPH_PREFIXES,
   PICKER_GLYPHS,
   coerceGlyphPrefix,
   glyphAvailable,
@@ -146,11 +145,54 @@ it("glyphAvailable returns false when neither document.body nor documentElement 
   }
 });
 
+it("glyphAvailable falls back to documentElement when body is null", () => {
+  // The probe must still attach, read and remove when document.body is absent
+  // (e.g. a script running in <head>); only documentElement is the host then.
+  const origBody = document.body;
+  Object.defineProperty(document, "body", {
+    value: null,
+    configurable: true,
+    writable: true,
+  });
+  const host = document.documentElement;
+  const appendSpy = vi.spyOn(host, "appendChild");
+  const readSpy = vi.spyOn(
+    // biome-ignore lint/suspicious/noExplicitAny: window typing
+    window as any,
+    "getComputedStyle",
+  );
+  // biome-ignore lint/suspicious/noExplicitAny: jsdom content shape
+  readSpy.mockImplementation(() => ({ content: "\uf2ed" }) as any);
+  try {
+    const name = "document-element-fallback-probe";
+    expect(glyphAvailable(name)).toBe(true);
+    expect(appendSpy).toHaveBeenCalledTimes(1);
+    const probe = appendSpy.mock.calls[0]?.[0] as Element | undefined;
+    expect(probe).toBeInstanceOf(HTMLElement);
+    expect(probe?.className).toContain("fa-document-element-fallback-probe");
+    expect(probe?.parentNode).toBeNull(); // removed after the read
+    // The answer is cached under the same prefix|name key as the normal path.
+    expect(glyphAvailable(name)).toBe(true);
+    expect(appendSpy).toHaveBeenCalledTimes(1);
+  } finally {
+    readSpy.mockRestore();
+    appendSpy.mockRestore();
+    Object.defineProperty(document, "body", {
+      value: origBody,
+      configurable: true,
+      writable: true,
+    });
+  }
+});
+
 describe("glyph prefix family", () => {
   it("declares the solid family as the default and the regular family as a peer", () => {
-    expect(GLYPH_PREFIXES.solid).toBe("fa-solid");
-    expect(GLYPH_PREFIXES.regular).toBe("fa-regular");
-    expect(DEFAULT_GLYPH_PREFIX).toBe(GLYPH_PREFIXES.solid);
+    // The family table is private; the public facts are the default and the
+    // coercer, which must accept exactly the two families the panel renders.
+    expect(DEFAULT_GLYPH_PREFIX).toBe("fa-solid");
+    expect(coerceGlyphPrefix("fa-solid")).toBe("fa-solid");
+    expect(coerceGlyphPrefix("fa-regular")).toBe("fa-regular");
+    expect(coerceGlyphPrefix("fa-brands")).toBe(DEFAULT_GLYPH_PREFIX);
   });
 
   it("coerces a known family verbatim and falls back to the default for anything else", () => {

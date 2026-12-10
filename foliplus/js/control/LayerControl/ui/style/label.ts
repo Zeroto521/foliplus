@@ -1,14 +1,16 @@
 // Per-layer label label controls — the ⚙︎ drawer's "Label" section.
 // Moved verbatim from ui/style.ts. Owns the field cache,
-// the toggle/select wiring through applyPatch, and the load-time
+// the toggle/select wiring through the public setLabel write, and the load-time
 // applyStyleLabelState snapshot seed. Called back by the panel
 // assembly in index.ts.
 import { INTENT, getIntent } from "../intent.js";
 import { saveState } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { type LabelField, isNumericField } from "#core/label/index.js";
+import { invalidateFilterLeafSet } from "#core/layer/index.js";
+import { normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
-import { PANEL_CLASS, clampLabelSize, normalizeHexColor } from "#ui/index.js";
+import { PANEL_CLASS, clampLabelSize } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LabelConfig } from "#control/LayerControl/type.js";
 
@@ -36,19 +38,14 @@ const layerHasLabelFields = (ui: LayerUI, layerId: string): boolean =>
  *  change whose replay has not run yet). */
 const invalidateFieldCache = (ui: LayerUI, layerId: string): void => {
   ui.runtimeStore.deleteFields(layerId);
-  // The point snapshot invalidates at the same points as `fields`: both are
-  // caches over the layer's feature set. A layer whose
-  // features can change (runtime createLayers) or whose row was just
-  // dropped must lose both caches in one move.
-  ui.runtimeStore.deleteSnapshot(layerId);
   ui.c.label.invalidateResolvedField(layerId);
   // The generic filter field model is a cache over the same feature set:
   // drop the Tier2 filterFeatures row and bump the dataRevision so the
   // Tier1 presence probe knows its cached answer is stale too. The two
   // invalidations live here because this is the single confluence point
-  // for LAYER_ITEM_REMOVED / LAYER_ITEM_COUNT_CHANGE / LAYER_ITEM_UPDATED.
+  // for membership/row view hints and LAYER_ITEM_CONTENT_CHANGE.
+  invalidateFilterLeafSet(ui.runtimeStore.invalidateFilterSnapshot(layerId));
   ui.runtimeStore.deleteFilterFeatures(layerId);
-  ui.runtimeStore.bumpDataRevision(layerId);
 };
 
 /** Rebuild this layer's label text from the tree it has *now*. Expensive:
@@ -63,7 +60,7 @@ const replayLabelState = (ui: LayerUI, layerId: string): void => {
 };
 
 /** Cache drop + label replay in one call — the composite the rare one-shot
- *  paths keep (LAYER_ITEM_UPDATED: a re-registration changes the labelable
+ *  paths keep (row view hint: a re-registration changes the labelable
  *  field set AND the drawn text in the same step). The replay matters: the
  *  drawn labels carry text baked from the *old* fields, and the picker would
  *  resolve a different default field, so without it the map and the panel
@@ -82,28 +79,13 @@ const persistStyleLabel = (ui: LayerUI): void => {
   saveState(ui);
 };
 
-/** Apply one control change to the layer's config, re-render its labels and
- *  persist. Shared by the toggle and both selects so the update order
- *  (config → labels → storage) lives in exactly one place. */
-const applyPatch = (
-  ui: LayerUI,
-  layerId: string,
-  patch: Partial<LabelConfig>,
-): void => {
-  const cfg = ui.c.label.getConfig(layerId);
-  Object.assign(cfg, patch);
-  ui.c.label.setConfig(layerId, cfg);
-  ui.c.label.renderLabels(layerId);
-  persistStyleLabel(ui);
-};
-
 /** Reset one layer's label config by REMOVING the entry, not by writing the
  *  defaults back. `this.config` sits above the author's declaration in
  *  getConfig's merge, so a written default would shadow the author's `field` —
  *  and persisting that shadow would keep it across a reload, so one Reset
  *  would kill the declaration for good. Deleting restores "never configured
  *  by the user", where collide still comes from the page-level default.
- *  Same update order as applyPatch, minus the write. */
+ *  The same repaint and persist as a user write, minus the config write. */
 const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
   ui.c.label.clearConfig(layerId);
   ui.c.label.renderLabels(layerId);
@@ -116,7 +98,7 @@ const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
  *  checks the object shape (and normalizes color), so every coercion — and
  *  the default of every future field, e.g. `position` — belongs here. The
  *  renderer consumes the result; nothing in between re-derives defaults. */
-const coerceAnnotationFields = (raw: unknown): LabelConfig => {
+const coerceLabelFields = (raw: unknown): LabelConfig => {
   const cfg = (raw && typeof raw === "object" ? raw : {}) as Partial<LabelConfig>;
   return {
     show: !!cfg.show,
@@ -154,7 +136,7 @@ const applyStyleLabelState = (ui: LayerUI): void => {
     if (!raw) continue;
     if (!layerHasLabelFields(ui, id)) continue; // stale / no fields
     if (ui.c.label.hasConfig(id)) continue; // live state wins
-    const cfg = coerceAnnotationFields(raw);
+    const cfg = coerceLabelFields(raw);
     ui.c.label.setConfig(id, cfg);
     // A stored `show: false` still has to act: labels left over from an earlier
     // pass would otherwise stay on the map with the toggle reading off.
@@ -184,9 +166,8 @@ const syncFormatRow = (fields: LabelField[], row: HTMLElement, field: string): v
 };
 
 export {
-  applyPatch,
   applyStyleLabelState,
-  coerceAnnotationFields,
+  coerceLabelFields,
   invalidateFieldCache,
   invalidateFields,
   layerFields,

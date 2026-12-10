@@ -17,7 +17,11 @@ const events = vi.hoisted(() => ({
   emit: vi.fn(),
 }));
 
-vi.mock("#platform/storage.js", () => ({
+vi.mock("#platform/storage.js", async importOriginal => ({
+  // Keep the real key builder: CONST.STORAGE.KEY is derived from
+  // scopedStorageKey at import time, so the store persists under the same
+  // per-map key the production code computes.
+  ...(await importOriginal<typeof import("#platform/storage.js")>()),
   loadRecord: storage.loadRecord,
   saveRecord: storage.saveRecord,
   loadVersioned: storage.loadVersioned,
@@ -25,11 +29,13 @@ vi.mock("#platform/storage.js", () => ({
   createPersisted: storage.createPersisted,
 }));
 
-vi.mock("#core/event/index.js", () => ({
-  EVENTS: { LAYER_ITEM_COUNT_CHANGE: "foliplus:layer:item-count:change" },
+vi.mock("#core/event/index.js", async importOriginal => ({
+  ...(await importOriginal<typeof import("#core/event/index.js")>()),
+  EVENTS: { LAYER_ITEM_CONTENT_CHANGE: "foliplus:layer:item-count:change" },
   ensureEvents: () => ({}),
   // The store publishes through the settled facade; the test still observes
-  // the same event/payload on the hoisted spy.
+  // the same event/payload on the hoisted spy. Keep the origin constants from
+  // the real module so a bare kind/via literal at the call site resolves.
   publish: (_bus: unknown, event: string, payload: unknown) =>
     events.emit(event, payload),
 }));
@@ -44,10 +50,14 @@ vi.mock("#core/overlay/hint.js", () => ({
 // the store's T() scoped to whatever name setup.ts installed.
 window.CONFIG.name = "MeasureControl";
 
-/** Store bound to a map carrying a spy on showHint. */
+/** Store bound to a map carrying a spy on its hint channel. */
 const makeStore = () => {
   const showHint = vi.fn();
-  const map = { foliplus: { showHint } } as unknown as L.Map;
+  const map = {
+    foliplus: {
+      hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
+    },
+  } as unknown as L.Map;
   return { store: new MeasureStore(map, makeControlEnv(), "layer-1"), showHint };
 };
 
@@ -119,6 +129,16 @@ describe("MeasureStore — hydrate + all + count", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a" }]);
     expect(store.all()).toBe(store.all());
+  });
+
+  it("hydrating the same data twice is idempotent and keeps the backing array", () => {
+    const store = makeStore().store;
+    const entries = [{ id: "a" }, { id: "b" }];
+    store.hydrate(entries);
+    const backing = store.all();
+    store.hydrate(entries);
+    expect(store.all()).toBe(backing);
+    expect(store.all()).toEqual(entries);
   });
 
   it("starts empty", () => {
@@ -246,6 +266,34 @@ describe("MeasureStore — mutateAndPersist", () => {
   });
 });
 
+describe("MeasureStore — persistence precision compatibility", () => {
+  it("writes a loaded legacy-rounded record back verbatim (no re-rounding/rewrite)", () => {
+    // Old records stored 6-decimal rounded coordinates. New records keep
+    // full precision; a legacy value is a valid low-precision original and
+    // must round-trip unchanged — the store serializes what it holds.
+    const store = makeStore().store;
+    const legacy = { id: "m_legacy", type: "marker", lng: 121.987654, lat: 31.123457 };
+    store.hydrate([legacy]);
+    storage.saveVersioned.mockClear();
+    store.add({ id: "m_new", type: "marker", lng: 121.987654321, lat: 31.123456789 });
+
+    expect(storage.saveVersioned).toHaveBeenCalledTimes(1);
+    const [, envelope] = storage.saveVersioned.mock.calls[0];
+    expect(envelope.data[0]).toEqual({
+      id: "m_legacy",
+      type: "marker",
+      lng: 121.987654,
+      lat: 31.123457,
+    });
+    expect(envelope.data[1]).toEqual({
+      id: "m_new",
+      type: "marker",
+      lng: 121.987654321,
+      lat: 31.123456789,
+    });
+  });
+});
+
 describe("MeasureStore — clear", () => {
   it("empties the list and persists", () => {
     const store = makeStore().store;
@@ -274,8 +322,9 @@ describe("MeasureStore — persist failure", () => {
     expect(showHint).toHaveBeenCalledTimes(1);
     expect(showHint).toHaveBeenCalledWith(
       "MeasureControl",
+      "",
       "MeasureControl.err_not_saved",
-      0,
+      { duration: 0 },
     );
     // Every change still writes and still refreshes the LayerControl count column.
     expect(storage.saveVersioned).toHaveBeenCalledTimes(2);

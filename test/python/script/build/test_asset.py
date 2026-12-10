@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import glob
 import importlib.util
+import json
 import re
 import shutil
 import subprocess
@@ -29,8 +30,9 @@ from conftest import read_css, render, render_control
 
 # `foliplus/__init__.py` re-binds the package attribute `foliplus.BaseControl`
 # to the *class*, so `import foliplus.BaseControl` would hand back the class
-# and `dist_dir` would be invisible. The real module is what owns `dist_dir`.
-BaseControlModule = importlib.import_module("foliplus.BaseControl")
+# and `dist_dir` would be invisible. `foliplus._asset` is the module that owns
+# the artifact pipeline (and therefore `dist_dir`); `BaseControl` re-exports it.
+AssetsModule = importlib.import_module("foliplus._asset")
 
 from foliplus import ExportControl, SearchControl
 from foliplus.BaseControl import (
@@ -50,7 +52,7 @@ from foliplus.BaseControl import (
 EXPECTED = expected_artifacts()
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SCRIPT_PATH = REPO_ROOT / "script" / "check" / "smoke-wheel.py"
+SCRIPT_PATH = REPO_ROOT / "script" / "check" / "smoke_wheel.py"
 
 
 @pytest.fixture
@@ -64,17 +66,18 @@ def dist_copy(monkeypatch, tmp_path):
     with ``-n auto``. Against a private copy per test they touch nothing the
     rest of the suite can see, so the race disappears rather than moving.
     ``_build_shared_header`` / ``_build_component_template`` resolve
-    ``BaseControl.dist_dir`` at call time, so the monkeypatch redirects them
-    along with the unlink targets below.
+    ``_asset.dist_dir`` at call time and key their caches by its artifact
+    stamps, so the monkeypatch redirects them along with the unlink targets
+    below and no manual cache_clear() is needed.
     """
     copy = tmp_path / "dist"
     shutil.copytree(dist_dir, copy)
-    monkeypatch.setattr(BaseControlModule, "dist_dir", copy)
+    monkeypatch.setattr(AssetsModule, "dist_dir", copy)
     return copy
 
 
 def _smoke_module() -> types.ModuleType:
-    """`script/check/smoke-wheel.py`, loaded without importing the release stack.
+    """`script/check/smoke_wheel.py`, loaded without importing the release stack.
 
     This file already imports `BaseControl`, so the cross-check belongs here
     rather than in `test_smoke_wheel.py`, which deliberately avoids it to stay
@@ -85,11 +88,6 @@ def _smoke_module() -> types.ModuleType:
     assert spec.loader is not None
     spec.loader.exec_module(module)
     return module
-
-
-def _clear() -> None:
-    _build_shared_header.cache_clear()
-    _build_component_template.cache_clear()
 
 
 # ── Missing-asset behavior ─────────────────────────────────────────
@@ -117,12 +115,123 @@ def test_error_is_a_runtime_error():
     assert issubclass(MissingAssetsError, RuntimeError)
 
 
+def test_shared_header_carries_the_schema_fingerprint(dist_copy):
+    """The page-level diagnostic is written once per header, with the real value."""
+    header = _build_shared_header()
+    from foliplus._config_schema import schema_fingerprint
+
+    assert f'window.foliplus.schema_fingerprint = "{schema_fingerprint()}";' in header
+    # Shared asset: the header is built once and injected once per map, so the
+    # fingerprint is a property of the page, not of any one control's CONF.
+    assert header.count("window.foliplus.schema_fingerprint") == 1
+
+
+def test_shared_header_stamps_page_data_before_the_runtime_runs(dist_copy):
+    """The runtime reads the stamp synchronously, so the stamp must come first.
+
+    A page-level value written after the bundle IIFE is invisible to the guard:
+    the runtime has already initialized by the time the stamp lands. The same
+    order contract covers the locale tables, which are page data too.
+    """
+    header = _build_shared_header()
+    runtime_init = header.index("isInitialized")
+    markers = (
+        "window.foliplus.localeTables =",
+        "window.foliplus.componentTables =",
+        "window.foliplus.schema_fingerprint =",
+    )
+    for marker in markers:
+        assert header.index(marker) < runtime_init, (
+            f"{marker!r} is injected after the runtime initialized"
+        )
+
+
+def test_shared_header_limits_component_tables_to_the_figure_controls(dist_copy):
+    """Only the controls on the figure ship their tables; every language stays.
+
+    componentTables is the per-component locale payload injected once per map.
+    Trimming by control is the point (a one-control page must not ship the other
+    seven); trimming by language is forbidden because the browser auto-detects
+    the language at runtime.
+    """
+    from foliplus.locale import _load_component_tables
+
+    def tables_of(header: str) -> dict:
+        match = re.search(r"window\.foliplus\.componentTables = (.*?);\n", header, re.S)
+        assert match is not None
+        return json.loads(match.group(1))
+
+    all_tables = _load_component_tables()
+    single = tables_of(_build_shared_header(["LayerControl"]))
+    assert set(single) == {"LayerControl"}
+    assert set(single["LayerControl"]) == set(all_tables["LayerControl"])
+
+    both = tables_of(_build_shared_header(["LayerControl", "ExportControl"]))
+    assert set(both) == {"LayerControl", "ExportControl"}
+
+    assert tables_of(_build_shared_header([])) == {}
+
+
+def test_shared_header_locale_code_trims_and_keeps_en_fallback(dist_copy):
+    """An explicit locale trims the payload; the default and cache stay intact."""
+
+    def tables_of(header: str) -> dict:
+        match = re.search(r"window\.foliplus\.componentTables = (.*?);\n", header, re.S)
+        assert match is not None
+        return json.loads(match.group(1))
+
+    components = ["LayerControl", "ExportControl"]
+    zh = tables_of(_build_shared_header(components, "zh"))
+    assert set(zh) == set(components)
+    assert all(set(langs) in ({"zh"}, {"en"}) for langs in zh.values())
+    assert any("zh" in langs for langs in zh.values())
+    # An illegal code falls back to en per component.
+    fallback = tables_of(_build_shared_header(components, "no-such-locale"))
+    assert all(set(langs) == {"en"} for langs in fallback.values())
+    # The default is not trimmed, and the code is part of the cache key.
+    full = tables_of(_build_shared_header(components))
+    assert any("zh" in langs for langs in full.values())
+    assert zh != full
+
+
+def test_component_tables_for_filters_an_explicit_locale_code():
+    """An explicit locale_code trims languages; the default keeps them all.
+
+    Trimming by language is opt-in only: the browser auto-detects at runtime,
+    so no caller passes a code until that contract is decided.
+    """
+    from foliplus._asset import _component_tables_for
+
+    both = _component_tables_for(("LayerControl", "ExportControl"))
+    assert set(both) == {"LayerControl", "ExportControl"}
+    assert all(langs for langs in both.values())
+
+    en = _component_tables_for(("LayerControl",), "en")
+    assert set(en) == {"LayerControl"}
+    assert set(en["LayerControl"]) == {"en"}
+    assert "zh" not in json.dumps(en, ensure_ascii=False)
+
+    # An unknown code reads as English, never as the full table.
+    fallback = _component_tables_for(("LayerControl",), "no-such-locale")
+    assert set(fallback["LayerControl"]) == {"en"}
+
+
+def test_component_tables_for_multi_control_page_is_deterministic():
+    """A multi-control page keeps every named control, in locale file order."""
+    from foliplus._asset import _component_tables_for
+
+    names = ("LayerControl", "ExportControl", "HeatmapControl")
+    en = _component_tables_for(names, "en")
+    assert set(en) == set(names)
+    assert all(set(langs) == {"en"} for langs in en.values())
+    assert list(en) == sorted(en)
+
+
 def test_shared_header_names_both_files(dist_copy):
     """Both shared artifacts missing → one error naming both, not two failures."""
     js = dist_copy / "foliplus-common.min.js"
     css = dist_copy / "foliplus-common.min.css"
     t_j, t_c = js.read_text(encoding="utf-8"), css.read_text(encoding="utf-8")
-    _clear()
     try:
         js.unlink()
         css.unlink()
@@ -131,7 +240,7 @@ def test_shared_header_names_both_files(dist_copy):
     finally:
         js.write_text(t_j, encoding="utf-8")
         css.write_text(t_c, encoding="utf-8")
-        _clear()
+
     message = str(exc.value)
     assert "foliplus-common.min.js" in message and "foliplus-common.min.css" in message
     assert "make dist" in message
@@ -141,14 +250,13 @@ def test_shared_header_raises_with_one_present(dist_copy):
     """A partially built dist/ is unusable — no silent half-render."""
     js = dist_copy / "foliplus-common.min.js"
     t_j = js.read_text(encoding="utf-8")
-    _clear()
     try:
         js.unlink()
         with pytest.raises(MissingAssetsError, match="foliplus-common.min.js") as exc:
             _build_shared_header()
     finally:
         js.write_text(t_j, encoding="utf-8")
-        _clear()
+
     assert "foliplus-common.min.css" not in str(exc.value), (
         "only the missing file is named"
     )
@@ -159,28 +267,24 @@ def test_component_render_raises(artifact: str, dist_copy):
     """A component missing either artifact fails at attach time, loudly."""
     p = dist_copy / f"foliplus-SearchControl.{artifact}"
     t = p.read_text(encoding="utf-8")
-    _clear()
     try:
         p.unlink()
         with pytest.raises(MissingAssetsError, match="SearchControl"):
             render_control(SearchControl())
     finally:
         p.write_text(t, encoding="utf-8")
-        _clear()
 
 
 def test_shared_header_via_control(dist_copy):
     """A control on the map makes render() reach the shared header."""
     js = dist_copy / "foliplus-common.min.js"
     t_j = js.read_text(encoding="utf-8")
-    _clear()
     try:
         js.unlink()
         with pytest.raises(MissingAssetsError, match="common.min.js"):
             render_control(ExportControl())
     finally:
         js.write_text(t_j, encoding="utf-8")
-        _clear()
 
 
 def test_full_control_pipeline_renders():
@@ -303,7 +407,7 @@ LAYER_CSS_DIR = REPO_ROOT / "foliplus" / "css" / "control" / "LayerControl"
 # Tokens are chosen to appear in exactly one module across the whole split.
 LAYER_MODULE_TOKENS = {
     "focus.css": ".foliplus-focus-rect",
-    "row.css": ".foliplus-layer-dragging",
+    "row.css": '&[data-foliplus-drop="source"]',
     "menu.css": ".foliplus-layer-more-menu button",
     "attr.css": ".foliplus-layer-attrs-panel",
     "control.css": 'input[type="checkbox"]',
@@ -421,3 +525,134 @@ class TestLayerControlCssSplit:
         if Path(common_input).is_file():
             expanded = read_css(common_input)
             assert "@import" not in expanded
+
+
+# ── Cache freshness — builders follow rebuilt artifacts ─────────────────────
+class TestAssetCacheFreshness:
+    """Process-wide caches are keyed by artifact/locale bytes, not names alone."""
+
+    @staticmethod
+    def _write(path: Path, text: str) -> None:
+        path.write_text(text, encoding="utf-8")
+
+    @staticmethod
+    def _render_script(template) -> str:
+        """Render the component IIFE macro without a folium map."""
+
+        class Parent:
+            def get_name(self) -> str:
+                return "map"
+
+        class This:
+            _parent = Parent()
+            _config_block = "{}"
+
+        return template.module.script(This(), {})
+
+    def test_shared_header_follows_rebuilt_artifact_bytes(self, dist_copy):
+        js = dist_copy / "foliplus-common.min.js"
+        self._write(js, "// CACHE-PROBE-V1\n")
+        first = _build_shared_header()
+        assert "CACHE-PROBE-V1" in first
+        self._write(js, "// CACHE-PROBE-V2\n")
+        second = _build_shared_header()
+        assert "CACHE-PROBE-V2" in second
+        assert "CACHE-PROBE-V1" not in second
+
+    def test_component_template_follows_rebuilt_artifact_bytes(self, dist_copy):
+        js, _ = control_assets("ScaleControl")
+        self._write(js, "// TEMPLATE-PROBE-V1\n")
+        first = self._render_script(_build_component_template("ScaleControl"))
+        assert "TEMPLATE-PROBE-V1" in first
+        self._write(js, "// TEMPLATE-PROBE-V2\n")
+        second = self._render_script(_build_component_template("ScaleControl"))
+        assert "TEMPLATE-PROBE-V2" in second
+        assert "TEMPLATE-PROBE-V1" not in second
+
+    def test_dist_paths_do_not_share_cache(self, dist_copy, tmp_path, monkeypatch):
+        other = tmp_path / "other-dist"
+        shutil.copytree(dist_copy, other)
+        self._write(dist_copy / "foliplus-common.min.js", "// PATH-PROBE-A\n")
+        self._write(other / "foliplus-common.min.js", "// PATH-PROBE-B\n")
+        header_a = _build_shared_header()
+        monkeypatch.setattr(AssetsModule, "dist_dir", other)
+        header_b = _build_shared_header()
+        assert "PATH-PROBE-A" in header_a and "PATH-PROBE-B" not in header_a
+        assert "PATH-PROBE-B" in header_b and "PATH-PROBE-A" not in header_b
+
+    def test_cache_hit_still_returns_same_objects(self, dist_copy):
+        assert _build_component_template("ScaleControl") is _build_component_template(
+            "ScaleControl"
+        )
+        assert _build_shared_header() is _build_shared_header()
+
+    def test_locale_table_change_reaches_header(self, monkeypatch, tmp_path, dist_copy):
+        locale_module = importlib.import_module("foliplus.locale")
+        staged = tmp_path / "locale"
+        staged.mkdir()
+        for source in locale_module._LOCALE_DIR.glob("*.json"):
+            shutil.copy(source, staged / source.name)
+        monkeypatch.setattr(locale_module, "_LOCALE_DIR", staged)
+        before = _build_shared_header()
+        assert "CACHE-LOCALE-V1" not in before
+        (staged / "common.en.json").write_text(
+            json.dumps({"locale.code": "en", "locale.name": "CACHE-LOCALE-V1"}),
+            encoding="utf-8",
+        )
+        after = _build_shared_header()
+        assert "CACHE-LOCALE-V1" in after
+
+    def test_missing_manifest_yields_empty_hash(self, monkeypatch, tmp_path):
+        """An old dist without sourceHash still gets a stable cache key."""
+        monkeypatch.setattr(AssetsModule, "dist_dir", tmp_path)
+        assert AssetsModule._manifest_hash() == ""
+
+    def test_locale_signature_skips_vanished_file(self, monkeypatch, tmp_path):
+        """A file removed between glob and stat must not break the key."""
+        locale_module = importlib.import_module("foliplus.locale")
+        staged = tmp_path / "locale"
+        staged.mkdir()
+        (staged / "common.en.json").write_text("{}", encoding="utf-8")
+        vanished = staged / "vanished.zh.json"
+        vanished.write_text("{}", encoding="utf-8")
+        real_stat = Path.stat
+
+        def flaky_stat(path: Path):
+            if path == vanished:
+                raise OSError("vanished between glob and stat")
+            return real_stat(path)
+
+        monkeypatch.setattr(Path, "stat", flaky_stat)
+        monkeypatch.setattr(locale_module, "_LOCALE_DIR", staged)
+        signature = locale_module._locale_signature()
+        names = [name for name, _, _ in signature[1]]
+        assert "common.en.json" in names
+        assert "vanished.zh.json" not in names
+
+    def test_freshness_caches_are_bounded_after_many_rebuilds(
+        self, monkeypatch, tmp_path
+    ):
+        """A long-lived process must not keep one template per rebuild."""
+        locale_module = importlib.import_module("foliplus.locale")
+        for index in range(12):
+            dist = tmp_path / f"dist-{index}"
+            dist.mkdir()
+            (dist / "manifest.json").write_text(
+                json.dumps({"sourceHash": f"h{index}"}), encoding="utf-8"
+            )
+            (dist / "foliplus-ScaleControl.min.js").write_text(
+                f"// v{index}", encoding="utf-8"
+            )
+            (dist / "foliplus-ScaleControl.min.css").write_text("", encoding="utf-8")
+            monkeypatch.setattr(AssetsModule, "dist_dir", dist)
+            _build_component_template("ScaleControl")
+
+        info = AssetsModule._build_component_template_cached.cache_info()
+        assert info.maxsize == 8
+        assert info.currsize <= 8
+        for cached in (
+            AssetsModule._build_shared_header_cached,
+            locale_module._load_tables_cached,
+            locale_module._load_component_tables_cached,
+        ):
+            assert cached.cache_info().maxsize == 8

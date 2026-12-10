@@ -1,9 +1,11 @@
-// Nominatim URL building, address formatting, and the built-in Nominatim
+// core/geocode/nominatim — Nominatim URL building, address formatting, and the built-in Nominatim
 // geocode provider. NOMINATIM / nominatimUrl / formatAddress are pure helpers
 // imported statically by components; createNominatim builds the provider
 // (URL builder + response normalizer) consumed by the registry.
+import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
-import { getMapCrsType } from "#core/geo/coord.js";
+import { normalizeBaseUrl, providerIdentity } from "./util.js";
+import { CRS_TYPE, getMapCrsType } from "#core/geo/coord.js";
 
 // ── Geocode constants ───────────────────────────────────────────
 const NOMINATIM = {
@@ -77,7 +79,7 @@ const formatAddress = (displayName: string, map?: L.Map, code = "en"): string =>
   if (parts.length === 0) return "";
   // Domestic (Chinese) maps OR locale=zh: reverse order (small → large → large → small)
   // Foreign maps: keep original order
-  const isChinese = (map && getMapCrsType(map) !== "WGS84") || code === "zh"; // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- left side can be false
+  const isChinese = (map && getMapCrsType(map) !== CRS_TYPE.WGS84) || code === "zh"; // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- left side can be false
   if (isChinese) return parts.reverse().join(",");
   return parts.join(",");
 };
@@ -95,7 +97,9 @@ const toItem = (r: Record<string, unknown> | null | undefined): SuggestItem | nu
 
 /** Build the built-in Nominatim provider (URL builder + normalizer). */
 const createNominatim = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => ({
-  id: "nominatim",
+  kind: PROVIDER_KIND.NOMINATIM,
+  baseUrl: normalizeBaseUrl(baseUrl),
+  id: providerIdentity(PROVIDER_KIND.NOMINATIM, baseUrl),
   throttleMs: NOMINATIM.THROTTLE_MS,
   headers: {},
   suggest(q, limit, center, code) {
@@ -131,4 +135,4 @@ const createNominatim = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider =>
   },
 });
 
-export { createNominatim, formatAddress, nominatimUrl };
+export { createNominatim, formatAddress, NOMINATIM, nominatimUrl };

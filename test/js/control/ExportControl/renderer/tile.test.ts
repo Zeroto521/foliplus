@@ -1,11 +1,12 @@
 import {
   installTileGlobals,
   makeEPSG3857Mock,
+  makeMockCtx,
   makeRenderer,
   makeTileLayer,
 } from "./fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { calcTiles } from "#control/ExportControl/renderer/tile.js";
+import { calcTiles, tilePositions } from "#control/ExportControl/renderer/tile.js";
 
 vi.mock("#control/ExportControl/util.js", async () => {
   const actual = await vi.importActual<any>("#control/ExportControl/util.js");
@@ -353,6 +354,263 @@ describe("calcTiles", () => {
     expect(subdomainSets).toEqual(new Set(["a", "b"]));
   });
 });
+//===========================================================================
+
+/** Composite coverage of the destination rectangles on a device-pixel grid.
+ *  A browser rasterises a fractional destination edge with partial coverage,
+ *  and two partial draws over the same pixel do not add up to full opacity
+ *  (source-over: 1-(1-a)(1-b)). A "seam" is an interior pixel whose composite
+ *  coverage is below 1: it shows the background through the tile join. */
+const seamPixels = (
+  tiles: Array<{ dx: number; dy: number; dw: number; dh: number }>,
+  w: number,
+  h: number,
+): number => {
+  const left = Math.max(0, Math.min(...tiles.map(t => t.dx)));
+  const right = Math.min(w, Math.max(...tiles.map(t => t.dx + t.dw)));
+  const top = Math.max(0, Math.min(...tiles.map(t => t.dy)));
+  const bottom = Math.min(h, Math.max(...tiles.map(t => t.dy + t.dh)));
+  let seams = 0;
+  for (let py = Math.floor(top); py < Math.ceil(bottom); py++) {
+    for (let px = Math.floor(left); px < Math.ceil(right); px++) {
+      const interior = px >= left && px + 1 <= right && py >= top && py + 1 <= bottom;
+      if (!interior) continue;
+      let kept = 1;
+      for (const t of tiles) {
+        const cx = Math.max(0, Math.min(px + 1, t.dx + t.dw) - Math.max(px, t.dx));
+        const cy = Math.max(0, Math.min(py + 1, t.dy + t.dh) - Math.max(py, t.dy));
+        if (cx > 0 && cy > 0) kept *= 1 - cx * cy;
+      }
+      if (1 - kept < 0.999) seams++;
+    }
+  }
+  return seams;
+};
+
+describe("tilePositions", () => {
+  const map = {
+    options: {
+      crs: {
+        infinite: false,
+        latLngToPoint: () => ({ x: 500.3, y: 300.7 }),
+      },
+    },
+    getZoom: () => 0,
+    getCenter: () => ({ lat: 0, lng: 0 }),
+  } as any;
+  /** The RenderCtx contract: the crop size in device pixels is the crop rect
+   *  times the export scale. Tests override inputs, never cw/ch directly. */
+  const makeRc = (
+    overrides: {
+      scale?: number;
+      rect?: { left: number; top: number; width: number; height: number };
+    } = {},
+  ) => {
+    const scale = overrides.scale ?? 2.2;
+    const rect = overrides.rect ?? { left: 0, top: 0, width: 600, height: 1000 };
+    return {
+      ctx: makeMockCtx(),
+      rect,
+      scale,
+      contRect: { width: 800, height: 900 },
+      cw: rect.width * scale,
+      ch: rect.height * scale,
+      sw: rect.width,
+      sh: rect.height,
+    } as any;
+  };
+  const rc = makeRc();
+  const tiles = [0, 1].flatMap(k =>
+    [0, 1].map(j => ({
+      x: k,
+      y: j,
+      z: 0,
+      url: "u",
+      size: 256,
+      left: k * 256,
+      top: j * 256,
+    })),
+  );
+
+  it("draws a seamless pixel grid at dpr 2.2 (fractional tile edges)", () => {
+    const out = tilePositions(map, rc, tiles) as Array<{
+      dx: number;
+      dy: number;
+      dw: number;
+      dh: number;
+    }>;
+    expect(out.length).toBeGreaterThanOrEqual(4);
+    expect(seamPixels(out, rc.cw, rc.ch)).toBe(0);
+  });
+
+  it("keeps every destination edge integral", () => {
+    for (const t of tilePositions(map, rc, tiles)) {
+      expect(Number.isInteger(t.dx)).toBe(true);
+      expect(Number.isInteger(t.dy)).toBe(true);
+      expect(Number.isInteger(t.dw)).toBe(true);
+      expect(Number.isInteger(t.dh)).toBe(true);
+    }
+  });
+
+  type Positioned = {
+    dx: number;
+    dy: number;
+    dw: number;
+    dh: number;
+    left: number;
+    top: number;
+    size: number;
+  };
+
+  /** One destination grid must be integral, abut exactly, sit on the nearest
+   *  device pixel and keep the exact span within its two roundings. Shared by
+   *  the fixed fixture and the matrix so the invariant has one definition. */
+  const expectAbuttingGrid = (
+    out: Positioned[],
+    scale: number,
+    exactOf: (t: Positioned) => { x: number; y: number },
+  ): void => {
+    expect(out.length).toBeGreaterThan(1);
+    for (const t of out) {
+      expect(Number.isInteger(t.dx)).toBe(true);
+      expect(Number.isInteger(t.dy)).toBe(true);
+      expect(Number.isInteger(t.dw)).toBe(true);
+      expect(Number.isInteger(t.dh)).toBe(true);
+      const exact = exactOf(t);
+      // Nearest device pixel, not merely a consistent one: floor would still
+      // abut, but every edge would drift down by the fractional part.
+      expect(Math.abs(t.dx - exact.x)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(t.dy - exact.y)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(t.dx + t.dw - (exact.x + t.size * scale))).toBeLessThanOrEqual(
+        0.5,
+      );
+      expect(Math.abs(t.dy + t.dh - (exact.y + t.size * scale))).toBeLessThanOrEqual(
+        0.5,
+      );
+    }
+    const groupBy = (key: (t: Positioned) => number) => {
+      const groups = new Map<number, Positioned[]>();
+      for (const t of out) {
+        const g = groups.get(key(t)) ?? [];
+        g.push(t);
+        groups.set(key(t), g);
+      }
+      return [...groups.values()];
+    };
+    // Horizontal runs: right edge == next left edge, and the span is the
+    // exact span within the two roundings.
+    for (const row of groupBy(t => t.dy)) {
+      const run = [...row].sort((a, b) => a.dx - b.dx);
+      for (let i = 1; i < run.length; i++) {
+        expect(run[i].dx).toBe(run[i - 1].dx + run[i - 1].dw);
+      }
+      const first = run[0];
+      const last = run[run.length - 1];
+      const exact = (last.left + last.size - first.left) * scale;
+      expect(Math.abs(last.dx + last.dw - first.dx - exact)).toBeLessThanOrEqual(1);
+    }
+    // Vertical runs: same invariant on the y axis.
+    for (const col of groupBy(t => t.dx)) {
+      const run = [...col].sort((a, b) => a.dy - b.dy);
+      for (let i = 1; i < run.length; i++) {
+        expect(run[i].dy).toBe(run[i - 1].dy + run[i - 1].dh);
+      }
+      const first = run[0];
+      const last = run[run.length - 1];
+      const exact = (last.top + last.size - first.top) * scale;
+      expect(Math.abs(last.dy + last.dh - first.dy - exact)).toBeLessThanOrEqual(1);
+    }
+  };
+
+  it("abuts adjacent tiles exactly and keeps the total span at the rounded exact span", () => {
+    // The pixel model above can see a seam but not an overlap: two tiles that
+    // overlap composite to full opacity (source-over), so a rounding change
+    // that made them overlap would stay green there. Pin the invariant
+    // directly - the right edge of one tile IS the left edge of the next -
+    // and pin the span, which has one rounding at each end and must not drift.
+    const exactOf = (t: Positioned) => {
+      const point = map.options.crs.latLngToPoint();
+      return {
+        x: (t.left - (point.x - rc.contRect.width / 2) - rc.rect.left) * rc.scale,
+        y: (t.top - (point.y - rc.contRect.height / 2) - rc.rect.top) * rc.scale,
+      };
+    };
+    expectAbuttingGrid(
+      tilePositions(map, rc, tiles) as unknown as Positioned[],
+      rc.scale,
+      exactOf,
+    );
+  });
+
+  const dprCases = [
+    {
+      name: "dpr 1, integral edges",
+      point: { x: 500, y: 300 },
+      scale: 1,
+      rect: { left: 0, top: 0, width: 600, height: 1000 },
+    },
+    {
+      name: "dpr 1.5, fractional edges and offset",
+      point: { x: 500.3, y: 300.7 },
+      scale: 1.5,
+      rect: { left: 10.3, top: -20.7, width: 600, height: 1000 },
+    },
+    {
+      name: "dpr 2, negative fractional offset",
+      point: { x: 480.5, y: 260.25 },
+      scale: 2,
+      rect: { left: -33.4, top: 12.6, width: 600, height: 1000 },
+    },
+    {
+      name: "dpr 2.2, half-pixel offset",
+      point: { x: 500.5, y: 300.5 },
+      scale: 2.2,
+      rect: { left: 0.5, top: -0.5, width: 600, height: 1000 },
+    },
+  ];
+
+  it.each(dprCases)(
+    "keeps the grid integral, seamless and abutting at $name",
+    ({ point, scale, rect }) => {
+      const caseMap = {
+        ...map,
+        options: { crs: { infinite: false, latLngToPoint: () => point } },
+      } as any;
+      const caseRc = makeRc({ scale, rect });
+      const out = tilePositions(caseMap, caseRc, tiles) as unknown as Positioned[];
+      expect(seamPixels(out, caseRc.cw, caseRc.ch)).toBe(0);
+      expectAbuttingGrid(out, caseRc.scale, t => ({
+        x: (t.left - (point.x - caseRc.contRect.width / 2) - rect.left) * scale,
+        y: (t.top - (point.y - caseRc.contRect.height / 2) - rect.top) * scale,
+      }));
+    },
+  );
+
+  it("derives the crop size from the rect and clips against it", () => {
+    // The fixture carries the contract value; this pins that cw is not a
+    // decorative field: a tile inside the derived crop but outside a wrong cw
+    // must disappear when cw is mismatched.
+    const derived = makeRc();
+    expect(derived.cw).toBe(derived.rect.width * derived.scale);
+    expect(derived.ch).toBe(derived.rect.height * derived.scale);
+    const wideTiles = [0, 256, 512].map(left => ({
+      x: left / 256,
+      y: 0,
+      z: 0,
+      url: "u",
+      size: 256,
+      left,
+      top: 0,
+    }));
+    const visible = tilePositions(map, derived, wideTiles);
+    expect(visible.some(t => (t.dx ?? 0) >= 600)).toBe(true);
+    const mismatched = { ...derived, cw: 600 };
+    expect(
+      tilePositions(map, mismatched, wideTiles).some(t => (t.dx ?? 0) >= 600),
+    ).toBe(false);
+  });
+});
+
 //===========================================================================
 
 describe("calcTiles — branch edges", () => {

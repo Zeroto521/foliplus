@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_REVOKE_DELAY, download } from "#platform/download.js";
+import { download } from "#platform/download.js";
+
+// The default interval is private; drive its boundary instead of importing it.
+const DEFAULT_REVOKE_DELAY = 10_000;
 
 describe("download", () => {
   let createdUrls: string[];

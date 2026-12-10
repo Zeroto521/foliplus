@@ -23,4 +23,4 @@ const ownsFullscreen = (container: Element): boolean => {
   );
 };
 
-export { FULLSCREEN_CHANGE, getFullscreenEl, isEnabled, ownsFullscreen };
+export { FULLSCREEN_CHANGE, isEnabled, ownsFullscreen };

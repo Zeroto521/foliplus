@@ -289,7 +289,7 @@ describe("LayerUI attrs", () => {
       expect(rendered).toContainEqual(["extra", "dynamic"]);
     });
 
-    it("refreshes metaProvider rows on LAYER_ITEM_COUNT_CHANGE for the same layer", () => {
+    it("refreshes metaProvider rows on LAYER_ITEM_CONTENT_CHANGE for the same layer", () => {
       let count = 0;
       manager.registerLayer({
         id: "attr-live1",
@@ -302,7 +302,7 @@ describe("LayerUI attrs", () => {
 
       // Change the count and emit the event; the panel row should refresh.
       count = 7;
-      ui.events.emit("foliplus:layer:item-count-change", { id: "attr-live1" });
+      ui.events.emit("foliplus:layer:item-content-change", { id: "attr-live1" });
 
       const rendered = rows(
         item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement,
@@ -310,7 +310,7 @@ describe("LayerUI attrs", () => {
       expect(rendered).toContainEqual(["features", "7"]);
     });
 
-    it("ignores LAYER_ITEM_COUNT_CHANGE for other layers", () => {
+    it("ignores LAYER_ITEM_CONTENT_CHANGE for other layers", () => {
       let count = 0;
       manager.registerLayer({
         id: "attr-live2",
@@ -323,7 +323,7 @@ describe("LayerUI attrs", () => {
 
       count = 5;
       // Emit for a different layer id — the panel should not refresh.
-      ui.events.emit("foliplus:layer:item-count-change", { id: "other-layer" });
+      ui.events.emit("foliplus:layer:item-content-change", { id: "other-layer" });
 
       const rendered = rows(
         item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement,
@@ -750,22 +750,25 @@ describe("LayerUI attrs", () => {
       expect(focusSpy).toHaveBeenCalled();
     });
 
-    it("Escape prefers the overflow menu over an open attributes panel", () => {
+    it("a menu cannot sit on top of a panel — opening the panel replaces it", () => {
       const item = findItem(ui, "overlay1");
 
-      // The surfaces are mutually exclusive, so the menu opens first and the
-      // panel is re-attached by hand to rebuild the "menu sits on top" state
-      // the Escape precedence chain is written for.
+      // Single source (overlayPanel/openSurface.ts): there is no "menu sits on
+      // top of a panel" state for an Escape precedence chain to arbitrate. The
+      // second open tears the first surface down first.
       ui.openMoreMenu(item);
-      const panel = document.createElement("div");
-      panel.className = CONST.CLASSES.ATTRS_PANEL;
-      item.appendChild(panel);
-      ui.overlayPanel.activeAttrsPanel = { item, panel, layerId: "overlay1" };
+      const menu = ui.overlayPanel.activeMenu!.menu;
+      ui.openAttrsPanel(item);
+
+      expect(ui.overlayPanel.activeMenu).toBeNull();
+      expect(menu.isConnected).toBe(false);
+      expect(ui.overlayPanel.surface?.kind).toBe("attrs");
 
       const checkbox = item.querySelector('input[type="checkbox"]') as HTMLInputElement;
       checkbox.focus();
 
-      // Real keydown: the overlay registry owns Escape now.
+      // Real keydown: the overlay registry owns Escape now. One press closes
+      // the one surface that is open.
       checkbox.dispatchEvent(
         new KeyboardEvent("keydown", {
           bubbles: true,
@@ -774,9 +777,8 @@ describe("LayerUI attrs", () => {
         }),
       );
 
-      expect(ui.overlayPanel.activeMenu).toBeNull();
-      // One surface per keypress — the panel survives this Escape.
-      expect(item.querySelector(".foliplus-layer-attrs-panel")).toBe(panel);
+      expect(ui.overlayPanel.surface).toBeNull();
+      expect(item.querySelector(".foliplus-layer-attrs-panel")).toBeNull();
     });
 
     it("closes the previously open panel before opening a new one", () => {
@@ -845,7 +847,7 @@ describe("LayerUI attrs", () => {
       expect(rendered).not.toContainEqual(["marker", "5"]);
     });
 
-    it("refreshes metaProvider rows in place on LAYER_ITEM_COUNT_CHANGE", () => {
+    it("refreshes metaProvider rows in place on LAYER_ITEM_CONTENT_CHANGE", () => {
       let count = 0;
       manager.registerLayer({
         id: "attr-prov2",
@@ -859,12 +861,12 @@ describe("LayerUI attrs", () => {
       expect(rows(panel)).toContainEqual(["marker", "0"]);
 
       count = 2;
-      ui.events.emit("foliplus:layer:item-count-change", { id: "attr-prov2" });
+      ui.events.emit("foliplus:layer:item-content-change", { id: "attr-prov2" });
 
       expect(rows(panel)).toContainEqual(["marker", "2"]);
     });
 
-    it("ignores LAYER_ITEM_COUNT_CHANGE for a different layer id", () => {
+    it("ignores LAYER_ITEM_CONTENT_CHANGE for a different layer id", () => {
       manager.registerLayer({
         id: "attr-prov3",
         metaProvider: () => ({ marker: 1 }),
@@ -876,7 +878,7 @@ describe("LayerUI attrs", () => {
       const panel = item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement;
       expect(rows(panel)).toContainEqual(["marker", "1"]);
 
-      ui.events.emit("foliplus:layer:item-count-change", { id: "other" });
+      ui.events.emit("foliplus:layer:item-content-change", { id: "other" });
 
       expect(rows(panel)).toContainEqual(["marker", "1"]);
     });

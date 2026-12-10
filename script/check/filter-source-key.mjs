@@ -1,11 +1,12 @@
 #!/usr/bin/env node
+// script/check/filter-source-key — filter source keys come from FILTER_SOURCE, never a drifting literal
 /**
  * Guard: FILTER_SOURCE key drift over the MeasureControl surface.
  *
  * A surface's source name in the shared filterStore is a persistence key:
  * the value is stored in the record and must never be spelled at a call site
  * in a way that can drift from the constant. The well-known names live in
- * FILTER_SOURCE (core/layer/filterStore.ts); a control with a fixed single
+ * FILTER_SOURCE (core/layer/runtime/filterStore.ts); a control with a fixed single
  * surface (MeasureControl's type filter) references the constant, and a typo
  * at a call site would silently create a second record entry or read an empty
  * slot.
@@ -47,6 +48,47 @@ const walk = (dir, out = []) => {
 };
 
 /**
+ * A storage-key suffix is not a filterStore source name. `scopedStorageKey(map,
+ * "measure")` spells the measure record's own key suffix, not the filterStore
+ * source that lands inside `foliplus_filter_store_<mapId>` — the two only share
+ * the word. Strip the balanced call so the scanner cannot confuse the two.
+ */
+const SCOPED_KEY_CALL = /scopedStorageKey\s*\(/g;
+
+/** Blank a balanced call, preserving newlines so reported line numbers stay true.
+ *  A line-bounded regex snapped when the call was formatted across lines: the
+ *  exemption silently disappeared and the guard false-flagged a storage key.
+ */
+const blankBalancedCall = (src, opener) => {
+  let out = src;
+  for (const match of src.matchAll(opener)) {
+    const start = match.index;
+    let i = start + match[0].length;
+    let depth = 1;
+    for (; i < src.length && depth > 0; i += 1) {
+      if (src[i] === "(") depth += 1;
+      else if (src[i] === ")") depth -= 1;
+    }
+    if (depth !== 0) continue;
+    out =
+      out.slice(0, start) + src.slice(start, i).replace(/[^\r\n]/g, " ") + out.slice(i);
+  }
+  return out;
+};
+
+/**
+ * The storage-key suffix is single-sourced in a module-level declaration:
+ * `const STORAGE_SUFFIX = "measure" as const;` (also `export const`, an
+ * explicit `: string` annotation, and a trailing `satisfies` clause). That
+ * declaration is a storage key (the same record, the same word) — not a
+ * filterStore source name — so strip it too. A bare `"measure"` literal
+ * OUTSIDE both forms (a scoped key call or the STORAGE_SUFFIX declaration) is
+ * a filter-source-key drift and must still be flagged.
+ */
+const STORAGE_SUFFIX_DECL =
+  /const\s+STORAGE_SUFFIX(?:\s*:\s*[^=;]+)?\s*=\s*"[^"]*"\s*(?:as\s+const|satisfies\s+[^;]+)?\s*;/g;
+
+/**
  * Find bare `"measure"` string literals in the MeasureControl source tree.
  * @param root repo root; MeasureControl is scanned under `<root>/foliplus/js`
  *   and `<root>/test/js`.
@@ -61,13 +103,18 @@ const findBareFilterSourceKeys = (root = process.cwd()) => {
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
-    lines.forEach((line, i) => {
+    const src = fs.readFileSync(file, "utf8");
+    const stripped = blankBalancedCall(src, SCOPED_KEY_CALL).replace(
+      STORAGE_SUFFIX_DECL,
+      match => match.replace(/[^\r\n]/g, " "),
+    );
+    const lines = src.split(/\r?\n/);
+    stripped.split(/\r?\n/).forEach((line, i) => {
       if (line.includes(needle)) {
         hits.push({
           file: rel,
           line: i + 1,
-          text: line.trim(),
+          text: lines[i].trim(),
         });
       }
     });

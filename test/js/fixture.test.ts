@@ -5,7 +5,7 @@
 // constructor on `window.L` that production code touches is exercised here so
 // a new field landing in production code produces a loud test failure instead
 // of a silent crash a dozen tests downstream.
-import { makeLayerUIMock, restoreNativeFetch } from "./fixture.js";
+import { configFactoryFor, makeLayerUIMock, restoreNativeFetch } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { LayerRuntimeStore } from "#core/layer/index.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -114,5 +114,15 @@ describe("restoreNativeFetch — canonical fetch survives a mock", () => {
     target.fetch = vi.fn() as unknown as typeof fetch;
     restoreNativeFetch(target);
     expect(target.fetch).toBeUndefined();
+  });
+});
+
+describe("configFactoryFor", () => {
+  it("layers schema defaults, suite defaults and overrides in that order", () => {
+    const make = configFactoryFor("TestControl", { position: "bottomleft", zoom: 3 });
+    const config = make({ zoom: 5 });
+    expect(config.name).toBe("TestControl");
+    expect(config.position).toBe("bottomleft"); // the suite default
+    expect(config.zoom).toBe(5); // the caller's override wins
   });
 });

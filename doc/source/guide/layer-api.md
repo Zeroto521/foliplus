@@ -1,0 +1,123 @@
+# Layer API
+
+First-party and third-party controls both reach layer state through
+`map.foliplus.LayerAPI`. Third-party code reads that handle directly; first-party
+controls bootstrap it with the accessor helpers described under Accessor helpers.
+The lightweight stub and the full LayerController implement the same surface, so a
+consumer never has to branch on which one is mounted (with the documented
+fallbacks below).
+
+## Version and capabilities
+
+`api.capabilities.version` is the API contract version (currently `2`), independent of
+the foliplus package version. `api.capabilities` is a frozen descriptor of API
+_shape_ — not of how many layers are on the map. Feature-detect a new slot there
+instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members.
+
+## Public surface
+
+<!-- layer-api-surface-start -->
+
+| Slot                      | Kind      | Contract                                                                                                                                                                                                                                                           |
+| ------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `isLayerControl`          | read      | Diagnostic marker only. `true` for LayerController, `false` for the lightweight stub; dependency checks use `isRealLayerControl`, never this flag.                                                                                                                 |
+| `capabilities`            | read      | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                              |
+| `version`                 | `string`  | Human-readable structural version, the same constant `capabilities.version` derives from.                                                                                                                                                                          |
+| `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor.                                                                        |
+| `layers`                  | read      | Frozen snapshot of registered layers, not a live reference. Re-read it; do not hold it across registrations.                                                                                                                                                       |
+| `unregisterLayer`         | write     | Remove a layer from the registry without erasing its stored user state.                                                                                                                                                                                            |
+| `getLayerPanes`           | read      | Pane names a registered layer's content lives in, including panes the surface synthesized; unknown id returns an empty list.                                                                                                                                       |
+| `deleteLayer`             | write     | Remove a layer and drop every persisted value the user set for it. The single destructive deletion path.                                                                                                                                                           |
+| `forgetSavedOrder`        | write     | Drop one id's saved order slot so its next registration lands at the top instead of returning to the arranged position.                                                                                                                                            |
+| `dropPersistedLayerState` | write     | Drop all persisted user values for an id while leaving it registered; used by component clear paths.                                                                                                                                                               |
+| `bringLayerToFront`       | write     | Move a registered overlay layer to the front of its role.                                                                                                                                                                                                          |
+| `setVisible`              | write     | Set a layer's visibility through the same funnel as the panel checkbox; returns `false` for unknown ids.                                                                                                                                                           |
+| `setLabel`                | write     | Write a label patch through the core label seam; returns `false` when no owned surface accepts it.                                                                                                                                                                 |
+| `setBorder`               | write     | The single public border write; a delegated layer receives the validated patch from its style hook.                                                                                                                                                                |
+| `view`                    | read      | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it.                                                                                                                                         |
+| `getLayer`                | read      | One layer's view row by id, or `null` when unregistered. Both implementations provide it.                                                                                                                                                                          |
+| `dispatch`                | write     | Submit a visibility command through the one apply funnel; returns `false` for unknown commands, ids or pre-attach calls.                                                                                                                                           |
+| `reveal`                  | UI intent | Unfold, scroll to and briefly highlight a layer's panel row. Never changes visibility or any layer document state; the unfolded panel state is persisted like a manual unfold. Returns `false` for an unknown id, a detached panel, or a row that cannot be shown. |
+| `intentVisible`           | read      | The user's stored visibility choice, or the declared default when untouched. This is intent, not effective paint state.                                                                                                                                            |
+| `createCanvas`            | factory   | Create a canvas-owned layer from the shared canvas seam.                                                                                                                                                                                                           |
+| `createLayers`            | factory   | Create the standard layer set owned by a component.                                                                                                                                                                                                                |
+| `extractPoints`           | read      | Read a layer's point coordinates for geometric scans; a snapshot, not a live marker handle.                                                                                                                                                                        |
+| `forEachPoint`            | read      | Traverse point markers without allocating coordinate objects. Falls back to `extractPoints` on older runtimes.                                                                                                                                                     |
+| `getFeatureCount`         | read      | Number of countable features: `null` for an unknown id, `undefined` when the layer has no countable provider.                                                                                                                                                      |
+| `touchLayer`              | write     | Stamp a runtime mutation that did not re-register the layer.                                                                                                                                                                                                       |
+| `moveLayerUp`             | write     | Move a layer one slot toward index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`.                                                  |
+| `moveLayerDown`           | write     | Move a layer one slot away from index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`.                                               |
+| `getStyle`                | read      | One layer's effective style snapshot with per-dimension provenance; the only public style read.                                                                                                                                                                    |
+| `dataChanged`             | write     | The single content-change funnel: invalidates the derived filter snapshot, replays the committed filter classes, moves the count revision and publishes one terminal item-content event. Persisting a filter condition does not enter this funnel.                 |
+
+<!-- layer-api-surface-end -->
+
+The table above is the complete public surface: a new interface slot must be
+added here in the same change, and a row without a slot is an error. Everything
+else — `window.foliplus.core.*`, the tier barrels, panel DOM and the internal
+command/doc types — is non-contract implementation detail and may disappear
+without a version bump.
+
+## Accessor helpers
+
+`map.foliplus.LayerAPI` is the public handle. Two module functions wrap it for
+first-party bootstrap and are deliberately outside the tables above (they are not
+`LayerAPI` slots):
+
+- `requireLayerAPI(componentName, T, map)` asserts a **real** LayerControl is
+  mounted (not the lightweight stub), shows the persistent hint and throws
+  otherwise; controls that cannot work without the panel use it.
+- `ensureLayerAPI(map, force = false)` returns the mounted API, or mounts the lightweight stub
+  when no control has (the controller's destroy path downgrades through it with
+  `force`; an existing stub is kept, so the call stays idempotent).
+
+Both stay first-party internal: they are imported from the `#core/layer` barrel
+under the G3 admission list rather than re-exported as public API. A third party
+reads `map.foliplus.LayerAPI` and does not need them.
+
+## Filter sub-contract
+
+`map.foliplus.filterStore` is the per-map filter store shared by every
+filter-capable control (Heatmap, Measure, LayerControl). A surface registers a
+host for one `(layerId, source)` pair; reads, writes and resets all go through
+the store, and the store is the only writer of `OrderDoc.filters`. Obtain it
+with `ensureFilterStore(map)` (the same ensure-style accessor as the event bus
+and the mode manager).
+
+<!-- layer-filter-surface-start -->
+
+| Symbol                  | Kind       | Contract                                                                                                                                  |
+| ----------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `ensureFilterStore`     | accessor   | Return the per-map store, creating and mounting it on first use; every control on a map shares the instance.                              |
+| `FilterStore`           | type       | The store facade: host registry, read/write/reset, filter model and revalidation.                                                         |
+| `FilterSourceHost`      | type       | The variant bits one surface supplies: normalize, apply, optional publish, dimensions, counts and hasFields.                              |
+| `FilterRecord`          | type       | The persisted shape of `OrderDoc.filters`: layer id -> namespace -> `{ touched, value }`.                                                 |
+| `LayerFilter`           | type       | The filter AST (and/or/atom/enum) or `undefined` for no filter.                                                                           |
+| `LayerFilterModel`      | type       | What a filter panel renders for one source: dimensions, committed filter, kept and total counts.                                          |
+| `FilterEnumDimension`   | type       | One enum dimension a host exposes: field, options, truncation and multi-select flags.                                                     |
+| `FILTER_KIND`           | vocabulary | The three leaf/dimension kinds persisted in filters (`enum` / `range` / `atom`).                                                          |
+| `FILTER_SOURCE`         | vocabulary | The two built-in source slots (`measure` / `generic`); dynamic sources are namespaced by the store.                                       |
+| `isBuiltinFilterSource` | helper     | True when a source name is one of the built-in slots; dynamic sources must not reuse those names (the heatmap registration refuses them). |
+| `parsePersistedFilter`  | helper     | Read one persisted filter node; an invalid node reads as no filter, never a partially-applied condition.                                  |
+| `filterStep`            | helper     | Slider step derived from the data precision of a range's bounds (decimals capped at 6; a degenerate range gets 1).                        |
+| `dropStaleFilter`       | helper     | Keep a filter only while its field (or a field-less tree) matches the effective field; otherwise drop it as stale.                        |
+| `matchesValues`         | helper     | The one predicate over a field record and a filter AST: empty filter matches, and/or recurse, enum and numeric atoms stay strict.         |
+
+<!-- layer-filter-surface-end -->
+
+These names are exported from the `#core/layer` barrel for first-party
+controls (the tier-barrel rule). A third party obtains the store from
+`map.foliplus.filterStore` (its type is `FilterStore`); the `window.foliplus.core.*`
+namespace is not a contract and may disappear with a build. The store's engine internals
+(`buildFilterFeatures`, `filterLeafSet`, `normalizeFilter`, `pickFilterField`, ...)
+are not part of this sub-contract: a first-party control that still needs one is
+admitted explicitly in `test/js/guard/layer-public-surface.allowlist.json` with a
+reason and a tracking card.
+
+## Reading and writing
+
+Read effective state from `view()`, `getLayer(id)`, `visibilityOf(id)` and
+`getStyle(id)`; read user intent from `intentVisible(id)`. Never reconstruct
+state from panel DOM, row order or class names. Writes go through the named
+methods above; they are the only supported way to change layer state, and they
+share the panel's funnel so the persisted document, map and panel stay in sync.

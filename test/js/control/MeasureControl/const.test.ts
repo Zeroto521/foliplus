@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEL_ICON_CHAR } from "#core/leaflet/index.js";
+import { DEL_ICON_SELECTOR } from "#core/leaflet/index.js";
 import { generateId } from "#core/lifecycle/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
@@ -12,11 +12,10 @@ describe("TIMING", () => {
 });
 
 describe("DEL_ICON", () => {
-  it("defines delete icon config", () => {
-    expect(DEL_ICON_CHAR).toBe("\u2715");
-  });
-  it("defines the delete icon selector", () => {
-    expect(CONST.SEL.DEL_ICON).toBe("[data-del-icon]");
+  it("reads the shared delete-icon selector from core", () => {
+    // The glyph/offset are private to core/leaflet/delicon; what crosses the
+    // control boundary is the selector, and it must be the core one.
+    expect(CONST.SEL.DEL_ICON).toBe(DEL_ICON_SELECTOR);
   });
 });
 

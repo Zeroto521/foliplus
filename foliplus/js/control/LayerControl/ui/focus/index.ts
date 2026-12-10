@@ -204,11 +204,15 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
 
   // Auto-remove focus visuals after the configured duration.
   const ref = ui.focusController.focusRect;
-  setTimeout(() => {
-    if (ui.focusController.focusRect === ref) {
-      dismissFocus(ui);
-    }
-  }, CONST.FOCUS.RECT_DURATION_MS);
+  ui.timers.timeout(
+    "focus-rect",
+    () => {
+      if (ui.focusController.focusRect === ref) {
+        dismissFocus(ui);
+      }
+    },
+    CONST.FOCUS.RECT_DURATION_MS,
+  );
 
   // One-shot map move/zoom handler that auto-cancels focus when the user
   // starts navigating elsewhere — prevents the rect from lingering.
@@ -226,11 +230,9 @@ const isFocusing = (ui: LayerUI): boolean => {
 /** Cancel an in-flight focus: remove rect + mask + row highlight. */
 const cancelFocus = (ui: LayerUI): void => {
   dismissFocus(ui);
-  ui.c.map.foliplus!.showHint(
-    ui.config.name,
-    ui.T("focus_cancelled"),
-    HINT_DURATION.SHORT,
-  );
+  ui.c.map.foliplus!.hint.set(ui.config.name, "", ui.T("focus_cancelled"), {
+    duration: HINT_DURATION.SHORT,
+  });
 };
 
 /** Internal: tear down focus visuals + state (no hint). */
@@ -337,15 +339,22 @@ const registerAutoCancel = (ui: LayerUI, layerId: string): void => {
     // Grace period: the fitBounds/flyTo animation fires moveend/zoomend on
     // completion, which should NOT auto-cancel. Any move/zoom *after* the
     // grace window is a deliberate user action → cancel.
-    setTimeout(() => {
-      if (ui.focusController.focusingLayerId === layerId) {
-        dismissFocus(ui);
-      }
-    }, CONST.FOCUS.RECT_DURATION_MS * 0.3);
+    ui.timers.timeout(
+      "focus-grace",
+      () => {
+        if (ui.focusController.focusingLayerId === layerId) {
+          dismissFocus(ui);
+        }
+      },
+      CONST.FOCUS.RECT_DURATION_MS * 0.3,
+    );
   };
   ui.focusController.onFocusMapMove = () => handler();
   ui.c.map.on("moveend", ui.focusController.onFocusMapMove);
   ui.c.map.on("zoomend", ui.focusController.onFocusMapMove);
+  // One handle for both listeners: dismissFocus and the teardown scope each
+  // release them through this, and the second release is a no-op.
+  ui.focusController.autoCancelCleanup = () => clearAutoCancel(ui);
 };
 
 /** Remove the map move/zoom auto-cancel handlers. */
@@ -385,7 +394,6 @@ export {
   toggleFocusedLayer,
 };
 export {
-  focusDisabledLocaleKey,
   focusDisabledReason,
   focusDisabledText,
   showFocusDisabledHint,

@@ -1,27 +1,16 @@
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal, get_args
-
-from branca.element import Element
-from folium.map import Layer
+from typing import Annotated, Any, Literal
 
 from foliplus._config_schema import FieldSpec
-from foliplus._declaration import FILTER_KEY
 from foliplus._typing import ControlPosition
-from foliplus.BaseControl import BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
-from ._fill_author import fill_author, map_colormaps
+from ._collect import collect_layer_data
 from ._folder import normalise_folders
-from ._layer import (
-    declared_border,
-    declared_filter,
-    declared_folder,
-    declared_icon_size,
-    declared_marker_color,
-    declared_zoom_range,
-)
-from ._role import LayerRole, layer_role, normalise_role_defaults
+from ._role import normalise_role_defaults
+from ._spec import LAYER_DATA_FIELDS
 
 
 class LayerControl(BaseControl):
@@ -117,10 +106,6 @@ class LayerControl(BaseControl):
         (the only two in the glyph table); another family needs its own
         glyph table and is a separate task.
 
-    locale : str or LocaleConfig, optional
-        Language code ("en", "zh") or a LocaleConfig instance.
-        Defaults to auto-detection, falling back to English.
-
     folders : dict, optional
         Central folder-defaults config: author-declared default folded state
         per folder, keyed by role (multiple folders per role — hence the
@@ -128,13 +113,24 @@ class LayerControl(BaseControl):
         which is singular because one layer belongs to one folder). Entries
         are ``{"name": ..., "folded": ...}``; only ``name`` is required (a
         non-empty string), ``folded`` is an optional bool (default expanded).
-        A name may be declared even with no members yet. A user manual
-        fold always wins over the author default; an explicit expand over an
-        author-folded folder is not yet supported, because the user override is
-        a set of folded keys and cannot record "the user re-expanded this".
+        This payload declares folder defaults only: membership comes from each
+        layer's own `foliplus={"folder": ...}` declaration, never from here.
+        A name may be declared even with no members yet — it then has no row to
+        apply to, and the declaration warns once. An explicit user fold or
+        expand wins over the author default: the user override is a tri-state
+        map, so an explicit expand over an author-folded folder is recorded and
+        survives.
         Declarations of the same name (NFC → whitespace-fold → trim →
         lower-case) merge within one section: the display name keeps the first
         spelling, ``folded`` is last-wins.
+
+    panel_open : bool, default False
+        Initial open state of the panel, when the control has one. A stored
+        user choice wins over it (intent > declared > author).
+
+    locale : str or LocaleConfig, optional
+        Language code ("en", "zh") or a LocaleConfig instance.
+        Defaults to auto-detection, falling back to English.
 
     Examples
     --------
@@ -177,7 +173,9 @@ class LayerControl(BaseControl):
          - Meaning
        * - ``fill``
          - dict
-         - the layer's value-based fill (field + optional method/classes/scheme/kind).
+         - the fill default: a value mode (field + optional
+           method/classes/scheme/kind) or a solid mode (color + opacity);
+           ``mode`` may name ``solid`` / ``value`` / ``original``.
        * - ``label``
          - dict
          - the layer's text labels (field + optional format/color/size/collide/show).
@@ -189,13 +187,32 @@ class LayerControl(BaseControl):
          - the layer's folder (role) name.
        * - ``border``
          - dict
-         - the border default mode (mode-shell or flat value form).
+         - the border default: a mode-shell (``follow_fill`` / ``value`` /
+           ``solid`` / ``original``) or the flat value form, plus optional
+           ``color`` (solid mode) and ``weight`` (any mode).
        * - ``marker_color``
          - str
          - the marker chassis preset name.
        * - ``icon_size``
          - int
          - the marker icon pixel size.
+       * - ``opacity``
+         - float
+         - the whole-layer opacity (0-1), the panel slider's reset point.
+           It is a read-time default, never a draw override: folium's
+           ``opacity=`` keyword stays the author's draw value and is read
+           first.
+       * - ``icon``
+         - dict
+         - the icon face declaration: ``glyph`` (FontAwesome name), ``color``
+           (glyph CSS hex) and ``colorOpacity`` (0-100 glyph alpha),
+           read-time defaults like the whole-layer opacity. The snake_case
+           spelling of a sub-key (``color_opacity``) is accepted too.
+       * - ``marker``
+         - dict
+         - the marker face declaration: ``colorOpacity`` (0-100) is the
+           chassis alpha, a read-time default like the whole-layer opacity. An
+           unknown sub-key warns once and is ignored.
 
     Two layers declaring the same ``folder`` name in the same role (for
     example ``foliplus={"folder": "底图"}``) are grouped into one
@@ -228,56 +245,7 @@ class LayerControl(BaseControl):
     # Emitted by _extra_config at render time rather than set by a constructor
     # parameter, so it is declared here instead of in __init__ — declared the
     # same way a parameter is, with its alias name and shape in the FieldSpec.
-    _dynamic_fields = {
-        "data": Annotated[
-            list,
-            FieldSpec(
-                name="LayerData",
-                shape=[
-                    {
-                        "name": "string",
-                        "id": "string",
-                        "role": get_args(LayerRole),
-                        "show": "bool",
-                        # Optional: what Python computed for the author's
-                        # per-feature paint (explore's baked colors). The panel
-                        # reads it as the author default behind fill by value;
-                        # absent on a layer with no author paint.
-                        "fillAuthor": (
-                            {
-                                "perFeature": "bool",
-                                "distinct": "number",
-                                "stops": "array_string",
-                                "capped": ("bool", "?"),
-                                # The scale the author mounted (continuous) or
-                                # the classified blocks they drew (stepped).
-                                "scale": (
-                                    {
-                                        "kind": ("continuous", "stepped"),
-                                        "column": ("string", "?"),
-                                        "vmin": ("number", "?"),
-                                        "vmax": ("number", "?"),
-                                        "levels": ("number", "?"),
-                                        "method": (("equal", "null"), "?"),
-                                    },
-                                    "?",
-                                ),
-                            },
-                            "?",
-                        ),
-                        # Optional: the author-declared zoom range,
-                        # normalised from foliplus={"zoom_range": {...}}.
-                        # Absent when the layer declares none - the
-                        # visibility policy then keeps the map range.
-                        "zoomRange": (
-                            {"min": "number", "max": "number"},
-                            "?",
-                        ),
-                    }
-                ],
-            ),
-        ]
-    }
+    _dynamic_fields = LAYER_DATA_FIELDS
 
     def __init__(
         self,
@@ -300,9 +268,9 @@ class LayerControl(BaseControl):
                     "Central folder-defaults config: author-declared default "
                     "folded state per folder, keyed by role. Entries are "
                     "{name, folded}; a name may be declared even with no "
-                    "members yet. A user manual fold always wins over the "
-                    "author default; same-name declarations merge (first "
-                    "spelling, folded last-wins).",
+                    "members yet. A user override is tri-state: an explicit expand wins "
+                    "over an author-folded default; same-name declarations merge "
+                    "(first spelling, folded last-wins).",
                 ),
             ),
         ] = None,
@@ -319,14 +287,16 @@ class LayerControl(BaseControl):
                 note=(
                     "Central role-defaults config: author-declared default "
                     "folded state per role. Entries are {folded}; an absent "
-                    "role keeps the built-in expanded default. A user manual "
-                    "fold or expand always wins over the author default.",
+                    "role keeps the built-in expanded default. A user override is "
+                    "tri-state: an explicit fold or expand wins over the "
+                    "author default.",
                 ),
             ),
         ] = None,
+        panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, locale=locale)
+        super().__init__(position=position, panel_open=panel_open, locale=locale)
         self.label_collide = label_collide
         self.collapse_on_outside = collapse_on_outside
         self.icon_prefix = icon_prefix
@@ -357,71 +327,7 @@ class LayerControl(BaseControl):
         -------
         dict
             ``{"data": [{"name", "id", "role", "show"}, ...]}`` with optional
-            ``fillAuthor`` / ``zoomRange`` — the ``data`` key is merged into the JS
+            ``fill_author`` / ``zoom_range`` — the ``data`` key is merged into the JS
             ``CONFIG`` object by :meth:`BaseControl._build_config`.
         """
-        data: list[dict[str, object]] = []
-        seen: set[str] = set()
-        candidates: list[Element] = [*self._children.values()]
-        if (parent := self._parent) is not None:
-            candidates += [*parent._children.values()]
-        # The explore scales live on the map, not on the layer: read them once
-        # for the whole pass, from the control's own parent chain (see
-        # map_colormaps). ``claimed`` keeps one scale per layer.
-        colormaps = map_colormaps(self)
-        claimed: set[int] = set()
-
-        for item in candidates:
-            # isinstance first — the control itself is a child but not a Layer
-            # (and has no `.control` attribute).
-            if not isinstance(item, Layer) or not item.control:
-                continue
-            if (name := item.get_name()) in seen:
-                continue
-            seen.add(name)
-
-            entry: dict[str, object] = {
-                "name": item.layer_name,
-                "id": name,
-                # folium.overlay <-> foliplus role: the single mapping point
-                # (see _role.py). overlay=True is a data layer, False a basemap.
-                "role": layer_role(item),
-                "show": bool(item.show),
-            }
-            author = fill_author(item, colormaps, claimed)
-            if author is not None:
-                entry["fillAuthor"] = author
-            zoom_range = declared_zoom_range(item, item.layer_name)
-            if zoom_range is not None:
-                entry["zoomRange"] = zoom_range
-            folder = declared_folder(item, item.layer_name)
-            if folder is not None:
-                entry["folder"] = folder
-            filter_decl = declared_filter(item, item.layer_name)
-            if filter_decl is not None:
-                entry[FILTER_KEY] = filter_decl
-            # A border declaration is read by the JS panel straight off
-            # layer.options.foliplus (same channel as fill/label). Python's
-            # only job here is the shape validation + one-time warning: a
-            # malformed border warns at collection time instead of silently
-            # painting a mode the author never saw validated.
-            declared_border(item, item.layer_name)
-            # Marker chassis colour and icon pixel size ride the same channel
-            # as border: the JS panel reads them straight off
-            # layer.options.foliplus (via the shared declared-key reader), so
-            # Python's only job is shape validation + one-time warning at
-            # collection time - a malformed declaration warns here instead of
-            # silently scaling/painting a value the author never saw
-            # validated. Neither emits a CONF fact; each is read per layer.
-            declared_marker_color(item, item.layer_name)
-            declared_icon_size(item, item.layer_name)
-            data.append(entry)
-
-        # A folder name shared by several layers is a grouping intent, not a
-        # conflict: the JS side merges same-name declarations of the same role
-        # into one authorFolderId (folder = role name, one role may
-        # hold many member rows). Each declaring layer simply emits the name.
-
-        # Stable ordering: overlays first, then base layers (matches JS enforceOrder).
-        data.sort(key=lambda d: d["role"] == "base")
-        return {"data": data}
+        return collect_layer_data(self)

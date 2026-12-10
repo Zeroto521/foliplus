@@ -1,4 +1,4 @@
-// script/build/global-namespace-plugin.mjs — esbuild plugin (P5, optimized).
+// script/build/global-namespace-plugin — externalizes shared modules to the runtime global, so no component bundle inlines a second copy
 // Component bundles externalize shared-module imports to the global namespace
 // exposed by foliplus-common.min.js:
 //   - #platform/*  → window.foliplus.platform.<mod>
@@ -17,7 +17,7 @@
 // are never declared, so they cannot appear in the bundle. The scan itself
 // lives in script/build/import-scan.mjs — the same engine
 // script/build/scan-registry.mjs uses, so publishing and reading cannot drift.
-import { SHARED_SPEC_REGEX_SOURCE, namespacePrefixRules } from "../build-path.mjs";
+import { SHARED_SPEC_REGEX_SOURCE, namespacePrefixRules } from "./build-path.mjs";
 import {
   collectSources,
   scanSharedImports as scanSharedImportsEngine,
@@ -131,10 +131,7 @@ const runtimeTarget = spec => {
  *  `component` and `mode` are NOT exceptions. runtime publishes them under
  *  `foliplus.core` (the `foliplus.core.component = …` lines) and the general
  *  rule returns byte-for-byte what their former manual entries did, which is
- *  why those entries were deleted. Appearing in SKIPPED_CORE_FILES
- *  (script/build/scan-registry.mjs) only means the generated registry does not
- *  publish them; that is a registration decision and says nothing about the
- *  namespace a shim must read.
+ *  why those entries were deleted.
  */
 const sharedGlobalNamespace = spec => {
   // `core/index` is handled inside `runtimeTarget` (it returns a `#`-prefixed

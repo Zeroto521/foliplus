@@ -4,7 +4,7 @@
   window.__resolveLocate({ coords: { longitude: 119.3, latitude: 26.08 } });
   const btn = document.querySelector(".foliplus-locate-btn");
   return {
-    loading: btn.classList.contains("loading"),
+    loading: visible(btn, ".locate-btn-loading"),
     // display cascades, so measure the wrapper spans.
     iconVisible: visible(btn, ".locate-btn-icon"),
     spinnerVisible: visible(btn, ".locate-btn-loading"),

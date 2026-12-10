@@ -25,7 +25,7 @@ async () => {
     zoom: map.getZoom(),
     hatch: hasHatch(),
     bases: bases.map(l => {
-      const layer = api.findLayer(l.id);
+      const layer = ctrl.mgr.findLayer(l.id);
       return {
         id: l.id,
         minZoom: layer?.options?.minZoom ?? null,

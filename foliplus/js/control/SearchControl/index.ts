@@ -2,27 +2,37 @@ import { AUTOCOMPLETE, CLASSES, MODE } from "./const.js";
 import * as SVGs from "./icon.js";
 import { bindEvents, initFromUrl } from "./interaction.js";
 import {
-  flushHistory,
+  destroyControl,
   initDebouncedFetch,
   loadHistory,
+  releaseMarkerLayers,
   removePanel,
 } from "./logic/index.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import type { SuggestItem } from "#core/geocode/index.js";
-import { bindFoldOverlay, createFoldControl } from "#core/leaflet/index.js";
+import { isolatePanelElement, panelOverlayFor } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
-import { ensureMapFoliplus } from "#core/mapApi.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
+import type { ConfigSearch } from "#foliplus/config-schema.js";
 import { Cache } from "#platform/cache.js";
 import type { Debounced } from "#platform/debounce.js";
 import { createIconButton, dom } from "#platform/dom.js";
-import { finalize } from "#platform/finalize.js";
 import type { Floating } from "#platform/floating.js";
 import * as Icons from "#platform/icon.js";
-import { FORM_CLASS, PANEL_CLASS, closeButton } from "#ui/index.js";
+import { createTimers } from "#platform/timer.js";
+import type { Timers } from "#platform/type.js";
+import {
+  FORM_CLASS,
+  PANEL_CLASS,
+  bindFoldOverlay,
+  closeButton,
+  createFoldControl,
+} from "#ui/index.js";
 
-class SearchControl extends defineControl({
-  config: CONFIG,
+class SearchControl extends defineControl<unknown, ConfigSearch>({
+  config: CONFIG as ConfigSearch,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_SEARCH,
   setup: () => ensureHint(map),
 }) {
@@ -38,16 +48,21 @@ class SearchControl extends defineControl({
   declare searchHistory: SearchHistoryEntry[];
   declare scrollTargets: Array<Element | Window>;
   declare repositionHandler: () => void;
-  declare addrAbortController: AbortController | null;
   declare suggestAbortController: AbortController | null;
   declare marker: L.Marker | null;
   declare delIcon: L.Marker | null;
+  declare ownedLayers: Set<L.Layer>;
+  declare addrSeq: number;
+  declare reverseSeq: number;
+  declare disposed: boolean;
   declare mode: SearchType;
   declare panelWrap: HTMLElement | null;
   declare panelFloating: Floating | null;
   declare selectedIdx: number;
   declare lastSuggestFetch: number;
-  declare throttleTimer: ReturnType<typeof setTimeout> | null;
+  /** The control's timer owner: the throttled suggestion retry is named here
+   *  and released by the control's teardown. */
+  declare timers: Timers;
   declare suggestSeq: number;
   declare currentItems: ResultItem[];
   /** Belt: open this panel closes the open siblings of its exclusive group. */
@@ -64,11 +79,10 @@ class SearchControl extends defineControl({
     // panel belongs to the surface too, so a press on a result row is
     // "inside" and does not collapse the fold out from under the user.
     const fold = bindFoldOverlay({
-      map: this._map,
+      overlay: panelOverlayFor(this._map),
       container: this.ctrl,
       id: "search.panel",
       exclusiveGroup: "map:panel",
-      pressPriority: 400,
       panels: () => (this.panelWrap ? [this.panelWrap] : []),
       canClose: () => this.config.collapse_on_outside !== false,
     });
@@ -78,39 +92,17 @@ class SearchControl extends defineControl({
   }
 
   destroy() {
-    finalize(
-      [
-        ["remove-panel", () => removePanel(this)],
-        ["cancel-fetch", () => this.debouncedFetch?.cancel()],
-        ["abort-address", () => this.addrAbortController?.abort()],
-        ["abort-suggest", () => this.suggestAbortController?.abort()],
-        // Flush any pending history write before the in-memory array is dropped,
-        // so a last search that raced teardown is durable. A throwing write must
-        // not leave the timer and the buttons live on a removed control.
-        ["flush-history", () => flushHistory(this)],
-        [
-          "cancel-throttle",
-          () => {
-            if (this.throttleTimer) clearTimeout(this.throttleTimer);
-          },
-        ],
-        ["detach-mode-btn", () => (this.modeBtn.onclick = null)],
-        ["detach-clear-btn", () => (this.clearBtn.onclick = null)],
-      ],
-      failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),
-    );
-    // Resets, not steps: the caches must be dropped even when one of the detach
-    // steps above threw.
-    this.cachedSuggestions.clear();
-    this.searchHistory = [];
+    destroyControl(this);
   }
 
   createDOM() {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.MAP_SEARCH,
+      isolate: isolatePanelElement,
       toggleTitle: this.T("btn_title"),
       toggleSvg: SVGs.ICON_SEARCH,
       position: this.config.position,
+      initialOpen: this.config.panel_open,
     });
     ctrl.id = `${this.config.name}_${this.config.position}_ctrl`;
     this.container = container;
@@ -144,12 +136,15 @@ class SearchControl extends defineControl({
   initState() {
     this.marker = null;
     this.delIcon = null;
+    this.ownedLayers = new Set();
+    this.disposed = false;
+    this.addrSeq = 0;
+    this.reverseSeq = 0;
     // Register this control's provider as the map default so indirect
     // geocoding (foliplus.geocode / reverseGeocode without an explicit spec)
     // follows the same provider — cache keys and rate limits stay consistent.
     // Route through the shared seed so the namespace's typing stays sound.
-    const api = ensureMapFoliplus(this._map);
-    api.geocodeProvider = this.config.provider ?? "nominatim";
+    mountMapApi(this._map, "geocodeProvider", this.config.provider);
     this.mode =
       this.config.mode === MODE.COORD || this.config.mode === MODE.ADDR
         ? this.config.mode
@@ -158,7 +153,7 @@ class SearchControl extends defineControl({
     this.panelFloating = null;
     this.selectedIdx = -1;
     this.lastSuggestFetch = 0;
-    this.throttleTimer = null;
+    this.timers = createTimers();
     this.cachedSuggestions = new Cache<string, SuggestItem[]>(
       AUTOCOMPLETE.CACHE_MAX,
       AUTOCOMPLETE.CACHE_TTL_MS,
@@ -179,25 +174,20 @@ class SearchControl extends defineControl({
   setMode(newMode: SearchType) {
     this.mode = newMode;
     if (this.mode === MODE.COORD) {
+      // dom-exempt: static icon SVG literal, no assembled attributes
       this.modeBtn.innerHTML = Icons.ICON_GLOBE;
       this.modeBtn.title = this.T("mode_coord");
       this.inp.placeholder = this.T("coord_placeholder");
     } else {
+      // dom-exempt: static icon SVG literal, no assembled attributes
       this.modeBtn.innerHTML = Icons.ICON_LOCATION_PIN;
       this.modeBtn.title = this.T("mode_addr");
       this.inp.placeholder = this.T("addr_placeholder");
     }
     this.inp.value = "";
-    if (this.marker) {
-      this._map.removeLayer(this.marker);
-      this.marker = null;
-    }
-    if (this.delIcon) {
-      this._map.removeLayer(this.delIcon);
-      this.delIcon = null;
-    }
+    releaseMarkerLayers(this);
     if (this.suggestAbortController) this.suggestAbortController.abort();
-    this._map.foliplus!.hideHint(this.config.name);
+    this._map.foliplus!.hint.clear(this.config.name);
     removePanel(this);
     this.inp.focus();
   }

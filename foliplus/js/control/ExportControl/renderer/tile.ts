@@ -89,14 +89,19 @@ const tilePositions = (map: L.Map, rc: RenderCtx, tiles: TileDesc[]): TileDesc[]
   const vpLeft = viewportCenter.x - contRect.width / 2;
   const vpTop = viewportCenter.y - contRect.height / 2;
 
+  // Snap the destination rectangle to the device-pixel grid. Adjacent tiles
+  // are exactly one tile apart, so rounding both edges makes them share the
+  // same integer boundary: a fractional edge would antialias the join and two
+  // half-covered draws do not composite back to full opacity (a visible seam).
+  // Width is the rounded edge difference, so the total covered span is kept.
   const visibleTiles: TileDesc[] = [];
   for (const tile of tiles) {
-    const tileVpX = tile.left - vpLeft;
-    const tileVpY = tile.top - vpTop;
-    const dx = (tileVpX - rect.left) * scale;
-    const dy = (tileVpY - rect.top) * scale;
-    const dw = tile.size * scale;
-    const dh = tile.size * scale;
+    const x = (tile.left - vpLeft - rect.left) * scale;
+    const y = (tile.top - vpTop - rect.top) * scale;
+    const dx = Math.round(x);
+    const dy = Math.round(y);
+    const dw = Math.round(x + tile.size * scale) - dx;
+    const dh = Math.round(y + tile.size * scale) - dy;
     if (!isVisible(dx, dy, dw, dh, cw, ch)) continue;
     visibleTiles.push({ ...tile, dx, dy, dw, dh });
   }

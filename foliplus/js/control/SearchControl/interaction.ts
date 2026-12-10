@@ -3,18 +3,24 @@ import { CLASSES, MODE, PARAM } from "./const.js";
 import {
   fetchSuggestions,
   positionPanel,
+  releaseMarkerLayers,
   removePanel,
   searchAddress,
   searchCoord,
 } from "./logic/index.js";
 import type { SearchControl } from "./type.js";
-import { ListCursor, ensureInteraction } from "#core/interaction/index.js";
-import { adjustPanelZIndex, bindFoldToggle } from "#core/leaflet/index.js";
+import { ensureInteraction } from "#core/interaction/index.js";
 import { type ControlEnv, guardBlocked } from "#core/lifecycle/index.js";
-import { PANEL_CLASS } from "#ui/index.js";
+import type { ConfigSearch } from "#foliplus/config-schema.js";
+import {
+  ListCursor,
+  PANEL_CLASS,
+  adjustPanelZIndex,
+  bindFoldToggle,
+} from "#ui/index.js";
 
 /** Full ctrl type for interaction — SearchControl instance + control ctx. */
-type InteractionCtrl = SearchControl & ControlEnv;
+type InteractionCtrl = SearchControl & ControlEnv<ConfigSearch>;
 
 /**
  * The value a keyboard-navigated result item puts into the input. History
@@ -96,7 +102,7 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
       ctrl.inp.focus();
     },
     onCollapse: () => {
-      map.foliplus!.hideHint(ctrl.config.name);
+      map.foliplus!.hint.clear(ctrl.config.name);
       removePanel(ctrl);
     },
   });
@@ -104,14 +110,7 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   // listener-exempt: clear button handler; control-DOM, removed with the control
   ctrl.clearBtn.onclick = () => {
     ctrl.inp.value = "";
-    if (ctrl.marker) {
-      map.removeLayer(ctrl.marker);
-      ctrl.marker = null;
-    }
-    if (ctrl.delIcon) {
-      map.removeLayer(ctrl.delIcon);
-      ctrl.delIcon = null;
-    }
+    releaseMarkerLayers(ctrl);
     ctrl.inp.focus();
   };
 
@@ -146,7 +145,7 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
         ctrl.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
         ctrl.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
         adjustPanelZIndex({ container: ctrl.ctrl, expanded: false });
-        map.foliplus!.hideHint(ctrl.config.name);
+        map.foliplus!.hint.clear(ctrl.config.name);
       },
     },
     {

@@ -6,7 +6,7 @@ import { registerCropMouseDown } from "./interaction.js";
 import type { ExportManager } from "./manager.js";
 import type { CropRect } from "./type.js";
 import { bindMapSync } from "#core/leaflet/index.js";
-import { COMPONENTS, ensureModes, guardBlocked } from "#core/lifecycle/index.js";
+import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { createIconButton, dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
@@ -35,7 +35,8 @@ const renderToolbarActions = (
 ) => {
   const actions = mgr.cropState?.actions ?? mgr.exportToolBar;
   if (!actions) return;
-  actions.innerHTML = "";
+  // Clear the owned toolbar before the createIconButton rebuild.
+  actions.replaceChildren();
   createIconButton({
     class: `${PANEL_CLASS.TOOL_BTN} ${CONST.CLASSES.CONFIRM}`,
     title: confirm.title,
@@ -87,40 +88,34 @@ const showGlobalHint = (
   duration = HINT_DURATION.PERSIST,
   withLoadingIcon = false,
 ) => {
-  mgr.map.foliplus!.showHint(
-    mgr.config.name,
-    text,
-    duration || HINT_DURATION.PERSIST,
-    undefined,
-    undefined,
-    withLoadingIcon,
-  );
+  mgr.map.foliplus!.hint.set(mgr.config.name, "", text, {
+    duration: duration || HINT_DURATION.PERSIST,
+    icon: withLoadingIcon ? "loading" : undefined,
+  });
 };
 
 /** Show a hint with crop box size info. */
 const showHintWithInfo = (mgr: ExportManager, r: CropRect, instruction?: string) => {
   mgr.checkPixelLimit(r);
-  mgr.map.foliplus!.showHint(
+  mgr.map.foliplus!.hint.set(
     mgr.config.name,
-    `${mgr.T("label_size_prefix")}${Math.round(r.width)} × ${Math.round(r.height)} ${mgr.T("label_size_suffix")}${instruction ? ` — ${instruction}` : ""}`,
-    HINT_DURATION.PERSIST,
-    undefined,
     "size",
+    `${mgr.T("label_size_prefix")}${Math.round(r.width)} × ${Math.round(r.height)} ${mgr.T("label_size_suffix")}${instruction ? ` — ${instruction}` : ""}`,
+    { duration: HINT_DURATION.PERSIST },
   );
   if (mgr.pixelOverLimit) {
-    mgr.map.foliplus!.showHint(
+    mgr.map.foliplus!.hint.set(
       mgr.config.name,
+      "limit",
       mgr
         .T("err_too_large")
         .replace(
           "{limit}",
           formatNumber(mgr.config.max_pixels!, "auto", mgr.config.locale_code),
         ),
-      HINT_DURATION.PERSIST,
-      undefined,
-      "limit",
+      { duration: HINT_DURATION.PERSIST },
     );
-  } else mgr.map.foliplus!.hideHint(mgr.config.name, "limit");
+  } else mgr.map.foliplus!.hint.clear(mgr.config.name, "limit");
 };
 
 /** Build the crop box DOM and attach events. */
@@ -128,19 +123,19 @@ const showCropBox = (mgr: ExportManager) => {
   if (mgr.cropState) return;
   // Symmetric lock with the other interactive components (measure / focus).
   if (
-    guardBlocked(mgr.map, mgr.config.name, mgr.T("blocked"), [
-      { blockedBy: COMPONENTS.MeasureControl, text: mgr.T("blocked_measure") },
-      { blockedBy: COMPONENTS.LayerControl, text: mgr.T("blocked_layer") },
-      { blockedBy: COMPONENTS.SearchControl, text: mgr.T("blocked_search") },
-      { blockedBy: COMPONENTS.LocateControl, text: mgr.T("blocked_locate") },
-    ])
+    guardBlocked(
+      mgr.map,
+      mgr.config.name,
+      mgr.T("blocked"),
+      CONST.EXPORT_BLOCKERS(mgr.T),
+    )
   ) {
     return;
   }
   // Enter crop interaction: block measurement immediately (not just at
-  // download), so map interaction is not interrupted by measure clicks.
-  const modes = ensureModes(mgr.map);
-  modes.setMode(mgr.config.name, "selecting");
+  // download), so map interaction is not interrupted by measure clicks. The
+  // phase owns the mode claim, so the crop box cannot disagree with it.
+  mgr.setExportPhase("crop");
   const mapRect = mgr.mapContainer.getBoundingClientRect();
   let box;
 
@@ -304,7 +299,12 @@ const unlockCropBox = (mgr: ExportManager) => {
 
 /** Remove crop box DOM and restore UI state. */
 const removeCropBox = (mgr: ExportManager) => {
-  if (!mgr.cropState) return;
+  if (!mgr.cropState) {
+    // A crop phase without a box is a half-torn state; release the claim so the
+    // map does not stay blocked by a session that no longer exists.
+    if (mgr.exportPhase === "crop") mgr.setExportPhase("idle");
+    return;
+  }
   mgr.lastScreenRect = Object.assign({}, mgr.cropState.rect);
   mgr.mapContainer.classList.remove(CONST.CLASSES.EXPORT_MODE);
   document.body.classList.remove(CONST.CLASSES.EXPORT_MODE);
@@ -327,7 +327,8 @@ const removeCropBox = (mgr: ExportManager) => {
   if (mgr.cropState.box) mgr.cropMousedownCleanup?.();
   if (mgr.cropState.overlay?.parentNode) mgr.cropState.overlay.remove();
   if (mgr.cropState.box?.parentNode) mgr.cropState.box.remove();
-  if (mgr.cropState.actions) mgr.cropState.actions.innerHTML = "";
+  // dom-exempt: crop teardown clear of owned action buttons
+  if (mgr.cropState.actions) mgr.cropState.actions.replaceChildren();
   if (mgr.exportCtrl) {
     mgr.exportCtrl.classList.remove(PANEL_CLASS.EXPANDED);
     mgr.exportCtrl.classList.add(PANEL_CLASS.COLLAPSED);
@@ -335,13 +336,14 @@ const removeCropBox = (mgr: ExportManager) => {
   mgr.cropState = null;
   // Box removed → restore Leaflet's keyboard handler (normal map interaction).
   syncCropKeyboard(mgr);
-  const modes = ensureModes(mgr.map);
-  modes.setMode(mgr.config.name, null);
-  mgr.map.foliplus!.hideHint(mgr.config.name);
+  // Only the crop phase releases the "selecting" claim: doExport() writes
+  // "exporting" before it removes the box, so an unconditional release here
+  // would collapse the export's own mode (P1-1).
+  if (mgr.exportPhase === "crop") mgr.setExportPhase("idle");
+  mgr.map.foliplus!.hint.clear(mgr.config.name);
 };
 
 export {
-  dotClass,
   lockCropBox,
   removeCropBox,
   showCropBox,

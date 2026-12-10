@@ -7,7 +7,7 @@
 // the engine's contract — resolve mode from displaySpec, dispatch apply to the
 // hooks, rebuild the detail on a mode switch — is what this locks.
 import { describe, expect, it, vi } from "vitest";
-import { STYLE_MODE } from "#core/layer/index.js";
+import { DIM, STYLE_MODE } from "#core/layer/index.js";
 import {
   type PaintDimension,
   type PaintSubDimension,
@@ -50,7 +50,7 @@ const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
         supportsInherit: false,
       };
     },
-    key: "fill",
+    key: DIM.FILL,
     chrome: () => ({
       blockClass: "test-fill-block",
       selectClass: "test-fill-mode-select",

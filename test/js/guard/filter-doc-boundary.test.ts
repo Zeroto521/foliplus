@@ -1,0 +1,181 @@
+// test/js/guard/filter-doc-boundary — filter intents have one document shape and no second writer.
+import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = process.cwd();
+const JS_ROOT = join(ROOT, "foliplus", "js");
+const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
+
+const sources = (): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walkFiles(JS_ROOT, { skip: SKIP, extensions: [".ts"] })) {
+    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+  }
+  return out;
+};
+
+const q = String.fromCharCode(96);
+const strip = (src: string): string =>
+  stripComments(src).replace(
+    new RegExp(
+      `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|${q}(?:\\\\.|[^${q}\\\\])*${q}`,
+      "g",
+    ),
+    "",
+  );
+
+const MODEL = "core/layer/model/filterIntent.ts";
+const FILTER_STORE = "core/layer/runtime/filterStore.ts";
+
+const violations = (files: Record<string, string>): string[] => {
+  const found: string[] = [];
+  for (const [file, raw] of Object.entries(files)) {
+    const src = stripComments(raw);
+    const code = strip(raw);
+    if (/\blayerFilters\b/.test(code)) found.push(`${file}: layerFilters`);
+    if (/\bfiltersTouched\s*[:=]/.test(code)) {
+      found.push(`${file}: filtersTouched field`);
+    }
+    if (/filter_store/.test(src)) {
+      found.push(`${file}: retired filter_store key in production`);
+    }
+    if (file === FILTER_STORE && /#platform\/storage/.test(src)) {
+      found.push(`${file}: filter store must not touch storage`);
+    }
+    if (file === FILTER_STORE && !/filterNamespaceOf\(/.test(code)) {
+      found.push(`${file}: namespace must come from filterNamespaceOf`);
+    }
+    if (
+      (file === "control/LayerControl/controller.ts" ||
+        file === "control/LayerControl/domain/filterHost.ts" ||
+        file === "control/MeasureControl/manager/filter.ts" ||
+        file === "control/HeatmapControl/scan/filter.ts") &&
+      /filter\s*===\s*undefined/.test(code) &&
+      !/filterStore\.reset\(/.test(code)
+    ) {
+      found.push(`${file}: clear must delete the intent via reset`);
+    }
+    if (
+      file.startsWith("control/") &&
+      /filterStore\.(?:getFilter|setFilter|drop|reset)\([^,]+,\s*["']/.test(src)
+    ) {
+      found.push(`${file}: literal filter namespace at a call site`);
+    }
+  }
+  const model = strip(files[MODEL] ?? "");
+  for (const banned of [
+    "revisionStore",
+    "hiddenFilterSets",
+    "asSets",
+    "#platform/storage",
+    "document.body",
+    "L.",
+  ]) {
+    if (model.includes(banned)) found.push(`${MODEL}: ${banned}`);
+  }
+  if (
+    !/FILTER_SOURCE\.GENERIC/.test(model) ||
+    !/HEATMAP_NAMESPACE_PREFIX/.test(model)
+  ) {
+    found.push(`${MODEL}: namespace is not derived from FILTER_SOURCE`);
+  }
+  if (!/touched:\s*true,\s*value:\s*null/.test(model)) {
+    found.push(`${MODEL}: tombstone write is missing`);
+  }
+  if (!/delete byNamespace\[namespace\]/.test(model)) {
+    found.push(`${MODEL}: reset must delete the intent, not write a tombstone`);
+  }
+  return found;
+};
+
+describe("filter document boundary (T4)", () => {
+  it("accepts the current production tree", () => {
+    expect(violations(sources())).toEqual([]);
+  });
+
+  it("keeps file pins live (stale path is RED)", () => {
+    const files = sources();
+    expect(files[MODEL], MODEL).toBeTruthy();
+    expect(files[FILTER_STORE], FILTER_STORE).toBeTruthy();
+    expect(
+      files["core/layer/resolve/filterFeature.ts"],
+      "core/layer/resolve/filterFeature.ts",
+    ).toBeTruthy();
+  });
+
+  it("rejects a second filter mirror (death control)", () => {
+    const src = sources();
+    src["control/LayerControl/probe.ts"] = "const layerFilters = new Map();";
+    expect(violations(src)).toContain("control/LayerControl/probe.ts: layerFilters");
+  });
+
+  it("rejects a literal namespace at a call site (death control)", () => {
+    const src = sources();
+    src["control/LayerControl/probe.ts"] = 'filterStore.getFilter(id, "generic");';
+    expect(violations(src)).toContain(
+      "control/LayerControl/probe.ts: literal filter namespace at a call site",
+    );
+  });
+
+  it("rejects a revision-store write in the pure model (death control)", () => {
+    const src = sources();
+    src[MODEL] = `${src[MODEL] ?? ""}\nrevisionStore.bump(`;
+    expect(violations(src)).toContain(`${MODEL}: revisionStore`);
+  });
+
+  it("rejects a retired filter_store key (death control)", () => {
+    const src = sources();
+    src["control/LayerControl/probe.ts"] = 'const key = "filter_store";';
+    expect(violations(src)).toContain(
+      "control/LayerControl/probe.ts: retired filter_store key in production",
+    );
+  });
+
+  it("rejects storage access inside the filter store (death control)", () => {
+    const src = sources();
+    src[FILTER_STORE] += '\nimport { saveRecord } from "#platform/storage.js";';
+    expect(violations(src)).toContain(
+      `${FILTER_STORE}: filter store must not touch storage`,
+    );
+  });
+
+  it("rejects a clear path that writes a tombstone instead of resetting (death control)", () => {
+    const src = sources();
+    const hostFile = "control/LayerControl/domain/filterHost.ts";
+    const host = (src[hostFile] ?? "").replace(
+      /filterStore\.reset\(/g,
+      "filterStore.__probeReset(",
+    );
+    expect(host).not.toBe(src[hostFile]); // the injection actually changed the source
+    src[hostFile] = `${host}
+const probe = (filter: LayerFilter | undefined) => { if (filter === undefined) this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter); };`;
+    expect(violations(src)).toContain(
+      `${hostFile}: clear must delete the intent via reset`,
+    );
+  });
+});
+
+describe("one value predicate for the probe and the full builder", () => {
+  const HOST_FILE = "control/LayerControl/domain/filterHost.ts";
+  const BUILDER_FILE = "core/layer/resolve/filterFeature.ts";
+
+  it("both production call sites use the core predicate", () => {
+    const files = sources();
+    expect(files[HOST_FILE], HOST_FILE).toContain("isFilterableValue(");
+    expect(files[BUILDER_FILE], BUILDER_FILE).toContain("isFilterableValue(");
+  });
+
+  it("RED: an inline probe predicate no longer matches the one-source pin", () => {
+    const files = sources();
+    const original = files[HOST_FILE];
+    const injected = original.replace(
+      "if (isFilterableValue(raw)) {",
+      "if ((typeof raw === 'number' && Number.isFinite(raw)) || (typeof raw === 'string' && raw.length > 0) || typeof raw === 'boolean') {",
+    );
+    expect(injected).not.toBe(original); // injection actually landed
+    expect(injected).not.toContain("if (isFilterableValue(raw)) {");
+    expect(original).toContain("if (isFilterableValue(raw)) {"); // source is green
+  });
+});

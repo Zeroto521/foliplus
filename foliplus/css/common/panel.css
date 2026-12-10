@@ -86,7 +86,9 @@
    its anchor row. The fixed box escapes the layer list's scroll clip; top/left
    stay 0 here because the script writes the measured coordinates before paint,
    and these values are the pre-measure fallback. The z band must clear the fold
-   panel's expanded bar/section, which sit at floating +1 / +9. */
+   panel's expanded bar/section, which sit at floating +1 / +9. It stays a
+   child of the row/panel and does NOT use a fullscreen-surface host: placement
+   writes viewport coordinates for this in-flow fixed box, not a body portal. */
 .foliplus-panel.foliplus-row-panel.foliplus-is-pinned {
   position: fixed;
   top: 0;

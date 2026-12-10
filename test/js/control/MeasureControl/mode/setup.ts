@@ -3,8 +3,9 @@
 import { makeControlEnv } from "../fixture.js";
 import { vi } from "vitest";
 import { type ControlEnv } from "#core/lifecycle/index.js";
+import { createTimers } from "#platform/timer.js";
 import { isDragSyntheticClick } from "#control/MeasureControl/edit.js";
-import type { MeasureManager } from "#control/MeasureControl/manager.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 /** Standalone env for tests that hit static mode methods (toGeoFeature,
  * getNameLabel) or call Util helpers that read env directly. */
@@ -115,6 +116,7 @@ export function makeManagerMock(): MeasureManager {
   const measurements: any[] = [];
   const env = makeEnv();
   return {
+    timers: createTimers(),
     config: env.config,
     T: env.T,
     _: env._,
@@ -123,6 +125,10 @@ export function makeManagerMock(): MeasureManager {
       on: vi.fn(),
       off: vi.fn(),
       removeLayer: vi.fn(),
+      // Present on the real map: the reverse-geocode liveness guard reads it to
+      // skip writing an address onto a marker that was removed mid-lookup.
+      // True here = the mocked marker is alive (these tests assert the live path).
+      hasLayer: vi.fn(() => true),
       getContainer: () => document.createElement("div"),
       mouseEventToContainerPoint: vi.fn(
         (raw: { clientX: number; clientY: number }) => ({
@@ -131,7 +137,7 @@ export function makeManagerMock(): MeasureManager {
         }),
       ),
       dragging: { disable: vi.fn(), enable: vi.fn() },
-      foliplus: { showHint: vi.fn(), hideHint: vi.fn() },
+      foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
     },
     layers: {
       addLayer: vi.fn(l => l),

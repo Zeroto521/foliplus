@@ -1,8 +1,7 @@
-// SearchControl logic entry — re-exports ./search.ts and ./history.ts so the
-// `./logic.js` import surface from logic.ts stays intact.
+// SearchControl logic entry — re-exports ./search.ts, ./history.ts and
+// ./lifecycle.ts so the `./logic.js` import surface stays intact.
 export {
   attachSearchDelIcon,
-  buildSearchUrl,
   fetchSuggestions,
   initDebouncedFetch,
   positionPanel,
@@ -12,10 +11,10 @@ export {
   searchCoord,
 } from "./search.js";
 
+export { destroyControl } from "./lifecycle.js";
+export { releaseMarkerLayers } from "./owned.js";
+
 export {
-  addHistoryEntry,
-  clearHistory,
-  deleteHistoryEntry,
   flushHistory,
   loadHistory,
   recordHistorySearch,

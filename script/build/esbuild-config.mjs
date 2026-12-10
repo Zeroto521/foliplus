@@ -1,3 +1,4 @@
+// script/build/esbuild-config — the real esbuild flags in one object, so tests cannot drift from the build
 /**
  * The shared esbuild config for every artifact build.mjs emits.
  *
@@ -13,15 +14,17 @@
  * (`minify`, `format`, `keepNames`, `sourcemap`, `allowOverwrite`) and
  * skip `plugins` — they are JS functions and don't serialize to CLI flags.
  *
- * Path aliases and `srcDir` come from `script/build-path.mjs` — the one
+ * Path aliases and `srcDir` come from `script/build/build-path.mjs` — the one
  * spelling shared with vitest and the build scripts. No esbuild `target`
  * is set (see that module); adding one would change emitted JS.
  */
-import { pathAliases, resolveJsRoot } from "../build-path.mjs";
-import { resolveVersion } from "../version.mjs";
+import { pathAliases, resolveJsRoot } from "./build-path.mjs";
+import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createSourceTransformPlugin } from "./source-transform-plugin.mjs";
+import { resolveVersion } from "./version.mjs";
 import autoprefixer from "autoprefixer";
 import { readFileSync } from "fs";
+import { resolve } from "path";
 import postcss from "postcss";
 import postcssNesting from "postcss-nesting";
 
@@ -55,6 +58,23 @@ const esbuildCfgFor = ({ dev, root }) => {
     },
   };
 
+  // Build-time schema fingerprint, embedded in config-schema.ts by
+  // emit-config-schema.mjs. Byte-identical to the Python schema_fingerprint()
+  // the page header writes as window.foliplus.schema_fingerprint, so the
+  // runtime can report a page/bundle schema-generation mismatch. A missing or
+  // malformed value is a build error: the committed config-schema.ts must be
+  // regenerated with the dump (make config-schema-verify). JS-only builds never
+  // spawn Python — the value is read from the generated TS with the same
+  // extractor --verify uses.
+  const schemaFingerprint = extractSchemaFingerprint(
+    readFileSync(resolve(srcDir, "config-schema.ts"), "utf-8"),
+  );
+  if (schemaFingerprint === null) {
+    throw new Error(
+      `foliplus/js/config-schema.ts is missing or carries a malformed SCHEMA_FINGERPRINT — regenerate with: make config-schema-verify`,
+    );
+  }
+
   return {
     bundle: true,
     format: "iife",
@@ -68,8 +88,17 @@ const esbuildCfgFor = ({ dev, root }) => {
     alias: pathAliases(root),
     // Same `git describe` value as the artifact banner, inlined for the
     // runtime console log (`[foliplus] foliplus@…`).
+    //
+    // __FOLIPLUS_SCHEMA__ is the schema fingerprint embedded in the generated
+    // config-schema.ts (see emit-config-schema.mjs `buildConfigSchema`),
+    // byte-identical to the Python schema_fingerprint() the page writes as
+    // `window.foliplus.schema_fingerprint`. The runtime compares the two and
+    // reports a page/bundle schema-generation mismatch. A missing value is a
+    // build error: the committed config-schema.ts must be regenerated with the
+    // dump (make config-schema-verify).
     define: {
       __FOLIPLUS_VERSION__: JSON.stringify(version),
+      __FOLIPLUS_SCHEMA__: JSON.stringify(schemaFingerprint),
     },
     plugins: [postcssPlugin, createSourceTransformPlugin(srcDir)],
   };

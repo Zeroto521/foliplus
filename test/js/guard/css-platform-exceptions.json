@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "file": "foliplus/css/control/ExportControl.css",
+      "from": 89,
+      "to": 182,
+      "selectors": [".foliplus-export-box"],
+      "anchor": "--foliplus-dash-rhythm is expanded inline here",
+      "importantCount": 0,
+      "reason": "Dashes are drawn as four repeating-linear-gradient stops; the dash-rhythm token must be expanded into separate color/gap stops, so a single shorthand token cannot replace it."
+    },
+    {
+      "file": "foliplus/css/common/button.css",
+      "from": 33,
+      "to": 41,
+      "selectors": [".foliplus-dot:not(path)"],
+      "anchor": "longhand is silently ignored in Chromium",
+      "importantCount": 0,
+      "reason": "The border shorthand is intentional: on a non-replaced element Chromium ignores the border-width longhand even with !important."
+    },
+    {
+      "file": "foliplus/css/control/HeatmapControl.css",
+      "from": 12,
+      "to": 20,
+      "selectors": [".foliplus-heatmap-fill-secondary"],
+      "anchor": "0.08 sits between",
+      "importantCount": 0,
+      "reason": "Opacity 0.08 is deliberately between alpha-05 and alpha-15; the nearest token alpha-10 would nudge the second/third hex layering."
+    },
+    {
+      "file": "foliplus/css/control/FullscreenControl.css",
+      "from": 44,
+      "to": 57,
+      "selectors": [
+        ".leaflet-container:-webkit-full-screen",
+        ".leaflet-container:fullscreen",
+        ".leaflet-pseudo-fullscreen"
+      ],
+      "anchor": "width: 100% !important",
+      "importantCount": 5,
+      "reason": "Fullscreen dimensions and offsets must beat Leaflet's own inline/computed sizes; the !important declarations are the override contract, not duplicated tokens."
+    },
+    {
+      "file": "foliplus/css/common/reset.css",
+      "from": 65,
+      "to": 72,
+      "selectors": [".foliplus-hidden"],
+      "anchor": "display: none !important",
+      "importantCount": 1,
+      "reason": "The shared hidden state must beat component display declarations (ExportControl render pass, FullscreenControl sibling hiding)."
+    },
+    {
+      "file": "foliplus/css/common/dropdown.css",
+      "from": 113,
+      "to": 123,
+      "selectors": [".foliplus-dropdown-list.foliplus-dropdown-portal"],
+      "anchor": "Without a z-index it is painted in the auto band",
+      "importantCount": 0,
+      "reason": "The portal list is a covering-surface node; its z-index band must sit above the owning panel (measured with elementFromPoint), not reuse the in-flow dropdown token."
+    }
+  ]
+}

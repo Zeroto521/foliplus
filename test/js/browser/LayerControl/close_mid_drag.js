@@ -12,7 +12,7 @@ async data => {
   }
 
   const geo = L.geoJson(data);
-  api.registerLayer({ id: "zr_close", name: "ZRClose", layer: geo });
+  window.__layerCtrl.mgr.registerLayer({ id: "zr_close", name: "ZRClose", layer: geo });
   ctrl.mgr.enforceOrder();
   // The order pass is debounced; wait for the row before opening its panel,
   // otherwise the panel is built before it has an anchor to lay out in.
@@ -61,13 +61,13 @@ async data => {
   const afterMove = valueOf(1);
   // The input pass wrote the preview value but must not mark a user override.
   const storedBeforeClose = ui.intentStore.get("zr_close", "zoomRange") ?? null;
-  const markedBefore = ui.intentStore.isUserSet("zr_close", "zoomRange");
+  const markedBefore = ui.intentStore.isIntentSet("zr_close", "zoomRange");
   const draggingBefore = host.querySelector(".is-dragging") !== null;
 
   // Close while the drag is still live: no pointerup is sent, so only the
   // panel close can produce the change event.
   ui.closeStylePanel(false);
-  const markedAfter = ui.intentStore.isUserSet("zr_close", "zoomRange");
+  const markedAfter = ui.intentStore.isIntentSet("zr_close", "zoomRange");
   const draggingAfter = host.querySelector(".is-dragging") !== null;
   const storedAfterClose = ui.intentStore.get("zr_close", "zoomRange") ?? null;
 
@@ -79,8 +79,8 @@ async data => {
     const key = localStorage.key(i);
     if (!key || !key.includes("foliplus")) continue;
     try {
-      const data = JSON.parse(localStorage.getItem(key));
-      const entry = data?.layers?.["zr_close"];
+      const record = JSON.parse(localStorage.getItem(key));
+      const entry = record?.intent?.layers?.["zr_close"];
       if (entry) {
         disk = {
           key,

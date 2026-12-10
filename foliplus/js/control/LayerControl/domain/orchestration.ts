@@ -7,18 +7,20 @@
 //
 // Lives beside LayerController (not in core/layer/) because it depends on
 // LayerPersistence and LabelManager — both LayerControl-local.
+import { readDeclaredOpacity } from "../declared/index.js";
 import type { LabelManager } from "../label/index.js";
-import type { LayerPersistence } from "../persistence.js";
-import type { LayerIntentStore } from "./LayerIntentStore.js";
+import type { LayerPersistence } from "../persistence/index.js";
+import type { LayerIntentStore } from "./layerIntentStore.js";
 import { hasLabelField } from "#core/label/index.js";
 import {
+  HIDDEN,
   INTENT,
-  KIND,
+  LAYER_KIND,
   type LayerFactory,
   type LayerInfo,
   type LayerInfoRegistry,
   type LayerMutation,
-  type LayerOrder,
+  type LayerRole,
   LayerSurface,
   NATIVE_PANE_Z_OFFSET,
   PANE_ROLE,
@@ -27,9 +29,12 @@ import {
   ROLE,
   type RegisterLayerOpts,
   type SurfaceIndex,
+  type VisibilityFactors,
   findLayer as findLayerUtil,
   labelPaneNameOf,
+  paintProjection,
   paintsAtZoom,
+  resolvePaintOpacity,
   topSlotZ,
   zFor,
 } from "#core/layer/index.js";
@@ -67,10 +72,6 @@ class LayerOrchestration {
   private map: L.Map;
   private layerRegistry: LayerInfoRegistry;
   private panes: PaneManager;
-  private factory: LayerFactory;
-  private order: LayerOrder;
-  private persistence: LayerPersistence;
-  private label: LabelManager;
   private surfaceIndex: SurfaceIndex;
   /** Per-layer intent store — the single source for every user-chosen
    *  dimension (visible / fill / border / opacity / zoomRange / name /
@@ -95,7 +96,6 @@ class LayerOrchestration {
     layerRegistry: LayerInfoRegistry;
     panes: PaneManager;
     factory: LayerFactory;
-    order: LayerOrder;
     persistence: LayerPersistence;
     label: LabelManager;
     surfaceIndex: SurfaceIndex;
@@ -107,10 +107,6 @@ class LayerOrchestration {
     this.map = deps.map;
     this.layerRegistry = deps.layerRegistry;
     this.panes = deps.panes;
-    this.factory = deps.factory;
-    this.order = deps.order;
-    this.persistence = deps.persistence;
-    this.label = deps.label;
     this.surfaceIndex = deps.surfaceIndex;
   }
 
@@ -133,7 +129,11 @@ class LayerOrchestration {
     for (const layerInfo of this.layers) {
       if (layerInfo.layer) continue;
       const kind = layerInfo.kind;
-      if (kind === KIND.CANVAS || kind === KIND.SOLID || kind === KIND.CUSTOM) {
+      if (
+        kind === LAYER_KIND.CANVAS ||
+        kind === LAYER_KIND.SOLID ||
+        kind === LAYER_KIND.CUSTOM
+      ) {
         continue;
       }
       return true;
@@ -145,17 +145,18 @@ class LayerOrchestration {
     return this.layerRegistry.canReorderBetween(fromIdx, toIdx);
   }
 
-  /** Which attribution string belongs to the topmost *painting* base — `''`
+  /** Which attribution string belongs to the topmost *painting* base - ''
    *  when none paints. Pure (no Leaflet writes), so it is unit-testable
    *  without mocking the control's private table.
    *
    *  Registry order is list order, and index 0 is the visually topmost layer
-   *  (`zFor` prices `count - index`). The first checked base that is
-   *  effective shown is therefore the one whose attribution the user expects.
-   *  `paintsAtZoom` is the effective-shown gate — a layer must be on the map
-   *  (`hasLayer`) AND its zoom must be within its own `minZoom/maxZoom` range
-   *  (outside that range Leaflet's GridLayer builds no tiles, so it isn't
-   *  painting). A layer that is checked but not painting is not "being shown".
+   *  (`zFor` prices `count - index`). The first base that is *painting* is
+   *  therefore the one whose attribution the user expects. Painting is the
+   *  shared paint composition (`paintProjection` over the six factors), not a
+   *  local zoom check: a base dragged to opacity 0, or one whose HIDDEN face
+   *  is off the map, paints nothing, and its attribution leaves the table with
+   *  it - the basemap hatch already judges the same observation, so the two
+   *  can no longer disagree on screen.
    */
   desiredAttribution(): string {
     for (
@@ -167,10 +168,54 @@ class LayerOrchestration {
       if (layerInfo.role !== ROLE.BASE) continue;
       const layer = this.findLayer(layerInfo);
       if (!(layer instanceof L.TileLayer) || !layer.options.attribution) continue;
-      if (!paintsAtZoom(this.map, layer)) continue;
+      if (!paintProjection(this.paintFactors(layerInfo, layer))) continue;
       return layer.options.attribution;
     }
     return "";
+  }
+
+  /** The paint facts of one layer, gathered from the sources the domain
+   *  owns. The three factors that decide the verdict are read from the same
+   *  sources the panel reads: container from the map membership and the
+   *  HIDDEN face, zoom from the shared `paintsAtZoom` probe, and opacity
+   *  through the shared `resolvePaintOpacity` rule - so an author-declared
+   *  opacity lands here exactly as it lands in the panel. The intent-facing
+   *  factors (`declared` / `filter` / `ancestor`) are ignored by the paint
+   *  composition; they stay true because this read answers whether the layer
+   *  paints, and the domain carries no panel state to answer them with. Focus
+   *  is not read either (the domain has no focus controller): a focused base
+   *  still paints at full strength, so the attribution follows its stored
+   *  opacity.
+   */
+  private paintFactors(layerInfo: LayerInfo, layer: L.Layer): VisibilityFactors {
+    const intent = this.intentStore.get(layerInfo.id, INTENT.OPACITY);
+    const opacity = resolvePaintOpacity({
+      focused: false,
+      intent: typeof intent === "number" ? intent : undefined,
+      declared: () => readDeclaredOpacity(layer, layerInfo.id).declared,
+      authorDefault: layerInfo.opacity,
+    });
+    return {
+      declared: true,
+      container: this.containerPaints(layerInfo.id, layer),
+      zoom: paintsAtZoom(this.map, layer),
+      opacity: opacity > 0,
+      filter: true,
+      ancestor: true,
+    };
+  }
+
+  /** On the map and not carrying the HIDDEN class on the face its paint
+   *  lands in - the layer own container when it has one, else its auto pane.
+   *  The same read `visibilityQueryOf` performs; it lives here because the domain
+   *  owns the map and no ui handle reaches this class.
+   */
+  private containerPaints(id: string, layer: L.Layer): boolean {
+    if (!this.map.hasLayer(layer)) return false;
+    const element =
+      (layer as { getContainer?: () => HTMLElement | null }).getContainer?.() ?? null;
+    const face = element ?? this.map.getPane(`leaflet-${id}`) ?? null;
+    return !(face?.classList.contains(HIDDEN) ?? false);
   }
 
   /** Syncs the attribution control to show exactly one entry: the topmost
@@ -314,6 +359,24 @@ class LayerOrchestration {
     return failed.map(f => f.item.id);
   }
 
+  /** The one slot constructor: position in the registry, current layer count
+   *  and role. Both the ordering pass and the factory's birth-z port read it,
+   *  so a layer's z at birth and after a reprice cannot drift. */
+  private slotAt(index: number, role: LayerRole) {
+    return { index, count: this.layers.length, role };
+  }
+
+  /** Slot of a registry entry for the ordering pass. */
+  slotOf(layerInfo: LayerInfo) {
+    return this.slotAt(this.layerRegistry.indexOf(layerInfo), layerInfo.role);
+  }
+
+  /** z of an index/role pair - the LayerController.computeZIndex wrapper's
+   *  only arithmetic home. */
+  zForSlot(index: number, role: LayerRole): number {
+    return zFor(this.slotAt(index, role));
+  }
+
   /** Price one layer: resolve (or build) its surface, materialize the face and
    *  write its slot's z. Split out so a throw is attributable to exactly one
    *  layer. */
@@ -322,8 +385,9 @@ class LayerOrchestration {
     // Base-role layers (tile basemaps + the solid-color basemap) share
     // the 200 ladder, so a color pane interleaves with tile basemaps
     // row-by-row. Overlay-role layers use the 600 ladder.
-    const slot = { index, count: this.layers.length, role: layerInfo.role };
-    const z = zFor(slot);
+    // The pass already walks in registry order, so the index is the loop's:
+    // asking the registry again here would make the pass O(n²).
+    const z = zFor(this.slotAt(index, layerInfo.role));
 
     // Callback-only layers (createCanvas / heatmap): no Leaflet layer, but
     // they own a dedicated pane that must still take its place in the stack.
@@ -354,12 +418,12 @@ class LayerOrchestration {
    *  entry point — when the user marked the layer hidden it stays off the map
    *  on runtime re-registration, so nothing is silently re-added. A
    *  canvas-only hidden layer (no Leaflet layer) is projected through
-   *  `applyUserState` on the controller side; that carries the hidden intent
+   *  `applyIntentState` on the controller side; that carries the hidden intent
    *  through the executor's single write path.
    *
    *  Returns the insertion outcome so the controller can dispatch the right UI
    *  event (new row vs. re-registration) and skip `map.addLayer` when the
-   *  intent says so. No UI side effects: events, applyUserState, persistence
+   *  intent says so. No UI side effects: events, applyIntentState, persistence
    *  are all controller-owned. */
   registerEntry(
     opts: RegisterLayerOpts,
@@ -404,8 +468,16 @@ class LayerOrchestration {
       } else {
         this.layerRegistry.insertAt(layerInfo, firstBaseIdx);
       }
-      this.order.placeAtSavedSlot(layerInfo);
-    } else this.order.insertOverlayAt(layerInfo);
+      // The doc placement (controller.presentDeclared) + applyDoc's
+      // normalizeGroups re-derives the registry order from the doc; the old
+      // savedOrder string[] placement (placeAtSavedSlot / insertOverlayAt) is
+      // superseded and does not run here.
+    } else {
+      // A fresh overlay enters at the top of the overlay role (the old
+      // insertOverlayAt prepend); the doc placement + normalizeGroups then
+      // re-ranks it by the persisted doc if the user arranged it.
+      this.layerRegistry.prepend(layerInfo);
+    }
 
     // Report the committed entry through the factory's one-shot sink HERE, at
     // the registry write point and before anything below can throw. A token
@@ -502,18 +574,19 @@ class LayerOrchestration {
     id: string,
     opts: { clearName?: boolean } = {},
   ): {
-    orderDropped: boolean;
     intentDropped: boolean;
     nameCleared: boolean;
   } {
-    const orderDropped = this.order.forgetSavedOrder(id);
+    // The order slot is the doc node (suppressed on delete, dropped on clear)
+    // — the controller owns that and reports orderDropped itself; the old
+    // savedOrder string[] prune is gone.
     const intentDropped = this.intentStore.dropRow(id);
     let nameCleared = false;
     if (opts.clearName && this.intentStore.get(id, INTENT.NAME) != null) {
       this.intentStore.clearValue(id, INTENT.NAME);
       nameCleared = true;
     }
-    return { orderDropped, intentDropped, nameCleared };
+    return { intentDropped, nameCleared };
   }
 }
 

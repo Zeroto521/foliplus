@@ -54,7 +54,7 @@ const focusDisabledText = (
 const focusDisabledReason = (ui: LayerUI, item: HTMLElement): FocusDisabledReason => {
   const box = item.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
   if (box !== null && !box.checked) return "hidden";
-  if (item.dataset.layerType === ROLE.BASE) return "base";
+  if (item.dataset.layerType === ROLE.BASE) return ROLE.BASE;
   const layerId = item.getAttribute(CONST.DATA.LAYER_ID) ?? "";
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (layerInfo && ui.c.surfaceFor(layerInfo).capabilities.bounds === false) {
@@ -69,16 +69,9 @@ const showFocusDisabledHint = (
   reason: FocusDisabled,
   noun: RowNoun = ROW_NOUN.LAYER,
 ): void => {
-  ui.c.map.foliplus!.showHint(
-    ui.config.name,
-    focusDisabledText(ui, reason, noun),
-    HINT_DURATION.SHORT,
-  );
+  ui.c.map.foliplus!.hint.set(ui.config.name, "", focusDisabledText(ui, reason, noun), {
+    duration: HINT_DURATION.SHORT,
+  });
 };
 
-export {
-  focusDisabledLocaleKey,
-  focusDisabledReason,
-  focusDisabledText,
-  showFocusDisabledHint,
-};
+export { focusDisabledReason, focusDisabledText, showFocusDisabledHint };

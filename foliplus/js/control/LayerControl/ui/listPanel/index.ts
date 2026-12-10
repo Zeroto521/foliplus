@@ -37,18 +37,17 @@ import {
 import { handleDblClick, handleKeyDown, handleOutsideMousedown } from "./keyboard.js";
 import {
   colorLayerName,
-  initLayerItem,
   initTypesAndVisibility,
-  insertLayerItem,
   markSettled,
   rebuildList,
   refreshTreeConnectors,
   renderInitialList,
   renderLayerItem,
   renderToggleAllRow,
+  repaintRowContent,
   syncRowOrder,
-  updateLayerItemLabel,
 } from "./list.js";
+import type { RowFrameView } from "./rowFrame.js";
 import {
   type RowCell,
   type RowLabels,
@@ -69,8 +68,8 @@ import {
   syncToggleAll,
   toggleAll,
 } from "./visibility.js";
-import type { ListCursor } from "#core/interaction/index.js";
 import type { LayerInfo } from "#core/layer/index.js";
+import type { ListCursor } from "#ui/index.js";
 
 /** View subsystem that owns the panel's row layout state: which groups are
  *  folded, which rows are checked, where the roving keyboard cursor sits,
@@ -93,27 +92,32 @@ class ListPanel {
    *  `CONF.folders` (never persisted — it is author config baked into the
    *  page, so a reload always re-derives it). This is the "default" layer of
    *  the fold state: the user override (foldedFolders) is checked
-   *  first and this falls back under it. See control/LayerControl/declaredFolder.ts. */
+   *  first and this falls back under it. See control/LayerControl/fold/folder.ts. */
   authorFoldedFolders: Set<string> = new Set();
   /** The author's declared default folded role map, derived from
    *  `CONF.roles` (never persisted — it is author config baked into the
    *  page, so a reload always re-derives it). The user override
    *  (foldedRoles) is checked first and this falls back under it. See
-   *  control/LayerControl/declaredRole.ts. */
+   *  control/LayerControl/fold/role.ts. */
   authorDefaultFoldedRoles: Record<string, boolean> = {};
+
   /** Index of the currently-navigable row the cursor is parked on, or null
    *  when the cursor is cleared (Escape, outside press). */
   activeIdx: number | null = null;
   /** Shared ARIA roving-tabindex controller on the panel's row set. */
   listCursor: ListCursor | null = null;
+  /** The committed row frame: the pure model sequence plus the element index
+   *  the drag path resolves rows through. Republished by every commit and by
+   *  the full rebuild; null before the first render. */
+  rowFrame: RowFrameView | null = null;
   /** The registry entry the in-flight drag started with, or null. Identity,
    *  not position: the gesture spans events and timers, and reordering in
    *  between would re-point a saved index at a neighbor — the entry is
    *  re-resolved through the registry at every use, which also retires the
    *  session when the entry is unregistered or replaced under its id. */
   dragEntry: LayerInfo | null = null;
-  /** The folder block the in-flight drag started with, or null. A folder drag
-   *  moves the whole block (row + members), so it carries the block identity
+  /** The folder branch the in-flight drag started with, or null. A folder drag
+   *  moves the whole branch (row + members), so it carries the branch identity
    *  (role + normalized key) instead of a registry entry. */
   dragFolder: { role: string; key: string } | null = null;
   /** Whether the dragged folder was already folded when the gesture began, so
@@ -137,12 +141,10 @@ export {
   rebuildList,
   syncRowOrder,
   renderInitialList,
-  insertLayerItem,
-  updateLayerItemLabel,
+  repaintRowContent,
   renderToggleAllRow,
   renderLayerItem,
   colorLayerName,
-  initLayerItem,
   refreshTreeConnectors,
 };
 export { ListPanel };

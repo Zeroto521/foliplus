@@ -1,33 +1,64 @@
 // LayerControl UI — persisted user state (fold / hidden / names) apply + save.
 //
 // The record ↔ UI assembly layer: `loadPersistedState` fills the shell from
-// the persistence record, the save/build helpers project it back, and the
-// override markers keep provenance in step. Storage I/O and the record
-// schema live in ../persistence.ts — this file only routes through
-// LayerPersistence and never touches localStorage itself.
+// the layer record and the control-local fold record, the save/build helpers
+// project it back, and the override markers keep provenance in step. Storage
+// I/O lives in ../persistence.ts and ../controlState.ts — this file only
+// routes through those owners and never touches localStorage itself.
 //
 // Intent load/build/mark/unmark/drop sink into `ui.intentStore`; the
 // exported names stay as thin delegates so callers and test spies are
 // unchanged.
 import * as CONST from "../const.js";
-import { authorFoldedKeys } from "../declaredFolder.js";
-import { authorDefaultRoleFolds } from "../declaredRole.js";
+import {
+  authorDefaultRoleFolds,
+  authorFoldedKeys,
+  pruneFolderFolds,
+} from "../fold/index.js";
 import type { LayerOverride } from "../type.js";
 import { type ProjectionBatch, applyProjection, applyProjectionAll } from "./apply.js";
 import { applyNameProjection } from "./context.js";
 import { INTENT, LIVE, getIntent } from "./intent.js";
 import type { LayerUI } from "./surface.js";
+import {
+  HIDDEN_BIT,
+  type LayerRole,
+  folderBareOf,
+  folderKeyByName,
+} from "#core/layer/index.js";
 
 /** Load every persisted dimension in one call. */
 const loadPersistedState = (ui: LayerUI) => {
   const state = ui.c.persistence.load();
-  ui.listPanel.foldedRoles = { ...state.foldedRoles };
+  const control = ui.c.controlState.load();
+  ui.listPanel.foldedRoles = { ...control.foldedRoles };
   // User opinion (persisted, tri-state) and author default (CONF.folders) are
   // two layers; effectiveFold = foldedFolders[key] ?? authorFoldedFolders.has(key).
   // The author default is re-derived on every load so it stays fresh if the
   // author changes the declaration.
-  ui.listPanel.foldedFolders = { ...state.foldedFolders };
-  ui.listPanel.authorFoldedFolders = authorFoldedKeys(ui.config?.folders);
+  // Keys the order doc no longer holds (renamed/deleted folders, legacy or
+  // hand-edited entries) can never be read again, so they are dropped here
+  // instead of accumulating in the persisted record forever.
+  const storedFolders = control.foldedFolders;
+  const prunedFolders = pruneFolderFolds(storedFolders, ui.c.orderDoc);
+  ui.listPanel.foldedFolders = prunedFolders;
+  // Persist the prune: a dead key dropped only in memory stays in the record
+  // forever, because the next write happens only when the user folds again.
+  // pruneFolderFolds only removes keys, so a shorter map means it dropped some.
+  if (Object.keys(prunedFolders).length !== Object.keys(storedFolders).length) {
+    ui.c.controlState.schedule({ foldedFolders: () => ({ ...prunedFolders }) });
+  }
+  // The author declares folders by display name; the fold record is keyed by
+  // the folder's identity (its doc key). Resolve through the live document so
+  // a rename cannot silently detach the author default from its folder.
+  const folderIdentityOf = (role: string, name: string): string | null => {
+    const key = folderKeyByName(ui.c.orderDoc, role as LayerRole, name);
+    return key === null ? null : folderBareOf(key);
+  };
+  ui.listPanel.authorFoldedFolders = authorFoldedKeys(
+    ui.config?.folders,
+    folderIdentityOf,
+  );
   ui.listPanel.authorDefaultFoldedRoles = authorDefaultRoleFolds(ui.config?.roles);
   // Intent values + provenance sink into the store. The label config is read
   // from `layers[id].label` only — the legacy top-level `annotations`
@@ -38,10 +69,9 @@ const loadPersistedState = (ui: LayerUI) => {
   });
 };
 
-/** Save fold state to localStorage. */
-
+/** Save fold state to the control-local record. */
 const saveFoldState = (ui: LayerUI) => {
-  ui.c.persistence.schedule({
+  ui.c.controlState.schedule({
     foldedRoles: () => ({ ...ui.listPanel.foldedRoles }),
     foldedFolders: () => ({ ...ui.listPanel.foldedFolders }),
   });
@@ -141,7 +171,7 @@ const unmarkOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
  *   hidden and a missing rename must not write undefined.
  */
 
-const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
+const applyIntentState = (ui: LayerUI, id?: string): ProjectionBatch => {
   const registry = ui.c.layerRegistry;
   const container = ui.uiContainer;
 
@@ -169,7 +199,7 @@ const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
     // The order dimension is replayed on the same pass: this path runs once per
     // late registration, so without it the layer would keep the slot it was
     // inserted into rather than the position the user already arranged.
-    ui.c.replaySavedOrder(id);
+    ui.c.replaySavedOrder();
     // The round is returned, not announced here: a late registration can join
     // the map on this replay, and the caller owns the complete operation (the
     // registration entry refreshes the row and the role count first, then
@@ -243,7 +273,7 @@ const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
  * Clear Data). A layer that is merely not registered right now must keep its
  * stored state, because the component that owns the id may register it later
  * in this session or on the next load
- * — {@link applyUserState} projects it then, unchanged.
+ * — {@link applyIntentState} projects it then, unchanged.
  *
  * The value and its provenance leave together: a provenance marker with no
  * value would be a record claiming the user chose something the record no
@@ -255,7 +285,12 @@ const applyUserState = (ui: LayerUI, id?: string): ProjectionBatch => {
 const dropPersistedLayerState = (ui: LayerUI, id: string): boolean => {
   // Style dimensions + their provenance. `name` / `label` are cleared
   // by their own callers (manager delete / label destroy).
-  return ui.intentStore.dropRow(id);
+  const dropped = ui.intentStore.dropRow(id);
+  // A dropped row may have cleared `visible`, which is an aggregate input.
+  // The bump belongs to the write: a direct UI drop (no order slot, hence no
+  // applyDoc) must not leave a cached count stale (Copilot P2 / review P3-2).
+  if (dropped) ui.bumpPanelVersion();
+  return dropped;
 };
 
 /** Save user-assigned names, coalescing rapid calls. */
@@ -295,6 +330,14 @@ const setVisibleIntent = (
   // back". The first change is what turns the author's default into the
   // user's own state.
   ui.intentStore.set(id, INTENT.VISIBLE, visible);
+  // Visibility is a hidden FACT on the same leaf mask, never a leaf class:
+  // the map member / canvas container already projects it, and writing
+  // FILTER_HIDDEN here would double-hide and corrupt the export channel.
+  // HIDDEN_BIT is a hidden fact: set when the layer is hidden.
+  ui.c.setHiddenFact?.(id, HIDDEN_BIT.Visibility, !visible);
+  // The only user-visibility write funnel: the version is part of the write,
+  // not a caller-side afterthought.
+  ui.bumpPanelVersion();
   if (persist) saveState(ui);
 };
 
@@ -314,7 +357,7 @@ export {
   saveState,
   markOverride,
   unmarkOverride,
-  applyUserState,
+  applyIntentState,
   dropPersistedLayerState,
   saveNamesState,
   setVisibleIntent,

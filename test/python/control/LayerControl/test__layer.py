@@ -2,11 +2,11 @@
 
 A layer declares its own defaults rather than the control: the dict is a folium
 passthrough onto layer.options, and each key is read by whichever side owns it.
-``zoom_range`` is normalised by Python into CONF so the visibility policy reads
-one fact; ``label`` stays a JS-side namespace that the label manager reads
-off the layer. These tests assert the shipped payload, the layer channel that
-carries it, and the warnings a misspelled or malformed declaration produces; the
-policy itself is covered by the JS projection tests.
+``zoom_range``, ``folder`` and ``label`` are normalised by Python into CONF so each
+policy reads one fact; the remaining keys stay a JS-side namespace the panel
+reads off the layer. These tests assert the shipped payload, the layer channel
+that carries it, and the warnings a misspelled or malformed declaration
+produces; the policy itself is covered by the JS projection tests.
 
 That documented channel is also what pins the supported floor — folium only
 forwards those kwargs onto a layer's options from 0.15 on.
@@ -15,6 +15,7 @@ forwards those kwargs onto a layer's options from 0.15 on.
 from __future__ import annotations
 
 import json
+import re
 import warnings
 from pathlib import Path
 
@@ -26,9 +27,11 @@ from foliplus import LayerControl
 from foliplus.control.LayerControl._layer import (
     FOLIPLUS_KEYS,
     declared_border,
+    declared_fill,
     declared_filter,
     declared_folder,
     declared_icon_size,
+    declared_label,
     declared_marker_color,
     declared_zoom_range,
     foliplus_namespace,
@@ -52,6 +55,35 @@ def _conf(html: str) -> dict:
     return json.loads(html[start:end])
 
 
+def _declared_namespace(html: str) -> dict:
+    """The layer's own foliplus options as rendered into the JS config.
+
+    The declaration channel is the layer's JS options (the panel reads it off
+    layer.options.foliplus), so the rendered page is where a Python test can
+    see the payload the runtime will receive.
+    """
+    # folium 0.15 renders an unquoted `foliplus: {...}`; newer releases
+    # quote the key. Accept either spelling (the value is a JS literal).
+    match = re.search(r'["\']?foliplus["\']?\s*:\s*\{', html)
+    if match is None:
+        raise AssertionError("foliplus namespace not found in the rendered HTML")
+    start = match.end() - 1
+    depth = 0
+    for index in range(start, len(html)):
+        char = html[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                # folium renders the options as a JS object literal, so a
+                # nested object may carry a trailing comma; strip those
+                # before handing the slice to the JSON parser.
+                block = html[start : index + 1]
+                return json.loads(re.sub(r",(\s*[}\]])", r"\1", block))
+    raise AssertionError("unterminated foliplus namespace in rendered HTML")
+
+
 def _geo(name: str = "Declared", **options: object) -> folium.GeoJson:
     return folium.GeoJson(feature_collection(), name=name, **options)
 
@@ -61,13 +93,13 @@ def test_declared_zoom_reaches_conf():
         "data"
     ][0]
 
-    assert entry["zoomRange"] == {"min": 8, "max": 12}
+    assert entry["zoom_range"] == {"min": 8, "max": 12}
 
 
 def test_undeclared_layer_has_no_zoom_key():
     entry = _conf(_render(_geo()))["data"][0]
 
-    assert "zoomRange" not in entry
+    assert "zoom_range" not in entry
 
 
 def test_the_old_zoom_key_is_unknown_and_ignored():
@@ -76,7 +108,36 @@ def test_the_old_zoom_key_is_unknown_and_ignored():
     with pytest.warns(UserWarning, match="unknown foliplus key 'zoom'"):
         html = _render(_geo(foliplus={"zoom": {"min": 8, "max": 12}}))
 
-    assert "zoomRange" not in _conf(html)["data"][0]
+    assert "zoom_range" not in _conf(html)["data"][0]
+
+
+def test_the_guide_unknown_key_example_is_the_real_output():
+    """The guide quotes the unknown-key warning verbatim: a drift is a doc lie."""
+    guide = (
+        Path(__file__).resolve().parents[4]
+        / "doc"
+        / "source"
+        / "guide"
+        / "declaration.md"
+    ).read_text(encoding="utf-8")
+    marker = "An unknown key warns once and is ignored:"
+    assert marker in guide, "the unknown-key example moved; update this pin"
+    fenced = guide.split(marker, 1)[1]
+    assert "```" in fenced, "the unknown-key example is no longer a fenced block"
+    section = fenced.split("```")[1]
+    documented = " ".join(
+        line.lstrip("#").strip()
+        for line in section.splitlines()
+        if line.startswith("#")
+    )
+    documented = " ".join(documented.split()).replace(
+        "layer '...'", "layer 'GuideExample'"
+    )
+
+    with pytest.warns(UserWarning) as caught:
+        _render(_geo(name="GuideExample", foliplus={"fill_scheme": "Reds"}))
+
+    assert " ".join(str(caught[0].message).split()) == documented
 
 
 def test_other_foliplus_keys_stay_a_js_side_namespace():
@@ -86,7 +147,7 @@ def test_other_foliplus_keys_stay_a_js_side_namespace():
         "data"
     ][0]
 
-    assert "zoomRange" not in entry
+    assert "zoom_range" not in entry
 
 
 def test_icon_url_declaration_stays_unknown_and_warns_once():
@@ -118,7 +179,7 @@ def test_invalid_zoom_is_dropped_with_a_warning(declaration):
         html = _render(_geo(foliplus=declaration))
 
     entry = _conf(html)["data"][0]
-    assert "zoomRange" not in entry
+    assert "zoom_range" not in entry
     # An invalid declaration is ignored, never fatal: the layer still renders.
     assert entry["name"] == "Declared"
 
@@ -174,11 +235,12 @@ def test_a_warning_points_at_the_calling_cell():
     assert Path(record[0].filename).resolve() == Path(__file__).resolve()
 
 
-def test_non_mapping_namespace_warns_and_is_ignored():
-    with pytest.warns(UserWarning, match="expected a mapping"):
+def test_non_mapping_namespace_warns_once_and_is_ignored():
+    with pytest.warns(UserWarning, match="expected a mapping") as record:
         html = _render(_geo(foliplus=["zoom_range"]))
 
-    assert "zoomRange" not in _conf(html)["data"][0]
+    assert len(record) == 1, [str(w.message) for w in record]
+    assert "zoom_range" not in _conf(html)["data"][0]
 
 
 def test_declared_zoom_does_not_touch_leaflet_zoom_options():
@@ -193,6 +255,19 @@ def test_declared_zoom_does_not_touch_leaflet_zoom_options():
     assert layer.options["foliplus"] == {"zoom_range": {"min": 8, "max": 12}}
 
 
+@pytest.mark.parametrize("key", ["fill", "label", "filter", "border"])
+def test_a_non_mapping_mapping_valued_key_warns_once(key):
+    # Each key's own reader owns the value-shape warning; the namespace gate
+    # only reports the namespace itself, so one mistake is reported once.
+    # Before the ownership split the gate added a second, identical warning.
+    # One layer name per key: the warning family de-duplicates per process, so
+    # a shared name would let an earlier test's identical warning hide this one.
+    with pytest.warns(UserWarning, match="expected a mapping") as record:
+        _render(_geo(name=f"Param{key}", foliplus={key: "nope"}))
+
+    assert len(record) == 1, [str(w.message) for w in record]
+
+
 def test_non_mapping_fill_namespace_warns_and_is_ignored():
     # fill / label are the JS panel's namespace: a non-mapping value cannot
     # be a config object, so it is reported once and left to the panel.
@@ -201,7 +276,7 @@ def test_non_mapping_fill_namespace_warns_and_is_ignored():
         html = _render(_geo(foliplus={"fill": "red"}))
 
     entry = _conf(html)["data"][0]
-    assert "zoomRange" not in entry
+    assert "zoom_range" not in entry
     assert entry["name"] == "Declared"
 
 
@@ -241,6 +316,37 @@ def test_label_key_reaches_the_layer_options() -> None:
     assert options.get("foliplus") == {"label": {"field": "name"}}
 
     data = ctrl._extra_config()["data"]  # type: ignore[attr-defined]
+    entry = next(row for row in data if row["name"] == "declared")
+    # Label is normalised into CONF like zoom_range/folder; the raw namespace
+    # above stays on the layer options for folium, but it is not the read
+    # channel anymore.
+    assert entry["label"] == {"field": "name", "show": True}
+
+
+def test_declared_label_returns_the_normalised_record():
+    layer = _geo(foliplus={"label": {"field": "name"}})
+    assert declared_label(layer, "Declared") == {"field": "name", "show": True}
+
+
+def test_declared_label_is_normalised_into_conf():
+    with pytest.warns(UserWarning, match="clamped to 32"):
+        html = _render(
+            _geo(foliplus={"label": {"field": "name", "color": "#0F0", "size": 99}})
+        )
+    entry = _conf(html)["data"][0]
+    assert entry["label"] == {
+        "field": "name",
+        "color": "#00ff00",
+        "size": 32,
+        "show": True,
+    }
+
+
+def test_an_invalid_label_key_warns_and_leaves_no_conf_key():
+    with pytest.warns(UserWarning, match="with a field 1200"):
+        html = _render(_geo(foliplus={"label": {"field": 1200}}))
+    entry = _conf(html)["data"][0]
+    assert "label" not in entry
 
 
 # --- Folder declaration (D1) -------------------------------------------------
@@ -525,7 +631,7 @@ def test_undeclared_border_is_none_without_a_warning():
 def test_invalid_border_warns_and_reads_none():
     with pytest.warns(UserWarning, match="border"):
         assert (
-            declared_border(_geo(foliplus={"border": {"mode": "solid"}}), "Declared")
+            declared_border(_geo(foliplus={"border": {"mode": "nope"}}), "Declared")
             is None
         )
 
@@ -536,6 +642,76 @@ def test_border_stays_out_of_conf():
     html = _render(_geo(foliplus={"border": {"mode": "follow_fill"}}))
     entry = _conf(html)["data"][0]
     assert "border" not in entry
+
+
+def test_declared_border_solid_color_and_weight_are_read():
+    layer = _geo(
+        foliplus={"border": {"mode": "solid", "color": "#FF0000", "weight": 2}}
+    )
+    assert declared_border(layer, "Declared") == {
+        "mode": "solid",
+        "color": "#ff0000",
+        "weight": 2,
+    }
+
+
+def test_declared_fill_solid_color_is_read():
+    layer = _geo(foliplus={"fill": {"mode": "solid", "color": "#ff0000"}})
+    assert declared_fill(layer, "Declared") == {"mode": "solid", "color": "#ff0000"}
+
+
+def test_declared_fill_value_mode_is_read():
+    layer = _geo(foliplus={"fill": {"field": "score", "scheme": "Reds"}})
+    assert declared_fill(layer, "Declared") == {"mode": "value", "field": "score"}
+
+
+def test_undeclared_fill_is_none_without_a_warning():
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        assert declared_fill(_geo(), "Declared") is None
+
+    assert caught == []
+
+
+def test_invalid_fill_warns_and_reads_none():
+    with pytest.warns(UserWarning, match="fill"):
+        assert (
+            declared_fill(_geo(foliplus={"fill": {"mode": "nope"}}), "Declared") is None
+        )
+
+
+def test_fill_stays_out_of_conf():
+    # Same channel as border: the fill declaration is read by the JS panel off
+    # layer.options.foliplus, so CONF must not carry a fill key.
+    entry = _conf(
+        _render(_geo(foliplus={"fill": {"mode": "solid", "color": "#ff0000"}}))
+    )["data"][0]
+    assert "fill" not in entry
+
+
+def test_declared_fill_and_border_reach_the_rendered_layer_options():
+    # The declaration channel is the layer's own JS options (the rendered
+    # CONF): the panel reads it off layer.options.foliplus, so the new
+    # subkeys must survive the render verbatim.
+    html = _render(
+        _geo(
+            foliplus={
+                "fill": {"mode": "solid", "color": "#ff0000", "opacity": 0.5},
+                "border": {"mode": "solid", "color": "#00ff00", "weight": 2},
+            }
+        )
+    )
+    namespace = _declared_namespace(html)
+    assert namespace["fill"] == {
+        "mode": "solid",
+        "color": "#ff0000",
+        "opacity": 0.5,
+    }
+    assert namespace["border"] == {
+        "mode": "solid",
+        "color": "#00ff00",
+        "weight": 2,
+    }
 
 
 # ── marker_color declaration (audit #12: the chassis preset palette is not

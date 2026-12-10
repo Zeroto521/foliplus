@@ -17,9 +17,15 @@
 // geometry class for mode resolution. The per-dimension gates are the parity
 // source of truth; this reader mirrors them exactly (locked by the parity
 // test), so the row presence never changes when a dim joins the projection.
-// The remaining consumer migration (S2 gate move) is out of scope here.
+// The per-dimension gates are now `capabilityGate` over this projection (the
+// S2 gate move); other consumers of the old gate aliases migrate separately.
 import type { LayerUI } from "../surface.js";
-import { EMPTY_DIMS, type StyleDims, projectDims } from "./dimTable.js";
+import {
+  EMPTY_DIMS,
+  type StyleDimKey,
+  type StyleDims,
+  projectDims,
+} from "./dimTable.js";
 import { isColorBasemap } from "./fillAuthor.js";
 
 /** The surface geometry classification published for the S3 mode resolver.
@@ -46,7 +52,7 @@ interface StyleCapability {
    *  missing (all-false short circuit). `"basemap"` is a UI synthesis, not a
    *  surface-native `geometryType()` value. */
   geometry: StyleGeometry;
-  /** The layer publishes styleSetters (third-party canvas layers: Heatmap,
+  /** The layer publishes styleApply (third-party canvas layers: Heatmap,
    *  Measure) — the menu's delegation gate. */
   styleDelegation: boolean;
 }
@@ -73,10 +79,19 @@ const styleCapability = (ui: LayerUI, layerId: string): StyleCapability => {
     : (surface.geometryType() as StyleGeometry);
   return {
     dims: projectDims(caps),
-    styleDelegation:
-      !!layerInfo.styleSetters && Object.keys(layerInfo.styleSetters).length > 0,
+    styleDelegation: typeof layerInfo.styleApply === "function",
     geometry,
   };
 };
 
-export { styleCapability };
+/** The one gate implementation for a style dimension: exactly the
+ *  capability-projection bit for that dim. The dim's capability slot and
+ *  tier live in PANEL_FACT (dimTable), so a gate never restates the
+ *  dim -> capability slot mapping; it only names the dim it gates. */
+const capabilityGate = (
+  key: StyleDimKey,
+): ((ui: LayerUI, layerId: string) => boolean) => {
+  return (ui, layerId) => styleCapability(ui, layerId).dims[key];
+};
+
+export { capabilityGate, styleCapability };

@@ -26,10 +26,11 @@
   // the registry view alone cannot answer "is it on the map" -- the manager's
   // own resolver has to. A null here means the row's layer was never
   // resolved, which no reload can honor.
+  const mgr = window.__layerCtrl && window.__layerCtrl.mgr;
   const resolve = id => {
-    if (api && api.findLayer) {
+    if (mgr) {
       try {
-        const layer = api.findLayer(id);
+        const layer = mgr.findLayer(id);
         if (layer) return !!map.hasLayer(layer);
       } catch {
         // fall through to the direct lookups
@@ -73,6 +74,14 @@
     mapCount: map ? Object.keys(map._layers).length : null,
     storage: Object.keys(localStorage)
       .filter(k => k.includes("foliplus"))
-      .reduce((a, k) => ((a[k] = localStorage.getItem(k)), a), {}),
+      .reduce((a, k) => {
+        const raw = localStorage.getItem(k);
+        try {
+          a[k] = JSON.stringify(JSON.parse(raw));
+        } catch {
+          a[k] = raw;
+        }
+        return a;
+      }, {}),
   };
 };

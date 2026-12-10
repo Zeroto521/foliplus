@@ -1,5 +1,6 @@
+// control/MeasureControl/mode/distance — distance mode: click to place nodes, double-click to finish, one label per segment.
 import * as CONST from "../const.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import { attachDistanceUI } from "../ui/index.js";
 import * as Util from "../util.js";
 import { PreviewMode } from "./base.js";
@@ -107,7 +108,7 @@ class DistanceMode extends PreviewMode {
     ) as L.Polyline;
     let previewDistLabel: L.Marker | null = null;
 
-    this._cleanup = () => {
+    this.modeCleanup = () => {
       unbindMapEvents(this.map, distEvents);
       this.layers.removeLayer(previewLine);
       this.clearCursorNode();
@@ -189,7 +190,7 @@ class DistanceMode extends PreviewMode {
       // The drawing-phase cleanup (set in start()) would remove the finalized
       // polyline/nodes, so replace it with a no-op.
       // eslint-disable-next-line @typescript-eslint/no-empty-function -- neutralizes the drawing-phase cleanup
-      this._cleanup = () => {};
+      this.modeCleanup = () => {};
 
       // Cleanup drawing mode
       unbindMapEvents(this.map, distEvents);
@@ -200,6 +201,15 @@ class DistanceMode extends PreviewMode {
         previewDistLabel = null;
       }
       this.mgr.clearActiveMode();
+    };
+    // Escape with a complete in-flight distance (>=2 points) commits it rather
+    // than discarding it; sparse geometry (0-1 points) returns false so the
+    // caller discards it and drops the empty row.
+    this.finishOnExit = () => {
+      if (this.isFinished) return false;
+      if (points.length < 2) return false;
+      finishDist();
+      return true;
     };
 
     const onDistMove = (event: L.LeafletMouseEvent) => {
@@ -318,7 +328,10 @@ class DistanceMode extends PreviewMode {
   }
 
   /** GeoJSON feature for a distance polyline — properties carry id, totalDistance and segments. */
-  static toGeoFeature(env: ControlEnv, data: MeasureData): GeoJSON.Feature {
+  static toGeoFeature(
+    env: Pick<ControlEnv, "log" | "_">,
+    data: MeasureData,
+  ): GeoJSON.Feature {
     return {
       type: CONST.GEOJSON.FEATURE,
       properties: {

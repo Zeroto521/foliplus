@@ -7,7 +7,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { findOriginDrift, runCli, scan } from "#script/check/event-origin.mjs";
+import {
+  findOriginDrift,
+  runCli,
+  scan,
+  scanCommandSeam,
+  scanEmissionBypass,
+} from "#script/check/event-origin.mjs";
 
 const EVENTS_SRC = 'import { EVENTS } from "#core/event/index.js";\n';
 
@@ -27,7 +33,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   it("accepts a publish with an origin literal", () => {
     const v = check(
       "const bus = new EventBus();\n" +
-        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "user", via: "panel" });\n',
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL });\n',
     );
     expect(v).toHaveLength(0);
   });
@@ -51,7 +57,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   it("flags an operation emit with no origin", () => {
     const v = check(
       "const op = new SettledOperation();\n" +
-        'op.emit(EVENTS.LAYER_ITEM_ADDED, { id: "a" });\n',
+        'op.emit(EVENTS.LAYER_REMOVED, { id: "a" });\n',
     );
     expect(v).toHaveLength(1);
   });
@@ -68,7 +74,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   it("accepts a free-function publish with an origin literal", () => {
     const v = check(
       "const bus = new EventBus();\n" +
-        'publish(bus, EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "programmatic", via: "init" });\n',
+        'publish(bus, EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.INIT });\n',
     );
     expect(v).toHaveLength(0);
   });
@@ -79,11 +85,46 @@ describe("event-origin: bus calls must carry an origin", () => {
     // the identifier/property-access arm returns true.
     const v = check(
       "const bus = new EventBus();\n" +
-        'const ORIGIN = { kind: "user", via: "panel" };\n' +
+        "const ORIGIN = { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL };\n" +
         'bus.emit(EVENTS.LAYER_CHANGE, { id: "a" }, ORIGIN);\n',
     );
     expect(v).toHaveLength(0);
   });
+  it("flags a bare kind/via literal even though the origin is present", () => {
+    // Presence alone is not enough: a string literal satisfies the closed
+    // union but can drift from it silently. The checker must demand a constant.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "intent", via: "panel" });\n',
+    );
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("bare string");
+  });
+
+  it("accepts an origin whose kind/via come from constants", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL });\n',
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("teeth: the bare-k literal stops being reported when the rule is removed", () => {
+    // Negative control: strip the bare-field check from a copy of a publish
+    // snippet and confirm the literal would slip through if the guard regressed.
+    const literal =
+      'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, { kind: "intent", via: "panel" });';
+    const v = check(`const bus = new EventBus();\n${literal}`);
+    expect(v.some(x => x.message.includes("bare string"))).toBe(true);
+    expect(
+      check(
+        `const bus = new EventBus();\n${literal
+          .replace(/"intent"/g, "ORIGIN_KIND.INTENT")
+          .replace(/"panel"/g, "INTENT_VIA.PANEL")}`,
+      ),
+    ).toHaveLength(0);
+  });
+
   it("ignores a call whose event arg is not an EVENTS member", () => {
     // The eventNameOf arm: only `EVENTS.UPPER_SNAKE` spells a semantic event.
     // A lower-case member (`EVENTS.foo`) is not a bus event name — the checker
@@ -114,7 +155,7 @@ describe("event-origin: scan and CLI", () => {
     'import { EVENTS } from "#core/event/index.js";' +
     "\n" +
     "const bus = new EventBus();\n" +
-    "bus.emit(EVENTS.LAYER_CHANGE, { id: 'a' }, { kind: 'user', via: 'panel' });\n";
+    "bus.emit(EVENTS.LAYER_CHANGE, { id: 'a' }, { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL });\n";
 
   const BAD =
     'import { EVENTS } from "#core/event/index.js";' +
@@ -146,7 +187,7 @@ describe("event-origin: scan and CLI", () => {
       try {
         expect(runCli([root])).toBe(0);
         expect(log).toHaveBeenCalledWith(
-          "event-origin: OK \u2014 every publish carries an origin",
+          "event-origin: OK \u2014 every publish carries an origin; command layer has one publish seam; no event-emission bypass",
         );
       } finally {
         log.mockRestore();
@@ -226,5 +267,160 @@ describe("event-origin: scan and CLI", () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("event-origin: command layer publish seam", () => {
+  const src = (rel: string, source: string) => ({ rel, source });
+
+  it("flags a direct bus publish in the command layer", () => {
+    const v = scanCommandSeam([
+      src(
+        "foliplus/js/core/layer/command/filter.ts",
+        'bus.publish(EVENTS.LAYER_CHANGE, { id: "a" }, ORIGIN);',
+      ),
+    ]);
+    expect(v.some(x => x.message.includes("bypasses"))).toBe(true);
+    expect(v.some(x => x.message.includes("stale allowlist"))).toBe(true);
+  });
+
+  it("flags a bare free-function publish in the command layer", () => {
+    // The callee is a plain identifier, not a property access: the name arm
+    // must read the identifier text, not fall through to "".
+    const v = scanCommandSeam([
+      src(
+        "foliplus/js/core/layer/command/filter.ts",
+        "publish(bus, EVENTS.LAYER_CHANGE, { id: 'a' }, ORIGIN);",
+      ),
+    ]);
+    expect(v.some(x => x.message.includes("publish() bypasses"))).toBe(true);
+  });
+
+  it("ignores a computed callee and a non-bus call", () => {
+    // handlers[key]() has no readable name (the "" arm) and console.log is not
+    // a bus call: neither may be reported as a publish bypass.
+    const v = scanCommandSeam([
+      src(
+        "foliplus/js/core/layer/command/present.ts",
+        "handlers[key]();\nconsole.log('ok');",
+      ),
+    ]);
+    expect(v.filter(x => x.message.includes("bypasses"))).toEqual([]);
+  });
+
+  it("flags a direct events reference in the command layer", () => {
+    const v = scanCommandSeam([
+      src(
+        "foliplus/js/core/layer/command/present.ts",
+        "const bus = map.foliplus.events;",
+      ),
+    ]);
+    expect(v.some(x => x.message.includes("event bus directly"))).toBe(true);
+  });
+
+  it("allows the single ports.publish seam in effect.ts", () => {
+    const v = scanCommandSeam([
+      src(
+        "foliplus/js/core/layer/command/effect.ts",
+        "const run = ({ ports }) => ports.publish(1, []);",
+      ),
+    ]);
+    expect(v).toEqual([]);
+  });
+
+  it("reports a stale allowlist entry when the seam call disappears", () => {
+    const v = scanCommandSeam([
+      src("foliplus/js/core/layer/command/apply.ts", "const x = 1;"),
+    ]);
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("stale allowlist entry");
+  });
+
+  it("ignores the same shapes outside the command layer", () => {
+    // Negative control: the rule is scoped to core/layer/command/, so the
+    // controller's own publish does not report (the seam allowlist is still
+    // checked against effect.ts).
+    const v = scanCommandSeam([
+      src(
+        "foliplus/js/control/LayerControl/controller.ts",
+        "bus.publish(EVENTS.LAYER_CHANGE, { id: 'a' }, ORIGIN);",
+      ),
+      src(
+        "foliplus/js/core/layer/command/effect.ts",
+        "const run = ({ ports }) => ports.publish(1, []);",
+      ),
+    ]);
+    expect(v).toEqual([]);
+  });
+});
+
+describe("event-origin: emission funnel", () => {
+  const src = (rel: string, source: string) => ({ rel, source });
+
+  it("flags a Leaflet fire in core/layer", () => {
+    const v = scanEmissionBypass([
+      src("foliplus/js/core/layer/runtime/layerFactory.ts", "map.fire('x');"),
+    ]);
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("event-bus funnel");
+    expect(v[0].line).toBe(1);
+  });
+
+  it("flags a fireEvent in LayerControl", () => {
+    const v = scanEmissionBypass([
+      src("foliplus/js/control/LayerControl/controller.ts", "target.fireEvent('y');"),
+    ]);
+    expect(v.some(x => x.message.includes("fireEvent() emits outside"))).toBe(true);
+  });
+
+  it("flags a raw DOM dispatchEvent outside the allowlist", () => {
+    const v = scanEmissionBypass([
+      src(
+        "foliplus/js/control/LayerControl/domain/x.ts",
+        "el.dispatchEvent(new Event('change'));",
+      ),
+    ]);
+    expect(v).toHaveLength(1);
+  });
+
+  it("allows the two reviewed native change dispatches", () => {
+    const v = scanEmissionBypass([
+      src(
+        "foliplus/js/control/LayerControl/ui/focus/index.ts",
+        "checkbox.dispatchEvent(new Event('change'));",
+      ),
+      src(
+        "foliplus/js/ui/listbox/dropdown.ts",
+        "state.native.dispatchEvent(new Event('change'));",
+      ),
+    ]);
+    expect(v).toEqual([]);
+  });
+
+  it("reports a stale allowlist entry when the native dispatch disappears", () => {
+    const v = scanEmissionBypass([
+      src("foliplus/js/control/LayerControl/ui/focus/index.ts", "const x = 1;"),
+      src(
+        "foliplus/js/ui/listbox/dropdown.ts",
+        "state.native.dispatchEvent(new Event('change'));",
+      ),
+    ]);
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("stale allowlist entry dispatchEvent()");
+  });
+
+  it("ignores the same shapes outside foliplus/js", () => {
+    const v = scanEmissionBypass([src("test/js/guard/x.test.ts", "map.fire('x');")]);
+    expect(v).toEqual([]);
+  });
+
+  it("teeth: a bus-only source has no bypass", () => {
+    const v = scanEmissionBypass([
+      src(
+        "foliplus/js/core/layer/command/apply.ts",
+        "publish(bus, EVENTS.LAYER_CHANGE, {}, ORIGIN);",
+      ),
+    ]);
+    expect(v).toEqual([]);
   });
 });

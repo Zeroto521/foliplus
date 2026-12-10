@@ -1,13 +1,8 @@
 // Unit tests for core/layer/intent — the per-layer intent domain, focused
 // on the value-based fill ramp's two modes (numeric / category).
 import { describe, expect, it } from "vitest";
-import {
-  INTENT,
-  LIVE,
-  STYLE_MODE,
-  isIconIntent,
-  isValueConfig,
-} from "#core/layer/index.js";
+import { INTENT, STYLE_MODE, isIconIntent, isValueConfig } from "#core/layer/index.js";
+import { LIVE } from "#control/LayerControl/domain/dimensionVocabulary.js";
 
 const NUMERIC = {
   kind: "numeric",

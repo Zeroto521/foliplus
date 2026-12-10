@@ -13,6 +13,11 @@
 // live in ./label.ts, ./opacity.ts, ./zoomRange.ts, ./delegated.ts;
 // frame-level helpers (reset footer, rail positioning) live in ./frame.ts.
 import { NO_DELTA, type ProjectionDelta, notifyDelta } from "../apply.js";
+import {
+  clearSurface,
+  openSurface,
+  registerSurfaceCloser,
+} from "../overlayPanel/openSurface.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { disposeBorderRow, resetLayerBorder } from "./border.js";
@@ -21,9 +26,10 @@ import { disposeFillRow, resetLayerFill } from "./fill.js";
 import { appendResetFooter } from "./frame.js";
 import { resetLayerIcon, syncColorRowVisibility } from "./icon.js";
 import { resetLayerIconColor } from "./iconColor.js";
-import { applyPatch, layerFields, resetStyleLabel, syncFormatRow } from "./label.js";
+import { layerFields, resetStyleLabel, syncFormatRow } from "./label.js";
 import { resetLayerMarkerColor } from "./markerColor.js";
 import { resetLayerOpacity } from "./opacity.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { DIM_ORDER, LABEL_DIM_ORDER, gatedRows } from "./registry.js";
 import { syncResetButton } from "./resetState.js";
 import { resetLayerSize } from "./size.js";
@@ -33,34 +39,39 @@ import { resetLayerZoomRange, syncZoomRangeRow } from "./zoomRange.js";
 import { EVENTS } from "#core/event/index.js";
 import { resolveSelectedField } from "#core/label/index.js";
 import {
-  type Dismiss,
-  type PanelController,
-  attachPanel,
-  bindPanelPress,
-  createPanel,
-  createRowPanel,
-  pinRowPanel,
-  unpinRowPanel,
-} from "#core/leaflet/index.js";
+  DIM,
+  borderPatchFromProvider,
+  labelPatchFromProvider,
+} from "#core/layer/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
+import { normalizeHexColor } from "#platform/color.js";
 import {
   LABEL_SIZE,
   PANEL_CLASS,
   bindLiveColor,
   bindLiveNumber,
+  createRowPanel,
   finishPanelReset,
   finishSlidersIn,
   firstUsableControl,
-  normalizeHexColor,
+  pinRowPanel,
+  unpinRowPanel,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
+import {
+  type Dismiss,
+  type PanelController,
+  attachPanel,
+  bindPanelPress,
+  createPanel,
+} from "#control/LayerControl/ui/panelController.js";
 
 /** Build the style panel DOM for a layer. Returns null when the layer owns
  *  neither a capable Label dimension nor a capable Layer dimension. */
 const renderStylePanel = (ui: LayerUI, layerId: string): HTMLElement | null => {
   // Third-party canvas layers (heatmap, measure) declare their own controls
-  // via styleSetters — render those instead of the label panel.
+  // via styleApply — render those instead of the label panel.
   if (styleCapability(ui, layerId).styleDelegation) {
     return renderDelegatedStylePanel(ui, layerId);
   }
@@ -138,7 +149,7 @@ const bindStylePanel = (
   );
 
   const delegated = styleCapability(ui, layerId).styleDelegation;
-  // Annotation color/size commit live, same bindLive* recipe as the
+  // Label color/size commit live, same bindLive* recipe as the
   // heatmap panel and the delegated drawer.
   if (!delegated) {
     const colorEl = panel.querySelector(
@@ -146,7 +157,7 @@ const bindStylePanel = (
     ) as HTMLInputElement | null;
     if (colorEl) {
       bindLiveColor(colorEl, value => {
-        applyPatch(ui, layerId, { color: normalizeHexColor(value) });
+        ui.c.setLabel(layerId, { color: normalizeHexColor(value) });
       });
     }
     const sizeEl = panel.querySelector(
@@ -157,7 +168,7 @@ const bindStylePanel = (
         min: LABEL_SIZE.SIZE_MIN,
         max: LABEL_SIZE.SIZE_MAX,
         fallback: LABEL_SIZE.SIZE_DEFAULT,
-        onCommit: value => applyPatch(ui, layerId, { size: value }),
+        onCommit: value => ui.c.setLabel(layerId, { size: value }),
       });
     }
   }
@@ -196,12 +207,12 @@ const bindStylePanel = (
       if (fmtRow) {
         syncFormatRow(fields, fmtRow, resolveSelectedField(chosen, fields));
       }
-      applyPatch(ui, layerId, { show });
+      ui.c.setLabel(layerId, { show });
     } else if (
       t instanceof HTMLInputElement &&
       t.classList.contains(CONST.CLASSES.STYLE_COLLIDE_INPUT)
     ) {
-      applyPatch(ui, layerId, { collide: t.checked });
+      ui.c.setLabel(layerId, { collide: t.checked });
     } else if (
       t instanceof HTMLSelectElement &&
       t.classList.contains(CONST.CLASSES.STYLE_FIELD_SELECT)
@@ -219,7 +230,7 @@ const bindStylePanel = (
       const fmtSel = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FORMAT_SELECT}`,
       ) as HTMLSelectElement | null;
-      applyPatch(ui, layerId, {
+      ui.c.setLabel(layerId, {
         field: t.value,
         ...(fmtSel ? { format: fmtSel.value as NumberStyle } : {}),
       });
@@ -227,7 +238,7 @@ const bindStylePanel = (
       t instanceof HTMLSelectElement &&
       t.classList.contains(CONST.CLASSES.STYLE_FORMAT_SELECT)
     ) {
-      applyPatch(ui, layerId, { format: t.value as NumberStyle });
+      ui.c.setLabel(layerId, { format: t.value as NumberStyle });
     } else {
       return;
     }
@@ -300,14 +311,20 @@ const bindStylePanel = (
           },
           () => {
             if (delegated) {
-              // Call each setter with its Python CONFIG default. The components
-              // own the values — never write localStorage or label config here.
+              // Hand the Python CONFIG defaults to the component's one style
+              // write hook. The component owns the values — never write
+              // localStorage or label config here.
               const layerInfo = ui.c.layerRegistry.get(layerId);
-              const setters = layerInfo?.styleSetters;
+              const apply = layerInfo?.styleApply;
               const defaults = layerInfo?.styleDefaultsProvider?.() ?? {};
-              if (setters) {
-                for (const [key, setter] of Object.entries(setters)) {
-                  if (key in defaults) setter(defaults[key]);
+              if (apply && Object.keys(defaults).length > 0) {
+                const label = labelPatchFromProvider(defaults);
+                const border = borderPatchFromProvider(defaults);
+                if (label || border) {
+                  apply({
+                    ...(label ? { label } : {}),
+                    ...(border ? { border } : {}),
+                  });
                 }
               }
             } else {
@@ -400,7 +417,7 @@ const bindStylePanel = (
   // hook also serves basemap switches, which re-price every layer's range
   // without firing zoomend — see listPanel/visibility.js.
   const zoomRangeRow = panel.querySelector(
-    '[data-style-dim="zoomRange"]',
+    `[${STYLE_DIM_ATTR}="${DIM.ZOOM_RANGE}"]`,
   ) as HTMLElement | null;
   if (zoomRangeRow) {
     ui.overlayPanel.styleZoomEndHandler = () => {
@@ -437,16 +454,15 @@ const openStylePanel = (ui: LayerUI, layerId: string): void => {
   ui.overlayPanel.stylePanelEl = panel;
   // Division of labour (single authority, no overlap): the PanelController
   // owns the dismissal contract (outside press, Escape, closeFromClick,
-  // swallowPress, rank, exclusiveGroup, clearsCursorOnClose). The component
-  // fields keep the display state (item/panel/layerId) and the detach pipe
-  // (each close detaches exactly once so the next open can re-attach) — a
-  // controller is rebuilt per open, so it is not a persistent handle. Slices
-  // 1-2 removed the inline register object (the true double bookkeeping);
-  // these fields are not a second open/closed state.
+  // swallowPress, rank, exclusiveGroup, clearsCursorOnClose). "What is open"
+  // lives in the one state machine (overlayPanel/openSurface.ts); the record
+  // there carries the display handles (item / panel / layerId), and the detach
+  // pipe is the *OverlayUnregister resource below (each close detaches exactly
+  // once so the next open can re-attach). A controller is rebuilt per open, so
+  // it is not a persistent handle.
   const controller: PanelController = createPanel({
     owner: "layer",
     localId: "style",
-    rank: 500,
     exclusiveGroup: "map:panel",
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "mousedown" } satisfies Partial<Dismiss>,
@@ -465,7 +481,7 @@ const openStylePanel = (ui: LayerUI, layerId: string): void => {
 
   bindStylePanel(ui, layerId, panel, controller);
 
-  ui.overlayPanel.stylePanelLayerId = layerId;
+  openSurface(ui, { kind: "style", layerId });
   // Same PanelController wiring: the dismissal contract and registry identity
   // live on the controller (dismiss outsidePress "mousedown"); attachPanel
   // generates the entry (id "layer.style") and returns the detach.
@@ -535,8 +551,9 @@ const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
   // before the panel disappears: closing is a commit boundary, not a cancel
   // (reset cancels explicitly). One hook covers every face, scoped to this UI
   // so another map's same-id frame is never flushed or dropped.
-  if (ui.overlayPanel.stylePanelLayerId) {
-    flushStyleDimApplies(ui.overlayPanel.stylePanelLayerId, ui);
+  const openLayerId = ui.overlayPanel.stylePanelLayerId;
+  if (openLayerId) {
+    flushStyleDimApplies(openLayerId, ui);
   }
   ui.overlayPanel.styleOverlayUnregister?.();
   ui.overlayPanel.styleOverlayUnregister = null;
@@ -549,6 +566,10 @@ const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
   ui.overlayPanel.styleRefresh = null;
   ui.overlayPanel.styleResetSync = null;
   ui.overlayPanel.styleZoomEndHandler = null;
+  // Clear the surface before the DOM work: a rebuild calls this close even when
+  // the panel was already detached, and a detached panel is still a closed
+  // surface.
+  clearSurface(ui, "style");
   // Flushing the panel's live slider sessions can announce, and a subscriber
   // that destroys the manager mid-notify has already nulled the container.
   // Skip the lookup rather than deref null; the DOM is gone either way.
@@ -556,10 +577,7 @@ const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
   const panel = container?.querySelector(
     `.${CONST.CLASSES.STYLE_PANEL}`,
   ) as HTMLElement | null;
-  if (!panel) {
-    ui.overlayPanel.stylePanelLayerId = null;
-    return;
-  }
+  if (!panel) return;
   const item = panel.closest(CONST.SEL.LAYER_ITEM) as HTMLElement | null;
   // The ramp detail's scheme picker owns document-level listeners while its
   // listbox is open; the panel is being removed, so destroy it first or the
@@ -573,11 +591,14 @@ const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
   // value, and removing the panel (and with it the pointer capture) would drop
   // the change event. Only a session that actually moved emits.
   finishSlidersIn(panel);
-  ui.overlayPanel.stylePanelLayerId = null;
   unpinRowPanel(item);
   panel.remove();
   if (setFocus) item?.focus();
 };
+
+// The state machine's close dispatch for this kind. setFocus stays false:
+// being replaced by another surface is not a user dismissal.
+registerSurfaceCloser("style", ui => closeStylePanel(ui, false));
 
 export { closeStylePanel, openStylePanel, refreshStylePanel };
 

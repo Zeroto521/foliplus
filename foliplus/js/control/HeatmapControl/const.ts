@@ -2,6 +2,7 @@
 // ``import * as CONST`` so callers keep the ``CONST.X`` access pattern.
 // Only pure static constants live here; CONFIG-derived values are accessed
 // via ``CONFIG.*`` directly in the consuming code.
+import { scopedStorageKey } from "#platform/storage.js";
 import { DEFAULT_LABEL_COLOR, LABEL_SIZE } from "#ui/index.js";
 
 const TIMING = {
@@ -55,7 +56,7 @@ const LABEL = {
 
 const CLASSES = {
   // foliplus-hidden, -form-inline and -section-divider are the shared panel
-  // vocabulary (ui/panelClassName); foliplus-is-collapsed/-expanded/-active
+  // vocabulary (ui/panel/className); foliplus-is-collapsed/-expanded/-active
   // are the shared panel state vocabulary. They are not component classes.
   PLACEHOLDER_OPTION: "foliplus-heatmap-placeholder-opt",
   SCHEME_DROPDOWN_ITEM: "foliplus-heatmap-scheme-dropdown-item",
@@ -89,11 +90,15 @@ const SEL = {
   SCHEME_BAR_INNER: ".foliplus-heatmap-scheme-bar-inner",
 };
 
+/** The storage-key suffix for this component's persistent record. */
+const STORAGE_SUFFIX = "heatmap" as const;
+
 /** Persistent storage key for heatmap configuration + the record shape's
  * version stamp (positive integer, incremented only when the record shape
- * changes; readers accept older/unknown values and never migrate). */
-const STORAGE = { KEY: `foliplus_heatmap_${map.getContainer().id}` };
-const RECORD_VERSION = 2;
+ * changes; the reader accepts only the current version and discards an older
+ * or pre-envelope record — no migration). */
+const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
+const RECORD_VERSION = 3;
 
 const DATA_ATTR = {
   LAYER: "data-heatmap-layer",

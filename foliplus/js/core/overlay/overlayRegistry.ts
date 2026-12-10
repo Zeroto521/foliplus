@@ -1,31 +1,35 @@
 // core/overlay/overlayRegistry — one dispatcher for the floating surfaces.
 //
-// Why this is split from core/overlay.ts: that module is the stable leaf
-// predicate ("is this press inside my panel plus my portals") and already
-// shared by every panel and the scheme picker. This module owns the mutable
-// half — which surfaces exist, which are open, the two press phases and the
-// document capture Escape dispatcher. Keeping them apart means a panel
+// Two modules share this directory, split by mutability. pressInside.ts is
+// the stable leaf predicate ("is this press inside my panel plus my portals")
+// and is already shared by every panel and the scheme picker. This module owns
+// the mutable half — which surfaces exist, which are open, the two press phases
+// and the document capture Escape dispatcher. Keeping them apart means a panel
 // migration cannot accidentally change the containment rule, and the leaf
 // predicate stays importable without pulling in listener lifetime, ordering
-// tables or per-map singletons.
+// tables or per-map singletons. (The old core/overlay.ts single file is gone;
+// core/overlay/index.ts is the barrel, so there is no duplicate namespace.)
 //
-// A sibling file rather than a core/overlay/ subdirectory: the shared-registry
-// generator derives the published namespace from the top-level core name, so a
-// directory called "overlay" next to core/overlay.ts would emit the same
-// coreoverlay symbol twice and fail the common bundle. Keeping the registry as
-// core/overlayRegistry.ts preserves the split without touching the build's
-// namespace model.
+// Not the same lock as core/lifecycle/mode.ts: this registry owns
+// mutually-exclusive *overlays* (same exclusiveGroup = single-open, ordered by
+// ESC_PRIORITY, the highest surface wins the Escape), while the mode manager
+// owns mutually-exclusive *tool modes* across components (one active mode per
+// map plus the interaction lock). Different layers — do not merge them.
 //
 // Ownership is per-entry, never global: a press inside panel B still dismisses
 // panel A, because A only knows its own DOM. The one ordered table here is
 // ESC_PRIORITY (higher rank = closer to the top), used to pick the owning
 // entry and as the deterministic fallback when two open entries contain the
 // same target. Registration order is never the order surfaces are consulted.
+import { rankForId } from "./panelRank.js";
 import { isInsideOverlay } from "./pressInside.js";
+import { isNativeEditor } from "#platform/inputOwnership.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("Overlay");
 
+/** Kept exported: it is a field of OverlayEntry and a callback parameter, so a
+ *  consumer typing an entry needs the name. */
 type OverlayPhase = "mousedown" | "click";
 
 /** Only one Escape scope exists today; kept explicit so the Export crop can
@@ -34,7 +38,9 @@ type EscScope = "document";
 
 /** One press, as seen by the predicates. `consume()` marks the press handled;
  *  the dispatcher then stops walking and the press keeps its native behaviour
- *  (both dispatchers are passive — they never call preventDefault). */
+ *  (both dispatchers are passive — they never call preventDefault).
+ *
+ *  Kept exported: a press callback parameter on OverlayEntry. */
 interface OverlayPress {
   phase: OverlayPhase;
   target: Node;
@@ -94,7 +100,8 @@ interface OverlayEntry {
   escapeRank?: number;
 }
 
-/** Payload of every Escape the dispatcher finished with, handled or not. */
+/** Payload of every Escape the dispatcher finished with, handled or not.
+ *  Kept exported: the payload of the public onEscapeHandled callback. */
 interface EscapeHandled {
   /** True when a surface was closed (or an editor passthrough took the key). */
   handled: boolean;
@@ -140,18 +147,9 @@ type OverlayId = (typeof OVERLAY_IDS)[keyof typeof OVERLAY_IDS];
  *  open; the heatmap scheme picker (840) still ranks above every non-picker
  *  surface. Both remain in the picker band above LAYER_MENU (800).
  */
-const ESC_PRIORITY: Readonly<Record<OverlayId, number>> = {
-  [OVERLAY_IDS.LAYER_RENAME]: 900,
-  [OVERLAY_IDS.LAYER_PICKER_DROPDOWN]: 850,
-  [OVERLAY_IDS.BORDER_PICKER_DROPDOWN]: 845,
-  [OVERLAY_IDS.HEATMAP_PICKER_DROPDOWN]: 840,
-  [OVERLAY_IDS.LAYER_MENU]: 800,
-  [OVERLAY_IDS.LAYER_FILTER]: 700,
-  [OVERLAY_IDS.LAYER_ATTRS]: 600,
-  [OVERLAY_IDS.LAYER_STYLE]: 500,
-  [OVERLAY_IDS.LAYER_FOCUS]: 400,
-  [OVERLAY_IDS.EXPORT_CROP]: 300,
-};
+const ESC_PRIORITY: Readonly<Record<OverlayId, number>> = Object.fromEntries(
+  Object.values(OVERLAY_IDS).map(id => [id, rankForId(id)]),
+) as Readonly<Record<OverlayId, number>>;
 
 /** Rank of an id, or -Infinity for an id the table does not know (sorts last). */
 const orderOf = (id: string): number =>
@@ -182,6 +180,7 @@ const OVERLAY_ESCAPE_EXEMPTIONS: Readonly<Partial<Record<OverlayId, string>>> = 
     "never registers as a floating surface (reserved at M4 per escScope)",
 };
 
+/** Kept exported: the return type of ensureOverlayRegistry. */
 interface OverlayRegistry {
   /** Register one surface. Returns its unregister; calling it twice is a no-op
    *  and a stale unregister cannot remove a newer entry with the same id. A
@@ -217,11 +216,13 @@ const nodeOf = (target: EventTarget | null): Node | null => {
 const elementOf = (target: Node): Element | null =>
   target.nodeType === 1 ? (target as Element) : target.parentElement;
 
-const isEditable = (target: Node): boolean => {
-  const element = elementOf(target)!;
-  const tag = element.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-  return element instanceof HTMLElement && element.isContentEditable;
+/** Whether Escape belongs to a native editor under the target. The editor
+ *  definition lives in platform/inputOwnership (one owner for both key
+ *  dispatch and this passthrough); a target that is not an element - the
+ *  document itself is a real keydown target - is not an editor. */
+const isEditable = (target: Node | null): boolean => {
+  const element = target ? elementOf(target) : null;
+  return element !== null && isNativeEditor(element);
 };
 
 /** Containment is asked of the panels only. A node the surface portalled
@@ -498,7 +499,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
       this.notifyEscape({ handled: false, entryId: null, target, origin: "capture" });
       return;
     }
-    if (top.escPassthroughOnEditable && isEditable(target!)) {
+    if (top.escPassthroughOnEditable && isEditable(target)) {
       // The editor keeps Escape (commit/cancel) and the dispatch consumes
       // nothing; the row cursor still hears today's outcome — a handled close
       // for cursor purposes — exactly once.
@@ -549,13 +550,7 @@ const ensureOverlayRegistry = (map: L.Map): OverlayRegistry => {
   return registry;
 };
 
-export {
-  ESC_PRIORITY,
-  OVERLAY_ESCAPE_EXEMPTIONS,
-  OVERLAY_IDS,
-  ensureOverlayRegistry,
-  orderOf,
-};
+export { ESC_PRIORITY, OVERLAY_ESCAPE_EXEMPTIONS, OVERLAY_IDS, ensureOverlayRegistry };
 export type {
   EscapeHandled,
   OverlayEntry,

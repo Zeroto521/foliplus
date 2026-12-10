@@ -8,12 +8,19 @@
 // same mechanism as ./search.ts; declared in type/global.d.ts.
 import { CLASSES } from "../const.js";
 import type { ResultItem } from "../type.js";
+import { ownLayer, releaseMarkerLayers } from "./owned.js";
 import { type SearchControlCtx } from "./util.js";
 import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
 import { mountFloating } from "#platform/floating.js";
-import { applyOptionRowA11y, nextOptionId, placeSurface } from "#ui/index.js";
+import { dropdownSurface, fullscreenSurface } from "#platform/fullscreen.js";
+import {
+  applyOptionRowA11y,
+  nextOptionId,
+  placeSurface,
+  publishScrollbarLane,
+} from "#ui/index.js";
 
 // listCursor lives on SearchControl but not on SearchControlState; panel.ts
 // only touches it at panel-lifecycle boundaries (destroy on teardown, refresh
@@ -28,38 +35,27 @@ type CursorAware = SearchControlCtx & {
  * clears the search input, mirroring MeasureControl / LocateControl UX.
  */
 const attachSearchDelIcon = (ctrl: SearchControlCtx, latlng: L.LatLngExpression) => {
-  if (ctrl.delIcon) {
-    map.removeLayer(ctrl.delIcon);
-    ctrl.delIcon = null;
-  }
   const clearSearch = () => {
-    if (ctrl.marker) {
-      map.removeLayer(ctrl.marker);
-      ctrl.marker = null;
-    }
-    if (ctrl.delIcon) {
-      map.removeLayer(ctrl.delIcon);
-      ctrl.delIcon = null;
-    }
+    releaseMarkerLayers(ctrl);
     ctrl.inp.value = "";
     ctrl.inp.focus();
   };
   // The ✕ is hidden by default and only appears while the popup is open,
   // matching MeasureControl / LocateControl marker UX.
-  ctrl.delIcon = mountDelIcon(
-    latlng,
-    { title: ctrl._("foliplus.close_label"), iconAnchor: DEL_ICON_MARKER_ANCHOR },
-    m => map.addLayer(m),
-    clearSearch,
-    ctrl.marker,
+  ownLayer(
+    ctrl,
+    "delIcon",
+    mountDelIcon(
+      latlng,
+      { title: ctrl._("foliplus.close_label"), iconAnchor: DEL_ICON_MARKER_ANCHOR },
+      m => map.addLayer(m),
+      clearSearch,
+      ctrl.marker,
+    ),
   );
 };
 
 const removePanel = (ctrl: SearchControlCtx) => {
-  if (ctrl.throttleTimer) {
-    clearTimeout(ctrl.throttleTimer);
-    ctrl.throttleTimer = null;
-  }
   if (ctrl.panelFloating) {
     ctrl.panelFloating.release();
     ctrl.panelFloating = null;
@@ -103,6 +99,10 @@ const positionPanel = (ctrl: SearchControlCtx) => {
   });
   panel.style.maxWidth = `${placement.maxWidth}px`;
   panel.style.maxHeight = `${placement.maxHeight}px`;
+  // Publish the stable gutter's measured lane on the panel: the result row
+  // extends its hover/active wash into it (SearchControl.css), so the highlight
+  // reaches the inner border without the layout re-insetting on scroll.
+  publishScrollbarLane(panel);
 };
 
 const renderResults = (ctrl: SearchControlCtx, results: ResultItem[]) => {
@@ -112,26 +112,33 @@ const renderResults = (ctrl: SearchControlCtx, results: ResultItem[]) => {
   }
 
   if (!ctrl.panelWrap) {
+    // One container identity for the initial host and the surface contract:
+    // fullscreenSurface(scope) relates native/pseudo surfaces to this scope.
+    const container = map.getContainer();
     ctrl.panelWrap = dom.el("div", {
       class: CLASSES.RESULT_PANEL,
-      parent: map.getContainer(),
+      parent: fullscreenSurface(container),
       onclick: (event: Event) => event.stopPropagation(),
     });
     // The result panel is a floating layer: it must never pan or zoom the map
     // beneath it. mountFloating is the single mount entry — it auto-binds the
     // unified gesture containment (wheel + touch) and owns the re-pin / re-seat
     // lifecycle. The panel is position: fixed, so mounting on the covering
-    // host (body) keeps the same visual position; re-pin is idempotent for a
-    // fixed element (positionPanel recomputes the same rect).
+    // host keeps the same visual position; re-pin is idempotent for a
+    // fixed element (positionPanel recomputes the same rect). Passing the
+    // scoped surface makes re-seat listen to native AND pseudo transitions;
+    // the default listener only hears native fullscreenchange.
     ctrl.panelFloating = mountFloating({
       root: ctrl.panelWrap,
       anchor: ctrl.ctrl,
       position: () => positionPanel(ctrl),
+      surface: dropdownSurface(container),
       // No portal-root registration: the search panel does not portal.
     });
   }
 
-  ctrl.panelWrap.innerHTML = "";
+  // Clear the owned panel before the dom.el result rebuild.
+  ctrl.panelWrap.replaceChildren();
   ctrl.selectedIdx = -1;
 
   // Retained so Enter reuses the keyboard selection instead of re-geocoding.

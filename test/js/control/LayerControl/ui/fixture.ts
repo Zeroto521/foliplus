@@ -1,18 +1,64 @@
-import { afterEach, vi } from "vitest";
-import { ROLE, folderLayoutKey } from "#core/layer/index.js";
+import { makeConfig } from "../../config-fixture.js";
+import { afterEach, beforeEach, vi } from "vitest";
+import {
+  ROLE,
+  folderDocKey,
+  normalizeFolderName,
+  orderKeyOf,
+  rankBetween,
+  rankStart,
+} from "#core/layer/index.js";
 import { type OverlayRegistry, ensureOverlayRegistry } from "#core/overlay/index.js";
+import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.js";
+import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
+
+// LayerControl reads its required author fields directly from CONFIG; seed the
+// generated LayerControl defaults over the shared SearchControl baseline.
+beforeEach(() => {
+  const w = window as { CONFIG?: Record<string, unknown> };
+  w.CONFIG = { ...makeConfig("LayerControl"), ...w.CONFIG };
+});
 
 /** Translator env for LayerUI constructed in tests — mirrors the identity
  *  translators the old NO_OP_ENV default provided, so `ui.T("key")` reads
  *  `LayerControl.key` and `ui._("key")` reads `key`. */
+const SYNC_FILTER_FRAME: FrameScheduler = {
+  schedule: flush => {
+    flush();
+    return 0;
+  },
+  cancel: () => {},
+};
+
+/** Fold opinions live in the layer_doc `ui` domain. */
+export const seedControlFold = (
+  foldedRoles: Record<string, boolean>,
+  foldedFolders: Record<string, boolean> = {},
+): void => {
+  window.localStorage.setItem(
+    ControlStatePersistence.storageKey,
+    JSON.stringify({
+      version: 1,
+      ui: { foldedRoles, foldedFolders },
+    }),
+  );
+};
+
 export const TEST_ENV = {
   T: (key: string) => `LayerControl.${key}`,
   _: (key: string) => key,
   log: createLogger("LayerControl"),
+  // Read CONFIG at construction time: tests replace window.CONFIG per case.
+  // The global baseline is a SearchControl payload, so LayerControl defaults
+  // come from the generated fixture (same Python schema) before overrides.
+  get config(): ConfigLayer {
+    return { ...makeConfig("LayerControl"), ...CONFIG } as ConfigLayer;
+  },
 };
 
 class GridLayer {
@@ -249,7 +295,7 @@ const UI_DATA_PROPS = new Set([
  *  nothing and cannot throw.
  *
  *  Explicit overrides win: pass the collaborators the act actually reads
- *  (`intentStore`, `runtimeStore`, a seeded `applyUserState`) and they are
+ *  (`intentStore`, `runtimeStore`, a seeded `applyIntentState`) and they are
  *  served as-is; only the gaps are auto-stubbed. Data fields stay absent — see
  *  `UI_DATA_PROPS` — so a truthiness guard in the controller answers "there is
  *  no panel here" instead of "the panel is a function". */
@@ -266,36 +312,313 @@ export const makeDerivedUI = (overrides: Record<string, unknown> = {}): LayerUI 
   }) as unknown as LayerUI;
 };
 
+/** Convert a persisted layout-mirror document into the ordered tree that
+ *  now drives the panel. The layout-mirror block order (folder keys and
+ *  `layer:<id>` root-layer entries) becomes the role's node sequence; folder
+ *  children are left empty for the controller boot to fill from each layer's
+ *  declared folder. Only the UI fixture needs this — production persists the
+ *  tree directly, and a legacy record is dropped and rebuilt as the default. */
+const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> => {
+  const folders = Array.isArray(doc.folders)
+    ? (doc.folders as Array<{ key: string }>)
+    : [];
+  const folderKeys = new Set(folders.map(f => f.key));
+  const order = (doc.order ?? {}) as Record<string, unknown[]>;
+  const blocks: Record<string, unknown> = {};
+  for (const f of folders) blocks[f.key] = { kind: "folder", key: f.key, name: f.key };
+  const roles: Record<string, unknown[]> = { overlay: [], base: [] };
+  for (const [role, entries] of Object.entries(order)) {
+    if (!roles[role]) roles[role] = [];
+    for (const entry of entries) {
+      const entryKey = String(entry);
+      if (entryKey.startsWith("layer:")) {
+        roles[role].push({ kind: "layer", id: entryKey.slice("layer:".length) });
+      } else if (folderKeys.has(entryKey)) {
+        if (!blocks[entryKey]) {
+          blocks[entryKey] = { kind: "folder", key: entryKey, name: entryKey };
+        }
+        roles[role].push({ kind: "folder", key: entryKey, children: [] });
+      } else {
+        roles[role].push({ kind: "layer", id: entryKey });
+      }
+    }
+  }
+  // A declared folder the order never listed lands at the role tail (the
+  // anchor rule) — overlay by default, since the layout-mirror order may only
+  // name one.
+  for (const f of folders) {
+    if (
+      !Object.values(roles).some(roleNodes =>
+        roleNodes.some(n => (n as any).key === f.key),
+      )
+    ) {
+      roles.overlay.push({ kind: "folder", key: f.key, children: [] });
+    }
+  }
+  return { blocks, roles };
+};
+
+/** Translate an OLD order seed into the NEW layer_doc `order` domain {nodes}.
+ *  Accepts the array-model {blocks,roles} tree (from seedOrderTree/seedLayout)
+ *  or a flat order array (from seed.order). Ranks are built sequentially so the
+ *  row order equals the seed order. A flat array is projected as overlay rows. */
+const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
+  const nodes: Record<string, unknown> = {};
+  let prev: string | null = null;
+  const nextRank = (): string => {
+    const r = prev === null ? rankStart() : rankBetween(prev, null);
+    prev = r;
+    return r;
+  };
+  if (
+    seed &&
+    typeof seed === "object" &&
+    !Array.isArray(seed) &&
+    "roles" in (seed as Record<string, unknown>)
+  ) {
+    const roles = ((seed as Record<string, unknown>).roles ?? {}) as Record<
+      string,
+      Array<{
+        kind: string;
+        key?: string;
+        id?: string;
+        children?: Array<{ kind: string; id?: string }>;
+      }>
+    >;
+    const blocks = ((seed as Record<string, unknown>).blocks ?? {}) as Record<
+      string,
+      { kind: string; name?: string }
+    >;
+    for (const [role, roleNodes] of Object.entries(roles)) {
+      if (!Array.isArray(roleNodes)) continue;
+      for (const node of roleNodes) {
+        if (!node) continue;
+        if (node.kind === "layer" && node.id !== undefined) {
+          nodes[`layer:${node.id}`] = {
+            kind: "layer",
+            parent: null,
+            rank: nextRank(),
+            assignment: "declared",
+          };
+        } else if (node.key !== undefined) {
+          const name = blocks[node.key]?.name ?? node.key;
+          // The OLD tree keys folders by bare name; the NEW doc namespaces them
+          // \"folder:<role>:<key>\" (role-scoped so the same name can exist in
+          // both roles). Prefix here so a seed tree does not materialise a
+          // second bare-key folder node beside the namespaced one.
+          const rawKey = String(node.key);
+          const nodeKey = rawKey.startsWith("layer:")
+            ? rawKey
+            : rawKey.startsWith("folder:")
+              ? rawKey
+              : `folder:${role}:${rawKey}`;
+          nodes[nodeKey] = {
+            kind: node.kind === "folder" ? "folder" : "group",
+            parent: null,
+            rank: nextRank(),
+            name,
+            ...(node.kind === "folder" ? { role } : {}),
+          };
+          const children = (node as any).children ?? [];
+          let cprev: string | null = null;
+          for (const child of children) {
+            if (child?.kind === "layer" && child.id !== undefined) {
+              const cr: string =
+                cprev === null ? rankStart() : rankBetween(cprev, null);
+              nodes[`layer:${child.id}`] = {
+                kind: "layer",
+                parent: nodeKey,
+                rank: cr,
+                assignment: "intent",
+              };
+              cprev = cr;
+            }
+          }
+        }
+      }
+    }
+    return { nodes };
+  }
+  if (Array.isArray(seed)) {
+    for (const entry of seed) {
+      const key = String(entry).startsWith("layer:")
+        ? String(entry)
+        : `layer:${String(entry)}`;
+      nodes[key] = {
+        kind: "layer",
+        parent: null,
+        rank: nextRank(),
+        assignment: "declared",
+      };
+    }
+    return { nodes };
+  }
+  return null;
+};
+
 const initFixture = (
   options: {
     initialZoom?: number;
     maxZoom?: number;
     data?: ConstructorParameters<typeof LayerController>[1];
+    /** The rendered CONFIG data rows — the normalised declaration facts a
+     *  manager reads at construction (label today). */
+    configData?: ComponentConfig["data"];
     /** The persisted record, written before the manager is constructed. */
     seed?: Record<string, unknown>;
-    /** The persisted folder-layout document (v2), written under its own storage
+    /** The persisted layout-mirror document, written under its own storage
      *  key before the manager is constructed. */
     seedLayout?: Record<string, unknown>;
+    /** The persisted order-tree document, written under its own storage
+     *  key before the manager is constructed. */
+    seedOrderTree?: Record<string, unknown>;
     /** Runs once the UI shell exists but before attachUI — the point where a
      *  subscriber can catch the attach sweep's notify. */
     beforeAttach?: (manager: LayerController, ui: LayerUI) => void;
     /** Runs after attachUI but before the attach timer fires — the point
      *  where a test can rewire the map so the init pass announces. */
     afterAttach?: (manager: LayerController, ui: LayerUI) => void;
+    /** Replace the sync test frame scheduler with a controllable one. */
+    filterScheduler?: FrameScheduler;
   } = {},
 ): { manager: LayerController; ui: LayerUI; map: any } => {
   window.CONFIG.name = "LayerControl";
   window.CONFIG.locale_code = "en";
+  window.CONFIG.data = options.configData ?? [];
   const container = document.createElement("div");
   document.body.appendChild(container);
   if (options.seed) {
-    window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify(options.seed));
-  }
-  if (options.seedLayout) {
     window.localStorage.setItem(
-      folderLayoutKey({ getContainer: () => container }),
-      JSON.stringify(options.seedLayout),
+      CONST.STORAGE.KEY,
+      JSON.stringify({ version: 1, intent: options.seed }),
     );
+  }
+  // The OLD order seeds ({blocks,roles} tree, layout mirror, or flat order)
+  // translate into the NEW layer_doc order domain so tests seed the same
+  // registry order the controller now derives from the doc.
+  if (
+    options.seedOrderTree ||
+    options.seedLayout ||
+    Array.isArray((options.seed as any)?.order)
+  ) {
+    const docSeed: {
+      nodes: Record<
+        string,
+        {
+          rank?: string;
+          parent?: string | null;
+          kind?: string;
+          role?: string;
+          name?: string;
+        }
+      >;
+    } | null = options.seedOrderTree
+      ? (orderDocFromSeed(options.seedOrderTree) as {
+          nodes: Record<
+            string,
+            {
+              rank?: string;
+              parent?: string | null;
+              kind?: string;
+              role?: string;
+              name?: string;
+            }
+          >;
+        } | null)
+      : options.seedLayout
+        ? (orderDocFromSeed(orderFromLayout(options.seedLayout)) as {
+            nodes: Record<
+              string,
+              {
+                rank?: string;
+                parent?: string | null;
+                kind?: string;
+                role?: string;
+                name?: string;
+              }
+            >;
+          } | null)
+        : (orderDocFromSeed((options.seed as any).order) as {
+            nodes: Record<
+              string,
+              {
+                rank?: string;
+                parent?: string | null;
+                kind?: string;
+                role?: string;
+                name?: string;
+              }
+            >;
+          } | null);
+    // A flat seed order names layers the layout may not hold yet (a late
+    // registration's future slot). Seed those as root nodes so a late layer
+    // registers into its saved position instead of prepending.
+    if (docSeed && options.seedLayout && Array.isArray((options.seed as any)?.order)) {
+      const flat = orderDocFromSeed((options.seed as any).order);
+      if (flat) {
+        let lastRank: string | null = null;
+        for (const k of Object.keys(docSeed.nodes)) {
+          const n = (docSeed.nodes as any)[k];
+          if (
+            n &&
+            typeof n.rank === "string" &&
+            (lastRank === null || n.rank > lastRank)
+          ) {
+            lastRank = n.rank;
+          }
+        }
+        for (const [k, n] of Object.entries((flat.nodes as any) ?? {})) {
+          if ((docSeed.nodes as any)[k] === undefined) {
+            (docSeed.nodes as any)[k] = {
+              ...(n as any),
+              rank: lastRank === null ? rankStart() : rankBetween(lastRank, null),
+            };
+            lastRank = (docSeed.nodes as any)[k].rank;
+          }
+        }
+      }
+    }
+    // A data layer's declared folder must win over a flat-order root slot:
+    // the controller trusts the doc at boot, so the doc must place the layer
+    // in its declared folder (create the folder node when the seed did not).
+    if (docSeed && Array.isArray(options.data)) {
+      const nodes = (docSeed.nodes as any) ?? {};
+      for (const layerInfo of options.data) {
+        const folder = (layerInfo as any)?.folder;
+        if (!folder || typeof folder !== "string") continue;
+        const role = (layerInfo as any)?.role ?? "overlay";
+        const fKey = folderDocKey(role, normalizeFolderName(folder));
+        const lKey = `layer:${layerInfo.id}`;
+        if (nodes[lKey] === undefined) continue;
+        if (nodes[fKey] === undefined) {
+          let lastRank: string | null = null;
+          for (const k of Object.keys(nodes)) {
+            const n = nodes[k];
+            if (
+              n &&
+              typeof n.rank === "string" &&
+              (lastRank === null || n.rank > lastRank)
+            ) {
+              lastRank = n.rank;
+            }
+          }
+          nodes[fKey] = {
+            kind: "folder",
+            parent: null,
+            role,
+            name: folder,
+            rank: lastRank === null ? rankStart() : rankBetween(lastRank, null),
+          };
+        }
+        nodes[lKey] = { ...nodes[lKey], parent: fKey };
+      }
+    }
+    if (docSeed) {
+      window.localStorage.setItem(
+        orderKeyOf({ getContainer: () => container }),
+        JSON.stringify({ version: 1, order: docSeed }),
+      );
+    }
   }
 
   installLeafletGlobals();
@@ -359,8 +682,7 @@ const initFixture = (
     _layers: {},
     attributionControl: { _attributions: {}, _update: vi.fn() },
     foliplus: {
-      showHint: vi.fn(),
-      hideHint: vi.fn(),
+      hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
     },
   };
 
@@ -384,6 +706,8 @@ const initFixture = (
         paneName: "tilePane",
       },
     ],
+    undefined,
+    options.filterScheduler ?? SYNC_FILTER_FRAME,
   );
   manager.enforceOrder();
   manager.ui = new LayerUI(manager, TEST_ENV);
@@ -558,9 +882,9 @@ const oneOverlay = (makeLayer: () => L.Layer = polygonLayer) => {
  *  icon kept a `withShadow` knob, iconColor had no shadow at all).
  *
  *  The union of knobs is accepted so every caller keeps working:
- *  className / bg / size (icon.ts, markerIcon.ts), markerColor
+ *  className / bg / size (icon.ts, markerIcon/apply.ts), markerColor
  *  (icon.ts, markerColor.ts), iconColor / innerColor (iconColor.ts,
- *  markerColor.ts, markerIcon.ts), withShadow (icon.ts, markerIcon.ts).
+ *  markerColor.ts, markerIcon/apply.ts), withShadow (icon.ts, markerIcon/apply.ts).
  *  Extra `face` fields are harmless — no caller asserts on
  *  `author.options.iconColor` / `author.options.markerColor` directly
  *  (all four files assert only on the derived `.icon` reference), so the

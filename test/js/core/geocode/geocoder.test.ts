@@ -1,6 +1,12 @@
 import { loadGeoJSON } from "../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cacheSuggestion, geocode, reverseGeocode } from "#core/geocode/index.js";
+import {
+  cacheSuggestion,
+  geocode,
+  lastRequestAt,
+  resolveProvider,
+  reverseGeocode,
+} from "#core/geocode/index.js";
 
 // A minimal WGS84 map — toWgs84 passes coordinates through unchanged.
 const mockMap = {
@@ -15,7 +21,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   // Ensure fetch is mocked; window.foliplus provides locale fallback tables.
   globalThis.fetch = vi.fn();
-  (window as any).foliplus = { _TABLES: { en: {} } };
+  (window as any).foliplus = { localeTables: { en: {} } };
 });
 
 describe("reverseGeocode", () => {
@@ -43,6 +49,35 @@ describe("reverseGeocode", () => {
     (globalThis.fetch as any).mockResolvedValue(jsonResponse({ display_name: "" }));
     const addr = await reverseGeocode(mockMap, 110.3, 30.3, "en");
     expect(addr).toBe("Address not found");
+  });
+
+  it("falls back to the not-found text when a cached raw name is unformattable", async () => {
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ display_name: "12345" }),
+    );
+    const first = await reverseGeocode(mockMap, 110.31, 30.31, "en");
+    const second = await reverseGeocode(mockMap, 110.31, 30.31, "en");
+    expect(first).toBe("Address not found");
+    expect(second).toBe("Address not found");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares one provider-space cache across CRS and formats per reading map", async () => {
+    const domesticMap = {
+      _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
+      options: { crs: { code: "EPSG:4326" } },
+      getContainer: () => ({ id: "test" }),
+    } as any;
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ display_name: "Street,District,City" }),
+    );
+
+    const wgs = await reverseGeocode(mockMap, 116.41, 39.91, "en");
+    const domestic = await reverseGeocode(domesticMap, 116.41, 39.91, "en");
+
+    expect(wgs).toBe("Street,District,City");
+    expect(domestic).toBe("City,District,Street");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -76,7 +111,7 @@ describe("geocode (forward)", () => {
     expect(r!.lng).toBeGreaterThan(0);
   });
 
-  it("separates cache entries by CRS (same address, different maps)", async () => {
+  it("shares a forward cache entry across CRS (same address, different maps)", async () => {
     const domesticMap = {
       _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
       options: { crs: { code: "EPSG:4326" } },
@@ -90,18 +125,54 @@ describe("geocode (forward)", () => {
       jsonResponse([{ lat: "30.00", lon: "120.00", display_name: "Hangzhou" }]),
     );
     await geocode(domesticMap, "UniqueCity D4", "en");
-    // Two separate cache entries — two fetches.
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    // One request-shape entry — one fetch, formatted per reading map.
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("populates reverse cache entry for geocode result", async () => {
+  it("shares a forward cache entry across CRS but derives map CRS and locale on read", async () => {
+    const domesticMap = {
+      _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
+      options: { crs: { code: "EPSG:4326" } },
+      getContainer: () => ({ id: "test" }),
+    } as any;
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse([
+        {
+          lat: "39.91",
+          lon: "116.41",
+          display_name: "Street,District,City",
+        },
+      ]),
+    );
+
+    const wgs = await geocode(mockMap, "Cross CRS Place", "en");
+    const domestic = await geocode(domesticMap, "Cross CRS Place", "en");
+
+    expect(wgs).toEqual({
+      lng: 116.41,
+      lat: 39.91,
+      display_name: "Street,District,City",
+    });
+    expect(domestic).toEqual({
+      lng: 116.41,
+      lat: 39.91,
+      display_name: "City,District,Street",
+    });
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not pre-fill a reverse entry from a forward result", async () => {
     (globalThis.fetch as any).mockResolvedValue(
       jsonResponse([{ lat: "26.08", lon: "119.3", display_name: "Fuzhou" }]),
     );
     await geocode(mockMap, "UniqueCity E5", "en");
-    // reverseGeocode for same coords should hit cache
+    // Different request shape: reverse must issue its own request.
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ display_name: "Reverse Answer" }),
+    );
     const addr = await reverseGeocode(mockMap, 119.3, 26.08, "en");
-    expect(addr).toBe("Fuzhou");
+    expect(addr).toBe("Reverse Answer");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });
 
   it("returns null when no results are found", async () => {
@@ -126,11 +197,42 @@ describe("cacheSuggestion", () => {
     expect(globalThis.fetch).not.toHaveBeenCalled(); // cache hit — no API call
   });
 
-  it("reverseGeocode after cacheSuggestion hits cache (no fetch)", async () => {
+  it("cacheSuggestion does not pre-fill a reverse entry", async () => {
     cacheSuggestion(mockMap, "SugRev", 114.1, 22.5, "Shenzhen,China");
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ display_name: "Fetched Address" }),
+    );
     const addr = await reverseGeocode(mockMap, 114.1, 22.5, "en");
-    expect(addr).toBe("Shenzhen,China");
-    expect(globalThis.fetch).not.toHaveBeenCalled(); // cache hit
+    expect(addr).toBe("Fetched Address");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("pre-fills a forward entry that each CRS formats on read", async () => {
+    const domesticMap = {
+      _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
+      options: { crs: { code: "EPSG:4326" } },
+      getContainer: () => ({ id: "test" }),
+    } as any;
+    cacheSuggestion(mockMap, "Raw Sug", 119.41, 32.51, "Street,District,City");
+
+    const wgs = await geocode(mockMap, "Raw Sug", "en");
+    const domestic = await geocode(domesticMap, "Raw Sug", "en");
+
+    expect(wgs?.display_name).toBe("Street,District,City");
+    expect(domestic?.display_name).toBe("City,District,Street");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("separates cache entries by locale (request shape, not place)", async () => {
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse([{ lat: "22.5", lon: "114.1", display_name: "Shenzhen" }]),
+    );
+    await geocode(mockMap, "Locale Shape", "en");
+    await geocode(mockMap, "Locale Shape", "zh");
+    await reverseGeocode(mockMap, 114.2, 22.6, "en");
+    await reverseGeocode(mockMap, 114.2, 22.6, "zh");
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(4);
   });
 });
 
@@ -140,7 +242,7 @@ describe("provider selection", () => {
       jsonResponse(loadGeoJSON("core", "photon_berlin_single")),
     );
     const r = await geocode(mockMap, "Berlin Provider", "en", "photon");
-    expect(r).toEqual({ lng: 13.405, lat: 52.52, display_name: "Berlin, Germany" });
+    expect(r).toEqual({ lng: 13.405, lat: 52.52, display_name: "Berlin,Germany" });
     const [url, init] = (globalThis.fetch as any).mock.calls[0];
     expect(url).toContain("photon.komoot.io");
     expect(init.headers["X-User-Agent"]).toBe("foliplus");
@@ -182,7 +284,7 @@ describe("provider selection", () => {
 describe("custom provider (declarative dict)", () => {
   const custom = {
     id: "myapi",
-    baseUrl: "https://geo.example.com",
+    base_url: "https://geo.example.com",
     search: { url: "/search?q={q}" },
     reverse: { url: "/reverse?lon={lon}&lat={lat}" },
     normalize: {
@@ -217,7 +319,7 @@ describe("custom provider (declarative dict)", () => {
   it("cacheSuggestion with a custom provider pre-fills its own cache key", async () => {
     cacheSuggestion(mockMap, "Cached Custom", 20.2, 10.1, "Custom, Place", custom);
     const r = await geocode(mockMap, "Cached Custom", "en", custom);
-    expect(r).toEqual({ lng: 20.2, lat: 10.1, display_name: "Custom, Place" });
+    expect(r).toEqual({ lng: 20.2, lat: 10.1, display_name: "Custom,Place" });
     expect(globalThis.fetch).not.toHaveBeenCalled(); // cache hit, no API call
   });
 });
@@ -233,7 +335,7 @@ describe("map-default provider", () => {
       jsonResponse(loadGeoJSON("core", "photon_berlin_single")),
     );
     const r = await geocode(photonMap, "Berlin MapDefault", "en");
-    expect(r).toEqual({ lng: 13.405, lat: 52.52, display_name: "Berlin, Germany" });
+    expect(r).toEqual({ lng: 13.405, lat: 52.52, display_name: "Berlin,Germany" });
     const [url, init] = (globalThis.fetch as any).mock.calls[0];
     expect(url).toContain("photon.komoot.io");
     expect(init.headers["X-User-Agent"]).toBe("foliplus");
@@ -257,6 +359,47 @@ describe("map-default provider", () => {
     expect(r).toEqual({ lng: 119.3, lat: 26.08, display_name: "Fuzhou" });
     const [url] = (globalThis.fetch as any).mock.calls[0];
     expect(url).toContain("nominatim.openstreetmap.org");
+  });
+});
+
+describe("provider identity buckets", () => {
+  const A = { base_url: "https://geo-a.example.com" };
+  const B = { base_url: "https://geo-b.example.com" };
+  // Never used before the throttle-clock test: its clock must start untouched.
+  const C = { base_url: "https://geo-c.example.com" };
+
+  it("does not share the address cache between two base URLs of one kind", async () => {
+    (globalThis.fetch as any).mockImplementation((url: string) =>
+      Promise.resolve(
+        jsonResponse({ display_name: url.includes("geo-a") ? "A City" : "B City" }),
+      ),
+    );
+    const a = await reverseGeocode(mockMap, 130.11, 40.11, "en", "nominatim", A);
+    const b = await reverseGeocode(mockMap, 130.11, 40.11, "en", "nominatim", B);
+    expect(a).toBe("A City");
+    expect(b).toBe("B City");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares the cache for the same kind and base URL", async () => {
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ display_name: "Cached City" }),
+    );
+    await reverseGeocode(mockMap, 130.12, 40.12, "en", "nominatim", A);
+    await reverseGeocode(mockMap, 130.12, 40.12, "en", "nominatim", A);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives each identity its own throttle clock", async () => {
+    const idA = resolveProvider("nominatim", A).id;
+    const idC = resolveProvider("nominatim", C).id;
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse([{ lat: "1", lon: "2", display_name: "Bucket City" }]),
+    );
+    await geocode(mockMap, "Bucket City", "en", "nominatim", A);
+    expect(lastRequestAt(idA)).toBeGreaterThan(0);
+    // A sibling base URL keeps its own, still-unused clock.
+    expect(lastRequestAt(idC)).toBe(0);
   });
 });
 

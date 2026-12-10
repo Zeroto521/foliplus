@@ -42,6 +42,6 @@ describe("ui/context", () => {
   });
 
   it("applyNameProjection is a no-op when both layerInfo and item are missing", () => {
-    expect(() => applyNameProjection(null, null, "x")).not.toThrow();
+    expect(applyNameProjection(null, null, "x")).toBeUndefined();
   });
 });

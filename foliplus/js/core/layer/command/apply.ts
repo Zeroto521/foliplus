@@ -1,0 +1,63 @@
+// core/layer/command/apply — the single order-apply pipeline.
+//
+// Sequenced from the controller so the order doc has one write funnel: no-op
+// gate, assign, one resolve, commit, normalize/persist/rebuild, publish. Every
+// side effect is an injected port; this module is pure core (no DOM/Leaflet).
+import type { OrderDoc } from "../model/doc.js";
+import type { LayerInfo } from "../model/layer.js";
+import {
+  type OrderView,
+  resolveOrderView as resolveOrderViewOf,
+} from "../resolve/view.js";
+import { runEffects } from "./effect.js";
+import type { ViewChangeHint } from "#core/event/index.js";
+
+interface ApplyOpts {
+  /** `auto` persists only when the run step actually changed the doc. */
+  persist: boolean | "auto";
+  force?: boolean;
+}
+
+interface ApplyPorts {
+  current: OrderDoc;
+  layers: readonly LayerInfo[];
+  assign(doc: OrderDoc): void;
+  commit(view: OrderView): void;
+  normalizeGroups(z: string[]): void;
+  persist(): void;
+  /** Allocate the one view version for this resolve. Monotonic, once per apply. */
+  nextViewVersion(): number;
+  /** Lets the core skip hint work for a channel nobody subscribes to. */
+  hasViewChangedListeners(): boolean;
+  rebuild(version: number): void;
+  publish(version: number, hints: readonly ViewChangeHint[]): void;
+  /** Re-derive the panel from the written doc after one effect threw. Must be
+   *  idempotent: it neither allocates a version nor emits. Best effort only. */
+  repair?(input: { effect: string; error: unknown; view: OrderView }): void;
+}
+
+/** One apply's answer: the written doc and its resolved view, or null for a
+ *  same-reference no-op (the caller keeps the same doc/view objects and skips
+ *  every port). Named because the command outcome carries it across the funnel. */
+type ApplyResult = { doc: OrderDoc; view: OrderView } | null;
+
+/** Apply one document through the one effect sequence. */
+const applyOrder = (
+  next: OrderDoc,
+  opts: ApplyOpts,
+  ports: ApplyPorts,
+): ApplyResult => {
+  if (next === ports.current && !opts.force) return null;
+  // Presence is produced by the resolve, not injected by the command layer:
+  // one facade resolve per apply, no second presence set that could drift from the view.
+  const view = runEffects({
+    next,
+    opts,
+    ports,
+    resolve: () => resolveOrderViewOf(next, ports.layers),
+  });
+  return { doc: next, view };
+};
+
+export type { ApplyOpts, ApplyPorts, ApplyResult };
+export { applyOrder };

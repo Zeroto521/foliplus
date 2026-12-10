@@ -1,7 +1,7 @@
 import { initMocks, makeEnv, makeManagerMock } from "./setup.js";
 import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
-import type { MeasureManager } from "#control/MeasureControl/manager.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { DistanceMode } from "#control/MeasureControl/mode/index.js";
 import * as Util from "#control/MeasureControl/util.js";
 
@@ -330,7 +330,7 @@ describe("DistanceMode — finish saves measurement", () => {
     expect(manager.store.all().length).toBe(0);
   });
 
-  it("registers the overlay cleanup and leaves _cleanup as a no-op", () => {
+  it("registers the overlay cleanup and leaves modeCleanup as a no-op", () => {
     const manager = makeManagerMock();
     const mode = new DistanceMode(manager);
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
@@ -347,7 +347,7 @@ describe("DistanceMode — finish saves measurement", () => {
     clickHandler({ latlng: { lat: 31, lng: 121 } });
     dblHandler({ latlng: { lat: 31, lng: 121 } });
 
-    // Regression: finishing overwrote _cleanup with a broken map.off(...) that
+    // Regression: finishing overwrote modeCleanup with a broken map.off(...) that
     // never unbound the overlay, and never registered the cleanup anywhere.
     expect(
       (manager as unknown as { editHandles: Map<string, unknown> }).editHandles.size,
@@ -364,8 +364,8 @@ describe("DistanceMode — cleanup", () => {
     mode.start();
     mode.cleanup();
 
-    // start() binds map events; cleanup() unbinds via _cleanup
-    expect(mode._cleanup).toBeNull(); // cleanup consumed the callback
+    // start() binds map events; cleanup() unbinds via modeCleanup
+    expect(mode.modeCleanup).toBeNull(); // cleanup consumed the callback
     // next cleanup is a safe no-op
     expect(() => mode.cleanup()).not.toThrow();
   });
@@ -516,5 +516,59 @@ describe("DistanceMode — preview cursor node", () => {
     dblclick({ latlng: { lat: 31, lng: 121 }, originalEvent: {} });
     expect(manager.layers.removeLayer).toHaveBeenCalledWith(cursor);
     expect(manager.clearActiveMode).toHaveBeenCalled();
+  });
+});
+
+describe("DistanceMode — finishOnExit contract", () => {
+  const clickHandlerOf = (manager: MeasureManager) =>
+    manager.map.on.mock.calls.find(([event]: [unknown]) => event === "click")?.[1] as (
+      e: unknown,
+    ) => void;
+
+  it("finalizes a complete in-flight distance (>=2 points) and returns true", () => {
+    const manager = makeManagerMock();
+    const mode = new DistanceMode(manager);
+    manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
+    mode.start();
+
+    const clickHandler = clickHandlerOf(manager);
+    clickHandler({ latlng: { lat: 30, lng: 120 } });
+    clickHandler({ latlng: { lat: 31, lng: 121 } });
+
+    expect(mode.finishOnExit()).toBe(true);
+    expect(mode.isFinished).toBe(true);
+    // The finish path itself ended the mode.
+    expect(manager.clearActiveMode).toHaveBeenCalled();
+    // A finalized distance is stored as content, not dropped.
+    expect(manager.store.all()).toHaveLength(1);
+  });
+
+  it("discards a sparse in-flight distance (<2 points) and returns false", () => {
+    const manager = makeManagerMock();
+    const mode = new DistanceMode(manager);
+    manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
+    mode.start();
+
+    const clickHandler = clickHandlerOf(manager);
+    clickHandler({ latlng: { lat: 30, lng: 120 } });
+
+    expect(mode.finishOnExit()).toBe(false);
+    expect(mode.isFinished).toBe(false);
+    expect(manager.store.all()).toHaveLength(0);
+  });
+
+  it("returns false once already finished", () => {
+    const manager = makeManagerMock();
+    const mode = new DistanceMode(manager);
+    manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
+    mode.start();
+
+    const clickHandler = clickHandlerOf(manager);
+    clickHandler({ latlng: { lat: 30, lng: 120 } });
+    clickHandler({ latlng: { lat: 31, lng: 121 } });
+    expect(mode.finishOnExit()).toBe(true);
+
+    // A second Escape after finalization must not re-finalize.
+    expect(mode.finishOnExit()).toBe(false);
   });
 });

@@ -1,17 +1,12 @@
 // MeasureControl utility functions — no manager instance, only the control's
 // config/translator where a label or popup string is i18n-driven.
 import * as CONST from "./const.js";
+import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
 import { area, bearing, distance, midpoint, vertexMean } from "#core/geo/index.js";
 import { reverseGeocode } from "#core/geocode/index.js";
-import { type ControlEnv } from "#core/lifecycle/index.js";
 import { cssVar } from "#platform/cssvar.js";
 import { buildPopupEl } from "#platform/dom.js";
-import {
-  LAT_LNG_PRECISION,
-  NUMBER_FORMAT,
-  formatLatLng,
-  formatNumber,
-} from "#platform/format.js";
+import { NUMBER_FORMAT, formatLatLng, formatNumber } from "#platform/format.js";
 import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
 import { BUTTON_CLASS } from "#ui/index.js";
@@ -30,7 +25,7 @@ const formatDistance = (meters: number): string =>
 
 /** Format a segment label: "45° | 1.2 km", or just "1.2 km" when show_bearing is off. */
 const formatSegmentLabel = (
-  env: ControlEnv,
+  env: { config: { show_bearing?: boolean } },
   a: { lng: number; lat: number },
   b: { lng: number; lat: number },
   meters: number,
@@ -67,7 +62,7 @@ const setLabelText = (marker: L.Layer, text: string) => {
 /** Build the popup body for a marker location. Returns an element, so a
  *  reverse-geocoded address can only ever reach the DOM as a TextNode. */
 const buildPopup = (
-  env: ControlEnv,
+  env: { T: (key: string) => string },
   lng: number,
   lat: number,
   addr: string | null = null,
@@ -91,7 +86,7 @@ const buildLabelDivIcon = (
 ): L.DivIcon => {
   return L.divIcon({
     className: "",
-    html: `<div class="${CONST.LABEL.CLASS}${className ? ` ${className}` : ""}" data-foliplus-export="label">${html}</div>`,
+    html: `<div class="${CONST.LABEL.CLASS}${className ? ` ${className}` : ""}" ${EXPORT_ATTR}="${EXPORT_VALUE.LABEL}">${html}</div>`,
     iconSize: CONST.LABEL.SIZE as [number, number],
     iconAnchor: (iconAnchor ?? CONST.LABEL.DEFAULT_ANCHOR) as [number, number],
   });
@@ -184,10 +179,12 @@ const geocodeAddress = async (
   mgr: { map: L.Map },
   lng: number,
   lat: number,
-  code: string,
+  code: string | undefined,
   previous: string | null,
 ): Promise<string | null> => {
   try {
+    // locale_code is OPTIONAL on the schema (empty when unset), so the core
+    // reverseGeocode default ("en") applies when the page did not resolve one.
     return (await reverseGeocode(mgr.map, lng, lat, code)) ?? previous;
   } catch {
     return previous;
@@ -220,10 +217,6 @@ const recalculateSegments = (
 /** Convert persisted {lng,lat} points to Leaflet LatLng array. */
 const pointsToLatLngs = (points: Array<{ lng: number; lat: number }>): L.LatLng[] =>
   points.map(p => L.latLng(p.lat, p.lng));
-
-/** Round a coordinate to the persisted precision, so a dragged pin displays
- *  identically to a freshly placed one (which is rounded on placement). */
-const roundCoord = (n: number): number => parseFloat(n.toFixed(LAT_LNG_PRECISION));
 
 // ── Live coordinate readout ─────────────────────────────────────────
 
@@ -281,7 +274,6 @@ export {
   recalculateSegments,
   readLatLng,
   resetNodeRadiusCache,
-  roundCoord,
   setLabelText,
   getEventTarget,
   geocodeAddress,

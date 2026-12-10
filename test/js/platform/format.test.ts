@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { cssVar } from "#platform/cssvar.js";
 import { debounce } from "#platform/debounce.js";
 import {
-  LAT_LNG_PRECISION,
   NUMBER_FORMAT,
   formatCoord,
   formatLabelNumber,
@@ -190,8 +189,8 @@ describe("formatCoord / formatLatLng", () => {
     expect(formatLatLng(1.5, -2.25, 0)).toBe("2, -2");
   });
 
-  it("exposes the precision so persistence and display cannot drift apart", () => {
-    expect(LAT_LNG_PRECISION).toBe(6);
+  it("uses six decimals by default so displays cannot drift apart", () => {
+    expect(formatCoord(1.23456789)).toBe("1.234568");
   });
 });
 
@@ -261,6 +260,33 @@ describe("formatLabelNumber", () => {
     expect(formatNumber(6000, "comma")).toBe("6,000.0");
     expect(formatLabelNumber(6000, "comma")).toBe("6,000");
     expect(formatLabelNumber(0.35, "percent")).toBe("35%");
+  });
+});
+
+describe("numberFormat reuse", () => {
+  it("constructs one Intl.NumberFormat per locale+options", () => {
+    const Real = Intl.NumberFormat;
+    // A constructable implementation: an arrow cannot be called with `new`.
+    const Counting = function (
+      locale?: string,
+      options?: Intl.NumberFormatOptions,
+    ): Intl.NumberFormat {
+      return new Real(locale, options);
+    } as unknown as typeof Intl.NumberFormat;
+    const spy = vi.spyOn(Intl, "NumberFormat").mockImplementation(Counting);
+    try {
+      // A combination no other test uses, so the module cache is cold for it.
+      formatNumber(0.1234, "percent", "de", 3);
+      expect(spy).toHaveBeenCalledTimes(1);
+      formatNumber(0.5678, "percent", "de", 3);
+      expect(spy).toHaveBeenCalledTimes(1);
+      // Counter-example arm: a different option set must not hit the same
+      // entry, or a cache keyed by locale alone would pass the checks above.
+      formatNumber(0.5, "percent", "de", 2);
+      expect(spy).toHaveBeenCalledTimes(2);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

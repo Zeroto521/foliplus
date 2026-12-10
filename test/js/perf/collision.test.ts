@@ -80,7 +80,7 @@ const PERF_STEP_Y = 60;
 const PERF_CHIP_W = 100;
 const PERF_CHIP_H = 18;
 
-const chipOf: Collision.ChipOf = marker =>
+const chipOf: Parameters<typeof Collision.placeLabels>[3] = marker =>
   (marker as unknown as { _el?: HTMLElement })._el ?? null;
 
 /** Mock a chip's rect. jsdom reports all zeros, so the geometry must come

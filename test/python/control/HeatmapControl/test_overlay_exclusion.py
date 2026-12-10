@@ -22,7 +22,13 @@ from __future__ import annotations
 
 from conftest import _js, heatmap_ready, use_page
 
-from .helper import _make_exclusion_page, _make_page, _panel_open
+from .helper import (
+    LAYER_SELECT,
+    _make_exclusion_page,
+    _make_page,
+    _panel_open,
+    wait_layer_dropdown_trigger,
+)
 
 EXCLUSION = _js("HeatmapControl/read_exclusion_state")
 MORE_CENTRE = _js("LayerControl/overlay_more_btn_centre")
@@ -218,11 +224,13 @@ class TestOverlayExclusionBrowser:
             heatmap_ready(page)
             assert _panel_open(page)
 
+            wait_layer_dropdown_trigger(page)
             centre = page.evaluate(DROPDOWN_CENTRE)
-            assert centre, "no heatmap layer dropdown trigger found"
+            assert centre["ok"], centre
             page.mouse.click(centre["x"], centre["y"])
             page.wait_for_function(
                 DROPDOWN_OPEN,
+                arg=LAYER_SELECT,
                 timeout=3000,
             )
             assert _panel_open(page), (

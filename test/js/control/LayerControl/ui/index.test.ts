@@ -3,11 +3,13 @@
 // per-module suites (list/keyboard/focus/...); this file pins the wiring.
 import {
   TEST_ENV,
+  TileLayer,
   attachedPanel,
   findItem,
   initFixture,
   installLeafletGlobals,
   makePane,
+  polygonLayer,
 } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
@@ -52,33 +54,33 @@ describe("LayerUI shell — event subscriptions", () => {
     expect(initSpy).not.toHaveBeenCalled();
   });
 
-  it("LAYER_ITEM_COUNT_CHANGE updates the row count and drops the field cache", () => {
+  it("LAYER_ITEM_CONTENT_CHANGE updates the row count and drops the field cache", () => {
     ui.runtimeStore.setFields("overlay1", [{ name: "stale", numeric: false }]);
     const getFeatureCount = vi.spyOn(manager, "getFeatureCount").mockReturnValue(5);
     const item = findItem(ui, "overlay1");
     const countCol = item.querySelector("[data-role='count']") as HTMLElement | null;
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "overlay1" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
 
     expect(getFeatureCount).toHaveBeenCalledWith("overlay1");
     expect(ui.runtimeStore.getFields("overlay1")).toBeUndefined();
     if (countCol) expect(countCol.textContent).toBe("5");
   });
 
-  it("LAYER_ITEM_COUNT_CHANGE clears the count column when no count is available", () => {
+  it("LAYER_ITEM_CONTENT_CHANGE clears the count column when no count is available", () => {
     vi.spyOn(manager, "getFeatureCount").mockReturnValue(null);
     const item = findItem(ui, "overlay1");
     const countCol = item.querySelector("[data-role='count']") as HTMLElement | null;
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "overlay1" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
 
     if (countCol) expect(countCol.textContent).toBe("");
   });
 
-  it("LAYER_ITEM_COUNT_CHANGE is a no-op for unknown ids", () => {
+  it("LAYER_ITEM_CONTENT_CHANGE is a no-op for unknown ids", () => {
     const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "ghost" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "ghost" });
 
     expect(getFeatureCount).not.toHaveBeenCalled();
   });
@@ -139,7 +141,7 @@ describe("LayerUI shell — event subscriptions", () => {
       _container: container,
       _layers: {},
       attributionControl: { _attributions: {}, _update: vi.fn() },
-      foliplus: { showHint: vi.fn(), hideHint: vi.fn() },
+      foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
     };
     const mgr = new LayerController(m, []);
     mgr.ui = new LayerUI(mgr, TEST_ENV);
@@ -176,7 +178,7 @@ describe("LayerUI shell — delegates", () => {
   });
 
   it("saveFoldState persists the folded-role opinion map", () => {
-    const save = vi.spyOn(manager.persistence, "schedule");
+    const save = vi.spyOn(manager.controlState, "schedule");
     ui.listPanel.foldedRoles = { overlays: true };
 
     ui.saveFoldState();
@@ -295,14 +297,12 @@ describe("LayerUI shell — delegates", () => {
     expect(save).toHaveBeenCalled();
   });
 
-  it("insertLayerItem / updateLayerItemLabel / initLayerItem delegates reach the row modules", () => {
+  it("repaintRowContent delegate reaches the row module", () => {
     // The LayerUI delegate wrappers are the seam the manager-driven signal
     // handlers call; each must route to the ui/* module without throwing.
     const li = manager.layerRegistry.get("overlay1")!;
-    expect(() => ui.initLayerItem(li)).not.toThrow();
-    expect(() => ui.updateLayerItemLabel(li)).not.toThrow();
-    expect(() => ui.insertLayerItem(li)).not.toThrow();
-    // The row exists and was re-rendered through the delegates.
+    expect(() => ui.repaintRowContent(new Set([li.id]))).not.toThrow();
+    // The row exists and was repainted through the delegates.
     expect(findItem(ui, "overlay1")).not.toBeNull();
   });
 
@@ -331,5 +331,198 @@ describe("LayerUI shell — delegates", () => {
 
   it("dropStyleDimApplies delegates to the style bag", () => {
     expect(() => ui.dropStyleDimApplies("overlay1")).not.toThrow();
+  });
+});
+
+// ui derived-state coherence guard (moved from derivedState.test.ts).
+// Every registration path must leave the derived states — role tri-state,
+// container row type, fold class, role header count — in agreement with the
+// registry.
+describe("ui derived-state coherence — B-path (runtime registerLayer)", () => {
+  let manager: LayerController;
+  let ui: LayerUI;
+
+  beforeEach(() => {
+    ({ manager, ui } = initFixture());
+  });
+
+  afterEach(() => {
+    manager?.debouncedEnforce?.cancel?.();
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  const toggleAllCheckbox = (role: string): HTMLInputElement =>
+    attachedPanel(ui).querySelector(
+      `${CONST.SEL.TOGGLE_ALL}[data-role="${role}"] input[type="checkbox"]`,
+    ) as HTMLInputElement;
+
+  const rowCount = (role: string): number =>
+    attachedPanel(ui).querySelectorAll(
+      role === ROLE.BASE
+        ? `${CONST.SEL.LAYER_ITEM}[data-layer-type="${ROLE.BASE}"]`
+        : `${CONST.SEL.LAYER_ITEM}:not([data-layer-type="${ROLE.BASE}"])`,
+    ).length;
+
+  const coherenceTable: Array<{
+    name: string;
+    register: () => void;
+    check: () => void;
+  }> = [
+    {
+      name: "role tri-state total tracks the registry",
+      register: () =>
+        manager.registerLayer({
+          id: "overlay2",
+          name: "Late",
+          role: "overlay",
+          layer: polygonLayer(),
+        }),
+      check: () => {
+        const cb = toggleAllCheckbox(ROLE.OVERLAY);
+        expect(cb).not.toBeNull();
+        expect(cb.checked).toBe(true);
+        expect(cb.indeterminate).toBe(false);
+        const row = attachedPanel(ui).querySelector(
+          `${CONST.SEL.LAYER_ITEM}[data-layer-id="overlay2"] input[type="checkbox"]`,
+        ) as HTMLInputElement;
+        row.checked = false;
+        row.dispatchEvent(new Event("change", { bubbles: true }));
+        const after = toggleAllCheckbox(ROLE.OVERLAY);
+        expect(after.indeterminate).toBe(true);
+        expect(after.checked).toBe(false);
+      },
+    },
+    {
+      name: "container row renders the group glyph + child count",
+      register: () => {
+        const fg = {
+          options: {},
+          eachLayer: vi.fn((cb: (c: unknown) => void) => {
+            cb({ options: {} });
+            cb({ options: {} });
+          }),
+          addLayer: vi.fn(),
+          getLayers: vi.fn(() => [{ options: {} }, { options: {} }]),
+          getBounds: vi.fn(),
+          _layers: {},
+        };
+        manager.registerLayer({
+          id: "fg_late",
+          name: "Late Group",
+          role: "overlay",
+          layer: fg as never,
+        });
+      },
+      check: () => {
+        const row = attachedPanel(ui).querySelector(
+          `${CONST.SEL.LAYER_ITEM}[data-layer-id="fg_late"]`,
+        ) as HTMLElement | null;
+        expect(row).not.toBeNull();
+        const typeCol = row!.querySelector(
+          `.${CONST.CLASSES.TYPE_ICON_COL}`,
+        ) as HTMLElement | null;
+        expect(typeCol?.innerHTML).toContain("<svg");
+        expect(row!.querySelector(CONST.SEL.COUNT_COL)?.textContent).toBe("2");
+      },
+    },
+    {
+      name: "base role header reflects a base registered at runtime",
+      register: () =>
+        manager.registerLayer({
+          id: "base_late",
+          name: "Late Base",
+          role: "base",
+          layer: new TileLayer(),
+          paneName: "tilePane",
+        }),
+      check: () => {
+        expect(rowCount(ROLE.BASE)).toBeGreaterThanOrEqual(2);
+        const cb = toggleAllCheckbox(ROLE.BASE);
+        expect(cb).not.toBeNull();
+      },
+    },
+  ];
+
+  it.each(coherenceTable)("$name", ({ register, check }) => {
+    installLeafletGlobals();
+    register();
+    check();
+  });
+});
+
+describe("ui derived-state coherence — tree connector (delete path)", () => {
+  let manager: LayerController;
+  let ui: LayerUI;
+
+  const layoutFromRoles = (sections: Record<string, string[]>) => {
+    const keys = new Set<string>();
+    for (const list of Object.values(sections)) for (const k of list) keys.add(k);
+    return {
+      version: 2,
+      folders: [...keys].map(k => ({ key: k, name: k })),
+      order: sections,
+      members: {},
+    };
+  };
+
+  const tree = (id: string): HTMLElement | null =>
+    attachedPanel(ui).querySelector(
+      `[data-layer-id="${id}"] .${CONST.CLASSES.FOLD_TREE}`,
+    );
+
+  beforeEach(() => {
+    installLeafletGlobals();
+    ({ manager, ui } = initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+        {
+          id: "rd2",
+          name: "Rivers",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    }));
+  });
+
+  afterEach(() => {
+    manager?.debouncedEnforce?.cancel?.();
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("deleting the folder's last member flips the prior member to LAST", () => {
+    expect(tree("rd1")?.classList.contains(CONST.CLASSES.FOLD_TREE_LAST)).toBe(false);
+    expect(tree("rd1")?.classList.contains(CONST.CLASSES.FOLD_TREE_MID)).toBe(true);
+    expect(tree("rd2")?.classList.contains(CONST.CLASSES.FOLD_TREE_LAST)).toBe(true);
+    manager.deleteLayer("rd2");
+    expect(tree("rd1")?.classList.contains(CONST.CLASSES.FOLD_TREE_LAST)).toBe(true);
+    expect(tree("rd1")?.classList.contains(CONST.CLASSES.FOLD_TREE_MID)).toBe(false);
+  });
+
+  it("registering a new member computes the new row's connector and leaves prior rows coherent", () => {
+    expect(tree("rd2")?.classList.contains(CONST.CLASSES.FOLD_TREE_LAST)).toBe(true);
+    manager.registerLayer({
+      id: "rd3",
+      name: "Lakes",
+      role: "overlay",
+      folder: "roads",
+      layer: polygonLayer(),
+    });
+    expect(tree("rd3")?.classList.contains(CONST.CLASSES.FOLD_TREE_MID)).toBe(true);
+    expect(tree("rd3")?.classList.contains(CONST.CLASSES.FOLD_TREE_LAST)).toBe(false);
+    expect(tree("rd2")?.classList.contains(CONST.CLASSES.FOLD_TREE_LAST)).toBe(true);
+    expect(tree("rd1")?.classList.contains(CONST.CLASSES.FOLD_TREE_MID)).toBe(true);
   });
 });

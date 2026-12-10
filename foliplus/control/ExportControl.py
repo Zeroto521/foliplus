@@ -10,6 +10,12 @@ from foliplus.locale import LocaleConfig
 
 FORMAT = Literal["png", "jpeg", "webp", "geotiff"]
 
+# DOM export-marker contract — mirrors core/exportContract.ts so the documented
+# opt-out and label spellings stay identical on both sides of the bridge.
+EXPORT_ATTR = "data-foliplus-export"
+EXPORT_VALUE_EXCLUDE = "exclude"
+EXPORT_VALUE_LABEL = "label"
+
 
 class ExportControl(BaseControl):
     """Capture a specific area of the map and export it as an image.

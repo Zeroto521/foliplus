@@ -5,12 +5,13 @@ from typing import Annotated, Any, Literal
 from foliplus._config_schema import FieldSpec
 from foliplus._declaration import (
     MEASURE_TYPE_FIELD,
+    normalise_folder,
     normalise_zoom_range,
     normalize_declared_filter,
 )
 from foliplus._typing import ControlPosition
 from foliplus._validate import validate
-from foliplus.BaseControl import BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 ExportFormat = Literal["geojson", "csv"]
@@ -121,6 +122,12 @@ class MeasureControl(BaseControl):
     collapse_on_outside : bool, default True
         Whether a press outside the panel collapses it.
 
+    folder : str, optional
+        Name of the LayerControl folder this control's measurement layer joins.
+        The declaration is a registration-time assignment, so a new page with
+        no persisted layout already places the layer inside the folder. A user
+        drag to another folder (persisted) wins over this declaration.
+
     zoom_range : dict, optional
         Visibility window over the map's zoom levels: a mapping with ``min``
         and ``max`` (both required integers, ``min <= max``) that keeps the
@@ -130,6 +137,10 @@ class MeasureControl(BaseControl):
         map's own zoom range, warns once and is treated as undeclared (the
         toolbar stays visible). Measurements are never hidden or deleted by
         this declaration — it gates the toolbar, not the data.
+
+    panel_open : bool, default False
+        Initial open state of the panel, when the control has one. A stored
+        user choice wins over it (intent > declared > author).
 
     locale : str or LocaleConfig, optional
         Language code ("en", "zh") or a LocaleConfig instance.
@@ -247,7 +258,7 @@ class MeasureControl(BaseControl):
                 ts="ZoomRange",
                 name="ZoomRange",
                 shape={"min": "number", "max": "number"},
-                config_key="zoomRange",
+                config_key="zoom_range",
                 note=(
                     "Declared zoom range: the toolbar is visible only while the "
                     "map's zoom is inside it; a malformed or unreachable range is "
@@ -255,10 +266,28 @@ class MeasureControl(BaseControl):
                 ),
             ),
         ] = None,
+        folder: Annotated[
+            str | None,
+            FieldSpec(
+                ts="string",
+                note=(
+                    "Declared folder name the control's measurement layer joins in "
+                    "the LayerControl panel: the layer registers with this folder "
+                    "assignment, so a new page (no persisted layout) already places "
+                    "it inside the folder. A user drag to another folder wins over "
+                    "this declaration."
+                ),
+            ),
+        ] = None,
+        panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, locale=locale)
+        super().__init__(position=position, panel_open=panel_open, locale=locale)
         self.show_bearing = show_bearing
+        # The author's folder declaration is normalised once, at construction, so
+        # CONF carries the cleaned spelling the runtime groups on (NFC + trim +
+        # internal-whitespace fold); an invalid value warns and stays None (root).
+        self.folder = normalise_folder(folder, owner="MeasureControl", source="folder")
         self.label_show = label_show
         self.label_collide = label_collide
         self.show_live_coords = show_live_coords
@@ -272,8 +301,8 @@ class MeasureControl(BaseControl):
         self.export_format = export_format
         self.collapse_on_outside = collapse_on_outside
         # The author writes zoom_range={"min": ..., "max": ...}; CONF carries
-        # the normalised {min, max} under the shared `zoomRange` key. Invalid
+        # the normalised {min, max} under the shared `zoom_range` key. Invalid
         # declarations warn once and stay None (the toolbar is not hidden).
-        self.zoomRange = normalise_zoom_range(
+        self.zoom_range = normalise_zoom_range(
             zoom_range, owner="MeasureControl", source="zoom_range"
         )

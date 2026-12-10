@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// script/check/replay-convergence — stored layer state replays through one entry, so no dimension replays on one path only
 /**
  * Guard: LayerControl stored-state replay path convergence (replay convergence).
  *
@@ -18,7 +19,7 @@
  *
  * Sanctioned callers (bodies that MAY call the dimension functions):
  *   - replayStoredState / replayStoredStateAll (the single entries)
- *   - the applyUserState UI-shell method (ui/index.ts) — the style-dims
+ *   - the applyIntentState UI-shell method (ui/index.ts) — the style-dims
  *     replay helper those entries call.
  *
  * Usage: `node script/check/replay-convergence.mjs [root]`
@@ -29,10 +30,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The per-dimension replay functions that must be called only from the replay
-// entry (replayStoredState / replayStoredStateAll) or the applyUserState
+// entry (replayStoredState / replayStoredStateAll) or the applyIntentState
 // helper — never from the two registration paths directly.
 const DIMENSION_REPLAY_CALLS = [
-  "applyUserState",
+  "applyIntentState",
   "replayFilter",
   "replaySavedOrder",
   "applyNameProjection",
@@ -52,7 +53,7 @@ const DIMENSION_REPLAY_CALLS = [
 const SANCTIONED_BODIES = [
   "replayStoredState",
   "replayStoredStateAll",
-  "applyUserState",
+  "applyIntentState",
 ];
 
 const SKIP_DIR = new Set([
@@ -103,7 +104,7 @@ const isDefinition = (line, name) => {
   return re.test(line) && !/(?:this|ui|c)\./.test(line) && /\{/.test(line);
 };
 
-/** Strip the sanctioned bodies (replay entries + applyUserState helper) so
+/** Strip the sanctioned bodies (replay entries + applyIntentState helper) so
  *  only "outside" code is scanned. Handles nested braces. */
 const stripSanctionedBodies = text => {
   const lines = text.split(/\r?\n/);
@@ -140,6 +141,15 @@ const stripSanctionedBodies = text => {
 const findConvergenceViolations = (root = process.cwd()) => {
   const targets = [
     path.join(root, "foliplus", "js", "control", "LayerControl", "controller.ts"),
+    path.join(
+      root,
+      "foliplus",
+      "js",
+      "control",
+      "LayerControl",
+      "persistence",
+      "savedOrder.ts",
+    ),
     path.join(root, "foliplus", "js", "control", "LayerControl", "ui", "lifecycle.ts"),
     path.join(
       root,

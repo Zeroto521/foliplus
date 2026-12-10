@@ -11,7 +11,6 @@ import {
   attachUI,
   bindLayerEvents,
   onLayerItemCountChange,
-  refreshAllCounts,
   unbindEvents,
 } from "./lifecycle.js";
 import {
@@ -29,13 +28,11 @@ import {
 } from "./listPanel/keyboard.js";
 import {
   colorLayerName,
-  initLayerItem,
   initTypesAndVisibility,
-  insertLayerItem,
   rebuildList,
   refreshTreeConnectors,
   renderInitialList,
-  updateLayerItemLabel,
+  repaintRowContent,
 } from "./listPanel/list.js";
 import { displayName } from "./listPanel/rowView.js";
 import {
@@ -52,8 +49,9 @@ import { OverlayPanel } from "./overlayPanel/index.js";
 import { closeMoreMenu, openMoreMenu, openRoleMenu } from "./overlayPanel/menu.js";
 import { finishRename, renameLayer } from "./overlayPanel/rename.js";
 import { intentVisibleOf } from "./projection.js";
+import type { ScopeSubscription } from "./scope.js";
 import {
-  applyUserState,
+  applyIntentState,
   dropPersistedLayerState,
   loadPersistedState,
   saveFoldState,
@@ -84,12 +82,10 @@ import {
 } from "./style/styleBag.js";
 import type { LayerUI as LayerUISurface } from "./surface.js";
 import { type EventBus, ensureEvents } from "#core/event/index.js";
-import {
-  type CreateColorAPI,
-  type LayerInfo,
-  LayerRuntimeStore,
-} from "#core/layer/index.js";
-import type { Logger } from "#platform/type.js";
+import { type CreateColorAPI, LayerRuntimeStore } from "#core/layer/index.js";
+import type { ConfigLayer } from "#foliplus/config-schema.js";
+import { createTimers } from "#platform/timer.js";
+import type { Logger, Timers } from "#platform/type.js";
 
 /** UI Controller for LayerControl.
  *  Per-panel state lives on one of three view subsystems:
@@ -98,7 +94,7 @@ import type { Logger } from "#platform/type.js";
  *  - focusController:  focus spotlight + inverse mask
  *
  *  Cross-cutting code reads state through the subsystem handle
- *  (`ui.listPanel.foldedRoles`, `ui.overlayPanel.activeMenu`, etc.);
+ *  (`ui.listPanel.foldedRoles`, `ui.overlayPanel.surface`, etc.);
  *  each subsystem owns the field and there is no compat layer.
  */
 class LayerUI implements LayerUISurface {
@@ -108,7 +104,7 @@ class LayerUI implements LayerUISurface {
   events: EventBus;
   /** Component config — carried on the instance so the ui/* modules read it
    *  from `ui.config` instead of a module-level free variable. */
-  config: ComponentConfig;
+  config: ConfigLayer;
   /** Translator bound to `config`, forwarded from the module const. */
   T: (key: string) => string;
   /** Unscoped translator for the shared `foliplus.*` vocabulary (the label
@@ -120,6 +116,12 @@ class LayerUI implements LayerUISurface {
    *  construction from the runtime env (`env.log`), which is the same
    *  instance the controller holds. */
   log: Logger;
+  /** The panel's timer owner: every delayed effect (settle pass, deferred
+   *  rename teardown, delete-confirm disarm, focus auto-dismiss, opacity
+   *  repaint) is named here, and one teardown step disposes the owner. */
+  readonly timers: Timers;
+  /** Visibility-input version, bumped only by the write funnels. */
+  panelVersion = 0;
   /** View subsystem: row layout state (fold, cursor, drag). */
   listPanel: ListPanel;
   /** View subsystem: floating panels (menu / attrs / rename / style). */
@@ -172,7 +174,7 @@ class LayerUI implements LayerUISurface {
    *  (and vice versa). Writes through the single pipeline, never touches
    *  intents.visible / overrides. */
   onZoomEnd: (() => void) | null;
-  /** Unsubscribe function for LAYER_ITEM_COUNT_CHANGE. */
+  /** Unsubscribe function for LAYER_ITEM_CONTENT_CHANGE. */
   unsubscribeCountChange: (() => void) | null;
   /** Unsubscribe for the control-attached ready signal. */
   unsubscribeControlAttached: (() => void) | null;
@@ -182,7 +184,7 @@ class LayerUI implements LayerUISurface {
    *  change, content invalidation). Batched into one array so a single
    *  unbind call tears down every listener; the controller no longer drives
    *  these UI methods directly. */
-  unsubscribeLayerSignals: Array<() => void>;
+  unsubscribeLayerSignals: ScopeSubscription[];
 
   constructor(
     controller: LayerController,
@@ -190,11 +192,12 @@ class LayerUI implements LayerUISurface {
       T: (key: string) => string;
       _: (key: string) => string;
       log: Logger;
+      config: ConfigLayer;
     },
   ) {
     this.controller = controller;
     this.events = ensureEvents(this.c.map);
-    this.config = CONFIG;
+    this.config = env.config;
     this.T = env.T;
     this._ = env._;
     this.log = env.log;
@@ -208,6 +211,7 @@ class LayerUI implements LayerUISurface {
     setStyleApplyFailureReporter(failure => {
       this.c.map.foliplus?.onError?.(failure.source, failure.error);
     }, this);
+    this.timers = createTimers();
     this.listPanel = new ListPanel();
     this.overlayPanel = new OverlayPanel();
     this.focusController = new FocusController();
@@ -215,7 +219,7 @@ class LayerUI implements LayerUISurface {
     // Seed the author's declared default off the registry, which carries
     // `show` from the Python config (data[].show), before any policy moves
     // layers. Late registrations (Heatmap / Measure) have no data[] entry and
-    // get the same seed in `insertLayerItem`.
+    // get the same seed in `insertLateRow`.
     for (const layerInfo of this.c.layers) {
       seedAuthorVisible(this, layerInfo);
     }
@@ -272,9 +276,9 @@ class LayerUI implements LayerUISurface {
     return onLayerItemCountChange(this, id);
   }
 
-  /** Refresh count column for every overlay item (no title change). */
-  refreshAllCounts() {
-    return refreshAllCounts(this);
+  /** Repaint row content through the one keyed commit (all rows, or one). */
+  repaintRowContent(layers?: ReadonlySet<string>) {
+    return repaintRowContent(this, layers);
   }
 
   /** Re-derive each member row's tree connector (├ vs └) from the layout. */
@@ -299,12 +303,26 @@ class LayerUI implements LayerUISurface {
   saveState() {
     return saveState(this);
   }
+  /** The one version writer. Every visibility-input funnel calls this after
+   *  its write lands; aggregate caches compare only this number. */
+  bumpPanelVersion() {
+    this.panelVersion += 1;
+  }
+  /** Author-default visibility write funnel: the store write and the version
+   *  bump are one operation, so a seed/reset cannot leave a stale count. An
+   *  unchanged value does not bump — seeding N layers at attach must not
+   *  invalidate N aggregate reads. */
+  setAuthorVisible(id: string, visible: boolean) {
+    if (this.runtimeStore.getAuthorVisible(id) === visible) return;
+    this.runtimeStore.setAuthorVisible(id, visible);
+    this.bumpPanelVersion();
+  }
   /** Replay stored state for one layer (or every layer) and return the round.
    *  This method does NOT publish: it collects what moved so the caller can
    *  settle its own rows, counts and chrome first, then `notifyDeltas` itself.
    *  Calling it and ignoring the result silently drops the notifications. */
-  applyUserState(id?: string): ProjectionBatch {
-    const moved = applyUserState(this, id);
+  applyIntentState(id?: string): ProjectionBatch {
+    const moved = applyIntentState(this, id);
     // The executor carries visible / opacity / zoomRange only. Border, fill
     // and size are direct Leaflet writes (setStyle / setRadius), so without
     // their own replay a reload would restore the drawer's swatch while the
@@ -323,7 +341,7 @@ class LayerUI implements LayerUISurface {
     // The round goes back to the caller rather than out of here: the entry that
     // owns the replay also owns the rows, counts and chrome it has to settle
     // before announcing, and only it knows when that is done.
-    const layerIds = id !== undefined ? [id] : this.intentStore.userSetIds();
+    const layerIds = id !== undefined ? [id] : this.intentStore.intentSetIds();
     for (const layerId of layerIds) {
       applyBorderToLayer(this, layerId);
       replayFillState(this, layerId);
@@ -360,20 +378,11 @@ class LayerUI implements LayerUISurface {
   renderInitialList() {
     return renderInitialList(this);
   }
-  insertLayerItem(layerInfo: LayerInfo) {
-    return insertLayerItem(this, layerInfo);
-  }
-  updateLayerItemLabel(layerInfo: LayerInfo) {
-    return updateLayerItemLabel(this, layerInfo);
-  }
   colorLayerName() {
     return colorLayerName(this);
   }
   displayName(id: string) {
     return displayName(this, id);
-  }
-  initLayerItem(layerInfo: LayerInfo) {
-    return initLayerItem(this, layerInfo);
   }
   rebuildAfterLayoutChange() {
     // The rebuild entry owns rows, counts, readiness and the round; a caller
@@ -410,7 +419,7 @@ class LayerUI implements LayerUISurface {
     return applyProjection(this, layerId);
   }
   /** Sweep every layer's projection and return the round. Same contract as
-   *  `applyUserState`: the sweep's side effects land here, the notifications
+   *  `applyIntentState`: the sweep's side effects land here, the notifications
    *  are the caller's — ignore the result and the round is dropped. */
   applyProjectionAll() {
     return applyProjectionAll(this);

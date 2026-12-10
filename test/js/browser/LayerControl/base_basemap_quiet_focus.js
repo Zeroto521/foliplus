@@ -35,9 +35,9 @@
     baseBox.checked = true;
     baseBox.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  base.classList.add("foliplus-is-focused-row");
+  base.setAttribute("data-foliplus-rail-interaction", "focus");
   const baseCheckedHover = pick(base);
-  base.classList.remove("foliplus-is-focused-row");
+  base.setAttribute("data-foliplus-rail-interaction", "rest");
 
   // Overlay row still gets the full cursor recipe.
   const overlayBox = overlay.querySelector('input[type="checkbox"]');

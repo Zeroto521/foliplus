@@ -30,29 +30,24 @@
 import { displayName } from "../listPanel/rowView.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
-import { dimensionShapeKey, renderBody } from "./filterBody.js";
 import {
   type FilterBody,
   type FilterBodyDeps,
   conditionTreeShapeKey,
+  dimensionShapeKey,
+  renderBody,
   renderConditionTree,
 } from "./filterBody.js";
-import { EVENTS } from "#core/event/index.js";
-import type {
-  LayerFilter,
-  LayerFilterModel,
-  LayerInfo,
-} from "#core/layer/index.js";
+import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
+import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
-  type Dismiss,
-  type PanelController,
-  attachPanel,
-  bindPanelPress,
-  createPanel,
-  createRowPanel,
-  pinRowPanel,
-  unpinRowPanel,
-} from "#core/leaflet/index.js";
+  FILTER_KIND,
+  type FilterDimension,
+  type LayerFilter,
+  type LayerFilterModel,
+  type LayerInfo,
+  layerKeyOf,
+} from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
@@ -60,16 +55,26 @@ import { dropdownSurface } from "#platform/fullscreen.js";
 import {
   PANEL_CLASS,
   buttonRow,
+  createRowPanel,
   dropdownOverlay,
   finishPanelReset,
   finishSlidersIn,
   firstUsableControl,
   panelButton,
+  pinRowPanel,
   sectionDivider,
   syncPanelAction,
+  unpinRowPanel,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
+import {
+  type Dismiss,
+  type PanelController,
+  attachPanel,
+  bindPanelPress,
+  createPanel,
+} from "#control/LayerControl/ui/panelController.js";
 
 /** Format a count for the result readout: exact, grouped whole numbers
  *  ("2,500"), never a compact abbreviation. The readout answers "how many of
@@ -188,12 +193,12 @@ const syncReadout = (
     .replace("{pct}", String(pct))
     .replace("{kept}", fmtCount(model.kept))
     .replace("{total}", fmtCount(model.total));
-  // Clear is the only footer action and it is live: disabled exactly when
-  // there is nothing to clear (the owner reports no committed filter).
+  // Reset is the only footer action and it is live: disabled exactly when
+  // there is no committed filter to reset.
   syncPanelAction(view.clear, {
     disabled: !model.filter,
-    enabledTitle: ui.T("filter_clear_tooltip"),
-    disabledTitle: ui.T("filter_clear_disabled"),
+    enabledTitle: ui.T("filter_reset_tooltip"),
+    disabledTitle: ui.T("filter_reset_disabled"),
   });
 };
 
@@ -231,7 +236,7 @@ const buildFooter = (
   close: () => void,
 ): { footer: HTMLElement; clear: HTMLButtonElement } => {
   const clear = panelButton({
-    label: ui.T("filter_clear"),
+    label: ui.T("filter_reset"),
     className: CONST.CLASSES.FILTER_CLEAR,
   });
   clear.addEventListener("click", () => {
@@ -308,7 +313,7 @@ const reconcile = (
   const model = cap.filterProvider();
   // D8: the active field is the committed atom's or enum's field, else the first dimension.
   const committedField =
-    model?.filter?.kind === "atom" || model?.filter?.kind === "enum"
+    model?.filter?.kind === FILTER_KIND.ATOM || model?.filter?.kind === FILTER_KIND.ENUM
       ? model.filter.field
       : null;
   if (committedField) state.activeField = committedField;
@@ -346,9 +351,9 @@ const resolveCapability = (
 /** Subscribe the open panel to owner changes:
  *  - LAYER_FILTER_CHANGE → re-read the model (external clear, revalidation on
  *    content change, another capability caller);
- *  - LAYER_ITEM_UPDATED / REFRESHED → close when the same id now resolves to
- *    a different registry entry, so a stale panel cannot keep showing (or
- *    writing) the retired owner.
+ *  - LAYER_VIEW_CHANGED row/membership hints → close when the same id now
+ *    resolves to a different registry entry, so a stale panel cannot keep
+ *    showing (or writing) the retired owner.
  *  Returns the combined unsubscribe, stored on `OverlayPanel`. */
 const subscribeFilterSignals = (
   ui: LayerUI,
@@ -382,12 +387,25 @@ const subscribeFilterSignals = (
     // (only the measurement types that exist are offered), so an item count
     // change re-reads the owner model and rebuilds the body when the options
     // changed.
-    ui.events.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, ({ id }) => {
+    ui.events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, ({ id }) => {
       if (id === state.layerId) refresh();
     }),
-    ui.events.on(EVENTS.LAYER_ITEM_UPDATED, onEntrySignal),
-    ui.events.on(EVENTS.LAYER_ITEM_REFRESHED, onEntrySignal),
-    ui.events.on(EVENTS.LAYER_ITEM_REMOVED, onEntrySignal),
+    (() => {
+      let lastViewVersion = -1;
+      return ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+        if (payload.version <= lastViewVersion) return;
+        lastViewVersion = payload.version;
+        const touched = payload.changes.some(
+          hint =>
+            (hint.kind === VIEW_CHANGE_HINT_KIND.ROW ||
+              hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP) &&
+            (hint.key === state.layerId ||
+              hint.key === layerKeyOf(state.layerId) ||
+              hint.key === "*"),
+        );
+        if (touched) onEntrySignal({ id: state.layerId });
+      });
+    })(),
     subscribeLayerTearDown(ui, state.layerId, () => {
       closeFilterPanel(ui, false);
     }),
@@ -480,12 +498,12 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
 
   // Division of labour (single authority, no overlap): the PanelController
   // owns the dismissal contract (outside press, Escape, closeFromClick,
-  // swallowPress, rank, exclusiveGroup, clearsCursorOnClose). The component
-  // fields keep the display state (item/panel/layerId) and the detach pipe
-  // (each close detaches exactly once so the next open can re-attach) — a
-  // controller is rebuilt per open, so it is not a persistent handle. Slices
-  // 1-2 removed the inline register object (the true double bookkeeping);
-  // these fields are not a second open/closed state.
+  // swallowPress, rank, exclusiveGroup, clearsCursorOnClose). "What is open"
+  // lives in the one state machine (overlayPanel/openSurface.ts); the record
+  // there carries the display handles (item / panel / layerId), and the detach
+  // pipe is the *OverlayUnregister resource below (each close detaches exactly
+  // once so the next open can re-attach). A controller is rebuilt per open, so
+  // it is not a persistent handle.
   // The PanelController owns the dismissal contract: closeFromClick swallows
   // the close-button press and closes with focus restore, swallowPress keeps
   // a mousedown off the row's drag handler. The registry entry is generated
@@ -493,7 +511,6 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
   const controller: PanelController = createPanel({
     owner: "layer",
     localId: "filter",
-    rank: 700,
     exclusiveGroup: "map:panel",
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "mousedown" } satisfies Partial<Dismiss>,
@@ -533,7 +550,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
   // dropdown's own window-capture claim, which runs before the registry and
   // stops the event, so one Escape closes the popup and the next one reaches
   // this layer.
-  ui.overlayPanel.activeFilterPanel = state;
+  openSurface(ui, { kind: "filter", state });
   // Same controller wiring as attr.ts: the dismissal contract and registry
   // identity live on the PanelController; attachPanel generates the entry
   // (id "layer.filter") and returns the detach the close path uses.
@@ -544,24 +561,30 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
 
 /** Close the filter panel. `setFocus = true` returns focus to the row. */
 const closeFilterPanel = (ui: LayerUI, setFocus: boolean): void => {
+  const state = ui.overlayPanel.activeFilterPanel;
   ui.overlayPanel.filterOverlayUnregister?.();
   ui.overlayPanel.filterOverlayUnregister = null;
   if (ui.overlayPanel.filterUnsubscribe) {
     ui.overlayPanel.filterUnsubscribe();
     ui.overlayPanel.filterUnsubscribe = null;
   }
-  if (!ui.overlayPanel.activeFilterPanel) return;
-  const state = ui.overlayPanel.activeFilterPanel;
+  if (!state) return;
   const { item, panel } = state;
+  // Clear the state before the DOM goes: a slider's finish below can publish,
+  // and a subscriber that re-enters this close must see no surface.
+  clearSurface(ui, "filter");
   // A live drag has already produced a value; finish it before the DOM
   // goes, or its change event is lost with the node (style-panel recipe).
   finishSlidersIn(panel);
   if (state.view.kind === "rows") state.view.body.destroy();
   unpinRowPanel(item);
   panel.remove();
-  ui.overlayPanel.activeFilterPanel = null;
   if (setFocus) item.focus();
 };
+
+// The state machine's close dispatch for this kind. setFocus stays false:
+// being replaced by another surface is not a user dismissal.
+registerSurfaceCloser("filter", ui => closeFilterPanel(ui, false));
 
 export { closeFilterPanel, filterCapabilityOf, isFilterCapable, openFilterPanel };
 export type { FilterPanelState };

@@ -82,8 +82,7 @@ const applyValueStroke = (
     colorKey: "color",
     flatScalar: weight !== undefined ? { key: "weight", read: () => weight } : null,
     walkLeaves: walkStyleLeaves,
-    isValueActive: (_ui, _layerId, value) =>
-      resolveStrokeMode(liveMode(), value) === "value",
+    isValueActive: (_, __, value) => resolveStrokeMode(liveMode(), value) === "value",
     // The caller's live reader IS the config reader — no second thunk. The
     // shared mode defaults its own live reader to this when the caller passes
     // none, so a passthrough closure here would only ever be dead.

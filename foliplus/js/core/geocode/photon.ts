@@ -1,6 +1,7 @@
-// Built-in Photon provider (komoot's OpenStreetMap search API).
+// core/geocode/photon — Built-in Photon provider (komoot's OpenStreetMap search API).
+import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
-import { featuresToItems } from "./util.js";
+import { featuresToItems, normalizeBaseUrl, providerIdentity } from "./util.js";
 
 const DEFAULT_BASE_URL = "https://photon.komoot.io";
 
@@ -32,7 +33,9 @@ const createPhoton = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {
     featuresToItems(data, photonDisplayName);
 
   return {
-    id: "photon",
+    kind: PROVIDER_KIND.PHOTON,
+    baseUrl: normalizeBaseUrl(baseUrl),
+    id: providerIdentity(PROVIDER_KIND.PHOTON, baseUrl),
     throttleMs: 500,
     // Photon's usage policy asks callers to identify themselves via this header.
     headers: { "X-User-Agent": "foliplus" },

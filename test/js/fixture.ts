@@ -42,6 +42,7 @@
 // - `loadGeoJSON(scope, name)` / `loadFeature(...)` / `loadGeometry(...)` —
 //   read a fixture from `test/data/<scope>/geojson/<name>.geojson` so tests
 //   never inline coordinates.
+import { makeConfig as makeControlConfig } from "./config-fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";
@@ -53,8 +54,9 @@ import { createLogger } from "#platform/log.js";
 // before the `window.map` mock exists, and the barrel pulls in orchestration.ts
 // whose const.ts reads `map.getContainer()` at module load. LayerIntentStore
 // itself only imports the core/layer barrel, so it is safe to load early.
-import { LayerIntentStore } from "#control/LayerControl/domain/LayerIntentStore.js";
+import { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 type Overrides = Record<string, unknown>;
 
@@ -75,10 +77,19 @@ export function makeControlEnv(
   };
 }
 
+/** A CONFIG factory for one control: the generated schema defaults for
+ *  `controlName`, then the suite's own defaults, then the caller's overrides
+ *  (last wins). Control fixtures keep only their data; the merge order lives
+ *  here once. */
+export const configFactoryFor =
+  (controlName: string, defaults: Partial<ComponentConfig> = {}) =>
+  (overrides: Partial<ComponentConfig> = {}): ComponentConfig =>
+    makeControlConfig(controlName, { ...defaults, ...overrides });
+
 // A base Layer-like class every L.<Shape> constructor inherits. Production
 // code touches these methods on the returned instance (addTo, remove, on,
 // off, setStyle, getElement, bringToFront, ...) — see the call sites in
-// foliplus/js/LayerControl/controller.ts and core/layer/LayerFactory.ts.
+// foliplus/js/LayerControl/controller.ts and core/layer/runtime/layerFactory.ts.
 class LeafletBase {
   addTo = vi.fn(this as unknown as () => LeafletBase) as any;
   remove = vi.fn() as any;
@@ -180,7 +191,7 @@ export function installWindowLExtensions(): void {
     GridLayer: class extends LeafletBase {},
     TileLayer: class extends LeafletBase {},
     // `L.LayerGroup` (the class) is deliberately NOT added —
-    // LayerFactory.ts:222 checks `L.LayerGroup?.prototype` and falls back
+    // layerFactory.ts:222 checks `L.LayerGroup?.prototype` and falls back
     // to the instance's own `addLayer` when it's undefined. Adding the class
     // would silently redirect `origAddLayer` to the prototype's `vi.fn()`,
     // bypassing the test's local `L.layerGroup` factory.
@@ -353,6 +364,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
     log: createLogger("LayerControl"),
     intentStore: new LayerIntentStore(),
     runtimeStore: new LayerRuntimeStore(),
+    panelVersion: 0,
     currentColor: "#cccccc",
     // Declared handler fields
     onChange: null,
@@ -392,9 +404,9 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
       listCleanup: null,
     },
     overlayPanel: {
-      activeRenameId: null,
-      activeMenu: null,
-      activeAttrsPanel: null,
+      // The single "what is open" state (overlayPanel/openSurface.ts) and the
+      // active* / stylePanelLayerId projections are defined on this literal
+      // below, exactly like the real OverlayPanel.
       attrsOverlayUnregister: null,
       filterOverlayUnregister: null,
       styleOverlayUnregister: null,
@@ -402,9 +414,18 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
       styleUnsubscribe: null,
       styleRefresh: null,
       styleZoomEndHandler: null,
-      stylePanelLayerId: null,
+      stylePanelEl: null,
     },
     ...extra,
+  };
+  // The version funnels the real class pins on LayerUI. `??=` keeps an
+  // explicit `extra` override authoritative for tests that spy on them.
+  base.bumpPanelVersion ??= vi.fn(() => {
+    base.panelVersion += 1;
+  });
+  base.setAuthorVisible ??= (id: string, visible: boolean) => {
+    base.runtimeStore.setAuthorVisible(id, visible);
+    base.bumpPanelVersion();
   };
   // `m` is a getter alias for `manager` on the real class.
   Object.defineProperty(base, "m", {
@@ -415,6 +436,12 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
   // compat getters on the real LayerUI class.
   const lp = base.listPanel;
   const op = base.overlayPanel;
+  // `surface` is read-only here for the same reason it is on the real class:
+  // tests drive it through openSurface/closeSurface, never by assignment.
+  Object.defineProperty(op, "surface", {
+    get: () => readSurface(op),
+    configurable: true,
+  });
   const compatGetters: Array<[string, () => unknown, (v: unknown) => void]> = [
     ["foldedRoles", () => lp.foldedRoles, v => void (lp.foldedRoles = v as any)],
     ["checkedCount", () => lp.checkedCount, v => void (lp.checkedCount = v as any)],
@@ -433,17 +460,6 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
     ],
     ["interactionCleanup", () => lp.listCleanup, v => void (lp.listCleanup = v as any)],
     [
-      "activeRenameId",
-      () => op.activeRenameId,
-      v => void (op.activeRenameId = v as any),
-    ],
-    ["activeMenu", () => op.activeMenu, v => void (op.activeMenu = v as any)],
-    [
-      "activeAttrsPanel",
-      () => op.activeAttrsPanel,
-      v => void (op.activeAttrsPanel = v as any),
-    ],
-    [
       "attrsUnsubscribe",
       () => op.attrsUnsubscribe,
       v => void (op.attrsUnsubscribe = v as any),
@@ -459,12 +475,33 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
       () => op.styleZoomEndHandler,
       v => void (op.styleZoomEndHandler = v as any),
     ],
+  ];
+  // Read-only projections of `op.surface`, mirroring the real OverlayPanel
+  // getters. Kept in one table so the mock cannot drift from the class.
+  const surfaceOf = () => op.surface as { kind: string } & Record<string, any>;
+  const derived: Array<[string, (open: any) => unknown]> = [
+    ["activeMenu", open => (open?.kind === "menu" ? open : null)],
+    ["activeAttrsPanel", open => (open?.kind === "attrs" ? open : null)],
+    [
+      "activeFilterPanel",
+      open => (open?.kind === "filter" ? (open.state ?? null) : null),
+    ],
+    [
+      "activeRenameId",
+      open => (open?.kind === "rename" ? (open.layerId ?? null) : null),
+    ],
+    ["activeRenameRow", open => (open?.kind === "rename" ? (open.row ?? null) : null)],
     [
       "stylePanelLayerId",
-      () => op.stylePanelLayerId,
-      v => void (op.stylePanelLayerId = v as any),
+      open => (open?.kind === "style" ? (open.layerId ?? null) : null),
     ],
   ];
+  for (const [name, project] of derived) {
+    Object.defineProperty(op, name, {
+      get: () => project(surfaceOf()),
+      configurable: true,
+    });
+  }
   for (const [name, getter, setter] of compatGetters) {
     Object.defineProperty(base, name, {
       get: getter,

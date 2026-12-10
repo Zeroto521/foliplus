@@ -1,0 +1,119 @@
+# `script/` — Developer tooling
+
+Build the bundle, run the static guards, scaffold a new control. One directory,
+organised by _function_, not by language.
+
+## Layout
+
+| Path       | Purpose                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `args.mjs` | Zero-dependency CLI argument parser shared by `build/`, `check/` and `tool/`. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
+| `build/`   | JS bundle pipeline (esbuild config, PostCSS, registry scanner, dist-mode marker, glyph table, version resolver).                                                       |
+| `check/`   | Static guards. Each file is one rule; the suffix tells you the language.                                                                                               |
+| `tool/`    | Developer scaffolding (`new-control.mjs`).                                                                                                                             |
+
+## Language ownership
+
+Each guard is written in the toolchain of the tree it inspects:
+
+- `.mjs` guards check `foliplus/js/**` and `script/` itself (import boundaries,
+  duplicate class definitions, listener leaks, popup placement, …).
+- `.py` guards check `foliplus/**/*.py` (module size, docstring reST validity,
+  CHANGELOG ordering, mojibake in staged files, …).
+
+**We deliberately do not unify the language.** Using each inspected tree's own
+toolchain keeps parsing and AST access cheap; a single-language rule would mean
+cross-language parsing (tree-sitter or shelling out) with zero benefit.
+
+## Cross-language exceptions
+
+Two `.py` files inspect the JS tree. They are intentional, not oversights:
+
+| File                          | What it checks                                                   | Why Python                                                                                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check/dead_barrel_export.py` | Dead exports in `foliplus/js` with zero consumers repo-wide.     | Lives alongside the other barrel/registry guards that share the Python pre-commit group; the JS equivalent would duplicate the tree-walk logic already in this file. |
+| `check/style_check.py`        | Code-style rules on `foliplus/js/*.ts` and `foliplus/css/*.css`. | Predates the eslint config consolidation; the rules were written against Python's `re` engine and have no direct eslint equivalent.                                  |
+
+A third file joins that group for the CONFIG contract specifically:
+`check/config_key_style.py` reads the generated `foliplus/js/config-schema.ts`
+declaration (and, with `--dump`, the Python schema dump) to prove every
+Python-to-JS payload key is snake_case. It is stdlib-only on purpose, so the
+pre-commit hook runs in the isolated hook env; the generation-drift half needs
+Python plus Node and lives in `make config-schema-verify` (wired into the CI
+python job).
+
+If you are about to add a new guard that inspects `foliplus/js/**`, prefer `.mjs`
+unless you have a concrete reason not to.
+
+## Adding a new guard
+
+1. **File naming**: `check/` uses kebab-case for `.mjs` (`my-guard.mjs`) and
+   snake_case for `.py` (`my_check.py`).
+2. **Mirror test**: every module must have a corresponding test file under
+   `test/js/script/check/` (`.mjs`) or `test/python/script/check/` (`.py`). The
+   `toolchain-guard` vitest suite enforces this 1:1 mapping.
+3. **Gate registration**: a `.py` guard goes to `.pre-commit-config.yaml` so it
+   runs in `pre-commit.ci` on every PR; a `.mjs` guard goes into the `lint`
+   chain in `package.json` so the CI lint job runs it. The `smoke_wheel.py`
+   guard is the only exception — it runs in the release workflow instead (see
+   below).
+4. **Private helpers**: module-private functions take a `_` prefix.
+
+## Guard runtime matrix
+
+| Guard                   | Runs where                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `changelog_check.py`    | pre-commit.ci (sort order) + `changelog` job in `.github/workflows/test.yaml` (existence) |
+| `mojibake_check.py`     | pre-commit.ci                                                                             |
+| `style_check.py`        | pre-commit.ci                                                                             |
+| `dead_barrel_export.py` | pre-commit.ci                                                                             |
+| `bare_reload.py`        | pre-commit.ci                                                                             |
+| `docstring_check.py`    | pre-commit.ci                                                                             |
+| `module_size_check.py`  | pre-commit.ci                                                                             |
+| `config_key_style.py`   | pre-commit.ci + `make config-schema-verify` (CI python job)                               |
+| `smoke_wheel.py`        | `release` workflow (sdist + wheel jobs)                                                   |
+
+## Lint-wired JS guards
+
+These `.mjs` guards run in the `lint` chain of `package.json` (and therefore
+in the CI lint job). Each has a CLI that exits 1 on a violation:
+
+| Guard                              | What it checks                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| `check/control-inset.mjs`          | the control horizontal inset has one source (`--foliplus-ctrl-inset-x`)           |
+| `check/dropdown-overlay-guard.mjs` | `createDropdown` overlay is required and supplied, so no second Escape dispatcher |
+| `check/event-origin.mjs`           | every semantic event publish carries an origin or an `origin-exempt:` reason      |
+| `check/filter-source-key.mjs`      | filter source keys come from `FILTER_SOURCE`, never a drifting literal            |
+| `check/value-kind-literal.mjs`     | persisted value-kind literals come from `VALUE_KIND`                              |
+
+## Manual-only tools
+
+- `check/project-coverage.mjs` mirrors codecov's project status locally. Run it
+  after `make test` (it reads the same reports) to see a coverage regression
+  before upload: `node script/check/project-coverage.mjs`. It is deliberately
+  not in CI: the patch gate is `check/patch-coverage.mjs` and codecov judges the
+  project total from the uploaded report.
+- `check/underscore-prefix-scan.mjs` is the scanner behind
+  `test/js/guard/underscore-prefix.test.ts`; the guard is the gate, so the CLI
+  needs no separate wiring.
+
+## Local/CI coverage boundaries
+
+Two guards are deliberately asymmetric. Local green does **not** certify the
+CI-only half, and CI red in that half is not a local regression:
+
+| Guard                | Local                                                                                                            | CI                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `changelog_check.py` | pre-commit hook `changelog-order` runs `--fix --skip-exists`: sort order only; no token, so existence is skipped | `changelog` job in `.github/workflows/test.yaml` runs `python script/check/changelog_check.py --path CHANGELOG.md` (default check mode; there is no `--check` flag) with `GITHUB_TOKEN` and validates that every `#NNN` exists. Only a real 404 fails; transient network failures (connection reset, timeout, exhausted 5xx) are retried with backoff and then degraded to a warning |
+| `smoke_wheel.py`     | no `make` target; `test/python/script/check/test_smoke_wheel.py` covers pure helpers only                        | `release` workflow installs the built wheel and sdist into isolated targets and renders every control                                                                                                                                                                                                                                                                                |
+
+The script surfaces name each other: `changelog_check.py --help` points at the
+`changelog` job, and the `smoke_wheel.py` docstring points at the release
+workflow and its unit-test substitute. Keep those pointers in sync with this
+table and with the workflow comments.
+
+The existence check is the only **network-dependent** guard. It retries a
+transient failure (bounded, exponential backoff, explicit timeout) and then
+reports a warning instead of failing, so CI jitter cannot turn a PR red; a
+definitive 404 remains a hard violation. Tests in
+`test/python/script/check/test_changelog_check.py` pin that split.

@@ -1,3 +1,4 @@
+import { configFactoryFor } from "../../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineControl } from "#core/lifecycle/index.js";
 
@@ -7,11 +8,13 @@ vi.mock("#core/overlay/hint.js", () => ({
   registerHintIcon: vi.fn(),
 }));
 
-const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig =>
-  ({ name: "TestControl", locale_code: "en", ...overrides }) as ComponentConfig;
+/** The one CONFIG factory, narrowed to this control's name. */
+const makeConfig = configFactoryFor("TestControl");
 
 beforeEach(() => {
-  vi.stubGlobal("foliplus", { showHint: vi.fn() });
+  vi.stubGlobal("foliplus", {
+    hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+  });
 });
 
 describe("defineControl — bare shell", () => {
@@ -36,6 +39,41 @@ describe("defineControl — bare shell", () => {
 });
 
 describe("defineControl — optional spec arms", () => {
+  it("checks expected identity before setup and still initializes on mismatch", () => {
+    const order: string[] = [];
+    const onError = vi.fn(() => order.push("compatibility"));
+    vi.stubGlobal("foliplus", {
+      version: "1.0.0",
+      schema: "aaaaaaaaaaaa",
+      onError,
+      hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const setup = vi.fn(() => order.push("setup"));
+    defineControl({
+      config: makeConfig(),
+      expectedIdentity: { version: "2.0.0", schema: "bbbbbbbbbbbb" },
+      setup,
+    });
+    expect(order).toEqual(["compatibility", "setup"]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith("component", expect.any(Error));
+    warn.mockRestore();
+  });
+
+  it("does not check compatibility when expected identity is omitted", () => {
+    vi.stubGlobal("foliplus", {
+      version: "1.0.0",
+      schema: "aaaaaaaaaaaa",
+      onError: vi.fn(),
+      hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    defineControl({ config: makeConfig() });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("calls setup once with the env", () => {
     const setup = vi.fn();
     defineControl({ config: makeConfig(), setup });

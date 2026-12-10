@@ -1,34 +1,45 @@
 import * as CONST from "./const.js";
 import { CLASSES } from "./const.js";
 import * as SVGs from "./icon.js";
-import { MeasureManager } from "./manager.js";
+import { MeasureManager } from "./manager/index.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,
+  isolatePanelElement,
+  panelOverlayFor,
+} from "#core/leaflet/index.js";
+import { type ControlEnv, defineControl } from "#core/lifecycle/index.js";
+import type { ConfigMeasure } from "#foliplus/config-schema.js";
+import { createIconButton } from "#platform/dom.js";
+import * as Icons from "#platform/icon.js";
+import {
+  PANEL_CLASS,
   bindFoldOverlay,
   bindFoldToggle,
   createFoldControl,
-} from "#core/leaflet/index.js";
-import { defineControl } from "#core/lifecycle/index.js";
-import { createIconButton } from "#platform/dom.js";
-import * as Icons from "#platform/icon.js";
-import { PANEL_CLASS } from "#ui/index.js";
+} from "#ui/index.js";
 
-const MeasureControl = defineControl<MeasureManager>({
-  config: CONFIG,
+const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
+  config: CONFIG as ConfigMeasure,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_RULER,
   setup: () => ensureLayerAPI(map),
   createManager: env => {
-    const m = new MeasureManager(map, env);
+    // The manager keeps the flat env contract and narrows config itself
+    // (manager.config: ConfigMeasure); the entry's narrowed env carries the
+    // same object, so hand it over rather than rebuilding translators.
+    const m = new MeasureManager(map, env as ControlEnv);
     m.init();
     return m;
   },
   buildDOM(this: any) {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.CTRL,
+      isolate: isolatePanelElement,
       toggleTitle: this.T("tool_toggle"),
       toggleSvg: SVGs.ICON_RULER,
       position: this.config.position,
+      initialOpen: this.config.panel_open,
     });
     const btnConfigs: Array<{ mode?: string; title: string; svg: string }> = [
       {
@@ -86,11 +97,10 @@ const MeasureControl = defineControl<MeasureManager>({
     // surfaces (row panels, the LayerControl menu) instead of the old
     // document click listener that a stopPropagation could kill.
     const fold = bindFoldOverlay({
-      map: this.mgr.map,
+      overlay: panelOverlayFor(this.mgr.map),
       container: ctrl,
       id: "measure.panel",
       exclusiveGroup: "map:panel",
-      pressPriority: 400,
       canClose: () =>
         this.mgr.currentMode === null && this.config.collapse_on_outside !== false,
     });
@@ -117,7 +127,7 @@ const MeasureControl = defineControl<MeasureManager>({
       bindControlZoomRange({
         map,
         container,
-        range: this.config.zoomRange,
+        range: this.config.zoom_range,
         log: this.log,
       }),
     );

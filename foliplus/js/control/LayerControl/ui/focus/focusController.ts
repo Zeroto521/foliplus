@@ -19,6 +19,11 @@ class FocusController {
   /** One-shot map move/zoom handler that auto-cancels focus when the user
    *  navigates. Installed on focus start; uninstalled on cancel. */
   onFocusMapMove: (() => void) | null = null;
+  /** The map-listener release for the handlers above, as one idempotent
+   *  disposer. The focus subsystem binds them (it owns the handler), but the
+   *  teardown scope can now collect the same handle as its own step instead of
+   *  relying on dismissFocus having run. */
+  autoCancelCleanup: (() => void) | null = null;
   /** Inverse-mask polygon that dims everything outside the focused bounds.
    *  The polygon is a world envelope minus the focus bounds, so panning
    *  off-screen does not leave a stale ring. */

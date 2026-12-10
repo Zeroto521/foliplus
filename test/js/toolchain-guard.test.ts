@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
@@ -78,7 +78,7 @@ describe("script module surface", () => {
 // hint about which declaration drifted, so the trio is asserted together.
 //
 // The vitest half is not a hand-copied `resolve("script")` — it imports
-// `testPathAliases` from script/build-path.mjs. This suite pins that wiring so
+// `testPathAliases` from script/build/build-path.mjs. This suite pins that wiring so
 // a future drift fails here instead of at test import time.
 describe("#script/* import alias", () => {
   it("package.json imports points #script/* at ./script/*", () => {
@@ -87,7 +87,7 @@ describe("#script/* import alias", () => {
 
   it("vitest resolve.alias maps #script via the build-path single source", () => {
     expect(vitestConfig).toMatch(/testPathAliases\s*\(/);
-    expect(existsSync(resolve(ROOT, "script/build-path.mjs"))).toBe(true);
+    expect(existsSync(resolve(ROOT, "script/build/build-path.mjs"))).toBe(true);
   });
 
   it("test/js tsconfig keeps the #script/* mapping live", () => {
@@ -214,48 +214,6 @@ const NON_MODULE_TEST_SUBJECTS: Record<string, string> = {
     "the generic-filter single-source + storage-boundary guard over foliplus/js production (controller must not reintroduce a layerFilters mirror; filter persistence only through the shared store), a tree guard not a script module",
   "import-boundary":
     "the JS layer import-boundary rules (foliplus/js), a tree guard not a script module",
-  "check/task-number-drift":
-    "the internal-task-number drift guard over foliplus/js + test/ source, a tree guard not a script module",
-  "check/keyboard-ownership":
-    "the Arrow/Escape keyboard-ownership guard over foliplus/js source, a tree guard not a script module",
-  "check/file-header":
-    "the canonical file-header guard over foliplus/js source (registry file-header.canonical.json), a tree guard not a script module",
-  "check/glyph-prefix-guard":
-    "the glyph-prefix single-source guard over foliplus/js production (fa-solid literal only on the GLYPH_PREFIXES.solid declaration line), a tree guard not a script module",
-  "check/style-dimension-cycle":
-    "the fill => border DAG guard over foliplus/js style dimensions (fill.ts must never import border.ts; border -> fill stays legal)",
-  "check/event-name":
-    "the semantic event-name convention guard over foliplus/js/core/event/const.ts, a tree guard not a script module",
-  "check/folder-name-limit":
-    "the cross-stack FOLDER_NAME_MAX guard (JS core/layer/folderLayout.ts vs the Python bound in foliplus/_declaration.py), a tree guard not a script module",
-  "check/deep-relative-path":
-    "the deep parent-dir chain guard over test/js source (no 3+ ../ reaches the repo root), a tree guard not a script module",
-  "check/marker-icon-set-icon-guard":
-    "the marker-icon setIcon single-site guard over foliplus/js production (leaf.setIcon( only in the setLeafIcon helper), a tree guard not a script module",
-  "check/form-class-literal":
-    "the FORM_CLASS single-source guard over foliplus/js production (foliplus-input-skin / foliplus-form-select literals only in ui/formClassName.ts), a tree guard not a script module",
-  "check/vocabulary":
-    "the LayerRole single-word guard over foliplus/js + test/js source (no `section` middle-layer for the overlay/base grouping), a tree guard not a script module",
-  "check/v8-ignore":
-    "the v8-ignore single-source guard over foliplus/js production (every `v8 ignore` must carry a reason label), a tree guard not a script module",
-  "check/listener-guard":
-    "the listener single-source guard over foliplus/js production (raw .on/.addEventListener outside listenDOM/listenMap requires a listener-exempt comment), a tree guard not a script module",
-  "check/mock-specifier":
-    "the vi.mock/vi.doMock specifier resolution guard over test/js/**/*.ts",
-  "check/storage-key-scope":
-    "the per-map storage-key scope guard over foliplus/js production (every loadRecord/saveRecord/loadVersioned/saveVersioned/removeRecord key derives from map.getContainer().id via scopedStorageKey), a tree guard not a script module",
-  "check/slider-inset":
-    "the slider-inset token single-source guard over foliplus/css/common/slider.css (no bare calc(thumb/2) outside the token definition), a tree guard not a script module",
-  "check/fold-arrow":
-    "the fold-arrow single-source guard over foliplus/js + foliplus/css (ICON_FOLD rests right-pointing, the two angles are named once in token.css and applied from aria-expanded in row.css with no literal rotate, list.ts feeds aria-expanded from isFolded), a tree guard not a script module",
-  "check/derived-barrier":
-    "the derived-state projection barrier guard over foliplus/js production (syncToggleAll/refreshAllCounts/refreshTreeConnectors call sites pinned to the controller.ts invalidateDerived barrier or an explicit whitelist), a tree guard not a script module",
-  "check/hex-color-sync":
-    "the Python↔JS marker-chassis hex shape sync guard over foliplus/_declaration.py + foliplus/js/platform/color.ts (two hand-copied regex literals must stay identical + judge a 44-sample set the same), a tree guard not a script module",
-  "check/role-words-sync":
-    "the Python↔JS layer-role vocabulary twin guard over foliplus/control/LayerControl/_role.py + foliplus/js/core/layer/const.ts (the two role words must stay identical and in the same order on both sides), a tree guard not a script module",
-  "check/folder-name-max-sync":
-    "the Python↔JS folder-name bound twin guard over foliplus/_declaration.py + foliplus/js/core/layer/folderLayout.ts (FOLDER_NAME_MAX must stay the same number on both sides), a tree guard not a script module",
 };
 
 // `test/js/script/<stem>.test.ts` has a subject when a module exists at the
@@ -263,7 +221,20 @@ const NON_MODULE_TEST_SUBJECTS: Record<string, string> = {
 // `test/js/script/<stem>.{js,cjs,mjs}` (fixture-generation utilities), or
 // `<stem>` is on the exception list above. Anything else is a fossil: a test
 // file named for something that does not exist.
-const hasSubject = (stem: string) =>
+//
+// A split test file adds one lowercase aspect word to the module stem
+// (`check/patch-coverage.cli`): it has a subject when the module stem does AND
+// the canonical `<module>.test.ts` still exists, so an aspect can never be the
+// only test of a module and an aspect with no module is still a fossil.
+const splitAspect = (stem: string): [string, string | null] => {
+  if (stem in NON_MODULE_TEST_SUBJECTS) return [stem, null];
+  const dot = stem.lastIndexOf(".");
+  if (dot < 0) return [stem, null];
+  const aspect = stem.slice(dot + 1);
+  return /^[a-z]+$/.test(aspect) ? [stem.slice(0, dot), aspect] : [stem, null];
+};
+
+const hasModule = (stem: string) =>
   ["mjs", "cjs", "js"].some(
     ext =>
       globSync({
@@ -275,6 +246,18 @@ const hasSubject = (stem: string) =>
         patterns: [`test/js/script/${stem}.${ext}`],
       }).length > 0,
   ) || stem in NON_MODULE_TEST_SUBJECTS;
+
+const hasSubject = (stem: string) => {
+  const [module, aspect] = splitAspect(stem);
+  if (!hasModule(module)) return false;
+  if (aspect === null) return true;
+  return (
+    globSync({
+      cwd: ROOT,
+      patterns: [`test/js/script/${module}.test.ts`],
+    }).length > 0
+  );
+};
 
 describe("test/js/script naming", () => {
   it("every test file names the module it tests", () => {
@@ -323,6 +306,11 @@ describe("test/js/script naming", () => {
     expect(hasSubject("global-namespace-plugin")).toBe(false);
     expect(hasSubject("build/global-namespace-plugin")).toBe(true);
     expect(hasSubject("Makefile")).toBe(true);
+    // An aspect split resolves through its module, and a dotted stem whose
+    // module does not exist is still a fossil.
+    expect(hasSubject("check/patch-coverage")).toBe(true);
+    expect(hasSubject("check/patch-coverage.cli")).toBe(true);
+    expect(hasSubject("check/never-a-module.cli")).toBe(false);
   });
 
   it("rejects a test mirrored into the wrong script subdirectory", () => {
@@ -337,7 +325,7 @@ describe("test/js/script naming", () => {
 
 // The naming rule above runs one way: every test file must name a real module.
 // The other direction — every module must have a test file — was the blind
-// spot that left script/glyph.mjs uncovered. A module without a test can never
+// spot that left script/build/glyph.mjs uncovered. A module without a test can never
 // be an accident: it is either tested, or named here with the reason it
 // cannot be. The list is empty today; keeping it is what makes the gap below
 // deliberate instead of silent.
@@ -389,7 +377,7 @@ describe("script module coverage", () => {
     // Counter-proof. Without it the loop above would keep passing after the
     // escape hatch stopped being a list and started matching everything — the
     // guard would go decorative and no test would notice.
-    expect(isCovered("glyph")).toBe(true);
+    expect(isCovered("build/glyph")).toBe(true);
     expect(isCovered("build/compress")).toBe(true);
     expect(isCovered("compress")).toBe(false);
     expect(isCovered("tool/build")).toBe(false);
@@ -418,6 +406,29 @@ describe("event-name guard wiring", () => {
   });
 });
 
+describe("merge-fidelity guard wiring", () => {
+  it("npm run lint chains the merge-fidelity guard inline", () => {
+    const lint = pkg.scripts.lint;
+    expect(lint).toContain("node script/check/merge-fidelity.mjs");
+    // eslint must still follow the guard in the same chain.
+    expect(lint.indexOf("eslint")).toBeGreaterThan(lint.indexOf("merge-fidelity"));
+  });
+
+  it("no standalone guard:merge-fidelity npm script exists", () => {
+    expect(pkg.scripts["guard:merge-fidelity"]).toBeUndefined();
+  });
+
+  it("removing the inline guard from the lint chain must fail the assertion", () => {
+    const lint = pkg.scripts.lint;
+    const without = lint.replace(
+      /node script\/check\/merge-fidelity\.mjs(?: --allowlist=[^ &]+)?(?: && )?/g,
+      "",
+    );
+    expect(without).not.toContain("merge-fidelity");
+    expect(lint).toContain("merge-fidelity");
+  });
+});
+
 describe("style-mode-usage guard wiring", () => {
   it("npm run lint chains the style-mode guard inline", () => {
     const lint = pkg.scripts.lint;
@@ -442,5 +453,318 @@ describe("style-mode-usage guard wiring", () => {
     expect(without).not.toContain("style-mode-usage");
     // The original chain must contain them.
     expect(lint).toContain("style-mode-usage");
+  });
+});
+
+// Every guard in test/js/guard/ is registered here with the invariant it
+// guards. The directory is a category, not a mirror (see the layout block
+// below), so a new guard file has no naming rule to satisfy — without this
+// table it could land unannounced and nothing would say what it protects.
+// Adding a guard means adding its entry in the same commit; the layout block
+// fails on an unregistered file and on a stale entry.
+const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "geocode-no-dynamic-code":
+    "the geocode extension surface executes no strings: eval/new Function/string timers are banned with one reviewed legacy exception and a stale check",
+  "whitespace-table":
+    "the host-union whitespace table has one JSON source; the generated JS table and both readers stay in step with it",
+  "content-change-subscription":
+    "the content funnel has one terminal event, one narrow View-reading subscriber, and no count -> content edge",
+  "filter-write-frame":
+    "panel filter writes are coalesced per source per frame; public setFilter and teardown flush, dispose drops",
+  "filter-predicate-cache":
+    "compiled filter predicates and the leaf-set memo key by filter content, never layer identity, with one invalidation funnel",
+  "layer-kind-vocabulary":
+    "tile/vector/canvas/solid/cluster/custom live in LAYER_KIND and LayerKind derives from it; no bare KIND token reaches core or tests",
+  "filter-kind-vocabulary":
+    "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
+  "filter-op-vocabulary":
+    "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
+  "dimension-registry":
+    "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
+  "provider-kind-vocab":
+    "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
+  "command-type-vocabulary":
+    "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
+  viewChangeHint:
+    "LAYER_VIEW_CHANGED hints come from the one hint-kind table, and internal event names never reach public docs or snippets",
+  "skip-todo-allowlist":
+    "every skipped or todo test is a reviewed baseline entry; a new skip or a removed one must update the baseline",
+  "presence-command":
+    "registration, retirement and delete docs are built by core presence commands; the controller only sends runtime facts through one apply funnel",
+  "option-row-a11y":
+    "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
+  "heatmap-starting-selection":
+    "Heatmap Reset never reopens the one-shot starting selection; the empty-source hint is decided in one module",
+  "aggregate-funnel-writes":
+    "visibility-input writes stay in the funnels that bump panelVersion; folds never invalidate aggregates",
+  "panel-row-sequence":
+    "panel DOM row order is a projection of the resolved View, never a second registry walk",
+  "revision-funnel":
+    "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
+  "reveal-consumer":
+    "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives; uiIntent words are UI_INTENT members with one REVEAL write in public reveal()",
+  "label-read-funnel":
+    "the label merge and delegated provider-key translation live only in core/layer/resolve/dimension/label; no second table or hand-written label field list",
+  "label-write-funnel":
+    "every user label write goes through LayerAPI.setLabel and the core intent seam; only the controller write and the load-time seed touch the config manager",
+  "fold-store-accessor":
+    "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
+  "layerapi-contract":
+    "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
+  "layer-public-surface":
+    "first-party controls import only the public LayerAPI surface from core/layer; internal named imports need a carded, non-stale admission",
+  "layerdoc-single-record":
+    "the aggregated LayerDoc record keeps one key, one timer and one debounce value; no production code reads a pre-aggregation key outside the one-shot cleanup",
+  "hidden-filter-read-source":
+    "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
+  "row-order-invariance":
+    "DOM rows item-by-item equal View.rows per role; DOM is an id read face, not an order or ownership oracle",
+  "dom-state-readback":
+    "the domain layer reads no persisted UI intent back from the DOM; physical HIDDEN reads are allowlisted with reasons and stale entries fail",
+  "face-dim-vocabulary":
+    "every paint-face word is a dimension word or the one documented stroke/border alias; no silent face/dimension drift",
+  "drag-row-source":
+    "the drag path resolves row identity, ownership and order from the committed row frame; drag.ts reads no DOM attribute and scans no DOM rows",
+  "resolve-once":
+    "the order resolve facade is called once per apply; no second projection or control-side resolve call",
+  "invariant-registry":
+    "the section 8 invariant registry names one owner guard per invariant, declares only live probes, and derives the #5 priority-chain scan",
+  "controller-size":
+    "controller.ts raw lines only ratchet down; every I10a split batch lowers the pin and regrowth fails",
+  "underscore-prefix":
+    "own JS identifiers do not use a leading underscore reserved for Leaflet private APIs",
+  "async-liveness":
+    "async continuations must not outlive the component that mounted them",
+  "author-name-single-write":
+    "the captured layer author name has exactly one write site at registry creation",
+  "declared-present-options":
+    "presentDeclared takes named registryRole/base options; the core command run step is its only direct caller",
+  "filter-doc-boundary":
+    "filter intents live in OrderDoc.filters with one shape; no second mirror, raw namespace or revision write",
+  "filter-condition-ownership":
+    "condition slots have one writer and explicit ownership; no raw helper, owned:false or control-layer model access",
+  "bare-timer":
+    "delayed work goes through the timer owner, not a bare setTimeout/setInterval/rAF",
+  "bare-dom-write-budget":
+    "bare DOM writes stay at or below the reviewed per-file budget and carry a dom-exempt reason",
+  "body-mount-guard":
+    "statically recognizable direct/optional/parent-prop document.body mounts carry a body-mount-exempt reason; variable aliases remain review-only",
+  "browser-snippet":
+    "every browser probe is cited by a consumer and no two probes share a body",
+  "config-contract-keys":
+    "the CONFIG payload keeps one snake_case key spelling across Python and JS",
+  "map-api-mount-registry":
+    "every map.foliplus field mount is declared in the single owner registry and goes through its helpers",
+  "config-default-fallback":
+    "no JS-side \`??\` default on a required CONFIG field once a control is migrated",
+  "config-default-parity":
+    "live JS default constants stay equal to the generated Python schema fixture",
+  "style-provenance-literal":
+    "StyleProvenance is one STYLE_PROVENANCE vocabulary; only its two emit blocks are pinned, not the generic word none",
+  "captier-literal":
+    "capability tiers are one CAP_TIER vocabulary; capability slots name CapTier/NativeOrNoneTier/PaneOrNoneTier and never re-spell the union",
+  "provenance-vocabulary":
+    "provenance names and values use author/declared/intent; no retired user/declaration spelling in production modules",
+  "config-entry-contract":
+    "control entries bind only their own registered Config<Name>; no foreign/unknown config type or ComponentConfig leak in the control layer",
+  "config-narrowing":
+    "every control narrows CONFIG to its own generated Config<Name> schema",
+  "data-attribute-contract":
+    "data-* contract attribute names are spelled only at their single owner constant",
+  "declared-key-sync":
+    "the declared-key vocabulary is one set across Python key.py, JS declared/const.ts and the runtime accepted FOLIPLUS_KEYS set, and no bare declaration-key literal reaches a reader",
+  "deep-relative-path":
+    "no test file reaches outside its own subtree with three or more ../ segments",
+  "geometry-read-points":
+    "listed layout-read functions keep a fixed number of geometry reads independent of row/label/chip count",
+  "order-vocabulary":
+    "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
+  "rail-vocabulary":
+    "rail row kinds, interaction/fold/occupant/event values, and data-foliplus-* attributes stay in railVocabulary.ts rather than drifting as bare literals",
+  "rail-css-channel":
+    "rail painting reads only vocabulary data attributes and the one sanctioned JS class; a bare :hover or panel selector cannot become a second state path",
+  "rail-listener-scope":
+    "rail pointer wakeups use the one delegated container listener; a row-bound listener becomes a second wake path",
+  "derived-barrier":
+    "derived-state projections run only through the invalidateDerived barrier",
+  "derived-field-write-points":
+    "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
+  "export-decoupling": "ExportControl must not reference LayerControl internals",
+  "control-note-vocabulary":
+    "control docstrings, row section titles and value assertions stay pinned",
+  "aria-contract-single-source":
+    "ARIA state contracts have one writer; consumers cannot set their own",
+  "effect-handler-table":
+    "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
+  "finite-predicate-single-source":
+    "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding, every consumer imports it",
+  "file-header":
+    "the canonical file header stays on every registered module, every script/ tool and every control/ module",
+  "crs-conversion-boundary":
+    "toWgs84/fromWgs84 calls stay in registered CRS boundary modules; new boundaries need a reason",
+  "crs-type-literal":
+    "BD09 / GCJ02 / WGS84 is one CRS_TYPE vocabulary in core/geo/coord.ts, never a bare quoted literal elsewhere",
+  "file-name-case":
+    "TS module filenames stay lower-camelCase; test/fixture stems use the same case rule and legacy PascalCase files are burn-down only",
+  "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",
+  "generated-id-vocabulary":
+    "generated DOM id prefixes stay pinned to their class-name owners",
+  "trigger-a11y":
+    "the combobox-trigger ARIA identity attributes are spelled only in applyTriggerA11y; adapters route through it",
+  "glyph-prefix-guard":
+    "the panel glyph prefix is single-sourced while the author prefix stays free-form",
+  "panel-rank-single-source":
+    "every panel priority derives from the one rank table; no hand-filled rank or rank-dropping port",
+  "overlay-registration":
+    "injected overlay registrars reach the shared registry instead of being no-ops",
+  "placement-read-write":
+    "placement geometry is measured before any style write, and full DOM rebuilds are justified",
+  "keyboard-ownership":
+    "Arrow/Escape handling goes through the shared keyboard primitive",
+  "layer-view-facade":
+    "the public layer view derives from one facade resolve and is never re-resolved or re-sorted",
+  "listener-guard":
+    "raw listener registrations carry an adjacent // listener-exempt: comment",
+  "layer-consumer-boundary":
+    "first-party layer consumers read only public LayerAPI/event projections, never panel DOM, core internals, registry read-back or raw map walks",
+  "marker-color-preset":
+    "MARKER_COLOR_PRESET_HEX stays self-consistent in both directions",
+  "marker-icon-set-icon-guard":
+    "marker icon writes flow only through the whitelisted setLeafIcon call site",
+  "mock-specifier": "every vi.mock/vi.doMock specifier resolves to a real file",
+  "mode-blocking-declaration":
+    "every registered component declares a mode role and the blocking matrix is derived, never hand-written",
+  "nested-depth-clamp":
+    "an over-deep order document is clamped to the render depth cap without dropping its leaves",
+  "no-underscore-param":
+    "named _x parameters never reappear in foliplus/js; bare positional _ and __ are legal",
+  "query-api-facade":
+    "the query read facade stays read-only and the controller keeps one applyCommand write funnel",
+  "order-write-funnel":
+    "order document writes stay in the apply funnel; direct doc/node mutation and registry reorder bypasses are rejected",
+  "assignment-schema":
+    "placement provenance is the closed declared/intent vocabulary with intent as the legacy default and invalid values repaired to intent",
+  "placement-provenance":
+    "placement provenance words come only from PLACEMENT_SOURCE; no bare legacy user/restored/declaration source in core/layer code",
+  "prototype-assembly":
+    "no Object.assign prototype build in foliplus/js outside the controlled defineControl assembly",
+  "order-source":
+    "the layer_doc order domain is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
+  "order-row-shape":
+    "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
+  twinLiteralSync:
+    "every cross-language twin literal is pinned from one subjects table with its extras",
+  "selected-class-guard": "the selected-class spelling has one owner per widget",
+  "select-write-single-source":
+    "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",
+  "single-source-primitives":
+    "the three #1407 single-source primitives keep exactly one definition and one copy of every driftable shape in foliplus/js",
+  "slider-inset": "the slider half-thumb offset is one token, not a repeated calc",
+  "row-frame-commit":
+    "panel row creation, clearing and movement go through commitRowFrame; no second structural writer",
+  "row-identity":
+    "every row builder emits the shared .foliplus-row identity class, and role-header rows are first-class in it",
+  "state-class-vocabulary":
+    "bare state class tokens (is-on/loading/visible/open) are written only through their single-source owner",
+  "storage-key-scope":
+    "every persisted record key derives from the per-map storage scope",
+  "ui-state-not-in-doc":
+    "UI-local state stays out of both persisted records; fold opinions live only in the control-local record",
+  "storage-key-vocabulary":
+    "every storage-key suffix is a module-local STORAGE_SUFFIX constant, never an inline literal",
+  "persisted-state-ownership":
+    "every storage suffix has an owner and a state classification; an unclassified key or a stale row fails",
+  "style-dimension-cycle":
+    "the border and fill style dimensions do not form a module cycle",
+  "task-number-drift":
+    "internal task identifiers never leak into source, tests or comments",
+  "teardown-step-name":
+    "every semantic event derives one unique, greppable teardown step name",
+  "test-path-mirror": "the test tree mirrors the production tree in both directions",
+  "test-write-isolation":
+    "tests write only under temp roots; no test injects a fixture into the live checkout",
+  "v8-ignore": "v8-ignore comments stay on the lines they claim",
+  vocabulary:
+    "LayerRole is the single word for the overlay/base grouping, with no middle-layer vocabulary",
+  "not-to-throw-ban":
+    "not.toThrow alone is not a coverage claim: new occurrences are banned, exemptions need a reason and a real assertion, and the always-true resolves/rejects form is forbidden",
+};
+
+// Layout of the guard tree (single source of truth for "where does a guard live").
+//
+// `script/check/` holds the executable guards; `test/js/script/check/` mirrors
+// them one-to-one (the naming rule this file already enforces). A guard that
+// asserts a REPO-WIDE invariant over `foliplus/js/**` — vocabulary, listener
+// registration, header drift, … — has no `script/check/<name>.mjs` twin, so it
+// is not a mirror and must not sit in the mirror directory pretending to be
+// one: it lives in `test/js/guard/`. Physical location then says what a test is,
+// and the allow-list that used to excuse the misplaced ones shrinks away.
+describe("guard-tree layout", () => {
+  const GUARD_DIR = resolve(ROOT, "test/js/guard");
+  const CHECK_DIR = resolve(ROOT, "test/js/script/check");
+
+  const checkTests = () =>
+    readdirSync(CHECK_DIR)
+      .filter(n => n.endsWith(".test.ts"))
+      .map(n => n.replace(/\.test\.ts$/, ""))
+      .sort();
+
+  it("every test in script/check/ mirrors a script/check/<name>.mjs", () => {
+    const orphans = checkTests().filter(
+      n => !existsSync(resolve(ROOT, "script/check", `${splitAspect(n)[0]}.mjs`)),
+    );
+    expect(
+      orphans,
+      `no script/check/<name>.mjs twin — move to test/js/guard/: ${orphans.join(", ")}`,
+    ).toEqual([]);
+  });
+
+  it("keeps a test/js/guard/ directory for the repo-wide invariant guards", () => {
+    expect(existsSync(GUARD_DIR), "test/js/guard/ must exist").toBe(true);
+  });
+
+  const guardTests = () =>
+    readdirSync(GUARD_DIR)
+      .filter(n => n.endsWith(".test.ts"))
+      .map(n => n.replace(/\.test\.ts$/, ""))
+      .sort();
+
+  const isRegisteredGuard = (stem: string) => stem in GUARD_TREE_SUBJECTS;
+
+  it("every test/js/guard/ test is registered with the invariant it guards", () => {
+    const unregistered = guardTests().filter(stem => !isRegisteredGuard(stem));
+    expect(
+      unregistered,
+      `add an entry to GUARD_TREE_SUBJECTS saying what it guards: ${unregistered.join(", ")}`,
+    ).toEqual([]);
+  });
+
+  it("the guard registration list is neither stale nor decorative", () => {
+    for (const stem of Object.keys(GUARD_TREE_SUBJECTS)) {
+      expect(
+        guardTests(),
+        `GUARD_TREE_SUBJECTS.${stem} matches no test/js/guard/${stem}.test.ts`,
+      ).toContain(stem);
+      expect(
+        GUARD_TREE_SUBJECTS[stem].trim().length,
+        `GUARD_TREE_SUBJECTS.${stem} needs a description`,
+      ).toBeGreaterThan(0);
+    }
+
+    // Counter-proof: the predicate must reject an unregistered stem, otherwise
+    // the loop above would keep passing after it stopped checking anything.
+    expect(isRegisteredGuard("vocabulary")).toBe(true);
+    expect(isRegisteredGuard("never-a-guard")).toBe(false);
+  });
+
+  it("every test in test/js/guard/ has NO script/check/<name>.mjs twin", () => {
+    const misplaced = readdirSync(GUARD_DIR)
+      .filter(n => n.endsWith(".test.ts"))
+      .map(n => n.replace(/\.test\.ts$/, ""))
+      .filter(n => existsSync(resolve(ROOT, "script/check", `${n}.mjs`)));
+    expect(
+      misplaced,
+      `has a script/check twin — belongs in script/check/: ${misplaced.join(", ")}`,
+    ).toEqual([]);
   });
 });

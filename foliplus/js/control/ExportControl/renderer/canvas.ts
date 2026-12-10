@@ -203,4 +203,4 @@ export {
   renderPaneCanvas,
   snapshotPaneCanvases,
 };
-export type { CanvasSnapshot, PaneSnapshot };
+export type { PaneSnapshot };

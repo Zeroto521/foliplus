@@ -29,9 +29,9 @@
     box.dispatchEvent(new Event("change", { bubbles: true }));
   }
   const rest = pick(unchecked);
-  unchecked.classList.add("foliplus-is-focused-row");
+  unchecked.setAttribute("data-foliplus-rail-interaction", "focus");
   const cursor = pick(unchecked);
-  unchecked.classList.remove("foliplus-is-focused-row");
+  unchecked.setAttribute("data-foliplus-rail-interaction", "rest");
   const after = pick(unchecked);
 
   // Row 1: force CHECKED. Rest shows the wash; cursor/hover still paints white
@@ -43,9 +43,9 @@
     cbox.dispatchEvent(new Event("change", { bubbles: true }));
   }
   const checkedRest = pick(checkedRow);
-  checkedRow.classList.add("foliplus-is-focused-row");
+  checkedRow.setAttribute("data-foliplus-rail-interaction", "focus");
   const checkedCursor = pick(checkedRow);
-  checkedRow.classList.remove("foliplus-is-focused-row");
+  checkedRow.setAttribute("data-foliplus-rail-interaction", "rest");
   const checkedAfter = pick(checkedRow);
 
   return {

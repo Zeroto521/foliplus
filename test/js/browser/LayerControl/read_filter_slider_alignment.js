@@ -29,12 +29,12 @@ async () => {
     });
     const notify = () => {
       bus.publish("foliplus:layer:filter-change", { id });
-      bus.publish("foliplus:layer:item-count-change", { id });
+      bus.publish("foliplus:layer:item-content-change", { id });
     };
     const row = () =>
       document.querySelector('.foliplus-layer-item[data-layer-id="' + id + '"]');
     const panel = () => row() && row().querySelector(".foliplus-layer-filter-panel");
-    api.registerLayer({
+    window.__layerCtrl.mgr.registerLayer({
       id,
       name,
       layer: L.circleMarker([0, 0]),
@@ -68,12 +68,12 @@ async () => {
       min: {
         ...boxOf(minEl),
         text: minEl.textContent,
-        clamp: minEl.classList.contains("is-clamp"),
+        clamp: minEl.classList.contains("is-edge"),
       },
       max: {
         ...boxOf(maxEl),
         text: maxEl.textContent,
-        clamp: maxEl.classList.contains("is-clamp"),
+        clamp: maxEl.classList.contains("is-edge"),
       },
     };
   };

@@ -1,0 +1,117 @@
+import { walkFiles } from "./shared/source-scan.js";
+// Static boundary for first-party layer consumers (Search/Heatmap/Measure):
+// public LayerAPI + event symbols only, never panel DOM, core internals or a
+// second registry/DOM read of layer state.
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const CONSUMERS = [
+  {
+    name: "SearchControl",
+    dir: resolve(process.cwd(), "foliplus", "js", "control", "SearchControl"),
+  },
+  {
+    name: "HeatmapControl",
+    dir: resolve(process.cwd(), "foliplus", "js", "control", "HeatmapControl"),
+  },
+  {
+    name: "MeasureControl",
+    dir: resolve(process.cwd(), "foliplus", "js", "control", "MeasureControl"),
+  },
+];
+
+/** The rule is one table so the real-tree scan and the injected RED proof
+ *  cannot drift apart. Every rule names the read path it forbids. */
+const RULES = [
+  { label: "rowView import", re: /from\s+\S*rowView\.js/ },
+  { label: "roleBlocks import", re: /from\s+\S*roleBlocks/ },
+  {
+    label: "deep core/layer import",
+    re: /from\s+["'][^"']*[/#]core\/layer\/(?!index\.js)/,
+  },
+  { label: "panel DOM selector", re: /data-layer-id|\.foliplus-layer-item/ },
+  { label: "raw Leaflet layer walk", re: /\beachLayer\s*\(/ },
+  { label: "registry read-back", re: /(?:LayerAPI[!?]?\.|\bapi\.)layers\b/ },
+  { label: "type scan read-back", re: /getLayersByType\s*\(/ },
+] as const;
+
+const violations = (src: string): string[] =>
+  RULES.filter(rule => rule.re.test(src)).map(rule => rule.label);
+
+/** The model tier is the bottom of core/layer: resolve projects it, never the
+ *  reverse. import-boundary only polices tier-to-tier edges, so the model ->
+ *  resolve direction needs its own scan (one rule, same walker). */
+const MODEL_DIR = resolve(process.cwd(), "foliplus", "js", "core", "layer", "model");
+const MODEL_RULES = [
+  { label: "resolve import", re: /from\s+["'][^"']*resolve\/[^"']+["']/ },
+] as const;
+
+const modelViolations = (sources: Map<string, string>): string[] => {
+  const out: string[] = [];
+  for (const [rel, src] of sources) {
+    for (const rule of MODEL_RULES) {
+      if (rule.re.test(src)) out.push(`${rel}: ${rule.label}`);
+    }
+  }
+  return out;
+};
+
+const modelSources = (): Map<string, string> =>
+  new Map(
+    [...walkFiles(MODEL_DIR, { extensions: [".ts"] })].map(
+      file =>
+        [
+          relative(MODEL_DIR, file).replace(/\\/g, "/"),
+          readFileSync(file, "utf8"),
+        ] as const,
+    ),
+  );
+
+describe("layer consumer boundary guard", () => {
+  it("keeps every first-party consumer free of panel DOM and core internals", () => {
+    const hits = CONSUMERS.flatMap(({ name, dir }) =>
+      [...walkFiles(dir, { extensions: [".ts"] })].flatMap(file =>
+        violations(readFileSync(file, "utf8")).map(v => `${name}: ${file}: ${v}`),
+      ),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("rejects synthetic violations for every rule (injected RED)", () => {
+    const samples = [
+      'import { rowView } from "../LayerControl/ui/listPanel/rowView.js";',
+      'import { roleBlocks } from "../LayerControl/ui/listPanel/roleBlocks.js";',
+      // Split literal: the import-boundary guard scans this file's source too,
+      // so the synthetic specifier must not appear contiguously here.
+      'import { buildRows } from "#core/layer/' + 'resolve/rows.js";',
+      'querySelector("[data-layer-id]")',
+      "map.eachLayer(layer => {});",
+      "const info = map.foliplus!.LayerAPI!.layers[0];",
+      'api.getLayersByType("point")',
+    ];
+    samples.forEach((sample, i) => {
+      expect(violations(sample)).toContain(RULES[i].label);
+    });
+  });
+});
+
+describe("layer model boundary guard", () => {
+  it("keeps every model module free of a resolve import", () => {
+    const sources = modelSources();
+    expect(sources.size).toBeGreaterThan(0);
+    expect(sources.has("kind.ts")).toBe(true);
+    expect(modelViolations(sources)).toEqual([]);
+  });
+
+  it("goes RED on a resolve import in the model", () => {
+    const sources = modelSources();
+    // Split literal: the import-boundary guard scans this file's source too,
+    // so the synthetic specifier must not appear contiguously here.
+    sources.set(
+      "injected.ts",
+      'import { resolveView } from "../resolve/' + 'view.js";',
+    );
+    expect(modelViolations(sources)).toEqual(["injected.ts: resolve import"]);
+  });
+});

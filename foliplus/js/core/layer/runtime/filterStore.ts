@@ -1,0 +1,308 @@
+// core/layer/runtime/filterStore — per-layer, multi-source filter host orchestration.
+//
+// A map hosts several filter-capable surfaces (a data-layer's feature filter,
+// a measurement type filter, an aggregation include set). Each used to own its
+// own storage key, its own ownership flag and its own reset path, so adding a
+// surface meant re-wiring persistence by hand. This module is the single
+// runtime home for that state: one host registry, one declaration table and one
+// write funnel. It does NOT persist. The injected adapter reads and writes
+// OrderDoc.filters, so the order document is the only persisted intent record.
+//
+// A surface registers the variant bits it owns — how to normalize a candidate
+// into its domain, where to write the committed filter (the carrier), and the
+// optional side effects (publish / dimensions / counts). It does NOT persist
+// and it does NOT clear: read, write and reset all go through this store, so
+// there is no per-surface key to assemble and no per-surface teardown to
+// forget. That is the whole point — the persistence lifecycle is not a
+// surface concern, so it is not a surface callback.
+//
+// No DOM, no Leaflet. The host's `apply` is the only carrier the store
+// touches, and the surface decides what that means (item visibility, an
+// aggregation include set, a leaf hidden-class write).
+import {
+  clearFilterCondition,
+  clearFilterConditions,
+  isFilterConditionOwned,
+  writeFilterCondition,
+} from "../command/filter.js";
+// The barrel is the live-root seam: the build registry folds deep #core/layer
+// imports back into the barrel, so importing the helpers from there is what
+// keeps their re-exports alive.
+// eslint-disable-next-line import-x/no-cycle
+import {
+  FILTER_SOURCE,
+  type FilterNamespace,
+  type FilterRecord,
+  type FilterSourceHost,
+  type FilterStore,
+  HEATMAP_NAMESPACE_PREFIX,
+  filterNamespaceOf,
+  resolveFilterIntent,
+} from "../index.js";
+import type { LayerFilter } from "../model/filterAst.js";
+import type { FilterStoreAdapter } from "../model/filterSource.js";
+import { filtersEqual } from "../resolve/filterEval.js";
+import { ensureMapFoliplus, mountMapApi } from "#core/mapApi.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("filterStore");
+
+/** Composite host key. Two heatmap controls on the same map can each register
+ *  a source named "points" against different layer ids; NUL cannot appear in
+ *  either half, so this is collision-free. */
+const keyOf = (layerId: string, name: string): string => `${layerId}\u0000${name}`;
+
+/** Namespace -> source name. Built-in slots keep their name; a dynamic source
+ *  is stored as `heatmap:<id>` and loses the single shared prefix here. */
+const sourceOfNamespace = (namespace: string): string =>
+  namespace.startsWith(`${HEATMAP_NAMESPACE_PREFIX}:`)
+    ? namespace.slice(HEATMAP_NAMESPACE_PREFIX.length + 1)
+    : namespace;
+
+/** The in-memory seam: a standalone control's persistence until a
+ *  LayerControl binds its order document, and what a released adapter falls
+ *  back to. Never writes storage. */
+const memoryAdapter = (): FilterStoreAdapter => {
+  let record: FilterRecord | undefined;
+  return {
+    read: () => record,
+    write: next => {
+      record = next;
+    },
+  };
+};
+
+const createFilterStore = (
+  map: { getContainer: () => { id: string } },
+  adapter: FilterStoreAdapter,
+): FilterStore => {
+  // The map is part of the store's narrow host contract but the carrier is
+  // now the order document, so this factory no longer reads the public id.
+  void map;
+  /** (layerId, name) -> host, per registration order. One registry serves
+   *  every layer and every control; the persisted state lives in the doc. */
+  const hosts = new Map<string, FilterSourceHost>();
+  /** layerId -> source -> declaration. In-memory only (see setDeclaration). */
+  const declarations = new Map<string, Map<string, LayerFilter>>();
+  /** Controller adapters in binding order. The last one is current; releasing
+   *  it falls back to the one below, never straight to memory, so a second
+   *  controller on the same map cannot cut the first one's persistence. */
+  const adapterStack: FilterStoreAdapter[] = [adapter];
+  /** Stable seam for the case where every bound adapter (including the one the
+   *  store was created with) has been released: values written here survive a
+   *  later bind/release cycle instead of starting from a fresh adapter. */
+  const memorySeam = memoryAdapter();
+  let persistence = adapter;
+
+  const readFilters = (): FilterRecord | undefined => persistence.read();
+  const namespaceOf = (name: string): FilterNamespace => filterNamespaceOf(name);
+
+  /** Coerce a tombstone to the carrier's "no filter" value. Ownership stays
+   *  with the intent entry, so a declaration cannot re-seed a cleared slot. */
+  const carrierValue = (value: LayerFilter | null | undefined): LayerFilter =>
+    value === null ? undefined : value;
+
+  /** Attach and persist one source entry. Unlike the read path, a write has
+   *  to create the namespace here, explicitly, so persistence stays a
+   *  write-side concern. */
+  const commit = (layerId: string, name: string, next: LayerFilter): void => {
+    persistence.write(
+      writeFilterCondition(readFilters(), layerId, name, next),
+      layerId,
+    );
+  };
+
+  /** Remove one source's persisted value from the record (no apply, no
+   *  publish). Shared by `reset` (which then repaints the declaration) and
+   *  `drop` (which does not). Returns whether an intent was removed. */
+  const dropSource = (layerId: string, source: string): boolean => {
+    const filters = readFilters();
+    if (!isFilterConditionOwned(filters, layerId, source)) return false;
+    persistence.write(clearFilterCondition(filters, layerId, source), layerId);
+    return true;
+  };
+
+  const store: FilterStore = {
+    setAdapter(next) {
+      adapterStack.push(next);
+      persistence = next;
+    },
+    releaseAdapter(released) {
+      // Identity, not a boolean flag: remove exactly the released binding and
+      // restore the one below it. A stale release (a controller tearing down
+      // after another rebound the store) leaves the current adapter alone.
+      const index = adapterStack.lastIndexOf(released);
+      if (index < 0) return;
+      adapterStack.splice(index, 1);
+      persistence = adapterStack[adapterStack.length - 1] ?? memorySeam;
+    },
+    registerHost(layerId, name, host) {
+      const hostKey = keyOf(layerId, name);
+      if (hosts.has(hostKey)) {
+        // A control rebuild re-registers the same (layerId, name); the host
+        // object is fresh but the stored value must survive.
+        log.debug(`re-register host ${layerId}/${name}`);
+      }
+      hosts.set(hostKey, host);
+    },
+    unregisterHost(layerId, name) {
+      // Teardown of a control, not of the source: keep the record and the
+      // declaration so a re-add re-registers against the same saved filter.
+      hosts.delete(keyOf(layerId, name));
+    },
+    sources: layerId => {
+      const names: string[] = [];
+      const prefix = `${layerId}\u0000`;
+      for (const hostKey of hosts.keys()) {
+        if (hostKey.startsWith(prefix)) names.push(hostKey.slice(prefix.length));
+      }
+      // A restored intent carries namespace names that were never registered
+      // as hosts. Union those in so the record's sources stay visible.
+      for (const namespace of Object.keys(readFilters()?.[layerId] ?? {})) {
+        const source = sourceOfNamespace(namespace);
+        if (!names.includes(source)) names.push(source);
+      }
+      return names;
+    },
+    setFilter(layerId, name, filter) {
+      const host = hosts.get(keyOf(layerId, name));
+      if (!host) return false;
+      const current = store.getFilter(layerId, name);
+      const owned = store.isOwned(layerId, name);
+      const next = host.normalize(filter);
+      // A write that changes nothing is a no-op once the user owns the slot.
+      // Clearing a slot that already holds nothing is also not a choice to
+      // remember — the declaration may still seed. Every other write is the
+      // user taking the slot, including re-affirming a seeded filter.
+      if (filtersEqual(next, current) && (owned || next === undefined)) return false;
+      commit(layerId, name, next);
+      host.invalidate?.();
+      host.apply(next);
+      host.publish?.(next);
+      return true;
+    },
+    getFilter(layerId, name) {
+      return carrierValue(
+        resolveFilterIntent(
+          readFilters(),
+          layerId,
+          namespaceOf(name),
+          declarations.get(layerId)?.get(name),
+        ).value,
+      );
+    },
+    isOwned(layerId, name) {
+      return isFilterConditionOwned(readFilters(), layerId, name);
+    },
+    restore(layerId, name, filter) {
+      // Recover a persisted filter verbatim: value + ownership, no normalize,
+      // no apply. The render path owns the draw; `setFilter` is the user op
+      // that both normalizes and applies.
+      commit(layerId, name, filter);
+    },
+    resolve(layerId, name, declared) {
+      return carrierValue(
+        resolveFilterIntent(readFilters(), layerId, namespaceOf(name), declared).value,
+      ) as LayerFilter;
+    },
+    setDeclaration(layerId, name, declared) {
+      let bySource = declarations.get(layerId);
+      if (!bySource) {
+        bySource = new Map();
+        declarations.set(layerId, bySource);
+      }
+      bySource.set(name, declared);
+    },
+    reset(layerId, source) {
+      const filters = readFilters();
+      if (source === undefined) {
+        // Whole-layer reset: a layer delete. Every surface on this layer goes.
+        if (!filters?.[layerId]) return;
+        persistence.write(clearFilterConditions(filters, layerId), layerId);
+        declarations.delete(layerId);
+        return;
+      }
+      if (!isFilterConditionOwned(filters, layerId, source)) return;
+      // Remove the source's intent (shared with `drop`), keeping the
+      // declaration — a source reset returns to it (the reset contract).
+      dropSource(layerId, source);
+      const host = hosts.get(keyOf(layerId, source));
+      const declared = declarations.get(layerId)?.get(source);
+      host?.invalidate?.();
+      host?.apply(declared);
+      host?.publish?.(declared);
+    },
+    drop(layerId, source) {
+      const filters = readFilters();
+      // A departed source is gone: its declaration is stale and must not
+      // re-seed a future re-add of the same id. The host must leave the
+      // registry too, or an eager-registered surface (a layer's generic
+      // filter) stays in the map forever and answers probes for a layer that
+      // no longer exists. No apply, no publish (the caller owns the repaint).
+      if (isFilterConditionOwned(filters, layerId, source)) {
+        persistence.write(clearFilterCondition(filters, layerId, source), layerId);
+      }
+      declarations.get(layerId)?.delete(source);
+      hosts.delete(keyOf(layerId, source));
+    },
+    filterModel(layerId, name) {
+      const host = hosts.get(keyOf(layerId, name));
+      const filter = store.getFilter(layerId, name);
+      const dimensions = host?.dimensions?.() ?? [];
+      const counts = host?.counts?.() ?? { kept: 0, total: 0 };
+      return { dimensions, filter, ...counts };
+    },
+    revalidate(layerId, name, transform) {
+      const filters = readFilters();
+      const namespace = namespaceOf(name);
+      const owned = isFilterConditionOwned(filters, layerId, name);
+      const declared = declarations.get(layerId)?.get(name);
+      const current = carrierValue(
+        resolveFilterIntent(filters, layerId, namespace, declared).value,
+      );
+      // Nothing to re-validate: no committed value and no declaration.
+      if (current === undefined) return false;
+      const next = transform(current);
+      if (filtersEqual(next, current)) return false;
+      if (owned) {
+        // An owned slot stays owned (a cleared-owned slot remains owned — the
+        // user's empty choice is still theirs). The value follows the
+        // transform.
+        commit(layerId, name, next);
+      } else if (next === undefined) {
+        // A declaration the snapshot no longer supports is dropped; the next
+        // seed re-establishes it against the fresh snapshot.
+        declarations.get(layerId)?.delete(name);
+      } else {
+        declarations.get(layerId)?.set(name, next);
+      }
+      return true;
+    },
+  };
+  return store;
+};
+
+/** Per-map singleton: one filter store per map, cached on the per-map
+ *  namespace (mirrors ensureModes / ensureEvents). Every control on a map
+ *  shares this instance; the adapter is rebound to the owning controller's
+ *  order document on each construction so multi-instance pages stay isolated,
+ *  and surface registrations/declarations stay single-sourced. */
+const ensureFilterStore = (map: L.Map, adapter?: FilterStoreAdapter): FilterStore => {
+  const current = ensureMapFoliplus(map).filterStore;
+  if (current) {
+    // A second controller instance on the same map owns a different doc.
+    if (adapter) current.setAdapter(adapter);
+    return current;
+  }
+  // Standalone control fixtures construct a manager without LayerControl.
+  // Until the owning control supplies its order-doc adapter, this in-memory
+  // seam is not persistence and never writes storage.
+  return mountMapApi(
+    map,
+    "filterStore",
+    createFilterStore(map, adapter ?? memoryAdapter()),
+  );
+};
+
+export { createFilterStore, ensureFilterStore, FILTER_SOURCE };
+export type { FilterSourceHost, FilterStore };

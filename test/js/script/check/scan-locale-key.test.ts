@@ -32,14 +32,20 @@ describe("prefixFor", () => {
 describe("stripComments", () => {
   it("removes block and line comments", () => {
     const src = 'T("a") /* block */ // line\nT("b")';
-    expect(stripComments(src)).toBe('T("a")  // line\nT("b")'.replace("// line", ""));
+    const stripped = stripComments(src);
+    expect(stripped).not.toContain("block");
+    expect(stripped).not.toContain("line");
+    expect(stripped).toContain('T("a")');
+    expect(stripped).toContain('T("b")');
   });
 
-  it("treats // as a comment start (documented scanner limitation)", () => {
-    // Locale keys never contain "//", so the line-comment regex truncates a
-    // string that does. This is the documented scanner behavior, not a leak.
-    expect(stripComments('const x = "http://example.com";')).toBe('const x = "http:');
-    expect(stripComments('T("a") // trailing comment')).toBe('T("a") ');
+  it("keeps // inside a string (the shared stripper is string-aware)", () => {
+    // The one stripper lives in script/check/source-scan.mjs and does not
+    // truncate a URL, so a locale key after it on the same line stays visible.
+    expect(stripComments('const x = "http://example.com";')).toBe(
+      'const x = "http://example.com";',
+    );
+    expect(stripComments('T("a") // trailing comment').trim()).toBe('T("a")');
   });
 });
 
@@ -80,7 +86,7 @@ describe("collect", () => {
 
   it("captures localeFallback second arg", () => {
     const keys = collect(
-      "control/HeatmapControl/ui.ts",
+      "control/HeatmapControl/ui/panel.ts",
       'localeFallback("en", "heat.label", "Label")',
     );
     expect(keys).toContain("heat.label");

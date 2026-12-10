@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  type FinalizeEachFailure,
   type FinalizeFailure,
   type FinalizeResult,
   type FinalizeStep,
   finalize,
   finalizeEach,
 } from "#platform/finalize.js";
+
+// The failure shape is internal; infer it from the function under test.
+type FinalizeEachFailure<T> = ReturnType<typeof finalizeEach<T>>[number];
 
 describe("finalize", () => {
   it("runs every step in order and reports nothing on success", () => {

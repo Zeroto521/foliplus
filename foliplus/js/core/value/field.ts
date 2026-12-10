@@ -1,4 +1,4 @@
-// Shared field enumeration for value-based fill — the numeric property
+// core/value/field — Shared field enumeration for value-based fill: the numeric property
 // keys a layer's features expose. Lives here (next to `classify.ts` and
 // `palette.ts`) so the "By value" fill dimension and any future consumer
 // share one definition of "which fields are numeric".
@@ -8,17 +8,9 @@
 // excluded. A field whose sample value is non-finite cannot be classified
 // (the breaks algorithm sorts, and non-finite values break the sort), so
 // it is not offered to the picker at all.
-import { walkLeaf } from "../layer/walkLeaf.js";
+import { walkLeaf } from "../layer/runtime/walkLeaf.js";
+import { isFiniteNumber } from "./finite.js";
 import { VALUE_KIND, type ValueKind } from "./valueKind.js";
-
-/** Whether a property value can drive a numeric classification.
- *
- *  `typeof number && Number.isFinite` — NaN / ±Infinity are excluded (the
- *  classify algorithm's sort would put them at an undefined position), and
- *  numeric strings are excluded (a field that is sometimes "10" and
- *  sometimes "ten" is a string column, not a number column). */
-const isNumericValue = (value: unknown): boolean =>
-  typeof value === "number" && Number.isFinite(value);
 
 /** A leaf's `feature.properties`, when it has any. */
 const leafProperties = (leaf: L.Layer): Record<string, unknown> | null =>
@@ -42,7 +34,8 @@ const numericPropertiesKeys = (layer: L.Layer): string[] => {
     if (!props) return;
     for (const [name, value] of Object.entries(props)) {
       if (seen.has(name)) continue;
-      if (!isNumericValue(value)) continue;
+      if (isInternalProperty(name)) continue;
+      if (!isFiniteNumber(value)) continue;
       seen.add(name);
       keys.push(name);
     }
@@ -61,6 +54,25 @@ const numericPropertiesKeys = (layer: L.Layer): string[] => {
 const isCategoryValue = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
 
+/** Whether a property key is folium/geopandas internal bookkeeping rather than
+ *  business data the user should see.
+ *
+ *  folium's documented recipes (and geopandas' explore output) carry per-feature
+ *  render state in `__`-prefixed keys — `__folium_color` is the per-feature fill
+ *  color a recipe colors through, `__geojson_properties` / `__id` are geopandas'
+ *  own. They arrive as ordinary properties, so a field picker would offer them
+ *  as columns: `__folium_color` is a `#hex` string, which the categorical rule
+ *  alone would accept. Filter them at every field-collection point.
+ *
+ *  Single source: the label field list, the filter panel's field dropdown, the
+ *  value-fill field pickers and any future consumer all read this one predicate,
+ *  so no consumer can re-derive a second, drifting notion of "internal".
+ *
+ *  Deliberately NOT stripped from the data — `authorFill.ts` reads
+ *  `__folium_color` for the author's declarative fill, so the value must stay on
+ *  the feature; this only keeps it out of the user-facing field lists. */
+const isInternalProperty = (key: string): boolean => key.startsWith("__");
+
 /** Collect distinct categorical property keys across a layer's leaves, in
  *  first-seen order. A field is offered only if at least one leaf carries a
  *  non-empty string under it (the same "type upgrade" rule
@@ -75,6 +87,7 @@ const categoricalPropertiesKeys = (layer: L.Layer): string[] => {
     if (!props) return;
     for (const [name, value] of Object.entries(props)) {
       if (seen.has(name)) continue;
+      if (isInternalProperty(name)) continue;
       if (!isCategoryValue(value)) continue;
       seen.add(name);
       keys.push(name);
@@ -140,17 +153,18 @@ const INFER_SAMPLE_CAP = 64;
  *  the value is not a usable number or label (NaN / Infinity / an empty string
  *  / an object — the same non-values the numeric and category predicates skip). */
 const valueKindOf = (value: unknown): ValueKind | undefined => {
-  if (typeof value === "number" && Number.isFinite(value)) return VALUE_KIND.NUMERIC;
+  if (isFiniteNumber(value)) return VALUE_KIND.NUMERIC;
   if (typeof value === "boolean") return VALUE_KIND.CATEGORY;
   if (typeof value === "string" && value.length > 0) return VALUE_KIND.CATEGORY;
   return undefined;
 };
 
-/** Per-(layer, field) inference cache. The result is declaration-lifetime: a
- *  streamed addData that introduces a new type does NOT re-infer, so a field
- *  keeps the kind the declaration first saw — the same lifetime rule the
- *  declaration read itself follows (contentChange never invalidates this).
- *  Keyed by (layer, field) because one layer's columns can be different kinds. */
+/** Per-(layer, field) inference cache. A usable first read is declaration-
+ *  lifetime: a streamed addData that introduces a new type does NOT re-infer,
+ *  so a field keeps the kind the declaration first saw. "empty" is the one
+ *  exception — an async provider can register the layer before its features
+ *  arrive, and caching that provisional result would drop a declared value
+ *  fill forever. Keyed by (layer, field) because columns differ per layer. */
 const inferredKindCache = new WeakMap<object, Map<string, InferredFieldKind>>();
 
 /** Infer the fill kind a layer's field drives, from the first usable values.
@@ -187,21 +201,31 @@ const inferFieldKind = (layer: unknown, field: string): InferredFieldKind => {
     }
   });
   const result = kind ?? "empty";
-  let store = byField;
-  if (!store) {
-    store = new Map();
-    inferredKindCache.set(layer as object, store);
+  if (result !== "empty") {
+    let store = byField;
+    if (!store) {
+      store = new Map();
+      inferredKindCache.set(layer as object, store);
+    }
+    store.set(field, result);
   }
-  store.set(field, result);
   return result;
+};
+
+/** Internal content-change hook: drop a layer's provisional/useful inferences.
+ *  Re-exported by the value barrel only so scan-registry can publish the core
+ *  name the value-fill replay imports; it is not a host-facing LayerAPI method. */
+const forgetInferredKind = (layer: object): void => {
+  inferredKindCache.delete(layer);
 };
 
 export {
   categoricalPropertiesKeys,
   categoryDomain,
+  forgetInferredKind,
   inferFieldKind,
   isCategoryValue,
-  isNumericValue,
+  isInternalProperty,
   numericPropertiesKeys,
   resolveField,
 };

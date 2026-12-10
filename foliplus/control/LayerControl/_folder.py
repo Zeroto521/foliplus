@@ -7,13 +7,20 @@
 # (control/LayerControl) mirrors the shape, and the key computation below is
 # kept in step with JS normalizeFolderName so the two cannot drift about which
 # declarations are "the same folder".
+#
+# Membership is NOT declared here. A layer joins a folder through its own
+# foliplus={"folder": ...} declaration (foliplus/_declaration/folder.py); this
+# payload only carries folder metadata — display name and default folded state
+# — so a name may be declared with no members yet (it then has no row to apply
+# to and the declaration warns once), and a folder layers claim may be absent
+# from it (it then starts expanded).
 from __future__ import annotations
 
-import re
 import unicodedata
 from collections.abc import Mapping
 
 from foliplus._declaration import normalise_folder, warn_foliplus
+from foliplus._whitespace import fold_shared_whitespace, trim_shared_whitespace
 
 from ._role import LAYER_ROLES
 
@@ -23,14 +30,17 @@ FOLDER_DEFAULT_KEYS = ("name", "folded")
 
 
 #: The folder-default identity key. Mirrors the JS reader's normalizeFolderName
-#: (foliplus/js/core/layer/folderLayout.ts): NFC → whitespace fold → trim →
+#: (foliplus/js/core/layer/model/folderName.ts): NFC → whitespace fold → trim →
 #: casefold. Python emits the *display* name (first-seen, trimmed) while JS
 #: keys on the folded form, so the two must agree on what counts as the same
-#: folder. `.lower()` (not `.casefold()`) to match JS `toLowerCase()` — the
-#: JS reader deliberately avoids full case folding, and a mismatch here would
-#: split "Straße"/"STRASSE" between the two sides.
+#: folder. Whitespace is the shared host union (foliplus/_whitespace.py), not
+#: either host's `\s`, so a BOM or a C0/C1 separator cannot split one folder
+#: across the two stacks. `.lower()` (not `.casefold()`) to match JS
+#: `toLowerCase()` — the JS reader deliberately avoids full case folding, and a
+#: mismatch here would split "Straße"/"STRASSE" between the two sides.
 def _folder_key(name: str) -> str:
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", name.strip())).lower()
+    normalized = unicodedata.normalize("NFC", name)
+    return trim_shared_whitespace(fold_shared_whitespace(normalized)).lower()
 
 
 def normalise_folders(
@@ -126,3 +136,45 @@ def normalise_folders(
                 merged[key] = {"name": name, "folded": folded}
         out[section] = list(merged.values())
     return out
+
+
+def warn_unclaimed_folders(
+    folders: dict[str, list[dict[str, object]]] | None,
+    claimed: set[tuple[str, str]],
+    *,
+    owner: str = "LayerControl",
+    source: str = "folders",
+) -> None:
+    """Warn once per centrally declared folder no layer claims.
+
+    A ``folders=[...]`` entry whose name no layer declares via
+    ``foliplus={"folder": ...}`` never appears on the panel, so its author
+    ``folded`` default points at a key that does not exist - the default fold
+    fails silently. Report the miss once (the same name/role pair is
+    deduplicated through :func:`warn_foliplus`) so a typo is attributable;
+    never raise, and leave the declaration in the payload so the panel keeps
+    showing the (empty) folder row rather than dropping the author's intent.
+
+    Args:
+        folders: The normalised central declaration, or ``None`` when not
+            declared (nothing to check).
+        claimed: The ``(role, folder_key)`` pairs the collected layers
+            actually declare, keyed the same way :func:`_folder_key` keys the
+            central names, so the comparison cannot drift about what counts
+            as "the same folder".
+        owner: The control name for the warning note.
+        source: How the caller wrote the declaration (the ``folders=`` kwarg).
+    """
+    if not folders:
+        return
+    for section, entries in folders.items():
+        for entry in entries:
+            name = entry.get("name")
+            if not isinstance(name, str) or (section, _folder_key(name)) in claimed:
+                continue
+            warn_foliplus(
+                f"{owner}:{source}:{section}:unclaimed:{_folder_key(name)}",
+                f"{owner} declares {source}[{section!r}] folder {name!r} but no "
+                "layer declares a matching folder= - the folder never appears "
+                "on the panel; check the name for a typo",
+            )

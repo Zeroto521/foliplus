@@ -37,7 +37,7 @@ Issues = "https://github.com/Zeroto521/foliplus/issues"
 [dependency-groups]
 test = [
   "pytest", "pytest-cov", "pytest-xdist", "pytest-playwright", "codecov",
-  "docutils<0.23",  # sphinx 9 requires docutils<0.23; pinning here keeps the shared uv lock from downgrading sphinx
+  "docutils<0.24",  # sphinx 9 requires docutils<0.24; pinning here keeps the shared uv lock from downgrading sphinx
 ]
 doc = [
   "sphinx>=8.2,<10",  # sphinx < 8.2 imports Union from types, removed in Python 3.14; the floor keeps every resolve on the supported line
@@ -49,9 +49,21 @@ doc = [
   "my-data-toolkit",
   "matplotlib",
   "mapclassify",
-  "docutils>=0.21,<0.23",  # sphinx 9 requires docutils>=0.21,<0.23; the range keeps the doc-group resolve on the modern stack
+  "docutils>=0.21,<0.24",  # sphinx 9 requires docutils>=0.21,<0.24; the range keeps the doc-group resolve on the modern stack
 ]
 dev = [{ include-group = "test" }, { include-group = "doc" }, "build", "twine"]
+
+[tool.uv]
+# Resolution constraints, not dependencies: they narrow which releases uv may
+# pick without changing what foliplus depends on, so the published package is
+# unaffected. `uv.lock` is gitignored, so every CI job and the Read the Docs
+# build resolve from scratch — a broken upstream release would otherwise turn
+# main red for every PR at once.
+#
+# fonttools 4.69.0 shipped without a wheel or sdist for the py3.15 platform,
+# which failed `uv sync` in the py3.15 / browser / browser-probe jobs and the
+# RTD build (2026-11-25). Drop this line once a later release installs cleanly.
+constraint-dependencies = ["fonttools<4.69"]
 
 [tool.setuptools_scm]
 write_to = "foliplus/_version.py"
@@ -64,11 +76,12 @@ include-package-data = false
 [tool.setuptools.packages.find]
 include = ["foliplus*"]
 
-# manifest.json is the manifest script/build/build.mjs writes; `script/check/smoke-wheel.py`
+# manifest.json is the manifest script/build/build.mjs writes; `script/check/smoke_wheel.py`
 # and the Python/JS test suites all read it, so the wheel has to ship it.
 [tool.setuptools.package-data]
 foliplus = [
   "py.typed",
+  "_whitespace.json",
   "cdn.json",
   "locale/*.json",
   "dist/*.min.js",
@@ -132,7 +145,7 @@ exclude_lines = [
 omit = ["*/test/*", "*/site-packages/*"]
 
 [tool.codespell]
-ignore-words-list = "afterAll, vas"
+ignore-words-list = "afterAll, vas, reAdd"
 
 [tool.mypy]
 # Mirrors the pre-commit hook — the package ships py.typed, so the check holds

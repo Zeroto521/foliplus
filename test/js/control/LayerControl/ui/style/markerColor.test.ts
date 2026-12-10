@@ -593,11 +593,11 @@ describe("markerColor dimension descriptor", () => {
   it("valueSource reports user after a write, author before", () => {
     expect(MARKER_COLOR_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR, "#d63e2a"]]);
-    expect(MARKER_COLOR_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(MARKER_COLOR_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
   it("valueSource reports user when only the opacity is set", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR_OPACITY, 30]]);
-    expect(MARKER_COLOR_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(MARKER_COLOR_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
   it("contentChange when is true only once a marker-color intent exists", () => {
     const policy = MARKER_COLOR_DIMENSION.contentChange;

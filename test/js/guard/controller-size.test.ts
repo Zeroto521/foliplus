@@ -1,0 +1,78 @@
+// test/js/guard/controller-size.test.ts — controller.ts stays on its line ratchet.
+//
+// I10a splits controller.ts by domain ownership. Line volume is the one measure
+// every slice must lower: a move that copies code without deleting the original,
+// or a new helper landing back in the orchestrator, raises this number.
+//
+// The pin is a ratchet: it only goes down. A slice PR sets BUDGET to the measured
+// value in the same change; a stale pin (BUDGET above the file) fails too, so the
+// ratchet cannot quietly stop tightening. The final I10a batch replaces the
+// equality with the fixed `<= 1000` target.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const CONTROLLER = resolve(
+  process.cwd(),
+  "foliplus/js/control/LayerControl/controller.ts",
+);
+
+/** Ratchet pin: only ever lowered. #1932 pinned 2082 at its own head; #1944
+ *  and #1938 then merged and grew the controller without a slice, leaving
+ *  main red (2136 > 2082), so #1979 restored the pin to that measured value.
+ *  The A1 slice then moved attribution out and lowered it to 2001. #1997
+ *  removed the persisted-condition write from the content funnel, so the
+ *  measured value drops to 1999 - every following I10a slice MUST lower it
+ *  again. The repair port (#2083) raised it to 2023; #2080 added the id-based
+ *  public getLayerPanes (+4 net lines: the member and its resolution, minus
+ *  the facade lines it replaced) for 2027; the apply queue raises it to the
+ *  measured 2060; the G2-A boundary JSDoc raises it to the measured 2073. */
+const BUDGET = 2073;
+
+/** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
+const lineCount = (source: string): number =>
+  source === "" ? 0 : source.split(/\r?\n/).length - (source.endsWith("\n") ? 1 : 0);
+
+/** All budget problems for one source; empty only when it is exactly the pin. */
+const budgetViolations = (source: string, budget: number): string[] => {
+  const lines = lineCount(source);
+  const problems: string[] = [];
+  if (lines === 0) {
+    problems.push("controller source is empty (read failed or file removed)");
+  }
+  if (lines > budget) {
+    problems.push(`controller grew to ${lines} lines, over the ${budget} ratchet`);
+  }
+  if (lines < budget) {
+    problems.push(
+      `stale ratchet: pin ${budget} is above the measured ${lines}; lower it`,
+    );
+  }
+  return problems;
+};
+
+describe("controller line ratchet", () => {
+  it("keeps controller.ts exactly at its ratchet pin", () => {
+    const source = readFileSync(CONTROLLER, "utf8");
+    expect(
+      budgetViolations(source, BUDGET),
+      `measured ${lineCount(source)} lines`,
+    ).toEqual([]);
+  });
+
+  it("has non-vacuous teeth: growth, stale pins and empty sources all report", () => {
+    expect(budgetViolations("x\n".repeat(BUDGET), BUDGET)).toEqual([]);
+    // Each arm asserts its exact sentence: a dropped branch or a reworded
+    // message must fail here, not merely shrink a non-empty list.
+    expect(budgetViolations("x\n".repeat(BUDGET + 1), BUDGET)).toEqual([
+      `controller grew to ${BUDGET + 1} lines, over the ${BUDGET} ratchet`,
+    ]);
+    expect(budgetViolations("x\n".repeat(BUDGET - 1), BUDGET)).toEqual([
+      `stale ratchet: pin ${BUDGET} is above the measured ${BUDGET - 1}; lower it`,
+    ]);
+    expect(budgetViolations("", BUDGET)).toEqual([
+      "controller source is empty (read failed or file removed)",
+      `stale ratchet: pin ${BUDGET} is above the measured 0; lower it`,
+    ]);
+  });
+});

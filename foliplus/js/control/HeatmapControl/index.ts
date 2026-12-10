@@ -1,18 +1,23 @@
 import * as CONST from "./const.js";
 import * as SVGs from "./icon.js";
-import { HeatmapManager } from "./manager.js";
-import { bindControls, initScan, setupObserver } from "./ui.js";
+import { HeatmapManager } from "./manager/index.js";
+import { bindControls, initScan, setupObserver } from "./ui/index.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,
-  bindFoldOverlay,
-  createPanelControl,
+  isolatePanelElement,
+  panelOverlayFor,
 } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
+import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
+import { createTimers } from "#platform/timer.js";
+import type { Timers } from "#platform/type.js";
+import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
 
-class HeatmapControl extends defineControl({
-  config: CONFIG,
+class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
+  config: CONFIG as ConfigHeatmap,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_HEXAGON,
   setup: () => ensureLayerAPI(map),
 }) {
@@ -33,8 +38,11 @@ class HeatmapControl extends defineControl({
   declare schemeBar: HTMLElement;
   declare schemeBarInner: HTMLElement;
   declare schemeSelectHidden: HTMLSelectElement;
+  /** The control's timer owner: the initial settle pass is named here and the
+   *  destroy sequence disposes the owner, so a removed control cannot re-enter
+   *  scan() just to have its own done flag refuse the work. */
+  timers: Timers = createTimers();
   initScanCleanup: (() => void) | null = null;
-  schemePickerOverlayUnregister: (() => void) | null = null;
   schemePickerCleanup: (() => void) | null = null;
   toggleDropdown: (() => void) | null = null;
   selectScheme: ((idx: number) => void) | null = null;
@@ -43,7 +51,6 @@ class HeatmapControl extends defineControl({
     super(options);
     this.schemePicker = null;
     this.expandHookDone = false;
-    this.schemePickerOverlayUnregister = null;
     this.schemePickerCleanup = null;
     this.toggleDropdown = null;
     this.selectScheme = null;
@@ -51,7 +58,11 @@ class HeatmapControl extends defineControl({
 
   get mgr(): HeatmapManager {
     if (!this.manager) {
-      const mgr = new HeatmapManager(map, { T: this.T, log: this.log });
+      const mgr = new HeatmapManager(map, {
+        T: this.T,
+        log: this.log,
+        config: this.config,
+      });
       // Store before init: a throw leaves the partial manager reachable for
       // destroy(). It is reused, not retried; destroy() nulls it for a re-add.
       this.manager = mgr;
@@ -63,11 +74,15 @@ class HeatmapControl extends defineControl({
   buildDOM() {
     const { container, ctrl, panelContent, destroy } = createPanelControl({
       cssClass: CONST.CLASSES.HEATMAP_CTRL,
+      isolate: isolatePanelElement,
       toggleTitle: this.T("title"),
       toggleSvg: SVGs.ICON_HEXAGON,
       panelTitle: this.T("title"),
       closeTitle: this.T("close_title"),
       collapseOnOutside: this.config.collapse_on_outside,
+      // The author's declared starting state; Heatmap keeps no cross-session
+      // open intent, so a reload returns to this default.
+      initialOpen: this.config.panel_open,
       // The registry owns outside-press dismissal; skip the factory's
       // document click listener so the exclusivity contract is the single mechanism.
       skipOutsideCollapse: true,
@@ -77,11 +92,10 @@ class HeatmapControl extends defineControl({
     // surfaces (row panels, the LayerControl menu) instead of the old document
     // click listener that a stopPropagation could kill.
     const fold = bindFoldOverlay({
-      map: this.mgr.map,
+      overlay: panelOverlayFor(this.mgr.map),
       container: ctrl,
       id: "heatmap.panel",
       exclusiveGroup: "map:panel",
-      pressPriority: 400,
       canClose: () => this.config.collapse_on_outside !== false,
     });
     // See LayerControl.buildDOM: keeps the factory's document-level listeners
@@ -105,7 +119,7 @@ class HeatmapControl extends defineControl({
       bindControlZoomRange({
         map,
         container,
-        range: this.config.zoomRange,
+        range: this.config.zoom_range,
         log: this.log,
       }),
     );
@@ -122,16 +136,17 @@ class HeatmapControl extends defineControl({
   }
 
   destroy() {
-    // `this.mgr` is a lazy getter that constructs the manager AND runs init().
-    // A throw there is exactly the half-mounted case teardown must survive, so
-    // resolution is the first step — and it resolves into the owner field
-    // (`manager`), not a second holder: one manager, one container. The steps
-    // below read `this.manager` and tolerate null instead of being skipped
-    // wholesale when init died halfway.
+    // Never resolve the lazy `mgr` getter here (defineControl.ts:33-35
+    // convention): the getter constructs AND init()s a manager, so tearing
+    // down a never-built or already-destroyed control would mount a fresh
+    // manager only to tear it down again. The half-mounted case is already
+    // covered without a resolution step — the getter stores the manager into
+    // `this.manager` BEFORE init(), so a throwing init leaves it reachable,
+    // and every step below reads `this.manager` and tolerates null.
     finalize(
       [
-        ["resolve-manager", () => void this.mgr],
         ["detach-scan", () => this.initScanCleanup?.()],
+        ["release-timers", () => this.timers.dispose()],
         // The shared scheme picker is destroyed here (permanent teardown);
         // the picker's close() only closes the dropdown for data-clear reuse.
         ["detach-scheme-picker", () => this.schemePickerCleanup?.()],
@@ -156,8 +171,15 @@ class HeatmapControl extends defineControl({
             mgr.removeLayerChangeListener();
           },
         ],
+        ["detach-view-change", () => this.manager?.removeViewChangeListener?.()],
         ["detach-layer-deleted", () => this.manager?.removeLayerDeletedListener()],
         ["detach-export", () => this.manager?.removeExportListener()],
+        // The filter store is map-level and outlives this control; its host
+        // entries hold this manager's closures, so release them here. Values
+        // and declarations stay for a re-add.
+        ["flush-filter-frame", () => this.manager?.flushFilterFrame?.()],
+        ["dispose-filter-frame", () => this.manager?.disposeFilterFrame?.()],
+        ["unregister-filter-hosts", () => this.manager?.unregisterFilterHosts?.()],
         ["disconnect-observer", () => this.observer?.disconnect()],
         // Flush any pending write so the last user-initiated change is durable
         // (write-through here, so the flush is a no-op safety net). A storage
@@ -185,7 +207,6 @@ class HeatmapControl extends defineControl({
     mgr?.removeContentChangeListener?.();
     this.manager = null;
     this.initScanCleanup = null;
-    this.schemePickerOverlayUnregister = null;
     this.schemePickerCleanup = null;
     this.observer = null;
     // Drop UI references to the removed DOM so a re-add starts clean.

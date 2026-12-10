@@ -6,14 +6,14 @@
 // and return site in styleCapability, DIM_ORDER + LABEL_DIM_ORDER in
 // registry, DELEGATED_DIM_ORDER in delegated). This table is now the only
 // place that says "what dimensions exist, in which panel role, read from
-// which capability slot, and which intent keys prove a user set it".
-// Adding a dim means editing this table first; the parity test locks the
-// table against the registry and the capability interface.
+// which capability slot". Intent keys are a domain fact of the core table
+// (DIMENSION_REGISTRY), never a panel fact: the descriptor derives them.
+// A new core dimension is a compile error here until it gets a row; the
+// parity test locks the table against the registry and the capability interface.
 import {
   CAP_TIER,
   DIM,
-  INTENT,
-  type IntentKey,
+  type DIMENSION_REGISTRY,
   type LayerCapabilities,
 } from "#core/layer/index.js";
 
@@ -34,98 +34,92 @@ interface StyleDimSpec {
   role: "layer" | "label";
   tier: "native" | "not-none";
   capSlot: keyof LayerCapabilities;
-  intentKeys: readonly IntentKey[];
   delegatedOwned: boolean;
 }
 
-const STYLE_DIM_TABLE: readonly StyleDimSpec[] = [
-  {
-    key: DIM.ICON,
+/** The core dimension keys this panel decides for: every entry of the core
+ *  table, so a new dimension is a compile error here until it gets a row. */
+type CoreDimKey = (typeof DIMENSION_REGISTRY)[number]["key"];
+
+/** One style dimension's panel facts without the key. */
+type StyleDimFact = Omit<StyleDimSpec, "key">;
+
+/** The panel decision for every core dimension, in display order: a style row
+ *  or an explicit null (visible/name own intent keys but are not style-panel
+ *  dimensions). Total over CoreDimKey - the core table is the key source, and
+ *  this record only says how the panel presents each one. */
+const PANEL_FACT = {
+  [DIM.ICON]: {
     role: "layer",
     tier: "native",
     capSlot: "icon",
-    intentKeys: [INTENT.ICON],
     delegatedOwned: true,
   },
-  {
-    key: DIM.ICON_COLOR,
+  [DIM.ICON_COLOR]: {
     role: "layer",
     tier: "native",
     capSlot: "iconColor",
-    intentKeys: [INTENT.ICON_COLOR, INTENT.ICON_COLOR_OPACITY],
     delegatedOwned: true,
   },
-  {
-    key: DIM.MARKER_COLOR,
+  [DIM.MARKER_COLOR]: {
     role: "layer",
     tier: "native",
     capSlot: "markerColor",
-    intentKeys: [INTENT.MARKER_COLOR, INTENT.MARKER_COLOR_OPACITY],
     delegatedOwned: true,
   },
-  {
-    key: DIM.FILL,
+  [DIM.FILL]: {
     role: "layer",
     tier: "native",
     capSlot: "fill",
-    intentKeys: [
-      INTENT.FILL_COLOR,
-      INTENT.FILL_OPACITY,
-      INTENT.FILL_VALUE,
-      INTENT.FILL_MODE,
-    ],
     delegatedOwned: true,
   },
-  {
-    key: DIM.SIZE,
+  [DIM.SIZE]: {
     role: "layer",
     tier: "native",
     capSlot: "size",
-    intentKeys: [INTENT.SIZE],
     delegatedOwned: true,
   },
-  {
-    key: DIM.BORDER,
+  [DIM.BORDER]: {
     role: "layer",
     tier: "native",
     capSlot: "stroke",
-    intentKeys: [
-      INTENT.BORDER_COLOR,
-      INTENT.BORDER_WEIGHT,
-      INTENT.BORDER_VALUE,
-      INTENT.BORDER_STYLE_MODE,
-    ],
     delegatedOwned: true,
   },
-  {
-    key: DIM.OPACITY,
+  [DIM.OPACITY]: {
     role: "layer",
     tier: "not-none",
     capSlot: "opacity",
-    intentKeys: [INTENT.OPACITY],
     delegatedOwned: false,
   },
-  {
-    key: DIM.ZOOM_RANGE,
+  [DIM.ZOOM_RANGE]: {
     role: "layer",
     tier: "not-none",
     capSlot: "zoomRange",
-    intentKeys: [INTENT.ZOOM_RANGE],
     delegatedOwned: false,
   },
-  {
-    key: DIM.LABEL,
+  [DIM.LABEL]: {
     role: "label",
     tier: "not-none",
     capSlot: "label",
-    intentKeys: [],
     delegatedOwned: false,
   },
-];
+  visible: null,
+  name: null,
+} as const satisfies Readonly<Record<CoreDimKey, StyleDimFact | null>>;
 
-/** The dims boolean map, keyed by the table's dim keys — derived from the
- *  table so the interface and the projection can never disagree. */
-type StyleDims = Record<(typeof STYLE_DIM_TABLE)[number]["key"], boolean>;
+/** The style-panel rows: the non-null panel decisions, in declaration order.
+ *  Derived from PANEL_FACT, whose keys are the core table's, so this list has
+ *  no second key source. */
+const STYLE_DIM_TABLE: readonly StyleDimSpec[] = (
+  Object.entries(PANEL_FACT) as readonly [CoreDimKey, StyleDimFact | null][]
+).flatMap(([key, fact]) => (fact === null ? [] : [{ key, ...fact }]));
+
+/** The dims boolean map, keyed by the style dimensions (the non-null panel
+ *  decisions) - derived so the interface and the projection cannot disagree. */
+type StyleDimKey = {
+  [K in CoreDimKey]: (typeof PANEL_FACT)[K] extends null ? never : K;
+}[CoreDimKey];
+type StyleDims = Record<StyleDimKey, boolean>;
 
 /** Read one dim's boolean off a capability record, by its tier. A missing
  *  slot is one the surface never declared, and the two tiers read that
@@ -181,4 +175,4 @@ export {
   dimsInRole,
   projectDims,
 };
-export type { StyleDims };
+export type { StyleDimKey, StyleDims };

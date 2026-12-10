@@ -18,14 +18,36 @@ env:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # ── Diff classification ──
+  # One classifier job feeds the job-level `if:` of js / browser / browser-probe
+  # and the step-level gate inside the Python matrix, so a documentation-only
+  # pull request skips the expensive suites entirely. Only a diff that touches nothing but documentation is
+  # skipped: the JS and Python halves are coupled (the Python suite asserts on
+  # the built JS/CSS, the JS guards read the Python-emitted config schema), so
+  # any code change runs both. A push or a merge-group run reports code as
+  # changed (see the action), so the gates that must be complete still are.
+  # lint / typecheck / format / changelog stay unconditional: they are cheap and
+  # they cover the Markdown a docs-only change touches.
+  classify:
+    name: classify
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/classify-diff
+        id: diff
+
   # ── Node jobs ──
   # Format, lint, and typecheck are independent of the Python matrix, so they
   # run as their own jobs rather than as steps inside `test`: they share no
-  # dependency with it, they are the slow ones, and `make lint` is a
-  # pre-commit run, which CI does not have. Each maps to one signal:
+  # dependency with it and they are the slow ones. Their local equivalent is
+  # `make lint` (one aggregate target: pre-commit + the three commands below),
+  # so a green `make lint` means the same three signals are green. Each maps to
+  # one signal:
   #   format     — prettier reports a diff (never writes in CI)
   #   lint       — eslint pass 1, non-type-aware (the quality rules)
   #   typecheck  — tsc plus the type-aware Promise rules (both read tsconfig)
@@ -39,11 +61,26 @@ jobs:
       - uses: ./.github/actions/setup-deps
       - run: npm run format:check
 
+  # lint and typecheck always run: their bootstrap is only ~30-45 s and the
+  # classifier dependency would save little. js, browser, and browser-probe use
+  # a job-level `if:`: on a docs-only PR the whole job is skipped, so no
+  # checkout, setup, or build happens at all. Empirical check (#1478): a skipped
+  # required check still reports SUCCESS with mergeStateStatus=CLEAN, so
+  # job-level skips do not block merging - EXCEPT in a matrix: a matrix job
+  # that never starts produces no check run for either matrix context, so a
+  # required context such as py3.15-folium-latest stays Expected forever. The
+  # Python matrix therefore keeps the job and gates its steps instead (see the
+  # job comment below). browser-probe is not required and keeps its job-level
+  # skip.
   lint:
     name: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # merge-fidelity compares the PR head with origin/main and inspects
+          # merge commits, so the default shallow checkout is insufficient.
+          fetch-depth: 0
       - uses: ./.github/actions/setup-deps
       - run: npm run lint
 
@@ -58,6 +95,9 @@ jobs:
   # ── CHANGELOG existence check (needs GITHUB_TOKEN) ──
   # Sort-order is enforced by pre-commit.ci (language: system, --fix mode).
   # This job only checks that every referenced #NNN exists as a real PR/issue.
+  # Local/pre-commit runs use --fix --skip-exists; `changelog_check.py --help`
+  # names this job, and the "Guard runtime matrix" in script/README.md records
+  # the same boundary. Local green does not certify PR existence.
   changelog:
     name: changelog
     runs-on: ubuntu-latest
@@ -96,6 +136,8 @@ jobs:
   # visible.
   js:
     name: js
+    needs: classify
+    if: needs.classify.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -120,7 +162,13 @@ jobs:
   python:
     # Matrix-expanded per slot; codecov flags reference `job.name` so there is
     # one source of truth for the label.
+    # Unlike js/browser, this job must START on docs-only PRs: a matrix job
+    # skipped at job level emits no check run for either matrix context, so a
+    # required context such as py3.15-folium-latest stays Expected forever.
+    # The job therefore runs a no-op step on docs-only diffs and gates every
+    # real step below with needs.classify.outputs.code == 'true'.
     name: py${{ matrix.python }}-folium-${{ matrix.folium }}
+    needs: classify
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -131,33 +179,49 @@ jobs:
           - python: "3.15"
             folium: "latest"
     steps:
+      - name: Skip code steps (docs-only)
+        if: needs.classify.outputs.code != 'true'
+        run: echo 'Docs-only pull request - Python matrix no-op; required context still reports success.'
       - uses: actions/checkout@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           # Full history needed for setuptools_scm to derive __version__ from tags.
           fetch-depth: 0
       - uses: ./.github/actions/setup-deps
+        if: needs.classify.outputs.code == 'true'
         with:
           python-version: "${{ matrix.python }}"
 
       - run: uv sync --group test --upgrade-package "folium==${{ matrix.folium }}"
-        if: ${{ matrix.folium != 'latest' }}
+        if: ${{ matrix.folium != 'latest' && needs.classify.outputs.code == 'true' }}
       - run: uv sync --group test
-        if: ${{ matrix.folium == 'latest' }}
+        if: ${{ matrix.folium == 'latest' && needs.classify.outputs.code == 'true' }}
       - run: uv run make info
+        if: needs.classify.outputs.code == 'true'
+
+      # CONFIG contract gate: regenerate the schema from Python and assert the
+      # committed `foliplus/js/config-schema.ts` is byte-identical (the file is
+      # generated, never hand-edited), then check every contract key is
+      # snake_case. Cheap (~2 s) and runs before the suite so a drift fails loud
+      # instead of surfacing as a type mismatch.
+      - run: uv run make config-schema-verify
+        if: needs.classify.outputs.code == 'true'
 
       # `make test-python-fast` builds `foliplus/dist/` internally and runs the
       # non-browser pytest suite (matrix = version compatibility). Browser
       # tests live in the `browser` job below (single cell) — see comment there.
       - run: uv run make test-python-fast
+        if: needs.classify.outputs.code == 'true'
 
       - uses: codecov/codecov-action@v7
+        if: needs.classify.outputs.code == 'true'
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ job.name }}
       - uses: codecov/codecov-action@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.classify.outputs.code == 'true' }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results
@@ -172,6 +236,8 @@ jobs:
     # once per job, retained via actions/cache so a re-run is network-independent
     # after the first download).
     name: browser
+    needs: classify
+    if: needs.classify.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -229,8 +295,13 @@ jobs:
   # headless-Chromium smoke. It is NOT a required check: `continue-on-error`
   # keeps a red run from blocking a PR, and the pass/fail summary lands in the
   # job summary plus the `browser-probe` artifact.
+  # Corpus corruption still blocks a PR through the required `js` job:
+  # `test/js/script/check/browser-probe.test.ts` runs this gate with --strict
+  # over the real tree. Local `make test-browser-probe` is --strict as well.
   browser-probe:
     name: browser-probe
+    needs: classify
+    if: needs.classify.outputs.code == 'true'
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -261,7 +332,7 @@ jobs:
       - name: Headless Chromium smoke
         run: >
           uv run pytest -q -r a --color=yes -m browser
-          test/python/infra/test_browser_probe_smoke.py
+          test/python/guard/test_browser_probe.py
           -o junit_family=legacy --junitxml=browser-probe.junit.xml
 
       - name: Probe inventory + parse gate

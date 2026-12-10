@@ -1,9 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  DEL_ICON_CHAR,
   DEL_ICON_MARKER_ANCHOR,
   DEL_ICON_SELECTOR,
-  DEL_ICON_Z_OFFSET,
   attachDelClick,
   bindDelIconToPopup,
   buildDelIcon,
@@ -11,11 +9,14 @@ import {
   toggleDelIcon,
 } from "#core/leaflet/index.js";
 
+/** The module-private contract values, mirrored here because they are no
+ *  longer exported: the tests below still pin the exact glyph and z offset. */
+const DEL_ICON_CHAR = "\u2715";
+const DEL_ICON_Z_OFFSET = 11000;
+
 describe("delicon constants", () => {
   it("exports the shared delete-icon contract values", () => {
-    expect(DEL_ICON_CHAR).toBe("\u2715");
     expect(DEL_ICON_SELECTOR).toBe("[data-del-icon]");
-    expect(DEL_ICON_Z_OFFSET).toBe(11000);
     // Pin-only anchor: ✕ floats at the marker/pin bottom tip.
     expect(DEL_ICON_MARKER_ANCHOR).toEqual([0, 24]);
   });

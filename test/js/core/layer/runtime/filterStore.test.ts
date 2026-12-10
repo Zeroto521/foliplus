@@ -1,0 +1,718 @@
+// Unit tests for core/layer/runtime/filterStore — the single per-layer, multi-source
+// filter host orchestration. Persistence is injected: the controller owns
+// OrderDoc.filters and hands the store read/write closures, so these tests use
+// an in-memory adapter and assert on the exact doc record the store writes.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  FILTER_SOURCE,
+  type FilterRecord,
+  type FilterSourceHost,
+  type FilterValue,
+  type LayerFilter,
+  ensureFilterStore,
+} from "#core/layer/index.js";
+
+const fakeMap = (id = "test-map"): { getContainer: () => { id: string } } => ({
+  getContainer: () => ({ id }),
+});
+
+/** An OrderDoc-shaped memory adapter. `writes` records the funnel calls so a
+ *  no-op write is distinguishable from a real one without a storage key. */
+const createMemoryStore = () => {
+  let filters: FilterRecord | undefined;
+  const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
+  const store = ensureFilterStore(fakeMap(), {
+    read: () => filters,
+    write: (next, layerId) => {
+      filters = next;
+      writes.push({ filters: next, layerId });
+    },
+  });
+  return {
+    store,
+    snapshot: () => filters,
+    writes,
+    seed: (next: FilterRecord | undefined) => {
+      filters = next;
+    },
+  };
+};
+
+const makeEnumHost = (domain: readonly string[]): FilterSourceHost => {
+  const allowed = new Set(domain);
+  return {
+    normalize(filter) {
+      if (filter?.kind !== "enum" || filter.field !== "type") return undefined;
+      const values = filter.values.filter(v => allowed.has(v));
+      return values.length > 0 ? { kind: "enum", field: "type", values } : undefined;
+    },
+    apply: vi.fn(),
+    invalidate: vi.fn(),
+    publish: vi.fn(),
+  };
+};
+
+const enumFilter = (...values: string[]): LayerFilter => ({
+  kind: "enum",
+  field: "type",
+  values,
+});
+
+describe("filterStore — write funnel", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("registered surfaces are reported in registration order", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.registerHost("L1", "measure", makeEnumHost(["distance"]));
+    expect(store.sources("L1")).toEqual([FILTER_SOURCE.GENERIC, "measure"]);
+  });
+
+  it("a user write takes the slot: normalized value applied, doc written, ownership set", () => {
+    const { store, snapshot, writes } = createMemoryStore();
+    const host = makeEnumHost(["marker", "distance"]);
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, host);
+    const changed = store.setFilter(
+      "L1",
+      FILTER_SOURCE.GENERIC,
+      enumFilter("marker", "ghost"),
+    );
+    expect(changed).toBe(true);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(enumFilter("marker"));
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(true);
+    expect(host.apply).toHaveBeenCalledWith(enumFilter("marker"));
+    expect(host.publish).toHaveBeenCalledWith(enumFilter("marker"));
+    expect(snapshot()).toEqual({
+      L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("marker") } },
+    });
+    expect(writes).toHaveLength(1);
+    expect(writes[0].layerId).toBe("L1");
+  });
+
+  it("invalidates the leaf-set cache inside the commit, before apply and publish", () => {
+    const { store } = createMemoryStore();
+    const calls: string[] = [];
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      normalize: filter => filter,
+      invalidate: () => calls.push("invalidate"),
+      apply: () => calls.push("apply"),
+      publish: () => calls.push("publish"),
+    });
+    expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
+      true,
+    );
+    expect(calls).toEqual(["invalidate", "apply", "publish"]);
+  });
+
+  it("invalidates before re-applying a declaration on reset", () => {
+    const { store } = createMemoryStore();
+    const calls: string[] = [];
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      normalize: filter => filter,
+      invalidate: () => calls.push("invalidate"),
+      apply: () => calls.push("apply"),
+      publish: () => calls.push("publish"),
+    });
+    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    calls.length = 0;
+    store.reset("L1", FILTER_SOURCE.GENERIC);
+    expect(calls).toEqual(["invalidate", "apply", "publish"]);
+  });
+
+  it("reset(layerId, source) clears only that namespace and leaves siblings", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.registerHost("L1", "measure", makeEnumHost(["distance"]));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.setFilter("L1", "measure", enumFilter("distance"));
+    store.reset("L1", FILTER_SOURCE.GENERIC);
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(store.isOwned("L1", "measure")).toBe(true);
+    expect(store.getFilter("L1", "measure")).toEqual(enumFilter("distance"));
+  });
+
+  it("reset(layerId) drops the whole layer's intents (a layer delete)", () => {
+    const { store, snapshot } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.registerHost(
+      "L2",
+      FILTER_SOURCE.GENERIC,
+      makeEnumHost(["marker", "distance"]),
+    );
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.setFilter("L2", FILTER_SOURCE.GENERIC, enumFilter("distance"));
+    store.reset("L1");
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+    expect(snapshot()).toEqual({
+      L2: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("distance") } },
+    });
+  });
+
+  it("never routes persistence through a host callback (no clearPersist channel)", () => {
+    const { store } = createMemoryStore();
+    const persist = vi.fn();
+    const clearPersist = vi.fn();
+    const host = {
+      ...makeEnumHost(["marker"]),
+      persist,
+      clearPersist,
+    };
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, host);
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.reset("L1", FILTER_SOURCE.GENERIC);
+    store.reset("L1");
+    expect(persist).not.toHaveBeenCalled();
+    expect(clearPersist).not.toHaveBeenCalled();
+  });
+
+  it("a publish side effect cannot substitute for the doc record", () => {
+    const { store, writes } = createMemoryStore();
+    const rogueHost: FilterSourceHost = {
+      ...makeEnumHost(["marker"]),
+      publish: () => {
+        window.localStorage.setItem("foliplus_measure_filter_L1", "{}");
+      },
+    };
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, rogueHost);
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.reset("L1", FILTER_SOURCE.GENERIC);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(writes.length).toBe(2);
+    expect(window.localStorage.getItem("foliplus_measure_filter_L1")).not.toBeNull();
+  });
+});
+
+describe("filterStore — invariants", () => {
+  it("a measure slot restores from the declaration and resets back to it", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", "measure", makeEnumHost(["distance", "time"]));
+    const declared = enumFilter("distance");
+    expect(store.resolve("L1", "measure", declared)).toEqual(declared);
+    expect(store.setFilter("L1", "measure", enumFilter("time"))).toBe(true);
+    expect(store.isOwned("L1", "measure")).toBe(true);
+    store.reset("L1", "measure");
+    expect(store.isOwned("L1", "measure")).toBe(false);
+    expect(store.resolve("L1", "measure", declared)).toEqual(declared);
+  });
+
+  it("setFilter on an unregistered source is a no-op that writes nothing", () => {
+    const { store, writes } = createMemoryStore();
+    expect(store.setFilter("L1", "ghost", enumFilter("marker"))).toBe(false);
+    expect(writes).toEqual([]);
+  });
+
+  it("re-affirming an owned slot writes nothing new", () => {
+    const { store, writes } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
+      false,
+    );
+    expect(writes).toHaveLength(1);
+  });
+
+  it("a tombstone reads as no filter while ownership stays true", () => {
+    const { store, snapshot } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, undefined);
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(true);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(snapshot()?.L1[FILTER_SOURCE.GENERIC].value).toBeNull();
+  });
+
+  it("clearing an empty un-owned slot is a no-op so the declaration can seed", () => {
+    const { store, writes } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, undefined)).toBe(false);
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+    expect(writes).toEqual([]);
+  });
+
+  it("reset of a layer that was never written is a safe no-op", () => {
+    const { store, writes } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    expect(() => store.reset("L1")).not.toThrow();
+    expect(() => store.reset("L1", FILTER_SOURCE.GENERIC)).not.toThrow();
+    expect(writes).toEqual([]);
+  });
+
+  it("reset of an unregistered source on a known layer is a no-op", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(() => store.reset("L1", "ghost")).not.toThrow();
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(true);
+  });
+
+  it("a captured declaration re-seeds a reset slot immediately", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", "measure", makeEnumHost(["distance", "time"]));
+    store.setDeclaration("L1", "measure", enumFilter("distance"));
+    expect(store.getFilter("L1", "measure")).toEqual(enumFilter("distance"));
+    expect(store.isOwned("L1", "measure")).toBe(false);
+    store.setFilter("L1", "measure", enumFilter("time"));
+    store.reset("L1", "measure");
+    expect(store.getFilter("L1", "measure")).toEqual(enumFilter("distance"));
+    expect(store.isOwned("L1", "measure")).toBe(false);
+  });
+
+  it("reset of a layer clears its declarations too (a layer delete)", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", "measure", makeEnumHost(["distance", "time"]));
+    store.setDeclaration("L1", "measure", enumFilter("distance"));
+    store.setFilter("L1", "measure", enumFilter("time"));
+    store.reset("L1");
+    expect(store.getFilter("L1", "measure")).toBeUndefined();
+    store.setDeclaration("L1", "measure", enumFilter("distance"));
+    expect(store.resolve("L1", "measure", enumFilter("distance"))).toEqual(
+      enumFilter("distance"),
+    );
+  });
+
+  it("filterModel carries host dimensions and kept/total; ghost degrades to empty", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      ...makeEnumHost(["marker"]),
+      dimensions: () => [{ key: "type", caption: "type" }] as never,
+      counts: () => ({ kept: 3, total: 7 }),
+    });
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(store.filterModel("L1", FILTER_SOURCE.GENERIC)).toEqual({
+      dimensions: [{ key: "type", caption: "type" }],
+      filter: enumFilter("marker"),
+      kept: 3,
+      total: 7,
+    });
+    expect(store.filterModel("L1", "ghost")).toEqual({
+      dimensions: [],
+      filter: undefined,
+      kept: 0,
+      total: 0,
+    });
+  });
+
+  it("restore writes value and ownership without normalising or applying", () => {
+    const { store } = createMemoryStore();
+    const applied: LayerFilter[] = [];
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      ...makeEnumHost(["marker"]),
+      apply: filter => applied.push(filter),
+    });
+    store.restore("L1", FILTER_SOURCE.GENERIC, enumFilter("marker", "ghost"));
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("marker", "ghost"),
+    );
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(true);
+    expect(applied).toEqual([]);
+  });
+
+  it("a declaration is never written to the doc by an unrelated save", () => {
+    const { store, snapshot } = createMemoryStore();
+    store.registerHost("L1", "measure", makeEnumHost(["distance", "time"]));
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.setDeclaration("L1", "measure", enumFilter("distance"));
+    expect(store.getFilter("L1", "measure")).toEqual(enumFilter("distance"));
+    expect(snapshot()).toBeUndefined();
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(snapshot()).toEqual({
+      L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("marker") } },
+    });
+  });
+
+  it("same name on different layers never cross-affects", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("H1", "points", makeEnumHost(["marker", "distance"]));
+    store.registerHost("H2", "points", makeEnumHost(["marker", "distance"]));
+    store.setFilter("H1", "points", enumFilter("marker"));
+    expect(store.getFilter("H1", "points")).toEqual(enumFilter("marker"));
+    expect(store.isOwned("H2", "points")).toBe(false);
+    expect(store.sources("H1")).toEqual(["points"]);
+    expect(store.sources("H2")).toEqual(["points"]);
+  });
+
+  it("a dynamic source is namespaced in the doc but reads back as its raw name", () => {
+    const { store, snapshot } = createMemoryStore();
+    store.registerHost("L1", "points", makeEnumHost(["marker"]));
+    store.setFilter("L1", "points", enumFilter("marker"));
+    expect(Object.keys(snapshot()?.L1 ?? {})).toEqual(["heatmap:points"]);
+    expect(store.sources("L1")).toEqual(["points"]);
+    expect(store.getFilter("L1", "points")).toEqual(enumFilter("marker"));
+  });
+
+  it("re-registering the same (layerId, name) is idempotent and keeps the value", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.registerHost(
+      "L1",
+      FILTER_SOURCE.GENERIC,
+      makeEnumHost(["marker", "distance"]),
+    );
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(enumFilter("marker"));
+    expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"))).toBe(
+      true,
+    );
+  });
+
+  it("revalidate transforms a committed value without applying or publishing", () => {
+    const { store } = createMemoryStore();
+    const applied: LayerFilter[] = [];
+    const published: LayerFilter[] = [];
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      ...makeEnumHost(["marker", "distance"]),
+      apply: filter => applied.push(filter),
+      publish: filter => published.push(filter),
+    });
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    applied.length = 0;
+    published.length = 0;
+    expect(
+      store.revalidate("L1", FILTER_SOURCE.GENERIC, filter =>
+        filter?.kind === "enum"
+          ? { ...filter, values: ["marker", "distance"] }
+          : filter,
+      ),
+    ).toBe(true);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("marker", "distance"),
+    );
+    expect(applied).toEqual([]);
+    expect(published).toEqual([]);
+  });
+
+  it("revalidate on an un-owned slot follows the declaration without persisting", () => {
+    const { store, writes } = createMemoryStore();
+    store.registerHost("L1", "measure", makeEnumHost(["distance", "time"]));
+    store.setDeclaration("L1", "measure", enumFilter("distance"));
+    expect(
+      store.revalidate("L1", "measure", filter => (filter ? { ...filter } : filter)),
+    ).toBe(false);
+    expect(store.isOwned("L1", "measure")).toBe(false);
+    expect(writes).toEqual([]);
+    expect(store.revalidate("L1", "measure", () => enumFilter("time"))).toBe(true);
+    expect(store.getFilter("L1", "measure")).toEqual(enumFilter("time"));
+    expect(store.isOwned("L1", "measure")).toBe(false);
+    expect(writes).toEqual([]);
+  });
+
+  it("revalidate dropping a declaration clears it so the seed can re-establish", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", "measure", makeEnumHost(["distance", "time"]));
+    store.setDeclaration("L1", "measure", enumFilter("distance"));
+    expect(store.revalidate("L1", "measure", () => undefined)).toBe(true);
+    expect(store.resolve("L1", "measure", enumFilter("distance"))).toEqual(
+      enumFilter("distance"),
+    );
+  });
+
+  it("drop removes the intent and host without applying or publishing", () => {
+    const { store } = createMemoryStore();
+    const applied: unknown[] = [];
+    const published: unknown[] = [];
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      ...makeEnumHost(["marker", "distance"]),
+      apply: filter => applied.push(filter),
+      publish: filter => published.push(filter),
+    });
+    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
+    applied.length = 0;
+    published.length = 0;
+    store.drop("L1", FILTER_SOURCE.GENERIC);
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(store.resolve("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toEqual(
+      enumFilter("marker"),
+    );
+    expect(applied).toEqual([]);
+    expect(published).toEqual([]);
+    expect(store.sources("L1")).toEqual([]);
+  });
+
+  it("drop is a no-op on an unregistered or empty source", () => {
+    const { store, writes } = createMemoryStore();
+    expect(store.drop("L1", "ghost")).toBeUndefined();
+    expect(store.sources("L1")).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+
+  it("reset(source) does not write when the record loses ownership between its two reads", () => {
+    // The public reset checks ownership before calling the shared dropSource,
+    // which re-reads the record before writing. An adapter whose second read
+    // observes an already-cleared record models another writer clearing the
+    // same source in between: dropSource must not write a second time, while
+    // the host still returns to its declaration (the reset contract).
+    const markerValue = enumFilter("marker") as FilterValue;
+    const owned: FilterRecord = {
+      L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: markerValue } },
+    };
+    let reads = 0;
+    const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
+    const host = makeEnumHost(["marker"]);
+    const store = ensureFilterStore(fakeMap(), {
+      read: () => (reads++ === 0 ? owned : {}),
+      write: (filters, layerId) => writes.push({ filters, layerId }),
+    });
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, host);
+    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(reads).toBe(0);
+
+    store.reset("L1", FILTER_SOURCE.GENERIC);
+
+    expect(reads).toBe(2);
+    expect(writes).toEqual([]);
+    expect(host.apply).toHaveBeenCalledWith(enumFilter("marker"));
+    expect(host.publish).toHaveBeenCalledWith(enumFilter("marker"));
+  });
+
+  it("drop leaves a sibling host registered", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.registerHost("L1", "measure", makeEnumHost(["distance"]));
+    store.drop("L1", FILTER_SOURCE.GENERIC);
+    expect(store.sources("L1")).toEqual(["measure"]);
+    expect(store.filterModel("L1", "measure").dimensions).toEqual([]);
+  });
+
+  it("hasFields stays optional and the store never calls it", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    expect(store.filterModel("L1", FILTER_SOURCE.GENERIC).dimensions).toEqual([]);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+  });
+
+  it("eager registration never touches the doc", () => {
+    const { store, writes, snapshot } = createMemoryStore();
+    const apply = vi.fn();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      ...makeEnumHost(["marker"]),
+      apply,
+    });
+    expect(apply).not.toHaveBeenCalled();
+    expect(store.sources("L1")).toEqual([FILTER_SOURCE.GENERIC]);
+    expect(writes).toEqual([]);
+    expect(snapshot()).toBeUndefined();
+  });
+
+  it("whole-layer reset keeps sibling layers", () => {
+    const { store, snapshot } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.registerHost(
+      "L2",
+      FILTER_SOURCE.GENERIC,
+      makeEnumHost(["marker", "distance"]),
+    );
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.setFilter("L2", FILTER_SOURCE.GENERIC, enumFilter("distance"));
+    store.reset("L1");
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+    expect(store.getFilter("L2", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("distance"),
+    );
+    expect(Object.keys(snapshot() ?? {})).toEqual(["L2"]);
+  });
+
+  it("unregisterHost removes only the host, keeping the doc intent", () => {
+    const { store } = createMemoryStore();
+    const oldHost = makeEnumHost(["marker", "distance"]);
+    oldHost.dimensions = () => [{ key: "old", caption: "old" }] as never;
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, oldHost);
+    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
+
+    store.unregisterHost("L1", FILTER_SOURCE.GENERIC);
+
+    expect(store.sources("L1")).toEqual([FILTER_SOURCE.GENERIC]);
+    expect(store.filterModel("L1", FILTER_SOURCE.GENERIC).dimensions).toEqual([]);
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(true);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("distance"),
+    );
+    const freshHost = makeEnumHost(["marker"]);
+    freshHost.dimensions = () => [{ key: "fresh", caption: "fresh" }] as never;
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, freshHost);
+    expect(store.filterModel("L1", FILTER_SOURCE.GENERIC).dimensions).toEqual([
+      { key: "fresh", caption: "fresh" },
+    ]);
+  });
+
+  it("unregisterHost is idempotent and leaves sibling hosts intact", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.registerHost("L1", "measure", makeEnumHost(["distance"]));
+    expect(() => store.unregisterHost("L1", FILTER_SOURCE.GENERIC)).not.toThrow();
+    expect(() => store.unregisterHost("L1", FILTER_SOURCE.GENERIC)).not.toThrow();
+    expect(store.sources("L1")).toEqual(["measure"]);
+  });
+
+  it("setAdapter rebinds a second controller's doc without losing hosts", () => {
+    const a = createMemoryStore();
+    const b = createMemoryStore();
+    a.store.registerHost(
+      "L1",
+      FILTER_SOURCE.GENERIC,
+      makeEnumHost(["marker", "distance"]),
+    );
+    a.store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    a.store.setAdapter({
+      read: () => b.snapshot(),
+      write: (filters, layerId) => {
+        b.seed(filters);
+        b.writes.push({ filters, layerId });
+      },
+    });
+    expect(a.store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(a.store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"))).toBe(
+      true,
+    );
+    expect(b.snapshot()).toEqual({
+      L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("distance") } },
+    });
+  });
+
+  it("releaseAdapter pops the current adapter and restores the one below it", () => {
+    const a = createMemoryStore();
+    const b = createMemoryStore();
+    a.store.registerHost(
+      "L1",
+      FILTER_SOURCE.GENERIC,
+      makeEnumHost(["marker", "distance"]),
+    );
+    const adapterA = {
+      read: () => a.snapshot(),
+      write: (filters: FilterRecord | undefined, layerId: string) => {
+        a.seed(filters);
+        a.writes.push({ filters, layerId });
+      },
+    };
+    const adapterB = {
+      read: () => b.snapshot(),
+      write: (filters: FilterRecord | undefined, layerId: string) => {
+        b.seed(filters);
+        b.writes.push({ filters, layerId });
+      },
+    };
+    a.store.setAdapter(adapterA);
+    a.store.setAdapter(adapterB);
+    // Releasing the current adapter restores the one below it: the older
+    // controller's persistence comes back, not the in-memory seam.
+    a.store.releaseAdapter(adapterB);
+    a.store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
+    expect(b.writes).toHaveLength(0);
+    expect(a.writes).toHaveLength(1);
+    expect(a.store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("distance"),
+    );
+  });
+
+  it("releaseAdapter removes by identity and keeps the memory fallback stable", () => {
+    const { store } = createMemoryStore();
+    store.registerHost(
+      "L1",
+      FILTER_SOURCE.GENERIC,
+      makeEnumHost(["marker", "distance"]),
+    );
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    const writes: string[] = [];
+    const adapterA = {
+      read: () => undefined,
+      write: (_filters: FilterRecord | undefined, layerId: string) => {
+        writes.push(`A:${layerId}`);
+      },
+    };
+    const adapterB = {
+      read: () => undefined,
+      write: (_filters: FilterRecord | undefined, layerId: string) => {
+        writes.push(`B:${layerId}`);
+      },
+    };
+    store.setAdapter(adapterA);
+    store.setAdapter(adapterB);
+    // A stale release removes A from the stack without touching the current B.
+    store.releaseAdapter(adapterA);
+    store.releaseAdapter({ read: () => undefined, write: () => undefined });
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
+    expect(writes).toEqual(["B:L1"]);
+    // The last release returns to the SAME memory seam: the earlier record is
+    // still there (a fresh memory adapter would have lost it).
+    store.releaseAdapter(adapterB);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(enumFilter("marker"));
+  });
+
+  it("generic and measure sources on the same layer never cross-affect", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      normalize: filter => filter,
+      apply: vi.fn(),
+      publish: vi.fn(),
+    });
+    store.registerHost(
+      "L1",
+      FILTER_SOURCE.MEASURE,
+      makeEnumHost(["marker", "distance"]),
+    );
+    const generic = {
+      kind: "atom",
+      field: "mag",
+      op: "between",
+      range: [2, 8],
+    } as LayerFilter;
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, generic);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(generic);
+    expect(store.getFilter("L1", FILTER_SOURCE.MEASURE)).toBeUndefined();
+    store.setFilter("L1", FILTER_SOURCE.MEASURE, enumFilter("marker"));
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(generic);
+    expect(store.sources("L1")).toEqual([FILTER_SOURCE.GENERIC, FILTER_SOURCE.MEASURE]);
+  });
+
+  it("a generic reset clears only the generic namespace and keeps the declaration", () => {
+    const { store } = createMemoryStore();
+    const apply = vi.fn();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, {
+      normalize: filter => filter,
+      apply,
+      publish: vi.fn(),
+    });
+    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, {
+      kind: "atom",
+      field: "mag",
+      op: "between",
+      range: [2, 8],
+    } as LayerFilter);
+    store.reset("L1", FILTER_SOURCE.GENERIC);
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("distance"),
+    );
+    expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+    expect(apply).toHaveBeenCalledWith(enumFilter("distance"));
+  });
+
+  it("a store without a controller adapter keeps intents in memory only", () => {
+    window.localStorage.clear();
+    const bareMap = {
+      getContainer: () => ({ id: "standalone-map" }),
+      foliplus: {} as Record<string, unknown>,
+    };
+    const store = ensureFilterStore(bareMap as never);
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
+      true,
+    );
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(enumFilter("marker"));
+    // The fallback is explicitly not persistence: nothing reaches storage.
+    expect(window.localStorage.length).toBe(0);
+    // Rebinding to a real adapter is the controller's job; a standalone
+    // manager keeps the same store instance when it later supplies one.
+    const rebound = ensureFilterStore(bareMap as never);
+    expect(rebound).toBe(store);
+    expect(rebound.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("marker"),
+    );
+  });
+});

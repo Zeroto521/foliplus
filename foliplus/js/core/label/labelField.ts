@@ -1,9 +1,10 @@
-// Shared label-field contract for the components that draw per-feature text:
+// core/label/labelField — Shared label-field contract for the components that draw per-feature text:
 // LayerControl's label labels (DOM markers) and HeatmapControl's hex
 // labels (canvas). Both answer the same two questions — which fields a layer
 // offers, and which one to fall back to when the user has not chosen — so the
 // answers live here rather than drifting apart per component.
-import { walkLeaf } from "../layer/walkLeaf.js";
+import { walkLeaf } from "../layer/runtime/walkLeaf.js";
+import { isInternalProperty } from "../value/index.js";
 
 /**
  * One labelable field found on a layer's features.
@@ -35,18 +36,15 @@ const isLabelableValue = (value: unknown): boolean =>
   value == null || (typeof value !== "object" && typeof value !== "function");
 
 /**
- * Property keys reserved for rendering rather than data.
+ * Whether a property key names data a label could show.
  *
- * `__folium_color` is how folium's documented recipes color a feature through
- * its properties. folium itself only passes it through, so it arrives as
- * ordinary data and a label over it would print a hex color — worth naming
- * because, unlike a nested object, it is a primitive and the value rule alone
- * would not catch it.
+ * Delegates to {@link isInternalProperty} (core/value/field.ts) so the label
+ * list and the filter/fill field pickers share one definition of "internal":
+ * folium's `__`-prefixed render-state keys (`__folium_color` et al.) are
+ * filtered from every user-facing field list by the same predicate, so no
+ * consumer re-derives a second, drifting notion of "reserved".
  */
-const RESERVED_PROPERTY_KEYS = new Set(["__folium_color"]);
-
-/** Whether a property key names data a label could show. */
-const isLabelableKey = (key: string): boolean => !RESERVED_PROPERTY_KEYS.has(key);
+const isLabelableKey = (key: string): boolean => !isInternalProperty(key);
 
 /**
  * Collect distinct property keys across `leaves`, in first-seen order, sampling
@@ -56,7 +54,7 @@ const isLabelableKey = (key: string): boolean => !RESERVED_PROPERTY_KEYS.has(key
  * the type is upgraded rather than frozen, so a mostly-empty first feature does
  * not hide the field's real type.
  *
- * Annotation label markers carry no `feature`, so they contribute nothing even
+ * Label markers carry no `feature`, so they contribute nothing even
  * when the caller walks a tree that still holds them.
  */
 const collectLabelFields = (leaves: Iterable<L.Layer>): LabelField[] => {
@@ -134,24 +132,5 @@ const defaultLabelField = (fields: LabelField[]): string =>
 const resolveSelectedField = (value: string, fields: LabelField[]): string =>
   fields.some(f => f.name === value) ? value : defaultLabelField(fields);
 
-/**
- * Normalize a field id to its bare `feature.properties` key.
- *
- * Older HeatmapControl configs and localStorage entries stored
- * `"properties.<key>"`. The label style panel and the shared field
- * contract always used bare names — one form across the product. Call this
- * once on load / on any legacy value so the rest of the stack never sees
- * the prefix.
- */
-const bareFieldName = (field: string): string =>
-  field.startsWith("properties.") ? field.slice("properties.".length) : field;
-
-export {
-  bareFieldName,
-  collectLabelFields,
-  defaultLabelField,
-  hasLabelField,
-  isNumericField,
-  resolveSelectedField,
-};
+export { collectLabelFields, hasLabelField, isNumericField, resolveSelectedField };
 export type { LabelField };

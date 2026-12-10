@@ -1,8 +1,9 @@
 #!/usr/bin/env node
+// script/build/emit-config-schema — config-schema.ts generated from the Python dump, so CONFIG drift becomes a typecheck error
 /**
  * Generate `foliplus/js/config-schema.ts` from the schema dump JSON.
  *
- * Reads the output of `python foliplus/_config_schema.py --dump` (or a file with
+ * Reads the output of `python -m foliplus._config_schema --dump` (or a file with
  * the same JSON) and writes a TypeScript module that declares:
  *
  *   - `ConfigCommon` — the base fields every control emits (name, position,
@@ -17,7 +18,9 @@
  * The generated file is the single TS-side declaration surface for the CONFIG
  * contract. `global.d.ts` imports `ComponentConfig` from here instead of
  * defining it inline, so drift between Python and TS is a typecheck error
- * rather than a silent `unknown`.
+ * rather than a silent `unknown`. It also embeds `SCHEMA_FINGERPRINT` (the
+ * 12-hex sha256 of the dump) so esbuild-config.mjs can inline it as
+ * `__FOLIPLUS_SCHEMA__` without a separate stamp file or a Python spawn.
  *
  * Usage: node script/build/emit-config-schema.mjs [--json <path>] [--out <path>] [--verify]
  *
@@ -27,7 +30,9 @@
  * local iteration.
  */
 import { help, parseArgs } from "../args.mjs";
-import { repoRoot } from "../build-path.mjs";
+import { repoRoot } from "./build-path.mjs";
+import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
+import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { format, resolveConfig } from "prettier";
@@ -44,7 +49,7 @@ import { pathToFileURL } from "url";
 // resolving nothing in CI, where format() ran on bare prettier defaults and
 // emitted output the import-sort plugin had not produced. The build's
 // byte-exact verify then failed with a misleading "out of date" message that
-// pointed at _config_schema.py. Anchoring on package.json puts a file in the repo
+// pointed at the schema dump. Anchoring on package.json puts a file in the repo
 // root, next to .prettierrc.cjs, so discovery reaches the config format:check
 // uses.
 const PrettierOptions =
@@ -81,7 +86,7 @@ if (_raw.errors.length) {
 const opts = _raw;
 
 // ── Type tag → TS type mapping ────────────────────────────────────────────
-// Kept in sync with foliplus/_config_schema.py's TS_PRIMITIVES and TS_OBJECTS.
+// Kept in sync with foliplus/_config_schema/tag.py's TS_PRIMITIVES and TS_OBJECTS.
 // Adding a new tag there without adding it here is caught by the
 // `unknown_tag` error below, which fails the build loudly.
 //
@@ -123,7 +128,7 @@ const RENDER = {
 };
 
 /** Names imported from other modules in the generated file. Mirrored by
- *  foliplus/_config_schema.py's IMPORTS; the Python side checks that every
+ *  foliplus/_config_schema/tag.py's IMPORTS; the Python side checks that every
  *  tag which renders as a name appears here, so a rename on one side fails
  *  the dump instead of emitting an unimported type. */
 const IMPORTS = [{ name: "ControlPosition", from: "leaflet" }];
@@ -140,6 +145,7 @@ const SHAPE_PRIMITIVES = {
   bool: "boolean",
   null: "null",
   array_string: "string[]",
+  object_unknown: "Record<string, unknown>",
 };
 
 /** Tell a primitive union apart from a literal union. JSON flattens Python
@@ -224,6 +230,11 @@ const renderShape = (x, path = "") => {
           .join(" | ");
       }
       return x.map(v => `"${v}"`).join(" | ");
+    }
+    if (x.length !== 1) {
+      throw new Error(
+        `array shape must have exactly one element at ${path} (write homogeneous arrays as [ITEM]); got ${x.length}`,
+      );
     }
     return `${parenthesize(renderShape(x[0], `${path}[0]`))}[]`;
   }
@@ -323,11 +334,21 @@ const collectNamedTypes = schema => {
   const visit = fields => {
     for (const field of Object.values(fields)) {
       if (!field.name) continue;
-      if (field.shape) {
-        named.set(field.name, renderShape(field.shape, field.name));
-      } else if (field.ts === "union" && field.values) {
-        named.set(field.name, field.values.map(v => `"${v}"`).join(" | "));
+      const rendered = field.shape
+        ? renderShape(field.shape, field.name)
+        : field.ts === "union" && field.values
+          ? field.values.map(v => `"${v}"`).join(" | ")
+          : null;
+      if (rendered === null) {
+        throw new Error(`alias ${field.name} is named but has no shape or union`);
       }
+      const existing = named.get(field.name);
+      if (existing !== undefined && existing !== rendered) {
+        throw new Error(
+          `alias ${field.name} is declared with two different shapes: ${existing} and ${rendered}`,
+        );
+      }
+      named.set(field.name, rendered);
     }
   };
   visit(schema.shared);
@@ -340,13 +361,13 @@ const collectNamedTypes = schema => {
 /** Generate the config-schema.ts text for one parsed schema JSON object.
  *  Formatted through Prettier with the repo config so the output byte-matches
  *  what format:check enforces on the committed file. */
-const buildConfigSchema = async schema => {
+const buildConfigSchema = async (schema, fingerprint) => {
   const namedTypes = collectNamedTypes(schema);
 
   const lines = [
-    "// AUTO-GENERATED by script/build/emit-config-schema.mjs from foliplus/_config_schema.py.",
+    "// AUTO-GENERATED by script/build/emit-config-schema.mjs from the foliplus._config_schema package.",
     "// Do not edit by hand — regenerate with:",
-    "//   python foliplus/_config_schema.py --out foliplus/.build/js/config-schema.json",
+    "//   python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
     "//   node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
     "",
     "// Per-control CONFIG interfaces plus a flat ComponentConfig for backward",
@@ -360,6 +381,15 @@ const buildConfigSchema = async schema => {
   for (const imp of IMPORTS) {
     lines.push(`import type { ${imp.name} } from "${imp.from}";`);
   }
+  lines.push("");
+
+  // Schema fingerprint: sha256 of the canonical dump ([:12]), byte-identical
+  // to Python schema_fingerprint(). esbuild-config.mjs reads this constant to
+  // inline __FOLIPLUS_SCHEMA__ (no Python spawn) and --verify checks the
+  // committed value against the dump hash. Declared without `export` and
+  // re-exported in the single value export block at the bottom (the repo lint
+  // rule forbids inline `export const`).
+  lines.push(`const SCHEMA_FINGERPRINT = "${fingerprint}";`);
   lines.push("");
 
   // Named type aliases — generated from FieldSpec.name + shape/values.
@@ -440,11 +470,33 @@ const buildConfigSchema = async schema => {
   ];
   lines.push(`export type { ${allTypes.join(", ")} };`);
   lines.push("");
+  // The value export stays separate from the type block (consistent-type-exports
+  // rejects a mixed `export { SCHEMA_FINGERPRINT, type X }`).
+  lines.push("export { SCHEMA_FINGERPRINT };");
+  lines.push("");
 
   return format(lines.join("\n"), { ...PrettierOptions, parser: "typescript" });
 };
 
 // ── CLI entry ──────────────────────────────────────────────────────────────
+
+/** Schema fingerprint, byte-identical to Python `schema_fingerprint()`.
+ *
+ * The Python layer hashes `schema_to_json()` (sha256(...)[:12]) and writes the
+ * result as `window.foliplus.schema_fingerprint` in the page header. This is
+ * the same hash over the same bytes (the `--json` file *is* the dump text), so
+ * the JS build can compare a committed stamp against the page value without
+ * ever spawning Python. Kept here rather than in esbuild-config so `--verify`
+ * can also check the committed stamp for staleness. */
+const schemaFingerprint = jsonText =>
+  // Normalize line endings: git autocrlf re-emits CRLF on Windows checkouts
+  // while Python's schema_to_json() is LF (in-memory), so a raw byte hash of
+  // the on-disk dump diverges from schema_fingerprint() on Windows. Same rule
+  // as the config-schema.ts comparison below.
+  createHash("sha256")
+    .update(jsonText.replace(/\r\n/g, "\n"), "utf-8")
+    .digest("hex")
+    .slice(0, 12);
 
 /** Read the schema JSON, render the TS, then write or verify `out`.
  *  `o` is injectable so tests can drive every branch against temp paths. */
@@ -457,7 +509,8 @@ const main = async (o = opts) => {
     jsonText = readFileSync(0, "utf-8");
   }
 
-  const text = await buildConfigSchema(JSON.parse(jsonText));
+  const fp = schemaFingerprint(jsonText);
+  const text = await buildConfigSchema(JSON.parse(jsonText), fp);
 
   // `--verify` is what the JS build calls: the generated content must equal the
   // committed file, or the build fails loudly instead of silently rewriting a
@@ -467,12 +520,38 @@ const main = async (o = opts) => {
   // locally and passed in CI.
   if (o.verify) {
     const existing = readFileSync(o.out, "utf-8").replace(/\r\n/g, "\n");
-    if (existing !== text) {
+    // The embedded fingerprint must match the dump hash. A hand-edited or
+    // stale value (even in an otherwise unchanged file) would make the runtime
+    // schema check compare the wrong build, so it fails with its own targeted
+    // message — checked before the byte compare, which would otherwise report a
+    // generic "out of date" for the same drift. The value lives in the
+    // generated config-schema.ts itself (no separate stamp file), read back
+    // with the same extractor esbuild-config.mjs uses.
+    const existingFp = extractSchemaFingerprint(existing);
+    if (existingFp !== fp) {
       console.error(
-        `foliplus/js/config-schema.ts is out of date with foliplus/_config_schema.py. Regenerate with:`,
+        `foliplus/js/config-schema.ts carries a stale SCHEMA_FINGERPRINT: committed ${existingFp ?? "(missing)"}, dump hashes to ${fp}. Regenerate with:`,
       );
       console.error(
-        "  python foliplus/_config_schema.py --out foliplus/.build/js/config-schema.json",
+        "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+      );
+      console.error(
+        "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
+      );
+      process.exit(1);
+    }
+    // With the fingerprint verified, the remaining generated content must equal
+    // the committed file too, or the build fails loudly instead of silently
+    // rewriting a committed source artifact. Writing mode stays for manual
+    // regeneration. CRLF is normalized before the comparison: git's autocrlf
+    // re-emits CRLF on Windows checkouts while prettier emits LF, so a raw byte
+    // compare failed locally and passed in CI.
+    if (existing !== text) {
+      console.error(
+        `foliplus/js/config-schema.ts is out of date with the foliplus._config_schema dump. Regenerate with:`,
+      );
+      console.error(
+        "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
       );
       console.error(
         "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",

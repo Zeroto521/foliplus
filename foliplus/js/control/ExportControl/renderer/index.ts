@@ -3,7 +3,7 @@
 // each pass's implementation lives in its own module and is delegated to by
 // the class method of the same name.
 import * as CONST from "../const.js";
-import type { RenderCtx, TileDesc, TileLoadStats } from "../type.js";
+import type { RenderCtx, RenderStats, TileDesc, TileLoadStats } from "../type.js";
 import {
   type PaneSnapshot,
   renderCanvasElement,
@@ -15,6 +15,7 @@ import {
   collectLayerShadows,
   collectPaneRoots,
   renderFontAwesome,
+  renderIconBackgrounds,
   renderMarkers,
   renderRemaining,
   renderTextLabels,
@@ -27,14 +28,13 @@ import {
   contentPanesOf,
   findLayer,
   labelPaneNameOf,
+  layerPaneNamesOf,
 } from "#core/layer/index.js";
 import { layerUrl } from "#core/leafletAdapter.js";
+import type { ConfigExport } from "#foliplus/config-schema.js";
+import { dom } from "#platform/dom.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
-
-// CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
-const T = createScopedTranslator(CONFIG);
-const log = createLogger(CONFIG.name);
 
 /** Panes a layer's content walk must visit: what the layer API reports, minus
  *  every pane the export's shadow channel owns.
@@ -49,23 +49,10 @@ const log = createLogger(CONFIG.name);
  *  The subtraction itself lives in `core/layer/carrierTarget`, next to the
  *  writer's carrier token: both sides read one declaration of "the panes this
  *  layer's paint lives in", so a write and an export cannot wander apart. */
-const resolveExportPanes = (
-  layer: L.Layer,
-  shadowPanes: ReadonlySet<string>,
-): string[] =>
-  contentPanesOf(map.foliplus?.LayerAPI?.getLayerPanes(layer) ?? [], shadowPanes);
-
 /** Report a shadow image the canvas could not read back.  A cross-origin
  *  `shadowUrl` without CORS headers is the usual cause; the shadow is left out
  *  of the picture, so say so instead of producing a silently shadowless
  *  export. */
-const warnShadowLoadFailure = (src: string, error: unknown): void => {
-  log.warn(
-    `marker shadow left out of the export: "${src}" could not be loaded (cross-origin images need CORS headers)`,
-    error,
-  );
-};
-
 /** Wait one animation frame so the browser commits layout the caller just
  *  forced.  `session.doRender` hides the export chrome and reads
  *  `offsetHeight` in the same task that calls `render()`; a rect read before
@@ -98,6 +85,11 @@ type RenderEntry = {
 class ExportRenderer {
   map: L.Map;
   container: HTMLElement;
+  /** Translator/logger bound inside the constructor: the IIFE free variables
+   *  CONFIG/map are read only there, never at module scope, so a non-entry
+   *  module cannot capture a stale config at import time. */
+  private readonly T: (key: string) => string;
+  private readonly log: ReturnType<typeof createLogger>;
   /** Per-layer tile load stats, reset at the start of each render() and
    *  appended to by the tile passes.  The manager reads this after render()
    *  resolves to warn about CORS-blocked tile sources. */
@@ -106,15 +98,18 @@ class ExportRenderer {
    *  painted, and how many label canvases had to be left out. Internal to the
    *  JS side — the manager may report on it, but it is not part of the
    *  Python-facing result contract. */
-  lastStats: {
-    layers: number;
-    drawn: number;
-    labelCanvasesMissing: number;
-  } = { layers: 0, drawn: 0, labelCanvasesMissing: 0 };
+  lastStats: RenderStats = {
+    layers: 0,
+    drawn: 0,
+    labelCanvasesMissing: 0,
+    failedAssets: 0,
+  };
 
-  constructor(map: L.Map) {
+  constructor(map: L.Map, config: ConfigExport = CONFIG as ConfigExport) {
     this.map = map;
     this.container = map.getContainer();
+    this.T = createScopedTranslator(config);
+    this.log = createLogger(config.name);
   }
 
   /** Resolve a layer from a LayerInfo: use the pre-captured reference when
@@ -141,30 +136,40 @@ class ExportRenderer {
     return calcTiles(this.map, tileLayer, bounds, zoom, scaleVal);
   }
 
-  /** Share of the progress range each phase of render() may occupy.
+  /** Share of the progress range each pass may move, in percent.
    *
-   *  Tiles get the most, since they are the only phase that waits on the
+   *  Tiles get the most, since they are the only pass that waits on the
    *  network and therefore dominates real export time; the vector/marker
    *  passes are fast but still happen before the canvas is done.  The top
    *  10 points are deliberately unused here — they belong to the manager,
    *  which owns the blob encoding.  That way 100 means the download has
    *  started, not that tiles have finished loading, which is when the
-   *  download was previously reported as complete. */
-  private static readonly PHASES = {
-    tiles: [0, 70],
-    layers: [71, 90],
-  } as const;
+   *  download was previously reported as complete.
+   *
+   *  These are shares of ONE weighted value, not sequential bands: the passes
+   *  interleave in paint order, so a tile layer that is not at the bottom must
+   *  still move the bar, and a layer drawn before it must not swallow its
+   *  share. */
+  private static readonly PHASES = { tiles: 70, layers: 20 } as const;
 
-  /** Map a [0,1] fraction to the given percent range, monotonically. */
-  private static mapPhase(fraction: number, [lo, hi]: readonly [number, number]) {
-    return Math.min(hi, lo + Math.round(fraction * (hi - lo)));
+  /** Weighted progress over both passes. Each fraction only grows, and the
+   *  value is continuous at the tile ceiling, so it is monotonic whichever
+   *  pass finishes first. While tiles are still loading the bar stays in the
+   *  tile range; once they are done it walks the layer range. */
+  private static progressOf(tileFraction: number, layerFraction: number): number {
+    const { tiles, layers } = ExportRenderer.PHASES;
+    return tileFraction < 1
+      ? Math.round(tiles * tileFraction)
+      : tiles + Math.round(layers * layerFraction);
   }
 
   /** Orchestrate all rendering passes in painter's-algorithm order.
    *  Passes: tiles → SVG → canvas → markers → FA → text → remaining.
-   *  Overlay layers iterate via `api.layers` (read-only view of
-   *  LayerInfoRegistry's ordered array) bottom-to-top so cross-technology
-   *  z-ordering is preserved per layer.
+   *  `api.layers` is top-to-bottom: `zFor` prices a layer's slot as
+   *  base + (count - index) * step from the registry index (core/layer/runtime/
+   *  z.ts, fed by controller.computeZIndex), so index 0 is the topmost pane.
+   *  `paintOrder` reverses it once and every pass draws bottom-to-top: the
+   *  last draw of a pixel is the layer on top.
    *
    *  onProgress reports 0..90 over those passes, monotonically.  It never
    *  reports 100: the canvas still has to be encoded before it can be
@@ -182,7 +187,9 @@ class ExportRenderer {
   ): Promise<HTMLCanvasElement> {
     const sw = Math.round(rect.width * scale);
     const sh = Math.round(rect.height * scale);
-    if (sw < 1 || sh < 1) throw new Error(log.msg(T("err_crop_too_small")));
+    if (sw < 1 || sh < 1) {
+      throw new Error(this.log.msg(this.T("err_crop_too_small")));
+    }
     // Stats are per-render: a repeated render (e.g. the enlarged path calling
     // doRender again) must not carry the previous attempt's failures forward.
     this.tileFailures = [];
@@ -199,9 +206,7 @@ class ExportRenderer {
       onProgress?.(percent);
     };
 
-    const canvas = document.createElement("canvas");
-    canvas.width = sw;
-    canvas.height = sh;
+    const canvas = dom.el("canvas", { width: sw, height: sh }) as HTMLCanvasElement;
     const ctx = canvas.getContext("2d")!;
 
     if (bg) {
@@ -223,9 +228,11 @@ class ExportRenderer {
       onProgress: reportProgress,
     };
 
-    // 2. All layers — iterate in LayerControl API order bottom-to-top.
-    // Each layer may contain Tile, SVG, Canvas, and/or Marker elements, so we
-    // render all passes per-layer to preserve cross-technology z-order.
+    // 2. All layers in painter's order: api.layers is top-to-bottom, so the
+    // snapshot is reversed once into bottom-to-top and every pass below reads
+    // that one order. Each layer may contain Tile, SVG, Canvas, and/or Marker
+    // elements, so we render all passes per-layer to preserve cross-technology
+    // z-order.
     //
     // The layer list is SNAPSHOTTED here, synchronously, before the first
     // await. `api.layers` is a live Proxy over the registry's mutable array,
@@ -239,7 +246,7 @@ class ExportRenderer {
     // when they pressed Export. A layer registered or unregistered after this
     // point does not join (or leave) the image — that is the contract, not an
     // oversight.
-    const api = map.foliplus!.LayerAPI;
+    const api = this.map.foliplus!.LayerAPI;
     const entries: RenderEntry[] = api?.layers
       ? Array.from(api.layers, info => ({
           info,
@@ -248,10 +255,15 @@ class ExportRenderer {
           visible: api.intentVisible?.(info.id) ?? true,
         }))
       : [];
+    // One painter's order for every draw pass. Reversing once here (not per
+    // pass) is what keeps the tile pass and the layer pass from disagreeing:
+    // a forward walk over api.layers paints the bottom layer last, and an
+    // opaque basemap then covers every basemap above it.
+    const paintOrder = [...entries].reverse();
     // What this export will draw, decided from the snapshot for the same
     // reason: an entry with no carrier and no callback canvas contributes
     // nothing, and counting it would leave the layer range short of its top.
-    const passable = entries.filter(
+    const passable = paintOrder.filter(
       ({ layer, surface, visible }) =>
         visible &&
         (surface != null ||
@@ -291,20 +303,22 @@ class ExportRenderer {
       // report 80-95% instead of 100.  Each layer is therefore sized (which
       // does the same filtering as the draw pass) and counted, and its own
       // total is reported against the running cross-layer sum.
+      // Size every tile layer up front: the sum is the progress denominator
+      // and the surviving entries are the layers that get drawn, so the
+      // numerator and denominator describe the same set of tiles. The drawing
+      // itself happens inside the one paint loop below, at the layer's own
+      // stack position: a solid-color basemap (a canvas entry in
+      // `layerInfo.canvas`) and a tile basemap can both be visible, and
+      // drawing every tile before every canvas would put the solid one on top
+      // whatever the row order says.
+      const tileBuckets = new Map<
+        LayerInfo,
+        { tiles: import("../type.js").TileDesc[]; layer: L.TileLayer }
+      >();
+      let grandTotal = 0;
       if (geoBounds?.nw) {
-        // Size every tile layer up front: the sum is the progress denominator
-        // and the surviving entries are the layers that get drawn, so the
-        // numerator and denominator describe the same set of tiles. The
-        // solid-color basemap, when visible, is a separate canvas entry in
-        // `layerInfo.canvas` — it paints over the tile layer above it in row order
-        // exactly like any other pane.
         const zoom = this.map.getZoom();
-        const sizedTiles: Array<{
-          tiles: import("../type.js").TileDesc[];
-          count: number;
-          layer: L.TileLayer;
-        }> = [];
-        for (const { layer, visible } of entries) {
+        for (const { info, layer, visible } of paintOrder) {
           if (!visible || !(layer instanceof L.TileLayer) || !layerUrl(layer)) {
             continue;
           }
@@ -312,29 +326,14 @@ class ExportRenderer {
             rc,
             this.calcTiles(layer, geoBounds, zoom, scale),
           );
-          if (tiles.length > 0) {
-            sizedTiles.push({ tiles, count: tiles.length, layer });
-          }
+          if (tiles.length === 0) continue;
+          tileBuckets.set(info, { tiles, layer });
+          grandTotal += tiles.length;
         }
-        const grandTotal = sizedTiles.reduce((sum, bucket) => sum + bucket.count, 0);
-
-        if (grandTotal > 0) {
-          let tilesDone = 0;
-          for (const { tiles, layer } of sizedTiles) {
-            await this.renderTileLayer(rc, tiles, layer, handled => {
-              tilesDone += handled;
-              rc.onProgress?.(
-                ExportRenderer.mapPhase(
-                  tilesDone / grandTotal,
-                  ExportRenderer.PHASES.tiles,
-                ),
-              );
-            });
-          }
-        } else {
-          // No tiles to download, so the remaining phases start from the top
-          // of their range instead of from 0.
-          rc.onProgress?.(ExportRenderer.PHASES.layers[0]);
+        if (grandTotal === 0) {
+          // No tiles to download: the tile share is already complete, so the
+          // bar starts at the layer range instead of staying at 0.
+          rc.onProgress?.(ExportRenderer.PHASES.tiles);
         }
       }
 
@@ -370,14 +369,46 @@ class ExportRenderer {
         );
       }
       const drawnShadowRoots = new Set<HTMLElement>();
+      const passableIds = new Set(passable.map(entry => entry.info));
+      let tilesDone = 0;
 
-      for (let i = passable.length - 1; i >= 0; i--) {
-        const { info, layer, surface } = passable[i];
+      for (const { info, layer, surface } of paintOrder) {
+        // A tile layer is drawn here, in stack order, not in a separate pass:
+        // that is what keeps two basemaps (or a tile basemap under a solid
+        // one) compositing by row order and opacity.
+        const bucket = tileBuckets.get(info);
+        if (bucket) {
+          let layerDrawn = 0;
+          const reportTiles = () =>
+            rc.onProgress?.(
+              ExportRenderer.progressOf(
+                tilesDone / grandTotal,
+                passable.length > 0 ? drawn / passable.length : 0,
+              ),
+            );
+          await this.renderTileLayer(rc, bucket.tiles, bucket.layer, handled => {
+            // `handled` is cumulative within the layer: add the delta, or a
+            // multi-batch layer counts its early batches twice.
+            tilesDone += handled - layerDrawn;
+            layerDrawn = handled;
+            reportTiles();
+          });
+          // A tile that permanently fails never reaches the draw pass, so its
+          // share would stay open and pin the bar in the tile range even though
+          // the pass is over. The failure is already recorded in tileFailures
+          // and warned through failedAssets; the bar tracks work done, not
+          // success, so the finished pass credits its remaining share.
+          if (layerDrawn < bucket.tiles.length) {
+            tilesDone += bucket.tiles.length - layerDrawn;
+            reportTiles();
+          }
+          continue;
+        }
+        if (!passableIds.has(info)) continue;
 
         // Callback-only layers (e.g. HeatmapControl canvas) — render via stored canvas
         if (surface) {
           await this.renderCanvasElement(rc, surface);
-          drawn++;
         } else if (layer) {
           // The layer's own shadows go down first: a shadow sits one z-step
           // BELOW the icon it belongs to (its pane is under the base pane), so
@@ -389,7 +420,18 @@ class ExportRenderer {
             .filter(root => !drawnShadowRoots.has(root));
           for (const root of shadowRoots) drawnShadowRoots.add(root);
           if (shadowRoots.length) {
-            await this.renderRemaining(rc, shadowRoots, warnShadowLoadFailure);
+            // A shadow's paint can live in either channel: Leaflet's default
+            // shadow is an <img> (remaining pass), while an awesome-marker
+            // shadow is a DIV whose body is a background-image sprite. Running
+            // both passes keeps the shadow channel complete — the sprite pass
+            // previously never ran here, so those shadows were silently absent.
+            await this.renderMarkers(rc, shadowRoots);
+            await this.renderRemaining(rc, shadowRoots, (src, error) =>
+              this.log.warn(
+                `marker shadow left out of the export: "${src}" could not be loaded (cross-origin images need CORS headers)`,
+                error,
+              ),
+            );
           }
 
           // SVG paths, Canvas elements, and Markers in this layer's panes.
@@ -438,6 +480,10 @@ class ExportRenderer {
           // admitted as a marker root — it would paint on top of its icon.
           const markerRoots = this.collectPaneRoots(contentPanes);
           if (markerRoots.length) {
+            // Flat backgrounds/borders of the root and its descendants go
+            // down first: a DivIcon's pin body is a child element, and the
+            // glyph/text passes have to paint on top of it.
+            this.renderIconBackgrounds(rc, markerRoots);
             await this.renderMarkers(rc, markerRoots);
             await this.renderFontAwesome(rc, markerRoots);
             await this.renderTextLabels(rc, markerRoots);
@@ -446,9 +492,9 @@ class ExportRenderer {
         }
         drawn++;
         rc.onProgress?.(
-          ExportRenderer.mapPhase(
+          ExportRenderer.progressOf(
+            grandTotal > 0 ? tilesDone / grandTotal : 1,
             drawn / passable.length,
-            ExportRenderer.PHASES.layers,
           ),
         );
       }
@@ -459,16 +505,28 @@ class ExportRenderer {
       // aggregated line, because per-layer warnings on a dense map would bury
       // the signal they are meant to carry.
       if (labelCanvasesMissing.length > 0) {
-        log.warn(
+        this.log.warn(
           `labels left out of the export: label canvas missing for ${labelCanvasesMissing.join(",")}`,
         );
       }
+    }
+
+    // Images the canvas could not read back (sprites, icons, inline-SVG
+    // blobs) used to disappear from the picture without a word. Report each
+    // one with its URL and reason, and count them in the render stats so a
+    // test (or a caller) can tell a complete image from a holed one.
+    const failedAssets = rc.failedAssets ?? [];
+    for (const { src, reason } of failedAssets) {
+      this.log.warn(
+        `image left out of the export: "${src}" could not be loaded (${reason})`,
+      );
     }
 
     this.lastStats = {
       layers: entries.length,
       drawn,
       labelCanvasesMissing: labelCanvasesMissing.length,
+      failedAssets: failedAssets.length,
     };
     return canvas;
   }
@@ -517,7 +575,10 @@ class ExportRenderer {
   /** Panes this layer's content walk must visit, with every shadow pane in
    *  `shadowPanes` removed. */
   resolveExportPanes(layer: L.Layer, shadowPanes: ReadonlySet<string>): string[] {
-    return resolveExportPanes(layer, shadowPanes);
+    const api = this.map.foliplus?.LayerAPI;
+    const id = api?.layers?.find(candidate => candidate.layer === layer)?.id;
+    const fromApi = id ? api?.getLayerPanes?.(id) : undefined;
+    return contentPanesOf(fromApi ?? layerPaneNamesOf(layer), shadowPanes);
   }
 
   /** Collect this layer's marker-shadow roots and record the pane names they
@@ -530,6 +591,11 @@ class ExportRenderer {
    *  admission filter, shared by the content and shadow walks. */
   collectPaneRoots(paneNames: readonly string[]): HTMLElement[] {
     return collectPaneRoots(paneNames);
+  }
+
+  /** Paint the flat background/border of marker roots and their descendants. */
+  renderIconBackgrounds(rc: RenderCtx, markerRoots: HTMLElement[]): void {
+    renderIconBackgrounds(this.container, rc, markerRoots);
   }
 
   /** Render markers with background-image sprites. */

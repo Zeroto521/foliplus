@@ -23,11 +23,11 @@ import type { EventBus as CoreEventBus } from "#core/event/index.js";
 import type {
   CreateCanvasAPI as CoreCreateCanvasAPI,
   CreateLayersAPI as CoreCreateLayersAPI,
-  FolderLayoutManager as CoreFolderLayoutManager,
   LayerAPI as CoreLayerAPI,
   LayerInfo as CoreLayerInfo,
 } from "#core/layer/index.js";
 import { type ModeManager as CoreModeManager } from "#core/lifecycle/index.js";
+import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import type { LocaleTables } from "#platform/locale.js";
@@ -85,7 +85,7 @@ declare module "leaflet" {
   }
   interface Layer {
     _layers: Record<string, L.Layer>;
-    /** Detached Leaflet internals used by core/layer setInteractive. */
+    /** Detached Leaflet internals used by setInteractive (core/layer/hitTarget). */
     _path?: SVGElement;
     _icon?: HTMLElement;
     _container?: HTMLElement;
@@ -124,21 +124,40 @@ declare module "leaflet" {
 
 declare global {
   /** Per-component config injected by the Jinja2 IIFE. Generated from
-   *  `foliplus/_config_schema.py` — see `foliplus/js/config-schema.ts`. */
+   *  the `foliplus._config_schema` package — see `foliplus/js/config-schema.ts`. */
   type ComponentConfig = import("#foliplus/config-schema.js").ComponentConfig;
+  /** The fields every component CONFIG carries, shared by the generated
+   *  per-control interfaces (which do NOT extend the flat ComponentConfig —
+   *  that one has a [key: string]: unknown escape hatch). Use this as the
+   *  bound when a generic must work with both. */
+  type ConfigCommon = import("#foliplus/config-schema.js").ConfigCommon;
 
   /** Runtime helpers injected by the foliplus Python wrapper.
    * `runtime/index.ts` is the single builder of this object — members added
    * there must land here or they silently type as `unknown`.
    *
-   * Hint methods deliberately do NOT appear on this interface: `showHint` /
-   * `hideHint` / `registerHintIcon` are per-map and live only on
-   * `map.foliplus` (see {@link MapFoliplus}). The hint *module* factory
-   * `ensureHint` is what reaches the per-map namespace. */
+   * Hint instances deliberately do NOT appear on this interface: the per-map
+   * `hint` API (set/clear/registerIcon) lives only on `map.foliplus` (see
+   * {@link MapFoliplus}). The hint *module* factory `ensureHint` is what
+   * reaches the per-map namespace. */
   interface Foliplus {
     isInitialized: boolean;
     /** Build version (`git describe`), set once by the shared runtime. */
     version: string;
+    /** Schema fingerprint string (not a schema object) built into this runtime. */
+    schema: string;
+    /** Page-level diagnostic: the CONFIG contract fingerprint (a short SHA-256
+     *  of the schema dump), written into this page's shared header by the
+     *  Python package that rendered it. Not a CONF field — no component reads it;
+     *  a page mixing two runtime builds can name the contract each was built
+     *  against. */
+    schema_fingerprint?: string;
+    /** Optional bootstrap-time diagnostic hook, same signature as the per-map
+     *  `map.foliplus.onError`. The shared runtime executes in the page `<head>`
+     *  before any map exists, so this global hook is the only one reachable
+     *  there; a page mixing foliplus builds reports through it with event
+     *  "runtime" or "component" when a component bundle differs. */
+    onError?: (event: string, error: unknown) => void;
     /** Hint module: per-map manager factory + shared icon registry. */
     hint: Record<string, unknown>;
     /** Leaflet `BaseControl` base class shared by every component. */
@@ -158,6 +177,7 @@ declare global {
       provider?: string | ProviderConfig,
       providerConfig?: Record<string, unknown> | null,
     ) => Promise<{ lng: number; lat: number; display_name: string } | null>;
+    /** lng/lat are map CRS; displayName is the provider's raw display_name. */
     cacheSuggestion: (
       map: Leaflet.Map,
       address: string,
@@ -166,12 +186,13 @@ declare global {
       displayName: string,
       provider?: string | ProviderConfig,
       providerConfig?: Record<string, unknown> | null,
+      code?: string,
     ) => void;
-    _TABLES: LocaleTables;
+    localeTables: LocaleTables;
     /** Per-component locale tables injected once per map by BaseControl.py.
      *  Maps component name to a dict of language code → string table, so
      *  the browser can auto-detect language at runtime. */
-    _COMPONENT_TABLES?: Record<string, Record<string, Record<string, string>>>;
+    componentTables?: Record<string, Record<string, Record<string, string>>>;
     /** Shared core modules, exposed by the generated `_shared-registry.ts`. */
     core: Record<string, unknown>;
     /** Shared ui modules (the ui package root), exposed by the generated
@@ -255,17 +276,8 @@ declare global {
   interface MapFoliplus {
     /** LayerControl public API (always available; lightweight until LayerControl upgrades it). */
     LayerAPI: LayerAPI;
-    /** Per-map toast system (HintManager). */
-    showHint: (
-      key: string,
-      text: string,
-      duration: number,
-      append?: boolean,
-      subkey?: string,
-      withLoadingIcon?: boolean,
-    ) => void;
-    hideHint: (key: string, subkey?: string) => void;
-    registerHintIcon: (key: string, iconSvg: string) => void;
+    /** Per-map hint API (set/clear/registerIcon). */
+    hint: CoreHintAPI;
     /** Per-map cross-component event bus. */
     events: CoreEventBus;
     /** Optional per-map diagnostic hook: called with the event name and the
@@ -281,15 +293,13 @@ declare global {
     interaction: InteractionManager;
     /** Per-map shared filter store (Measure/Heatmap/LayerControl). */
     filterStore: FilterStore;
-    /** Per-map folder layout manager (folder identity/order/members). */
-    folderLayout: CoreFolderLayoutManager;
     /** Default geocode provider spec for this map, registered by provider-aware
      *  controls (e.g. SearchControl) so indirect geocoding follows it. */
     geocodeProvider?: string | ProviderConfig;
   }
 
   /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
-   * Defined in core/layer/type.ts — implemented by both LayerController (full)
+   * Defined in core/layer/query/type.ts — implemented by both LayerController (full)
    * and ensureLayerAPI's lightweight default. */
   type LayerAPI = CoreLayerAPI;
 
@@ -307,6 +317,8 @@ declare global {
   const CONFIG: ComponentConfig;
   /** Build-time constant: `git describe` inlined by esbuild define. */
   const __FOLIPLUS_VERSION__: string;
+  /** Build-time constant: schema fingerprint (sha256 of the schema dump, 12 hex) inlined by esbuild define. */
+  const __FOLIPLUS_SCHEMA__: string;
 
   const turf: Turf;
   const gcoord: Gcoord;

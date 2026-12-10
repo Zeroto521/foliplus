@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { describe, expect, it } from "vitest";
@@ -59,6 +59,38 @@ describe("esbuildCfgFor", () => {
     // The value is a JSON string, so it can appear in the bundle without
     // being quoted again.
     expect(typeof cfg.define.__FOLIPLUS_VERSION__).toBe("string");
+  });
+
+  it("attaches the schema fingerprint placeholder for the runtime check", () => {
+    // The runtime compares __FOLIPLUS_SCHEMA__ (inlined) against the page's
+    // window.foliplus.schema_fingerprint and reports a schema-generation
+    // mismatch. Missing or malformed stamp fails the build in esbuildCfgFor.
+    const cfg = esbuildCfgFor({ dev: false, root: ROOT });
+    expect(cfg.define).toHaveProperty("__FOLIPLUS_SCHEMA__");
+    const value = JSON.parse(cfg.define.__FOLIPLUS_SCHEMA__ as string);
+    expect(value).toMatch(/^[0-9a-f]{12}$/);
+  });
+
+  it("throws on a missing or malformed SCHEMA_FINGERPRINT", () => {
+    // The fingerprint is embedded in the generated config-schema.ts, read back
+    // with the same extractor --verify uses. A value that is absent or not the
+    // 12-hex digest means the committed config-schema.ts was regenerated apart
+    // (or hand-edited) — the build must refuse instead of shipping a runtime
+    // check against the wrong hash.
+    const bad = mkdtempSync(join(tmpdir(), "esbuild-schema-bad-"));
+    try {
+      mkdirSync(join(bad, "foliplus", "js"), { recursive: true });
+      writeFileSync(
+        join(bad, "foliplus", "js", "config-schema.ts"),
+        'const SCHEMA_FINGERPRINT = "not-a-hex";\n',
+        "utf-8",
+      );
+      expect(() => esbuildCfgFor({ dev: false, root: bad })).toThrow(
+        /config-schema\.ts is missing or carries a malformed SCHEMA_FINGERPRINT/,
+      );
+    } finally {
+      rmSync(bad, { recursive: true, force: true });
+    }
   });
 
   it("ships two onLoad plugins (PostCSS for CSS, source-transform for inline SVG/HTML)", () => {

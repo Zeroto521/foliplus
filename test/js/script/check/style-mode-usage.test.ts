@@ -130,32 +130,33 @@ describe("style-mode-usage inventory", () => {
 });
 
 describe("legacy-alias guard (--check-legacy-alias)", () => {
-  it("passes when the only code 'fillMode' is the LEGACY_FILL_MODE_KEY definition", () => {
+  it("passes when production code has no pre-rename 'fillMode' literal", () => {
     const dir = synth(
-      "foliplus/js/control/LayerControl/persistence.ts",
-      'const LEGACY_FILL_MODE_KEY = "fillMode";\nconst m = data.fillStyleMode ?? data[LEGACY_FILL_MODE_KEY];\n',
+      "foliplus/js/control/LayerControl/persistence/index.ts",
+      "const m = data.fillStyleMode;\n",
     );
     const { failing, sites } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
     expect(failing).toBe(false);
-    expect(sites.filter(s => s.fatal)).toHaveLength(0);
+    expect(sites).toHaveLength(0);
   });
 
-  it("fails when a second bare 'fillMode' appears in code outside the definition", () => {
+  it("fails on any bare 'fillMode' in code, definition included", () => {
+    // The old compat definition itself must not come back.
     const dir = synth(
-      "foliplus/js/control/LayerControl/persistence.ts",
+      "foliplus/js/control/LayerControl/persistence/index.ts",
       'const LEGACY_FILL_MODE_KEY = "fillMode";\nconst x = data.fillMode;\n',
     );
     const { failing, sites } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
     expect(failing).toBe(true);
-    expect(sites.filter(s => s.fatal)).toHaveLength(1);
+    expect(sites.filter(s => s.fatal)).toHaveLength(2);
   });
 
   it("tolerates comment mentions of 'fillMode' (reported, not fatal)", () => {
     const dir = synth(
-      "foliplus/js/control/LayerControl/persistence.ts",
-      '// the old key was fillMode\nconst LEGACY_FILL_MODE_KEY = "fillMode";\n',
+      "foliplus/js/control/LayerControl/persistence/index.ts",
+      "// the old key was fillMode\nconst m = data.fillStyleMode;\n",
     );
     const { failing, sites } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
@@ -165,8 +166,8 @@ describe("legacy-alias guard (--check-legacy-alias)", () => {
 
   it("treats a multi-line JSDoc block as comment, not code", () => {
     const dir = synth(
-      "foliplus/js/control/LayerControl/persistence.ts",
-      '/**\n * the old fillMode key\n */\nconst LEGACY_FILL_MODE_KEY = "fillMode";\n',
+      "foliplus/js/control/LayerControl/persistence/index.ts",
+      "/**\n * the old fillMode key\n */\nconst m = data.fillStyleMode;\n",
     );
     const { failing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
@@ -175,8 +176,8 @@ describe("legacy-alias guard (--check-legacy-alias)", () => {
 
   it("fails on a bare 'fillMode' inside a string template in code", () => {
     const dir = synth(
-      "foliplus/js/control/LayerControl/persistence.ts",
-      'const LEGACY_FILL_MODE_KEY = "fillMode";\nconst key = `fillMode`;\n',
+      "foliplus/js/control/LayerControl/persistence/index.ts",
+      "const key = `fillMode`;\n",
     );
     const { failing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
@@ -211,8 +212,8 @@ describe("style-mode-usage CLI dispatch and edge cases", () => {
 
   it("main --check-legacy-alias returns 0 on a clean tree", () => {
     const dir = synth(
-      "foliplus/js/control/LayerControl/persistence.ts",
-      'const LEGACY_FILL_MODE_KEY = "fillMode";\nconst m = data.fillStyleMode ?? data[LEGACY_FILL_MODE_KEY];\n',
+      "foliplus/js/control/LayerControl/persistence/index.ts",
+      "const m = data.fillStyleMode;\n",
     );
     const code = main(["--check-legacy-alias", "--root", dir]);
     rmSync(dir, { recursive: true, force: true });
@@ -221,8 +222,8 @@ describe("style-mode-usage CLI dispatch and edge cases", () => {
 
   it("main --check-legacy-alias returns 1 when a bare fillMode remains", () => {
     const dir = synth(
-      "foliplus/js/control/LayerControl/persistence.ts",
-      'const LEGACY_FILL_MODE_KEY = "fillMode";\nconst x = data.fillMode;\n',
+      "foliplus/js/control/LayerControl/persistence/index.ts",
+      "const x = data.fillMode;\n",
     );
     const code = main(["--check-legacy-alias", "--root", dir]);
     rmSync(dir, { recursive: true, force: true });
@@ -273,8 +274,8 @@ describe("style-mode-usage CLI dispatch and edge cases", () => {
 
   it("legacyAliasCheck tolerates a closed block comment in code", () => {
     const dir = synth(
-      "foliplus/js/control/LayerControl/persistence.ts",
-      '/* fillMode */\nconst LEGACY_FILL_MODE_KEY = "fillMode";\n',
+      "foliplus/js/control/LayerControl/persistence/index.ts",
+      "/* fillMode */\nconst m = data.fillStyleMode;\n",
     );
     const { failing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
@@ -333,8 +334,8 @@ describe("style-mode-usage remaining branch coverage", () => {
 
   it("stripComments keeps a // comment that precedes a /* block on the same line", () => {
     const dir = synthMany({
-      "foliplus/js/control/LayerControl/persistence.ts":
-        'const LEGACY_FILL_MODE_KEY = "fillMode"; // note /* FILL_MODE */ extra\n',
+      "foliplus/js/control/LayerControl/persistence/index.ts":
+        "const m = data.fillStyleMode; // note /* fillMode */ extra\n",
     });
     const { failing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });

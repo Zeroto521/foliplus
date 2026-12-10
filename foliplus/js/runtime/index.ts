@@ -4,6 +4,7 @@
  * Bundled once into dist/foliplus-common.min.js and injected by BaseControl
  * into the shared header. Exposes:
  *   - foliplus.version - build version (`git describe`), same value as the artifact banner
+ *   - foliplus.schema - schema fingerprint string used by component compatibility checks
  *   - foliplus.geocode / foliplus.reverseGeocode - global geocoding (bidirectional cache)
  *   - foliplus.core / foliplus.platform.<module> - shared modules, registered
  *     automatically by script/build/build.mjs (see generateSharedRegistry) so new
@@ -32,6 +33,14 @@ import {
   registerHintIcon,
 } from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("runtime");
+
+// One canonical value per build fact. The flat runtime fields and every
+// comparison in this artifact derive from these two bindings.
+const buildVersion = __FOLIPLUS_VERSION__;
+const schemaFingerprint = __FOLIPLUS_SCHEMA__;
 
 // -- Global namespace bootstrap --
 // Ensure the global namespace object exists.
@@ -42,11 +51,43 @@ const foliplus = window.foliplus;
 
 // Bail out if the shared runtime has already been initialized (it is inlined
 // once per map, but this guard keeps it idempotent across reloads/embeds).
+//
+// Scope: this guard covers THIS module's initialization block. The shared
+// registry (imported above) seeds window.foliplus.core/platform/ui
+// idempotently too, so a second evaluation -- a second Figure on the page, or
+// a hot reload that re-evaluates the module graph while window.foliplus
+// survives -- keeps the first build's module instances instead of replacing
+// them. The runtime is therefore NOT hot-reload-aware beyond that: page state
+// on window.foliplus outlives module state by design, and a hot reload should
+// be a full page reload.
 if (!foliplus.isInitialized) {
   foliplus.isInitialized = true;
-  // Inlined by esbuild `define` (script/build/build.mjs) — same `git describe`
-  // as the artifact banner.
-  foliplus.version = __FOLIPLUS_VERSION__;
+  // Component bundles compare their own build-time values against these
+  // flat fields; older runtimes simply do not expose them.
+  foliplus.version = buildVersion;
+  foliplus.schema = schemaFingerprint;
+
+  // Schema-generation consistency: the page header stamps
+  // `window.foliplus.schema_fingerprint` (Python schema_fingerprint() over the
+  // same dump) and this bundle carries its own build-time schema fingerprint.
+  // A mismatch means the rendered CONF and this bundle were built against
+  // different schema generations — a control can silently ignore an option the
+  // Python layer emits. The page value is optional (an older shared header
+  // predates the stamp), so the check only fires when both sides are present.
+  const pageSchema = foliplus.schema_fingerprint;
+  if (pageSchema !== undefined && pageSchema !== schemaFingerprint) {
+    const error = new Error(
+      `schema generation mismatch: this bundle expects ${schemaFingerprint}, the page CONF was built with ${pageSchema}`,
+    );
+    log.warn(
+      `${error.message} — page CONF and bundle schema differ; reinstall foliplus or clear the CDN cache`,
+    );
+    try {
+      foliplus.onError?.("runtime", error);
+    } catch {
+      // Ignore: the warning above is already recorded.
+    }
+  }
 
   Object.assign(window.foliplus, {
     // Global geocoding (shared bidirectional cache + throttle).
@@ -58,6 +99,31 @@ if (!foliplus.isInitialized) {
     // Hint module (per-map HintManager factory + shared icon registry).
     hint: { ensureHint, HINT_DURATION, HintManager, registerHintIcon },
   });
+} else {
+  // A second shared runtime is executing on a page that already initialized
+  // foliplus — a page mixing builds (e.g. two foliplus versions rendered into
+  // one HTML). Initialization above is skipped on purpose (the first build
+  // stays authoritative), but that also means shared modules keep the first
+  // build's behaviour while component bundles keep whichever build they were
+  // compiled against. Silent mixed behaviour is the bug this guard reports.
+  const existing = foliplus.version;
+  const incoming = buildVersion;
+  if (existing !== incoming) {
+    const error = new Error(
+      `mixed foliplus builds on one page: this runtime is ${incoming}, the page already initialized ${existing}`,
+    );
+    log.warn(
+      `${error.message} — shared modules keep ${existing}; load a single foliplus version`,
+    );
+    // Same hook shape as `map.foliplus.onError`; the global hook is the one
+    // reachable here because the shared header runs before any map exists.
+    // A broken diagnostic hook is worse than none (same rule as the event bus).
+    try {
+      foliplus.onError?.("runtime", error);
+    } catch {
+      // Ignore: the warning above is already recorded.
+    }
+  }
 }
 
 export { cacheSuggestion, geocode, reverseGeocode };

@@ -1,13 +1,17 @@
-// ============================================================================
-// Static configuration.
+// control/ExportControl/const — static configuration: the one FORMAT record every format-dependent behaviour reads.
 //
 // All declarations are private here and re-exported together from the single
 // `export` block at the end of the file. Everything about an export format
 // (mime type, file extension, codec class, pipeline routing) reads from one
 // `FORMAT` record — add a format by adding one row there.
-// ============================================================================
 import type { ExportImageFormat } from "./type.js";
+import {
+  EXPORT_EXCLUDE_SELECTOR,
+  EXPORT_LABEL_SELECTOR,
+} from "#core/exportContract.js";
 import { LABEL_PANE_PREFIX } from "#core/layer/index.js";
+import { COMPONENTS } from "#core/lifecycle/index.js";
+import { scopedStorageKey } from "#platform/storage.js";
 
 /** Per-format descriptor. */
 interface FormatSpec {
@@ -43,8 +47,11 @@ const CROP = {
 /** Arrow keys that nudge the crop box position (unlocked state). */
 const NUDGE_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
+/** The storage-key suffix for this component's persistent record. */
+const STORAGE_SUFFIX = "export_rect" as const;
+
 /** Persistent storage key for the last crop rectangle. */
-const STORAGE = { KEY: `foliplus_export_rect_${map.getContainer().id}` };
+const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX), VERSION: 1 };
 
 /** Timing / delay constants. */
 const TIMING = {
@@ -55,10 +62,10 @@ const TIMING = {
 /** CSS class names used during render. */
 const CLASSES = {
   // foliplus-hidden and foliplus-close-btn are the shared panel vocabulary
-  // (ui/panelClassName); they are not component classes.
+  // (ui/panel/className); they are not component classes.
   // foliplus-is-collapsed/-expanded/-active are the shared panel state
-  // vocabulary (ui/panelClassName PANEL_CLASS). foliplus-tool-btn is the
-  // shared control button skin (ui/panelClassName PANEL_CLASS).
+  // vocabulary (ui/panel/className PANEL_CLASS). foliplus-tool-btn is the
+  // shared control button skin (ui/panel/className PANEL_CLASS).
   EXPORT_CTRL: "foliplus-export-ctrl",
   EXPORT_MODE: "foliplus-export-mode",
   EXPORT_BLOCKER: "foliplus-export-blocker",
@@ -105,7 +112,7 @@ const SEL = {
    * stay measurable. Traversal exclusion is SKIP_EXPORT, not this list.
    */
   CONTROL: ".leaflet-control-container, .foliplus-export-ctrl",
-  LABEL: "[data-foliplus-export='label']",
+  LABEL: EXPORT_LABEL_SELECTOR,
   /**
    * Opt-out for export.  Elements matching this selector are dropped from the
    * exported image.  This is the single judgement point: a component that adds
@@ -131,7 +138,7 @@ const SEL = {
    * `layerInfo.canvas`) are painted by the special path and must NOT carry this
    * marker — exclude is chrome opt-out, not "drop layer".
    */
-  SKIP_EXPORT: '[data-foliplus-export="exclude"], .foliplus-skip-export',
+  SKIP_EXPORT: `${EXPORT_EXCLUDE_SELECTOR}, .foliplus-skip-export`,
 };
 
 // ============================================================================
@@ -244,6 +251,19 @@ const resolveFormat = (raw: unknown): ExportImageFormat =>
 const currentFormat = (): FormatSpec =>
   EXPORT_FORMAT_SPEC[resolveFormat(CONFIG.format)];
 
+/**
+ * Components that can hold a mode an export session conflicts with. The one
+ * source for the four-entry blocker tuple: `showCropBox` and `doExport` both
+ * read it, so the two entries into the same mode cannot claim different
+ * owners (P2-10).
+ */
+const EXPORT_BLOCKERS = (T: (key: string) => string) => [
+  { blockedBy: COMPONENTS.MeasureControl, text: T("blocked_measure") },
+  { blockedBy: COMPONENTS.LayerControl, text: T("blocked_layer") },
+  { blockedBy: COMPONENTS.SearchControl, text: T("blocked_search") },
+  { blockedBy: COMPONENTS.LocateControl, text: T("blocked_locate") },
+];
+
 // ============================================================================
 // Public API — every consumer reads CONST.<name>; add nothing to this block
 // without declaring it above.
@@ -264,4 +284,5 @@ export {
   MIME_LOSSLESS,
   resolveFormat,
   currentFormat,
+  EXPORT_BLOCKERS,
 };

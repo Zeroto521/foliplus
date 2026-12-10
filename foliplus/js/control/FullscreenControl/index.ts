@@ -1,14 +1,23 @@
 import { FULLSCREEN_CHANGE } from "./api.js";
 import { CLASSES, containerId } from "./const.js";
 import * as SVGs from "./icon.js";
-import { buildFullscreenChangeHandler, toggleFullscreen } from "./logic.js";
+import {
+  buildFullscreenChangeHandler,
+  releaseNativeSession,
+  releasePseudo,
+  toggleFullscreen,
+} from "./logic.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { ensureHint } from "#core/overlay/index.js";
+import type { ConfigFullscreen } from "#foliplus/config-schema.js";
 import { createIconButton, dom } from "#platform/dom.js";
 import { PANEL_CLASS } from "#ui/index.js";
 
-const FullscreenControl = defineControl({
-  config: CONFIG,
+const config = CONFIG as ConfigFullscreen;
+
+const FullscreenControl = defineControl<unknown, ConfigFullscreen>({
+  config,
+  expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_MAXIMIZE,
   setup: () => ensureHint(map),
   buildDOM(this: any) {
@@ -51,6 +60,11 @@ const FullscreenControl = defineControl({
       },
     });
 
+    // Captured once here rather than read inside the handler: the mounting's
+    // signal getter throws after removal, and the button's own onclick is a raw
+    // DOM listener with nothing to unbind it.
+    const signal = this.signal;
+
     const fsBtn = createIconButton({
       class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.TOGGLE}`,
       title: this.T("title"),
@@ -59,7 +73,11 @@ const FullscreenControl = defineControl({
       parent: container,
       onclick: event => {
         L.DomEvent.stopPropagation(event);
-        toggleFullscreen(map, fsBtn, container, { config: this.config, T: this.T });
+        toggleFullscreen(map, fsBtn, container, {
+          config: this.config,
+          T: this.T,
+          signal,
+        });
       },
     });
 
@@ -79,6 +97,18 @@ const FullscreenControl = defineControl({
         T: this.T,
       }),
     );
+
+    // The pseudo session is this mounting's resource: the toggle is the only
+    // user gesture that can end it, and the mounting can go away mid-session
+    // (map.removeControl()). Nothing else strips the class — a stale
+    // leaflet-pseudo-fullscreen makes fullscreenSurface() resolve every
+    // body-level overlay's host to a container that no longer exists. Cleanups
+    // run while the mounting's signal is still live, so the in-flight native
+    // paths see a release, not a torn-down map.
+    this.effect(() => () => {
+      releasePseudo(map);
+      releaseNativeSession(map);
+    });
 
     return outer;
   },

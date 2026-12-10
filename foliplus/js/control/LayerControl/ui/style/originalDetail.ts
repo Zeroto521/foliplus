@@ -12,17 +12,12 @@ import type { LayerUI } from "../surface.js";
 import { type AuthorFill, authorFill, methodLabel } from "./fillAuthor.js";
 import { VISIBLE_FILL_OPACITY } from "./fillOpacity.js";
 import { originalGradient } from "./originalColor.js";
+import { readOnlyValue } from "./panelField.js";
 import { FACE, authorFaceOf } from "./styleBag.js";
 import { METHOD } from "#core/value/index.js";
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
-import {
-  FORM_CLASS,
-  PANEL_CLASS,
-  formRow,
-  inlineControls,
-  readOnlyValue,
-} from "#ui/index.js";
+import { FORM_CLASS, PANEL_CLASS, formRow, inlineControls } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** What the author's strip is, in the author's own terms.

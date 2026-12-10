@@ -9,14 +9,12 @@
   const layer = api.layers.find(l => l.name === "ZROffReload");
   const id = layer ? layer.id : null;
   if (!id) throw new Error("ZROffReload not found in registry");
-  const key = `foliplus_layer_state_${el.id}`;
+  const key = `foliplus_layer_doc_${el.id}`;
   const record = JSON.parse(localStorage.getItem(key) || "{}");
   record.version = 1;
-  record.order = record.order || null;
-  record.foldedRoles = record.foldedRoles || [];
-  record.renamedNames = record.renamedNames || {};
-  record.layers = record.layers || {};
-  record.layers[id] = {
+  record.intent = record.intent || {};
+  record.intent.layers = record.intent.layers || {};
+  record.intent.layers[id] = {
     zoomRange: [3, 12],
     overrides: ["zoomRange"],
   };

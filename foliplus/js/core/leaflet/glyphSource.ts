@@ -1,3 +1,4 @@
+// core/leaflet/glyphSource — the picker's glyph vocabulary and the FontAwesome name syntax.
 import { GLYPH_CLASS } from "#ui/index.js";
 
 // core/leaflet — the picker's glyph vocabulary (relocated from
@@ -170,14 +171,16 @@ const glyphAvailable = (
   // unavailable and the icon dimension silently degraded to the author icon.
   // Attach (hidden, so no layout flash) then remove immediately; the probe is
   // read-only and cached, so this runs once per name ever.
+  // dom-exempt: glyph availability probe, hidden and removed after read
   const probe = document.createElement("i");
   probe.className = glyphClassName(name, prefix);
   probe.style.display = "none";
   const host = document.body ?? document.documentElement;
   if (!host) {
-    availabilityCache.set(name, false);
+    availabilityCache.set(cacheKey, false);
     return false;
   }
+  // body-mount-exempt: display:none probe, removed same tick after reading
   host.appendChild(probe);
   let content: string;
   try {
@@ -216,7 +219,6 @@ const glyphHtml = (
 
 export {
   PICKER_GLYPHS,
-  GLYPH_PREFIXES,
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
   glyphAvailable,

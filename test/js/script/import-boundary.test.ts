@@ -1,11 +1,22 @@
-import { existsSync, readFileSync, readdirSync } from "fs";
-import { dirname, join, resolve } from "path";
+import {
+  JS_ROOT,
+  RELATIVE_RE,
+  REPO_ROOT,
+  aliasForTarget,
+  canonical,
+  readRealImports,
+  resolveRelative,
+  sourceOf,
+  walkOnce,
+} from "./import-boundary.scan.js";
+import { existsSync } from "fs";
+import { dirname, join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 // The bottom tier's directory is not re-spelled here: it must equal the
 // shared-module prefixes build-path derives from ALIAS_TO_REL, so a tier
 // rename lands in build-path and this test's TIER stays honest (red here
 // until TIER follows).
-import { SHARED_MODULE_PREFIXES } from "#script/build-path.mjs";
+import { SHARED_MODULE_PREFIXES } from "#script/build/build-path.mjs";
 
 // Import-boundary rules for the production JS tree (foliplus/js).
 //
@@ -13,12 +24,12 @@ import { SHARED_MODULE_PREFIXES } from "#script/build-path.mjs";
 // layer may import itself and the layers below it, never the ones above.
 //   - platform (today "platform/"): host primitives only — DOM, storage,
 //     fetch, locale, cssvar, rafLoop, fullscreen. No product semantics.
-//   - ui: foliplus chrome — appearance primitives (panelChrome, panelField,
-//     icon, panelClassName, canvasLabel) plus the stateful interaction
+//   - ui: foliplus chrome — appearance primitives (panelChrome, icon,
+//     panelClassName, canvasLabel) plus the stateful interaction
 //     primitives (dropdown, listbox, schemePicker, form, slider, placement).
 //     It MUST NOT import core: chrome cannot know the layer domain.
 //   - core: domain logic and assembly. It MAY import ui — core composes
-//     widgets (rampForm, labelControl, leaflet/panel) and that is the whole
+//     widgets (leaflet/panel, filter/folder) and that is the whole
 //     reason ui sits below core. core MUST NOT import control.
 //   - control/<Feature>: depends on every layer plus its OWN #control alias.
 //
@@ -35,8 +46,6 @@ import { SHARED_MODULE_PREFIXES } from "#script/build-path.mjs";
 // The tier table below is the single place the layer names live: Step 2
 // renames the bottom tier from "platform/" (was "common/") by editing TIER
 // (directory and alias in one entry) and the rules/tests follow.
-const REPO_ROOT = resolve(".");
-const JS_ROOT = resolve(REPO_ROOT, "foliplus/js");
 const TEST_JS_ROOT = resolve(REPO_ROOT, "test/js");
 
 // ── Layer classification ──────────────────────────────────────
@@ -69,11 +78,6 @@ const TIER_DEPS: Record<Tier, readonly string[]> = {
   core: [`#${TIER.platform}/`, `#${TIER.ui}/`, `#${TIER.core}/`],
 };
 
-// "#foliplus/<layer>/x.js" and "#<layer>/x.js" name the same module; fold the
-// longer spelling onto the short one before matching a rule.
-const canonical = (spec: string): string =>
-  spec.startsWith("#foliplus/") ? `#${spec.slice("#foliplus/".length)}` : spec;
-
 const layerOf = (rel: string): Layer => {
   if (rel.startsWith(`foliplus/js/${TIER.platform}/`)) return "platform";
   if (rel.startsWith(`foliplus/js/${TIER.ui}/`)) return "ui";
@@ -89,28 +93,33 @@ const componentOf = (rel: string): string | null => {
 
 // (The old core/leaflet-only #ui exception is gone: every core module may use ui.)
 
-// ── Source walk ───────────────────────────────────────────────
-const walk = (dir: string): string[] => {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...walk(full));
-    } else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".d.ts")) {
-      out.push(full);
-    }
-  }
-  return out;
+// The four spellings of an import edge: `from "..."` (static imports and
+// re-exports), `import "..."` (side-effect, no binding), `import("...")`
+// (dynamic, resolved at call time, possibly across lines) and
+// `import x = require("...")` (import-equals). The last three used to be
+// invisible here, so a deep core/layer import written that way bypassed the
+// boundary matrix; the section 14.3 barrel rule pins them all.
+const IMPORT_RE =
+  /(?:from[ ]*["'][^"']+["']|import\s*\(\s*["'][^"']+["']\s*\)|import\s+[\w$]+\s*=\s*require\s*\(\s*["'][^"']+["']\s*\)|import\s+["'][^"']+["'])/g;
+// A relative specifier ("./x.js", "../y.js") is the second spelling of an
+// import edge. It is kept here, not dropped: the tier rules must judge it the
+// same way they judge a "#" alias, or a relative import silently bypasses the
+// boundary matrix (the pre-tightening behaviour).
+/** The quoted specifier inside one IMPORT_RE match, whatever its wrapper. */
+const specifierOf = (raw: string): string | null => {
+  const open = raw.search(/["']/);
+  if (open < 0) return null;
+  const quote = raw[open];
+  const close = raw.indexOf(quote, open + 1);
+  return close < 0 ? null : raw.slice(open + 1, close);
 };
-
-const IMPORT_RE = /from[ ]*["'][^"']+["']/g;
 const readImports = (src: string): Set<string> => {
   const out = new Set<string>();
   let m: RegExpExecArray | null;
   IMPORT_RE.lastIndex = 0;
   while ((m = IMPORT_RE.exec(src))) {
-    const spec = m[0].replace(/^from[ ]*["']/, "").replace(/["']$/, "");
-    if (spec.startsWith("#")) out.add(spec);
+    const spec = specifierOf(m[0]);
+    if (spec && (spec.startsWith("#") || RELATIVE_RE.test(spec))) out.add(spec);
   }
   return out;
 };
@@ -120,103 +129,6 @@ const readImports = (src: string): Set<string> => {
 // literals (fixtures) or comments. The existing IMPORT_RE/readImports catches
 // the latter and would false-positive on build-tooling fixtures that embed
 // #core paths as DATA (global-namespace-plugin, scan-registry).
-const readRealImports = (src: string): Array<{ spec: string; line: number }> => {
-  const out: Array<{ spec: string; line: number }> = [];
-  let i = 0;
-  const n = src.length;
-  while (i < n) {
-    const c = src[i];
-    if (c === "/" && src[i + 1] === "/") {
-      while (i < n && src[i] !== "\n") i++;
-      continue;
-    }
-    if (c === "/" && src[i + 1] === "*") {
-      i += 2;
-      while (i < n && !(src[i] === "*" && src[i + 1] === "/")) i++;
-      i += 2;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === "`") {
-      const q = c;
-      i++;
-      while (i < n) {
-        if (src[i] === "\\") {
-          i += 2;
-          continue;
-        }
-        if (src[i] === q) {
-          i++;
-          break;
-        }
-        i++;
-      }
-      continue;
-    }
-    if (src.startsWith("import", i) && !/[\w$]/.test(src[i - 1] || "")) {
-      let k = i + 6;
-      while (k < n && /\s/.test(src[k])) k++;
-      if (src[k] === '"' || src[k] === "'") {
-        const q2 = src[k];
-        let k2 = k + 1;
-        while (k2 < n && src[k2] !== q2) k2++;
-        const spec = src.slice(k + 1, k2);
-        const line = src.slice(0, i).split("\n").length;
-        if (spec.startsWith("#")) out.push({ spec, line });
-        i = k2 + 1;
-        continue;
-      }
-      // `import { ... } from "..."` or `import * as X from "..."`.
-      let f = k;
-      while (f < n) {
-        const cc = src[f];
-        if (cc === '"' || cc === "'" || cc === "`") {
-          const qq = cc;
-          let ff = f + 1;
-          while (ff < n) {
-            if (src[ff] === "\\") {
-              ff += 2;
-              continue;
-            }
-            if (src[ff] === qq) {
-              ff++;
-              break;
-            }
-            ff++;
-          }
-          f = ff;
-          continue;
-        }
-        if (
-          src.startsWith("from", f) &&
-          !/[\w$]/.test(src[f - 1] || "") &&
-          /[\s"']/.test(src[f + 4] || " ")
-        ) {
-          break;
-        }
-        f++;
-      }
-      if (f < n) {
-        let g = f + 4;
-        while (g < n && /\s/.test(src[g])) g++;
-        if (src[g] === '"' || src[g] === "'") {
-          const qq = src[g];
-          let g2 = g + 1;
-          while (g2 < n && src[g2] !== qq) g2++;
-          const spec = src.slice(g + 1, g2);
-          const line = src.slice(0, i).split("\n").length;
-          if (spec.startsWith("#")) out.push({ spec, line });
-          i = g2 + 1;
-          continue;
-        }
-      }
-      i = k;
-      continue;
-    }
-    i++;
-  }
-  return out;
-};
-
 // ── Whitelist: documented cross-boundary imports ──────────────
 // Each entry names the file (relative to foliplus/js/), the import
 // specifier, and why it is allowed. A new cross-boundary import must be
@@ -244,12 +156,22 @@ const ALLOWED: ReadonlyArray<{
     reason: "type-only ProviderConfig contract, erased at compile time",
   },
   {
+    file: "core/geocode/providerConfig.ts",
+    spec: "#foliplus/config-schema.js",
+    reason: "type-only ProviderConfig contract, erased at compile time",
+  },
+  {
     file: "core/layer/intent.ts",
     spec: "#foliplus/config-schema.js",
     reason: "type-only NumberStyle contract, erased at compile time",
   },
   {
-    file: "core/layer/type.ts",
+    file: "core/layer/query/type.ts",
+    spec: "#foliplus/config-schema.js",
+    reason: "type-only NumberStyle contract, erased at compile time",
+  },
+  {
+    file: "core/layer/resolve/dimension/label.ts",
     spec: "#foliplus/config-schema.js",
     reason: "type-only NumberStyle contract, erased at compile time",
   },
@@ -276,32 +198,91 @@ const ALLOWED: ReadonlyArray<{
 // absolute: a test importing a core cluster module MUST use the cluster
 // barrel (#core/<cluster>/index.js).
 //
-// Only two classes of exception exist, and both are structural:
-//  1. paths-as-data files (build-path.test.ts, import-boundary.test.ts) —
-//     they CONSTRUCT and ASSERT #core path strings as data (build-path
-//     resolves alias prefixes, import-boundary exercises the very rule), so
-//     a real-import scan of their source is meaningless. They are exempt at
-//     the FILE level, not the import level.
-//  2. vi.spyOn/vi.mock target modules — an ESM live binding is NOT shared by
-//     a barrel re-export: spying on `#core/layer/index.js` cannot intercept a
-//     production module's direct `import ... from "./capability.js"`. The
-//     spy target namespace MUST come from the SAME module the production
-//     module imports, which is the deep file. These two exceptions are the
-//     only real deep imports left in test/js (verified by the scanner).
+// Three classes of exception exist, all structural:
+//  1. paths-as-data files (script/build/build-path.test.ts, import-boundary.test.ts)
+//     CONSTRUCT and ASSERT #core path strings as data, so a real-import scan of
+//     their source is meaningless; they are exempt at the FILE level.
+//  2. vi.spyOn/vi.mock targets — an ESM live binding is NOT shared by a barrel
+//     re-export, so the spy namespace MUST be the exact module production imports.
+//  3. A pure module deliberately kept out of the public barrel: its own test is
+//     the sole consumer and must import that module.
 const TEST_JS_ALLOWED: ReadonlyArray<{
   file: string;
   spec: string;
   reason: string;
 }> = [
   {
-    file: "core/layer/LayerSurface.test.ts",
-    spec: "#core/layer/capability.js",
+    file: "core/layer/command/effect.test.ts",
+    spec: "#core/layer/command/effect.js",
+    reason:
+      "helper deliberately kept out of the public barrel; own test is sole consumer",
+  },
+  // The three helpers below are deliberately kept out of their cluster
+  // barrel after the dead-export burn-down: importing the barrel would defeat
+  // the point of the split, so their own tests are the sole consumer.
+  {
+    file: "core/geocode/providerConfig.test.ts",
+    spec: "#core/geocode/providerConfig.js",
+    reason:
+      "helper deliberately kept out of the public barrel; own test is sole consumer",
+  },
+  {
+    file: "core/interaction/pageHub.test.ts",
+    spec: "#core/interaction/pageHub.js",
+    reason:
+      "page hub is an internal collaborator of InteractionManager, deliberately kept out of the cluster barrel; its own test is the sole direct consumer",
+  },
+  {
+    file: "core/label/hide.test.ts",
+    spec: "#core/label/hide.js",
+    reason:
+      "helper deliberately kept out of the public barrel; own test is sole consumer",
+  },
+  {
+    file: "core/label/labelCollision.test.ts",
+    spec: "#core/label/hide.js",
+    reason:
+      "helper deliberately kept out of the public barrel; labelCollision is its production consumer",
+  },
+  {
+    file: "core/layer/runtime/layerSurface.materialize.test.ts",
+    spec: "#core/layer/runtime/capabilityProbe.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
   {
-    file: "core/layer/LayerSurface.test.ts",
-    spec: "#core/layer/carrier.js",
+    file: "core/layer/runtime/layerSurface.test.ts",
+    spec: "#core/layer/runtime/carrier.js",
+    reason:
+      "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
+  },
+  {
+    file: "core/layer/runtime/walkLeaf.test.ts",
+    spec: "#core/layer/runtime/walkLeaf.js",
+    reason:
+      "childrenOf is an internal helper of the walk API, deliberately kept out of the cluster barrel after the dead-export burn-down; its own test is the sole test consumer",
+  },
+  {
+    file: "core/layer/canvasAlpha.test.ts",
+    spec: "#core/layer/canvasAlpha.js",
+    reason:
+      "withLayerAlpha is an internal helper deliberately kept out of the public barrel; its own test is the sole consumer",
+  },
+  {
+    file: "core/layer/model/childKey.test.ts",
+    spec: "#core/layer/model/childKey.js",
+    reason:
+      "parseChildLayerKey is an internal strict parser deliberately kept out of the public barrel (childLayerKey is the public encoder); its own test module is the sole consumer",
+  },
+  {
+    file: "core/layer/model/order.test.ts",
+    spec: "#core/layer/model/order.js",
+    reason:
+      "ALPHABET is the internal rank alphabet deliberately kept out of the public barrel; its own test is the sole consumer",
+  },
+  {
+    file: "core/layer/runtime/layerSurface.materialize.test.ts",
+    spec: "#core/layer/runtime/carrier.js",
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
@@ -309,7 +290,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
 
 // Files exempt from the test/js barrel rule at the FILE level (paths-as-data).
 const TEST_JS_FILE_EXEMPT = new Set([
-  "script/build-path.test.ts",
+  "script/build/build-path.test.ts",
   "script/import-boundary.test.ts",
 ]);
 
@@ -372,7 +353,7 @@ const resolveTarget = (fromRel: string, spec: string): string | null => {
 const CORE_CYCLE_LEAF_EXCEPTIONS = new Set([
   "#core/geo/coord.js",
   "#core/geocode/geocoder.js",
-  "#core/layer/walkLeaf.js",
+  "#core/layer/runtime/walkLeaf.js",
 ]);
 const CORE_CLUSTER_RE = /^#core\/([A-Za-z0-9_]+)\//;
 
@@ -415,95 +396,130 @@ const barrelFor = (fromRel: string, canonicalSpec: string): string | null => {
 
 // ── The rules ─────────────────────────────────────────────────
 // Each violation is [file, spec, rule]. The test asserts none exist.
+const judgeFile = (rel: string, src: string): Array<[string, string, string]> => {
+  const problems: Array<[string, string, string]> = [];
+  const layer = layerOf(rel);
+  const comp = componentOf(rel);
+  const imports = readImports(src);
+  for (const rawSpec of imports) {
+    let spec = rawSpec;
+    if (!spec.startsWith("#")) {
+      // A relative import is the other spelling of the same edge: resolve it
+      // to the alias the matrix judges, so it cannot bypass a tier rule.
+      const target = resolveRelative(rel, spec);
+      const alias = target ? aliasForTarget(target) : null;
+      if (!alias) {
+        problems.push([
+          rel.replace("foliplus/js/", ""),
+          rawSpec,
+          "relative import escapes foliplus/js",
+        ]);
+        continue;
+      }
+      spec = alias;
+    }
+    const allowed = allowedFor(rel);
+    const reason = allowed.get(spec);
+    if (reason) continue;
+
+    const canonicalSpec = canonical(spec);
+
+    // ── Rule 1: non-control layers must not reach into #control/* ──
+    if (layer !== "control" && canonicalSpec.startsWith("#control/")) {
+      problems.push([
+        rel.replace("foliplus/js/", ""),
+        spec,
+        "non-control layer imports #control/*",
+      ]);
+      continue;
+    }
+
+    // ── Rule 2: a component imports only its own namespace ──
+    if (layer === "control" && comp) {
+      const target = canonicalSpec.match(/^#control\/([A-Za-z0-9]+)/);
+      if (target && target[1] !== comp) {
+        problems.push([
+          rel.replace("foliplus/js/", ""),
+          spec,
+          `cross-component import (${comp} → ${target[1]})`,
+        ]);
+        continue;
+      }
+    }
+
+    // ── Rule 3: layer direction — a tier imports itself and below only ──
+    if (layer === "platform" || layer === "ui" || layer === "core") {
+      const deps = TIER_DEPS[layer];
+      if (!deps.some(prefix => canonicalSpec.startsWith(prefix))) {
+        problems.push([
+          rel.replace("foliplus/js/", ""),
+          spec,
+          `${layer} imports outside ${deps.join(" | ")}`,
+        ]);
+      }
+    }
+
+    // ── Rule 4: a same-directory import must be relative ("./x.js"), not an alias ──
+    // Two files in the same directory must use a relative specifier: an alias
+    // (e.g. #control/LayerControl/ui/focus/marqueeShape.js) that resolves to the
+    // same directory adds a layer of indirection with no benefit, and lets the
+    // directory be renamed without the call sites following.
+    // Rule 4 judges the SPELLING, so it runs on genuinely "#" imports only:
+    // a relative import translated above would otherwise be told to become
+    // relative.
+    if (rawSpec.startsWith("#")) {
+      const fileDir = dirname(rel);
+      const target = resolveTarget(rel, spec);
+      if (target && dirname(target) === fileDir) {
+        problems.push([
+          rel.replace("foliplus/js/", ""),
+          spec,
+          "same-directory import must use a relative specifier",
+        ]);
+        continue;
+      }
+    }
+
+    // ── Rule 5: a cross-tier import must go through the tier barrel ──
+    // ui and core/layer each have an index.ts barrel. A file outside the
+    // barrel's directory importing a module inside it must use the barrel
+    // (e.g. #ui/index.js, #core/layer/index.js) — never the module path
+    // directly — so the barrel owns the namespace shape and a module rename
+    // does not ripple through call sites.
+    const barrelRule = barrelFor(rel, canonicalSpec);
+    if (barrelRule) {
+      problems.push([rel.replace("foliplus/js/", ""), spec, barrelRule]);
+      continue;
+    }
+  }
+  return problems;
+};
+
 const collect = (): Array<[string, string, string]> => {
   const problems: Array<[string, string, string]> = [];
-  const files = walk(JS_ROOT);
-  for (const file of files) {
+  for (const file of walkOnce(JS_ROOT)) {
     // Repo-relative path, /-separated. layerOf/componentOf/allowedFor all
     // key off this shape (e.g. "foliplus/js/control/LayerControl/ui/index.ts").
     const rel = file
       .slice(REPO_ROOT.length + 1)
       .split("\\")
       .join("/");
-    const layer = layerOf(rel);
-    const comp = componentOf(rel);
-    const src = readFileSync(file, "utf-8");
-    const imports = readImports(src);
-    for (const spec of imports) {
-      const allowed = allowedFor(rel);
-      const reason = allowed.get(spec);
-      if (reason) continue;
-
-      const canonicalSpec = canonical(spec);
-
-      // ── Rule 1: non-control layers must not reach into #control/* ──
-      if (layer !== "control" && canonicalSpec.startsWith("#control/")) {
-        problems.push([
-          rel.replace("foliplus/js/", ""),
-          spec,
-          "non-control layer imports #control/*",
-        ]);
-        continue;
-      }
-
-      // ── Rule 2: a component imports only its own namespace ──
-      if (layer === "control" && comp) {
-        const target = canonicalSpec.match(/^#control\/([A-Za-z0-9]+)/);
-        if (target && target[1] !== comp) {
-          problems.push([
-            rel.replace("foliplus/js/", ""),
-            spec,
-            `cross-component import (${comp} → ${target[1]})`,
-          ]);
-          continue;
-        }
-      }
-
-      // ── Rule 3: layer direction — a tier imports itself and below only ──
-      if (layer === "platform" || layer === "ui" || layer === "core") {
-        const deps = TIER_DEPS[layer];
-        if (!deps.some(prefix => canonicalSpec.startsWith(prefix))) {
-          problems.push([
-            rel.replace("foliplus/js/", ""),
-            spec,
-            `${layer} imports outside ${deps.join(" | ")}`,
-          ]);
-        }
-      }
-
-      // ── Rule 4: a same-directory import must be relative ("./x.js"), not an alias ──
-      // Two files in the same directory must use a relative specifier: an alias
-      // (e.g. #control/LayerControl/ui/focus/marqueeShape.js) that resolves to the
-      // same directory adds a layer of indirection with no benefit, and lets the
-      // directory be renamed without the call sites following.
-      if (spec.startsWith("#")) {
-        const fileDir = dirname(rel);
-        const target = resolveTarget(rel, spec);
-        if (target && dirname(target) === fileDir) {
-          problems.push([
-            rel.replace("foliplus/js/", ""),
-            spec,
-            "same-directory import must use a relative specifier",
-          ]);
-          continue;
-        }
-      }
-
-      // ── Rule 5: a cross-tier import must go through the tier barrel ──
-      // ui and core/layer each have an index.ts barrel. A file outside the
-      // barrel's directory importing a module inside it must use the barrel
-      // (e.g. #ui/index.js, #core/layer/index.js) — never the module path
-      // directly — so the barrel owns the namespace shape and a module rename
-      // does not ripple through call sites.
-      const barrelRule = barrelFor(rel, canonicalSpec);
-      if (barrelRule) {
-        problems.push([rel.replace("foliplus/js/", ""), spec, barrelRule]);
-        continue;
-      }
-    }
+    problems.push(...judgeFile(rel, sourceOf(file)));
   }
   return problems;
 };
+
+/** Test seam: judge synthetic sources with the same production rules (the
+ *  section 14.3 RED controls), so the teeth exercise the real rule path. */
+const collectFrom = (
+  sources: Record<string, string>,
+): Array<[string, string, string]> =>
+  Object.entries(sources).flatMap(([rel, src]) => judgeFile(rel, src));
+
+/** Five assertions below filter the same production-tree scan; run it once. */
+let collectedOnce: Array<[string, string, string]> | null = null;
+const collectOnce = (): Array<[string, string, string]> =>
+  (collectedOnce ??= collect());
 
 // The test/js barrel rule: a test file importing a core cluster module must
 // use the cluster barrel (#core/<cluster>/index.js), never the deep path.
@@ -512,14 +528,20 @@ const collect = (): Array<[string, string, string]> => {
 // TEST_JS_FILE_EXEMPT).
 const collectTestJs = (): Array<[string, number, string, string]> => {
   const problems: Array<[string, number, string, string]> = [];
-  const files = walk(TEST_JS_ROOT);
+  const files = walkOnce(TEST_JS_ROOT);
   for (const file of files) {
     const rel = file
       .slice(REPO_ROOT.length + 1)
       .split("\\")
       .join("/");
     if (TEST_JS_FILE_EXEMPT.has(rel.replace(/^test\/js\//, ""))) continue;
-    const src = readFileSync(file, "utf-8");
+    const src = sourceOf(file);
+    // Cheap prefilter: only a source whose raw text spells the core alias can
+    // hold a `#core/<cluster>/...` specifier (the scanner keeps `#` imports
+    // only, and `#foliplus/core/...` is the other spelling). Running the
+    // character scanner over all 424 test sources is what made this the
+    // slowest guard test in the suite under coverage.
+    if (!src.includes("#core/") && !src.includes("#foliplus/core/")) continue;
     const allowed = testJsAllowedFor(rel);
     for (const im of readRealImports(src)) {
       const canonicalSpec = canonical(im.spec);
@@ -543,11 +565,11 @@ const collectTestJs = (): Array<[string, number, string, string]> => {
 
 describe("JS import boundaries", () => {
   it("scans a non-trivial production tree", () => {
-    expect(walk(JS_ROOT).length).toBeGreaterThanOrEqual(80);
+    expect(walkOnce(JS_ROOT).length).toBeGreaterThanOrEqual(80);
   });
 
   it("every #control import stays within the component's own namespace", () => {
-    const violations = collect();
+    const violations = collectOnce();
     const control = violations.filter(
       v => v[2].includes("cross-component") || v[2].includes("#control/*"),
     );
@@ -555,31 +577,31 @@ describe("JS import boundaries", () => {
   });
 
   it("no non-control layer (platform/ui/core/root) imports #control/*", () => {
-    const violations = collect().filter(
+    const violations = collectOnce().filter(
       v => v[2] === "non-control layer imports #control/*",
     );
     expect(violations, violations.map(v => v.join(" ")).join("\n")).toEqual([]);
   });
 
   it("tiers depend only downward (platform -> ui -> core)", () => {
-    const violations = collect().filter(v => v[2].includes(" imports outside "));
+    const violations = collectOnce().filter(v => v[2].includes(" imports outside "));
     expect(violations, violations.map(v => v.join(" ")).join("\n")).toEqual([]);
   });
 
   it("a same-directory import uses a relative specifier", () => {
-    const violations = collect().filter(
+    const violations = collectOnce().filter(
       v => v[2] === "same-directory import must use a relative specifier",
     );
     expect(violations, violations.map(v => v.join(" ")).join("\n")).toEqual([]);
   });
 
   it("a cross-tier import goes through the tier barrel (ui, core/layer)", () => {
-    const violations = collect().filter(v => v[2].includes("must go through"));
+    const violations = collectOnce().filter(v => v[2].includes("must go through"));
     expect(violations, violations.map(v => v.join(" ")).join("\n")).toEqual([]);
   });
 
   it("the tier-barrel rule is live, not vacuous (external consumers use the barrel)", () => {
-    const files = walk(JS_ROOT);
+    const files = walkOnce(JS_ROOT);
     const externalUi = files
       .map(f =>
         f
@@ -588,27 +610,25 @@ describe("JS import boundaries", () => {
           .replace(`${REPO_ROOT.split("\\").join("/")}/`, ""),
       )
       .filter(rel => !rel.startsWith("foliplus/js/ui/"))
-      .filter(rel =>
-        readFileSync(join(REPO_ROOT, rel), "utf-8").includes("#ui/index.js"),
-      );
+      .filter(rel => sourceOf(join(REPO_ROOT, rel)).includes("#ui/index.js"));
     expect(externalUi.length).toBeGreaterThan(0);
   });
 
   it("core consumes the ui chrome layer (the allowance is live, not vacuous)", () => {
-    // ui/ is the chrome layer; core assembles widgets with it (rampForm,
-    // labelControl, leaflet/panel). If this drops to zero, either core stopped
+    // ui/ is the chrome layer; core assembles widgets with it (leaflet/panel,
+    // filter/folder). If this drops to zero, either core stopped
     // composing chrome or the rule silently forbade a legitimate edge.
-    const users = walk(JS_ROOT)
+    const users = walkOnce(JS_ROOT)
       .filter(f => f.split("\\").join("/").includes("/js/core/"))
-      .filter(f => readFileSync(f, "utf-8").includes("#ui/"));
+      .filter(f => sourceOf(f).includes("#ui/"));
     expect(users.length).toBeGreaterThan(0);
   });
 
   it("ui never imports core (chrome cannot know the domain)", () => {
-    const offenders = walk(JS_ROOT)
+    const offenders = walkOnce(JS_ROOT)
       .filter(f => f.split("\\").join("/").includes("/js/ui/"))
       .filter(f => {
-        const src = readFileSync(f, "utf-8");
+        const src = sourceOf(f);
         return src.includes("#core/") || src.includes("#foliplus/core/");
       })
       .map(f =>
@@ -631,8 +651,8 @@ describe("JS import boundaries", () => {
   it("whitelist entries are all still present (no dead allowances)", () => {
     // Every allowance must be exercised, or it quietly hides a future
     // regression. A dead entry means the import it documented disappeared.
-    const files = walk(JS_ROOT);
-    const srcs = files.map(f => readFileSync(f, "utf-8"));
+    const files = walkOnce(JS_ROOT);
+    const srcs = files.map(f => sourceOf(f));
     for (const a of ALLOWED) {
       const present = srcs.some(src => src.includes(a.spec));
       expect(present, `dead allowance: ${a.file} -> ${a.spec}`).toBe(true);
@@ -649,21 +669,27 @@ describe("JS import boundaries", () => {
 // future violation turns red, not pass.
 describe("test/js barrel rule", () => {
   it("scans a non-trivial test tree", () => {
-    expect(walk(TEST_JS_ROOT).length).toBeGreaterThanOrEqual(80);
+    expect(walkOnce(TEST_JS_ROOT).length).toBeGreaterThanOrEqual(80);
   });
 
+  // The one test that reads the whole test/js tree (424 files / 7.2 MB) and
+  // runs the character scanner over the 224 sources that spell a core alias.
+  // Measured: 648 ms single-file under coverage on an idle host, 15.44 s and
+  // 19.70 s inside loaded full-suite runs — the 10 s default ceiling is host
+  // load here, not a defect signal, so the budget carries the measured ceiling.
+  // The assertions are unchanged.
   it("no test imports a core cluster module by deep path (real imports only)", () => {
     const violations = collectTestJs();
     expect(
       violations,
       violations.map(v => `${v[0]}:${v[1]} ${v[2]} ${v[3]}`).join("\n"),
     ).toEqual([]);
-  });
+  }, 60_000);
 
   it("the exemption list is live, not stale (every entry is exercised)", () => {
     // A dead exemption means the import it documented disappeared; the
     // exemption then quietly hides a future regression.
-    const srcs = walk(TEST_JS_ROOT).map(f => readFileSync(f, "utf-8"));
+    const srcs = walkOnce(TEST_JS_ROOT).map(f => sourceOf(f));
     for (const a of TEST_JS_ALLOWED) {
       const present = srcs.some(src => src.includes(a.spec));
       expect(present, `dead exemption: ${a.file} -> ${a.spec}`).toBe(true);
@@ -696,7 +722,7 @@ const collectTestJsFrom = (
   synthetic: Array<{ spec: string; line: number }>,
 ): Array<[string, number, string, string]> => {
   const file = resolve(REPO_ROOT, rel);
-  const src = readFileSync(file, "utf-8");
+  const src = sourceOf(file);
   const problems: Array<[string, number, string, string]> = [];
   const allowed = testJsAllowedFor(rel);
   const imports = synthetic.length ? synthetic : readRealImports(src);
@@ -718,6 +744,438 @@ const collectTestJsFrom = (
   return problems;
 };
 
+// The tier rules only ever saw "#" specifiers before this tightening: a
+// relative import of "../core/x.js" bypassed the whole matrix. These pin that
+// both spellings now reach the same judgment (the RED proof is the temporary
+// outward import this guard used to pass).
+describe("relative specifiers are judged by the same matrix", () => {
+  it("readImports keeps relative specifiers, not only # aliases", () => {
+    expect([...readImports('import { a } from "../core/layer/index.js";')]).toEqual([
+      "../core/layer/index.js",
+    ]);
+  });
+
+  it("a relative upward import resolves to the alias the rules judge", () => {
+    const target = resolveRelative(
+      "foliplus/js/platform/dom.ts",
+      "../core/layer/index.js",
+    );
+    expect(target).toBe("foliplus/js/core/layer/index.js");
+    expect(aliasForTarget(target!)).toBe("#core/layer/index.js");
+  });
+
+  it("a same-directory relative import resolves to its same-tier alias", () => {
+    const target = resolveRelative("foliplus/js/platform/dom.ts", "./cache.js");
+    expect(target).toBe("foliplus/js/platform/cache.js");
+    expect(aliasForTarget(target!)).toBe("#platform/cache.js");
+  });
+
+  it("a relative path that escapes foliplus/js names no tier", () => {
+    // Built segment-by-segment: a literal parent chain in a test source trips
+    // the no-deep-parent-chain guard, which scans source text, not imports.
+    const escaped = ["..", "..", "..", "script", "x.js"].join("/");
+    expect(resolveRelative("foliplus/js/platform/dom.ts", escaped)).toBeNull();
+  });
+});
+
+// section 14.3: control/ui reach core/layer through its barrel only. These synthetic
+// sources run the same judgeFile path as the real scan, so each RED control
+// exercises the production rules rather than a second copy of them.
+describe("section 14.3 core/layer internal boundary", () => {
+  const CONTROL = "foliplus/js/control/HeatmapControl/manager/core.ts";
+
+  it("a control deep-importing a core/layer internal is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'import type { OrderDoc } from "#core/layer/model/doc.js";',
+    });
+    expect(violations).toEqual([
+      [
+        "control/HeatmapControl/manager/core.ts",
+        "#core/layer/model/doc.js",
+        "cross-tier core import must go through #core/layer/index.js",
+      ],
+    ]);
+  });
+
+  it("a ui relative escape into a core/layer internal is RED", () => {
+    const violations = collectFrom({
+      "foliplus/js/ui/aria.ts": 'import { ROLE } from "../core/layer/model/kind.js";',
+    });
+    expect(
+      violations.some(v => v[2].includes("must go through #core/layer/index.js")),
+    ).toBe(true);
+  });
+
+  it("a static side-effect deep import is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'import "#core/layer/model/doc.js";',
+    });
+    expect(
+      violations.some(
+        v => v[2] === "cross-tier core import must go through #core/layer/index.js",
+      ),
+    ).toBe(true);
+  });
+
+  it("a cross-line dynamic deep import is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'const p = import(\n  "#core/layer/model/doc.js"\n);',
+    });
+    expect(
+      violations.some(
+        v => v[2] === "cross-tier core import must go through #core/layer/index.js",
+      ),
+    ).toBe(true);
+  });
+
+  it("a dynamic import() of a core/layer internal is RED", () => {
+    const violations = collectFrom({
+      [CONTROL]: 'const loadDoc = () => import("#core/layer/model/doc.js");',
+    });
+    expect(
+      violations.some(
+        v => v[2] === "cross-tier core import must go through #core/layer/index.js",
+      ),
+    ).toBe(true);
+  });
+
+  it("readImports sees side-effect imports and cross-line dynamic imports", () => {
+    expect([...readImports('import "#core/layer/model/doc.js";')]).toEqual([
+      "#core/layer/model/doc.js",
+    ]);
+    expect([
+      ...readImports('const p = import(\n  "#core/layer/model/doc.js"\n);'),
+    ]).toEqual(["#core/layer/model/doc.js"]);
+  });
+
+  it("readImports sees dynamic import() and import-equals", () => {
+    expect([...readImports('const p = import("#core/layer/model/doc.js");')]).toEqual([
+      "#core/layer/model/doc.js",
+    ]);
+    expect([...readImports('import x = require("#core/layer/model/doc.js");')]).toEqual(
+      ["#core/layer/model/doc.js"],
+    );
+  });
+});
+// The line index replaced a per-import \`src.slice(0, i).split("\n")\`: pin that
+// a real violation still reports the real line. The synthetic teeth above inject
+// line numbers, so they cannot see this drift.
+
+describe("readRealImports", () => {
+  const seen = (src: string) =>
+    readRealImports(src).map(i => [i.spec, i.line, i.typeOnly, i.valueBindings]);
+
+  it("sees side-effect, cross-line dynamic, dynamic and import-equals spellings", () => {
+    expect(seen('import "#core/layer/model/doc.js";')).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+    ]);
+    expect(seen('const p = import(\n  "#core/layer/model/doc.js"\n);')).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+    ]);
+    const src = [
+      'const a = await import("#core/layer/model/doc.js");',
+      'import x = require("#core/layer/command/apply.js");',
+      '// const b = import("#core/nope/comment.js");',
+    ].join("\n");
+    expect(seen(src)).toEqual([
+      ["#core/layer/model/doc.js", 1, false, []],
+      ["#core/layer/command/apply.js", 2, false, []],
+    ]);
+  });
+
+  it("counts lines from the newline index, ignoring comments and strings", () => {
+    const src = [
+      '// import { hidden } from "#core/nope/comment.js";',
+      "",
+      'import { a } from "#core/layer/intent.js";',
+      "const s = \"import z from '#core/string/nope.js'\";",
+      "  import type { B } from '#core/layer/runtime/walkLeaf.js';",
+    ].join("\n");
+    expect(seen(src)).toEqual([
+      ["#core/layer/intent.js", 3, false, ["a"]],
+      ["#core/layer/runtime/walkLeaf.js", 5, true, []],
+    ]);
+  });
+
+  it("sees re-exports and their bindings", () => {
+    const src = [
+      'export { a } from "#core/layer/intent.js";',
+      'export type { B } from "#core/layer/runtime/walkLeaf.js";',
+      'export * from "#core/layer/model/doc.js";',
+      'export { type C, d as e } from "#core/layer/command/apply.js";',
+    ].join("\n");
+    expect(seen(src)).toEqual([
+      ["#core/layer/intent.js", 1, false, ["a"]],
+      ["#core/layer/runtime/walkLeaf.js", 2, true, []],
+      ["#core/layer/model/doc.js", 3, false, ["*"]],
+      ["#core/layer/command/apply.js", 4, false, ["e"]],
+    ]);
+  });
+});
+
+// ── core/layer runtime -> resolve sub-rule ────────────────────
+// Ruling A (2026-12-06): the resolve projection surface is not runtime's to
+// read. The filter AST/evaluator is the data plane and stays importable; a
+// data-plane import must be type-only unless it is the one transitional value
+// edge (filtersEqual), listed below and deleted when the helper moves to a
+// shared module.
+const RUNTIME_REL = "foliplus/js/core/layer/runtime/";
+const RESOLVE_ROOT = "#core/layer/resolve/";
+// Default deny: every resolve module counts as the projection surface except
+// the data plane, so a new resolve module cannot slip past a name allowlist.
+// One list, one predicate: the edge scan and the reverse pin both normalize to
+// the alias form and ask the same question, so a filter module rename or split
+// is a one-line change here.
+const RESOLVE_DATA_PLANE_MODULES = ["filterEval", "filterFeature"] as const;
+const isResolveDataPlane = (target: string): boolean =>
+  RESOLVE_DATA_PLANE_MODULES.some(m => target === `${RESOLVE_ROOT}${m}.js`);
+const RUNTIME_RESOLVE_TRANSITIONAL: ReadonlyArray<{
+  file: string;
+  spec: string;
+  symbols: readonly string[];
+  reason: string;
+}> = [
+  {
+    file: "core/layer/runtime/filterStore.ts",
+    spec: "#core/layer/resolve/filterEval.js",
+    symbols: ["filtersEqual"],
+    reason:
+      "transitional: filtersEqual value import stays in the filter AST until it moves to a shared module; delete this entry with the move",
+  },
+];
+
+const runtimeResolveAllowedFor = (rel: string): Map<string, readonly string[]> => {
+  const key = rel.replace(/^foliplus\/js\//, "");
+  const map = new Map<string, readonly string[]>();
+  for (const a of RUNTIME_RESOLVE_TRANSITIONAL) {
+    if (a.file === key) map.set(a.spec, a.symbols);
+  }
+  return map;
+};
+
+type RuntimeResolveEdge = {
+  file: string;
+  rawSpec: string;
+  target: string;
+  typeOnly: boolean;
+  valueBindings: string[];
+};
+
+const runtimeResolveEdges = (sources: Record<string, string>): RuntimeResolveEdge[] => {
+  const edges: RuntimeResolveEdge[] = [];
+  for (const [rel, src] of Object.entries(sources)) {
+    if (!rel.startsWith(RUNTIME_REL)) continue;
+    for (const im of readRealImports(src, { keepRelative: true })) {
+      const target = im.spec.startsWith("#") ? im.spec : resolveRelative(rel, im.spec);
+      const alias =
+        im.spec.startsWith("#") || !target ? target : aliasForTarget(target);
+      if (!alias || !alias.startsWith("#core/layer/resolve/")) continue;
+      edges.push({
+        file: rel.replace("foliplus/js/", ""),
+        rawSpec: im.spec,
+        target: canonical(alias),
+        typeOnly: im.typeOnly,
+        valueBindings: im.valueBindings,
+      });
+    }
+  }
+  return edges;
+};
+
+const runtimeResolveViolations = (
+  sources: Record<string, string>,
+): Array<[string, string, string]> => {
+  const problems: Array<[string, string, string]> = [];
+  for (const edge of runtimeResolveEdges(sources)) {
+    if (!edge.target.startsWith(RESOLVE_ROOT)) continue;
+    if (!isResolveDataPlane(edge.target)) {
+      problems.push([
+        edge.file,
+        edge.rawSpec,
+        "runtime imports the resolve projection surface",
+      ]);
+      continue;
+    }
+    if (edge.typeOnly) continue;
+    const allowed = runtimeResolveAllowedFor(`foliplus/js/${edge.file}`).get(
+      edge.target,
+    );
+    const covered =
+      allowed !== undefined &&
+      edge.valueBindings.length > 0 &&
+      edge.valueBindings.every(binding => allowed.includes(binding));
+    if (!covered) {
+      problems.push([
+        edge.file,
+        edge.rawSpec,
+        "runtime imports a resolve value outside the filtersEqual allowance",
+      ]);
+    }
+  }
+  return problems;
+};
+
+const runtimeSources = (): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walkOnce(JS_ROOT)) {
+    const rel = file
+      .slice(REPO_ROOT.length + 1)
+      .split("\\")
+      .join("/");
+    if (rel.startsWith(RUNTIME_REL)) out[rel] = sourceOf(file);
+  }
+  return out;
+};
+
+describe("core/layer runtime -> resolve boundary", () => {
+  it("scans the runtime tree and sees real resolve edges (not vacuous)", () => {
+    const sources = runtimeSources();
+    expect(Object.keys(sources).length).toBeGreaterThan(0);
+    const edges = runtimeResolveEdges(sources);
+    expect(edges.some(e => e.typeOnly)).toBe(true);
+    expect(edges.some(e => !e.typeOnly)).toBe(true);
+  });
+
+  it("runtime never imports the resolve projection surface", () => {
+    const violations = runtimeResolveViolations(runtimeSources());
+    expect(violations, violations.map(v => v.join(" ")).join("\n")).toEqual([]);
+  });
+
+  it("the filtersEqual transitional allowance is live, exact, not stale", () => {
+    const edges = runtimeResolveEdges(runtimeSources());
+    for (const a of RUNTIME_RESOLVE_TRANSITIONAL) {
+      const edge = edges.find(
+        e => e.file === a.file && e.target === a.spec && !e.typeOnly,
+      );
+      expect(edge, `stale allowance: ${a.file} -> ${a.spec}`).toBeDefined();
+      // Exact, not a subset: an extra value binding is a new edge and must not
+      // hide behind the allowlisted symbol.
+      expect(edge?.valueBindings, `allowance drift: ${a.file}`).toEqual([...a.symbols]);
+    }
+  });
+
+  it.each([
+    ["static", 'import type { OrderView } from "../resolve/view.js";'],
+    ["dynamic", 'const load = () => import("../resolve/tree.js");'],
+    ["import-equals", 'import tree = require("../resolve/tree.js");'],
+    ["re-export", 'export { OrderView } from "../resolve/view.js";'],
+  ])("a %s import of a resolve projection module is RED", (_spelling, source) => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts": source,
+    });
+    expect(
+      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
+    ).toBe(true);
+  });
+
+  it("a type-only data-plane import is allowed", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/type.ts":
+          'import type { LayerFilter } from "../resolve/filterEval.js";',
+      }),
+    ).toEqual([]);
+  });
+
+  it("a value data-plane import outside the allowance is RED", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/panes.ts":
+          'import { compileFilter } from "../resolve/filterEval.js";',
+      }),
+    ).toEqual([
+      [
+        "core/layer/runtime/panes.ts",
+        "../resolve/filterEval.js",
+        "runtime imports a resolve value outside the filtersEqual allowance",
+      ],
+    ]);
+  });
+
+  it("the allowlisted filtersEqual value edge is allowed", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/filterStore.ts":
+          'import { type LayerFilter, filtersEqual } from "../resolve/filterEval.js";',
+      }),
+    ).toEqual([]);
+  });
+
+  it("an extra value binding next to filtersEqual is RED", () => {
+    expect(
+      runtimeResolveViolations({
+        "foliplus/js/core/layer/runtime/filterStore.ts":
+          'import { compileFilter, filtersEqual } from "../resolve/filterEval.js";',
+      }),
+    ).toEqual([
+      [
+        "core/layer/runtime/filterStore.ts",
+        "../resolve/filterEval.js",
+        "runtime imports a resolve value outside the filtersEqual allowance",
+      ],
+    ]);
+  });
+
+  it("a side-effect import of the data plane is RED", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts": 'import "../resolve/filterEval.js";',
+    });
+    expect(
+      violations.some(
+        v =>
+          v[2] === "runtime imports a resolve value outside the filtersEqual allowance",
+      ),
+    ).toBe(true);
+  });
+
+  it("a re-export of a projection module is RED", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts":
+        'export { OrderView } from "../resolve/view.js";',
+    });
+    expect(
+      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
+    ).toBe(true);
+  });
+
+  it("an unknown resolve module is treated as projection (default deny)", () => {
+    const violations = runtimeResolveViolations({
+      "foliplus/js/core/layer/runtime/panes.ts":
+        'import type { Future } from "../resolve/futureModule.js";',
+    });
+    expect(
+      violations.some(v => v[2] === "runtime imports the resolve projection surface"),
+    ).toBe(true);
+  });
+
+  it("resolve keeps only the presence and data-plane leaf edges into runtime", () => {
+    const edges: string[] = [];
+    for (const file of walkOnce(JS_ROOT)) {
+      const rel = file
+        .slice(REPO_ROOT.length + 1)
+        .split("\\")
+        .join("/");
+      const alias = aliasForTarget(rel);
+      if (alias === null || !alias.startsWith(RESOLVE_ROOT)) continue;
+      for (const im of readRealImports(sourceOf(file), { keepRelative: true })) {
+        if (im.spec.startsWith("#")) continue;
+        const target = resolveRelative(rel, im.spec);
+        if (target && target.startsWith("foliplus/js/core/layer/runtime/")) {
+          edges.push(
+            `${rel.replace("foliplus/js/", "")} -> ${target.replace("foliplus/js/", "")}`,
+          );
+        }
+      }
+    }
+    // The projection surface reads presence once; the filter data plane walks
+    // leaves once. Any third edge is RED, whatever module it comes from.
+    expect(edges.sort()).toEqual([
+      "core/layer/resolve/filterFeature.ts -> core/layer/runtime/walkLeaf.js",
+      "core/layer/resolve/view.ts -> core/layer/runtime/presence.js",
+    ]);
+  });
+});
+
 describe("barrelFor rejects synthetic violations", () => {
   it("an external consumer's deep path is a cross-tier violation", () => {
     expect(
@@ -733,7 +1191,7 @@ describe("barrelFor rejects synthetic violations", () => {
 
   it("a documented cycle-safe leaf deep path is allowed", () => {
     expect(
-      barrelFor("foliplus/js/core/layer/walkLeaf.ts", "#core/mapApi.js"),
+      barrelFor("foliplus/js/core/layer/runtime/walkLeaf.ts", "#core/mapApi.js"),
     ).toBeNull();
   });
 
@@ -741,5 +1199,24 @@ describe("barrelFor rejects synthetic violations", () => {
     expect(
       barrelFor("foliplus/js/core/value/ramp.ts", "#core/value/classify.js"),
     ).toBeNull();
+  });
+});
+
+describe("ui tier stays free of core and Leaflet globals", () => {
+  it("no ui module imports the core tier or spells the L global", () => {
+    const files = walkOnce(join(JS_ROOT, TIER.ui));
+    expect(files.length).toBeGreaterThan(0);
+    const hits: string[] = [];
+    for (const file of files) {
+      const rel = relative(JS_ROOT, file).replaceAll("\\", "/");
+      const code = sourceOf(file)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\/\/[^\n]*/g, "");
+      if (/from\s+["']#(?:foliplus\/)?core\//.test(code)) {
+        hits.push(`${rel}: core import`);
+      }
+      if (/\bL\./.test(code)) hits.push(`${rel}: Leaflet global`);
+    }
+    expect(hits).toEqual([]);
   });
 });

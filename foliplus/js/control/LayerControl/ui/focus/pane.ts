@@ -47,6 +47,12 @@ const hideOtherLayers = (ui: LayerUI): void => {
     // the author's zoom range and transparency are physical facts focus
     // must not override — a base outside its own min/max zoom paints
     // nothing even while focused, so it cannot be the "active basemap".
+    // `basePaints` reads the author declaration through `resolvePaintOpacity`.
+    // The controller's visibility read follows the same rule (focus → intent →
+    // author declaration → registry default), so both agree that an
+    // author-transparent base cannot become the active basemap just because it
+    // is focused. Keep the explicit declaration-aware read here as the paint
+    // fact the focus decision consults.
     if (!proj.effectiveShown || !basePaints(ui, li)) continue;
     const surface = ui.c.surfaceFor(li);
     if (!surface) continue;
@@ -164,7 +170,7 @@ const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerInfo): void => {
         const covered = new Set(surface.paneNames);
         let childPanes: string[] = [];
         try {
-          childPanes = ui.c.getLayerPanes(layer);
+          childPanes = ui.c.layerPanesOf(layer);
         } catch {
           childPanes = [];
         }
@@ -178,11 +184,11 @@ const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerInfo): void => {
     } else {
       // A surface with no pane of its own: fall back to pane discovery.
       // Best-effort — some third-party layers expose children without a pane,
-      // and getLayerPanes walks options.pane, so skip the lift if discovery
+      // and layerPanesOf walks options.pane, so skip the lift if discovery
       // throws (the hide + glow still work without it).
       let names: string[] = [];
       try {
-        names = ui.c.getLayerPanes(layer);
+        names = ui.c.layerPanesOf(layer);
       } catch {
         names = [];
       }

@@ -1,5 +1,6 @@
 // ExportControl interaction — keyboard + pointer event registration.
 import * as CONST from "./const.js";
+import type { ExportHost } from "./host.js";
 import type { ExportManager } from "./manager.js";
 import { ensureInteraction } from "#core/interaction/index.js";
 
@@ -42,7 +43,7 @@ const registerInteractions = (mgr: ExportManager): (() => void) => {
 // of the cursor. Pointers also cover touch and pen, where the drop is most
 // likely — a touch pinch cancels the pointer and never delivers a mouseup,
 // which is what leaves the drag listeners registered and the box stuck.
-const registerDrag = (mgr: ExportManager): (() => void) => {
+const registerDrag = (mgr: ExportHost): (() => void) => {
   return ensureInteraction(mgr.map).register(`${CONFIG.name}-drag`, [
     {
       event: "pointermove",

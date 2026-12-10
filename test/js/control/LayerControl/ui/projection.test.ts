@@ -196,10 +196,21 @@ describe("currentOpacity (resolved opacity read)", () => {
     ui.focusController.focusingLayerId = "l1";
     expect(currentOpacity(ui, makeLayerInfo("l1", { opacity: 0.2 }))).toBe(1);
   });
+
+  it("reads the author-declared foliplus opacity before layerInfo.opacity", () => {
+    // The declaration is the read-time default (Reset return point); the
+    // layer's folium opacity= stays the draw value, so the declared one wins
+    // only the panel's default read, and an intent still beats both.
+    const ui = makeUI();
+    const layer = { options: { foliplus: { opacity: 0.55 } } } as any;
+    expect(currentOpacity(ui, { id: "l1", layer, opacity: 0.8 } as any)).toBe(0.55);
+    setIntent(ui, "l1", "opacity", 0.3);
+    expect(currentOpacity(ui, { id: "l1", layer, opacity: 0.8 } as any)).toBe(0.3);
+  });
 });
 
 // The author-declared range (`foliplus={"zoom_range": {...}}` → CONF
-// `data[].zoomRange`) is the policy fallback when the user never set a range — the same role
+// `data[].zoom_range`) is the policy fallback when the user never set a range — the same role
 // `data[].show` plays for visibility. These cases pin that fallback, the
 // precedence of a stored choice over it, and the two defensive edges: the
 // clamp to the map bounds and a payload CONF should never contain.
@@ -288,6 +299,20 @@ describe("inZoomRange (author-declared range)", () => {
     inZoomRange(ui, layer);
     inZoomRange(ui, layer);
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the warn-once ledger per control instance", () => {
+    // Two LayerControls on one page are independent UI instances: the same
+    // layer id under both must be reported by both, and the second control's
+    // warning must not be suppressed by the first control's ledger.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const first = makeUIWith({ zoom: 10 });
+    const second = makeUIWith({ zoom: 10 });
+    const layer = layerWithZoom("shared-id", { min: 12, max: 8 });
+    inZoomRange(first, layer);
+    inZoomRange(first, layer);
+    inZoomRange(second, layer);
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 
   it("reports the policy degradation once; the row branch is silent", () => {

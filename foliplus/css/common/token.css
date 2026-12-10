@@ -373,7 +373,22 @@
        control z      — the four :root tokens below. CSS-declared chrome above
                         map content and layer panes.
        export z       — ExportControl.css only, scoped to .foliplus-export-mode.
-                        Local crop-stack ladder; reuses only --foliplus-z-index-top. */
+                        Local crop-stack ladder; reuses only --foliplus-z-index-top.
+
+      Local vs global: the ladder above is the GLOBAL chrome band — a component
+      that must clear map panes or other components reads one of these tokens.
+      A local stacking fix inside one component's own subtree stays a small bare
+      value: inventing a NEW global token for it would put a row-local paint fix
+      in the same band as hint toasts / fullscreen. Two measured exceptions:
+        - foliplus/css/control/LayerControl/row.css:351-354 — the row glow uses
+          z-index:1 so it paints over the neighboring row's opaque surface. Both
+          rows are siblings in the list; 1 beats 0 locally, and a global token
+          would raise the row above unrelated controls.
+        - foliplus/css/control/LayerControl/row.css:404-413 — when an inline
+          menu/panel is open, the OWNER row reuses the EXISTING global
+          --foliplus-z-index-floating. The overlay's own z-index is trapped in
+          the owner's stacking context, so a later lit sibling paints over it;
+          lifting the owner settles every combination without a new number. */
   /* A corner group (.leaflet-top / .leaflet-bottom) hosting a foliplus
      fold/panel control gets one step above Leaflet's own 1000. Leaflet
      creates the four corner divs as equal z-index siblings, so painting
@@ -442,6 +457,10 @@
      trigger, the row height, and the two row states. Components override
      only their own geometry (strip inset, scrollbar lane), never these. */
   --foliplus-menu-gap: var(--foliplus-size-4);
+  /* The menu-row family height: one clickable option line. Members:
+     dropdown option, scheme picker item, search result. A member must not
+     declare its own height. The ⋮ action menu is NOT a member: it is a
+     compact action list, tighter than an option row by design. */
   --foliplus-menu-row-h: var(--foliplus-ctrl-size);
   --foliplus-menu-row-hover-bg: var(--foliplus-accent-light);
   --foliplus-menu-row-hover-ink: var(--foliplus-accent-primary);
@@ -474,23 +493,21 @@
      its reserved selection border inside the inset (see scheme-picker.css). */
   --foliplus-scheme-picker-bar-inset-x: var(--foliplus-icon-size-md);
 
-  /* Width of the dropdown's scrollbar lane. The picker writes the measured
-     value on the mounted dropdown (a layout scrollbar reserves real space, an
-     overlay one reserves none, and a stable gutter keeps the lane constant
-     between the scrolling and fitting states); the item strip subtracts it so
-     its right edge stays on the trigger strip's right edge whenever the lane
-     fits inside the inset. */
-  --foliplus-scheme-picker-scrollbar-width: 0px;
-
   /* ── Shared scrollbar recipe ──
      One scrollbar language for every foliplus scrollable surface
-     (common/scrollbar.css applies them): a thin lane with a stable gutter,
-     so a list crossing its max-height does not shift its rows and a classic
-     scrollbar does not eat the width. The scheme picker's measured lane
-     (--foliplus-scheme-picker-scrollbar-width) stays separate — it is a
-     runtime measurement, not this decision. */
+     (common/scrollbar.css applies them): a thin lane, so a classic scrollbar
+     does not eat the width. Which surfaces reserve that lane with a stable
+     gutter is a layout decision with one source and its own table — see
+     common/scrollbar.css. */
   --foliplus-scrollbar-width: thin;
   --foliplus-scrollbar-gutter: stable;
+
+  /* Measured lane of the surface's own scrollbar: ui/scrollbarLane publishes
+     it on the scrolling element, 0 until measured (and 0 where the platform's
+     scrollbars are overlays). The stable-gutter consumers read it to keep
+     their geometry constant across a max-height crossing — the scheme picker
+     subtracts it from its strip inset, the search result row paints into it. */
+  --foliplus-scrollbar-lane: 0px;
 
   /* ── LayerControl (row layout) ──
      Drag & drop variables and grid layout metrics. */
@@ -505,8 +522,12 @@
   --foliplus-drag-shadow-from: 0 0 var(--foliplus-size-4)
     calc(-1 * var(--foliplus-border-thin)) var(--foliplus-accent-primary);
   --foliplus-drag-shadow-to: 0 0 var(--foliplus-size-8) 0 var(--foliplus-accent-primary);
+  /* Base horizontal inset of a list row. The layer row derives its own 7px
+     from this base so the two cannot drift; a component that owns a different
+     mechanism (check slot, color strip) keeps its own inset. */
+  --foliplus-row-pad-x: var(--foliplus-space-md);
   --foliplus-layer-item-pad-x: calc(
-    var(--foliplus-space-md) - var(--foliplus-size-2) + 1px
+    var(--foliplus-row-pad-x) - var(--foliplus-size-2) + 1px
   );
   /* Count track: min/max bound the compact-value column. The filter funnel
      (its own token) plus the widest compact value ("2.5K", "1.2万") must
@@ -528,7 +549,19 @@
      would be the popup-style inversion: up-when-expanded. */
   --foliplus-fold-rot-rest: 0deg;
   --foliplus-fold-rot-expanded: 90deg;
-  --foliplus-layer-row-min-height: calc(
+  /* ── Row height families ──
+     Two families, one token each; a row belongs to exactly one and a family
+     member must not declare its own height:
+     - list rows (--foliplus-row-min-height): multi-column content + controls
+       (layer rows). 35.6px = the row two 8px insets + the 14px label 1.4
+       line box.
+     - menu rows (--foliplus-menu-row-h, above): one clickable option line
+       (dropdown option, scheme item, search result, more-menu button). 30px
+       = the shared control height.
+     A form row is a control row, not a list row: it hosts 30px controls and a
+     label column, so it keeps --foliplus-toggle-size (36px) — the control
+     height plus breathing room, not the list-row rhythm. */
+  --foliplus-row-min-height: calc(
     var(--foliplus-space-md) * 2 + var(--foliplus-font-size-md) *
       var(--foliplus-line-height-hint)
   );

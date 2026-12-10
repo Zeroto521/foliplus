@@ -2,27 +2,36 @@
 // makeManager mirrors the heatmap runtime globals (h3/chroma/ss/LayerAPI);
 // makeCtrl builds the HeatmapControlUI state object carrying its own CONFIG so
 // the UI functions can be exercised with per-instance configuration.
+import { makeConfig as makeControlConfig } from "#test/config-fixture.js";
+import { configureTestFilterStore } from "../../filter-store.fixture.js";
+import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
+import { EVENTS, type ensureEvents } from "#core/event/index.js";
+import type { LayerFilter } from "#core/layer/index.js";
+import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
-import { HeatmapManager } from "#control/HeatmapControl/manager.js";
-import type { HeatmapControlUI } from "#control/HeatmapControl/ui.js";
+import { createTimers } from "#platform/timer.js";
+import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+import type { HeatmapControlUI } from "#control/HeatmapControl/ui/index.js";
+
+/** Test scheduler: write-through, so existing assertions read the model on return. */
+const SYNC_FILTER_FRAME: FrameScheduler = {
+  schedule: flush => {
+    flush();
+    return 0;
+  },
+  cancel: () => {},
+};
 
 // Re-export the shared GeoJSON readers so sibling tests import from the
 // control's own fixture module instead of climbing to test/js.
 export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
 
-/** A CONFIG with the heatmap fields the UI functions read, in English. */
-const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig => ({
-  name: "HeatmapControl",
-  locale_code: "en",
+/** A CONFIG for the heatmap UI in English. The schema defaults come from the
+ *  generated config fixture; only the shortened scheme list and the locale
+ *  tables are test-specific overrides. */
+const makeConfig = configFactoryFor("HeatmapControl", {
   schemes: ["Reds", "Blues", "Greens"],
-  num_classes: 6,
-  method: "jenks",
-  color_scheme: "Reds",
-  label_show: true,
-  border_weight: 1.5,
-  border_color: "#333333",
-  field: null,
   // Locale tables normally arrive inside CONFIG from the Python bridge; provide
   // the keys the hint assertions rely on so the scoped translator resolves.
   locale_tables: {
@@ -33,7 +42,6 @@ const makeConfig = (overrides: Partial<ComponentConfig> = {}): ComponentConfig =
         "Needs a numeric field to aggregate by value",
     },
   },
-  ...overrides,
 });
 
 /** Install the process-wide HeatmapControl dependencies (CONFIG, h3, chroma,
@@ -50,26 +58,7 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
   // on SearchControl and meta keys would resolve to the wrong prefix.
   // `confOverrides` wins last so a test can omit/replace a key (including
   // setting it to undefined to simulate a CONFIG that never sent it).
-  Object.assign(
-    window.CONFIG,
-    {
-      name: "HeatmapControl",
-      color_scheme: "Reds",
-      method: "jenks",
-      num_classes: 6,
-      agg: "count",
-      field: null,
-      fill_opacity: 0.7,
-      border_color: "#333333",
-      border_weight: 1.5,
-      border_opacity: 0.9,
-      label_show: true,
-      label_color: "#fff",
-      label_size: 11,
-      label_format: "auto",
-    },
-    confOverrides,
-  );
+  Object.assign(window.CONFIG, makeControlConfig("HeatmapControl"), confOverrides);
 
   globalThis.h3 = {
     latLngToCell: vi.fn(() => "abc123"),
@@ -96,7 +85,11 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
 
   window.map.foliplus = {
     LayerAPI: {
-      getLayersByType: vi.fn(() => []),
+      // Public View reads: the scan consumes rows + narrow lookups, never a
+      // registry/DOM read-back. Stub defaults mirror the lightweight API.
+      view: vi.fn(() => ({ rows: [], version: 0 })),
+      getLayer: vi.fn(() => null),
+      visibilityOf: vi.fn(() => null),
       extractPoints: vi.fn(() => []),
       touchLayer: vi.fn(() => true),
       createCanvas: vi.fn(() => {
@@ -114,8 +107,56 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
   };
 }
 
+/** Publish a point-source set through the same public View reads the
+ *  production scan uses: ordered rows, narrow kind lookup and visibility. */
+export const stubPointLayers = (
+  infos: Array<{
+    id: string;
+    name: string;
+    kind?: string;
+    visible?: boolean;
+    extent?: unknown;
+    count?: unknown;
+  }>,
+): void => {
+  const api = window.map.foliplus!.LayerAPI as any;
+  api.view = vi.fn(() => ({
+    rows: infos.map((info, i) => ({
+      key: info.id,
+      id: info.id,
+      kind: "layer",
+      name: info.name,
+      role: "overlay",
+      parentKey: null,
+      path: [],
+      order: i,
+    })),
+    version: 1,
+  }));
+  api.getLayer = vi.fn((id: string) => {
+    const info = infos.find(entry => entry.id === id);
+    return info
+      ? {
+          id,
+          name: info.name,
+          kind: info.kind ?? "vector",
+          role: "overlay",
+          parentKey: null,
+          path: [],
+        }
+      : null;
+  });
+  api.visibilityOf = vi.fn((id: string) => ({
+    visible: infos.find(info => info.id === id)?.visible !== false,
+    reason: null,
+  }));
+};
+
 /** Build a real HeatmapManager with all external deps stubbed out. */
-function makeManager(confOverrides: Partial<ComponentConfig> = {}) {
+function makeManager(
+  confOverrides: Partial<ComponentConfig> = {},
+  filterFrame?: FrameScheduler,
+) {
   installHeatmapGlobals(confOverrides);
   const map = {
     getContainer: vi.fn(() => {
@@ -128,9 +169,11 @@ function makeManager(confOverrides: Partial<ComponentConfig> = {}) {
     on: vi.fn(),
     off: vi.fn(),
   };
+  configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
+    filterFrame: filterFrame ?? SYNC_FILTER_FRAME,
   });
   manager.init();
   manager.overlay = {
@@ -153,9 +196,12 @@ function makeManagerOn(
   confOverrides: Partial<ComponentConfig> = {},
 ): HeatmapManager {
   installHeatmapGlobals(confOverrides);
+  configureTestFilterStore(map);
+  configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
+    filterFrame: SYNC_FILTER_FRAME,
   });
   manager.init();
   return manager;
@@ -172,6 +218,7 @@ function makeCtrl(
   (mgr.map as unknown as { foliplus?: unknown }).foliplus = window.map.foliplus;
   return {
     mgr,
+    timers: createTimers(),
     // The real control routes document-level listeners through its mounting
     // signal (BaseControl.on). The fixture has no signal, so it binds for
     // real and hands back the matching unbind — the outside-click tests
@@ -186,7 +233,6 @@ function makeCtrl(
     ctrl: document.createElement("div"),
     schemePicker: null,
     expandHookDone: false,
-    schemePickerOverlayUnregister: null,
     schemePickerCleanup: null,
     toggleDropdown: null,
     selectScheme: null,
@@ -204,5 +250,171 @@ function makeCtrl(
     schemeSelectHidden: document.createElement("select"),
   };
 }
+
+// ── Shared filter fixtures ──────────────────────────────────────────────
+// Moved here from manager.test.ts during the mixin split: the module-level
+// filter/scan helpers the aspect suites all share.
+
+/** A valid numeric-range atom on the fixture's snapshot field. */
+export const RANGE = {
+  kind: "atom",
+  field: "score",
+  op: "between",
+  range: [10, 50],
+} as LayerFilter;
+/** A different range the user picks themselves. */
+export const USER_RANGE = {
+  kind: "atom",
+  field: "score",
+  op: "between",
+  range: [20, 30],
+} as LayerFilter;
+/** A populated snapshot so the timing guard (empty = not painted) does not swallow the seed. */
+export const snapshot = (
+  ranges: Record<string, [number, number]> = { score: [0, 100] },
+) =>
+  ({
+    points: [{ value: ranges.score?.[0] ?? 0 }],
+    numericFields: Object.keys(ranges),
+    ranges,
+  }) as any;
+/** Give a manager the inputs seedDeclaredFilter needs without a LayerAPI scan. */
+export const prepare = (manager: any) => {
+  manager.selectedLayerId = "pts";
+  manager.availableFields = ["score"];
+  manager.field = "";
+  manager.cachedSnapshot = snapshot();
+  manager.getSelectedPoints = vi.fn(() => []) as any;
+  return manager;
+};
+/** A manager whose source is selected and whose snapshot is already built. */
+export const seedable = (filter: unknown = RANGE) =>
+  prepare(makeManager({ filter } as Partial<ComponentConfig>));
+/** The reload path: read the saved record and apply it to a fresh manager. */
+export const reload = (filter: unknown = RANGE) => {
+  const manager = makeManager({ filter } as Partial<ComponentConfig>);
+  const saved = manager.loadSavedConfig();
+  if (saved) manager.applySavedConfig(saved);
+  return prepare(manager);
+};
+/** A user write on a source with no declaration of its own. */
+export const userWrite = (manager: any, filter: LayerFilter = USER_RANGE) => {
+  manager.renderHexagons = vi.fn() as any;
+  manager.setFilter(filter);
+  return manager;
+};
+/** The store-backed filter value for one source (declaration or committed). */
+export const fsGet = (m: any, src: string) => m.filterStore.getFilter(m.layerId, src);
+/** Whether the source carries a filter (committed value or declaration). */
+export const fsHas = (m: any, src: string) => fsGet(m, src) !== undefined;
+/** Count of sources carrying a filter value (committed or declared). */
+export const fsSize = (m: any) =>
+  m.filterStore.sources(m.layerId).filter((s: string) => fsGet(m, s) !== undefined)
+    .length;
+/** A Marker instance the controller's extractPoints accepts. */
+export const makeMarker = (value: number) => {
+  const marker = new (
+    window.L.Marker as unknown as new () => Record<string, unknown>
+  )();
+  marker.options = {};
+  marker.value = value;
+  marker.feature = { properties: {} };
+  marker.getLatLng = () => ({ lat: 26 + value / 1000, lng: 119 + value / 1000 });
+  return marker;
+};
+export const SCAN_DEBOUNCE = 200;
+
+/** A real-enough layer role: the factory patches and walks its children. */
+export class FakeGroup {
+  options: Record<string, unknown> = {};
+  private children = new Set<unknown>();
+  addLayer(layer: unknown): this {
+    this.children.add(layer);
+    return this;
+  }
+  removeLayer(layer: unknown): this {
+    this.children.delete(layer);
+    return this;
+  }
+  clearLayers(): this {
+    this.children.clear();
+    return this;
+  }
+  hasLayer(layer: unknown): boolean {
+    return this.children.has(layer);
+  }
+  getLayers(): unknown[] {
+    return [...this.children];
+  }
+  eachLayer(fn: (layer: unknown) => void): void {
+    [...this.children].forEach(fn);
+  }
+}
+/** Set up a manager with a point layer, selected, and points extracted. */
+export function setupWithPoints(
+  m: HeatmapManager,
+  points: Array<{ lat: number; lng: number; value: number; field?: string }>,
+): void {
+  const layerId = "layer1";
+  m.selectedLayerId = layerId;
+  m.agg = "count";
+  m.field = "";
+  m.numClasses = 6;
+  m.method = "jenks";
+  m.scheme = "Reds";
+  m.labelShow = false;
+  vi.spyOn(m, "redrawHeatmap").mockImplementation(() => {});
+  m.map = {
+    _container: { clientWidth: 800, clientHeight: 600 },
+    getZoom: () => 5,
+    getBounds: () => ({ isValid: () => true, contains: () => true }),
+    getContainer: () => ({ clientWidth: 800, clientHeight: 600 }),
+  } as any;
+  m.overlay = {
+    canvas: { style: {} },
+    ctx: {
+      setTransform: () => {},
+      clearRect: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      closePath: () => {},
+      fill: () => {},
+      stroke: () => {},
+      fillText: () => {},
+    },
+    register: vi.fn(),
+    unregister: vi.fn(),
+    setVisible: vi.fn(),
+    hooks: { before: [], after: [] },
+  } as any;
+  m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
+  const markers = points.map(
+    (p, i) =>
+      ({
+        _latlng: { lat: p.lat, lng: p.lng },
+        getLatLng: () => ({ lat: p.lat, lng: p.lng }),
+        options: p.field ? { value: p.value } : {},
+        value: p.field ? undefined : p.value,
+        feature: { properties: p.field ? { [p.field]: p.value } : {} },
+        _foliplus_stamp: `m${i}`,
+      }) as any,
+  );
+  vi.spyOn(window.map.foliplus!.LayerAPI!, "extractPoints").mockReturnValue(
+    markers.map(m => ({ lat: m._latlng.lat, lng: m._latlng.lng, marker: m })),
+  );
+  (globalThis.h3 as any).latLngToCell = vi.fn(
+    (lat: number, lng: number) => `${lat}:${lng}`,
+  );
+}
+/** A spy on the manager's own LAYER_FILTER_CHANGE channel. */
+export const watchFilterEvents = (
+  m: HeatmapManager,
+  events: ReturnType<typeof ensureEvents>,
+) => {
+  const spy = vi.fn();
+  events.on(EVENTS.LAYER_FILTER_CHANGE, spy);
+  return spy;
+};
 
 export { makeConfig, makeCtrl, makeManager, makeManagerOn, installHeatmapGlobals };

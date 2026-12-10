@@ -9,12 +9,14 @@
 // `renderBody(dimension, model, deps)` receives a single dimension, not the
 // whole model: a panel that renders several conditions mounts one body per
 // dimension in order. Today the panel renders the first dimension only.
-import type {
-  FilterDimension,
-  FilterEnumDimension,
-  FilterRangeDimension,
-  LayerFilter,
-  LayerFilterModel,
+import {
+  FILTER_KIND,
+  FILTER_OP,
+  type FilterDimension,
+  type FilterEnumDimension,
+  type FilterRangeDimension,
+  type LayerFilter,
+  type LayerFilterModel,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import {
@@ -87,7 +89,9 @@ const rangeValueOf = (
   dim: FilterRangeDimension,
   filter: LayerFilter | undefined,
 ): [number, number] => {
-  if (filter?.kind !== "atom" || !filter.range) return [dim.range[0], dim.range[1]];
+  if (filter?.kind !== FILTER_KIND.ATOM || !filter.range) {
+    return [dim.range[0], dim.range[1]];
+  }
   return [
     Math.max(dim.range[0], Math.min(dim.range[1], filter.range[0])),
     Math.max(dim.range[0], Math.min(dim.range[1], filter.range[1])),
@@ -174,7 +178,7 @@ const renderRangeBody = (
   const conditionLabel = deps.T("filter_range");
   const host = dom.el("div", { class: CONST.CLASSES.FILTER_SLIDER });
   // The stable value identity: the slider host answers "over what range".
-  host.dataset.filterValue = "range";
+  host.dataset.filterValue = FILTER_KIND.RANGE;
   const slider = new Slider(host, {
     min: dim.range[0],
     max: dim.range[1],
@@ -238,10 +242,15 @@ const renderRangeBody = (
 const atomOf = (
   field: string,
   range: [number, number],
-): { kind: "atom"; field: string; op: "between"; range: [number, number] } => ({
-  kind: "atom",
+): {
+  kind: typeof FILTER_KIND.ATOM;
+  field: string;
+  op: typeof FILTER_OP.BETWEEN;
+  range: [number, number];
+} => ({
+  kind: FILTER_KIND.ATOM,
   field,
-  op: "between",
+  op: FILTER_OP.BETWEEN,
   range,
 });
 
@@ -250,7 +259,7 @@ const enumValuesOf = (
   dim: FilterEnumDimension,
   filter: LayerFilter | undefined,
 ): readonly string[] =>
-  filter?.kind === "enum" && filter.field === dim.field ? filter.values : [];
+  filter?.kind === FILTER_KIND.ENUM && filter.field === dim.field ? filter.values : [];
 
 /** Build the commit for a value set: no selected value means "no filter",
  *  never "hide everything". Values keep the owner's option order so the
@@ -267,7 +276,9 @@ const enumFilterOf = (
   for (const value of selected) {
     if (!values.includes(value)) values.push(value);
   }
-  return values.length > 0 ? { kind: "enum", field: dim.field, values } : undefined;
+  return values.length > 0
+    ? { kind: FILTER_KIND.ENUM, field: dim.field, values }
+    : undefined;
 };
 
 /** Value-set equality: the owner's order is the option order, so a local
@@ -300,7 +311,7 @@ const renderEnumBody = (
   const conditionLabel = deps.T("filter_enum");
   const { row, control } = buildDimensionRow(conditionLabel);
   control.classList.add(CONST.CLASSES.FILTER_ENUM);
-  control.dataset.filterValue = "enum";
+  control.dataset.filterValue = FILTER_KIND.ENUM;
   control.setAttribute("role", "group");
   control.setAttribute("aria-label", conditionLabel);
 
@@ -325,7 +336,7 @@ const renderEnumBody = (
     // slots and the listbox sets aria-multiselectable.
     selectedLabel: labels =>
       deps.T("filter_enum_count").replace("{n}", String(labels.length)),
-    onChange: (_value, values) => deps.write(enumFilterOf(dim, new Set(values))),
+    onChange: (_, values) => deps.write(enumFilterOf(dim, new Set(values))),
     ...deps.surface,
     overlay: deps.overlay,
   });
@@ -371,7 +382,7 @@ const renderBody = (
   model: LayerFilterModel,
   deps: FilterBodyDeps,
 ): FilterBody =>
-  dimension.kind === "range"
+  dimension.kind === FILTER_KIND.RANGE
     ? renderRangeBody(dimension, model, deps)
     : renderEnumBody(dimension, model, deps);
 

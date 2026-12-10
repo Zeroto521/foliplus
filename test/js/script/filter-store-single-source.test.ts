@@ -20,26 +20,51 @@ const REPO_ROOT = resolve(".");
 const read = (rel: string) => readFileSync(resolve(REPO_ROOT, rel), "utf8");
 
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
-const MEASURE_MGR = "foliplus/js/control/MeasureControl/manager.ts";
-const HEATMAP_MGR = "foliplus/js/control/HeatmapControl/manager.ts";
+// The per-layer filter drop moved with deleteLayer into the presence retire part.
+const PRESENCE_RETIRE = "foliplus/js/control/LayerControl/domain/presence/retire.ts";
+const MEASURE_MGR = "foliplus/js/control/MeasureControl/manager/index.ts";
+// The manager split distributes the filter surface across the facade and its
+// method modules; check all of them, not just the facade that imports them.
+const MEASURE_METHODS = [
+  "foliplus/js/control/MeasureControl/manager/filter.ts",
+  "foliplus/js/control/MeasureControl/manager/label.ts",
+  "foliplus/js/control/MeasureControl/manager/handleEdit.ts",
+];
+const HEATMAP_MGR = "foliplus/js/control/HeatmapControl/manager/core.ts";
+const HEATMAP_INIT = "foliplus/js/control/HeatmapControl/render/init.ts";
 
 describe("generic filter single-source guard (G1)", () => {
   it("the controller no longer keeps a layerFilters mirror map", () => {
     const src = read(CONTROLLER);
-    expect(src).not.toMatch(/layerFilters\b/);
+    const retire = read(PRESENCE_RETIRE);
+    expect(src + retire).not.toMatch(/layerFilters\b/);
     // The store is the read source; the registry slot is the only alias.
     expect(src).toMatch(/filterStore\.getFilter\(id, FILTER_SOURCE\.GENERIC\)/);
-    expect(src).toMatch(/filterStore\.drop\(id, FILTER_SOURCE\.GENERIC\)/);
+    // The drop is the delete path's, now owned by the presence retire part.
+    expect(retire).toMatch(/filterStore\.drop\(id, FILTER_SOURCE\.GENERIC\)/);
+  });
+
+  it("uses FILTER_SOURCE symbols, never literal namespaces at call sites", () => {
+    const src = read(CONTROLLER) + read(PRESENCE_RETIRE);
+    expect(src).not.toMatch(
+      /filterStore\.(?:getFilter|setFilter|drop|reset)\([^,]+,\s*["']/,
+    );
   });
 
   it("reintroducing the mirror trips the guard (counterexample)", () => {
-    const src = read(CONTROLLER);
+    const src = read(CONTROLLER) + read(PRESENCE_RETIRE);
     expect(src).not.toMatch(/layerFilters\s*=\s*new Map/);
   });
 });
 
 describe("filter persistence only through the shared store (G3b)", () => {
-  const filterFiles = [CONTROLLER, MEASURE_MGR, HEATMAP_MGR];
+  const filterFiles = [
+    CONTROLLER,
+    MEASURE_MGR,
+    ...MEASURE_METHODS,
+    HEATMAP_MGR,
+    HEATMAP_INIT,
+  ];
 
   it.each(filterFiles)("no direct storage write of a filter key in %s", file => {
     const src = read(file);
@@ -48,7 +73,9 @@ describe("filter persistence only through the shared store (G3b)", () => {
   });
 
   it("Heatmap own config persistence stays allowed (exempt, not a filter key)", () => {
-    const src = read(HEATMAP_MGR);
+    // The manager split moved the persistence binding into init.ts; the
+    // exemption follows the module that owns it.
+    const src = read(HEATMAP_MGR) + read(HEATMAP_INIT);
     expect(src).toMatch(/createPersisted|saveRecord/);
   });
 });

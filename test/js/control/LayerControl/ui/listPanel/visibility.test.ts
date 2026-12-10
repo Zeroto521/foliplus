@@ -20,6 +20,7 @@ import {
   syncToggleAll,
   toggleAll,
 } from "#control/LayerControl/ui/listPanel/index.js";
+import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 import { intentVisibleOf } from "#control/LayerControl/ui/projection.js";
 
 // ===========================================================================
@@ -190,7 +191,10 @@ describe("applyVisibility", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        layers: { overlay1: { visible: false, overrides: ["visible"] } },
+        version: 1,
+        intent: {
+          layers: { overlay1: { visible: false, overrides: ["visible"] } },
+        },
       }),
     );
     const seeded = makeUi(map, [
@@ -300,7 +304,7 @@ describe("applyVisibility", () => {
     manager.persistence.flushAll();
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
     expect(stored).not.toBeNull();
-    expect(JSON.parse(stored!).layers.overlay1).toEqual({
+    expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
       visible: false,
       overrides: ["visible"],
     });
@@ -328,7 +332,7 @@ describe("applyVisibility", () => {
     // undone on reload, which is exactly the point. The value records the
     // choice instead.
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
-    expect(JSON.parse(stored!).layers.overlay1).toEqual({
+    expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
       visible: true,
       overrides: ["visible"],
     });
@@ -1055,6 +1059,7 @@ describe("unit helpers", () => {
     const ui = {
       uiContainer,
       c: {
+        orderView: () => ({ entries: { overlay: [], base: [] } }),
         layers: [{ id: "b1", role: "base", layer: layerFixture() }],
         map: {
           getContainer: () => document.createElement("div"),
@@ -1097,6 +1102,7 @@ describe("unit helpers", () => {
       const ui = {
         uiContainer,
         c: {
+          orderView: () => ({ entries: { overlay: [], base: [] } }),
           layers,
           map: {
             getContainer: () => container,
@@ -1104,6 +1110,21 @@ describe("unit helpers", () => {
             hasLayer: () => true,
           },
           findLayer: () => layer,
+          // The hatch reads the shared paint observation now; supply the same
+          // six factors the real controller gathers, with opacity mirrored from
+          // the layer-info projection field this stub drives.
+          visibilityQueryOf: () => ({
+            visible: (opacity ?? 1) > 0,
+            factors: {
+              declared: true,
+              container: true,
+              zoom: true,
+              opacity: (opacity ?? 1) > 0,
+              filter: true,
+              ancestor: true,
+            },
+            reason: null,
+          }),
         },
         intentStore: new LayerIntentStore(),
         runtimeStore: new LayerRuntimeStore(),
@@ -1155,7 +1176,10 @@ describe("unit helpers", () => {
     `;
     const ui = {
       uiContainer,
-      c: { layerRegistry: { get: () => ({ id: "x" }), items: [] } },
+      c: {
+        orderView: () => ({ entries: { overlay: [], base: [] } }),
+        layerRegistry: { get: () => ({ id: "x" }), items: [] },
+      },
       intentStore: new LayerIntentStore(),
       runtimeStore: new LayerRuntimeStore(),
       T: (k: string) => k,
@@ -1297,12 +1321,14 @@ describe("ui/list folder rows (visibility)", () => {
     const folderRow = ui.uiContainer!.querySelector(
       `.${CONST.CLASSES.FOLDER_ROW}`,
     ) as HTMLElement;
-    (ui.overlayPanel as any).activeMenu = {
+    openSurface(ui, {
+      kind: "menu",
       item: folderRow,
       menu: document.createElement("div"),
+      layerId: "",
       role: "overlay",
       folderKey: "roads",
-    };
+    });
     const folderCb = ui.uiContainer!.querySelector(
       `.${CONST.CLASSES.FOLDER_ROW} input[type=checkbox]`,
     ) as HTMLInputElement;
@@ -1336,11 +1362,13 @@ describe("ui/list folder rows (visibility)", () => {
     const folderRow = ui.uiContainer!.querySelector(
       `.${CONST.CLASSES.FOLDER_ROW}`,
     ) as HTMLElement;
-    (ui.overlayPanel as any).activeMenu = {
+    openSurface(ui, {
+      kind: "menu",
       item: folderRow,
       menu: document.createElement("div"),
+      layerId: "",
       folderKey: "roads",
-    };
+    });
     const folderCb = ui.uiContainer!.querySelector(
       `.${CONST.CLASSES.FOLDER_ROW} input[type=checkbox]`,
     ) as HTMLInputElement;
@@ -1458,12 +1486,14 @@ describe("ui/list folder rows (visibility)", () => {
     const folderRow = ui.uiContainer!.querySelector(
       '[data-folder-key="roads"]',
     ) as HTMLElement;
-    (ui.overlayPanel as any).activeMenu = {
+    openSurface(ui, {
+      kind: "menu",
       item: folderRow,
       menu: document.createElement("div"),
+      layerId: "",
       folderKey: "roads",
       role: "overlay",
-    };
+    });
     const folderCb = ui.uiContainer!.querySelector(
       `.${CONST.CLASSES.FOLDER_ROW} input[type=checkbox]`,
     ) as HTMLInputElement;
@@ -1476,7 +1506,7 @@ describe("ui/list folder rows (visibility)", () => {
   });
 
   it("syncFolderRows skips a folder row that carries no key", () => {
-    // The folder row's key is its block identity; a row without one cannot be
+    // The folder row's key is its branch identity; a row without one cannot be
     // reconciled, so the pass skips it instead of throwing.
     const { ui } = initFixture({
       seedLayout: {
@@ -1672,7 +1702,7 @@ describe("visibility coverage edges (group rows)", () => {
   it("syncToggleAll returns early when the role owns no folder row", () => {
     // The role header still paints, but there is no folder header to
     // reconcile: the folder-row pass must bail on an empty node list rather
-    // than walking a nonexistent block.
+    // than walking a nonexistent branch.
     const { ui } = initFixture({
       data: [
         {

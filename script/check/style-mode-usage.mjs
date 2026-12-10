@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// script/check/style-mode-usage — one audited inventory of FILL_MODE users, so a stray user fails the gate instead of being missed
 /**
  * Read-only usage inventory: who still uses FILL_MODE / FillMode to represent
  * the style mode, and where.
@@ -38,8 +39,8 @@
  *      + 1 comment) while the NAME changes from FILL_MODE/FillMode to
  *      STYLE_MODE/StyleMode.
  *   3. persistence borderStyleMode branch: switches from the FILL_MODE
- *      literals to BORDER_MODE literals (and fillMode -> fillStyleMode key
- *      migration reads the old key and re-writes the new key only).
+ *      literals to BORDER_MODE literals; the pre-rename fillMode key is gone
+ *      entirely — the persisted key is fillStyleMode only, no compat read.
  *
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
@@ -65,7 +66,7 @@ const FILL_FILES = new Set([
 /** The shared definition file (FILL_MODE const + FillMode type + keys). */
 const DEFINITION_FILE = "foliplus/js/core/layer/intent.ts";
 
-const PERSISTENCE_FILE = "foliplus/js/control/LayerControl/persistence.ts";
+const PERSISTENCE_FILE = "foliplus/js/control/LayerControl/persistence/index.ts";
 
 const SKIP_DIR = new Set([
   "node_modules",
@@ -279,18 +280,15 @@ const stripComments = (line, inBlock) => {
 };
 
 /**
- * Legacy-alias assertion. The pre-rename key "fillMode" is a persistence
- * literal that must survive exactly once — the LEGACY_FILL_MODE_KEY
- * definition in persistence.ts (the single compat read point, consumed by
- * readLegacyFillMode and the provenance-normalization map). A second copy
- * or a dropped mapping means the migration is no longer single-sourced and
- * the one-way read can drift from the write. Comments are reported but not
- * fatal.
+ * No-legacy-alias assertion. The pre-rename key "fillMode" is gone: the
+ * persisted key and the vocabulary are both "fillStyleMode", and there is no
+ * compat reader left. Any non-comment occurrence of the bare literal in
+ * production is a reintroduced alias (a second shape the reads would have to
+ * understand again) and fails the gate. Comments are reported but not fatal.
  * @returns {{failing: boolean, sites: {file: string, line: number, text: string, fatal: boolean}[]}}
  */
 const legacyAliasCheck = (root = process.cwd()) => {
   const targets = walk(path.join(root, "foliplus", "js"));
-  const allowedDef = /LEGACY_FILL_MODE_KEY\s*=\s*["']fillMode["']/;
   const sites = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
@@ -304,15 +302,6 @@ const legacyAliasCheck = (root = process.cwd()) => {
       inBlock = stripped.inBlock;
       if (!/\bfillMode\b/.test(line)) return;
       if (/\bfillMode\b/.test(stripped.comment)) {
-        sites.push({
-          file: rel,
-          line: idx + 1,
-          text: line.trim().slice(0, 90),
-          fatal: false,
-        });
-        return;
-      }
-      if (allowedDef.test(stripped.code)) {
         sites.push({
           file: rel,
           line: idx + 1,

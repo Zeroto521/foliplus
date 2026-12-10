@@ -19,13 +19,14 @@ import { syncNoBasemap } from "../listPanel/visibility.js";
 import { currentOpacity } from "../projection.js";
 import type { LayerUI } from "../surface.js";
 import {
+  defineDimension,
   getDimension,
-  registerDimension,
   resetIntentKeys,
   writeIntentKeys,
-} from "./registry.js";
-import { styleCapability } from "./styleCapability.js";
-import { EVENTS, publish as publishEvent } from "#core/event/index.js";
+} from "./dimensionRegistry.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
+import { capabilityGate } from "./styleCapability.js";
+import { EVENTS, publish } from "#core/event/index.js";
 import { DIM, ROLE } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
@@ -35,8 +36,7 @@ import * as CONST from "#control/LayerControl/const.js";
  *  opacity: "none" (e.g. MarkerCluster, whose cluster icons live in a shared
  *  pane we do not own) get no opacity row — a slider that writes nothing but
  *  persists the value would fail silently. */
-const layerCanOpacity = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.opacity;
+const layerCanOpacity = capabilityGate(DIM.OPACITY);
 
 /** UI percentage (0-100) for a stored opacity (0-1). */
 const opacityToPct = (opacity: number | undefined): number =>
@@ -104,7 +104,7 @@ const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
   });
   return dom.el(
     "div",
-    { class: PANEL_CLASS.FORM_ROW, "data-style-dim": "opacity" },
+    { class: PANEL_CLASS.FORM_ROW, [STYLE_DIM_ATTR]: DIM.OPACITY },
     dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, ui.T("style_opacity")),
     dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, host),
   );
@@ -118,12 +118,12 @@ const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
 const resetLayerOpacity = (
   ui: LayerUI,
   layerId: string,
-  publish = true,
+  shouldPublish = true,
 ): ProjectionDelta | void => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
   const delta = getDimension(DIM.OPACITY)!.reset!(ui, layerId) ?? NO_DELTA;
-  if (publish) notifyDelta(ui, layerInfo, delta);
+  if (shouldPublish) notifyDelta(ui, layerInfo, delta);
   return delta;
 };
 
@@ -136,7 +136,7 @@ const resetLayerOpacity = (
  *  write so every writer agrees.
  *
  *  Gate invariant: existence then capabilities.opacity !== "none". */
-const OPACITY_DIMENSION = registerDimension<number>({
+const OPACITY_DIMENSION = defineDimension<number>({
   key: DIM.OPACITY,
   gate: layerCanOpacity,
   value: (ui, layerId) => currentOpacity(ui, ui.c.layerRegistry.get(layerId)),
@@ -165,7 +165,8 @@ const OPACITY_DIMENSION = registerDimension<number>({
     // swatches, mirroring the vector-dimension landing point. Reset does
     // not publish — it restores the author value directly, like the
     // fill/border/size resets.
-    publishEvent(ui.events, EVENTS.LAYER_STYLE_CHANGE, { id: layerId });
+    // origin-exempt: legacy style-intent signal has no producer vocabulary; adding an origin changes the payload subscribers receive.
+    publish(ui.events, EVENTS.LAYER_STYLE_CHANGE, { id: layerId });
   },
   /** Cohesive reset: clear the override, save, re-project, hatch sync. Returns
    *  the delta without announcing — the complete reset entry
@@ -177,7 +178,6 @@ const OPACITY_DIMENSION = registerDimension<number>({
     if (layerInfo?.role === ROLE.BASE) syncNoBasemap(ui);
     return moved;
   },
-  intentKeys: [INTENT.OPACITY],
   /** No registry replay: the hub's projection block above already re-applies
    *  a stored opacity to newly-finalized geometry, and its delta is the
    *  notify's payload — it cannot ride the frame loop. */

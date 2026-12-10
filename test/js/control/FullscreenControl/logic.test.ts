@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PANEL_CLASS } from "#ui/panelClassName.js";
+import { PANEL_CLASS } from "#ui/panel/className.js";
 import { CLASSES } from "#control/FullscreenControl/const.js";
 import {
   buildFullscreenChangeHandler,
+  releasePseudo,
   toggleFullscreen,
-  updateUI,
 } from "#control/FullscreenControl/logic.js";
 
 // Mutable state controlled by each describe's beforeEach to switch between the
@@ -48,7 +48,7 @@ const makeMapMock = (container: HTMLElement): L.Map =>
     getContainer: () => container,
     isFullscreen: false,
     invalidateSize: vi.fn(),
-    foliplus: { showHint: vi.fn(), hideHint: vi.fn() },
+    foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
     on: vi.fn(),
     off: vi.fn(),
   }) as L.Map;
@@ -65,40 +65,54 @@ const makeNativeMapMock = (container: HTMLElement): L.Map => {
 // translator so tests can still compare on the raw key.
 const makeEnv = (
   overrides: Partial<ComponentConfig> = {},
-): { config: ComponentConfig; T: (k: string) => string } => ({
+  extra: { signal?: AbortSignal } = {},
+): { config: ComponentConfig; T: (k: string) => string; signal?: AbortSignal } => ({
   config: { name: "FullscreenControl", ...overrides } as ComponentConfig,
   T: (k: string) => k,
+  ...extra,
 });
 
-describe("updateUI", () => {
+describe("updateUI through the fullscreenchange handler", () => {
   let fsBtn: HTMLElement;
   let container: HTMLElement;
   let mapMock: L.Map;
 
   beforeEach(() => {
+    mocks.isEnabled = false;
     mocks.getFullscreenEl.mockReturnValue(null);
     fsBtn = document.createElement("button");
     container = makeContainer();
     mapMock = {
       getContainer: () => container,
       isFullscreen: false,
-      foliplus: { showHint: vi.fn(), hideHint: vi.fn() },
+      invalidateSize: vi.fn(),
+      foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
     } as L.Map;
   });
 
-  it("sets MAXIMIZE icon + title when not fullscreen", () => {
-    updateUI(mapMock, fsBtn, container, makeEnv());
+  /** The handler is the public path that repaints: it derives
+   *  map.isFullscreen from the native element / pseudo class and then runs
+   *  updateUI. Tests drive it instead of the internal function. */
+  const run = (env = makeEnv()) => {
+    buildFullscreenChangeHandler(mapMock, fsBtn, container, env)();
+  };
+
+  it("sets MAXIMIZE icon + title when the native session ended", () => {
+    // The element is gone by the time the exit event arrives, so the map's
+    // own isFullscreen flag is how the handler recognises its session.
+    mapMock.isFullscreen = true;
+    run();
     expect(fsBtn.innerHTML).toContain("M8 3H5"); // MAXIMIZE
     expect(fsBtn.title).toContain("title");
-    expect(mapMock.foliplus.showHint).toHaveBeenCalled();
+    expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
   });
 
-  it("sets MINIMIZE icon + title when fullscreen", () => {
-    mapMock.isFullscreen = true;
-    updateUI(mapMock, fsBtn, container, makeEnv());
+  it("sets MINIMIZE icon + title in a pseudo session", () => {
+    container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
+    run();
     expect(fsBtn.innerHTML).toContain("M8 3v3"); // MINIMIZE
     expect(fsBtn.title).toContain("title_cancel");
-    expect(mapMock.foliplus.showHint).toHaveBeenCalled();
+    expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
   });
 
   it("ignores a sibling map's native fullscreen (stays MAXIMIZE)", () => {
@@ -106,19 +120,22 @@ describe("updateUI", () => {
     // not make this map fullscreen, so its button must not offer an exit that
     // would close the other map.
     mocks.getFullscreenEl.mockReturnValue(document.createElement("div"));
-    updateUI(mapMock, fsBtn, container, makeEnv());
+    mapMock.isFullscreen = true;
+    run();
     expect(fsBtn.innerHTML).toContain("M8 3H5"); // MAXIMIZE
-    expect(mapMock.foliplus.showHint).toHaveBeenCalled();
+    expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
   });
 
   it("skips hide_others when CONFIG.hide_others is not set", () => {
-    updateUI(mapMock, fsBtn, container, makeEnv());
+    mapMock.isFullscreen = true;
+    run();
     // No class toggling on other controls since CONFIG.hide_others is falsy
     expect(fsBtn.innerHTML).toContain("M8 3H5");
   });
 
   it("skips hide_self when CONFIG.hide_self is not set", () => {
-    updateUI(mapMock, fsBtn, container, makeEnv());
+    container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
+    run();
     const selfBtns = container.querySelectorAll(
       ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
     );
@@ -136,17 +153,17 @@ describe("updateUI", () => {
     const mapContainer = document.createElement("div");
     mapContainer.append(selfCtrl, otherCtrl);
     mapMock.getContainer = () => mapContainer;
-    mapMock.isFullscreen = true;
+    mapContainer.classList.add(CLASSES.PSEUDO_FULLSCREEN);
 
-    updateUI(mapMock, fsBtn, container, makeEnv({ hide_others: true }));
+    run(makeEnv({ hide_others: true }));
 
     expect(otherCtrl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
     expect(selfCtrl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
   });
 
   it("hide_self: toggles HIDDEN on the toggle / zoom-in / zoom-out buttons", () => {
-    mapMock.isFullscreen = true;
-    updateUI(mapMock, fsBtn, container, makeEnv({ hide_self: true }));
+    container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
+    run(makeEnv({ hide_self: true }));
     const selfBtns = container.querySelectorAll(
       ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
     );
@@ -155,13 +172,15 @@ describe("updateUI", () => {
     }
   });
 
-  it("hintText override replaces the default enter/exit wording", () => {
-    mapMock.isFullscreen = true;
-    updateUI(mapMock, fsBtn, container, makeEnv(), "fallback");
-    expect(mapMock.foliplus.showHint).toHaveBeenCalledWith(
+  it("hintText override replaces the default enter wording", () => {
+    // The fallback wording is passed by the pseudo enter path, the only
+    // production source of the override.
+    toggleFullscreen(mapMock, fsBtn, container, makeEnv());
+    expect(mapMock.foliplus.hint.set).toHaveBeenCalledWith(
       expect.any(String),
+      "",
       "fallback",
-      expect.any(Number),
+      { duration: expect.any(Number) },
     );
   });
 });
@@ -188,10 +207,11 @@ describe("toggleFullscreen — pseudo path", () => {
     expect(mapMock.invalidateSize).toHaveBeenCalled();
     // The enter hint is the fallback wording: in an embed without the
     // fullscreen permission the native claim "已进入全屏" would be a lie.
-    expect(mapMock.foliplus.showHint).toHaveBeenCalledWith(
+    expect(mapMock.foliplus.hint.set).toHaveBeenCalledWith(
       expect.any(String),
+      "",
       expect.stringContaining("fallback"),
-      expect.any(Number),
+      { duration: expect.any(Number) },
     );
   });
 
@@ -207,7 +227,35 @@ describe("toggleFullscreen — pseudo path", () => {
   it("calls updateUI after toggle (icon changes to MINIMIZE)", () => {
     toggleFullscreen(mapMock, fsBtn, container, makeEnv());
     expect(fsBtn.innerHTML).toContain("M8 3v3"); // MINIMIZE
-    expect(mapMock.foliplus.showHint).toHaveBeenCalled();
+    expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
+  });
+});
+
+describe("releasePseudo", () => {
+  it("strips a pseudo session left behind by a removed mounting", () => {
+    const container = makeContainer();
+    container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
+    const mapMock = makeMapMock(container);
+
+    releasePseudo(mapMock);
+
+    expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
+    expect(mapMock.invalidateSize).toHaveBeenCalled();
+    expect(mapMock.isFullscreen).toBe(false);
+  });
+
+  it("leaves a live native session alone (nothing pseudo to release)", () => {
+    // Removing the control while the browser owns fullscreen must not tell the
+    // map it left fullscreen — only the pseudo class is this control's to strip.
+    const container = makeContainer();
+    const mapMock = makeMapMock(container);
+    mapMock.isFullscreen = true;
+
+    releasePseudo(mapMock);
+
+    expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
+    expect(mapMock.isFullscreen).toBe(true);
+    expect(mapMock.invalidateSize).not.toHaveBeenCalled();
   });
 });
 
@@ -228,7 +276,22 @@ describe("buildFullscreenChangeHandler", () => {
     expect(typeof handler).toBe("function");
   });
 
-  it("handler calls updateUI (MAXIMIZE when not fullscreen)", () => {
+  it("handler no-ops when the transition belongs to another map", () => {
+    // Nothing active on this container, no pseudo session, and this map does
+    // not believe it is fullscreen: the event is somebody else's. Running
+    // updateUI here was F-2 — it unhid controls and announced an exit.
+    const handler = buildFullscreenChangeHandler(mapMock, fsBtn, container, makeEnv());
+    handler();
+    expect(mapMock.isFullscreen).toBe(false);
+    expect(fsBtn.innerHTML).toBe(""); // never repainted
+    expect(mapMock.foliplus.hint.set).not.toHaveBeenCalled();
+  });
+
+  it("handler repaints when this map\'s own native session ends", () => {
+    // The map believed it was fullscreen and the native element is gone: its
+    // own session just ended, so this transition IS relevant and the icon
+    // must go back to MAXIMIZE.
+    mapMock.isFullscreen = true;
     const handler = buildFullscreenChangeHandler(mapMock, fsBtn, container, makeEnv());
     handler();
     expect(mapMock.isFullscreen).toBe(false);
@@ -250,7 +313,34 @@ describe("buildFullscreenChangeHandler", () => {
     handler();
 
     expect(mapMock.isFullscreen).toBe(false);
-    expect(fsBtn.innerHTML).toContain("M8 3H5"); // MAXIMIZE
+    // Scoped out before updateUI: the sibling transition owns its own map.
+    expect(fsBtn.innerHTML).toBe("");
+  });
+
+  it("handler ignores a sibling transition without any side effect here", () => {
+    // State was guarded before, but updateUI still ran: hide_others then
+    // unhid every control on a map that was never fullscreen, and showHint
+    // announced an exit the user never asked for on the wrong map.
+    const mapContainer = document.createElement("div");
+    const selfCtrl = document.createElement("div");
+    selfCtrl.className = "leaflet-control";
+    selfCtrl.appendChild(container);
+    const otherCtrl = document.createElement("div");
+    otherCtrl.className = "leaflet-control";
+    mapContainer.append(selfCtrl, otherCtrl);
+    mapMock.getContainer = () => mapContainer;
+    mocks.getFullscreenEl.mockReturnValue(document.createElement("div"));
+
+    const handler = buildFullscreenChangeHandler(
+      mapMock,
+      fsBtn,
+      container,
+      makeEnv({ hide_others: true, hide_self: true }),
+    );
+    handler();
+
+    expect(mapMock.foliplus.hint.set).not.toHaveBeenCalled();
+    expect(otherCtrl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
   });
 
   it("handler keeps a pseudo session through a sibling map's native transition", () => {
@@ -313,6 +403,35 @@ describe("toggleFullscreen — native API path", () => {
     expect(mapMock.isFullscreen).toBe(true);
   });
 
+  it("keeps the exit transition relevant after the exit branch clears the flag", async () => {
+    // Enter natively, then exit through the toggle. The exit branch clears
+    // map.isFullscreen in its .then() before the fullscreenchange event lands,
+    // so a guard that only reads the map would treat this map's own exit as
+    // somebody else's transition and swallow the exit hint.
+    const handler = buildFullscreenChangeHandler(mapMock, fsBtn, container, makeEnv());
+
+    toggleFullscreen(mapMock, fsBtn, container, makeEnv());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mapMock.isFullscreen).toBe(true);
+
+    // The exit branch is the ownsFullscreen one: the browser says this
+    // container is fullscreen, so the toggle asks the native API to leave.
+    mocks.getFullscreenEl.mockReturnValue(container);
+    toggleFullscreen(mapMock, fsBtn, container, makeEnv());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mapMock.isFullscreen).toBe(false);
+    expect(mapMock.foliplus.hint.set).not.toHaveBeenCalled();
+
+    mocks.getFullscreenEl.mockReturnValue(null);
+    handler();
+
+    expect(mapMock.isFullscreen).toBe(false);
+    expect(mapMock.foliplus.hint.set).toHaveBeenCalledTimes(1);
+    expect(fsBtn.innerHTML).toContain("M8 3H5"); // MAXIMIZE
+  });
+
   it("returns early without calling updateUI (fullscreenchange event handles it)", async () => {
     toggleFullscreen(mapMock, fsBtn, container, makeEnv());
     // updateUI is NOT called in the .then() — only map.isFullscreen is set.
@@ -337,10 +456,11 @@ describe("toggleFullscreen — native API path", () => {
     expect(mapMock.isFullscreen).toBe(true);
     expect(mapMock.invalidateSize).toHaveBeenCalled();
     // The hint explains the fallback instead of announcing "entered fullscreen".
-    expect(mapMock.foliplus.showHint).toHaveBeenCalledWith(
+    expect(mapMock.foliplus.hint.set).toHaveBeenCalledWith(
       expect.any(String),
+      "",
       expect.stringContaining("fallback"),
-      expect.any(Number),
+      { duration: expect.any(Number) },
     );
   });
 
@@ -382,6 +502,30 @@ describe("toggleFullscreen — native API path", () => {
     expect(mapMock.getContainer().classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(
       false,
     );
+  });
+
+  it("does not fall back when the mounting was removed mid-request", async () => {
+    // The rejection lands after map.removeControl(): falling back to pseudo
+    // would re-enter with the toggle already gone, and nothing would ever
+    // strip the class — every body-level overlay would keep resolving its host
+    // to a container no control owns.
+    mapMock.getContainer().requestFullscreen = vi.fn(() =>
+      Promise.reject(new Error("denied")),
+    );
+    const ac = new AbortController();
+    toggleFullscreen(mapMock, fsBtn, container, makeEnv({}, { signal: ac.signal }));
+    ac.abort();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(mapMock.getContainer().classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(
+      false,
+    );
+    expect(mapMock.isFullscreen).toBe(false);
+    // The fallback hint explains an in-page fallback; a removed mounting must
+    // not announce one.
+    expect(mapMock.foliplus.hint.set).not.toHaveBeenCalled();
   });
 
   it("does not exit a sibling map's native fullscreen; requests its own", async () => {
@@ -472,11 +616,51 @@ describe("toggleFullscreen — native API path", () => {
       expect(mapMock.isFullscreen).toBe(true);
       // No updateUI on the failed exit — the icon must not claim "exited".
       expect(fsBtn.innerHTML).toBe("");
-      expect(mapMock.foliplus.showHint).toHaveBeenCalledWith(
+      expect(mapMock.foliplus.hint.set).toHaveBeenCalledWith(
         expect.any(String),
+        "",
         expect.stringContaining("exit_fail"),
-        expect.any(Number),
+        { duration: expect.any(Number) },
       );
+    });
+  });
+
+  describe("nativeSessions — control teardown (P3)", () => {
+    it("a re-added control discards a sibling's native transition after teardown", async () => {
+      // P3: nativeSessions is module-level and only deleted by the handler's
+      // exit branch. A control removed before the fullscreenchange event leaves
+      // a stale entry (the handler that would clean it is unbound on removal),
+      // so the re-added control's fresh handler misjudges a sibling's native
+      // transition as this map's own exit — repainting the button and showing
+      // an exit hint for a session it was never part of. Teardown must delete
+      // the map from nativeSessions.
+      const { releaseNativeSession } =
+        await import("#control/FullscreenControl/logic.js");
+
+      // Enter natively: the enter branch records the map in nativeSessions.
+      toggleFullscreen(mapMock, fsBtn, container, makeEnv());
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(mapMock.isFullscreen).toBe(true);
+
+      // Control removed mid-session (teardown). Without the release the stale
+      // entry survives the re-add and the fresh handler below misjudges a
+      // sibling's transition as this map's own.
+      releaseNativeSession(mapMock);
+      mapMock.isFullscreen = false;
+
+      // Re-added control: a fresh handler bound by the new mounting.
+      const reAdd = buildFullscreenChangeHandler(mapMock, fsBtn, container, makeEnv());
+
+      // A sibling map's native transition fires fullscreenchange for every map.
+      const sibling = document.createElement("div");
+      mocks.getFullscreenEl.mockReturnValue(sibling);
+
+      reAdd();
+
+      // The re-added control must discard it: no repaint, no exit hint.
+      expect(fsBtn.innerHTML).toBe("");
+      expect(mapMock.foliplus.hint.set).not.toHaveBeenCalled();
     });
   });
 });

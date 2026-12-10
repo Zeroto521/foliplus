@@ -52,9 +52,12 @@ jobs:
         # Render every control against the distribution under test. Install
         # into an isolated target and point PYTHONPATH there so the import
         # cannot resolve to the source checkout instead.
+        # No local make target: install-artifact smoke is CI-only. The script
+        # docstring and the "Guard runtime matrix" in script/README.md own that
+        # boundary; local tests cover pure helpers, not an installed wheel.
         run: |
           pip install --target ./.wheelcheck dist/*.whl
-          PYTHONPATH=./.wheelcheck python script/check/smoke-wheel.py
+          PYTHONPATH=./.wheelcheck python script/check/smoke_wheel.py
 
       - name: Smoke-test the built sdist
         # The sdist is the artifact a user installs from pip when the tag
@@ -65,7 +68,7 @@ jobs:
         # exercised end-to-end.
         run: |
           pip install --target ./.sdistcheck dist/*.tar.gz
-          PYTHONPATH=./.sdistcheck python script/check/smoke-wheel.py
+          PYTHONPATH=./.sdistcheck python script/check/smoke_wheel.py
 
       - run: make info
 

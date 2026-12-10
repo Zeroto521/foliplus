@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
 import {
   FACE,
@@ -79,7 +80,7 @@ describe("content-change label replay", () => {
 
     for (let i = 0; i < 5; i++) {
       children.push(labelLeaf(`f${i}`));
-      ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+      ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     }
     // Five content changes, one pending frame: no rebuild yet.
     expect(renderLabels).not.toHaveBeenCalled();
@@ -94,7 +95,7 @@ describe("content-change label replay", () => {
     // No config: getConfig answers the default, show=false.
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels").mockReturnValue([]);
 
-    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     flushStyleDimApply(FACE.LABEL, "grp1");
     expect(renderLabels).not.toHaveBeenCalled();
   });
@@ -104,7 +105,7 @@ describe("content-change label replay", () => {
     turnLabelsOn();
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels").mockReturnValue([]);
 
-    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     expect(hasStyleDimApply(FACE.LABEL, "grp1")).toBe(true);
 
     manager.unregisterLayer("grp1");
@@ -118,9 +119,9 @@ describe("content-change label replay", () => {
     turnLabelsOn();
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels").mockReturnValue([]);
     // Minimal panel chrome so closeStylePanel finds stylePanelLayerId.
-    ui.overlayPanel.stylePanelLayerId = "grp1";
+    openSurface(ui, { kind: "style", layerId: "grp1" });
 
-    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     expect(renderLabels).not.toHaveBeenCalled();
 
     closeStylePanel(ui, false);

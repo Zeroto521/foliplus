@@ -1,5 +1,5 @@
 // MeasureControl interaction — keyboard + mouse event registration.
-import type { MeasureManager } from "./manager.js";
+import type { MeasureManager } from "./manager/index.js";
 import { ensureInteraction } from "#core/interaction/index.js";
 
 const registerInteractions = (mgr: MeasureManager): (() => void) => {
@@ -21,7 +21,13 @@ const registerActiveEscape = (mgr: MeasureManager): (() => void) => {
     {
       key: "Escape",
       priority: 1,
-      handler: () => mgr.clearActiveMode(),
+      handler: () => {
+        // An in-flight drawing whose geometry is already complete commits on
+        // Escape rather than being discarded; its finish path ends the mode
+        // itself (clearActiveMode), so we return without clearing again.
+        if (mgr.modeInstance?.finishOnExit() === true) return;
+        mgr.clearActiveMode();
+      },
     },
   ]);
 };

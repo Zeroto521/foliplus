@@ -10,7 +10,7 @@
 // burst of edits lands one walk.
 //
 // The Leaflet-facing half (capture / derive / apply / reset walks) lives in
-// core/leaflet/markerIcon.ts; this file keeps only the intent slot, the FACE
+// core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel/trigger/grid DOM.
 import {
   ICON_KIND,
@@ -20,10 +20,14 @@ import {
   getIntent,
 } from "../intent.js";
 import type { LayerUI } from "../surface.js";
-import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
+import {
+  defineDimension,
+  resetIntentKeys,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
-import { ListCursor, claimKeys } from "#core/interaction/index.js";
+import { capabilityGate, styleCapability } from "./styleCapability.js";
 import { DIM } from "#core/layer/index.js";
 import {
   type AuthorGlyph,
@@ -41,9 +45,21 @@ import {
 } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
-import { FORM_CLASS, POPUP_OVERLAY_RANK, formRow, nextOptionId } from "#ui/index.js";
+import { claimKeys } from "#platform/inputOwnership.js";
+import {
+  FORM_CLASS,
+  ListCursor,
+  POPUP_OVERLAY_RANK,
+  applyExpandedA11y,
+  formRow,
+  nextOptionId,
+} from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { readDeclaredIconSize } from "#control/LayerControl/declaredParse.js";
+import {
+  type DeclaredIconFace,
+  readDeclaredIcon,
+  readDeclaredIconSize,
+} from "#control/LayerControl/declared/index.js";
 
 /** The author-declared icon pixel size for this layer (foliplus icon_size),
  *  or undefined when the layer declares none -- the whole-icon box edge the
@@ -53,13 +69,21 @@ import { readDeclaredIconSize } from "#control/LayerControl/declaredParse.js";
 const declaredIconSizeOf = (layer: unknown): number | undefined =>
   readDeclaredIconSize(layer).declared;
 
+/** The author-declared icon face (foliplus icon face), or undefined when the
+ *  layer declares none. Read off the layer so the declared glyph / colour /
+ *  alpha ride every re-derivation exactly like the declared icon size does;
+ *  the face reader owns normalisation + warnings, so this is the only read. */
+const declaredIconOf = (
+  layer: unknown,
+  layerId?: string,
+): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
+
 /** Grid columns for the glyph picker popup. */
 const GLYPH_GRID_COLS = 8;
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the icon capability (a marker icon is not a `setStyle` face, so
  *  the capability slot is the one honest answer). */
-const layerCanIcon = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.icon;
+const layerCanIcon = capabilityGate(DIM.ICON);
 
 /** Apply the layer's stored glyph to every marker leaf, capturing each
  *  leaf's author icon on first write. A missing intent is a no-op — a layer
@@ -75,14 +99,21 @@ const applyIconToLayer = (ui: LayerUI, layerId: string): void => {
   // color and a color edit must carry the current glyph). A URL / divIcon
   // source ignores the color (an <img> cannot inherit it; the divIcon paints
   // its own), but the walk still needs the intent kind to route.
-  const color = getIntent(ui, layerId, INTENT.ICON_COLOR);
-  const panelPrefix = coerceGlyphPrefix(ui.config.icon_prefix ?? undefined);
-  const opacity = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+  // The declared icon face is the read-time default for the two orthogonal
+  // dimensions; the user's intents win, the declaration rides a glyph write so
+  // the three never split across two constructions.
+  const declared = declaredIconOf(layer, layerId);
+  const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
+  const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+  const panelPrefix = coerceGlyphPrefix(ui.config.icon_prefix);
+  const color = typeof colorIntent === "string" ? colorIntent : declared?.color;
+  const opacity =
+    typeof opacityIntent === "number" ? opacityIntent : declared?.colorOpacity;
   applyIconToLeaves(
     layer,
     intent.kind === ICON_KIND.GLYPH ? intent.value : "circle",
-    typeof color === "string" ? color : undefined,
-    typeof opacity === "number" ? opacity : undefined,
+    color,
+    opacity,
     panelPrefix,
     // The intent kind routes the walk: glyph -> derive, url / divicon-class
     // -> their whole-icon builders (see applyIconToLeaves).
@@ -114,23 +145,41 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return;
   resetIconLeaves(layer);
-  // Orthogonal: a user-set marker color survives a glyph reset. Re-derive
-  // the color on the freshly restored author icons so the color and the
-  // glyph never split across two writes.
-  const color = getIntent(ui, layerId, INTENT.ICON_COLOR);
-  const opacity = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+  // The declared icon face is the read-time default Reset returns to: when
+  // the author declared a glyph / colour / alpha, re-derive on the freshly
+  // restored author icons so the three never split across two writes. A user
+  // icon-colour intent is orthogonal and still survives a glyph reset.
+  const declared = declaredIconOf(layer, layerId);
+  const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
+  const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+  const color = typeof colorIntent === "string" ? colorIntent : declared?.color;
+  const opacity =
+    typeof opacityIntent === "number" ? opacityIntent : declared?.colorOpacity;
+  // The re-derived icon restores the declared (or author's own) family, not
+  // the panel knob: an author who paints `fas fa-<name>` (a real family outside
+  // the GLYPH_PREFIXES table) must come back as `fas`, not silently as the
+  // coerced panel default.
+  const prefix =
+    authorGlyphPrefix(ui, layerId) ?? coerceGlyphPrefix(ui.config.icon_prefix);
+  if (declared?.glyph !== undefined) {
+    applyIconToLeaves(
+      layer,
+      declared.glyph,
+      color,
+      opacity,
+      prefix,
+      { kind: ICON_KIND.GLYPH, value: declared.glyph },
+      declaredIconSizeOf(layer),
+    );
+    return;
+  }
   if (typeof color === "string") {
-    // The re-derived icon restores the AUTHOR's own family, not the panel
-    // knob: an author who paints `fas fa-<name>` (a real family outside the
-    // GLYPH_PREFIXES table) must come back as `fas`, not silently as the
-    // coerced panel default. A reset returns the author intent.
     applyIconColorToLeaves(
       layer,
       color,
       currentGlyph(ui, layerId),
-      typeof opacity === "number" ? opacity : undefined,
-      authorGlyphPrefix(ui, layerId) ??
-        coerceGlyphPrefix(ui.config.icon_prefix ?? undefined),
+      opacity,
+      prefix,
       declaredIconSizeOf(layer),
     );
   }
@@ -175,7 +224,7 @@ const syncColorRowVisibility = (
     panelRoot ?? iconRowByUi.get(ui)?.closest(`.${CONST.CLASSES.STYLE_PANEL}`) ?? null;
   if (!root) return;
   for (const dim of COLOR_ROWS_HIDDEN_IN_URL_MODE) {
-    root.querySelectorAll<HTMLElement>(`[data-style-dim="${dim}"]`).forEach(row => {
+    root.querySelectorAll<HTMLElement>(`[${STYLE_DIM_ATTR}="${dim}"]`).forEach(row => {
       row.hidden = urlMode;
     });
   }
@@ -200,6 +249,13 @@ const currentIcon = (
 const authorGlyphName = (ui: LayerUI, layerId: string): AuthorGlyph | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
+  // The declared glyph is the read-time default the row shows and Reset
+  // returns to; the author's drawn icon is only the fallback when the face
+  // declares none (the declaration beats the draw, the user intent beats both).
+  const declared = declaredIconOf(layer, layerId)?.glyph;
+  if (declared !== undefined) {
+    return { name: declared, valid: resolveGlyph(declared) !== null };
+  }
   return authorGlyphNameOnLayer(layer);
 };
 /** The author's FontAwesome family prefix for the layer (see authorGlyphPrefixOnLayer).
@@ -240,10 +296,10 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // name in the trigger (the <img> cannot preview a glyph, so the name IS
     // the honest preview).
     const source = currentIcon(ui, layerId);
-    const userGlyph = source?.kind === ICON_KIND.GLYPH ? source.value : null;
-    const author = userGlyph ? null : authorGlyphName(ui, layerId);
-    const authorPrefix = userGlyph ? null : authorGlyphPrefix(ui, layerId);
-    const value = userGlyph ?? author?.name ?? null;
+    const intentGlyph = source?.kind === ICON_KIND.GLYPH ? source.value : null;
+    const author = intentGlyph ? null : authorGlyphName(ui, layerId);
+    const authorPrefix = intentGlyph ? null : authorGlyphPrefix(ui, layerId);
+    const value = intentGlyph ?? author?.name ?? null;
     const glyph = value ? resolveGlyph(value) : null;
     // The family a glyph renders under: a layer author's own declared prefix
     // wins and is used VERBATIM (awesome-markers paints `prefix + " " + icon`,
@@ -253,17 +309,18 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // knob), coerced so only a known family reaches the stylesheet, then the
     // panel default.
     const panelPrefix: string =
-      authorPrefix ?? coerceGlyphPrefix(ui.config.icon_prefix ?? undefined);
+      authorPrefix ?? coerceGlyphPrefix(ui.config.icon_prefix);
     // Probe the SAME stack the render paints, so a name the map actually
     // draws is never reported unavailable.
     const available = glyph ? glyphAvailable(glyph, panelPrefix) : false;
     // An author-declared name that fails glyph syntax is NEVER renderable, no
     // matter what the stylesheet paints — it gets its own unavailable state
     // rather than silently reading as the author-original label.
-    const authorInvalid = !userGlyph && author !== null && !author.valid;
+    const authorInvalid = !intentGlyph && author !== null && !author.valid;
     if (value && glyph && available && !authorInvalid) {
       // The name is syntactically valid AND the loaded stylesheet paints it:
       // the happy path — show the glyph and its name.
+      // dom-exempt: static glyph SVG from glyphHtml
       glyphBox.innerHTML = glyphHtml(glyph, "", "", panelPrefix);
       nameBox.textContent = glyph;
       trigger.title = value;
@@ -275,6 +332,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // Never silently show "Original" or a blank tofu — surface the actual
       // name in an explicit unavailable state (dashed-outline circle preview)
       // with a title/aria-label explaining the fallback.
+      // dom-exempt: static unavailable-glyph SVG literal
       glyphBox.innerHTML = `<span class="${CONST.CLASSES.STYLE_ICON_UNAVAILABLE_GLYPH}" aria-hidden="true"></span>`;
       nameBox.textContent = value;
       const hint = (
@@ -290,7 +348,8 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // A URL / divIcon source has no glyph preview (an <img> cannot show a
       // glyph), so the trigger names the source itself — the URL or the shape
       // key. Honest: the name IS what the marker renders.
-      glyphBox.innerHTML = "";
+      // Clear the stale glyph preview for the URL/divIcon source.
+      glyphBox.replaceChildren();
       nameBox.textContent = source.value;
       trigger.title = source.value;
       trigger.classList.remove(CONST.CLASSES.STYLE_ICON_TRIGGER_UNAVAILABLE);
@@ -298,7 +357,8 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // No user glyph and no author-declared name: the true author-original
       // label. (An author-invalid declaration never reaches here — author.name
       // is non-null, so value is non-null and the unavailable branch above owns it.)
-      glyphBox.innerHTML = "";
+      // Clear the stale glyph preview for the author-original state.
+      glyphBox.replaceChildren();
       nameBox.textContent = ui.T("style_icon_original");
       trigger.title = ui.T("style_icon_original");
       trigger.classList.remove(CONST.CLASSES.STYLE_ICON_TRIGGER_UNAVAILABLE);
@@ -339,7 +399,7 @@ const bindGlyphGrid = (
     releaseClaim = null;
     grid?.remove();
     grid = null;
-    trigger.setAttribute("aria-expanded", "false");
+    applyExpandedA11y(trigger, false);
     trigger.removeAttribute("aria-activedescendant");
   };
 
@@ -351,7 +411,7 @@ const bindGlyphGrid = (
     // layer row behind the popup. The claim makes the central dispatcher and
     // every other handler stand aside; released in close().
     releaseClaim = claimKeys(grid);
-    trigger.setAttribute("aria-expanded", "true");
+    applyExpandedA11y(trigger, true);
     row.appendChild(grid);
     // Put focus INTO the grid now that it is in the document — the real
     // ownership is DOM focus, the claim is only the dispatcher guard.
@@ -396,7 +456,7 @@ const buildGlyphGrid = (
   // (the panel's own prefix), so a picked glyph always previews what the
   // panel would paint. A layer-author prefix does NOT reach the grid: the
   // grid is a control-surface shortcut, not a per-layer render.
-  const gridPrefix: GlyphPrefix = coerceGlyphPrefix(ui.config.icon_prefix ?? undefined);
+  const gridPrefix: GlyphPrefix = coerceGlyphPrefix(ui.config.icon_prefix);
   const grid = dom.el("div", {
     class: CONST.CLASSES.STYLE_ICON_GRID,
     role: "grid",
@@ -479,7 +539,7 @@ const buildGlyphGrid = (
 /** Register icon as a per-layer dimension. The descriptor owns the
  *  intent+persist slot; `commitGlyph` / `resetLayerIcon` stay as thin
  *  delegates so the direct callers keep one entry point. */
-const ICON_DIMENSION = registerDimension<IconIntent>({
+const ICON_DIMENSION = defineDimension<IconIntent>({
   key: DIM.ICON,
   gate: layerCanIcon,
   value: (ui, layerId) => getIntent(ui, layerId, INTENT.ICON),
@@ -491,7 +551,6 @@ const ICON_DIMENSION = registerDimension<IconIntent>({
     });
   },
   reset: (ui, layerId) => resetLayerIcon(ui, layerId),
-  intentKeys: [INTENT.ICON],
   contentChange: {
     kind: "frame",
     face: FACE.ICON,
@@ -503,6 +562,7 @@ export {
   syncColorRowVisibility,
   ICON_DIMENSION,
   applyIconToLayer,
+  authorGlyphName,
   buildIconRow,
   commitGlyph,
   currentGlyph,

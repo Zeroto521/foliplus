@@ -1,0 +1,50 @@
+// test/js/script/check/underscore-prefix-scan.test.ts — canonical scanner coverage.
+// Temp trees exercise both outcomes, all walk legs and the CLI entry.
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { main, scan } from "#script/check/underscore-prefix-scan.mjs";
+
+const scanner = resolve(process.cwd(), "script/check/underscore-prefix-scan.mjs");
+const roots: string[] = [];
+
+const makeRoot = (withHit: boolean): string => {
+  const root = mkdtempSync(join(tmpdir(), "underscore-scan-"));
+  roots.push(root);
+  const js = join(root, "foliplus", "js");
+  mkdirSync(join(js, "sub"), { recursive: true });
+  writeFileSync(join(js, "a.ts"), withHit ? "const _index = -1;" : "const ok = 1;");
+  writeFileSync(join(js, "b.tsx"), "const _cleanup = null;");
+  writeFileSync(join(js, "sub", "c.ts"), "const plain = 2;");
+  return root;
+};
+
+describe("underscore-prefix scan", () => {
+  it("finds no old spellings in the production tree", () => {
+    expect(scan()).toEqual([]);
+  });
+
+  it("reports a hit only from .ts files, including nested folders", () => {
+    expect(scan(makeRoot(true))).toEqual(["foliplus/js/a.ts :: _index"]);
+    expect(scan(makeRoot(false))).toEqual([]);
+  });
+
+  it("main logs and returns the hit verdict", () => {
+    expect(main(makeRoot(true))).toBe(1);
+    expect(main(makeRoot(false))).toBe(0);
+  });
+
+  it("CLI exits 1 and prints the hit count for a violating root", () => {
+    const root = makeRoot(true);
+    const run = spawnSync(process.execPath, [scanner], { cwd: root, encoding: "utf8" });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain("foliplus/js/a.ts :: _index");
+    expect(run.stdout).toContain("underscore-prefix hits=1");
+  });
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+});

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  bareFieldName,
   collectLabelFields,
-  defaultLabelField,
   hasLabelField,
   isNumericField,
   resolveSelectedField,
@@ -141,10 +139,10 @@ describe("isNumericField", () => {
   });
 });
 
-describe("defaultLabelField", () => {
+describe("resolveSelectedField falls back to the default field", () => {
   it("prefers the first numeric field", () => {
     expect(
-      defaultLabelField([
+      resolveSelectedField("missing", [
         { name: "name", numeric: false },
         { name: "count", numeric: true },
         { name: "share", numeric: true },
@@ -154,7 +152,7 @@ describe("defaultLabelField", () => {
 
   it("falls back to the first field when nothing is numeric", () => {
     expect(
-      defaultLabelField([
+      resolveSelectedField("missing", [
         { name: "name", numeric: false },
         { name: "note", numeric: false },
       ]),
@@ -162,7 +160,7 @@ describe("defaultLabelField", () => {
   });
 
   it("returns an empty string for a fieldless layer", () => {
-    expect(defaultLabelField([])).toBe("");
+    expect(resolveSelectedField("missing", [])).toBe("");
   });
 });
 
@@ -191,17 +189,5 @@ describe("resolveSelectedField", () => {
     // Nothing to render — the caller treats "" as "no labels".
     expect(resolveSelectedField("", [])).toBe("");
     expect(resolveSelectedField("retired", [])).toBe("");
-  });
-});
-
-describe("bareFieldName", () => {
-  it("keeps a bare key unchanged", () => {
-    expect(bareFieldName("price")).toBe("price");
-    expect(bareFieldName("")).toBe("");
-  });
-
-  it("strips a legacy properties. prefix once", () => {
-    expect(bareFieldName("properties.price")).toBe("price");
-    expect(bareFieldName("properties.properties.x")).toBe("properties.x");
   });
 });

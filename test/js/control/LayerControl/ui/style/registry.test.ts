@@ -60,15 +60,19 @@ describe("LayerControl style-panel dimension registry", () => {
   it("getDimension returns the label descriptor", () => {
     // The Label section's dimension: registered like every other built-in,
     // its `gate` IS `layerCanLabel` (what the ⋮ menu imports), and its
-    // `value` hands back the resolved per-layer config.
+    // `value` hands back the public snapshot's label block (D1: one read
+    // seam — the descriptor and LayerAPI.getStyle cannot disagree).
     expect(getDimension("label")).toBe(LABEL_DIMENSION);
     expect(LABEL_DIMENSION.key).toBe("label");
     expect(
       LABEL_DIMENSION.value(
-        { c: { label: { getConfig: () => ({ show: true }) } } } as never,
+        { c: { getStyle: () => ({ label: { show: true } }) } } as never,
         "x",
       ),
     ).toEqual({ show: true });
+    expect(
+      LABEL_DIMENSION.value({ c: { getStyle: () => null } } as never, "x"),
+    ).toBeUndefined();
   });
 
   it("getDimension returns undefined for an unregistered key", () => {
@@ -221,7 +225,7 @@ describe("LayerControl style-panel dimension registry — writeIntentKeys", () =
       ]),
     ).toBe(true);
     expect(ui.intentStore.get("overlay1", "opacity")).toBe(0.4);
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(true);
     expect(schedule).toHaveBeenCalled();
   });
 
@@ -263,7 +267,7 @@ describe("LayerControl style-panel dimension registry — resetIntentKeys", () =
     expect(resetIntentKeys(ui, "overlay1", ["fillColor", "fillOpacity"])).toBe(true);
     expect(ui.intentStore.get("overlay1", "fillColor")).toBeUndefined();
     expect(ui.intentStore.get("overlay1", "fillOpacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(false);
     expect(schedule).toHaveBeenCalled();
   });
 
@@ -456,7 +460,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
   it("gate is the pure capability check: true when capabilities.opacity !== 'none'", () => {
     // Invariant (first-class from day one): gate is exactly
     // `capabilities.{dim} !== "none"`. No carrier probes, no
-    // `isColorBasemap`, no canvas/styleSetters exclusion — those belong
+    // `isColorBasemap`, no canvas/styleApply exclusion — those belong
     // to capability derivation at the surface, not the gate.
     mockSurfaceFor({ opacity: "native", zoomRange: "pane" });
     expect(OPACITY_DIMENSION.gate(ui, "overlay1")).toBe(true);
@@ -514,7 +518,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     } as never);
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.45);
     expect(ui.intentStore.get("overlay1", "opacity")).toBe(0.45);
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(true);
   });
 
   it("write with opacity === 1 clears the override (does not mark)", () => {
@@ -529,7 +533,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.45);
     OPACITY_DIMENSION.write!(ui, "overlay1", 1);
     expect(ui.intentStore.get("overlay1", "opacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(false);
   });
 
   it("write ignores a non-number patch", () => {
@@ -542,7 +546,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     OPACITY_DIMENSION.write!(ui, "overlay1", null as never);
     OPACITY_DIMENSION.write!(ui, "overlay1", undefined as never);
     expect(ui.intentStore.get("overlay1", "opacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "opacity")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(false);
     expect(schedule).not.toHaveBeenCalled();
   });
 
@@ -570,7 +574,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     expect(OPACITY_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.3);
-    expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 });
 
@@ -623,7 +627,7 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
   it("installs the three-state valueSource from gate + intentKeys", () => {
     // The built-in opacity dim declares intentKeys and no valueSource, so the
     // registry installed the default: gate rejects → "none"; owned key
-    // user-set → "user"; else "author". This locks the contract that
+    // user-set → "intent"; else "author". This locks the contract that
     // a style-value dim gets its provenance answer from the descriptor's own
     // gate + intentKeys, never a second hand-copied implementation.
     vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
@@ -635,24 +639,39 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
     expect(OPACITY_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.3);
-    expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 
   it("a descriptor with its own valueSource overrides the default", () => {
     // An explicit valueSource slot wins over the gate+intentKeys default.
-    // This dim has intentKeys (so the default would install) but declares its
-    // own valueSource — the registry must not overwrite it.
+    // This dim declares its own valueSource, so the registry must not
+    // overwrite it even if the table gave it intent keys.
     const overrideDim = {
       key: "test.dim.override",
       gate: () => true,
       value: () => 1,
       row: () => document.createElement("div"),
-      intentKeys: ["opacity"] as never,
       valueSource: () => "author" as const,
       contentChange: { kind: "none" },
     } as unknown as LayerDimension<number>;
     const registered = registerDimension(overrideDim);
     expect(registered.valueSource!(ui, "overlay1")).toBe("author");
+  });
+
+  it("rejects a hand-written intentKeys list", () => {
+    // Intent keys are derived from DIMENSION_REGISTRY; a descriptor that
+    // copies them is a second source and must fail loudly.
+    const copiedDim = {
+      key: "test.dim.copied",
+      gate: () => true,
+      value: () => 1,
+      row: () => document.createElement("div"),
+      intentKeys: ["opacity"] as never,
+      contentChange: { kind: "none" },
+    } as unknown as LayerDimension<number>;
+    expect(() => registerDimension(copiedDim)).toThrow(
+      /derived from DIMENSION_REGISTRY/,
+    );
   });
 
   it("a content dim (label) without intentKeys gets no valueSource", () => {
@@ -731,7 +750,7 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
       geometryType: () => "polygon",
     } as never);
     ui.intentStore.set("overlay1", "fillColor", "#ff0000");
-    expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 
   it("write persists the patch through IntentStore and marks provenance", () => {
@@ -743,8 +762,8 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
     });
     expect(ui.intentStore.get("overlay1", "fillColor")).toBe("#00ff00");
     expect(ui.intentStore.get("overlay1", "fillOpacity")).toBe(0.4);
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(true);
-    expect(ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(true);
     expect(schedule).toHaveBeenCalled();
   });
 
@@ -773,8 +792,8 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
     FILL_DIMENSION.reset!(ui, "overlay1");
     expect(ui.intentStore.get("overlay1", "fillColor")).toBeUndefined();
     expect(ui.intentStore.get("overlay1", "fillOpacity")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "fillColor")).toBe(false);
-    expect(ui.intentStore.isUserSet("overlay1", "fillOpacity")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "fillOpacity")).toBe(false);
   });
 });
 
@@ -848,7 +867,7 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
       geometryType: () => "polygon",
     } as never);
     ui.intentStore.set("overlay1", "borderWeight", 2);
-    expect(BORDER_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(BORDER_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 
   it("write persists the patch through IntentStore and marks provenance", () => {
@@ -860,8 +879,8 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
     });
     expect(ui.intentStore.get("overlay1", "borderColor")).toBe("#00ff00");
     expect(ui.intentStore.get("overlay1", "borderWeight")).toBe(4);
-    expect(ui.intentStore.isUserSet("overlay1", "borderColor")).toBe(true);
-    expect(ui.intentStore.isUserSet("overlay1", "borderWeight")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "borderColor")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "borderWeight")).toBe(true);
     expect(schedule).toHaveBeenCalled();
   });
 
@@ -883,7 +902,7 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
     BORDER_DIMENSION.reset!(ui, "overlay1");
     expect(ui.intentStore.get("overlay1", "borderColor")).toBeUndefined();
     expect(ui.intentStore.get("overlay1", "borderWeight")).toBeUndefined();
-    expect(ui.intentStore.isUserSet("overlay1", "borderColor")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "borderColor")).toBe(false);
   });
 });
 
@@ -946,7 +965,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
     } as never);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 2, max: 8 });
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([2, 8]);
-    expect(ui.intentStore.isUserSet("overlay1", "zoomRange")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(true);
   });
 
   it("write with empty patch commits an already-written live preview", () => {
@@ -961,7 +980,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
     ui.intentStore.setValue("overlay1", "zoomRange", [4, 9]);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([4, 9]);
-    expect(ui.intentStore.isUserSet("overlay1", "zoomRange")).toBe(true);
+    expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(true);
   });
 
   it("write with empty patch and no stored value is a no-op", () => {
@@ -969,7 +988,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
     ui.c.persistence = { schedule } as never;
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(schedule).not.toHaveBeenCalled();
-    expect(ui.intentStore.isUserSet("overlay1", "zoomRange")).toBe(false);
+    expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(false);
   });
 
   it("reset clears the zoomRange override", () => {
@@ -996,7 +1015,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
     expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 3, max: 6 });
-    expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "overlay1")).toBe("user");
+    expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 });
 
@@ -1112,12 +1131,14 @@ describe("panel calls descriptor bind with the exact row it built", () => {
   });
 });
 describe("content dimension slot omission (label)", () => {
-  // label is a *content* dimension, not a style-value dimension: its state
-  // lives in the label config manager, not LayerIntentStore keys. The
-  // intent-key slots (write/reset/valueSource) therefore do not apply, and
-  // this locks that decision so a future change cannot bolt the style slots
-  // onto a content dimension by mistake. See registry.ts header +
-  // the slot model in registry.ts.
+  // label is a *content* dimension, not a style-value dimension. Its read
+  // side is single-sourced in core/layer/resolve/dimension/label (D1) while
+  // its write side still lives in the label config manager, not
+  // LayerIntentStore keys. The intent-key slots (write/reset/valueSource)
+  // therefore stay omitted until the D2 write funnel; this locks the current
+  // shape so a change either completes the migration or bolts style slots
+  // onto a content dimension by mistake. See registry.ts header + the slot
+  // model in registry.ts.
   it("omits the intent-key slots a style-value dimension carries", () => {
     expect(LABEL_DIMENSION.write).toBeUndefined();
     expect(LABEL_DIMENSION.reset).toBeUndefined();

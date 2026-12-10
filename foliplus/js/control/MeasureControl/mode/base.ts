@@ -1,9 +1,11 @@
+// control/MeasureControl/mode/base — the MeasureMode/PreviewMode base classes: per-mode registration, preview lifecycle and the shared delete/edit plumbing every concrete mode builds on.
 import * as CONST from "../const.js";
 import { buildEditOverlay } from "../edit.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import * as Util from "../util.js";
 import { mountDelIcon, toggleDelIcon } from "#core/leaflet/index.js";
 import { type ControlEnv } from "#core/lifecycle/index.js";
+import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import type { Logger } from "#platform/type.js";
 
 class MeasureMode {
@@ -18,7 +20,7 @@ class MeasureMode {
    * locale table has it, otherwise the English NAME_LABEL fallback.
    * Shared by CSV export (getNameForType) and GeoJSON properties.name.
    */
-  static getNameLabel(env: ControlEnv): string {
+  static getNameLabel(env: Pick<ControlEnv, "_">): string {
     const label = env._(this.NAME_LABEL_KEY);
     return label === this.NAME_LABEL_KEY ? this.NAME_LABEL : label;
   }
@@ -26,10 +28,10 @@ class MeasureMode {
   mgr: MeasureManager;
   map: L.Map;
   layers: CreateLayersAPI;
-  _cleanup: (() => void) | null;
+  modeCleanup: (() => void) | null;
   /** Config, translators and logger are the manager's — one translation table
    *  per control instance, not per mode. */
-  config: ComponentConfig;
+  config: ConfigMeasure;
   /** Scoped translator (prepending config.name). */
   T: (key: string) => string;
   /** Plain translator (no prefix) — NAME_LABEL_KEY identity comparison
@@ -41,7 +43,7 @@ class MeasureMode {
     this.mgr = mgr;
     this.map = mgr.map;
     this.layers = mgr.layers;
-    this._cleanup = null;
+    this.modeCleanup = null;
     this.config = mgr.config;
     this.T = mgr.T;
     this._ = mgr._;
@@ -60,11 +62,18 @@ class MeasureMode {
 
   /** Cleanup — unbind events, remove temporary elements. */
   cleanup(): void {
-    if (this._cleanup) {
-      this._cleanup();
-      this._cleanup = null;
+    if (this.modeCleanup) {
+      this.modeCleanup();
+      this.modeCleanup = null;
     }
   }
+
+  /** Finalize an in-flight drawing whose geometry is already complete, so an
+   *  Escape commits it instead of discarding it. Each mode assigns this in
+   *  start() to its local finish closure; it returns true when it finalized
+   *  (and the finish path itself ends the mode), false when the in-flight
+   *  geometry is too sparse to keep (the caller then discards it). */
+  finishOnExit: () => boolean = () => false;
 
   /** Generate a unique measurement ID with type prefix. */
   nextMeasurementId(): string {
@@ -82,7 +91,10 @@ class MeasureMode {
 
   /** Convert a persisted measurement to a GeoJSON Feature.
    *  Subclasses override this to return their specific geometry type. */
-  static toGeoFeature(env: ControlEnv, data: MeasureData): GeoJSON.Feature {
+  static toGeoFeature(
+    env: Pick<ControlEnv, "log" | "_">,
+    data: MeasureData,
+  ): GeoJSON.Feature {
     void data;
     throw new Error(env.log.msg(`toGeoFeature not implemented for ${this.TYPE}`));
   }

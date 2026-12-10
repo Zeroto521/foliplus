@@ -3,6 +3,8 @@ import {
   featuresToItems,
   interpolate,
   joinUrl,
+  normalizeBaseUrl,
+  providerIdentity,
   safeEval,
   toItems,
   withParams,
@@ -117,5 +119,45 @@ describe("featuresToItems", () => {
       p => String(p.name ?? ""),
     );
     expect(items).toEqual([{ lng: "1", lat: "2", name: undefined, display_name: "" }]);
+  });
+});
+
+describe("normalizeBaseUrl", () => {
+  it("trims surrounding whitespace and trailing slashes", () => {
+    expect(normalizeBaseUrl("  https://geo.example.com///  ")).toBe(
+      "https://geo.example.com",
+    );
+  });
+
+  it("keeps the path case, because a self-hosted base URL path is case-sensitive", () => {
+    expect(normalizeBaseUrl("https://Geo.Example/API/")).toBe(
+      "https://Geo.Example/API",
+    );
+  });
+
+  it("maps a whitespace-only / slash-only base URL to the empty string", () => {
+    expect(normalizeBaseUrl("   ///  ")).toBe("");
+  });
+});
+
+describe("providerIdentity", () => {
+  it("folds two spellings of one endpoint into the same key", () => {
+    expect(providerIdentity("nominatim", "https://geo.example.com/")).toBe(
+      providerIdentity("nominatim", "  https://geo.example.com  "),
+    );
+  });
+
+  it("is total for an empty or slash-only base URL", () => {
+    expect(providerIdentity("custom", "")).toBe("custom@");
+    expect(providerIdentity("custom", " /// ")).toBe("custom@");
+  });
+
+  it("keeps kinds apart on one base URL and one kind apart across base URLs", () => {
+    expect(providerIdentity("photon", "https://x.example.com")).not.toBe(
+      providerIdentity("pelias", "https://x.example.com"),
+    );
+    expect(providerIdentity("nominatim", "https://x.example.com")).not.toBe(
+      providerIdentity("nominatim", "https://y.example.com"),
+    );
   });
 });

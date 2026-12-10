@@ -9,13 +9,19 @@ from foliplus._declaration import (
     FILL_KEY,
     FILTER_KEY,
     FOLDER_KEY,
+    ICON_KEY,
     ICON_SIZE_KEY,
     LABEL_KEY,
     MARKER_COLOR_KEY,
+    MARKER_KEY,
+    OPACITY_KEY,
     ZOOM_RANGE_KEY,
+    expected_one_of,
     normalise_border,
+    normalise_fill,
     normalise_folder,
     normalise_icon_size,
+    normalise_label,
     normalise_layer_filter,
     normalise_marker_color,
     normalise_zoom_range,
@@ -23,11 +29,11 @@ from foliplus._declaration import (
 )
 
 #: The keys the per-layer foliplus={...} declaration namespace accepts.
-#: fill and label are consumed by the JS panel straight off
-#: layer.options.foliplus (folium forwards the unknown keyword into the
-#: layer options); zoom_range and folder are normalised here into CONFIG
-#: data[].zoomRange / data[].folder so the visibility and grouping policies
-#: read one CONF fact instead of the raw namespace.
+#: fill is consumed by the JS panel straight off layer.options.foliplus
+#: (folium forwards the unknown keyword into the layer options);
+#: zoom_range, folder and label are normalised here into CONFIG
+#: data[].zoom_range / data[].folder / data[].label so each policy reads one
+#: CONF fact instead of the raw namespace.
 FOLIPLUS_KEYS = frozenset(
     {
         FILL_KEY,
@@ -38,6 +44,9 @@ FOLIPLUS_KEYS = frozenset(
         BORDER_KEY,
         MARKER_COLOR_KEY,
         ICON_SIZE_KEY,
+        ICON_KEY,
+        MARKER_KEY,
+        OPACITY_KEY,
     }
 )
 
@@ -47,9 +56,9 @@ def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None
 
     Returns the raw mapping when the layer declares one, else ``None``: "no
     declaration" and "declared but not a mapping" are the same downstream state
-    (each caller keeps its own fact undeclared). Unknown keys and non-mapping
-    ``fill``/``label`` values are warned here so every reader reports the same
-    shape errors; the caller then normalises the key it owns.
+    (each caller keeps its own fact undeclared). This gate owns the NAMESPACE
+    shape only: an unknown key is reported here, while each key's value shape is
+    the business of that key's own reader (one mistake, one warning).
     """
     # Two declaration channels are accepted so third-party/custom layers
     # declare a folder the same way foliplus layers do:
@@ -81,22 +90,13 @@ def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None
         )
         return None
 
-    for key, value in raw.items():
+    for key in raw:
         if key not in FOLIPLUS_KEYS:
             warn_foliplus(
                 f"{layer_name}:unknown:{key}",
                 f"LayerControl: layer {layer_name!r} declares unknown "
-                f"foliplus key {key!r}; expected one of "
-                f"{sorted(FOLIPLUS_KEYS)} - ignored",
-            )
-        elif key in {FILL_KEY, LABEL_KEY, FILTER_KEY, BORDER_KEY} and not isinstance(
-            value, dict
-        ):
-            warn_foliplus(
-                f"{layer_name}:shape:{key}:{type(value).__name__}",
-                f"LayerControl: layer {layer_name!r} declares "
-                f"foliplus[{key!r}] as {type(value).__name__}; expected a "
-                "mapping - ignored",
+                f"foliplus key {key!r}; "
+                f"{expected_one_of(sorted(FOLIPLUS_KEYS))} - ignored",
             )
     return raw
 
@@ -174,10 +174,11 @@ def declared_filter(item: Layer, layer_name: str) -> dict[str, object] | None:
     )
 
 
-def declared_border(item: Layer, layer_name: str) -> dict[str, str] | None:
+def declared_border(item: Layer, layer_name: str) -> dict[str, object] | None:
     """Normalise one layer ``foliplus={"border": {"mode": "follow_fill"}}``.
 
-    Returns ``{"mode": "follow_fill"}`` when the declaration is usable, else
+    Returns the normalised record (``mode`` plus an optional declared
+    ``color`` / ``weight``) when the declaration is usable, else
     ``None``: "not declared" and "declared but invalid" are the same state
     downstream - the border stays on its derived default (original/solid)
     rather than painting a mode the author never saw validated.
@@ -196,6 +197,61 @@ def declared_border(item: Layer, layer_name: str) -> dict[str, str] | None:
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
         source="foliplus['border']",
+    )
+
+
+def declared_fill(item: Layer, layer_name: str) -> dict[str, object] | None:
+    """Normalise one layer `foliplus={"fill": {"mode": "solid", ...}}`.
+
+    Returns the normalised record when the declaration is usable, else
+    `None`: "not declared" and "declared but invalid" are the same state
+    downstream - the fill stays on its derived default rather than painting a
+    face the author never saw validated.
+
+    Mirrors :func:`declared_border`: the same namespace read, the same
+    unknown-key warning family, and the same single read point that owns the
+    warning for layers. The shared reader in :mod:`foliplus._declaration` owns
+    the `fill` shape, so the layer channel and any other reader cannot drift on
+    what an author may write; the JS panel reads the raw namespace and validates
+    the value-mode fields (the same split border follows).
+    """
+    namespace = foliplus_namespace(item, layer_name)
+    if namespace is None:
+        return None
+    return normalise_fill(
+        namespace.get(FILL_KEY),
+        owner="LayerControl",
+        subject=f"layer {layer_name!r}",
+        source="foliplus['fill']",
+    )
+
+
+def declared_label(item: Layer, layer_name: str) -> dict[str, object] | None:
+    """Normalise one layer foliplus={"label": {...}}.
+
+    Returns the canonical partial label record when the declaration is usable,
+    else None: "not declared" and "declared but invalid" are the same state
+    downstream - the label config stays on its built-in default rather than
+    showing a value the author never saw validated.
+
+    Unlike fill, the label block is not read by the JS panel off
+    layer.options.foliplus: the record is the one channel, carried in CONFIG
+    data[].label so a rejected key cannot survive into the browser as an
+    unvalidated value. Mirrors declared_zoom_range: the same namespace read,
+    the same unknown-key warning family, and the same single read point that
+    owns the warning for layers; the shared reader in
+    foliplus._declaration owns the label values (format vocabulary, hex
+    shape, size bounds, key types), so the layer channel and any other reader
+    cannot drift on what an author may write.
+    """
+    namespace = foliplus_namespace(item, layer_name)
+    if namespace is None:
+        return None
+    return normalise_label(
+        namespace.get(LABEL_KEY),
+        owner="LayerControl",
+        subject=f"layer {layer_name!r}",
+        source="foliplus['label']",
     )
 
 

@@ -1,9 +1,12 @@
 // core/layer/api — LayerAPI facade management.
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
-import { LayerFactory } from "./LayerFactory.js";
-import { PaneManager } from "./PaneManager.js";
-import type { LayerAPI } from "./type.js";
+import { layerQueryOf } from "./query/api.js";
+import { LAYER_API_CAPABILITIES, LAYER_API_VERSION } from "./query/public.js";
+import type { LayerAPI } from "./query/type.js";
+import { LayerFactory } from "./runtime/layerFactory.js";
+import { PaneManager } from "./runtime/pane.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";
 
@@ -16,9 +19,13 @@ import { createLogger } from "#platform/log.js";
  *
  * The lightweight defaults:
  *   createLayers / createCanvas — fully functional (via LayerFactory)
- *   layers / registerLayer / unregisterLayer / deleteLayer / forgetSavedOrder
+ *   layers / unregisterLayer / deleteLayer / forgetSavedOrder
  *     / dropPersistedLayerState / bringLayerToFront — no-op
- *   extractPoints / getLayerPanes / getLayersByType — return empty
+ *   setVisible / setLabel / setBorder — no-op
+ *   moveLayerUp / moveLayerDown — omitted (read as `undefined`, i.e. no reorder
+ *     possible); consumers treat the absent optional slot as `false`
+ *   extractPoints / getLayerPanes — return empty
+ *   view / getLayer / dispatch — empty view (version 0), null, false
  *
  * @param map - Leaflet map instance.
  * @returns The LayerAPI instance (always a valid object).
@@ -51,10 +58,20 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     /* eslint-enable @typescript-eslint/no-empty-function */
   });
 
-  map.foliplus!.LayerAPI = {
+  const query = layerQueryOf({});
+  mountMapApi(map, "LayerAPI", {
     isLayerControl: false,
+    // Same frozen object LayerController publishes, by reference: feature
+    // detection must not depend on which implementation is mounted.
+    capabilities: LAYER_API_CAPABILITIES,
+    version: LAYER_API_VERSION,
+    // visibilityOf is the EFFECTIVE verdict (registry + every visibility
+    // gate); with no registry there is nothing to judge, so null means
+    // unregistered - never a fabricated visible layer. This is not
+    // intentVisible(id): that is the stored panel intent, whose own fallback
+    // is true for an id this stub does not know.
+    visibilityOf: () => null,
     layers: Object.freeze([]),
-    registerLayer: () => null,
     unregisterLayer: () => false,
     deleteLayer: () => false,
     forgetSavedOrder: () => false,
@@ -62,15 +79,21 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to reorder
     bringLayerToFront: () => {},
     setVisible: () => false,
+    setLabel: () => false,
+    setBorder: () => false,
+    view: () => query.view(),
+    getLayer: id => query.getLayer(id),
+    dispatch: () => false,
+    reveal: () => false,
     touchLayer: () => false,
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
-    extractPoints: () => [],
-    // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to walk
-    forEachPoint: () => {},
+    extractPoints: id => query.extractPoints(id),
     getLayerPanes: () => [],
-    getLayersByType: () => [],
-  } satisfies LayerAPI;
+    forEachPoint: (id, fn) => query.forEachPoint(id, fn),
+    // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
+    dataChanged: () => {},
+  } satisfies LayerAPI);
   return map.foliplus!.LayerAPI;
 };
 
@@ -123,7 +146,9 @@ const requireLayerAPI = (
   const api = map.foliplus?.LayerAPI;
   if (!isRealLayerControl(api)) {
     const msg = T("no_layercontrol");
-    if (map.foliplus?.showHint) map.foliplus!.showHint(componentName, msg, 0); // PERSIST
+    // PERSIST: the message must outlive the thrown error; a partial namespace
+    // without the hint API still throws the real error below.
+    map.foliplus?.hint?.set(componentName, "", msg, { duration: 0 });
     throw new Error(log.msg(msg));
   }
   // isRealLayerControl returned true, so `api` is non-null (a real

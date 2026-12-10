@@ -11,7 +11,9 @@ const foreignMap = {
 } as any;
 
 const makeProvider = (): GeocodeProvider => ({
-  id: "test",
+  kind: "test",
+  baseUrl: "https://geo.test",
+  id: "test@https://geo.test",
   throttleMs: 0,
   headers: {},
   suggest: vi.fn(

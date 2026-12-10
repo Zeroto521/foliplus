@@ -148,9 +148,9 @@ describe("LayerUI rename", () => {
     });
 
     it("Escape cancels and restores the original label text", () => {
-      // map.foliplus.showHint may be bound to the real HintManager on init;
+      // map.foliplus.hint.set may be bound to the real HintManager on init;
       // spy on it to observe calls.
-      const showHint = vi.spyOn(map.foliplus!, "showHint");
+      const showHint = vi.spyOn(map.foliplus!.hint, "set");
       const item = findItem(ui, "overlay1");
       ui.renameLayer("overlay1");
 
@@ -366,7 +366,7 @@ describe("LayerUI rename", () => {
       expect(label.title).toBe("Changed");
 
       // …and a later state projection rewrites the same name, not the old one.
-      ui.applyUserState();
+      ui.applyIntentState();
       expect(label.title).toBe("Changed");
       // The row tooltip stays the count · type sentence: never the name.
       expect(item.title).not.toContain("Changed");
@@ -375,6 +375,26 @@ describe("LayerUI rename", () => {
     it("renameLayer(no-op) for an unknown layer id does nothing", () => {
       ui.renameLayer("no-such-layer");
 
+      expect(ui.overlayPanel.activeRenameId).toBeNull();
+    });
+
+    it("a layer whose row is not in the DOM keeps the open surface", () => {
+      // Rows are a render product: the test empties the container to synthesize
+      // the detach window. In the product path a rebuild detaches and re-appends
+      // in one synchronous task, and the row menu is the only rename caller (a
+      // row always exists there), so this state is reachable through the public
+      // LayerControl.ui.renameLayer API. The guard must abort BEFORE
+      // closeOverlays - otherwise it would tear down the surface the user has
+      // open and then open nothing.
+      const item = findItem(ui, "overlay1");
+      ui.openMoreMenu(item);
+      expect(ui.overlayPanel.surface?.kind).toBe("menu");
+
+      ui.uiContainer!.innerHTML = "";
+      ui.renameLayer("overlay1");
+
+      expect(ui.overlayPanel.surface?.kind).toBe("menu");
+      expect(ui.overlayPanel.activeMenu).not.toBeNull();
       expect(ui.overlayPanel.activeRenameId).toBeNull();
     });
 
@@ -530,10 +550,13 @@ describe("LayerUI rename", () => {
     it("applying a persisted rename restores the color-layer label text", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-        JSON.stringify({ renamedNames: { [CONST.SOLID_BASEMAP_ID]: "Custom Color" } }),
+        JSON.stringify({
+          version: 1,
+          intent: { renamedNames: { [CONST.SOLID_BASEMAP_ID]: "Custom Color" } },
+        }),
       );
       ui.loadPersistedState();
-      ui.applyUserState();
+      ui.applyIntentState();
 
       const colorItem = attachedPanel(ui).querySelector(
         `[${CONST.DATA.LAYER_ID}="${CONST.SOLID_BASEMAP_ID}"]`,
@@ -578,7 +601,7 @@ describe("LayerUI rename", () => {
 
   // ─────────────────── rename persistence ───────────────────
 
-  describe("rename persistence (loadPersistedState / saveNamesState / applyUserState)", () => {
+  describe("rename persistence (loadPersistedState / saveNamesState / applyIntentState)", () => {
     beforeEach(() => {
       window.localStorage.clear();
     });
@@ -586,7 +609,10 @@ describe("LayerUI rename", () => {
     it("loadPersistedState reads renamed names from localStorage", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-        JSON.stringify({ renamedNames: { overlay1: "Over1", base1: "Over2" } }),
+        JSON.stringify({
+          version: 1,
+          intent: { renamedNames: { overlay1: "Over1", base1: "Over2" } },
+        }),
       );
 
       ui.loadPersistedState();
@@ -597,14 +623,17 @@ describe("LayerUI rename", () => {
       });
     });
 
-    it("applyUserState overwrites the registry name and the label text", () => {
+    it("applyIntentState overwrites the registry name and the label text", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-        JSON.stringify({ renamedNames: { overlay1: "Persisted Name" } }),
+        JSON.stringify({
+          version: 1,
+          intent: { renamedNames: { overlay1: "Persisted Name" } },
+        }),
       );
 
       ui.loadPersistedState();
-      ui.applyUserState();
+      ui.applyIntentState();
 
       const item = findItem(ui, "overlay1");
       expect(getIntent(ui, "overlay1", "name")).toBe("Persisted Name");
@@ -620,10 +649,13 @@ describe("LayerUI rename", () => {
     it("does not re-write a row that already holds the stored name", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
-        JSON.stringify({ renamedNames: { overlay1: "Persisted Name" } }),
+        JSON.stringify({
+          version: 1,
+          intent: { renamedNames: { overlay1: "Persisted Name" } },
+        }),
       );
       ui.loadPersistedState();
-      ui.applyUserState();
+      ui.applyIntentState();
 
       const item = findItem(ui, "overlay1");
       const checkbox = item.querySelector('input[type="checkbox"]') as HTMLInputElement;
@@ -638,7 +670,7 @@ describe("LayerUI rename", () => {
       });
 
       try {
-        ui.applyUserState();
+        ui.applyIntentState();
 
         // Everything already matches, so nothing is re-written.
         expect(attrWrites).toBe(0);
@@ -658,7 +690,7 @@ describe("LayerUI rename", () => {
       ui.loadPersistedState();
 
       manager.layerRegistry.get("overlay1")!.name = "Renamed";
-      ui.applyUserState("overlay1");
+      ui.applyIntentState("overlay1");
 
       expect(manager.layerRegistry.get("overlay1")!.name).toBe("Renamed");
       // The other layer was left alone — the targeted call must not sweep the
@@ -667,7 +699,7 @@ describe("LayerUI rename", () => {
     });
 
     it("a targeted apply for an un-renamed id leaves the registry untouched", () => {
-      // insertLayerItem calls applyUserState(id) for every late registration,
+      // insertLateRow calls applyIntentState(id) for every late registration,
       // including layers the user never renamed. A missing rename must be a
       // no-op, not a write of undefined over the registry's own name.
       seedIntentMap(ui, "name", {});
@@ -676,7 +708,7 @@ describe("LayerUI rename", () => {
       const label = findItem(ui, "base1")!.querySelector("label")!;
       const labelBefore = label.textContent;
 
-      ui.applyUserState("base1");
+      ui.applyIntentState("base1");
 
       expect(manager.layerRegistry.get("base1")!.name).toBe(before);
       expect(label.textContent).toBe(labelBefore);
@@ -726,7 +758,7 @@ describe("LayerUI rename", () => {
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       vi.useRealTimers();
 
-      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!);
+      const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
       expect(stored.renamedNames).toEqual({ overlay1: "Persisted" });
     });
 
@@ -767,13 +799,15 @@ describe("LayerUI rename", () => {
 
       const namesCall = setItem.mock.calls.find((c: any) => {
         try {
-          return "overlay1" in (JSON.parse(c[1]).renamedNames ?? {});
+          return "overlay1" in (JSON.parse(c[1]).intent.renamedNames ?? {});
         } catch {
           return false;
         }
       });
       expect(namesCall).toBeDefined();
-      expect(JSON.parse(namesCall![1]).renamedNames).toEqual({ overlay1: "Third" });
+      expect(JSON.parse(namesCall![1]).intent.renamedNames).toEqual({
+        overlay1: "Third",
+      });
 
       vi.useRealTimers();
       Object.defineProperty(window, "localStorage", {
@@ -822,6 +856,30 @@ describe("LayerUI rename", () => {
         writable: true,
         configurable: true,
       });
+    });
+  });
+
+  describe("the deferred Escape teardown", () => {
+    it("does not outlive the panel's timer owner", () => {
+      const item = findItem(ui, "overlay1");
+      ui.renameLayer("overlay1");
+      const label = item.querySelector("label") as HTMLLabelElement;
+      const input = label.querySelector("input") as HTMLInputElement;
+
+      vi.useFakeTimers();
+      // Escape parks the teardown on a 0ms timer so the keydown can finish
+      // bubbling. That timer belongs to the panel, so the panel's teardown must
+      // release it instead of relying on finishRename's own isActive guard.
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(ui.timers.names()).toContain("rename-deferred-teardown");
+
+      ui.unbindEvents();
+
+      expect(ui.timers.disposed).toBe(true);
+      expect(ui.timers.names()).toEqual([]);
+      vi.runAllTimers();
+      expect(ui.overlayPanel.activeRenameId).toBeNull();
+      expect(label.textContent).toBe("Polygons");
     });
   });
 

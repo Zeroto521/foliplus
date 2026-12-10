@@ -1,5 +1,6 @@
+// control/MeasureControl/mode/polygon — polygon area mode: click to place nodes, close on the first or last node, area label at the centroid.
 import * as CONST from "../const.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import { attachPolygonUI } from "../ui/index.js";
 import * as Util from "../util.js";
 import { PreviewMode } from "./base.js";
@@ -121,7 +122,7 @@ class PolygonMode extends PreviewMode {
     ) as L.Polygon;
     let previewDistLabel: L.Marker | null = null;
 
-    this._cleanup = () => {
+    this.modeCleanup = () => {
       unbindMapEvents(this.map, polyEvents);
       this.layers.removeLayer(previewPoly);
       this.layers.removeLayer(poly);
@@ -233,22 +234,41 @@ class PolygonMode extends PreviewMode {
           });
         },
       });
-      // Replace the drawing-phase cleanup with a no-op (it would remove the
-      // finalized polygon/nodes).
-      // eslint-disable-next-line @typescript-eslint/no-empty-function -- neutralizes the drawing-phase cleanup
-      this._cleanup = () => {};
-
-      // Cleanup drawing mode
-      unbindMapEvents(this.map, polyEvents);
-      this.layers.removeLayer(previewPoly);
-      this.layers.removeLayer(confirmedPoly);
-      this.layers.removeLayer(poly);
-      this.clearCursorNode();
-      if (previewDistLabel) {
-        this.layers.removeLayer(previewDistLabel);
-        previewDistLabel = null;
-      }
+      // Restore the drawing-phase teardown (it was replaced with a no-op that
+      // leaked the finalized polygon/nodes on an Escape cancel): clear the
+      // in-flight previews, but leave finalPoly / nodeMarkers / segLabels — they
+      // belong to this measurement's registerItemLayers entry, not to the drawing
+      // phase. Keeping them keeps the measure row's content non-empty, so the
+      // content-driven shouldUnregister() in LayerFactory retains the row when
+      // clearActiveMode hands the surface back via unregister().
+      this.modeCleanup = () => {
+        unbindMapEvents(this.map, polyEvents);
+        this.layers.removeLayer(previewPoly);
+        this.layers.removeLayer(confirmedPoly);
+        this.clearCursorNode();
+        if (previewDistLabel) {
+          this.layers.removeLayer(previewDistLabel);
+          previewDistLabel = null;
+        }
+        this.layers.removeLayer(poly);
+      };
+      // Run the in-flight teardown now (it only clears the previews + cursor
+      // node), so the finalized leaves left on the surface are the row's
+      // content when clearActiveMode hands it back to the factory.
+      this.modeCleanup();
+      // The finish path ends the mode, matching distance: a committed polygon
+      // leaves measuring mode so the measuring cursor and the high-priority
+      // Escape do not linger after the row is finalized.
       this.mgr.clearActiveMode();
+    };
+    // Escape with a complete in-flight polygon (>=3 points) commits it rather
+    // than discarding it; sparse geometry returns false so the caller discards
+    // it and drops the empty row.
+    this.finishOnExit = () => {
+      if (this.isFinished) return false;
+      if (points.length < 3) return false;
+      finishPoly();
+      return true;
     };
 
     const onPolyMove = (event: L.LeafletMouseEvent) => {
@@ -359,7 +379,10 @@ class PolygonMode extends PreviewMode {
 
   /** GeoJSON feature for a polygon — properties carry id, area, segments and
    *   the persisted centroid (center). */
-  static toGeoFeature(env: ControlEnv, data: MeasureData): GeoJSON.Feature {
+  static toGeoFeature(
+    env: Pick<ControlEnv, "log" | "_">,
+    data: MeasureData,
+  ): GeoJSON.Feature {
     const coords = data.points?.map(p => [p.lng, p.lat]) ?? [];
     if (coords.length > 1) coords.push(coords[0]);
     return {

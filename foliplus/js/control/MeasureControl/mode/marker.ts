@@ -1,3 +1,4 @@
+// control/MeasureControl/mode/marker — marker mode: one geocoded location marker per click, draggable to translate.
 import * as CONST from "../const.js";
 import {
   bindNodeDrag,
@@ -5,7 +6,7 @@ import {
   isDragSyntheticClick,
   markDragSyntheticClick,
 } from "../edit.js";
-import type { MeasureManager } from "../manager.js";
+import type { MeasureManager } from "../manager/index.js";
 import * as Util from "../util.js";
 import {
   MeasureMode,
@@ -13,7 +14,7 @@ import {
   mountMeasureDelIcon,
   wireFinalized,
 } from "./base.js";
-import { createLocationMarker } from "#core/geo/index.js";
+import { createLocationMarker, isLiveMarker } from "#core/geo/index.js";
 import { DEL_ICON_MARKER_ANCHOR, toggleDelIcon } from "#core/leaflet/index.js";
 import { type ControlEnv } from "#core/lifecycle/index.js";
 import { throttleRaf } from "#platform/throttle.js";
@@ -49,8 +50,8 @@ class MarkerMode extends MeasureMode {
       onDrag: (latlng: L.LatLng) => {
         delMarker.setLatLng(latlng);
         mgr.store.mutate(id, m => {
-          m.lng = Util.roundCoord(latlng.lng);
-          m.lat = Util.roundCoord(latlng.lat);
+          m.lng = latlng.lng;
+          m.lat = latlng.lat;
         });
         persist();
       },
@@ -59,10 +60,10 @@ class MarkerMode extends MeasureMode {
         persist.cancel();
         const gen = ++generation;
         mgr.store.mutate(id, m => {
-          m.lng = Util.roundCoord(latlng.lng);
-          m.lat = Util.roundCoord(latlng.lat);
+          m.lng = latlng.lng;
+          m.lat = latlng.lat;
         });
-        const code = mgr.config.locale_code ?? "en";
+        const code = mgr.config.locale_code;
         // onEnd is a sync callback (bindNodeDrag doesn't await it), so the
         // geocode runs as a detached fire-and-forget chain. Swallow rejections
         // to keep a failed lookup from surfacing as an unhandled rejection.
@@ -75,6 +76,11 @@ class MarkerMode extends MeasureMode {
         )
           .then(addr => {
             if (gen !== generation) return; // a newer drag superseded us
+            // Liveness guard (same rule as core/geo/locationMarker.ts): the pin
+            // can be deleted or the control destroyed while this lookup is in
+            // flight. Order matters — this must run BEFORE store.update, or the
+            // resolved address lands on a record whose marker is already gone.
+            if (!isLiveMarker(mgr.map, marker)) return;
             mgr.store.update(id, { address: addr });
             if (marker.getPopup()?.isOpen()) {
               marker.setPopupContent(
@@ -226,14 +232,20 @@ class MarkerMode extends MeasureMode {
   start() {
     this.onMarkerClickRef = this.handleMarkerClick.bind(this);
     this.map.on("click", this.onMarkerClickRef);
-    this._cleanup = () => this.map.off("click", this.onMarkerClickRef);
+    this.modeCleanup = () => this.map.off("click", this.onMarkerClickRef);
+    // A marker finalizes the instant it is placed (store.add + commitMeasurement
+    // run synchronously in handleMarkerClick), so by the time Escape arrives
+    // either the marker is already in the store (this mode no longer current)
+    // or nothing was placed. finishOnExit only reports false: the Escape path
+    // just discards the empty draw and drops the row.
+    this.finishOnExit = () => false;
   }
 
   /** Handle marker click. */
   handleMarkerClick(event: L.LeafletMouseEvent) {
     if (this.mgr.currentMode !== this.type) return;
-    const lngNum = Util.roundCoord(event.latlng.lng);
-    const latNum = Util.roundCoord(event.latlng.lat);
+    const lngNum = event.latlng.lng;
+    const latNum = event.latlng.lat;
 
     // Save the measurement IMMEDIATELY (address resolved later) so the
     // marker survives a page reload even while geocoding is in flight.
@@ -285,7 +297,10 @@ class MarkerMode extends MeasureMode {
   }
 
   /** GeoJSON feature for a marker — properties carry id and address. */
-  static toGeoFeature(env: ControlEnv, data: MeasureData): GeoJSON.Feature {
+  static toGeoFeature(
+    env: Pick<ControlEnv, "log" | "_">,
+    data: MeasureData,
+  ): GeoJSON.Feature {
     return {
       type: CONST.GEOJSON.FEATURE,
       properties: {

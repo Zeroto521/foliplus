@@ -7,17 +7,18 @@ import {
   applyProjectionAll,
   notifyDeltas,
 } from "../apply.js";
-import { currentOpacity, intentVisibleOf } from "../projection.js";
+import { paintsNow } from "../paintAdapter.js";
+import { intentVisibleOf } from "../projection.js";
 import { saveState, setVisibleIntent } from "../state.js";
 import type { LayerUI } from "../surface.js";
+import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
 import {
-  applyRowView,
-  buildRowCell,
-  countTooltip,
-  writeRoleCount,
-  writeTriState,
-} from "./rowView.js";
-import { ROLE, folderOf, paintsAtZoom } from "#core/layer/index.js";
+  ROLE,
+  type RoleAggregates,
+  buildRoleAggregates,
+  folderOf,
+} from "#core/layer/index.js";
+import { setCheckboxState, triStateOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** The rows of one role, in DOM order. A panel that is gone has none — the
@@ -34,21 +35,20 @@ const getLayerItems = (ui: LayerUI, role: string): Element[] => {
   if (!container) return [];
   const inGroup =
     role === ROLE.BASE
-      ? `[data-layer-type="${ROLE.BASE}"]`
-      : `:not([data-layer-type="${ROLE.BASE}"])`;
+      ? `[${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"]`
+      : `:not([${CONST.DATA.LAYER_TYPE}="${ROLE.BASE}"])`;
   // Folder rows and role rows carry .foliplus-layer-item too,
   // but are group rows, not leaf layers — LEAF_ITEM excludes both so a role
   // count never counts a group as a layer.
   return Array.from(container.querySelectorAll(`${CONST.SEL.LEAF_ITEM}${inGroup}`));
 };
 
-/** Whether a base layer actually paints right now: on the map, inside its own
- *  zoom range, and not fully transparent. This is the observation the
- *  consumers asking "which basemap is on screen?" share — hatch, attribution
- *  and focus each used to assemble a different subset of these four facts. */
+/** Whether a base layer actually paints right now. The hatch, the attribution
+ *  and the focus pane must ask the same question of the same observation; the
+ *  six-factor gather lives in paintAdapter/visibilityQueryOf, so this name is
+ *  kept only as the local read point for those three callers. */
 const basePaints = (ui: LayerUI, layerInfo: LayerInfo): boolean =>
-  paintsAtZoom(ui.c.map, layerInfo.layer ?? ui.c.findLayer(layerInfo)) &&
-  currentOpacity(ui, layerInfo) > 0;
+  paintsNow(ui, layerInfo);
 
 /** A′ no-basemap hatch: paint on the map container and swap the role label
  *  to `no_base_map_label` when zero basemaps are visible. The hatch is CSS
@@ -71,7 +71,7 @@ const syncNoBasemap = (ui: LayerUI): void => {
   // thin stubs and teardown states have none) — the hatch is the contract,
   // the label is a cosmetic companion.
   const label = ui.uiContainer?.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[data-role="${ROLE.BASE}"] ${CONST.SEL.SEPARATOR_LABEL}`,
+    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${ROLE.BASE}"] ${CONST.SEL.SEPARATOR_LABEL}`,
   );
   if (label) {
     label.textContent = ui.T(anyBaseVisible ? "base_map_label" : "no_base_map_label");
@@ -153,7 +153,7 @@ const syncFolderRows = (
   const container = ui.uiContainer;
   if (!container) return;
   const rows = container.querySelectorAll(
-    `${CONST.SEL.FOLDER_ROW}[data-role="${role}"]`,
+    `${CONST.SEL.FOLDER_ROW}[${CONST.DATA.ROLE}="${role}"]`,
   );
   if (rows.length === 0) return;
   const agg = aggregates ?? roleAggregates(ui, role);
@@ -162,7 +162,10 @@ const syncFolderRows = (
     if (!folderKey) continue;
     const vis = agg.folders.get(folderKey) ?? { total: 0, on: 0 };
     const box = row.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    if (box) writeTriState(box, vis.total, vis.on);
+    // Same single tri-state paint the creation path used (now the shared
+    // ui/checkbox primitive), so an in-place refresh cannot drift from a
+    // freshly built header.
+    if (box) setCheckboxState(box, triStateOf(vis.total, vis.on));
     row.classList.toggle(CONST.CLASSES.ACTIVE, vis.on > 0);
     writeRoleCount(row, vis.total, vis.on);
   }
@@ -179,11 +182,11 @@ const syncFolderRows = (
  *  folder rows need the same table. */
 const syncToggleAll = (ui: LayerUI, role: string) => {
   const row = ui.uiContainer?.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[data-role="${role}"]`,
+    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`,
   );
   if (!row) return;
   const allCb = row.querySelector(
-    `[data-role="${CONST.TOGGLE_ALL_ROLE}"]`,
+    `[${CONST.DATA.ROLE}="${CONST.TOGGLE_ALL_ROLE}"]`,
   ) as HTMLInputElement | null;
   if (!allCb) return;
   writeToggleAllCheckbox(ui, allCb, role, roleAggregates(ui, role));
@@ -196,8 +199,9 @@ const writeToggleAllCheckbox = (
   c: RoleAggregates,
 ): void => {
   // One tri-state writer for every group row: the role header and the folder
-  // headers paint checked / indeterminate / aria-checked from the same rule.
-  writeTriState(allCb, c.total, c.on);
+  // headers paint checked / indeterminate / aria-checked from the same rule
+  // (the shared ui/checkbox primitive's setCheckboxState).
+  setCheckboxState(allCb, triStateOf(c.total, c.on));
   allCb.title = ui.T(
     allCb.checked || allCb.indeterminate
       ? "toggle_all_deselect_tooltip"
@@ -312,40 +316,45 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
   return true;
 };
 
-/** One role's visibility aggregates: the role total plus a per-folder map.
- *  Produced once per reconcile point and threaded down to every consumer
- *  (role header, folder rows) so a single click
- *  never recomputes the same table. */
-type RoleAggregates = {
-  total: number;
-  on: number;
-  folders: Map<string, { total: number; on: number }>;
+/** RoleAggregates is owned by the resolved-view aggregate core. */
+/** One table cache per LayerUI, keyed weakly so its lifetime IS the UI's:
+ *  two LayerControls on one page never share a count, and a torn-down control
+ *  leaves no entry behind. The cache is keyed by the instance's monotonic
+ *  `panelVersion`: every aggregate-affecting write bumps it through its own
+ *  funnel (applyDoc / setVisibleIntent / setAuthorVisible), so the cache does
+ *  not have to guess from hashed state whether a write happened. Folds never
+ *  bump — counts do not depend on them. */
+type AggregateCache = {
+  version: number;
+  tables: Map<string, RoleAggregates>;
 };
 
-/** One role's visibility aggregates in a single pass: the role total plus a
- *  per-folder map. Every group row of the role — the header and each folder
- *  header — reads this one table, so a click repaints F rows for O(L) work
- *  instead of F scans of L layers. The folder row's checkbox and count come
- *  from the same entry, so a role count and a folder count can never disagree
- *  about a member. */
+const aggregateCaches = new WeakMap<LayerUI, AggregateCache>();
+
+const emptyAggregates = (): RoleAggregates => ({ total: 0, on: 0, folders: new Map() });
+
+/** One role's visibility aggregates, derived from the cached tables while the
+ *  visibility-input version is unchanged. Every write that can change a count
+ *  bumps `ui.panelVersion` at its funnel; a fold never does. The same fold over
+ *  the same registry + `intentVisibleOf` reads therefore yields the same
+ *  table, without hashing state on every read. */
 const roleAggregates = (ui: LayerUI, role: string): RoleAggregates => {
-  const layout = ui.c.folderLayoutView;
-  const folders = new Map<string, { total: number; on: number }>();
-  let total = 0;
-  let on = 0;
-  for (const info of ui.c.layerRegistry.items) {
-    if (info.role !== role) continue;
-    total += 1;
-    const visible = intentVisibleOf(ui, info.id);
-    if (visible) on += 1;
-    const key = folderOf(layout, info);
-    if (!key) continue;
-    const agg = folders.get(key) ?? { total: 0, on: 0 };
-    agg.total += 1;
-    if (visible) agg.on += 1;
-    folders.set(key, agg);
+  // `?? 0` also gives a thinned test stub a stable version, so a cache built
+  // for a real UI is never reused by a stub whose field is missing.
+  const version = ui.panelVersion ?? 0;
+  const cache = aggregateCaches.get(ui);
+  if (cache?.version === version) {
+    return cache.tables.get(role) ?? emptyAggregates();
   }
-  return { total, on, folders };
+  // A thinned stub may have no order view at all: it has no layers to count,
+  // so serve an empty table instead of throwing inside the aggregate builder.
+  // A stub built without an order view and given one later MUST call
+  // bumpPanelVersion() itself — the empty table is cached at this version.
+  const tables = ui.c?.orderView
+    ? buildRoleAggregates(ui.c.orderView(), id => intentVisibleOf(ui, id))
+    : new Map<string, RoleAggregates>();
+  aggregateCaches.set(ui, { version, tables });
+  return tables.get(role) ?? emptyAggregates();
 };
 
 /** Set every live member of one folder visible/hidden. The same incremental
@@ -360,7 +369,7 @@ const setFolderVisible = (
   folderKey: string,
   visible: boolean,
 ): void => {
-  const layout = ui.c.folderLayoutView;
+  const layout = ui.c.folderView;
   const moved = new Map<string, ProjectionDelta>();
   for (const info of ui.c.layerRegistry.items) {
     if (info.role !== role) continue;

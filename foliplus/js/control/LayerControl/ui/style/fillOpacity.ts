@@ -7,7 +7,7 @@
 // modules, so importing back would close a cycle (import-x/no-cycle maxDepth 10).
 import { INTENT, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
-import { getDimension } from "./registry.js";
+import { getDimension } from "./dimensionRegistry.js";
 import { DIM } from "#core/layer/index.js";
 import { withUnit } from "#platform/format.js";
 import { numberInput } from "#ui/index.js";

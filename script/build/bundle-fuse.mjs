@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// script/build/bundle-fuse — an absolute brotli ceiling per artifact, so bloat a baseline diff would miss still fails
 /**
  * Bundle fuse — an absolute size ceiling over each dist artifact's brotli
  * size. Where `bundle-size-check` judges growth against a captured baseline,
@@ -40,7 +41,6 @@
  * reporting breaches that do not exist in what ships.
  */
 import { help } from "../args.mjs";
-import { FAIL, OK, STATUS, WARN } from "../glyph.mjs";
 import {
   EXIT_FUSE,
   EXIT_OK,
@@ -52,6 +52,7 @@ import {
   parseArgsWithBase,
   readSizes,
 } from "./bundle-size-lib.mjs";
+import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
 import { resolve } from "path";
 import { pathToFileURL } from "url";
 

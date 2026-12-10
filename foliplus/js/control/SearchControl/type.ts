@@ -3,11 +3,12 @@
 // to avoid a type-level circular dependency (index → event → index).
 import { type MODE, type SearchSource } from "./const.js";
 import type { SuggestItem } from "#core/geocode/index.js";
-import type { ListCursor } from "#core/interaction/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
 import type { Cache } from "#platform/cache.js";
 import type { Debounced } from "#platform/debounce.js";
 import type { Floating } from "#platform/floating.js";
+import type { Timers } from "#platform/type.js";
+import type { ListCursor } from "#ui/index.js";
 
 /** Search type: coordinate pair or address keyword. */
 type SearchType = (typeof MODE)[keyof typeof MODE];
@@ -79,7 +80,14 @@ interface SearchControl extends BaseControl {
   searchHistory: SearchHistoryEntry[];
   scrollTargets: Array<Element | Window>;
   repositionHandler: () => void;
-  addrAbortController: AbortController | null;
+  /** Request gate counters — one per async read path (see logic/request.ts). */
+  addrSeq: number;
+  suggestSeq: number;
+  reverseSeq: number;
+  /** True once destroyControl() ran; late async results must check it. */
+  disposed: boolean;
+  /** Layers this control created; teardown reclaims the whole set. */
+  ownedLayers: Set<L.Layer>;
   suggestAbortController: AbortController | null;
   marker: L.Marker | null;
   delIcon: L.Marker | null;
@@ -91,8 +99,7 @@ interface SearchControl extends BaseControl {
   /** Shared list cursor — paints ARIA / active class from selectedIdx. */
   listCursor?: ListCursor | null;
   lastSuggestFetch: number;
-  throttleTimer: ReturnType<typeof setTimeout> | null;
-  suggestSeq: number;
+  timers: Timers;
   currentItems: ResultItem[];
   /** Belt: opening this panel closes the open siblings of its exclusive group.
    *  Optional so logic-level tests that call bindEvents without buildDOM (which

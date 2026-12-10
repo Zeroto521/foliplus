@@ -8,9 +8,9 @@ async () => {
   // opacity should revert to the author default, so the only call that may
   // erase a value is an explicit delete.
   //
-  // The layer is registered WITHOUT styleSetters so it is user-owned:
+  // The layer is registered WITHOUT styleApply so it is user-owned:
   // deleteLayer dispatches by ownership (#499) — a component-owned layer
-  // (styleSetters present) only gets a LAYER_DELETED event and keeps its
+  // (styleApply present) only gets a LAYER_DELETED event and keeps its
   // stored state, while a user layer is retired and its record is pruned.
   const api = window.map?.foliplus?.LayerAPI;
   if (!api) return { error: "no LayerAPI" };
@@ -21,11 +21,11 @@ async () => {
   // every read rather than before any of this has happened.
   const stored = () => {
     const key = Object.keys(localStorage).find(k =>
-      k.startsWith("foliplus_layer_state_"),
+      k.startsWith("foliplus_layer_doc_"),
     );
     if (!key) return null;
     const record = JSON.parse(localStorage.getItem(key));
-    const entry = record && record.layers ? record.layers[id] : null;
+    const entry = record?.intent?.layers ? record.intent.layers[id] : null;
     return entry ? { opacity: entry.opacity, overrides: entry.overrides } : null;
   };
   const registered = () => api.layers.some(l => l.id === id);
@@ -35,7 +35,11 @@ async () => {
   // leaf, not a group: a group is a container row, and a container's style
   // panel is disabled by design.
   const makeOverlay = () =>
-    api.registerLayer({ id, name: "Delete Probe", layer: L.geoJSON() });
+    window.__layerCtrl.mgr.registerLayer({
+      id,
+      name: "Delete Probe",
+      layer: L.geoJSON(),
+    });
   makeOverlay();
   const row = document.querySelector(`.foliplus-layer-item[data-layer-id="${id}"]`);
   if (!row) return { error: "row not rendered", registered: registered() };

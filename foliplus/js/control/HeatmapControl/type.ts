@@ -46,13 +46,22 @@ interface SelectedPoint {
   marker: L.Marker;
 }
 
+/** The Python CONFIG style defaults snapshotted at init, so Reset restores
+ *  exactly what construction started from (never localStorage). */
+interface StyleDefaults {
+  labelShow: boolean;
+  labelColor: string;
+  labelSize: number;
+  labelFormat: NumberStyle;
+  borderWeight: number;
+  borderColor: string;
+}
+
 /** Persisted heatmap configuration (survives page reload). */
 interface SavedConfig {
-  /** Shape version stamp (positive integer). Absent on records persisted
-   * before the versioned format shipped; readers treat an absent or older
-   * value the same way — the fields below are the source of truth, so a
-   * legacy record without a version is applied as-is (no migration, no
-   * bump-on-read). */
+  /** Shape version stamp (positive integer). Only the current envelope
+   * version is read; a pre-envelope or older/unknown-version record is
+   * discarded, so the fields below never carry upgraded old data. */
   version?: number;
   layerId?: string | null;
   agg?: string;
@@ -75,4 +84,5 @@ export type {
   HeatmapPointMarker,
   SavedConfig,
   SelectedPoint,
+  StyleDefaults,
 };

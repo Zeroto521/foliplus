@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from conftest import _js, heatmap_ready, snippet, use_page
 
-from .helper import _make_page
+from .helper import _make_page, wait_layer_dropdown_trigger
 
 
 class TestHeatmapControlSelectionBrowser:
@@ -141,11 +141,14 @@ class TestHeatmapControlSelectionBrowser:
 
             assert not errors, f"JS errors: {errors}"
 
-    def test_clear_keeps_panel_expanded_and_focuses_clear(self, browser, tmp_path):
-        """Clear restores the declaration without collapsing the panel.
+    def test_clear_keeps_panel_expanded_and_focuses_a_visible_control(
+        self, browser, tmp_path
+    ):
+        """Clear keeps the panel expanded and never drops focus on <body>.
 
-        The restored source keeps the Clear row visible, so focus stays on its
-        own button; the hidden-button fallback is covered by the unit test.
+        A true clear leaves no source selected, so the Clear row itself is
+        hidden; the shared reset focus policy then hands focus to the layer
+        dropdown trigger (the first usable control).
         """
         with use_page(_make_page, browser, tmp_path, num_layers=1) as (page, errors):
             page.evaluate(_js("HeatmapControl/click_toggle_button"))
@@ -161,8 +164,19 @@ class TestHeatmapControlSelectionBrowser:
             assert state["expanded"] is True, (
                 f"Clear must keep the heatmap panel expanded: {state}"
             )
-            assert state["focusIsClear"] is True, (
-                f"Clear must keep focus on its own button: {state}"
+            assert state["focusIsClear"] is False, (
+                f"the hidden Clear button must not claim focus: {state}"
+            )
+            focus_is_trigger = page.evaluate(
+                "() => {"
+                " const select = document.querySelector('select[data-heatmap-layer]');"
+                " const trigger = select && select.parentElement"
+                "   && select.parentElement.querySelector('button');"
+                " return !!trigger && document.activeElement === trigger;"
+                "}"
+            )
+            assert focus_is_trigger, (
+                "focus should fall to the layer dropdown trigger, not <body>"
             )
             assert not errors, f"JS errors: {errors}"
 
@@ -272,10 +286,15 @@ class TestHeatmapControlSelectionBrowser:
             )
             assert not errors, f"JS errors: {errors}"
 
-    def test_clear_restores_the_declaration_in_the_same_session(
+    def test_clear_does_not_restore_the_declaration_in_the_same_session(
         self, browser, tmp_path
     ):
-        """Clear drops the record and re-opens the declaration, no reload needed."""
+        """Clear is the user's decision; the declaration reapplies on reload.
+
+        The record is deleted, so a fresh session applies the Python starting
+        state again, but the session that pressed Clear stays cleared: the
+        rebuild must not re-select the declared layer and redraw it.
+        """
         with use_page(
             _make_page,
             browser,
@@ -296,6 +315,7 @@ class TestHeatmapControlSelectionBrowser:
             declared = page.evaluate(
                 _js("HeatmapControl/read_manager_auto_select_state")
             )["selectedLayerId"]
+            assert declared is not None, "the declared layer should start selected"
 
             page.evaluate(_js("HeatmapControl/click_clear_button"))
             page.wait_for_selector(
@@ -309,18 +329,14 @@ class TestHeatmapControlSelectionBrowser:
             assert page.evaluate(_js("HeatmapControl/heatmap_storage_absent")), (
                 "Clear must delete the persisted record"
             )
-            # Clear restores the declaration in the same session (no reopen):
-            # the source is selected again and the canvas is redrawn, so the
-            # row stays filterable.
-            assert cleared["selectedLayerId"] == declared, (
-                f"the declaration should come back after Clear: {cleared}"
+            assert cleared["selectedLayerId"] is None, (
+                f"Clear must not re-select the declared layer: {cleared}"
             )
-            assert cleared["hasCachedFeatures"] is True, (
-                f"Clear must redraw the declared layer: {cleared}"
+            assert cleared["hasCachedFeatures"] is False, (
+                f"Clear must not redraw the declared layer: {cleared}"
             )
-            canvases = page.evaluate(snippet("HeatmapControl/selection_canvas_hidden"))
-            assert canvases and not all(canvases), (
-                f"the heatmap canvas should be visible after Clear + reopen: {canvases}"
+            assert cleared["extraBodyHidden"] is True, (
+                f"the source rows should be hidden after Clear: {cleared}"
             )
             assert not errors, f"JS errors: {errors}"
 
@@ -352,4 +368,64 @@ class TestHeatmapControlSelectionBrowser:
             assert state["selectedLayerId"] == other["id"], (
                 "the persisted layer must beat the Python declaration"
             )
+            assert not errors, f"JS errors: {errors}"
+
+    def test_dropdown_selected_highlight_fills_the_row(self, browser, tmp_path):
+        """The selected option's highlight reaches the popup's inner border edge.
+
+        Regression (2026-11-27): the shared scrollbar recipe reserved a stable
+        gutter lane on the dropdown list even while it fit, so the option row
+        (width: 100% of the scrollport) stopped one lane (~10px) short of the
+        list's inner right border. The row paints both the selected wash and the
+        3px emphasis bar, so the highlight ended in a blank strip on the right
+        while the left bar stayed flush. The list now keeps the thin lane with an
+        auto gutter, so the row's border box coincides with the list's content
+        box and the former gap zone is painted by the row itself.
+        """
+        with use_page(
+            _make_page, browser, tmp_path, expose_ctrl=True, num_layers=3
+        ) as (page, errors):
+            page.evaluate(_js("HeatmapControl/click_toggle_button"))
+            page.wait_for_selector(
+                ".foliplus-heatmap-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            heatmap_ready(page)
+            wait_layer_dropdown_trigger(page)
+            picked = page.evaluate(_js("HeatmapControl/pick_layer"), "Points 0")
+            assert picked["ok"], picked
+            # Re-open the popup so the picked layer is the aria-selected row.
+            wait_layer_dropdown_trigger(page)
+            opened = page.evaluate(_js("HeatmapControl/open_layer_dropdown"))
+            assert opened["ok"], opened
+            page.wait_for_selector(
+                ".foliplus-dropdown-list:visible", state="visible", timeout=5000
+            )
+            # The popup fades/slides in; measure the settled box.
+            page.wait_for_timeout(350)
+            got = page.evaluate(_js("HeatmapControl/measure_dropdown_highlight"))
+            assert got["ok"], got
+            assert got["row"]["ariaSelected"] == "true", got
+
+            # The row paints the highlight, so its border box must span the
+            # popup's whole content box: zero gap at both ends, not just left.
+            # These are semantic (paint coverage), not the gutter mechanism —
+            # any fix that makes the row full-bleed passes.
+            assert got["gapLeft"] <= 0.5, (
+                f"highlight starts {got['gapLeft']}px inside the content box"
+            )
+            assert got["gapRight"] <= 0.5, (
+                f"highlight stops {got['gapRight']}px before the content box edge "
+                "(a reserved gutter lane shows up as the row's right edge)"
+            )
+            # The row is the paint target at both ends of the content box.
+            assert got["rowIsPaintAtLeft"], got
+            assert got["rowIsPaintAtRight"], got
+            # The emphasis bar is an inset shadow drawn from the row's own left
+            # edge, so a zero left gap keeps it flush with the list's border.
+            assert "inset" in got["row"]["boxShadow"], got
+            assert got["row"]["barWidth"] > 0, got
+            # And the selected wash is actually painted, not a transparent row.
+            assert got["row"]["background"] not in ("", "rgba(0, 0, 0, 0)"), got
             assert not errors, f"JS errors: {errors}"

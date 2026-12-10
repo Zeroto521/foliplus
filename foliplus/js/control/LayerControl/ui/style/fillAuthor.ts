@@ -18,7 +18,7 @@ const authorFill = (ui: LayerUI, layerId: string): AuthorFill | null =>
 
 /** Does the layer paint its own fill per feature?
  *
- *  The answer is Python's: `CONFIG.data[].fillAuthor` is computed once at
+ *  The answer is Python's: `CONFIG.data[].fill_author` is computed once at
  *  render time from the GeoJson features' `__folium_color` (explore output)
  *  and the colormap the author mounted on the map, so the panel never walks
  *  the layer. A layer without the key keeps the normal single-color modes
@@ -41,7 +41,7 @@ const paintsPerFeatureFill = (ui: LayerUI, layerId: string): boolean =>
  *  to route the color basemap's fill to `showSolidBasemap` instead of walking
  *  leaves. The gate (`layerCanFill`) reads the capability, not this. */
 const isColorBasemap = (layerInfo: LayerInfo | undefined): boolean => {
-  if (!layerInfo || layerInfo.styleSetters) return false;
+  if (!layerInfo || typeof layerInfo.styleApply === "function") return false;
   return Boolean(layerInfo.color) && layerInfo.role === ROLE.BASE;
 };
 

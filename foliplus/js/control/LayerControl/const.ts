@@ -1,7 +1,14 @@
-import { FOCUS_Z, LABEL_PANE_PREFIX } from "#core/layer/index.js";
-import { NUMBER_FORMAT } from "#platform/format.js";
-import { scopedStorageKey } from "#platform/storage.js";
+// control/LayerControl/const — CSS class names, pane ids, debounce intervals and the one persisted-state storage key the layer control reads.
 import {
+  FOCUS_Z,
+  LABEL_PANE_PREFIX,
+  SAVE_DEBOUNCE_MS,
+  SIZE,
+  layerDocKeyOf,
+} from "#core/layer/index.js";
+import { NUMBER_FORMAT } from "#platform/format.js";
+import {
+  CHECKBOX_CLASS,
   DEFAULT_LABEL_COLOR,
   LABEL_CLASS,
   LABEL_SIZE,
@@ -14,36 +21,18 @@ const ENFORCE_ORDER_DEBOUNCE_MS = 50;
  *  re-derive pass. Same 50 ms as the order-enforce debounce, so a batch of
  *  registrations settles in one frame instead of N. */
 const INVALIDATE_DERIVED_DEBOUNCE_MS = 50;
-/** One debounce for every persisted dimension -- the record is written whole,
- *  so there is a single timer rather than one per dimension. */
-const SAVE_DEBOUNCE_MS = 100;
+/* SAVE_DEBOUNCE_MS is re-exported from core: the LayerDoc record owns the one
+ *  timer, so the 100 ms value has a single declaration (model/layerDoc.ts). */
 
 /** Drag hint cooldown. */
 const DRAG = { HINT_COOLDOWN_MS: 800 };
 
-/** Persistent storage key. One record per map container, so multi-map pages
- *  keep their state separate and a new dimension is added by extending the
- *  record rather than by introducing a new key. */
-const STORAGE = { KEY: scopedStorageKey(map, "layer_state") };
+/** The one aggregated LayerDoc key for this map (order + intent + ui). */
+const STORAGE = { KEY: layerDocKeyOf(map) };
 
 /** Color map layer. */
 const SOLID_BASEMAP_ID = "foliplus_color_map";
 const COLOR = { DEFAULT: "#cccccc" };
-
-/** Shared bounds for a layer's fixed pixel radius (CircleMarker only). One
- *  home so the number field, the persistence parser and the write path cannot
- *  drift apart. */
-const SIZE = {
-  MIN: 1,
-  MAX: 64,
-  STEP: 1,
-  /** The value an empty entry lands on. Matches the `CircleMarker` radius an
-   *  author gets without specifying one (folium 0.20.0 and Leaflet both
-   *  default to 10), so a cleared field returns to where a freshly drawn,
-   *  un-declared marker sits. Only reachable through the invalid-input branch
-   *  and the no-leaf fallback — never a bound. */
-  DEFAULT: 10,
-} as const;
 
 /** Defaults for the value-based fill (the fill row). The method / scheme
  *  values only seed the first ramp a user switches to (a stored
@@ -100,7 +89,7 @@ const CLASSES = {
   /** The control shell class (the container every layer row floats over). */
   CTRL: "foliplus-layer-ctrl",
   ACTIVE: "foliplus-active",
-  CHECKBOX: "foliplus-checkbox",
+  CHECKBOX: CHECKBOX_CLASS.WRAPPER,
   /** The row's leading rail: the grid slot that holds the fold chevron (role /
    *  folder rows), the layer tree-line (├/└, root dash) and the hover drag
    *  grip. One slot, three occupants by row kind — never renamed again. */
@@ -113,6 +102,14 @@ const CLASSES = {
   FOLDER_ROW: "foliplus-layer-item-folder",
   /** Folder row name label. */
   FOLDER_LABEL: "foliplus-layer-label-folder",
+  /** The row identity: EVERY row in the panel (layer, folder, group, role) carries
+   *  this class. CSS rules that mean "any row" (the more-btn hover/active wake,
+   *  the drag grip, the interaction recipe) select on it, so a new row kind cannot
+   *  silently miss a rule that was written against LAYER_ITEM alone. The narrow
+   *  LAYER_ITEM class keeps its "a layer row" meaning; anything that genuinely
+   *  means "a data layer row" (not a folder, not the role header) continues to
+   *  select on it. */
+  ROW: "foliplus-row",
   /** Role (section) row container — the overlay/base group header. */
   ROLE_ROW: "foliplus-layer-role",
   /** Tree-line node inside a folder member's rail (static state). */
@@ -155,6 +152,8 @@ const CLASSES = {
   FILTER_HIDDEN: "foliplus-feature-filtered",
   MORE_BTN: "foliplus-layer-more-btn",
   MORE_MENU: "foliplus-layer-more-menu",
+  /** State class on the open overflow menu; CSS keys on ".MORE_MENU.OPEN". */
+  MORE_MENU_OPEN: "open",
   /** The overflow menu opened above its owning row (flipped because the
    *  row is near the panel's bottom edge). */
   MORE_MENU_UP: "foliplus-layer-more-menu-up",
@@ -379,10 +378,20 @@ const DATA = {
   TITLE: "data-item-title",
   /** The role (overlay/base) a row belongs to. */
   ROLE: "data-role",
+  /** The role stamped on a leaf layer row (overlay/base). */
+  LAYER_TYPE: "data-layer-type",
+  /** The overflow-menu action key; values come from ACTION. */
+  ACTION: "data-action",
   /** The normalized folder key a row belongs to (folder rows and their members). */
   FOLDER_KEY: "data-folder-key",
+  /** Branch key stamped on a MEMBER row from the resolved View. DOM is an id
+   *  read face: drag reads this instead of walking siblings for ownership. */
+  MEMBER_OF: "data-member-of",
   /** The folder's display name (folder rows only). */
   FOLDER_NAME: "data-folder-name",
+  /** The order-document node key of a row (layer, folder, or group); the
+   *  keyboard reorder reads this so a folder row steps its whole branch. */
+  ORDER_KEY: "data-order-key",
 };
 
 /** Overflow-menu action values (data-action). */
@@ -396,7 +405,7 @@ const ACTION = {
   FILTER_LAYER: "filter-layer",
   ATTRS_LAYER: "layer-attributes",
   DELETE_LAYER: "delete-layer",
-  /** Explicitly delete the folder block a row belongs to. The row's layer keeps its folder until this fires; then every member is promoted to root and the folder key is removed. data-action value only — the menu renders the entry when the row's layer has a folder. */
+  /** Explicitly delete the folder branch a row belongs to. The row's layer keeps its folder until this fires; then every member is promoted to root and the folder key is removed. data-action value only — the menu renders the entry when the row's layer has a folder. */
   DELETE_FOLDER: "delete-folder",
   /** Role menu: create a new folder inside this role. */
   NEW_FOLDER: "new-folder",

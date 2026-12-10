@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// script/check/value-kind-literal — persisted value-kind literals come from VALUE_KIND, never a drifting string
 /**
  * Guard: bare VALUE_KIND literal drift over the by-value style surface.
  *
@@ -45,7 +46,7 @@ import ts from "typescript";
 const KIND_LITERALS = new Set(["numeric", "category"]);
 
 /** Files with a DIFFERENT kind vocabulary (never VALUE_KIND drift). */
-const EXCLUDE_FILES = new Set(["foliplus/js/core/layer/filterFeature.ts"]);
+const EXCLUDE_FILES = new Set(["foliplus/js/core/layer/resolve/filterFeature.ts"]);
 
 /** Files that may legitimately hold the literals (they define the constant). */
 const WHITELIST_FILES = new Set(["foliplus/js/core/value/valueKind.ts"]);

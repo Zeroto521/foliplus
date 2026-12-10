@@ -13,7 +13,7 @@ fixtures => {
         geometry: { type: "Point", coordinates: [lng + i * 0.01, 26.08 + i * 0.01] },
       })),
     });
-    api.registerLayer({ id, name, layer: geo });
+    window.__layerCtrl.mgr.registerLayer({ id, name, layer: geo });
     return geo;
   };
 
@@ -123,7 +123,7 @@ fixtures => {
       { name: "op-probe-node" },
       { name: "op-probe-label", isLabel: true },
     ],
-    styleSetters: { labelShow: () => {} },
+    styleApply: () => {},
     styleProvider: () => ({ labelShow: true }),
   });
   managed.register();
@@ -144,7 +144,11 @@ fixtures => {
   const hollowGeo = L.geoJson(fixtures.hollow, {
     style: { fillOpacity: 0, color: "#000", weight: 2 },
   });
-  api.registerLayer({ id: "op_hollow", name: "Hollow", layer: hollowGeo });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "op_hollow",
+    name: "Hollow",
+    layer: hollowGeo,
+  });
   ctrl.mgr.enforceOrder();
   const hollowPane = paneOf(hollowGeo);
   setOpacityViaSlider("op_hollow");
@@ -160,10 +164,14 @@ fixtures => {
   // double-compound) and the label canvas carries the layerAlpha. A neighbor
   // layer's label pane is unaffected (per-layer pane, not shared).
   const annotatedGeo = L.geoJson(fixtures.annotated);
-  api.registerLayer({ id: "op_annotated", name: "Annotated", layer: annotatedGeo });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "op_annotated",
+    name: "Annotated",
+    layer: annotatedGeo,
+  });
   // A neighbor layer with its own label, so we can assert isolation.
   const neighborGeo = L.geoJson(fixtures.neighbor);
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: "op_annotated_nb",
     name: "AnnotatedNb",
     layer: neighborGeo,

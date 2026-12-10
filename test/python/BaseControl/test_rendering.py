@@ -1,16 +1,21 @@
-"""Rendering tests for BaseControl — shared assets, stylesheet tokens, panel CSS."""
+"""Rendering tests for BaseControl — shared assets, stylesheet tokens, panel CSS and the button radius guard."""
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 import folium
 from conftest import (
+    _js,
+    make_browser_page,
     read_css,
     read_css_dir,
     render,
     render_control,
+    use_page,
 )
+from PIL import Image
 
 from foliplus import FullscreenControl, HeatmapControl, LayerControl, SearchControl
 
@@ -45,7 +50,7 @@ class TestBaseControlRendering:
 
     def test_includes_runtime_js(self, base_map: folium.Map):
         html = render_control(SearchControl())
-        # Locale tables are bundled once per map into window.foliplus._TABLES
+        # Locale tables are bundled once per map into window.foliplus.localeTables
         assert '"locale.name": "English"' in html
         assert '"locale.name": "中文"' in html
 
@@ -58,7 +63,7 @@ class TestBaseControlRendering:
     def test_component_tables_injected(self, base_map: folium.Map):
         """Per-component locale tables are injected in the shared header."""
         html = render_control(SearchControl())
-        assert "window.foliplus._COMPONENT_TABLES" in html
+        assert "window.foliplus.componentTables" in html
 
     def test_shared_assets_deduplicated(self, base_map: folium.Map):
         """Shared assets (runtime.js, the merged stylesheet, locale tables) are injected only once per map."""
@@ -68,10 +73,105 @@ class TestBaseControlRendering:
 
         html = render(base_map)
         # Shared locale tables table definition is injected exactly once
-        assert html.count("window.foliplus._TABLES = {") == 1
-        assert html.count("window.foliplus._COMPONENT_TABLES = {") == 1
+        assert html.count("window.foliplus.localeTables = {") == 1
+        assert html.count("window.foliplus.componentTables = {") == 1
         # Common CSS root custom properties definition is injected exactly once
         assert html.count("--foliplus-ctrl-bg:") == 1
+
+    def test_shared_assets_survive_a_foreign_name_collision(self, base_map: folium.Map):
+        """A foreign header child named foliplus_shared must not suppress the runtime bundle."""
+        from branca.element import Element
+
+        from foliplus._asset import _SHARED_ASSETS_NAME
+
+        author = Element("<meta name='author-owned' content='1'>")
+        base_map.get_root().header.add_child(author, name=_SHARED_ASSETS_NAME)
+        SearchControl().add_to(base_map)
+        LayerControl().add_to(base_map)
+
+        html = render(base_map)
+        # The author's element is kept ...
+        assert "author-owned" in html
+        # ... and the shared bundle is still injected exactly once.
+        assert html.count("window.foliplus.localeTables = {") == 1
+
+    def test_shared_assets_keep_the_canonical_name_without_a_collision(
+        self, base_map: folium.Map
+    ):
+        """No foreign child: the bundle owns the canonical header name."""
+        from foliplus._asset import _SHARED_ASSETS_NAME
+        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
+
+        SearchControl().add_to(base_map)
+        render(base_map)
+
+        children = base_map.get_root().header._children
+        assert (
+            getattr(children[_SHARED_ASSETS_NAME], _SHARED_ASSETS_MARKER, False) is True
+        )
+        assert not any(name.startswith(f"{_SHARED_ASSETS_NAME}_") for name in children)
+
+    def test_shared_assets_suffix_the_name_under_a_foreign_collision(
+        self, base_map: folium.Map
+    ):
+        """The author keeps the canonical name; the bundle takes the first suffix."""
+        from branca.element import Element
+
+        from foliplus._asset import _SHARED_ASSETS_NAME
+        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
+
+        author = Element("<meta name='author-owned' content='1'>")
+        header = base_map.get_root().header
+        header.add_child(author, name=_SHARED_ASSETS_NAME)
+        SearchControl().add_to(base_map)
+        render(base_map)
+
+        assert header._children[_SHARED_ASSETS_NAME] is author
+        bundle = header._children[f"{_SHARED_ASSETS_NAME}_1"]
+        assert getattr(bundle, _SHARED_ASSETS_MARKER, False) is True
+
+    def test_shared_assets_marker_survives_pickle(self, base_map: folium.Map):
+        """branca's pickle round-trip must preserve the identity marker."""
+        import pickle
+
+        from foliplus._asset import _SHARED_ASSETS_NAME
+        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
+
+        SearchControl().add_to(base_map)
+        render(base_map)
+        bundle = base_map.get_root().header._children[_SHARED_ASSETS_NAME]
+
+        restored = pickle.loads(pickle.dumps(bundle))
+        assert getattr(restored, _SHARED_ASSETS_MARKER, False) is True
+
+    def test_shared_assets_recover_after_a_late_canonical_overwrite(
+        self, base_map: folium.Map
+    ):
+        """A late author overwrite loses the marker; the next control must still
+        leave exactly one bundle on the page."""
+        from branca.element import Element
+
+        from foliplus._asset import _SHARED_ASSETS_NAME
+        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
+
+        header = base_map.get_root().header
+        SearchControl().add_to(base_map)
+        render(base_map)
+        author = Element("<meta name='late-author' content='1'>")
+        # branca's add_child assigns by name, so this replaces the bundle.
+        header.add_child(author, name=_SHARED_ASSETS_NAME)
+
+        LayerControl().add_to(base_map)
+        html = render(base_map)
+
+        assert header._children[_SHARED_ASSETS_NAME] is author
+        bundles = [
+            child
+            for child in header._children.values()
+            if getattr(child, _SHARED_ASSETS_MARKER, False)
+        ]
+        assert len(bundles) == 1
+        assert html.count("window.foliplus.localeTables = {") == 1
 
     # ── shared stylesheet design tokens ──
 
@@ -304,3 +404,98 @@ class TestBaseControlRendering:
         block = css[idx : css.index("}", idx)]
         assert "var(--foliplus-focus-ring)" in block
         assert "box-shadow var(--foliplus-transition-fast)" in block
+
+
+class TestButtonRadiusBrowser:
+    """Guard: foliplus button :hover keeps its radius under Bootstrap."""
+
+    # --foliplus-radius-sm resolves through --foliplus-size-4 (4px).
+    RADIUS_SM = "4px"
+
+    @staticmethod
+    def _make_page(browser, tmp_path):
+        m = folium.Map(location=[26.08, 119.30], zoom_start=12)
+        # Any foliplus control injects the shared stylesheet into the page;
+        # without one the foliplus CSS never ships and the buttons would
+        # render with Bootstrap's reset alone.
+        LayerControl().add_to(m)
+        html = m.get_root().render()
+        page, errors = make_browser_page(browser, tmp_path, html, "btn_radius")
+        # Inject the three button kinds the guard covers (shared snippet).
+        assert page.evaluate(_js("BaseControl/button_probe")) == [
+            "tb",
+            "tool",
+            "panel",
+        ]
+        return page, errors
+
+    def _radius(self, page, selector: str) -> str:
+        return page.evaluate(_js("BaseControl/read_border_radius"), selector)
+
+    def _corner_pink_counts(self, page, selector: str) -> list[int]:
+        """Per-corner pink-pixel counts (6x6 block) of the hovered button.
+
+        A square corner (radius 0) is fully pink under :hover (accent-light
+        fills the whole box); a rounded corner leaves the corner pixels
+        unpainted. 'pink' = --foliplus-accent-light (#fde8e8), tolerance 24.
+        Uses the element screenshot so the `:hover` transform scale is
+        included in the sampled box (a layout-bounding-box clip would shift
+        the corners off the rendered glyph).
+        """
+        shot = page.locator(selector).screenshot()
+        img = Image.open(io.BytesIO(shot)).convert("RGB")
+        w, h = img.size
+        size = 6
+        corners = [(0, 0), (w - size, 0), (0, h - size), (w - size, h - size)]
+        counts = []
+        for cx, cy in corners:
+            n = 0
+            for dx in range(size):
+                for dy in range(size):
+                    r, g, b = img.getpixel((cx + dx, cy + dy))
+                    if (
+                        abs(r - 0xFD) <= 24
+                        and abs(g - 0xE8) <= 24
+                        and abs(b - 0xE8) <= 24
+                    ):
+                        n += 1
+            counts.append(n)
+        return counts
+
+    def test_radius_under_bootstrap(self, browser, tmp_path):
+        """Toggle keeps 4px radius on hover; tool flips 0 -> 4; panel stays 4."""
+        with use_page(self._make_page, browser, tmp_path) as (page, errors):
+            # toggle: rounded at rest, rounded on hover (Bootstrap reset must not win)
+            assert self._radius(page, "#tb") == self.RADIUS_SM
+            page.hover("#tb")
+            assert self._radius(page, "#tb") == self.RADIUS_SM
+            # tool: square at rest, rounded on hover
+            assert self._radius(page, "#tool") == "0px"
+            page.hover("#tool")
+            assert self._radius(page, "#tool") == self.RADIUS_SM
+            # panel: rounded at rest
+            assert self._radius(page, "#panel") == self.RADIUS_SM
+            assert not errors, f"JS errors: {errors}"
+
+    def test_hover_corners_paint_rounded_under_bootstrap(self, browser, tmp_path):
+        """Visual pin: hovered corners are not fully pink (radius not zero)."""
+        with use_page(self._make_page, browser, tmp_path) as (page, errors):
+            for sel in ("#tb", "#tool", "#panel"):
+                page.hover(sel)
+                # Wait for the hover transition to actually finish
+                # (background-color reaches accent-light) instead of a fixed
+                # timeout. A mid-transition screenshot reads a partially-filled
+                # blend whose corners are not yet full pink, which flakes the
+                # corner-pink density check on raster timing.
+                page.wait_for_function(
+                    _js("BaseControl/wait_button_hover_settled"),
+                    arg=sel,
+                    timeout=5000,
+                )
+                counts = self._corner_pink_counts(page, sel)
+                # A square corner would be all 36 pink; rounded corners leave gaps.
+                assert all(c < 36 for c in counts), (
+                    f"{sel}: corner fully pink under Bootstrap ({counts}) — "
+                    "border-radius lost to the host button reset"
+                )
+            assert not errors, f"JS errors: {errors}"

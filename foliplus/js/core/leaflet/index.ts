@@ -1,10 +1,8 @@
 // Leaflet-touching shared modules — the Leaflet-facing side of the shared
 // layer. Kept out of platform/ so the platform layer stays DOM/map-pure.
 export {
-  DEL_ICON_CHAR,
   DEL_ICON_MARKER_ANCHOR,
   DEL_ICON_SELECTOR,
-  DEL_ICON_Z_OFFSET,
   attachDelClick,
   bindDelIconToPopup,
   hideDelIcons,
@@ -21,50 +19,42 @@ export {
 export { cancelMapPaneTranslate } from "./domAdapter.js";
 export { bindMapEvents, unbindMapEvents } from "./mapEvent.js";
 export type { MapEventHandlers } from "./type.js";
+// Kept as a core-barrel alias: main moved this symbol here in #1499; its
+// implementation now lives in ui/panel/host.ts (core may read the ui tier).
+export { adjustPanelZIndex } from "#ui/index.js";
+export { bindMapSync } from "./mapSync.js";
+export { isolatePanelElement } from "./panelIsolation.js";
+export { panelOverlayFor } from "./panelOverlay.js";
 export {
-  DEFAULT_DISMISS,
-  attachPanel,
-  bindPanelPress,
-  createPanel,
-} from "./panelController.js";
-export type { Dismiss, PanelController, PanelSpec } from "./panelController.js";
-export {
-  ROW_PANEL_EDGE,
-  ROW_PANEL_MIN_HEIGHT,
-  ROW_PANEL_TOP_INSET,
-  adjustPanelZIndex,
-  bindFoldOverlay,
-  bindFoldToggle,
-  bindMapSync,
-  bindOutsideCollapse,
-  bindPanelToggle,
-  createFoldControl,
-  createPanelControl,
-  createPanelHeader,
-  createRowPanel,
-  pinRowPanel,
-  unpinRowPanel,
-} from "./panel.js";
-export {
-  applyIconToLeaves,
-  registerIconReplay,
-  unregisterIconReplay,
   applyIconColorToLeaves,
-  authorGlyphColorOf,
-  authorIconOf,
+  applyIconToLeaves,
   applyMarkerColorToLeaves,
+  planIconPaint,
+  registerIconReplay,
+  resetIconLeaves,
+  unregisterIconReplay,
+} from "./markerIcon/index.js";
+export {
+  authorGlyphColorOf,
   authorGlyphName,
   authorGlyphPrefix,
-  buildMarkerIcon,
+  authorIconOf,
+  authorMarkerColor,
+  authorMarkerColorHex,
   captureAuthorIcon,
   isIconLeaf,
-  resetIconLeaves,
-} from "./markerIcon.js";
-export type { AuthorGlyph } from "./markerIcon.js";
-export { MARKER_COLOR_PRESET_HEX, presetNameOfHex } from "./markerColorPreset.js";
+  resolveChassisPaint,
+} from "./markerIcon/index.js";
+export type { AuthorGlyph, IconPaintPlan } from "./markerIcon/index.js";
+export { buildMarkerIcon } from "./markerIcon/index.js";
+
+export {
+  MARKER_COLOR_PRESET_HEX,
+  markerColorHexOf,
+  presetNameOfHex,
+} from "./markerColorPreset.js";
 export {
   PICKER_GLYPHS,
-  GLYPH_PREFIXES,
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
   glyphAvailable,
@@ -73,13 +63,7 @@ export {
   resolveGlyph,
 } from "./glyphSource.js";
 export type { GlyphPrefix } from "./glyphSource.js";
-export {
-  DIVICON_CLASS_NAMES,
-  DIVICON_SHAPES,
-  divIconClassNameOf,
-  isAllowedIconUrl,
-  isDivIconGlyph,
-} from "./iconSource.js";
+export { divIconClassNameOf, isAllowedIconUrl } from "./iconSource.js";
 export {
   bindControlZoomRange,
   intersectsMapZoom,

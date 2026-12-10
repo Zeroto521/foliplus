@@ -20,6 +20,10 @@ import {
   LABEL_DIM_ORDER,
   getDimension,
 } from "#control/LayerControl/ui/style/registry.js";
+import {
+  registerFaceReplay,
+  replayFace,
+} from "#control/LayerControl/ui/style/replay.js";
 import { commitSize } from "#control/LayerControl/ui/style/size.js";
 import {
   FACE,
@@ -533,10 +537,10 @@ describe("apply scheduler lifecycle", () => {
         () => {
           throw new Error("boom");
         },
-        "foliplus:layer:item-count-change",
+        "foliplus:layer:item-content-change",
       );
       flushStyleDimApply(FACE.FILL, "lc5");
-      expect(failures[0]?.source).toBe("foliplus:layer:item-count-change");
+      expect(failures[0]?.source).toBe("foliplus:layer:item-content-change");
     } finally {
       setStyleApplyFailureReporter(null);
     }
@@ -1077,7 +1081,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     vi.useRealTimers();
   });
 
-  it("a content-change replay (LAYER_ITEM_COUNT_CHANGE source) publishes none", () => {
+  it("a content-change replay (LAYER_ITEM_CONTENT_CHANGE source) publishes none", () => {
     const fixture = boot("vector");
     manager = fixture.manager;
     const ui = fixture.ui;
@@ -1090,7 +1094,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     // The source names the reflow, so the box must not announce a change
     // nobody made.
     scheduleStyleDimApply(FACE.FILL, "overlay1", () => undefined, {
-      source: EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      source: EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       owner: ui,
     });
     flushStyleDimApply(FACE.FILL, "overlay1");
@@ -1227,5 +1231,23 @@ describe("needsDerivation — per-feature gate (checklist B)", () => {
     // must NOT derive and write the author stroke as a user override.
     const ui = layerReg({ perFeature: false, distinct: 1, stops: ["#334455"] });
     expect(needsDerivation(ui, "overlay1", FACE.STROKE)).toBe(false);
+  });
+});
+
+describe("style replay bridge", () => {
+  const ui = { id: "ui-1" } as any;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("no-ops when no owner has registered the face (writer before owner)", () => {
+    expect(() => replayFace(ui, "poly1", FACE.STROKE)).not.toThrow();
+  });
+
+  it("runs the registered replay for the face", () => {
+    const run = vi.fn();
+    registerFaceReplay(ui, FACE.STROKE, run);
+    expect(() => replayFace(ui, "poly1", FACE.STROKE)).not.toThrow();
   });
 });

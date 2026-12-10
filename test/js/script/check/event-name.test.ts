@@ -11,8 +11,11 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
+  findEventCatalogDrift,
   findEventNameDrift,
   main,
+  parseEventCatalog,
+  parseEventPolicies,
   parseEvents,
   runCli,
 } from "#script/check/event-name.mjs";
@@ -24,6 +27,13 @@ const CONST_PATH = path.join(
   "core",
   "event",
   "const.ts",
+);
+const EVENT_BUS_PATH = path.join(
+  process.cwd(),
+  "doc",
+  "source",
+  "guide",
+  "event-bus.md",
 );
 
 /** The real parsed EVENTS entries (the script's CLI parses the same file). */
@@ -38,6 +48,12 @@ const knownDomains = () =>
       .filter(Boolean),
   );
 
+/** The real catalog rows parsed out of the event-bus guide. */
+const realCatalog = () => parseEventCatalog(readFileSync(EVENT_BUS_PATH, "utf8"));
+
+/** The real EVENT_POLICY map, keyed by event value. */
+const realPolicies = () => parseEventPolicies(readFileSync(CONST_PATH, "utf8"));
+
 /** Build a synthetic entry list: the real dictionary with one entry's value
  *  replaced (key preserved). `line` is retained from the real entry. */
 const withValue = (key: string, value: string) =>
@@ -50,7 +66,40 @@ const withExtra = (key: string, value: string) => [
 ];
 
 describe("event-name guard", () => {
+  it("registers the versioned LAYER_VIEW_CHANGED event by name", () => {
+    expect(EVENTS.LAYER_VIEW_CHANGED).toBe("foliplus:layer:view-changed");
+    expect(realEntries().some(e => e.key === "LAYER_VIEW_CHANGED")).toBe(true);
+    expect(realEntries().some(e => e.value === EVENTS.LAYER_VIEW_CHANGED)).toBe(true);
+    expect(
+      findEventNameDrift(
+        realEntries().filter(e => e.key === "LAYER_VIEW_CHANGED"),
+        knownDomains(),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps every panel projection channel out of the event table", () => {
+    expect(
+      realEntries()
+        .map(e => e.key)
+        .filter(key =>
+          [
+            "LAYER_ITEM_ADDED",
+            "LAYER_ITEM_UPDATED",
+            "LAYER_ITEM_REFRESHED",
+            "LAYER_ITEM_REMOVED",
+            "LAYER_ROLE_COUNT_CHANGED",
+            "LAYER_LIST_REBUILD",
+            "LAYER_CAPABILITY_CHANGED",
+            "LAYER_NO_BASEMAP_CHANGED",
+          ].includes(key),
+        ),
+    ).toEqual([]);
+  });
+
   it("passes on the real EVENTS dictionary", () => {
+    // Non-empty first: a guard over an empty dictionary would pass vacuously.
+    expect(realEntries().length).toBeGreaterThan(0);
     expect(findEventNameDrift(realEntries(), knownDomains())).toEqual([]);
   });
 
@@ -153,6 +202,99 @@ describe("event-name guard", () => {
     // entries rather than throwing, so the CLI reports an empty (not a
     // malformed) dictionary.
     expect(parseEvents("// no dictionary here\n")).toEqual([]);
+  });
+});
+
+describe("event catalog guard", () => {
+  it("keeps the documented catalog in sync with EVENTS", () => {
+    expect(findEventCatalogDrift(realEntries(), realCatalog(), realPolicies())).toEqual(
+      [],
+    );
+  });
+
+  it("turns RED on a documented event EVENTS does not publish", () => {
+    const catalog = [
+      ...realCatalog(),
+      { value: "foliplus:layer:ghost-event", policy: "terminal", line: 0 },
+    ];
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(violations.map(v => v.value)).toContain("foliplus:layer:ghost-event");
+    expect(
+      violations.find(v => v.value === "foliplus:layer:ghost-event")?.reason,
+    ).toMatch(/not in EVENTS/);
+  });
+
+  it("turns RED when a policy entry is hidden by formatting", () => {
+    const source = readFileSync(CONST_PATH, "utf8");
+    const mutated = source.replace(
+      "[EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION }",
+      "[EVENTS.MODE_CHANGE]: { kind: NOTIFICATION }",
+    );
+    expect(mutated).not.toBe(source);
+    expect(realPolicies().size).toBeGreaterThan(0);
+    const policies = parseEventPolicies(mutated);
+    expect(policies.size).toBe(realPolicies().size - 1);
+    const violations = findEventCatalogDrift(realEntries(), realCatalog(), policies);
+    expect(violations.some(v => /EVENT_POLICY entries/.test(v.reason))).toBe(true);
+  });
+
+  it("turns RED on a duplicated catalog row", () => {
+    const catalog = [...realCatalog(), realCatalog()[0]];
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(violations.some(v => /more than once/.test(v.reason))).toBe(true);
+  });
+
+  it("turns RED on an EVENTS entry missing from the catalog", () => {
+    const catalog = realCatalog().filter(row => row.value !== EVENTS.LAYER_CHANGE);
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(
+      violations.some(
+        v => v.key === "LAYER_CHANGE" && /is not documented/.test(v.reason),
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED on a renamed event the catalog still spells", () => {
+    const renamed = "foliplus:layer:view-changed-old";
+    const catalog = realCatalog().map(row =>
+      row.value === EVENTS.LAYER_VIEW_CHANGED ? { ...row, value: renamed } : row,
+    );
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(violations.map(v => v.value)).toContain(renamed);
+    expect(violations.map(v => v.value)).toContain(EVENTS.LAYER_VIEW_CHANGED);
+    expect(violations.some(v => v.file === "doc")).toBe(true);
+    expect(violations.some(v => v.file === "const")).toBe(true);
+  });
+
+  it("turns RED on a documented policy that disagrees with EVENT_POLICY", () => {
+    const catalog = realCatalog().map(row =>
+      row.value === EVENTS.LAYER_CHANGE ? { ...row, policy: "notification" } : row,
+    );
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(
+      violations.some(v => v.value === EVENTS.LAYER_CHANGE && /policy/.test(v.reason)),
+    ).toBe(true);
+  });
+
+  it("turns RED on a catalog row without a policy cell", () => {
+    const catalog = realCatalog().map(row =>
+      row.value === EVENTS.MODE_CHANGE ? { ...row, policy: "" } : row,
+    );
+    const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
+    expect(
+      violations.some(
+        v => v.value === EVENTS.MODE_CHANGE && /no policy/.test(v.reason),
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED on an empty catalog instead of passing vacuously", () => {
+    const violations = findEventCatalogDrift(
+      realEntries(),
+      parseEventCatalog(""),
+      realPolicies(),
+    );
+    expect(violations.some(v => v.value === "(catalog)")).toBe(true);
   });
 });
 

@@ -78,7 +78,7 @@
   // the drag hot path. A bare `L.featureGroup()` has no carrier, so its
   // style panel has no opacity row; the probe needs a real layer to reach
   // the code path.
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: "__e2e_ov__",
     name: "E2E Overlay",
     layer: L.marker([26.08, 119.3]),

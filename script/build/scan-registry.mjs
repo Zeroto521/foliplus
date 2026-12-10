@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// script/build/scan-registry — generates the shared registry, so the runtime publishes exactly what components import
 /**
  * Generate _shared-registry.ts by scanning component imports.
  *
@@ -14,16 +15,16 @@
  * must scan with the same rules. This file only canonicalizes the keys and
  * generates the artifact.
  *
- * NOTE: core/{component,hint,mode} are SKIPPED — registered manually in
- * runtime/index.ts (see SKIPPED_CORE_FILES in the source).
- *
  * Usage:
  *   node script/build/scan-registry.mjs [--root <path>] [--silent]
  *
  * Reads <root>/foliplus/js/ (source), writes <root>/foliplus/.build/js/.
+ *
+ * argv is parsed only inside main(), so build.mjs can import
+ * componentUsedExports without this module consuming the build's own flags.
  */
 import { help, parseArgs } from "../args.mjs";
-import { repoRoot, resolveJsRoot } from "../build-path.mjs";
+import { repoRoot, resolveJsRoot } from "./build-path.mjs";
 import { canonicalSpec, scanSharedImports } from "./import-scan.mjs";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
@@ -37,22 +38,32 @@ const SCAN_SPEC = {
   },
   silent: { type: "bool", desc: "Suppress output messages" },
 };
-const raw = parseArgs(process.argv.slice(2), SCAN_SPEC);
-if (raw.help) {
-  console.log(help(SCAN_SPEC));
-  process.exit(0);
-}
-if (raw.errors.length) {
-  console.error(raw.errors.join("\n"));
-  console.error(help(SCAN_SPEC));
-  process.exit(1);
-}
-const opts = raw;
+/** @typedef {{root: string, silent: boolean, help: boolean, errors: string[]}} ScanOpts */
+/** @typedef {{opts: ScanOpts, help: boolean, errors: string[]}} ParsedOptions */
+/** @typedef {{root: string, srcDir: string, buildJs: string}} ResolvedPaths */
+/** @typedef {{usedExports: Record<string, string[]>, lineCount: number}} RegistryResult */
 
-const ROOT = resolve(opts.root);
-const srcDir = resolveJsRoot(ROOT);
-const buildJs = resolve(ROOT, "foliplus/.build/js");
-mkdirSync(buildJs, { recursive: true });
+/** Parse CLI flags into data. No console writes, no process.exit, no argv
+ *  read — the caller passes argv explicitly so this is unit-testable and an
+ *  importing module's flags can never be consumed here.
+ *  @param {string[]} argv
+ *  @returns {ParsedOptions} */
+const parseOptions = argv => {
+  const raw = parseArgs(argv, SCAN_SPEC);
+  return { opts: raw, help: raw.help, errors: raw.errors };
+};
+
+/** Resolve the source/output paths from a parsed root. Pure path math.
+ *  @param {{root: string, silent?: boolean}} parsed
+ *  @returns {ResolvedPaths} */
+const resolvePaths = ({ root }) => {
+  const resolvedRoot = resolve(root);
+  return {
+    root: resolvedRoot,
+    srcDir: resolveJsRoot(resolvedRoot),
+    buildJs: resolve(resolvedRoot, "foliplus/.build/js"),
+  };
+};
 
 /** Walk a component dir and return `{ canonicalSpec: [names...] }` — named and
  *  star-import usage merged, keyed the way this registry is generated from
@@ -71,6 +82,31 @@ const registryUsedExports = dir => {
   const usedExports = {};
   for (const key of [...merged.keys()].sort()) {
     usedExports[key] = [...merged.get(key)].sort();
+  }
+  return usedExports;
+};
+
+/** The merged used-export map across every component directory under
+ *  `controlDir`: canonical spec → sorted unique export names. Extracted from
+ *  generateRegistry so build.mjs can assert the generated registry against the
+ *  same scan the generator just ran (registry-assert.mjs), without a second
+ *  scan implementation. */
+const componentUsedExports = controlDir => {
+  const componentDirs = existsSync(controlDir)
+    ? readdirSync(controlDir, { withFileTypes: true })
+        .filter(e => e.isDirectory())
+        .map(e => resolve(controlDir, e.name))
+    : [];
+  const usedExports = {};
+  for (const dir of componentDirs) {
+    const scanned = registryUsedExports(dir);
+    for (const [spec, names] of Object.entries(scanned)) {
+      if (!usedExports[spec]) usedExports[spec] = [];
+      usedExports[spec].push(...names);
+    }
+  }
+  for (const spec of Object.keys(usedExports)) {
+    usedExports[spec] = [...new Set(usedExports[spec])].sort();
   }
   return usedExports;
 };
@@ -230,11 +266,26 @@ const emitNamespace = (
     }
   }
   lines.push(`import { ${importNames.join(", ")} } from "${specifier}";`);
-  lines.push(`window.foliplus.${registrationTarget} = { ${entryNames.join(", ")} };`);
+  if (registrationTarget === "ui") {
+    // The flat ui root is one shared object: merge only missing keys so a
+    // second evaluation cannot replace the first build's instances.
+    lines.push(
+      `for (const [key, value] of Object.entries({ ${entryNames.join(", ")} })) window.foliplus.ui[key] ??= value;`,
+    );
+  } else {
+    lines.push(
+      `window.foliplus.${registrationTarget} ??= { ${entryNames.join(", ")} };`,
+    );
+  }
 };
-const generateRegistry = (srcDirParam = srcDir, buildJsParam = buildJs) => {
-  const sourceDir = srcDirParam;
-  const buildDir = buildJsParam;
+/** @param {string} [srcDirParam]
+ *  @param {string} [buildJsParam]
+ *  @returns {RegistryResult} */
+const generateRegistry = (srcDirParam, buildJsParam) => {
+  const defaults = resolvePaths({ root: repoRoot(import.meta.url) });
+  const sourceDir = srcDirParam ?? defaults.srcDir;
+  const buildDir = buildJsParam ?? defaults.buildJs;
+  mkdirSync(buildDir, { recursive: true });
   const commonDir = resolve(sourceDir, "platform");
   const uiDir = resolve(sourceDir, "ui");
   const coreDir = resolve(sourceDir, "core");
@@ -260,24 +311,7 @@ const generateRegistry = (srcDirParam = srcDir, buildJsParam = buildJs) => {
     .map(f => f.name.replace(/\.ts$/, ""))
     .sort();
 
-  const controlDir = resolve(sourceDir, "control");
-  const componentDirs = existsSync(controlDir)
-    ? readdirSync(controlDir, { withFileTypes: true })
-        .filter(e => e.isDirectory())
-        .map(e => resolve(controlDir, e.name))
-    : [];
-
-  const usedExports = {};
-  for (const dir of componentDirs) {
-    const scanned = registryUsedExports(dir);
-    for (const [spec, names] of Object.entries(scanned)) {
-      if (!usedExports[spec]) usedExports[spec] = [];
-      usedExports[spec].push(...names);
-    }
-  }
-  for (const spec of Object.keys(usedExports)) {
-    usedExports[spec] = [...new Set(usedExports[spec])].sort();
-  }
+  const usedExports = componentUsedExports(resolve(sourceDir, "control"));
 
   // Track every name already imported so a same-named export from a
   // different module is aliased instead of collapsing (esbuild keeps only
@@ -287,10 +321,15 @@ const generateRegistry = (srcDirParam = srcDir, buildJsParam = buildJs) => {
   const lines = [
     "// AUTO-GENERATED by script/build/scan-registry.mjs — do not edit.",
     "// Scans component imports for targeted named imports (Tree Shaking).",
+    // Idempotent seeds: the shared runtime is inlined once per Figure, and a
+    // page can hold several Figures (or re-evaluate this module under a hot
+    // reload). The first evaluation's module instances stay authoritative --
+    // the same rule the runtime's isInitialized guard states -- so a later
+    // evaluation must never reset a namespace that already exists.
     "window.foliplus = window.foliplus || {};",
-    "window.foliplus.core = {};",
-    "window.foliplus.platform = {};",
-    "window.foliplus.ui = {};",
+    "window.foliplus.core ||= {};",
+    "window.foliplus.platform ||= {};",
+    "window.foliplus.ui ||= {};",
   ];
 
   for (const sub of coreSubs) {
@@ -321,10 +360,7 @@ const generateRegistry = (srcDirParam = srcDir, buildJsParam = buildJs) => {
     );
   }
 
-  // Skip core/{component,hint,mode} — registered in runtime/index.ts.
-  const SKIPPED_CORE_FILES = new Set(["component", "hint", "mode"]);
   for (const name of coreSingleFiles) {
-    if (SKIPPED_CORE_FILES.has(name)) continue;
     const names = usedExports[`core/${name}`] || [];
     if (names.length === 0) continue;
     emitNamespace(
@@ -401,29 +437,60 @@ const generateRegistry = (srcDirParam = srcDir, buildJsParam = buildJs) => {
     // #foliplus/BaseControl.js reads it directly (no ["BaseControl"] index).
     const baseName = baseNames.includes("BaseControl") ? "BaseControl" : baseNames[0];
     lines.push(`import { ${baseNames.join(", ")} } from "#foliplus/BaseControl.js";`);
-    lines.push(`window.foliplus.BaseControl = ${baseName};`);
+    // ??=: the first build's BaseControl is authoritative too (the runtime's
+    // own isInitialized guard skips its assignment on a second evaluation).
+    lines.push(`window.foliplus.BaseControl ??= ${baseName};`);
   }
 
   writeFileSync(resolve(buildDir, "_shared-registry.ts"), lines.join("\n"), "utf-8");
-
-  if (!opts.silent) {
-    console.log(
-      `_shared-registry.ts written (${lines.length} lines, ${Object.keys(usedExports).length} specs)`,
-    );
-  }
+  // The scan is recorded next to the registry so build.mjs (and the build gate
+  // test) can assert the generated text covers every spec without a second,
+  // drifting scan. Kept as output for backward compatibility; callers that can
+  // now import this module also receive the same map as a return value.
+  writeFileSync(
+    resolve(buildDir, "registry-used-exports.json"),
+    `${JSON.stringify(usedExports, null, 2)}\n`,
+    "utf-8",
+  );
+  return { usedExports, lineCount: lines.length };
 };
 
+/** The human summary line for a completed scan, as pure data. Kept out of
+ *  main so the output wording is unit-testable without capturing stdout. */
+const registrySummary = (usedExports, lineCount) =>
+  `_shared-registry.ts written (${lineCount} lines, ${Object.keys(usedExports).length} specs)`;
+
 /** Run the registry scan for the current working tree. */
-const main = () => {
-  generateRegistry();
+const main = (argv = process.argv.slice(2)) => {
+  const { opts, help: wantsHelp, errors } = parseOptions(argv);
+  if (wantsHelp) {
+    console.log(help(SCAN_SPEC));
+    process.exit(0);
+    return;
+  }
+  if (errors.length) {
+    console.error(errors.join("\n"));
+    console.error(help(SCAN_SPEC));
+    process.exit(1);
+    return;
+  }
+  const paths = resolvePaths(opts);
+  const { usedExports, lineCount } = generateRegistry(paths.srcDir, paths.buildJs);
+  if (!opts.silent) {
+    console.log(registrySummary(usedExports, lineCount));
+  }
 };
 
 export {
   assertBarrelExports,
   collectExportedNames,
+  componentUsedExports,
   generateRegistry,
   main,
+  parseOptions,
+  registrySummary,
   registryUsedExports,
+  resolvePaths,
 };
 
 // CLI entry point: `node script/build/scan-registry.mjs [--root <path>] [--silent]`.

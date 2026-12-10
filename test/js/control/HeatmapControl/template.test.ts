@@ -61,7 +61,7 @@ describe("panelContentHTML", () => {
 
   it("leaves the shared classification rows to the ramp-rows mount", () => {
     const html = panelContentHTML(T);
-    // Field / Classes / Scheme are core/rampForm primitives mounted by ui.ts.
+    // Field / Classes / Scheme are ui/rampForm primitives mounted by ui.ts.
     // The template keeps their host only, so the markup cannot be duplicated.
     for (const attr of [
       "data-heatmap-field",
@@ -111,7 +111,7 @@ describe("panelContentHTML", () => {
   it("does not duplicate the classification controls markup", () => {
     const html = panelContentHTML(T);
     // Option lists (method order, 2-9 class counts) and the scheme trigger are
-    // built once by core/rampForm and mounted by ui.ts.
+    // built once by ui/rampForm and mounted by ui.ts.
     expect(html).not.toContain('value="jenks"');
     expect(html).not.toContain('value="2"');
     expect(html).not.toContain("foliplus-heatmap-scheme-bar");

@@ -4,6 +4,7 @@ import { join, resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerInfo, LayerRuntimeStore, ROLE } from "#core/layer/index.js";
 import * as Icons from "#platform/icon.js";
+import { setCheckboxState, triStateOf } from "#ui/checkbox.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
@@ -18,6 +19,7 @@ import {
   syncNoBasemap,
   syncToggleAll,
 } from "#control/LayerControl/ui/listPanel/index.js";
+import { writeRoleCount } from "#control/LayerControl/ui/listPanel/rowView.js";
 import { intentVisibleOf, projectLayer } from "#control/LayerControl/ui/projection.js";
 
 const LABELS = { select: "Select", deselect: "Deselect" };
@@ -31,6 +33,48 @@ const cell = (over: Partial<RowCell> = {}): RowCell => ({
   typeSvg: "<svg />",
   typeLabel: "polygon",
   ...over,
+});
+
+describe("writeRoleCount", () => {
+  const groupRow = (withTypeCell = true): HTMLElement => {
+    const row = document.createElement("div");
+    const count = document.createElement("span");
+    count.className = CONST.CLASSES.COUNT_COL;
+    row.appendChild(count);
+    if (withTypeCell) {
+      const type = document.createElement("div");
+      type.className = CONST.CLASSES.TYPE_ICON_COL;
+      row.appendChild(type);
+    }
+    return row;
+  };
+  const countOf = (row: HTMLElement): HTMLElement =>
+    row.querySelector<HTMLElement>(`.${CONST.CLASSES.COUNT_COL}`)!;
+  const typeOf = (row: HTMLElement): HTMLElement =>
+    row.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`)!;
+
+  it("rewrites the count half of the icon sentence", () => {
+    const row = groupRow();
+    typeOf(row).title = "1 · Data Layers";
+    writeRoleCount(row, 3, 2, "2 of 3 shown");
+    expect(countOf(row).textContent).toBe("2/3");
+    expect(countOf(row).title).toBe("2 of 3 shown");
+    expect(typeOf(row).title).toBe("2/3 · Data Layers");
+  });
+
+  it("leaves an icon sentence without the count separator alone", () => {
+    const row = groupRow();
+    typeOf(row).title = "polygon";
+    writeRoleCount(row, 2, 1);
+    expect(countOf(row).textContent).toBe("1/2");
+    expect(typeOf(row).title).toBe("polygon");
+  });
+
+  it("still writes the count when the row carries no type cell", () => {
+    const row = groupRow(false);
+    writeRoleCount(row, 2, 1, "1 of 2 shown");
+    expect(countOf(row).textContent).toBe("1/2");
+  });
 });
 
 describe("rowView (pure projection)", () => {
@@ -304,6 +348,30 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     expect(
       item.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`)!.innerHTML,
     ).toBe("old");
+  });
+});
+
+describe("tri-state over-count boundary (via ui/checkbox triStateOf)", () => {
+  // The aggregate -> tri-state rule moved to the shared ui/checkbox primitive
+  // (triStateOf + setCheckboxState); these pin the same boundary LayerControl
+  // relies on, now exercised through the shared vocabulary.
+  it("an on count above total stays unchecked and indeterminate", () => {
+    // The tri-state aggregate guards on === total, so a stale over-count
+    // (more rows marked on than the aggregate counts) must NOT paint as
+    // all-checked. allChecked is false; indeterminate stays true.
+    const input = document.createElement("input");
+    setCheckboxState(input, triStateOf(3, 4));
+    expect(input.checked).toBe(false);
+    expect(input.indeterminate).toBe(true);
+    expect(input.getAttribute("aria-checked")).toBe("mixed");
+  });
+
+  it("an on count of zero paints none-checked (not indeterminate)", () => {
+    const input = document.createElement("input");
+    setCheckboxState(input, triStateOf(3, 0));
+    expect(input.checked).toBe(false);
+    expect(input.indeterminate).toBe(false);
+    expect(input.getAttribute("aria-checked")).toBe("false");
   });
 });
 
@@ -613,7 +681,7 @@ const PATTERNS: GuardPattern[] = [
 // A new reach in a whitelisted file beyond the recorded count still fails.
 //
 // The first entry is the momentary flip in focus/index.ts — a toggle that
-// dispatches `change`, which triggers applyUserState → applyRowView and
+// dispatches `change`, which triggers applyIntentState → applyRowView and
 // redraws the row from the corrected intent. It is a transient input flip,
 // not a terminal visual write, so the guard permits it.
 //
@@ -627,7 +695,13 @@ const OUT_OF_CHARTER: ReadonlyArray<{
     file: "control/LayerControl/ui/focus/index.ts",
     slot: "checkbox.checked",
     n: 1,
-    reason: `momentary flip: checkbox.checked = !checkbox.checked → dispatchEvent('change') → applyUserState → applyRowView redraws the row from corrected intent`,
+    reason: `momentary flip: checkbox.checked = !checkbox.checked → dispatchEvent('change') → applyIntentState → applyRowView redraws the row from corrected intent`,
+  },
+  {
+    file: "ui/checkbox.ts",
+    slot: "checkbox.checked",
+    n: 1,
+    reason: `the shared tri-state checkbox primitive owns the paint: paint() writes input.checked alongside indeterminate and aria-checked as one source, so a checkbox created by LayerControl and one by any other consumer carry the identical contract. This is the charter owner for every checkbox that is not a layer row's own binary box (which stays in rowView.ts).`,
   },
 ];
 
@@ -687,11 +761,12 @@ describe("applyRowView is the only module writing row visual slots", () => {
   });
 
   it("confines every row visual write to the writer or to a counted exception", () => {
-    // The exception list holds exactly one entry (focus/index.ts). That is the
-    // state the guard asserts on, so a
-    // new allowance shows up as an edit to the array and to this assertion
-    // together, not as a quietly widened scan.
-    expect(OUT_OF_CHARTER).toHaveLength(1);
+    // The exception list holds exactly two entries: focus/index.ts (the
+    // momentary toggle flip) and ui/checkbox.ts (the shared tri-state
+    // primitive that owns the non-row checkbox paint). That is the state the
+    // guard asserts on, so a new allowance shows up as an edit to the array
+    // and to this assertion together, not as a quietly widened scan.
+    expect(OUT_OF_CHARTER).toHaveLength(2);
 
     const problems: string[] = [];
     for (const file of sources) {
@@ -925,8 +1000,8 @@ describe("container layer row", () => {
     });
     manager = r.manager;
     ui = r.ui;
-    // Delete the layer; the container's clearLayers should be called and no throw.
-    expect(() => manager.deleteLayer("grp")).not.toThrow();
+    // Delete the layer; a throw would fail the test, and clearLayers must run.
+    manager.deleteLayer("grp");
     expect(container.clearLayers).toHaveBeenCalled();
   });
 

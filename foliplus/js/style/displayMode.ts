@@ -67,7 +67,7 @@ type DisplayAndDetail = {
  *    4. neither color nor value intent → ORIGINAL (the map paints the
  *         author's own colours; claiming SOLID would lie about "the user
  *         picked a colour");
- *    5. value intent → VALUE (pre-fillMode record shape: the config's
+ *    5. value intent → VALUE (a record without a mode: the config's
  *         presence alone means "paint by value");
  *    6. fallback → SOLID.
  */

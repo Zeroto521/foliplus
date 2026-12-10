@@ -29,6 +29,11 @@ import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import * as Util from "#control/LayerControl/util.js";
 
+/** Last markup written per node. innerHTML reads back a normalized string, so
+ *  comparing it with the source would always differ and re-parse on every
+ *  repaint; the cache is the write's own memory instead. */
+const paintedMarkup = new WeakMap<HTMLElement, string>();
+
 /** One layer's inputs to the row visual. Nothing here is written back. */
 interface RowCell {
   id: string;
@@ -320,9 +325,15 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   if (input) {
     input.checked = view.checked;
     input.title = view.checkboxTitle;
-    // The name reaches assistive tech via aria-label. `title` is the
-    // Select/Deselect slot, so the two do not compete for the same attribute.
-    input.setAttribute("aria-label", cell.name);
+  }
+  // The name reaches assistive tech via aria-label on whichever toggle the row
+  // owns (a data row's checkbox, the color basemap row's color input).
+  // `title` stays the Select/Deselect slot, so the two do not compete.
+  const toggle = item.querySelector<HTMLInputElement>(
+    'input[type="checkbox"], input[type="color"]',
+  );
+  if (toggle && toggle.getAttribute("aria-label") !== cell.name) {
+    toggle.setAttribute("aria-label", cell.name);
   }
   item.classList.toggle(CONST.CLASSES.ACTIVE, view.active);
   // A group row is a grouping, not an item: its name reads one weight
@@ -341,9 +352,20 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
     if (view.filtered) {
       // Funnel first, then the compact kept count. innerHTML is the funnel's
       // own module SVG (never a caller string), same as the type column.
-      countCol.innerHTML = `<span class="${CONST.CLASSES.COUNT_FUNNEL}" aria-hidden="true">${view.countIconSvg}</span><span class="${CONST.CLASSES.COUNT_VALUE}">${view.countText}</span>`;
-    } else {
+      // dom-exempt: module-owned count SVG plus text, no assembled attributes
+      const html = `<span class="${CONST.CLASSES.COUNT_FUNNEL}" aria-hidden="true">${view.countIconSvg}</span><span class="${CONST.CLASSES.COUNT_VALUE}">${view.countText}</span>`;
+      // A repaint of an unchanged row must not re-parse the markup: every
+      // innerHTML write is a structural write in the panel cost baseline.
+      if (paintedMarkup.get(countCol) !== html) {
+        // dom-exempt: module-owned count SVG plus text, no assembled attributes
+        countCol.innerHTML = html;
+        paintedMarkup.set(countCol, html);
+      }
+    } else if (countCol.textContent !== view.countText) {
       countCol.textContent = view.countText;
+      // The plain-text write invalidates the markup cache: a later filtered
+      // paint with the same html as an older one must still re-render.
+      paintedMarkup.delete(countCol);
     }
     // The count cell is label, but its sentence is the filtered fact:
     // mirror the row title so hover/AT read the same numbers. Set the
@@ -356,7 +378,11 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   if (view.typeSvg) {
     const typeCol = item.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`);
     if (typeCol) {
-      typeCol.innerHTML = view.typeSvg;
+      if (paintedMarkup.get(typeCol) !== view.typeSvg) {
+        // dom-exempt: static module-owned icon SVG
+        typeCol.innerHTML = view.typeSvg;
+        paintedMarkup.set(typeCol, view.typeSvg);
+      }
       // A group row's icon names the row the way a folder's and a role's
       // do (count · what it is). A leaf row needs no icon title: its row title
       // already carries the same sentence and bubbles to the icon.
@@ -369,37 +395,27 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   // visually and styles can shorten the text, so the title is the one place
   // the whole name is available — no measurement, no lazy hover state. The
   // write/remove rule is shared with updateItemLabel (a rename's write point).
-  setLabelTitle(
-    item.querySelector<HTMLElement>(`.${CONST.CLASSES.LAYER_LABEL}`),
-    cell.name,
-  );
+  // The label cell owns both halves of the name: the text the user reads and
+  // the resident tooltip that survives clipping. This is the one write point
+  // now that the incremental label updater is gone.
+  const label = item.querySelector<HTMLElement>(`.${CONST.CLASSES.LAYER_LABEL}`);
+  if (label && label.textContent !== cell.name) label.textContent = cell.name;
+  setLabelTitle(label, cell.name);
   // Persist the type label so a count-only refresh can rebuild the tooltip
   // without re-running type detection.
   item.setAttribute(CONST.DATA.TITLE, view.typeLabel);
   item.title = view.title;
 };
 
-/** Write a checkbox's tri-state visual (checked / indeterminate /
- *  aria-checked) from a `{ total, on }` aggregate. This is a row visual
- *  write, so it lives in the single row-view writer (the charter that
- *  confines every row visual write to rowView.ts). Both the role row and the
- *  folder row compute their aggregate from the same visibility projection
- *  and call this to paint the checkbox — a layer row's own checkbox is
- *  always binary and never goes through here. */
-const writeTriState = (input: HTMLInputElement, total: number, on: number): void => {
-  const allChecked = total > 0 && on === total;
-  const noneChecked = on === 0;
-  input.checked = allChecked;
-  input.indeterminate = !allChecked && !noneChecked;
-  input.setAttribute(
-    "aria-checked",
-    allChecked ? "true" : noneChecked ? "false" : "mixed",
-  );
-};
+// The tri-state checkbox paint moved to the shared ui/checkbox primitive
+// (createCheckbox / setCheckboxState / triStateOf) so a checkbox created by
+// LayerControl and one created by any other consumer paint the identical
+// checked / indeterminate / aria-checked contract. rowView no longer owns a
+// second copy of the rule.
 
 /** Write the role row's count cell — text and tooltip — from the same
  *  `{ total, on }` aggregate the tri-state checkbox paints. A row visual
- *  write, so it lives in the single row-view writer alongside writeTriState. */
+ *  write, so it lives in the single row-view writer. */
 const writeRoleCount = (
   row: Element,
   total: number,
@@ -408,10 +424,17 @@ const writeRoleCount = (
 ): void => {
   const countEl = row.querySelector<HTMLElement>(CONST.SEL.COUNT_COL);
   if (!countEl) return;
-  countEl.textContent = roleCountText(total, on);
+  const countText = roleCountText(total, on);
+  countEl.textContent = countText;
   // A group row that carries no tooltip keeps none: writing an empty title
   // would suppress the row's own tooltip bubbling.
   if (tooltip !== undefined) countEl.setAttribute("title", tooltip);
+  // The type cell repeats the count in its sentence ("count · what it is").
+  // Refresh only the count half: the label belongs to the render path, so it is
+  // read back from the sentence countLabelTitle built instead of restated here.
+  const typeEl = row.querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`);
+  const sep = typeEl ? typeEl.title.indexOf(" · ") : -1;
+  if (typeEl && sep >= 0) typeEl.title = countText + typeEl.title.slice(sep);
 };
 
 export {
@@ -424,6 +447,5 @@ export {
   roleCountText,
   rowView,
   writeRoleCount,
-  writeTriState,
 };
 export type { RowCell, RowLabels, RowView };

@@ -221,7 +221,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       ui.c.uiContainer = null as any;
       const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
 
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "overlay1" });
+      ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
 
       expect(getFeatureCount).not.toHaveBeenCalled();
     });
@@ -230,7 +230,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
       const item = findItem(ui, "base1");
 
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "base1" });
+      ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "base1" });
 
       expect(getFeatureCount).not.toHaveBeenCalled();
       // The row is unchanged — no count text written, no icon redrawn.
@@ -245,7 +245,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const item = findItem(ui, "overlay1");
       item.removeAttribute(CONST.DATA.TITLE);
 
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "overlay1" });
+      ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
 
       expect(item.title).toContain("7");
     });
@@ -258,141 +258,13 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const countCol = item.querySelector(CONST.SEL.COUNT_COL) as HTMLElement;
       countCol.textContent = "stale";
 
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "overlay1" });
+      ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
 
       expect(countCol.textContent).toBe("");
     });
   });
 
-  describe("refreshAllCounts — the loop rails", () => {
-    it("no-ops when the UI container is detached", () => {
-      ui.c.uiContainer = null as any;
-      const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
-
-      ui.refreshAllCounts();
-
-      expect(getFeatureCount).not.toHaveBeenCalled();
-    });
-
-    it("skips rows that lost their data-layer-id", () => {
-      // A synthetic layer-item that never had an id is a defensive edge: the
-      // loop must continue past it rather than calling getFeatureCount(undefined).
-      const orphan = document.createElement("div");
-      orphan.className = CONST.CLASSES.LAYER_ITEM;
-      attachedPanel(ui).appendChild(orphan);
-      const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
-
-      ui.refreshAllCounts();
-
-      expect(getFeatureCount).not.toHaveBeenCalledWith(undefined);
-    });
-
-    it("clears the count column for every overlay row when no count is available", () => {
-      // Exercises the else-if branch across the full sweep.
-      vi.spyOn(manager, "getFeatureCount").mockReturnValue(null);
-      const item = findItem(ui, "overlay1");
-      const countCol = item.querySelector(CONST.SEL.COUNT_COL) as HTMLElement;
-      countCol.textContent = "stale";
-
-      ui.refreshAllCounts();
-
-      expect(countCol.textContent).toBe("");
-    });
-  });
-
-  describe("unbindEvents — the null-handler rails", () => {
-    it("unbinds cleanly when every handler is already null", () => {
-      // Detached-before-attach scenario: attachUI never ran bindLayerEvents, so all
-      // handlers are null and the guards must not throw. This exercises every
-      // `if (ui.onX)` false branch at once.
-      (ui as any).onKeyDown = null;
-      ui.unsubscribeCountChange = null;
-      ui.unsubscribeControlAttached = null;
-      ui.onMoreClick = null;
-      ui.onMoreMapClick = null;
-      ui.onZoomEnd = null;
-      ui.onChange = null;
-      ui.onClick = null;
-      ui.onFocusIn = null;
-      ui.onFocusOut = null;
-      ui.onDragStart = null;
-      ui.onDragOver = null;
-      ui.onDragLeave = null;
-      ui.onDrop = null;
-      ui.onDragEnd = null;
-      expect(() => ui.unbindEvents()).not.toThrow();
-    });
-
-    it("unbinds cleanly when the UI container is already gone", () => {
-      ui.c.uiContainer = null as any;
-      expect(() => ui.unbindEvents()).not.toThrow();
-    });
-
-    it("unbinds cleanly when the container is missing but handlers are set", () => {
-      // bindLayerEvents ran but attachUI never set uiContainer, then the manager is
-      // destroyed: the first guard `if (!container) return` must fire before
-      // the handler-null loop.
-      ui.c.uiContainer = null as any;
-      expect(() => ui.unbindEvents()).not.toThrow();
-    });
-
-    it("unbinds the dblclick handler when onDblClick is null (guard arm)", () => {
-      // bindLayerEvents set onDblClick, but a subscriber already off'd it (or
-      // never attached): the guard must not throw and must not remove a null
-      // handler. This is the false arm of the `if (ui.onDblClick)` rail.
-      (ui as any).onDblClick = null;
-      expect(() => ui.unbindEvents()).not.toThrow();
-    });
-  });
-
-  describe("attachUI — late-registration draining rails", () => {
-    it("insertLayerItem is not called for a null pending registration", () => {
-      // The pendingRegistrations queue is drained in a while loop; a null entry
-      // (a defensive case if a caller pushes undefined) must be skipped.
-      // We verify the loop terminates by calling attachUI a second time.
-      expect(() => manager.attachUI(document.createElement("div"))).not.toThrow();
-    });
-  });
-
-  describe("bindLayerEvents — the container-null guard", () => {
-    it("no-ops when the UI container is already null", () => {
-      // Covers the `if (!container) return` guard: bindLayerEvents is called on a
-      // manager whose uiContainer was never set (attachUI ran before bindLayerEvents
-      // in a partial-attach scenario).
-      ui.c.uiContainer = null as any;
-      expect(() => ui.bindEvents()).not.toThrow();
-    });
-  });
-
-  describe("onLayerItemCountChange — the countCol-null else-if", () => {
-    it("skips the count-column write when the row has no count column", () => {
-      // Covers the `else if (countCol)` false side: when the count column was
-      // removed from the row (e.g. a defensive edge for a custom layout), the
-      // else-if body is skipped entirely.
-      const item = findItem(ui, "overlay1");
-      item.querySelector(CONST.SEL.COUNT_COL)?.remove();
-      vi.spyOn(manager, "getFeatureCount").mockReturnValue(null);
-
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "overlay1" });
-
-      // No exception thrown; the item's title still gets the empty type label.
-      expect(item.title).toBeDefined();
-    });
-  });
-
-  describe("refreshAllCounts — the countCol-null else-if", () => {
-    it("skips the count-column write for rows without a count column", () => {
-      // Covers the `else if (countCol) countCol.textContent = ""` false side:
-      // a row whose count column was removed is silently skipped.
-      const item = findItem(ui, "overlay1");
-      item.querySelector(CONST.SEL.COUNT_COL)?.remove();
-      vi.spyOn(manager, "getFeatureCount").mockReturnValue(null);
-
-      expect(() => ui.refreshAllCounts()).not.toThrow();
-    });
-  });
-
-  describe("LAYER_ITEM_UPDATED signal handler", () => {
+  describe("LAYER_VIEW_CHANGED row hint handler", () => {
     it("repaints the row label title from the registry's new name", () => {
       // A re-registration refreshes the label through updateItemLabel: the
       // text and its resident tooltip both move to the new name — the hover
@@ -405,7 +277,10 @@ describe("LayerUI lifecycle — defensive rails", () => {
       expect(before).not.toBe("Renamed By Update");
 
       manager.layerRegistry.get("overlay1")!.name = "Renamed By Update";
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_UPDATED, { id: "overlay1" });
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "row", key: "overlay1" }],
+      });
 
       expect(label().textContent).toBe("Renamed By Update");
       expect(label().title).toBe("Renamed By Update");
@@ -421,8 +296,9 @@ describe("LayerUI lifecycle — defensive rails", () => {
         CONST.SEL.LAYER_ITEM,
       ).length;
       expect(() =>
-        ensureEvents(map).emit(EVENTS.LAYER_ITEM_UPDATED, {
-          id: "never-registered",
+        ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+          version: manager.view().version + 1,
+          changes: [{ kind: "row", key: "never-registered" }],
         }),
       ).not.toThrow();
       expect(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length).toBe(
@@ -431,18 +307,21 @@ describe("LayerUI lifecycle — defensive rails", () => {
     });
   });
 
-  describe("LAYER_LIST_REBUILD signal handler", () => {
+  describe("LAYER_VIEW_CHANGED order hint handler", () => {
     it("relocates rows in place without repainting them", () => {
-      // The manager emits LAYER_LIST_REBUILD after a reorder (moveLayerUp/
-      // Down, bringLayerToFront). A position change alters no count or
-      // checkbox, so the handler relocates rows instead of rebuilding them:
+      // A reorder publishes order hints on the one view channel. A position
+      // change alters no count or checkbox, so the handler relocates rows
+      // instead of rebuilding them:
       // the row element — and its possibly-stale content — survives the
       // signal untouched.
       const item = findItem(ui, "overlay1");
       const countCol = item.querySelector(CONST.SEL.COUNT_COL) as HTMLElement;
       countCol.textContent = "stale";
 
-      ensureEvents(map).emit(EVENTS.LAYER_LIST_REBUILD);
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "order", key: "*" }],
+      });
 
       const survived = findItem(ui, "overlay1");
       expect(survived).toBe(item);
@@ -467,22 +346,59 @@ describe("LayerUI lifecycle — defensive rails", () => {
       expect(rebuilt.querySelector(CONST.SEL.COUNT_COL)?.textContent).toBe("3");
     });
 
-    it("LAYER_NO_BASEMAP_CHANGED refreshes the empty-state hint", () => {
+    it("a membership hint refreshes the empty-state hint", () => {
       // Signal handler runs syncNoBasemap( ui); no throw, no row drop.
       expect(() =>
-        ensureEvents(map).emit(EVENTS.LAYER_NO_BASEMAP_CHANGED),
+        ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+          version: manager.view().version + 1,
+          changes: [{ kind: "membership", key: CONST.SOLID_BASEMAP_ID }],
+        }),
       ).not.toThrow();
       expect(
         attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length,
       ).toBeGreaterThanOrEqual(1);
     });
 
+    it("an aggregate hint repaints every registered row and then stops", () => {
+      // The aggregate branch is the honest full-repaint path: both row effects
+      // apply to every registry item, order/basemap sync once, then it returns
+      // before the per-hint fan-out (which would skip unhinted rows).
+      const rows = Array.from(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM));
+      expect(rows.length).toBeGreaterThan(1);
+      for (const row of rows) {
+        const label = row.querySelector(`.${CONST.CLASSES.LAYER_LABEL}`) as HTMLElement;
+        label.textContent = "stale";
+        label.title = "stale";
+      }
+      const firstId = rows[0].getAttribute(CONST.DATA.LAYER_ID)!;
+      manager.layerRegistry.get(firstId)!.name = "Aggregated Name";
+
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "aggregate", key: "*" }],
+      });
+
+      const after = attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM);
+      expect(after.length).toBe(rows.length);
+      for (const row of after) {
+        const label = row.querySelector(`.${CONST.CLASSES.LAYER_LABEL}`) as HTMLElement;
+        expect(label.title).not.toBe("stale");
+      }
+      expect(
+        findItem(ui, firstId).querySelector(`.${CONST.CLASSES.LAYER_LABEL}`)
+          ?.textContent,
+      ).toBe("Aggregated Name");
+    });
+
     it("unbindEvents tears down every layer-signal subscription", () => {
-      // After unbindEvents, another LAYER_LIST_REBUILD must be a no-op:
+      // After unbindEvents, another view hint must be a no-op:
       // renderInitialList would otherwise rebuild the whole panel.
       const before = attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length;
       ui.unbindEvents();
-      ensureEvents(map).emit(EVENTS.LAYER_LIST_REBUILD);
+      ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+        version: manager.view().version + 1,
+        changes: [{ kind: "order", key: "*" }],
+      });
       expect(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length).toBe(
         before,
       );
@@ -636,7 +552,7 @@ it("isLive tracks the attached panel", () => {
   expect(ui.isLive).toBe(false);
 });
 
-describe("LAYER_ITEM_REMOVED — the classify-degradation dedup drops its id", () => {
+describe("removal membership hint — the classify-degradation dedup drops its id", () => {
   let manager: LayerController;
   let ui: LayerUI;
   let map: any;
@@ -682,7 +598,7 @@ describe("LAYER_ITEM_REMOVED — the classify-degradation dedup drops its id", (
    */
   const takeHintChannel = () => {
     const shown = vi.fn();
-    map.foliplus.showHint = shown;
+    map.foliplus.hint.set = shown;
     return shown;
   };
 
@@ -712,7 +628,7 @@ describe("LAYER_ITEM_REMOVED — the classify-degradation dedup drops its id", (
     degrade(group);
 
     expect(shown).toHaveBeenCalledTimes(1);
-    expect(shown.mock.calls[0][1]).toBe(ui.T("style_value_classify_degraded"));
+    expect(shown.mock.calls[0][2]).toBe(ui.T("style_value_classify_degraded"));
     // And it degraded rather than silently keeping the author's color.
     expect((group.leaves[0].setStyle as any).mock.calls.at(-1)![0].fillColor).toBe(
       "#ff0000",
@@ -735,7 +651,7 @@ describe("LAYER_ITEM_REMOVED — the classify-degradation dedup drops its id", (
     degrade(polygonGroup([5, 10]));
 
     expect(shown).toHaveBeenCalledTimes(2);
-    expect(shown.mock.calls[1][1]).toBe(ui.T("style_value_classify_degraded"));
+    expect(shown.mock.calls[1][2]).toBe(ui.T("style_value_classify_degraded"));
     warn.mockRestore();
   });
 });
@@ -830,7 +746,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // A leaf lands while the user already has every dimension chosen.
     const late = radiusLeaf(4);
     children.push(late);
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     for (const face of [FACE.FILL, FACE.STROKE, FACE.SIZE, FACE.LABEL]) {
       expect(hasStyleDimApply(face, "grp1"), `${face} must be queued`).toBe(true);
     }
@@ -854,7 +770,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     ({ manager, ui, map } = withGroup([areal, dot]));
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels");
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     flushStyleDimApplies("grp1");
 
     expect(areal.setStyle).not.toHaveBeenCalled();
@@ -875,7 +791,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       show: true,
       field: "name",
     });
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     expect(hasStyleDimApply(FACE.FILL, "grp1")).toBe(true);
     expect(hasStyleDimApply(FACE.LABEL, "grp1")).toBe(true);
 
@@ -907,7 +823,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       feature: { properties: { name: "late" } },
       getLatLng: () => ({ lat: 40, lng: -74 }),
     });
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     expect(surfaceOf().capabilities.label).not.toBe("none");
 
     flushStyleDimApplies("grp1");
@@ -917,7 +833,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // and a later content change still schedules the label face (the gate
     // is the config, not the capability) — the run itself is the no-op.
     children.length = 0;
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     expect(surfaceOf().capabilities.label).toBe("none");
     flushStyleDimApplies("grp1");
     expect(renderLabels).toHaveBeenCalledTimes(2);
@@ -929,12 +845,12 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // other map's trailing write — the exact cross-map leak this pins.
     const first = withGroup([arealLeaf()]);
     commitFillColor(first.ui, "grp1", "#ff0000");
-    ensureEvents(first.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(first.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
     expect(hasStyleDimApply(FACE.FILL, "grp1", first.ui)).toBe(true);
 
     const second = withGroup([arealLeaf()]);
     commitFillColor(second.ui, "grp1", "#00ff00");
-    ensureEvents(second.map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, {
+    ensureEvents(second.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, {
       id: "grp1",
     });
     expect(hasStyleDimApply(FACE.FILL, "grp1", second.ui)).toBe(true);
@@ -961,13 +877,13 @@ describe("onLayerItemCountChange — the registry replays", () => {
       () => {
         throw new Error("label boom");
       },
-      { source: EVENTS.LAYER_ITEM_COUNT_CHANGE, owner: first.ui },
+      { source: EVENTS.LAYER_ITEM_CONTENT_CHANGE, owner: first.ui },
     );
     flushStyleDimApply(FACE.LABEL, "grp1", first.ui);
 
     expect(first.map.foliplus.onError).toHaveBeenCalledTimes(1);
     expect(first.map.foliplus.onError.mock.calls[0][0]).toBe(
-      EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
     );
     expect(second.map.foliplus.onError).not.toHaveBeenCalled();
     first.manager.destroy();
@@ -994,7 +910,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       contentChange: { kind: "sync", run: syncRun },
     } as unknown as LayerDimension<unknown>);
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
 
     // The sync half already ran — no frame flush needed.
     expect(syncRun).toHaveBeenCalledTimes(1);
@@ -1024,7 +940,7 @@ const LIFECYCLE = resolve(ROOT, "foliplus/js/control/LayerControl/ui/lifecycle.t
 //     so a replay queued below it never runs: the map keeps the authored
 //     values while the panel shows the chosen one.
 //
-//   - A consumer unregisters the layer reentrantly. The LAYER_ITEM_REMOVED
+//   - A consumer unregisters the layer reentrantly. The removal membership hint
 //     teardown has already dropped the queued tasks, so a replay scheduled
 //     after that point creates a task for an id that is already gone.
 //

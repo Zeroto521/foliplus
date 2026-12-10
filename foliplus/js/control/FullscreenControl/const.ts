@@ -1,5 +1,5 @@
 // FullscreenControl constants — CSS class names. foliplus-hidden and
-// foliplus-tool-btn are the shared panel vocabulary (ui/panelClassName),
+// foliplus-tool-btn are the shared panel vocabulary (ui/panel/className),
 // not component classes.
 import { generateId } from "#core/lifecycle/index.js";
 import { PSEUDO_FULLSCREEN_CLASS } from "#platform/fullscreen.js";

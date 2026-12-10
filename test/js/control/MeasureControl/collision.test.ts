@@ -20,11 +20,15 @@ const makeChip = (): HTMLElement => {
 const boxes = new Map<HTMLElement, Box>();
 const boxOf = (el: HTMLElement): Box => boxes.get(el) ?? { x: 0, y: 0, w: 64, h: 18 };
 
-const projector: Collision.Projector = {
+type Projector = Parameters<typeof Collision.placeLabels>[1];
+type ChipOf = Parameters<typeof Collision.placeLabels>[3];
+type PlanResult = ReturnType<typeof Collision.placeLabels>;
+
+const projector: Projector = {
   box: el => boxOf(el),
 };
 
-const chipOf: Collision.ChipOf = marker =>
+const chipOf: ChipOf = marker =>
   (marker as unknown as { _el?: HTMLElement })._el ?? null;
 
 const markerFor = (el: HTMLElement): L.Marker =>
@@ -40,7 +44,7 @@ const label = (
   return { el, lb: { marker: markerFor(el), priority } };
 };
 
-const plan = (labels: CollidableLabel[], collide = true): Collision.PlanResult =>
+const plan = (labels: CollidableLabel[], collide = true): PlanResult =>
   Collision.placeLabels(labels, projector, collide, chipOf);
 
 const ANCHOR: Box = { x: 0, y: 0, w: 60, h: 20 };
@@ -324,7 +328,7 @@ describe("placeLabels", () => {
     // returns null this frame — model a marker whose element was just
     // detached (removeLayer / setIcon window). The planner must not crash,
     // and must leave the anchor visible.
-    const missingChipOf: Collision.ChipOf = marker =>
+    const missingChipOf: ChipOf = marker =>
       marker === victimMarker ? null : marker === anchorMarker ? anchorEl : null;
     boxes.set(anchorEl, { x: 0, y: 0, w: 60, h: 20 });
     boxes.set(victimEl, { x: 300, y: 0, w: 60, h: 20 });

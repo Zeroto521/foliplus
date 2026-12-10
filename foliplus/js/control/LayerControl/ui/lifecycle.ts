@@ -3,7 +3,10 @@
 // in index.ts keeps one-line delegates; this module owns the actual wiring
 // so index.ts stays a state + delegates shell.
 import * as CONST from "../const.js";
+import { type ControlStatePersistence } from "../controlState.js";
 import { handleMoreClick, registerInteractions } from "../interaction.js";
+import { type LabelManager } from "../label/index.js";
+import { type LayerPersistence } from "../persistence/index.js";
 import {
   NO_DELTA,
   applyProjection,
@@ -33,26 +36,30 @@ import {
 } from "./listPanel/drag.js";
 import { handleDblClick } from "./listPanel/keyboard.js";
 import {
-  initLayerItem,
-  insertLayerItem,
+  insertLateRow,
   markSettled,
   renderInitialList,
+  repaintRowContent,
   syncRowOrder,
-  updateLayerItemLabel,
 } from "./listPanel/list.js";
-import { applyRowView, buildRowCell } from "./listPanel/rowView.js";
+import {
+  bindRailAdapter,
+  handleRailFocusIn,
+  handleRailFocusOut,
+} from "./listPanel/railAdapter.js";
 import {
   getLayerItems,
   handleChange,
   syncNoBasemap,
-  syncToggleAll,
   toggleAll,
   toggleTarget,
 } from "./listPanel/visibility.js";
 import { closeAttrsPanel } from "./overlayPanel/attr.js";
 import { closeFilterPanel } from "./overlayPanel/filter.js";
 import { closeMoreMenu } from "./overlayPanel/menu.js";
+import { closeSurface } from "./overlayPanel/openSurface.js";
 import { finishRename } from "./overlayPanel/rename.js";
+import { type PanelScope, type ScopeSubscription, createScope } from "./scope.js";
 import { loadPersistedState } from "./state.js";
 import {
   closeStylePanel,
@@ -68,9 +75,51 @@ import {
 } from "./style/styleBag.js";
 import { forgetDegradedHint } from "./style/valuePaint.js";
 import type { LayerUI } from "./surface.js";
-import { EVENTS, type EventPayloadMap, ensureEvents } from "#core/event/index.js";
-import { ROLE } from "#core/layer/index.js";
+import {
+  EVENTS,
+  type EventBus,
+  type EventPayloadMap,
+  type SettledOperation,
+  VIEW_CHANGE_HINT_KIND,
+  ensureEvents,
+} from "#core/event/index.js";
+import {
+  COMMAND_TYPES,
+  type Command,
+  type LayerAPI,
+  type LayerFilter,
+  type LayerInfoRegistry,
+  type LayerKind,
+  type OrderDoc,
+  type PaneManager,
+  ROLE,
+  ensureLayerAPI,
+  findLayer,
+  layerIdOf,
+} from "#core/layer/index.js";
+import { unregisterIconReplay } from "#core/leaflet/index.js";
+import { isGroupLike } from "#core/leafletAdapter.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import { type Debounced } from "#platform/debounce.js";
+import { finalize } from "#platform/finalize.js";
+import { type FrameBatch } from "#platform/frameBatch.js";
+import { type Logger } from "#platform/type.js";
+
+/**
+ * The teardown step name for one bus event: strip the bus prefix, then flatten
+ * the remaining separators ("foliplus:layer:item-content-change" →
+ * "layer-item-content-change"). A failed unsubscribe then reports a name a reader
+ * can grep instead of a queue index.
+ *
+ * The mapping is injective only while no event name mixes a hyphenated segment
+ * with a nested one — `foliplus:foo-bar:baz` and `foliplus:foo:bar-baz` both
+ * flatten to "foo-bar-baz". test/js/guard/teardown-step-name.test.ts pins the
+ * dictionary's injectivity under this function, so such a pair cannot land
+ * silently.
+ */
+const teardownStepName = (event: string): string =>
+  event.replace(/^foliplus:/, "").replace(/:/g, "-");
 
 /**
  * Attach UI to the given container div.
@@ -100,7 +149,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
 
   while (ui.c.pendingRegistrations.length) {
     const layerInfo = ui.c.pendingRegistrations.shift();
-    if (layerInfo) insertLayerItem(ui, layerInfo);
+    if (layerInfo) insertLateRow(ui, layerInfo);
   }
   // Last in the attach sequence: the single replay entry replays every
   // stored dimension for every registered layer — the A path for layers
@@ -108,7 +157,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // layeradd (the B path). One call site per path (replay convergence); a new dimension
   // is added to replayStoredState once and reaches both.
   const moved = ui.c.replayStoredStateAll();
-  // Re-apply ARIA/roving after insertLayerItem / applyUserState may have
+  // Re-apply ARIA/roving after insertLateRow / applyIntentState may have
   // rebuilt rows.
   syncListCursor(ui);
 
@@ -117,7 +166,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // and the user should not see an empty count column while we wait.
   // Heatmap in particular publishes its final count during initScan, so the
   // column may update a second time — that is driven by the event bus.
-  refreshAllCounts(ui);
+  repaintRowContent(ui);
 
   // Init pass, driven by a ready signal instead of a fixed timer: run once
   // right after the synchronous attach sequence (setTimeout 0 — every
@@ -127,22 +176,28 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // runtime). initTypesAndVisibility is idempotent — repeated runs are
   // cheap and converge on the final layer state.
   subscribeControlAttached(ui);
-  setTimeout(() => {
-    if (!ui.uiContainer?.isConnected) return;
-    const replayed = ui.initTypesAndVisibility();
-    // Same replay here as the CONTROL_ATTACHED handler below: folium's layers
-    // are added after the control's own script, so that event has already
-    // fired by the time their registry entries exist, and a page with only a
-    // LayerControl would never have its label config applied. Idempotent.
-    ui.applyStyleLabelState();
-    // Second, deliberate settle+notify: this is the compensation round for
-    // late-bound layers (their IDs only resolve once the page's layer globals
-    // exist). The synchronous attach round above already settled and announced
-    // the registry-as-seen; keep the two rounds separate, because this one can
-    // carry extra flips the outer one could not have known about.
-    markSettled(ui);
-    notifyDeltas(ui, replayed);
-  }, 0);
+  // The settle pass is the panel's timer: teardown disposes the owner, so a
+  // detached panel cannot replay the init sequence into a UI it no longer owns.
+  ui.timers.timeout(
+    "settle-pass",
+    () => {
+      if (!ui.uiContainer?.isConnected) return;
+      const replayed = ui.initTypesAndVisibility();
+      // Same replay here as the CONTROL_ATTACHED handler below: folium's layers
+      // are added after the control's own script, so that event has already
+      // fired by the time their registry entries exist, and a page with only a
+      // LayerControl would never have its label config applied. Idempotent.
+      ui.applyStyleLabelState();
+      // Second, deliberate settle+notify: this is the compensation round for
+      // late-bound layers (their IDs only resolve once the page's layer globals
+      // exist). The synchronous attach round above already settled and announced
+      // the registry-as-seen; keep the two rounds separate, because this one can
+      // carry extra flips the outer one could not have known about.
+      markSettled(ui);
+      notifyDeltas(ui, replayed);
+    },
+    0,
+  );
 
   markSettled(ui);
   // The round goes out last: every row is painted, the counts agree with them
@@ -176,7 +231,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
 
   ui.onChange = event => {
     const checkbox = (event.target as HTMLElement).closest(
-      `[data-role="${CONST.TOGGLE_ALL_ROLE}"]`,
+      `[${CONST.DATA.ROLE}="${CONST.TOGGLE_ALL_ROLE}"]`,
     ) as HTMLInputElement | null;
     if (checkbox) {
       // Climb on the row's identity key, not its class: the checkbox carries
@@ -264,7 +319,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
     // gesture, and the rebuild tears the menu down before it can be used.
     if (
       !toggleAllEl ||
-      el.closest(`[data-role="${CONST.TOGGLE_ALL_ROLE}"]`) ||
+      el.closest(`[${CONST.DATA.ROLE}="${CONST.TOGGLE_ALL_ROLE}"]`) ||
       el.closest(`.${CONST.CLASSES.MORE_BTN}`)
     ) {
       return;
@@ -274,7 +329,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
 
   ui.onDragStart = event => handleDragStart(ui, event);
   ui.onDragOver = event => handleDragOver(ui, event);
-  ui.onDragLeave = event => handleDragLeave(event);
+  ui.onDragLeave = event => handleDragLeave(event, ui);
   ui.onDrop = event => handleDrop(ui, event);
   ui.onDragEnd = () => handleDragEnd(ui);
   // A real focus move is the cursor: once focus lands on a row (or a child
@@ -285,6 +340,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // more / fold) attribute to the row via closest(ROW). The CSS recipe
   // never keys on `:focus-visible`, so Escape is just "remove the class".
   ui.onFocusIn = event => {
+    handleRailFocusIn(ui, event);
     const el = event.target as Element | null;
     if (!el || inFloatingPanel(el)) return;
     const row = owningRow(el);
@@ -306,6 +362,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // task — they did not abandon it, so the cursor stays, and a native
   // <select> popup does not retract on losing focus.
   ui.onFocusOut = event => {
+    handleRailFocusOut(ui, event);
     const row = owningRow(event.target);
     if (!row || inFloatingPanel(event.target)) return;
     const next = event.relatedTarget as Element | null;
@@ -313,7 +370,12 @@ const bindLayerEvents = (ui: LayerUI): void => {
     if (inFloatingPanel(next)) return;
     row.classList.remove(CONST.CLASSES.FOCUSED);
   };
-  ui.listPanel.interactionCleanup = registerInteractions(ui);
+  const railCleanup = bindRailAdapter(ui);
+  const interactionCleanup = registerInteractions(ui);
+  ui.listPanel.interactionCleanup = () => {
+    railCleanup();
+    interactionCleanup?.();
+  };
   ui.geometryMarqueeCleanup = bindGeometryFocusMarquee(
     ui.c.map.getContainer(),
     ui.c.map,
@@ -334,6 +396,13 @@ const bindLayerEvents = (ui: LayerUI): void => {
 
   // Overflow ("more") button → dropdown menu. Uses event delegation so it
   // works for rows created after bindLayerEvents (registerLayer at runtime).
+  //
+  // Registration order is part of the contract: the row/cursor/fold handler
+  // above runs first, this menu handler second. Each handler also excludes the
+  // other's controls (MORE_BTN in the fold branches, CHECKBOX/MORE_BTN in the
+  // folder branch), so a press is owned by exactly one of them; a third
+  // delegated click handler must state its position and its exclusions the
+  // same way instead of relying on whichever addEventListener call ran first.
   ui.onMoreClick = event => handleMoreClick(ui, event);
   ui.onMoreMapClick = () => closeMoreMenu(ui, false);
   container.addEventListener("click", ui.onMoreClick);
@@ -360,13 +429,16 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // MORE_BTN is focused and opens/closes the menu accordingly. Do NOT
   // add a separate container keydown listener here.
 
-  // Subscribe to feature-count change events so a third-party provider
-  // (Canvas layers) can update a single row without a full re-render.
+  // The content funnel's terminal event is the single row-content entry: a
+  // provider count change and a direct LayerAPI.dataChanged both reach it
+  // through the one dataChanged funnel, so there is no second subscription
+  // and no origin split to keep in sync.
   const bus = ensureEvents(ui.c.map);
-  ui.unsubscribeCountChange = bus.on(
-    EVENTS.LAYER_ITEM_COUNT_CHANGE,
+  const offContentRow = bus.on(
+    EVENTS.LAYER_ITEM_CONTENT_CHANGE,
     (payload: { id: string }) => onLayerItemCountChange(ui, payload.id),
   );
+  ui.unsubscribeCountChange = offContentRow;
 
   // Layer-signal events — the manager emits these instead of calling UI
   // methods directly, so the manager no longer holds a hard dependency on
@@ -379,33 +451,97 @@ const bindLayerEvents = (ui: LayerUI): void => {
   const subscribe = <E extends keyof EventPayloadMap>(
     event: E,
     handler: (payload: EventPayloadMap[E]) => void,
-  ): (() => void) => bus.on(event, handler, "internal");
-  const signalHandlers: Array<() => void> = [];
+  ): ScopeSubscription => ({
+    // The event, stripped of the bus prefix and punctuation, names the step
+    // the teardown reports: "foliplus:layer:x" -> "layer-x", not index 7.
+    name: teardownStepName(String(event)),
+    off: bus.on(event, handler, "internal"),
+  });
+  // The one public view channel replaces the eight row/role/order/capability
+  // signals. Version filters stale batches; hints only choose which existing
+  // effect helpers to run — every value is read back from the registry or
+  // LayerAPI.view(), never from the payload.
+  let appliedViewVersion = -1;
+  const viewIdOf = (key: string): string => layerIdOf(key) ?? key;
+  const applyRowEffects = (
+    id: string,
+    membershipHint: boolean,
+    rowHint: boolean,
+  ): void => {
+    const layerInfo = registry.get(id);
+    if (!layerInfo) {
+      // A retired id: the label/canvas teardown already happened; only the
+      // keyed caches and the classify-degradation dedup follow the view.
+      invalidateFieldCache(ui, id);
+      dropStyleDimApplies(id, ui);
+      forgetDegradedHint(ui.c.map, id);
+      return;
+    }
+    let item = ui.uiContainer?.querySelector<HTMLElement>(
+      `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
+    );
+    const inserted = !item;
+    if (!item) {
+      insertLateRow(ui, layerInfo);
+      item = ui.uiContainer?.querySelector<HTMLElement>(
+        `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
+      );
+    }
+    // Membership and row hints share one content repaint: the keyed commit
+    // narrows it to this row, so label, box, count and title move together and
+    // the filter cache is invalidated once. A row that was just inserted is
+    // already painted by insertLateRow.
+    if ((membershipHint || rowHint) && item && !inserted) {
+      repaintRowContent(ui, new Set([id]));
+      if (membershipHint) invalidateFields(ui, id);
+    }
+  };
+  const signalHandlers: ScopeSubscription[] = [];
   signalHandlers.push(
-    subscribe(EVENTS.LAYER_ITEM_ADDED, (payload: { id: string }) => {
-      const layerInfo = registry.get(payload.id);
-      if (layerInfo) insertLayerItem(ui, layerInfo);
-    }),
-    subscribe(EVENTS.LAYER_ITEM_UPDATED, (payload: { id: string }) => {
-      const layerInfo = registry.get(payload.id);
-      if (!layerInfo) return;
-      updateLayerItemLabel(ui, layerInfo);
-      invalidateFields(ui, payload.id);
-    }),
-    subscribe(EVENTS.LAYER_ITEM_REFRESHED, (payload: { id: string }) => {
-      const layerInfo = registry.get(payload.id);
-      if (layerInfo) initLayerItem(ui, layerInfo);
-    }),
-    // A capability is a projection of the live tree, and the style panel
-    // gates its rows on it at OPEN time (opacity, fill, border, size). A
-    // recovery — the foreign leaf that forced the degrade leaves — must
-    // reach the panel that is already open, or the user has to close and
-    // reopen it to see the row come back. Re-render that one panel; every
-    // other open overlay is untouched.
-    subscribe(EVENTS.LAYER_CAPABILITY_CHANGED, (payload: { id: string }) => {
-      if (ui.overlayPanel.stylePanelLayerId === payload.id) {
-        openStylePanel(ui, payload.id);
+    subscribe(EVENTS.LAYER_VIEW_CHANGED, payload => {
+      if (payload.version <= appliedViewVersion) return;
+      appliedViewVersion = payload.version;
+      const rowHints = new Map<string, { membership: boolean; row: boolean }>();
+      let membership = false;
+      let order = false;
+      let aggregate = false;
+      for (const hint of payload.changes) {
+        if (
+          hint.kind === VIEW_CHANGE_HINT_KIND.ROW ||
+          hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP
+        ) {
+          const id = viewIdOf(hint.key);
+          const effects = rowHints.get(id) ?? { membership: false, row: false };
+          if (hint.kind === VIEW_CHANGE_HINT_KIND.MEMBERSHIP) {
+            effects.membership = true;
+            membership = true;
+          } else effects.row = true;
+          rowHints.set(id, effects);
+        } else if (hint.kind === VIEW_CHANGE_HINT_KIND.ORDER) {
+          order = true;
+        } else if (hint.kind === VIEW_CHANGE_HINT_KIND.AGGREGATE) {
+          aggregate = true;
+        } else if (
+          hint.kind === VIEW_CHANGE_HINT_KIND.VIEW &&
+          ui.overlayPanel.stylePanelLayerId === hint.key
+        ) {
+          // A recovered capability must reach an already-open style panel.
+          openStylePanel(ui, hint.key);
+        }
       }
+      if (aggregate) {
+        for (const layerInfo of registry.items) {
+          applyRowEffects(layerInfo.id, true, true);
+        }
+        syncRowOrder(ui);
+        syncNoBasemap(ui);
+        return;
+      }
+      for (const [id, effects] of rowHints) {
+        applyRowEffects(id, effects.membership, effects.row);
+      }
+      if (order) syncRowOrder(ui);
+      if (membership) syncNoBasemap(ui);
     }),
     // A committed filter repaints the owner row: funnel + count in that
     // row's own unit. The owner publishes after its render settled, so this
@@ -416,46 +552,15 @@ const bindLayerEvents = (ui: LayerUI): void => {
       const item = ui.uiContainer.querySelector<HTMLElement>(
         `[${CONST.DATA.LAYER_ID}="${CSS.escape(payload.id)}"]`,
       );
-      if (item) applyRowView(ui, item, buildRowCell(ui, layerInfo));
+      if (item) repaintRowContent(ui, new Set([payload.id]));
     }),
-    subscribe(EVENTS.LAYER_ITEM_REMOVED, (payload: { id: string }) => {
-      // Cache drop only: unregister already tore the labels and their canvas
-      // down (label.unloadLayer runs before this event is emitted), and
-      // renderLabels for a gone layer rebuilds nothing — a replay here would
-      // be a walk for its own sake.
-      invalidateFieldCache(ui, payload.id);
-      dropStyleDimApplies(payload.id, ui);
-      // The classify-degradation dedup keeps one id per hinted layer per page;
-      // drop it with the layer so a page that reuses the id cannot inherit a
-      // "already warned" decision from the layer that wore it first.
-      forgetDegradedHint(ui.c.map, payload.id);
-    }),
-    subscribe(EVENTS.LAYER_ROLE_COUNT_CHANGED, (payload: { role: string }) => {
-      syncToggleAll(ui, payload.role);
-    }),
-    subscribe(EVENTS.LAYER_LIST_REBUILD, () => {
-      // The reorder signal only moves rows: the emitters (moveLayerUp/Down,
-      // bringLayerToFront, the drag drop's reorderLayer) have already
-      // updated the registry, repriced z and saved the order through the
-      // controller's commit funnel, and a position change alters no count,
-      // checkbox or readiness. So this handler relocates displaced rows
-      // instead of rebuilding the panel — the full rebuildList stays on the
-      // paths that change membership or row structure (fold, attach).
-      syncRowOrder(ui);
-    }),
-    subscribe(EVENTS.LAYER_NO_BASEMAP_CHANGED, () => {
-      syncNoBasemap(ui);
-    }),
-    // Overlay mutual exclusion — each subsystem closes itself when it hears
-    // the signal. closeOverlays (teardown.ts) emits this; the subsystem that
-    // is about to open sees "I'm not open" and no-ops. Focus is guarded by
-    // isFocusing so the O(layers) applyProjectionAll sweep only runs when
-    // there is actually a focus to tear down.
-    subscribe(EVENTS.OVERLAY_CLEAR, () => closeMoreMenu(ui, true)),
-    subscribe(EVENTS.OVERLAY_CLEAR, () => closeAttrsPanel(ui, false)),
-    subscribe(EVENTS.OVERLAY_CLEAR, () => closeFilterPanel(ui, false)),
-    subscribe(EVENTS.OVERLAY_CLEAR, () => closeStylePanel(ui, false)),
-    subscribe(EVENTS.OVERLAY_CLEAR, () => finishRename(ui)),
+    // Overlay mutual exclusion — one surface can be open, so one call answers
+    // the signal: the state machine dispatches to the open kind's closer (each
+    // kind used to be its own OVERLAY_CLEAR subscriber here). closeOverlays
+    // (teardown.ts) emits this; focus is still a separate map state, guarded by
+    // isFocusing so the O(layers) applyProjectionAll sweep only runs when there
+    // is actually a focus to tear down.
+    subscribe(EVENTS.OVERLAY_CLEAR, () => closeSurface(ui)),
     subscribe(EVENTS.OVERLAY_CLEAR, () => {
       if (ui.isFocusing()) dismissFocus(ui);
     }),
@@ -463,10 +568,11 @@ const bindLayerEvents = (ui: LayerUI): void => {
   ui.unsubscribeLayerSignals = signalHandlers;
 };
 
-/** Called when a layer's content changes (count or type may shift at runtime).
- *  Re-computes geometry type so a layer that mixes geometry through the
- *  createLayers API (Point + LineString, etc.) shows the correct icon,
- *  not the one cached at initial attach. */
+/** Called once per content fact from the funnel's terminal
+ *  LAYER_ITEM_CONTENT_CHANGE: count, geometry type and the style faces may
+ *  shift at runtime. Re-computes geometry type so a layer that mixes geometry
+ *  through the createLayers API (Point + LineString, etc.) shows the correct
+ *  icon, not the one cached at initial attach. */
 const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   if (!ui.uiContainer) return;
   const item = ui.uiContainer.querySelector(
@@ -481,7 +587,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   // repaint), so it is coalesced with the other faces further down.
   invalidateFieldCache(ui, id);
 
-  applyRowView(ui, item, buildRowCell(ui, layerInfo));
+  repaintRowContent(ui, new Set([id]));
 
   // Re-apply the layer's current opacity to the newly-finalized geometry.
   // The panes were painted at full opacity while the preview was live; the
@@ -514,7 +620,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   //
   // Every replay is queued before the notify, not after: a projection
   // consumer can throw or unregister the layer, and the scheduled replay must
-  // already exist for the teardown's LAYER_ITEM_REMOVED to drop it —
+  // already exist for the teardown's membership view hint to drop it —
   // scheduling after a throw would skip the replay entirely, and scheduling
   // after a reentrant unregister would create a task for an id that is
   // already gone. The notify stays the last step of the operation.
@@ -527,102 +633,467 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
     }
     if (policy.when?.(ui, id) === false) continue;
     scheduleStyleDimApply(policy.face, id, () => policy.run(ui, id), {
-      source: EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      source: EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       owner: ui,
     });
   }
   notifyDelta(ui, layerInfo, opacityDelta);
 };
 
-/** Repaint every layer row from its cell — count, type, tooltip and box. */
-const refreshAllCounts = (ui: LayerUI): void => {
-  if (!ui.uiContainer) return;
-  const items = ui.uiContainer.querySelectorAll(
-    `${CONST.SEL.LAYER_ITEM}:not(${CONST.SEL.TOGGLE_ALL})`,
-  );
-  items.forEach((item: Element) => {
-    const id = item.getAttribute(CONST.DATA.LAYER_ID);
-    const layerInfo = id ? ui.c.layerRegistry.get(id) : undefined;
-    if (!layerInfo) return;
-    applyRowView(ui, item as HTMLElement, buildRowCell(ui, layerInfo));
+/** The panel's teardown as one ordered, named step list.
+ *
+ *  Registration order IS execution order — the order test pins these names.
+ *  Each subscription is its own step, so one unsubscriber that throws cannot
+ *  strand the rest, and a missing `off` shows up as a gap in the list instead
+ *  of a subscriber that silently outlives the panel.
+ *
+ *  The container-less branch is deliberate: a UI whose panel is already gone
+ *  owns only what it scheduled — the drag session, the timers, the escape
+ *  hook, the style-apply scheduler. It has no overlay to close, no listener to
+ *  remove, no cursor to destroy and no persistence of its own to flush (that
+ *  write belongs to the panel that went away), so it must NOT run the
+ *  container half. */
+const createTeardownScope = (ui: LayerUI): PanelScope => {
+  const scope = createScope();
+  // ── Owned outside the panel: always runs ──────────────────────────────
+  scope.step("clear-drag-state", () => clearDragState(ui));
+  // Timers this UI scheduled (the debounced opacity repaint) must not outlive
+  // the panel, even when the container is already gone.
+  // Every delayed effect the panel scheduled is dropped here — not run late
+  // against a panel that is being taken apart. After this step a timer
+  // scheduled by a later step is the step's own responsibility.
+  scope.step("release-timers", () => ui.timers.dispose());
+  scope.step("unsubscribe-escape", () => {
+    ui.unsubscribeEscape?.();
+    ui.unsubscribeEscape = null;
   });
-};
-
-const unbindEvents = (ui: LayerUI): void => {
-  // The unmount boundary owns in-flight gesture state: once the drag
-  // listeners below come off, no later native dragend can arrive to finish
-  // the cleanup. Pure session state clears even when the panel is already
-  // gone, which is why this runs before the container guard.
-  clearDragState(ui);
-  ui.unsubscribeEscape?.();
-  ui.unsubscribeEscape = null;
   const container = ui.uiContainer;
   if (!container) {
     // No panel to close, but the UI still owns whatever it scheduled — a
     // detached UI must not leave a trailing frame (or its reporter) behind.
-    releaseStyleApplyOwner(ui);
-    return;
+    scope.step("release-style-apply-owner", () => releaseStyleApplyOwner(ui));
+    return scope;
   }
-  // Unmount must clean up unconditionally — a subscription may already have
+
+  // ── Open overlays ─────────────────────────────────────────────────────
+  // Unmount must clean up unconditionally: a subscription may already have
   // been `off`'d by a third party, or is about to be. Emitting OVERLAY_CLEAR
-  // here would only reach whatever subscribers are still listening, so call
-  // the close functions directly. OVERLAY_CLEAR is reserved for the
-  // "open A, close B" user-driven mutual exclusion.
-  closeMoreMenu(ui, false);
-  closeStylePanel(ui, false);
-  closeAttrsPanel(ui, false);
-  closeFilterPanel(ui, false);
-  finishRename(ui, true);
+  // here would only reach whatever subscribers are still listening, so the
+  // close functions are called directly — OVERLAY_CLEAR stays reserved for the
+  // user-driven "open A, close B" mutual exclusion.
+  scope.step("close-more-menu", () => closeMoreMenu(ui, false));
+  scope.step("close-style-panel", () => closeStylePanel(ui, false));
+  scope.step("close-attrs-panel", () => closeAttrsPanel(ui, false));
+  scope.step("close-filter-panel", () => closeFilterPanel(ui, false));
+  scope.step("finish-rename", () => finishRename(ui, true));
   // Remove any focus animation still in flight (rect + row highlight).
-  dismissFocus(ui);
-  if (ui.onChange) container.removeEventListener("change", ui.onChange);
-  if (ui.onClick) container.removeEventListener("click", ui.onClick);
-  if (ui.onFocusIn) container.removeEventListener("focusin", ui.onFocusIn);
-  if (ui.onFocusOut) container.removeEventListener("focusout", ui.onFocusOut);
-  if (ui.onDragStart) container.removeEventListener("dragstart", ui.onDragStart);
-  if (ui.onDragOver) container.removeEventListener("dragover", ui.onDragOver);
-  if (ui.onDragLeave) container.removeEventListener("dragleave", ui.onDragLeave);
-  if (ui.onDrop) container.removeEventListener("drop", ui.onDrop);
-  if (ui.onDragEnd) container.removeEventListener("dragend", ui.onDragEnd);
-  if (ui.onDblClick) container.removeEventListener("dblclick", ui.onDblClick);
-  if (ui.onMoreClick) container.removeEventListener("click", ui.onMoreClick);
-  if (ui.onMoreMapClick) ui.c.map.off("click", ui.onMoreMapClick);
-  if (ui.onZoomEnd) ui.c.map.off("zoomend", ui.onZoomEnd);
-  clearActiveItem(ui);
-  ui.listPanel.listCursor?.destroy();
-  ui.listPanel.listCursor = null;
-  ui.listPanel.interactionCleanup?.();
-  ui.geometryMarqueeCleanup?.();
-  ui.geometryMarqueeCleanup = null;
+  scope.step("dismiss-focus", () => dismissFocus(ui));
+  // The focus subsystem binds its own map move/zoom listeners; this step is
+  // their release in the teardown list, so a throwing dismiss-focus cannot
+  // strand them. Normally dismiss-focus already cleared them (idempotent).
+  scope.step("clear-focus-auto-cancel", () => ui.focusController.autoCancelCleanup?.());
+
+  // ── Container listeners ───────────────────────────────────────────────
+  // One step per listener instead of one block: a throwing removal (a handler
+  // already detached elsewhere, a patched DOM) must not leave the rest bound.
+  // The handlers take FocusEvent / DragEvent / MouseEvent, so the slot is
+  // typed by the callable shape only: removeEventListener receives the same
+  // reference the bind added, which is all the DOM matches on.
+  const listenerStep = (
+    name: string,
+    type: string,
+    handler: ((event: never) => void) | null,
+  ): void => {
+    scope.step(name, () => {
+      if (handler) {
+        container.removeEventListener(type, handler as EventListener);
+      }
+    });
+  };
+  listenerStep("off-change", "change", ui.onChange);
+  listenerStep("off-click", "click", ui.onClick);
+  listenerStep("off-focusin", "focusin", ui.onFocusIn);
+  listenerStep("off-focusout", "focusout", ui.onFocusOut);
+  listenerStep("off-dragstart", "dragstart", ui.onDragStart);
+  listenerStep("off-dragover", "dragover", ui.onDragOver);
+  listenerStep("off-dragleave", "dragleave", ui.onDragLeave);
+  listenerStep("off-drop", "drop", ui.onDrop);
+  listenerStep("off-dragend", "dragend", ui.onDragEnd);
+  listenerStep("off-dblclick", "dblclick", ui.onDblClick);
+  listenerStep("off-more-click", "click", ui.onMoreClick);
+
+  // ── Map listeners ─────────────────────────────────────────────────────
+  const onMoreMapClick = ui.onMoreMapClick;
+  scope.step("off-more-map-click", () => {
+    if (onMoreMapClick) ui.c.map.off("click", onMoreMapClick);
+  });
+  const onZoomEnd = ui.onZoomEnd;
+  scope.step("off-zoomend", () => {
+    if (onZoomEnd) ui.c.map.off("zoomend", onZoomEnd);
+  });
+
+  // ── Panel state ───────────────────────────────────────────────────────
+  scope.step("clear-active-item", () => clearActiveItem(ui));
+  scope.step("destroy-list-cursor", () => {
+    ui.listPanel.listCursor?.destroy();
+    ui.listPanel.listCursor = null;
+  });
+  scope.step("interaction-cleanup", () => ui.listPanel.interactionCleanup?.());
+  scope.step("geometry-marquee-cleanup", () => {
+    ui.geometryMarqueeCleanup?.();
+    ui.geometryMarqueeCleanup = null;
+  });
   // Flush the last pending write before the timer is cleared.
-  ui.c.persistence.flushAll();
-  ui.onChange = ui.onClick = null;
-  ui.onFocusIn = ui.onFocusOut = null;
-  ui.onDragStart = ui.onDragOver = ui.onDragLeave = null;
-  ui.onDrop = ui.onDragEnd = null;
-  ui.onMoreClick = null;
-  ui.onMoreMapClick = null;
-  ui.onZoomEnd = null;
-  if (ui.unsubscribeCountChange) {
-    ui.unsubscribeCountChange();
-    ui.unsubscribeCountChange = null;
+  scope.step("flush-persistence", () => ui.c.persistence.flushAll());
+  scope.step("flush-control-state", () => ui.c.controlState.flushAll());
+  scope.step("reset-handlers", () => {
+    ui.onChange = ui.onClick = null;
+    ui.onFocusIn = ui.onFocusOut = null;
+    ui.onDragStart = ui.onDragOver = ui.onDragLeave = null;
+    ui.onDrop = ui.onDragEnd = null;
+    ui.onMoreClick = null;
+    ui.onMoreMapClick = null;
+    ui.onZoomEnd = null;
+  });
+
+  // ── Bus subscriptions ─────────────────────────────────────────────────
+  // `add` registers the unsubscribe as its own step and returns an idempotent
+  // handle, so a dispose that runs first makes a later third-party `off` a
+  // no-op instead of a double-detach.
+  const unsubscribeCountChange = ui.unsubscribeCountChange;
+  if (unsubscribeCountChange) {
+    scope.add("unsubscribe-count-change", () => {
+      unsubscribeCountChange();
+      ui.unsubscribeCountChange = null;
+    });
   }
-  if (ui.unsubscribeControlAttached) {
-    ui.unsubscribeControlAttached();
-    ui.unsubscribeControlAttached = null;
+  const unsubscribeControlAttached = ui.unsubscribeControlAttached;
+  if (unsubscribeControlAttached) {
+    scope.add("unsubscribe-control-attached", () => {
+      unsubscribeControlAttached();
+      ui.unsubscribeControlAttached = null;
+    });
   }
-  for (const off of ui.unsubscribeLayerSignals) off();
-  ui.unsubscribeLayerSignals = [];
-  // Last: closeStylePanel above flushed the panel's trailing writes, so
-  // releasing the scheduler here cancels only frames that no longer have a
-  // UI to land on. Scoped to this UI — another map keeps its own boxes.
-  releaseStyleApplyOwner(ui);
+  for (const subscription of ui.unsubscribeLayerSignals) {
+    scope.add(`unsubscribe-${subscription.name}`, subscription.off);
+  }
+  // Clearing the list is a STEP, not part of building the scope: a builder
+  // that mutates the owner would make the order test (and a second call) see
+  // a different list depending on when it ran.
+  scope.step("reset-signal-list", () => {
+    ui.unsubscribeLayerSignals = [];
+  });
+
+  // Last: the close steps above flushed their trailing writes, so releasing
+  // the scheduler here cancels only frames that no longer have a UI to land
+  // on. Scoped to this UI — another map keeps its own boxes.
+  scope.step("release-style-apply-owner", () => releaseStyleApplyOwner(ui));
+  return scope;
+};
+
+/** Detach the panel: run the teardown scope, then re-raise its first failure.
+ *  Every step runs before the raise, so a broken step cannot shorten the
+ *  teardown — the caller still learns that something broke. */
+const unbindEvents = (ui: LayerUI): void => {
+  createTeardownScope(ui).dispose().throwIfFailed();
+};
+/** The panel-facing surface of the UI shell: the members the host drives. */
+type PanelUI = LayerUI & {
+  attachUI: (containerDiv: HTMLElement) => void;
+  releaseStyleApplies: () => void;
+  unbindEvents: () => void;
+};
+
+/** Ports the panel host reads from the controller. Every port is a lazy getter:
+ *  the host holds no state, so a notify that re-enters or destroys the control
+ *  mid-call observes the same values a direct field read would have. */
+interface PanelHostDeps {
+  mapOf: () => L.Map;
+  uiOf: () => PanelUI | null;
+  uiContainerOf: () => HTMLElement | null;
+  clearUi: () => void;
+  clearUiContainer: () => void;
+  markDestroyed: () => void;
+  isDestroyedOf: () => boolean;
+  isEnforcingOf: () => boolean;
+  debouncedEnforceOf: () => Debounced;
+  leafClassCacheOf: () => {
+    invalidate: () => void;
+    forget: (layer: L.Layer) => void;
+  };
+  registryOf: () => LayerInfoRegistry;
+  panesOf: () => PaneManager;
+  countsOf: () => { listen: () => void; dispose: () => void };
+  labelOf: () => LabelManager;
+  filterFrameOf: () => FrameBatch<string, LayerFilter | undefined>;
+  persistenceOf: () => LayerPersistence;
+  controlStateOf: () => ControlStatePersistence;
+  eventsOf: () => EventBus;
+  logOf: () => Logger;
+  layerApiOf: () => LayerAPI;
+  onIconReplayOf: () => (leaf: L.Layer) => void;
+  markOwningSurfaceDirty: (layer: L.Layer, opts?: { includeSelf?: boolean }) => boolean;
+  hasUnresolvedLayers: () => boolean;
+  beginOperation: () => SettledOperation;
+  emitLayerChange: (id: string, kind: LayerKind, operation: SettledOperation) => void;
+  replayStoredState: (id: string) => void;
+  installGetLayerPanes: () => void;
+  loadSavedOrder: () => void;
+  applyCommand: (cmd: Command) => void;
+  orderDocOf: () => OrderDoc;
+  enforceOrder: () => { failed: readonly string[] };
+  clearRegistry: () => void;
+  resetPendingRegistrations: () => void;
+  clearSurfaceIndex: () => void;
+  clearCapabilitySnapshot: () => void;
+}
+
+/** The panel half of the LayerControl lifecycle: map-membership handlers, the
+ *  mount tail, panel attach, and the ordered teardown transaction. Zero-state:
+ *  every live value is read through a lazy port. */
+const createPanelHost = (deps: PanelHostDeps) => {
+  const onLayerAdd = (event: L.LeafletEvent): void => {
+    // Only a container can change its descendant leaves' elements; a
+    // single joining layer only replaces its own.
+    if (isGroupLike(event.layer)) deps.leafClassCacheOf().invalidate();
+    else deps.leafClassCacheOf().forget(event.layer);
+    const map = deps.mapOf();
+    if (
+      deps.isDestroyedOf() ||
+      event.layer === map ||
+      event.layer instanceof L.Renderer
+    ) {
+      return;
+    }
+
+    // A layer's content can arrive at any time — a third party mutates a
+    // registered group's tree, or folium's own script lands the leaves of a
+    // registered container. Attribute the arrival to its owning surface when
+    // an O(1) signal can answer; otherwise every live surface is marked dirty
+    // (O(surfaces) marks) and the coalesced pass re-audits each tree once.
+    // Scanning each registered tree for the owner here is what this replaced:
+    // it paid O(total nodes) per event, and again on every re-add. The mark is
+    // synchronous because the probe path calls `enforceOrder` directly, and a
+    // debounce-only trigger would miss it.
+    const claimed = deps.markOwningSurfaceDirty(event.layer);
+    if ((claimed || deps.hasUnresolvedLayers()) && !deps.isEnforcingOf()) {
+      deps.debouncedEnforceOf()();
+    }
+    // Late binding: folium emits a layer's JS global after this control's own
+    // script, so the registry entry still reads `layer: null` when the real
+    // object joins the map. That arrival is a map-membership change no
+    // registry write emitted, so it gets its own LAYER_CHANGE here — without
+    // it a consumer that only reads the bus (label repaints its labels)
+    // would see a registered layer appear and never learn about it. Only
+    // entries that had not resolved yet qualify, which also keeps a
+    // registration-driven add to one emit: registerLayer's own `map.addLayer`
+    // resolves through `opts.layer`, so its entry already carries the layer
+    // by the time this handler runs.
+    //
+    // Emitting alone is not enough: the registry entry would keep reading
+    // `layer: null` forever, and every downstream field derived from that
+    // snapshot (`carrier.layer`, the pending `kind` for a tile basemap)
+    // would stay stale — consumers that read the entry directly (the fill
+    // swatch, maxZoom scanning) never see the resolved layer. Rebuild the
+    // entry through the same edge as every other registration so `layer`,
+    // `kind`, and `carrier` re-derive from the real object, and write it
+    // back through `upsert` (in place: no reorder, no re-registration of
+    // the caller's fields). `registeredAt` comes back through `existingLi`
+    // so the first-registration timestamp is preserved.
+    const stamp = L.stamp(event.layer);
+    for (const layerInfo of deps.registryOf().layers) {
+      if (layerInfo.layer) continue;
+      const resolved = findLayer(map, layerInfo.id);
+      if (resolved && L.stamp(resolved) === stamp) {
+        const rebuilt = deps
+          .registryOf()
+          .createLayerInfo({ id: layerInfo.id, layer: resolved }, layerInfo);
+        deps.registryOf().upsert(rebuilt);
+        const operation = deps.beginOperation();
+        deps.emitLayerChange(layerInfo.id, rebuilt.kind, operation);
+        operation.throwIfFailed();
+        break;
+      }
+    }
+    // Replay the generic filter's hidden class onto a re-attached layer: a
+    // re-add recreates the leaves' DOM elements, dropping the class a filter
+    // wrote. No replay fast path: a filter is read from the store per
+    // layeradd. A dedicated active-filter counter would have to stay in
+    // sync with the store - exactly the mirror state this unification
+    // removes. layeradd is not a hot path.
+    for (const layerInfo of deps.registryOf().layers) {
+      const resolved = findLayer(map, layerInfo.id);
+      if (resolved && L.stamp(resolved) === stamp) {
+        deps.replayStoredState(layerInfo.id);
+        break;
+      }
+    }
+  };
+
+  const onLayerRemove = (event: L.LeafletEvent): void => {
+    // A container removal can retire descendant elements; a single leaf
+    // only needs its own cached element dropped.
+    if (isGroupLike(event.layer)) deps.leafClassCacheOf().invalidate();
+    else deps.leafClassCacheOf().forget(event.layer);
+    const map = deps.mapOf();
+    if (
+      deps.isDestroyedOf() ||
+      event.layer === map ||
+      event.layer instanceof L.Renderer
+    ) {
+      return;
+    }
+    const claimed = deps.markOwningSurfaceDirty(event.layer, {
+      includeSelf: false,
+    });
+    if (claimed && !deps.isEnforcingOf()) deps.debouncedEnforceOf()();
+  };
+
+  const bindMapEvents = (): void => {
+    const map = deps.mapOf();
+    map.on("layeradd", onLayerAdd);
+    // Content removals are the counterpart that makes a capability degrade
+    // recoverable: a foreign leaf leaving a registered tree must re-audit the
+    // surface. `includeSelf: false` keeps a layer's own hide/show (map
+    // membership) out of content attribution — its tree did not change.
+    map.on("layerremove", onLayerRemove);
+  };
+
+  /** The mount tail: persisted order replay, role normalization, first
+   *  enforce, the export listener, count subscription, and LayerAPI mounting.
+   *  Runs after the controller's assembly phase, so every port it reads is
+   *  populated. */
+  const runApplicationTail = (): void => {
+    deps.installGetLayerPanes();
+    deps.loadSavedOrder();
+    // The tree is the source: derive the layout mirror + the registry (z axis)
+    // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
+    // order, so the first z pass reads the tree-derived state, not the seed.
+    deps.applyCommand({
+      type: COMMAND_TYPES.REAPPLY,
+      doc: deps.orderDocOf(),
+      opts: { persist: false, force: true },
+    });
+    deps.enforceOrder();
+    // Before any export, flush pending debounced enforceOrder so the exported
+    // image matches the panel's layer order. A layer the pass could not price
+    // means the capture may have an incomplete stack — warn, but let the
+    // export continue.
+    deps.eventsOf().on(
+      EVENTS.BEFORE_EXPORT,
+      () => {
+        deps.filterFrameOf().flushNow();
+        const { failed } = deps.enforceOrder();
+        if (failed.length) {
+          deps
+            .logOf()
+            .warn(
+              `enforceOrder failed for ${failed.length} layer(s) before export: ${failed.join(", ")}`,
+            );
+        }
+      },
+      "internal",
+    );
+    // Legacy count events are notification-only: they enter the same funnel
+    // as every other content change, so the bump still lives in one place.
+    // The rename batch retires LAYER_ITEM_CONTENT_CHANGE entirely.
+    deps.countsOf().listen();
+    // Ensure the lightweight LayerAPI exists (consumers always have a valid
+    // LayerAPI even without LayerControl), then upgrade to the full version.
+    // LayerController itself implements LayerAPI, so it becomes the map's API.
+    ensureLayerAPI(deps.mapOf());
+    mountMapApi(deps.mapOf(), "LayerAPI", deps.layerApiOf());
+  };
+
+  const attach = (containerDiv: HTMLElement): void => {
+    const ui = deps.uiOf();
+    if (ui) ui.attachUI(containerDiv);
+  };
+
+  /** The ordered teardown transaction. Every step runs even if an earlier one
+   *  throws; the failure only warns. */
+  const teardown = (): void => {
+    // First: map listeners, the debounce, counts and UI callbacks all
+    // short-circuit on it; a re-entrant listener during teardown must see
+    // "already destroyed".
+    deps.markDestroyed();
+    finalize(
+      [
+        // Drop every style-apply frame this UI owns before the pieces it might
+        // touch go away: the UI's ownership scope dies here, so no trailing
+        // frame can outlive the control and no failure can be reported for a
+        // dead UI. Scoped to this UI — another map's pending writes stand.
+        ["release-style-applies", () => deps.uiOf()?.releaseStyleApplies()],
+        [
+          "detach-layeradd",
+          // No guards: the handler is bound unconditionally in init, and the
+          // map is a constructor argument.
+          () => deps.mapOf().off("layeradd", onLayerAdd),
+        ],
+        ["detach-layerremove", () => deps.mapOf().off("layerremove", onLayerRemove)],
+        ["cancel-enforce", () => deps.debouncedEnforceOf()?.cancel()],
+        ["off-count-change", () => deps.countsOf().dispose()],
+        // Flush before destroy: the writes are debounced at 100ms, wide enough
+        // for the control to be removed before the timer fires. unbindEvents
+        // also flushes, but it only runs when a panel is attached.
+        ["flush-filter-frame", () => deps.filterFrameOf().flushNow()],
+        ["dispose-filter-frame", () => deps.filterFrameOf().dispose()],
+        ["flush-persistence", () => deps.persistenceOf().flushAll()],
+        ["flush-control-state", () => deps.controlStateOf().flushAll()],
+        ["destroy-label", () => deps.labelOf().destroy()],
+        ["unbind-ui", () => deps.uiOf()?.unbindEvents()],
+        ["destroy-persistence", () => deps.persistenceOf().destroy()],
+        ["destroy-control-state", () => deps.controlStateOf().destroy()],
+        [
+          "clear-container",
+          () => {
+            // Teardown clears the owned panel subtree.
+            const container = deps.uiContainerOf();
+            if (container) container.replaceChildren();
+          },
+        ],
+        ["destroy-panes", () => deps.panesOf().destroy()],
+        // Last: the map must end with a valid LayerAPI even when every step
+        // above failed, or consumers keep holding this destroyed manager.
+        // `force` is required: without it the existing (destroyed) manager
+        // would short-circuit the stub replacement and stay live on the map.
+        ["install-stub-api", () => ensureLayerAPI(deps.mapOf(), true)],
+      ],
+      failure =>
+        deps.logOf().warn(`destroy step "${failure.name}" threw`, failure.error),
+    );
+    unregisterIconReplay(deps.onIconReplayOf());
+    // Plain field resets — they cannot throw, and deciding them by step success
+    // would leave a destroyed manager holding a dead UI or a stale registry.
+    // The DOM is left alone: LayerController.destroy() drops the registry
+    // without removing the registered layers from the map, so they are still
+    // live — deleting their panes would drop them off the map.
+    deps.clearUi();
+    deps.clearUiContainer();
+    deps.clearRegistry();
+    deps.resetPendingRegistrations();
+    deps.clearSurfaceIndex();
+    deps.clearCapabilitySnapshot();
+  };
+
+  return {
+    bindMapEvents,
+    runApplicationTail,
+    attach,
+    teardown,
+    // Exposed for the controller's internal surface (tests and the declaration
+    // read the same handlers the host binds and unbinds).
+    onLayerAdd,
+    onLayerRemove,
+  };
 };
 
 export {
   attachUI,
   bindLayerEvents,
+  createPanelHost,
+  createTeardownScope,
+  teardownStepName,
   onLayerItemCountChange,
-  refreshAllCounts,
   unbindEvents,
 };

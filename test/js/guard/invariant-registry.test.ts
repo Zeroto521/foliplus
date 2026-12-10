@@ -1,0 +1,226 @@
+// test/js/guard/invariant-registry — the section 8 invariant table has a live owner for every row.
+//
+// A guard tree can grow while an invariant quietly loses its owner: nothing
+// compares the design note's rows with the files on disk. This meta-guard
+// validates shared/invariantRegistry.ts against the guard directory, requires
+// every declared probe to report, and derives the missing #5 priority-chain
+// scan from the same table (no second guard file).
+//
+// Batch-K mutation map (R ids from the batch note; the review that proposed
+// them is not in the repo, so the mapping lives here):
+//   R1 delete one owner-guard row      -> "rejects a guarded row with no owner guard"
+//                                        + "rejects an owner guard that is not on disk"
+//   R2 a probe reports nothing        -> "declares only probes that are registered and report"
+//   R3 duplicate probe registration   -> shared/guardHygiene.test.ts "rejects a duplicate probe name"
+//   R4 mutate the returned probe list -> shared/guardHygiene.test.ts "hands out a frozen copy"
+//   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
+//   R6 delete a guard's RED self-test  -> NOT covered; no assertion owns this yet.
+import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
+import "./shared/guardProbes.js";
+import {
+  INVARIANTS,
+  priorityChainViolations,
+  probeProblems,
+  validateInvariantRegistry,
+} from "./shared/invariantRegistry.js";
+import { readFileSync, readdirSync } from "node:fs";
+import { relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = resolve(".");
+const GUARD_DIR = resolve(ROOT, "test/js/guard");
+const JS_DIR = resolve(ROOT, "foliplus/js");
+
+const guardStems = new Set(
+  readdirSync(GUARD_DIR)
+    .filter(name => name.endsWith(".test.ts"))
+    .map(name => name.replace(/\.test\.ts$/, "")),
+);
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = resolve(dir, entry.name);
+    if (entry.isDirectory()) return walk(path);
+    return entry.name.endsWith(".ts") ? [path] : [];
+  });
+
+const rel = (path: string): string => relative(ROOT, path).replace(/\\/g, "/");
+
+describe("section 8 invariant registry", () => {
+  it("covers every invariant once, and every owner guard exists", () => {
+    expect(validateInvariantRegistry(INVARIANTS, stem => guardStems.has(stem))).toEqual(
+      [],
+    );
+  });
+
+  it("declares only probes that are registered and report", () => {
+    const names = registeredGuardProbes().map(probe => probe.name);
+    expect(probeProblems(INVARIANTS, names)).toEqual([]);
+    assertProbesReport(registeredGuardProbes());
+  });
+
+  // Negative controls: the validator must reject a broken copy, otherwise the
+  // green above only proves it accepted the input it was given.
+  it("rejects a guarded row with no owner guard (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, guards: [] }, ...INVARIANTS.slice(1)];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${first.id}: guarded without an owner guard`,
+    );
+  });
+
+  it("rejects an owner guard that is not on disk (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, guards: ["never-a-guard"] }, ...INVARIANTS.slice(1)];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${first.id}: missing guard never-a-guard`,
+    );
+  });
+
+  it("rejects a phantom probe (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, probe: "phantom:probe" }];
+    expect(
+      probeProblems(broken, ["author-name-single-write:second-write"]),
+    ).not.toEqual([]);
+  });
+
+  it("rejects a guarded row with neither a probe nor a waiver (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, probe: undefined, probeWaived: undefined }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${first.id}: guarded without a probe or a probe waiver`,
+    );
+  });
+
+  it("rejects a probe and a waiver on the same row (negative fixture)", () => {
+    const withProbe = INVARIANTS.find(entry => entry.probe !== undefined);
+    if (!withProbe) throw new Error("no probed invariant to corrupt");
+    const broken = [{ ...withProbe, probeWaived: "both" }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${withProbe.id}: probe and probeWaived are mutually exclusive`,
+    );
+  });
+
+  it("rejects an empty probe waiver (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, probeWaived: "  " }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${first.id}: probeWaived needs a reason`,
+    );
+  });
+});
+
+describe("#5 priority chain scan", () => {
+  it("scans the real JS tree non-vacuously and reports nothing", () => {
+    const files = walk(JS_DIR);
+    expect(files.length).toBeGreaterThan(100);
+    const violations = files.flatMap(file =>
+      priorityChainViolations(readFileSync(file, "utf8"), rel(file)),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("reports an injected chain outside the dimension seam (negative fixture)", () => {
+    expect(
+      priorityChainViolations(
+        "const merged = intent ?? layerInfo.declared;",
+        "foliplus/js/control/Injected.ts",
+      ),
+    ).not.toEqual([]);
+  });
+
+  it("reports a layerInfo fallback even with one priority word", () => {
+    expect(
+      priorityChainViolations(
+        "const v = something ?? layerInfo.intent;",
+        "foliplus/js/control/Injected.ts",
+      ),
+    ).not.toEqual([]);
+  });
+
+  it("keeps the dimension seams and single-word reads green (positive controls)", () => {
+    expect(
+      priorityChainViolations(
+        "const value = intent ?? declared ?? defaults;",
+        "foliplus/js/core/layer/resolve/dimension/label.ts",
+      ),
+    ).toEqual([]);
+    expect(
+      priorityChainViolations(
+        "const v = intent ?? [];",
+        "foliplus/js/control/LayerControl/domain/dimensionVocabulary.ts",
+      ),
+    ).toEqual([]);
+    expect(
+      priorityChainViolations(
+        "const specs = layerInfo.paneSpecs ?? [];",
+        "foliplus/js/core/layer/runtime/pane.ts",
+      ),
+    ).toEqual([]);
+    expect(
+      priorityChainViolations(
+        "return input.declared() ?? input.authorDefault ?? 1;",
+        "foliplus/js/core/layer/paintObservation.ts",
+      ),
+    ).toEqual([]);
+  });
+
+  it("reports a two-word chain that never mentions intent (R1)", () => {
+    expect(
+      priorityChainViolations(
+        "const injected = declared ?? authorDefault;",
+        "foliplus/js/control/LayerControl/domain/count.ts",
+      ),
+    ).not.toEqual([]);
+  });
+
+  it("caps the owner chain: a second chain in the owner file is reported (R2)", () => {
+    const source = [
+      "return input.declared() ?? input.authorDefault ?? 1;",
+      "const injected = declared ?? authorDefault;",
+    ].join("\n");
+    const violations = priorityChainViolations(
+      source,
+      "foliplus/js/core/layer/paintObservation.ts",
+    );
+    expect(violations.some(v => v.includes("rebuilt outside"))).toBe(true);
+    expect(violations.some(v => v.includes("allowlist stale"))).toBe(false);
+  });
+
+  it("fails when the owner chain disappears (stale, R3)", () => {
+    expect(
+      priorityChainViolations(
+        "const x = 1;",
+        "foliplus/js/core/layer/paintObservation.ts",
+      ),
+    ).toContainEqual(expect.stringContaining("allowlist stale: expected 1, found 0"));
+  });
+
+  it("joins continuation lines before matching (R4)", () => {
+    expect(
+      priorityChainViolations(
+        "const injected = intent\n  ?? declared;",
+        "foliplus/js/control/LayerControl/domain/count.ts",
+      ),
+    ).not.toEqual([]);
+  });
+
+  it("keeps a joined dimension seam green (R6)", () => {
+    expect(
+      priorityChainViolations(
+        "const value = intent\n  ?? declared\n  ?? defaults;",
+        "foliplus/js/core/layer/resolve/dimension/label.ts",
+      ),
+    ).toEqual([]);
+  });
+
+  it("ignores priority words in comments", () => {
+    expect(
+      priorityChainViolations(
+        "// declared ?? authorDefault is the owner adapter chain",
+        "foliplus/js/control/LayerControl/domain/count.ts",
+      ),
+    ).toEqual([]);
+  });
+});

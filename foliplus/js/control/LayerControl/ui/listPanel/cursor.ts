@@ -4,8 +4,11 @@
 // so they don't need to import each other.
 import { owningRow } from "../context.js";
 import type { LayerUI } from "../surface.js";
-import { ListCursor } from "#core/interaction/index.js";
+import { ROW_KIND } from "./railVocabulary.js";
+import { type LayerRole, ORDER_KIND } from "#core/layer/index.js";
+import { ListCursor } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 
 /** Ensure the shared ListCursor and re-apply ARIA / roving tabindex.
  *  setIndex, not adopt: callers that already painted FOCUSED (keyboard /
@@ -31,9 +34,9 @@ const syncListCursor = (ui: LayerUI): void => {
  *  would let a same-named header steal the re-home (the header sits ahead
  *  of the rows in every findIndex). */
 type CursorRef =
-  | { kind: "layer"; id: string }
-  | { kind: "folder"; role: string; key: string }
-  | { kind: "role"; role: string }
+  | { kind: typeof ORDER_KIND.LAYER; id: string }
+  | { kind: typeof ORDER_KIND.FOLDER; role: string; key: string }
+  | { kind: typeof ROW_KIND.ROLE; role: string }
   | null;
 
 /** Read one row's cursor identity: layer rows key on data-layer-id,
@@ -41,35 +44,40 @@ type CursorRef =
  *  row. */
 const refOf = (el: HTMLElement): CursorRef => {
   const id = el.getAttribute(CONST.DATA.LAYER_ID);
-  if (id) return { kind: "layer", id };
-  const role = el.getAttribute("data-role");
+  if (id) return { kind: ORDER_KIND.LAYER, id };
+  const role = el.getAttribute(CONST.DATA.ROLE);
   if (!role) return null;
   // A folder row carries data-role too (it belongs to a role), so it needs its
   // own kind: without it the re-home resolved the folder to the role header —
   // the first element with that data-role — and clicking a folder row moved
   // the cursor onto the role row.
   const key = el.getAttribute(CONST.DATA.FOLDER_KEY);
-  return key ? { kind: "folder", role, key } : { kind: "role", role };
+  return key ? { kind: ORDER_KIND.FOLDER, role, key } : { kind: ROW_KIND.ROLE, role };
 };
 
 /** The one row lookup both re-home paths share (the rebuild-grade restore
  *  and the incremental reconcile): kind-keyed, so a layer named "overlay"
- *  never resolves to the overlay role header and back. */
+ *  never resolves to the overlay role header and back.
+ *
+ *  Linear over the panel rows on purpose: the row count is the visible
+ *  panel (hundreds at most), a re-home runs only on a move/rebuild (not per
+ *  frame), and a Map index would be a second cache to keep in sync with the
+ *  DOM the rows own. Revisit if the row count or re-home frequency grows. */
 const rowByRef = (items: HTMLElement[], ref: Exclude<CursorRef, null>): number => {
-  if (ref.kind === "layer") {
+  if (ref.kind === ORDER_KIND.LAYER) {
     return items.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === ref.id);
   }
-  if (ref.kind === "folder") {
+  if (ref.kind === ORDER_KIND.FOLDER) {
     return items.findIndex(
       el =>
         el.getAttribute(CONST.DATA.FOLDER_KEY) === ref.key &&
-        el.getAttribute("data-role") === ref.role,
+        el.getAttribute(CONST.DATA.ROLE) === ref.role,
     );
   }
   // The role header is the one row with this data-role and no folder key.
   return items.findIndex(
     el =>
-      el.getAttribute("data-role") === ref.role &&
+      el.getAttribute(CONST.DATA.ROLE) === ref.role &&
       !el.hasAttribute(CONST.DATA.FOLDER_KEY),
   );
 };
@@ -80,6 +88,33 @@ const cursorRef = (ui: LayerUI): CursorRef => {
   return el ? refOf(el) : null;
 };
 
+/** True when a row is hidden by an ancestor fold — the same fact the renderer
+ *  uses when it paints GROUP_FOLDED, read from the fold stores instead of the
+ *  painted class. A painted class is a rendering artifact: it can be absent on
+ *  a freshly rebuilt row or stale after a fold, while the fold facts are the
+ *  single source. The role header itself stays visible (it is the way back to
+ *  its members), and a folder header's own fold state never hides the header.
+ */
+const foldedAwayOf = (ui: LayerUI, el: HTMLElement): boolean => {
+  const role = (el.getAttribute(CONST.DATA.LAYER_TYPE) ??
+    el.getAttribute(CONST.DATA.ROLE)) as LayerRole | null;
+  if (!role) return false;
+  const isHeader = el.classList.contains(CONST.CLASSES.TOGGLE_ALL);
+  const roleFolded = readRoleFold(ui.listPanel, role);
+  if (!isHeader && roleFolded) return true;
+  if (isHeader) return false;
+  const id = el.getAttribute(CONST.DATA.LAYER_ID);
+  if (!id || typeof ui.c.orderView !== "function") return false;
+  for (const entry of ui.c.orderView().entries[role] ?? []) {
+    if (
+      entry.kind === ORDER_KIND.FOLDER &&
+      entry.members.some(member => member.id === id)
+    ) {
+      return readFolderFold(ui.listPanel, role, entry.key);
+    }
+  }
+  return false;
+};
 /** Re-attach the cursor (marker + DOM focus) to the rebuilt row. A row hidden
  *  by folding is not focusable, so the cursor falls back to that role's
  *  toggle-all row. If the row is gone entirely, the cursor is cleared.
@@ -95,16 +130,16 @@ const restoreCursor = (ui: LayerUI, ref: CursorRef): void => {
   }
   const items = getNavigableItems(ui);
   let idx = rowByRef(items, ref);
-  if (idx !== -1 && items[idx].classList.contains(CONST.CLASSES.GROUP_FOLDED)) {
+  if (idx !== -1 && foldedAwayOf(ui, items[idx])) {
     // A layer row carries its role in data-layer-type; a folder row carries it
     // in data-role. Both fall back to the same role header.
     const role =
-      items[idx].getAttribute("data-layer-type") ??
-      items[idx].getAttribute("data-role");
+      items[idx].getAttribute(CONST.DATA.LAYER_TYPE) ??
+      items[idx].getAttribute(CONST.DATA.ROLE);
     idx = items.findIndex(
       el =>
         el.classList.contains(CONST.CLASSES.TOGGLE_ALL) &&
-        el.getAttribute("data-role") === role,
+        el.getAttribute(CONST.DATA.ROLE) === role,
     );
   }
   if (idx !== -1) setActiveItem(ui, idx);
@@ -168,12 +203,13 @@ const getNavigableItems = (ui: LayerUI): HTMLElement[] => {
  *  on them. */
 
 const findVisibleNeighbor = (
+  ui: LayerUI,
   items: HTMLElement[],
   idx: number,
   step: 1 | -1,
 ): number => {
   for (let i = idx + step; i >= 0 && i < items.length; i += step) {
-    if (!items[i].classList.contains(CONST.CLASSES.GROUP_FOLDED)) return i;
+    if (!foldedAwayOf(ui, items[i])) return i;
   }
   return -1;
 };
@@ -272,9 +308,25 @@ const syncActiveItem = (ui: LayerUI): void => {
   ui.listPanel.listCursor?.setIndex(idx);
 };
 
+/** Reconcile the cursor after an in-place fold repaint. Every row survives,
+ *  so DOM focus is left where it is; only a cursor the fold just hid re-homes
+ *  to that role's toggle-all row, exactly as the rebuild-grade
+ *  {@link restoreCursor} does. */
+const reconcileCursorAfterFold = (ui: LayerUI, ref: CursorRef): void => {
+  if (!ui.uiContainer?.isConnected) return;
+  const items = getNavigableItems(ui);
+  const idx = ref === null ? -1 : rowByRef(items, ref);
+  if (idx !== -1 && foldedAwayOf(ui, items[idx])) {
+    restoreCursor(ui, ref);
+    return;
+  }
+  reconcileCursorByIdentity(ui, ref);
+};
+
 export {
   syncListCursor,
   cursorRef,
+  reconcileCursorAfterFold,
   restoreCursor,
   reconcileCursorByIdentity,
   getNavigableItems,

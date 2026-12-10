@@ -1,7 +1,8 @@
 // SearchControl history logic — persistence, CRUD and history rendering. Moved
 // from logic.ts; search/suggestions live in ./search.ts.
-import { HISTORY, MODE, RECORD_VERSION, SOURCE, ZOOM } from "../const.js";
+import { HISTORY, MODE, RECORD_VERSION, SOURCE } from "../const.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
+import { ownLayer } from "./owned.js";
 import { attachSearchDelIcon, removePanel, renderResults } from "./panel.js";
 import { type SearchControlCtx } from "./util.js";
 import { createLocationMarker, fromWgs84 } from "#core/geo/index.js";
@@ -123,17 +124,6 @@ const addHistoryEntry = (ctrl: SearchControlCtx, entry: SearchHistoryEntry): voi
   saveHistory(ctrl, updated);
 };
 
-const deleteHistoryEntry = (ctrl: SearchControlCtx, query: string): void => {
-  const updated = ctrl.searchHistory.filter(e => e.query !== query);
-  ctrl.searchHistory = updated;
-  saveHistory(ctrl, updated);
-};
-
-const clearHistory = (ctrl: SearchControlCtx): void => {
-  ctrl.searchHistory = [];
-  saveHistory(ctrl, []);
-};
-
 const recordHistorySearch = (
   ctrl: SearchControlCtx,
   query: string,
@@ -194,19 +184,23 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
         const converted = fromWgs84(map, entry.lng, entry.lat);
         const lng = converted[0];
         const lat = converted[1];
-        map.flyTo([lat, lng], ctrl.config.zoom ?? ZOOM.MAX);
-        ctrl.marker = createLocationMarker(
-          map,
-          lng,
-          lat,
-          display,
-          isAddr ? ctrl.T("popup_title_addr") : ctrl.T("popup_title_coord"),
-          ctrl.T("popup_loading"),
-          ctrl.T("popup_loc_label"),
-          ctrl.T("popup_addr_label"),
-          ctrl._("foliplus.close_label"),
-          ctrl.config.locale_code,
-          ctrl.marker,
+        map.flyTo([lat, lng], ctrl.config.zoom);
+        ownLayer(
+          ctrl,
+          "marker",
+          createLocationMarker(
+            map,
+            lng,
+            lat,
+            display,
+            isAddr ? ctrl.T("popup_title_addr") : ctrl.T("popup_title_coord"),
+            ctrl.T("popup_loading"),
+            ctrl.T("popup_loc_label"),
+            ctrl.T("popup_addr_label"),
+            ctrl._("foliplus.close_label"),
+            ctrl.config.locale_code,
+            ctrl.marker,
+          ),
         );
         attachSearchDelIcon(ctrl, [lat, lng]);
         return true;
@@ -217,13 +211,4 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
   renderResults(ctrl, items);
 };
 
-export {
-  addHistoryEntry,
-  clearHistory,
-  deleteHistoryEntry,
-  flushHistory,
-  loadHistory,
-  recordHistorySearch,
-  renderHistory,
-  saveHistory,
-};
+export { flushHistory, loadHistory, recordHistorySearch, renderHistory, saveHistory };
