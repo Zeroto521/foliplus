@@ -74,6 +74,31 @@ describe("section 8 invariant registry", () => {
       probeProblems(broken, ["author-name-single-write:second-write"]),
     ).not.toEqual([]);
   });
+
+  it("rejects a guarded row with neither a probe nor a waiver (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, probe: undefined, probeWaived: undefined }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${first.id}: guarded without a probe or a probe waiver`,
+    );
+  });
+
+  it("rejects a probe and a waiver on the same row (negative fixture)", () => {
+    const withProbe = INVARIANTS.find(entry => entry.probe !== undefined);
+    if (!withProbe) throw new Error("no probed invariant to corrupt");
+    const broken = [{ ...withProbe, probeWaived: "both" }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${withProbe.id}: probe and probeWaived are mutually exclusive`,
+    );
+  });
+
+  it("rejects an empty probe waiver (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, probeWaived: "  " }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${first.id}: probeWaived needs a reason`,
+    );
+  });
 });
 
 describe("#5 priority chain scan", () => {
