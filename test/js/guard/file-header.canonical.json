@@ -151,6 +151,7 @@
   "core/layer/command/effect",
   "core/layer/command/present",
   "core/layer/command/operation",
+  "core/layer/command/presenceState",
   "core/layer/model/default",
   "core/layer/model/doc",
   "core/layer/model/layerDoc",
