@@ -43,7 +43,6 @@ export { HIDDEN_BIT, createLeafHiddenIndex } from "./runtime/leafHiddenState.js"
 export type { HiddenBit } from "./runtime/leafHiddenState.js";
 export type { LayerRole } from "./role.js";
 export {
-  LABEL_Z_OFFSET,
   FOCUS_Z,
   focusLayerZ,
   NATIVE_PANE_Z_OFFSET,
@@ -89,7 +88,6 @@ export {
   getLayerAlpha,
   setLayerAlpha,
   withCanvasLayerAlpha,
-  withLayerAlpha,
 } from "./canvasAlpha.js";
 export {
   isGroupNode,
@@ -97,7 +95,6 @@ export {
   walkLeaf,
   walkTree,
   findLeaf,
-  findNode,
   countChildLayers,
 } from "./runtime/walkLeaf.js";
 // The childrenOf name in the barrel is the order resolve engine (exported
@@ -156,7 +153,7 @@ export { markIntentPlacement, presentDeclared } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
-export { derivePresenceIndex, presentOf } from "./runtime/presence.js";
+export { derivePresenceIndex } from "./runtime/presence.js";
 export { resolveOrderView } from "./resolve/view.js";
 export type { OrderView, ProjectedEntry } from "./resolve/view.js";
 export {
@@ -194,15 +191,9 @@ export {
   groupKeyOf,
   parseGroupKey,
 } from "./model/kind.js";
-export { childLayerKey, parseChildLayerKey } from "./model/childKey.js";
+export { childLayerKey } from "./model/childKey.js";
 export type { ChildLayerKey } from "./model/childKey.js";
-export {
-  ALPHABET,
-  rankAfter,
-  rankBetween,
-  rankFirst,
-  rankStart,
-} from "./model/order.js";
+export { rankAfter, rankBetween, rankFirst, rankStart } from "./model/order.js";
 export {
   isOrderDoc,
   orderDepth,
@@ -268,7 +259,7 @@ export type { IconKind } from "./intent.js";
 // The store imports its model helpers through this barrel so their re-exports
 // stay live; the backward edge is the deliberate live-root seam.
 // eslint-disable-next-line import-x/no-cycle
-export { createFilterStore, ensureFilterStore } from "./runtime/filterStore.js";
+export { ensureFilterStore } from "./runtime/filterStore.js";
 export type { FilterSourceHost, FilterStore } from "./model/filterSource.js";
 export type { AppliedProjection } from "./runtime/presence.js";
 export type {

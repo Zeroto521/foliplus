@@ -26,8 +26,8 @@
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "Main's #1592 cap is 309; this slice adds 18 temporary wire-a-live-root-call filterIntent entries, so the reviewed cap becomes 327. The wiring PR removes the scaffold exports and restores 309. No other guard logic changed.",
-    "mainBlob": "f3cbf6a8e3b8ff0b483605f7c8ab29681bd0772b"
+    "reason": "Seven test-only core/layer barrel re-exports retire, so the reviewed baseline cap moves from main's 133 to 126; main's cap history is preserved above and only the final constant changes. No other guard logic changed.",
+    "mainBlob": "66470b73a192212f07cc99a8ece94fdd7fd7e9c0"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",

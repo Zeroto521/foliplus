@@ -120,8 +120,10 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The central descriptor table (dimensions.ts) consumes the nine style
 # dimension constants, so they became live roots and eleven stale entries
 # were retired, leaving 133.
+# The test-only barrel re-exports retired seven more entries,
+# so the reviewed ledger is 126.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 133
+BASELINE_MAX_EXPORTS = 126
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

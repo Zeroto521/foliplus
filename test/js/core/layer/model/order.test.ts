@@ -1,6 +1,7 @@
 // test/js/core/layer/model/order.test.ts — fractional rank key properties (RED edge).
 import { describe, expect, it } from "vitest";
-import { ALPHABET, rankAfter, rankBetween, rankStart } from "#core/layer/index.js";
+import { rankAfter, rankBetween, rankStart } from "#core/layer/index.js";
+import { ALPHABET } from "#core/layer/model/order.js";
 
 const lt = (a: string, b: string): boolean => a < b;
 

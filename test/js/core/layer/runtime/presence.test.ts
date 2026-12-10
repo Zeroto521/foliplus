@@ -1,11 +1,6 @@
 // test/js/core/layer/runtime/presence.test.ts — registry-derived presence index.
 import { describe, expect, it } from "vitest";
-import {
-  LAYER_KIND,
-  type LayerInfo,
-  derivePresenceIndex,
-  presentOf,
-} from "#core/layer/index.js";
+import { LAYER_KIND, type LayerInfo, derivePresenceIndex } from "#core/layer/index.js";
 
 const info = (id: string, role: "base" | "overlay"): LayerInfo =>
   ({
@@ -40,7 +35,7 @@ describe("runtime/presence — derived index", () => {
     const ids = new Set(registry.map(i => i.id));
     const oldPresent = (key: string) =>
       key.startsWith("layer:") && ids.has(key.slice("layer:".length));
-    const moved = presentOf(registry);
+    const moved = derivePresenceIndex(registry).present;
     for (const key of ["layer:a", "layer:b", "layer:ghost", "folder:x"]) {
       expect(moved(key)).toBe(oldPresent(key));
     }

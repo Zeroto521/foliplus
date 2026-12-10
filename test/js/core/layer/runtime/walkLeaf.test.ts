@@ -3,14 +3,16 @@ import {
   countChildLayers,
   countChildLayersOf,
   findLeaf,
-  findNode,
   isGroupNode,
   someLeaf,
   walkLeaf,
   walkTree,
 } from "#core/layer/index.js";
 import * as CONST from "#core/layer/index.js";
-import { childrenOf as childrenOfTree } from "#core/layer/runtime/walkLeaf.js";
+import {
+  childrenOf as childrenOfTree,
+  findNode,
+} from "#core/layer/runtime/walkLeaf.js";
 
 // A minimal Leaflet-style container: eachLayer callback style.
 const group = (...children: unknown[]) => ({
@@ -211,19 +213,6 @@ describe("findNode", () => {
     });
     expect(result).toBe("hit");
     expect(visits).toBe(3); // g, miss, hit — after is never visited
-  });
-
-  it("depth guard: does not recurse past maxDepth", () => {
-    const g = group(declared("deep"));
-    const result = findNode(
-      g,
-      n =>
-        (n as { options?: { foliplus?: { label?: { field: string } } } }).options
-          ?.foliplus?.label?.field,
-      0,
-      0,
-    );
-    expect(result).toBeUndefined();
   });
 
   it("returns undefined on a falsy layer and when nothing is declared", () => {

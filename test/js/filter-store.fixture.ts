@@ -9,7 +9,7 @@ import {
   type FilterStore,
   type OrderDoc,
   clearOrderDoc,
-  createFilterStore,
+  ensureFilterStore,
   loadOrderDoc,
   parsePersistedFilter,
   saveOrderDoc,
@@ -27,7 +27,7 @@ const readDoc = (map: MapWithFoliplus): Record<string, unknown> =>
 
 const configureTestFilterStore = (map: MapWithFoliplus): void => {
   map.foliplus ??= {};
-  map.foliplus.filterStore ??= createFilterStore(map as never, {
+  ensureFilterStore(map as never, {
     read: () => readDoc(map).filters as FilterRecord | undefined,
     write: next => {
       const doc = readDoc(map);

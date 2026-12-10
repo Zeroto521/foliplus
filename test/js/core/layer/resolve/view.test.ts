@@ -9,13 +9,13 @@ import {
   type OrderDoc,
   clearOrderDoc,
   defaultDoc,
+  derivePresenceIndex,
   folderBareOf,
   folderKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
   orderKeyOf,
   parsePersistedFilter,
-  presentOf,
   resolveOrderView,
   resolveView,
   saveOrderDoc,
@@ -158,7 +158,7 @@ describe("project", () => {
     info("y", "overlay"),
     info("b", "base"),
   ];
-  const present = presentOf(registry);
+  const present = derivePresenceIndex(registry).present;
   const doc = defaultDoc([
     decl("a", "overlay"),
     decl("x", "overlay", "Roads"),
@@ -238,7 +238,7 @@ describe("project", () => {
     }
   });
   it("presentOf hides a layer whose info is not registered", () => {
-    const p = presentOf([info("a", "overlay")]);
+    const p = derivePresenceIndex([info("a", "overlay")]).present;
     expect(p("layer:a")).toBe(true);
     expect(p("layer:zzz")).toBe(false);
   });
