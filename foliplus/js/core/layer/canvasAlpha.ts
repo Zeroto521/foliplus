@@ -67,10 +67,4 @@ const withCanvasLayerAlpha = (
   withLayerAlpha(ctx, getLayerAlpha(ctx.canvas), draw);
 };
 
-export {
-  drawAlpha,
-  getLayerAlpha,
-  setLayerAlpha,
-  withCanvasLayerAlpha,
-  withLayerAlpha,
-};
+export { drawAlpha, getLayerAlpha, setLayerAlpha, withCanvasLayerAlpha };

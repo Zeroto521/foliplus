@@ -122,8 +122,11 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # were retired, leaving 133.
 # The test-only barrel re-exports retired seven more entries,
 # so the reviewed ledger is 126.
+# The B4 leftover owner defines retired six internal-only exports (their
+# tests moved to the public surface or dropped an internal-only assertion),
+# leaving 120.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 126
+BASELINE_MAX_EXPORTS = 120
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

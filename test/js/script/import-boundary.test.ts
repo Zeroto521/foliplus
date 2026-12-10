@@ -264,22 +264,10 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "childrenOf is an internal helper of the walk API, deliberately kept out of the cluster barrel after the dead-export burn-down; its own test is the sole test consumer",
   },
   {
-    file: "core/layer/canvasAlpha.test.ts",
-    spec: "#core/layer/canvasAlpha.js",
-    reason:
-      "withLayerAlpha is an internal helper deliberately kept out of the public barrel; its own test is the sole consumer",
-  },
-  {
     file: "core/layer/model/childKey.test.ts",
     spec: "#core/layer/model/childKey.js",
     reason:
       "parseChildLayerKey is an internal strict parser deliberately kept out of the public barrel (childLayerKey is the public encoder); its own test module is the sole consumer",
-  },
-  {
-    file: "core/layer/model/order.test.ts",
-    spec: "#core/layer/model/order.js",
-    reason:
-      "ALPHABET is the internal rank alphabet deliberately kept out of the public barrel; its own test is the sole consumer",
   },
   {
     file: "core/layer/runtime/layerSurface.materialize.test.ts",

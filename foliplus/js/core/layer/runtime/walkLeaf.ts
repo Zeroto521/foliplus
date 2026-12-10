@@ -183,27 +183,6 @@ const findLeaf = <T>(
   return pred(layer as L.Layer);
 };
 
-/** Short-circuit over every node, root first: containers and leaves alike.
- *  `findLeaf` skips containers, so a value carried on a container's own
- *  options is reachable only here. */
-const findNode = <T>(
-  layer: UnknownLayer,
-  pred: (node: L.Layer) => T | undefined,
-  depth = 0,
-  maxDepth = DEFAULT_MAX_DEPTH,
-): T | undefined => {
-  if (!layer || depth > maxDepth) return undefined;
-  const own = pred(layer as L.Layer);
-  if (own !== undefined) return own;
-  if (safeGroupLike(layer as TreeNode)) {
-    for (const kid of childrenOf(layer)) {
-      const r = findNode<T>(kid, pred, depth + 1, maxDepth);
-      if (r !== undefined) return r;
-    }
-  }
-  return undefined;
-};
-
 /** Short-circuit existential: `true` when any leaf satisfies `pred`. */
 const someLeaf = (
   layer: UnknownLayer,
@@ -225,7 +204,6 @@ export {
   childrenOf,
   countChildLayers,
   findLeaf,
-  findNode,
   isGroupNode,
   someLeaf,
   walkLeaf,

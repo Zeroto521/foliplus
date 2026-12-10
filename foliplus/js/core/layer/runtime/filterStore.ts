@@ -304,5 +304,5 @@ const ensureFilterStore = (map: L.Map, adapter?: FilterStoreAdapter): FilterStor
   );
 };
 
-export { createFilterStore, ensureFilterStore, FILTER_SOURCE };
+export { ensureFilterStore, FILTER_SOURCE };
 export type { FilterSourceHost, FilterStore };
