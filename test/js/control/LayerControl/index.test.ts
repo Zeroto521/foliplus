@@ -41,7 +41,7 @@ describe("LayerControl panel-open wiring", () => {
 describe("LayerControl single-owner entry", () => {
   it("claims the map owner before constructing the control", () => {
     expect(INDEX).toMatch(
-      /claimLayerControlEntry\(map, config\.name, _\("single_control"\)\)/,
+      /claimLayerControlEntry\(map, config\.name, T\("single_control"\)\)/,
     );
     expect(INDEX.indexOf("claimLayerControlEntry(map")).toBeLessThan(
       INDEX.indexOf("new LayerControl("),
