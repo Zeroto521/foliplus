@@ -39,19 +39,21 @@ describe("Heatmap filter reset scope", () => {
 
   it("a layer-delete reset clears every source and its declaration", () => {
     m.selectedLayerId = "layer1";
-    m.ensureFilterHost("layer1");
-    m.ensureFilterHost("sibling");
-    m.filterStore.setDeclaration(m.layerId, "layer1", RANGE);
-    m.filterStore.setDeclaration(m.layerId, "sibling", RANGE);
-    m.filterStore.restore(m.layerId, "layer1", USER_RANGE);
-    m.filterStore.restore(m.layerId, "sibling", USER_RANGE);
+    // Registration order drives the cleared-filter probe: an empty source (both
+    // checks false), a declaration-only source (owned false, value true), then
+    // an owned source (the short-circuit true).
+    m.ensureFilterHost("empty");
+    m.ensureFilterHost("declared");
+    m.ensureFilterHost("owned");
+    m.filterStore.setDeclaration(m.layerId, "declared", RANGE);
+    m.filterStore.restore(m.layerId, "owned", USER_RANGE);
 
     m.resetState({} as any, "all");
 
     // A layer delete is the one path that drops every source and declaration.
-    expect(m.filterStore.isOwned(m.layerId, "layer1")).toBe(false);
-    expect(fsGet(m, "layer1")).toBeUndefined();
-    expect(m.filterStore.isOwned(m.layerId, "sibling")).toBe(false);
-    expect(fsGet(m, "sibling")).toBeUndefined();
+    for (const source of ["empty", "declared", "owned"]) {
+      expect(m.filterStore.isOwned(m.layerId, source)).toBe(false);
+      expect(fsGet(m, source)).toBeUndefined();
+    }
   });
 });
