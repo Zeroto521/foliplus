@@ -34,12 +34,12 @@ import {
   type FilterBody,
   type FilterBodyDeps,
   conditionTreeShapeKey,
+  defaultLeafFor,
   renderConditionTree,
 } from "./filterBody.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
-  FILTER_KIND,
   type LayerFilter,
   type LayerFilterModel,
   type LayerInfo,
@@ -142,9 +142,6 @@ interface FilterPanelState {
   writing: boolean;
   /** A synthetic owner may report several dimensions. The panel renders the
    *  first one; warn once per open panel instead of throwing. */
-  /** The dimension the range body edits. Derived per D8: the committed
-   *  atom's field, else the first dimension — never persisted. */
-  activeField: string | null;
 }
 
 interface FilterViewHooks {
@@ -201,9 +198,17 @@ const syncReadout = (
 
 /** Push the owner's current model into the open view: the condition control
  *  and the shared readout. */
+/** The model the tree body renders: an unset filter still shows the first
+ *  dimension's editor, display-only until an edit commits it. The readout and
+ *  the Clear state keep reading the owner's raw model. */
+const seedModel = (model: LayerFilterModel): LayerFilterModel =>
+  model.filter === undefined && model.dimensions[0]
+    ? { ...model, filter: defaultLeafFor(model.dimensions[0]) }
+    : model;
+
 const syncView = (ui: LayerUI, view: FilterRowsView, model: LayerFilterModel): void => {
   view.model = model;
-  view.body.sync(model);
+  view.body.sync(seedModel(model));
   syncReadout(ui, view, model);
 };
 
@@ -281,9 +286,8 @@ const mountView = (
     state.content.replaceChildren(state.view.root);
     return;
   }
-  const body = renderConditionTree(model, bodyDeps(ui, hooks), {
-    seedDefault: true,
-  });
+  const seeded = seedModel(model);
+  const body = renderConditionTree(seeded, bodyDeps(ui, hooks));
   const resultRow = buildResultRow(ui);
   const { footer, clear } = buildFooter(ui, hooks, () => closeFilterPanel(ui, true));
   const root = dom.el("div", {}, body.root, resultRow.row, footer);
@@ -291,7 +295,7 @@ const mountView = (
     kind: "rows",
     root,
     model,
-    shapeKey: conditionTreeShapeKey(model),
+    shapeKey: conditionTreeShapeKey(seeded),
     body,
     result: resultRow.result,
     clear,
@@ -310,25 +314,16 @@ const reconcile = (
   cap: FilterCapability,
 ): void => {
   const model = cap.filterProvider();
-  // D8: the active field is the committed atom's or enum's field, else the first dimension.
-  const committedField =
-    model?.filter?.kind === FILTER_KIND.ATOM || model?.filter?.kind === FILTER_KIND.ENUM
-      ? model.filter.field
-      : null;
-  if (committedField) state.activeField = committedField;
-  else if (
-    !state.activeField ||
-    !model?.dimensions.some(d => d.field === state.activeField)
-  ) {
-    state.activeField = model?.dimensions[0]?.field ?? null;
-  }
   if (!model || model.dimensions.length === 0) {
     // Nothing filterable: keep an already-mounted empty body instead of
     // rebuilding it on every owner signal.
     if (state.view.kind !== "empty") mountView(ui, state, hooks, null);
     return;
   }
-  if (state.view.kind === "rows" && state.view.shapeKey === conditionTreeShapeKey(model)) {
+  if (
+    state.view.kind === "rows" &&
+    state.view.shapeKey === conditionTreeShapeKey(seedModel(model))
+  ) {
     syncView(ui, state.view, model);
     return;
   }
@@ -440,7 +435,6 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
     entry: layerInfo,
     content,
     view: buildEmptyState(ui),
-    activeField: null,
     writing: false,
   };
   content.appendChild(state.view.root);
@@ -476,7 +470,6 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
         return;
       }
 
-      state.activeField = field;
       state.writing = true;
       try {
         live.filterProvider()?.onField?.(field);
