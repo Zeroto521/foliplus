@@ -8,16 +8,10 @@ import {
   notifyDeltas,
 } from "../apply.js";
 import { paintsNow } from "../paintAdapter.js";
-import { intentVisibleOf } from "../projection.js";
 import { saveState, setVisibleIntent } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
-import {
-  ROLE,
-  type RoleAggregates,
-  buildRoleAggregates,
-  folderOf,
-} from "#core/layer/index.js";
+import { ROLE, type RoleAggregates, folderOf } from "#core/layer/index.js";
 import { setCheckboxState, triStateOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
@@ -316,46 +310,13 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
   return true;
 };
 
-/** RoleAggregates is owned by the resolved-view aggregate core. */
-/** One table cache per LayerUI, keyed weakly so its lifetime IS the UI's:
- *  two LayerControls on one page never share a count, and a torn-down control
- *  leaves no entry behind. The cache is keyed by the instance's monotonic
- *  `panelVersion`: every aggregate-affecting write bumps it through its own
- *  funnel (applyDoc / setVisibleIntent / setAuthorVisible), so the cache does
- *  not have to guess from hashed state whether a write happened. Folds never
- *  bump — counts do not depend on them. */
-type AggregateCache = {
-  version: number;
-  tables: Map<string, RoleAggregates>;
-};
-
-const aggregateCaches = new WeakMap<LayerUI, AggregateCache>();
-
+/** RoleAggregates is owned by the resolved View. The resolve module fills the
+ *  table (withAggregates) at every panelVersion bump; this reader touches no
+ *  cache and computes nothing. */
 const emptyAggregates = (): RoleAggregates => ({ total: 0, on: 0, folders: new Map() });
 
-/** One role's visibility aggregates, derived from the cached tables while the
- *  visibility-input version is unchanged. Every write that can change a count
- *  bumps `ui.panelVersion` at its funnel; a fold never does. The same fold over
- *  the same registry + `intentVisibleOf` reads therefore yields the same
- *  table, without hashing state on every read. */
-const roleAggregates = (ui: LayerUI, role: string): RoleAggregates => {
-  // `?? 0` also gives a thinned test stub a stable version, so a cache built
-  // for a real UI is never reused by a stub whose field is missing.
-  const version = ui.panelVersion ?? 0;
-  const cache = aggregateCaches.get(ui);
-  if (cache?.version === version) {
-    return cache.tables.get(role) ?? emptyAggregates();
-  }
-  // A thinned stub may have no order view at all: it has no layers to count,
-  // so serve an empty table instead of throwing inside the aggregate builder.
-  // A stub built without an order view and given one later MUST call
-  // bumpPanelVersion() itself — the empty table is cached at this version.
-  const tables = ui.c?.orderView
-    ? buildRoleAggregates(ui.c.orderView(), id => intentVisibleOf(ui, id))
-    : new Map<string, RoleAggregates>();
-  aggregateCaches.set(ui, { version, tables });
-  return tables.get(role) ?? emptyAggregates();
-};
+const roleAggregates = (ui: LayerUI, role: string): RoleAggregates =>
+  ui.c?.orderView?.()?.aggregates?.get(role) ?? emptyAggregates();
 
 /** Set every live member of one folder visible/hidden. The same incremental
  *  path as toggleAll — one intent write per layer (persist=false), one

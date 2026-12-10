@@ -82,7 +82,12 @@ import {
 } from "./style/styleBag.js";
 import type { LayerUI as LayerUISurface } from "./surface.js";
 import { type EventBus, ensureEvents } from "#core/event/index.js";
-import { type CreateColorAPI, LayerRuntimeStore } from "#core/layer/index.js";
+import {
+  type CreateColorAPI,
+  LayerRuntimeStore,
+  type OrderView,
+  withAggregates,
+} from "#core/layer/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
@@ -307,6 +312,12 @@ class LayerUI implements LayerUISurface {
    *  its write lands; aggregate caches compare only this number. */
   bumpPanelVersion() {
     this.panelVersion += 1;
+    // The resolved View owns the role tables: refresh them at the one version
+    // writer, so every reader sees a table for this version (no control cache).
+    // Before the first order apply there is no View yet; the first bump after
+    // it fills the tables.
+    const view: OrderView | undefined = this.c.orderView();
+    if (view) withAggregates(view, id => intentVisibleOf(this, id));
   }
   /** Author-default visibility write funnel: the store write and the version
    *  bump are one operation, so a seed/reset cannot leave a stale count. An

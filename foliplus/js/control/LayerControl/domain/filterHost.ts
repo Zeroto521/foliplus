@@ -34,24 +34,36 @@ import type { FrameBatch } from "#platform/frameBatch.js";
 
 type ProbeCache = Map<string, { revision: number; has: boolean }>;
 
-type FilterHostDeps = {
-  readonly layerRegistry: LayerInfoRegistry;
+/** Mutable runtime objects the host owns and writes: the filter store
+ *  binding, the hidden-element index, the leaf class cache, the probe cache
+ *  and the frame batch. State never leaves the host as a whole. */
+type FilterHostState = {
   readonly filterStore: FilterStore;
+  readonly hiddenIndex: ReturnType<typeof createLeafHiddenIndex>;
+  readonly leafClassCache: ReturnType<typeof createLeafElementCache>;
+  readonly probeCache: ProbeCache;
+  readonly frame: Pick<FrameBatch<string, LayerFilter | undefined>, "flushNow">;
+};
+
+/** Cross-domain read-only services injected by the composition root; the host
+ *  does not own their lifecycle. */
+type FilterHostPorts = {
+  readonly layerRegistry: LayerInfoRegistry;
   readonly events: EventBus;
   /** The UI is attached after construction; never captured as a stale value. */
   readonly getUI: () => LayerUI | undefined;
   readonly getLayer: (id: string) => L.Layer | undefined;
   readonly getFeatures: (id: string) => LayerFilterFeatures | null;
   readonly getRevision: (id: string) => number;
-  readonly hiddenIndex: ReturnType<typeof createLeafHiddenIndex>;
-  readonly leafClassCache: ReturnType<typeof createLeafElementCache>;
-  readonly probeCache: ProbeCache;
-  readonly frame: Pick<FrameBatch<string, LayerFilter | undefined>, "flushNow">;
   /** Panel class token, injected: core never learns chrome vocabulary. */
   readonly filterClass: string;
   readonly probeK: number;
   readonly enumOptionLimit: number;
 };
+
+/** The composition root's full injection is exactly the two halves: every
+ *  field has one home and no third list has to be kept in sync. */
+type FilterHostDeps = FilterHostState & FilterHostPorts;
 
 type FilterHost = {
   ensureHost(id: string): void;

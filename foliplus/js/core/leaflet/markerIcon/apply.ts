@@ -13,6 +13,7 @@ import {
   buildDivIconClassIcon,
   buildMarkerIcon,
   buildUrlIcon,
+  identityOf,
   planIconPaint,
 } from "./build.js";
 import { readChassisSprite, spriteBaseOf } from "./chassis.js";
@@ -21,54 +22,74 @@ import { detachMarkerIcons, mountedIconElement } from "#core/leafletAdapter.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { GLYPH_CLASS } from "#ui/index.js";
 
-/** Whether a leaf's mounted glyph already carries the plan's glyph token
- *  under the requested FontAwesome prefix — the condition for a colour /
- *  opacity write to paint the mounted node in place instead of rebuilding the
- *  icon. The token (fa- prefix, null -> the panel default circle) comes from
- *  planIconPaint, the same decision the rebuild path derives from. The caller
- *  guarantees the mounted symbol is a `.foliplus-marker-glyph` (an author's
- *  own symbol is an honest degradation: a rebuild is needed to re-derive). */
-const mountedGlyphMatches = (
-  inner: Element,
-  glyphToken: string,
-  prefix: string,
-): boolean => inner.className.includes(glyphToken) && inner.className.includes(prefix);
+/** The mounted icon's paintable nodes, read once from the live element. */
+type MountedPaint = {
+  /** The inner glyph <i>, or null when the mounted icon carries no foliplus glyph. */
+  glyph: Element | null;
+  /** The chassis span, or null when the mounted icon paints the library class alone. */
+  chassis: Element | null;
+  /** The declared-size scale wrapper, or null when the icon sits at its natural box. */
+  scale: Element | null;
+};
 
-/** Paint the mounted chassis span in place (no icon rebuild). Returns
- *  true when the write was handled in place — the mounted element already
- *  carries a chassis span AND the new paint still wants one (so the
- *  mechanism is preserved: sprite-to-sprite or mask-to-mask, only the offset /
- *  flat colour / opacity change). The span is re-derived fully (clearing
- *  both faces) so a preset-to-custom switch still paints correctly; a span
- *  presence change (custom / alpha<100 to preset at alpha 100, which drops
- *  the span) is NOT paintable in place and returns false so the caller
- *  rebuilds through the single setLeafIcon. */
+const mountedPaintOf = (el: HTMLElement | null): MountedPaint => ({
+  glyph: el?.querySelector(`.${GLYPH_CLASS.SHELL}`) ?? null,
+  chassis: el?.querySelector(`.${MARKER_CLASS.CHASSIS}`) ?? null,
+  scale: el?.querySelector(`.${MARKER_CLASS.SCALE_WRAPPER}`) ?? null,
+});
+
+/** The one in-place gate. Every structural fact of the plan must already be on
+ *  the mounted icon, and nothing may need to disappear:
+ *  - glyph matching is by EXACT class token, never a substring (fa-circle is a
+ *    prefix of fa-circle-info and would otherwise keep the wrong symbol);
+ *  - a declared whole-icon scale is never paintable in place: Leaflet already
+ *    sized the box and anchor, so only a rebuild can apply a different size;
+ *  - a chassis write needs an existing span: a span-less preset paint lives on
+ *    the container class, which only a rebuild re-derives.
+ *  A pure glyph-colour write ignores the chassis span on purpose - it repaints
+ *  the glyph and must preserve the chassis an earlier write mounted. */
+const canPaintInPlace = (plan: IconPaintPlan, mounted: MountedPaint): boolean => {
+  const identity = identityOf(plan);
+  if (!mounted.glyph) return false;
+  if (!mounted.glyph.classList.contains(identity.glyphToken)) return false;
+  if (!mounted.glyph.classList.contains(identity.glyphPrefix)) return false;
+  if (identity.scaleFactor !== 1 || mounted.scale) return false;
+  if (plan.chassis && (!identity.span || !mounted.chassis)) return false;
+  return true;
+};
+
+/** Paint the mounted chassis span in place. The caller has already proved
+ *  through canPaintInPlace that the span is the right shape, so this only
+ *  re-derives its pixels. Both faces are cleared (including their repeat
+ *  mode) before the new one is applied: a preset-to-custom mechanism switch is
+ *  still a single in-place write, and it can never leave the previous face's
+ *  repeat behind (the build path always sets no-repeat; a leftover
+ *  background-repeat on a mask face would tile the sprite). */
 const paintMountedChassis = (
-  el: HTMLElement,
+  container: HTMLElement,
+  span: HTMLElement,
   chassis: NonNullable<IconPaintPlan["chassis"]>,
-  wantSpan: boolean,
-): boolean => {
-  const span = el.querySelector(`.${MARKER_CLASS.CHASSIS}`) as HTMLElement | null;
-  if (!span || !wantSpan) return false;
-  // Re-derive the span's full paint so a preset-to-custom mechanism switch is
-  // still a single in-place write (clear both faces, then apply the new one).
+): void => {
   span.style.backgroundImage = "";
   span.style.backgroundPosition = "";
+  span.style.backgroundRepeat = "";
   span.style.maskImage = "";
   span.style.maskPosition = "";
+  span.style.maskRepeat = "";
   span.style.backgroundColor = "";
   if (chassis.preset) {
     // The preset keeps the sprite face; the offset is the preset's column.
-    const sprite = readChassisSprite(chassis.preset, el);
+    const sprite = readChassisSprite(chassis.preset, container);
     if (sprite) {
       span.style.backgroundImage = sprite.url;
       span.style.backgroundPosition = sprite.position;
+      span.style.backgroundRepeat = "no-repeat";
     }
   } else {
     // The custom hex takes the sprite as a mask (same URL, same offset) and
-    // the flat colour as the paint — the baked gradient/stroke are color
+    // the flat colour as the paint - the baked gradient/stroke are color
     // channels, not alpha, so they are lost (the sprite's physical limit).
-    const sprite = readChassisSprite("blue", el);
+    const sprite = readChassisSprite("blue", container);
     // unreachable: the blue sprite is always readable once any span is mounted
     // (the container that produced it painted it from the live stylesheet).
     /* v8 ignore start -- the blue sprite is always readable once any span is
@@ -79,12 +100,12 @@ const paintMountedChassis = (
     if (sprite) {
       span.style.maskImage = sprite.url;
       span.style.maskPosition = sprite.position;
+      span.style.maskRepeat = "no-repeat";
     }
     /* v8 ignore stop */
     span.style.backgroundColor = chassis.hex;
   }
   span.style.opacity = String(chassis.opacity / 100);
-  return true;
 };
 /** A per-leaf callback invoked after `setLeafIcon` rebuilds a marker's icon
  *  element. The filter hidden-class projection (controller hidden-state
@@ -200,14 +221,13 @@ const applyIconColorToLeaves = (
 
     // A colour/opacity-only write on an already-mounted leaf whose glyph is
     // unchanged paints the node in place — same element reference, no rebuild.
-    const el = mountedIconElement(leaf);
-    const inner = el?.querySelector(`.${GLYPH_CLASS.SHELL}`) ?? null;
-    if (inner && mountedGlyphMatches(inner, plan.glyphToken, plan.glyphPrefix)) {
+    const mounted = mountedPaintOf(mountedIconElement(leaf));
+    if (canPaintInPlace(plan, mounted)) {
       // The same compose the derive path uses: a user colour paints at the
       // user's opacity (default 100 = opaque).
       const parsed = parseColorAlpha(color);
       const paint = composeColorAlpha(parsed?.hex ?? color, opacity ?? 100);
-      (inner as HTMLElement).style.color = paint;
+      (mounted.glyph as HTMLElement).style.color = paint;
       return;
     }
     const derived = buildMarkerIcon({
@@ -252,7 +272,9 @@ const applyMarkerColorToLeaves = (
     // reference, no rebuild. A mechanism change (span dropped by a preset at
     // alpha 100) is not paintable in place and falls through to a rebuild.
     const el = mountedIconElement(leaf);
-    if (el && plan.chassis && paintMountedChassis(el, plan.chassis, plan.span)) {
+    const mounted = mountedPaintOf(el);
+    if (el && mounted.chassis && plan.chassis && canPaintInPlace(plan, mounted)) {
+      paintMountedChassis(el, mounted.chassis as HTMLElement, plan.chassis);
       return;
     }
     const derived = buildMarkerIcon({

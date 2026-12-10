@@ -585,7 +585,9 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   // so they must not survive the content that just landed. The label rebuild
   // itself is the most expensive of the replays (full tree walk + canvas
   // repaint), so it is coalesced with the other faces further down.
-  invalidateFieldCache(ui, id);
+  // Count half: drop feature-derived caches without moving the content
+  // revision. filterHost.contentChanged owns that bump on the content path.
+  invalidateFieldCache(ui, id, { bumpRevision: false });
 
   repaintRowContent(ui, new Set([id]));
 
