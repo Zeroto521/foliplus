@@ -33,7 +33,6 @@ interface HeatmapControlUI {
   schemePickerCleanup: (() => void) | null;
   toggleDropdown: (() => void) | null;
   selectScheme: ((idx: number) => void) | null;
-  observer: MutationObserver | null;
   layerSelect: HTMLSelectElement;
   extraBody: HTMLElement;
   aggSelect: HTMLSelectElement;

@@ -15,8 +15,8 @@ import type { ConfigSearch } from "#foliplus/config-schema.js";
 import {
   ListCursor,
   PANEL_CLASS,
-  adjustPanelZIndex,
   bindFoldToggle,
+  setPanelExpanded,
 } from "#ui/index.js";
 
 /** Full ctrl type for interaction — SearchControl instance + control ctx. */
@@ -88,8 +88,8 @@ const moveSelection = (ctrl: InteractionCtrl, dir: number) => {
 /**
  * Bind all DOM events for the SearchControl.
  *
- * Returns a cleanup closure for non-`on`-tracked resources (MutationObserver
- * + `interaction.register`). DOM listeners — including input / focus /
+ * Returns a cleanup closure for resources not tracked by `on`
+ * (`interaction.register`). DOM listeners — including input / focus /
  * scroll / resize — go through `ctrl.on(...)` so the shared lifecycle
  * signal owns their teardown.
  */
@@ -142,10 +142,9 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
           removePanel(ctrl);
           return;
         }
-        ctrl.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
-        ctrl.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
-        adjustPanelZIndex({ container: ctrl.ctrl, expanded: false });
-        map.foliplus!.hint.clear(ctrl.config.name);
+        // The one fold-state writer: its collapse hook clears the hint and
+        // the floating panel, and it keeps class + z-index + hooks in step.
+        setPanelExpanded(ctrl.ctrl, false);
       },
     },
     {
@@ -194,13 +193,6 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
     else if (ctrl.mode === MODE.ADDR) fetchSuggestions(ctrl, val);
   });
 
-  // Watch for collapse state changes (via toggle, Escape, or outside click)
-  // to remove the floating history/suggestions panel.
-  const collapseObserver = new MutationObserver(() => {
-    if (ctrl.ctrl.classList.contains(PANEL_CLASS.COLLAPSED)) removePanel(ctrl);
-  });
-  collapseObserver.observe(ctrl.ctrl, { attributes: true, attributeFilter: ["class"] });
-
   ctrl.repositionHandler = () => positionPanel(ctrl);
   const leafletContainer = document.querySelector(".leaflet-container");
   ctrl.scrollTargets = leafletContainer ? [window, leafletContainer] : [window];
@@ -210,7 +202,6 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   ctrl.on(window, "resize", ctrl.repositionHandler);
 
   return () => {
-    collapseObserver.disconnect();
     ensureInteraction(map).unregister(ctrl.config.name);
   };
 };

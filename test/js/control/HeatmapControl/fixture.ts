@@ -236,7 +236,6 @@ function makeCtrl(
     schemePickerCleanup: null,
     toggleDropdown: null,
     selectScheme: null,
-    observer: null,
     layerSelect: document.createElement("select"),
     extraBody: document.createElement("div"),
     fieldWrap: document.createElement("div"),

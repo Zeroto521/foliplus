@@ -1,7 +1,7 @@
 import * as CONST from "./const.js";
 import * as SVGs from "./icon.js";
 import { HeatmapManager } from "./manager/index.js";
-import { bindControls, initScan, setupObserver } from "./ui/index.js";
+import { bindControls, initScan, onPanelCollapse, onPanelExpand } from "./ui/index.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,
@@ -26,7 +26,6 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   schemePicker: import("#ui/index.js").SchemePicker | null;
   expandHookDone: boolean;
   declare ctrl: HTMLElement;
-  declare observer: MutationObserver | null;
   declare layerSelect: HTMLSelectElement;
   declare extraBody: HTMLElement;
   declare aggSelect: HTMLSelectElement;
@@ -86,7 +85,13 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
       // The registry owns outside-press dismissal; skip the factory's
       // document click listener so the exclusivity contract is the single mechanism.
       skipOutsideCollapse: true,
-      onExpand: () => fold.groupOpen(),
+      // The panel hooks are the fold writer's notifications; they replace the
+      // class-attribute observer (a DOM projection read) that used to do this.
+      onExpand: () => {
+        fold.groupOpen();
+        onPanelExpand(this);
+      },
+      onCollapse: () => onPanelCollapse(this),
     });
     // The registry entry makes this panel exclusive against the other map
     // surfaces (row panels, the LayerControl menu) instead of the old document
@@ -110,7 +115,6 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
     this.ctrl = ctrl;
     this.mgr.ui = this;
     bindControls(this, panelContent);
-    setupObserver(this);
     this.startScan();
     // The component-level zoom_range declaration gates the whole control;
     // the heatmap canvas is not touched (LayerControl still manages it as a
@@ -180,7 +184,6 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
         ["flush-filter-frame", () => this.manager?.flushFilterFrame?.()],
         ["dispose-filter-frame", () => this.manager?.disposeFilterFrame?.()],
         ["unregister-filter-hosts", () => this.manager?.unregisterFilterHosts?.()],
-        ["disconnect-observer", () => this.observer?.disconnect()],
         // Flush any pending write so the last user-initiated change is durable
         // (write-through here, so the flush is a no-op safety net). A storage
         // error is already swallowed inside saveRecord.
@@ -194,21 +197,20 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
       ],
       failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),
     );
-    // Resets, not steps: a removed control must end with no manager, cleanup
-    // callbacks or observer even when one of the steps above threw.
+    // Resets, not steps: a removed control must end with no manager or cleanup
+    // callbacks even when one of the steps above threw.
     const mgr = this.manager;
     if (mgr) mgr.ui = null;
     // Branch-only listener: the filter panel adds the source-content debounce
     // and its subscription after main's finalize list was written, so cancel
     // them here while the manager is still reachable. Everything the finalize
-    // steps already cover (map sync, zoom, layer change / delete, export,
-    // observer) is not repeated.
+    // steps already cover (map sync, zoom, layer change / delete, export)
+    // is not repeated.
     if (mgr?.onSourceContentChange) mgr.onSourceContentChange.cancel();
     mgr?.removeContentChangeListener?.();
     this.manager = null;
     this.initScanCleanup = null;
     this.schemePickerCleanup = null;
-    this.observer = null;
     // Drop UI references to the removed DOM so a re-add starts clean.
     this.schemePicker = null;
     this.expandHookDone = false;
