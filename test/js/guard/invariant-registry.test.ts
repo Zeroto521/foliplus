@@ -21,6 +21,7 @@ import {
   CURRENT_MILESTONE,
   INVARIANTS,
   type InvariantEntry,
+  MILESTONES,
   priorityChainViolations,
   probeProblems,
   validateInvariantRegistry,
@@ -164,8 +165,33 @@ describe("section 8 invariant registry", () => {
         stem => guardStems.has(stem),
       ),
     ).toContain(
-      `#${waived.id}: review milestone ${CURRENT_MILESTONE} is current; re-review the waiver`,
+      `#${waived.id}: review milestone ${CURRENT_MILESTONE} is due (current ${CURRENT_MILESTONE}); re-review the waiver`,
     );
+  });
+
+  it("rejects a waiver older than the current milestone (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    const latest = MILESTONES[MILESTONES.length - 1];
+    expect(
+      validateInvariantRegistry(
+        withRow(waived.id, { reviewUntil: MILESTONES[0] }),
+        stem => guardStems.has(stem),
+        latest,
+      ),
+    ).toContain(
+      `#${waived.id}: review milestone ${MILESTONES[0]} is due (current ${latest}); re-review the waiver`,
+    );
+  });
+
+  it("rejects an unknown review milestone (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    expect(
+      validateInvariantRegistry(withRow(waived.id, { reviewUntil: "v9.9" }), stem =>
+        guardStems.has(stem),
+      ),
+    ).toContain(`#${waived.id}: unknown review milestone v9.9`);
   });
 
   it("rejects an internal card id as a review card (negative fixture)", () => {

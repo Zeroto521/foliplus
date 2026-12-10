@@ -179,8 +179,12 @@ const INVARIANTS: readonly InvariantEntry[] = [
   },
 ];
 
-/** The milestone this checkout is on. Bumping it expires every waiver pinned
- *  to the new value; there is no clock in the guard. */
+/** Ordered milestones, earliest first. A waiver expires once the current
+ *  milestone reaches its index - a later milestone cannot let an older waiver
+ *  silently pass again. There is no clock in the guard. */
+const MILESTONES = ["v0.5", "v1.1", "v2.0"] as const;
+
+/** The milestone this checkout is on. Advance it when a milestone ships. */
 const CURRENT_MILESTONE = "v0.5";
 
 /** Probes that are deliberately not referenced by a section 8 row. A probe
@@ -198,6 +202,7 @@ const INVARIANT_IDS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
 const validateInvariantRegistry = (
   entries: readonly InvariantEntry[],
   guardExists: (stem: string) => boolean,
+  currentMilestone: string = CURRENT_MILESTONE,
 ): string[] => {
   const problems: string[] = [];
   const ids = entries.map(entry => entry.id);
@@ -261,10 +266,16 @@ const validateInvariantRegistry = (
         problems.push(`#${entry.id}: review card must be a real GitHub id`);
       }
     }
-    if (entry.reviewUntil !== undefined && entry.reviewUntil === CURRENT_MILESTONE) {
-      problems.push(
-        `#${entry.id}: review milestone ${entry.reviewUntil} is current; re-review the waiver`,
-      );
+    if (entry.reviewUntil !== undefined) {
+      const due = MILESTONES.indexOf(entry.reviewUntil as (typeof MILESTONES)[number]);
+      const now = MILESTONES.indexOf(currentMilestone as (typeof MILESTONES)[number]);
+      if (due < 0) {
+        problems.push(`#${entry.id}: unknown review milestone ${entry.reviewUntil}`);
+      } else if (now >= 0 && due <= now) {
+        problems.push(
+          `#${entry.id}: review milestone ${entry.reviewUntil} is due (current ${currentMilestone}); re-review the waiver`,
+        );
+      }
     }
   }
   return problems;
@@ -402,6 +413,7 @@ const priorityChainViolations = (source: string, relPath: string): string[] => {
 export {
   CURRENT_MILESTONE,
   INVARIANTS,
+  MILESTONES,
   SHARED_PROBES,
   priorityChainViolations,
   probeProblems,
