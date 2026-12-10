@@ -65,6 +65,26 @@ type IconPaintPlan = {
   scale: IconScalePlan;
 };
 
+/** The part of a paint plan the mounted DOM can prove: the glyph it carries,
+ *  whether a chassis span exists, and the whole-icon scale. Chassis colour and
+ *  opacity are paint payload, not identity - an in-place write re-derives them,
+ *  which is the point of the fast path. Every in-place decision compares this
+ *  identity, so a field that cannot be re-painted in place must live here
+ *  instead of in one caller's ad-hoc check. */
+type IconPlanIdentity = {
+  glyphToken: string;
+  glyphPrefix: string;
+  span: boolean;
+  scaleFactor: number;
+};
+
+const identityOf = (plan: IconPaintPlan): IconPlanIdentity => ({
+  glyphToken: plan.glyphToken,
+  glyphPrefix: plan.glyphPrefix,
+  span: plan.span,
+  scaleFactor: plan.scale.factor,
+});
+
 const planIconPaint = (input: IconPaintInput): IconPaintPlan => {
   const opacity = input.markerColorOpacity ?? 100;
   const preset =
@@ -403,4 +423,10 @@ const buildMarkerIcon = (opts: {
 };
 
 export type { IconPaintPlan };
-export { buildDivIconClassIcon, buildMarkerIcon, buildUrlIcon, planIconPaint };
+export {
+  buildDivIconClassIcon,
+  buildMarkerIcon,
+  buildUrlIcon,
+  identityOf,
+  planIconPaint,
+};

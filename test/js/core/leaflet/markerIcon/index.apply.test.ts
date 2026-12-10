@@ -372,6 +372,85 @@ describe("in-place paint (no rebuild)", () => {
     expect(m.setIcon).toHaveBeenCalledTimes(setIconCalls);
     expect(inner.style.color).toBe("blue");
   });
+
+  it("rebuilds when the mounted glyph only shares a prefix with the requested one", () => {
+    const author = makeAuthorIcon({ iconColor: "blue" });
+    const m = makeMountedMarker(author);
+    applyIconToLeaves(makeMarkerGroup(m), "circle-info");
+    const setIconCalls = m.setIcon.mock.calls.length;
+    // fa-circle is a strict prefix of the mounted fa-circle-info. Only an
+    // exact class-token match may paint in place; a substring match would keep
+    // the info glyph while the user asked for the plain circle.
+    applyIconColorToLeaves(
+      makeMarkerGroup(m),
+      "#00ff00",
+      "circle",
+      undefined,
+      "fa-solid",
+    );
+    expect(m.setIcon).toHaveBeenCalledTimes(setIconCalls + 1);
+  });
+
+  it("rebuilds when a chassis write also changes the glyph or the declared icon size", () => {
+    // The in-place chassis path may not drop the rest of the same plan: a
+    // changed glyph or a declared whole-icon size must rebuild instead of
+    // keeping the stale mounted glyph / scale.
+    const glyphAuthor = makeAuthorIcon({ iconColor: "blue" });
+    const glyphMarker = makeMountedMarker(glyphAuthor);
+    applyMarkerColorToLeaves(
+      makeMarkerGroup(glyphMarker),
+      "#ff9900",
+      "star",
+      undefined,
+      50,
+    );
+    const afterMount = glyphMarker.setIcon.mock.calls.length;
+    applyMarkerColorToLeaves(
+      makeMarkerGroup(glyphMarker),
+      "#ff9900",
+      "heart",
+      undefined,
+      50,
+    );
+    expect(glyphMarker.setIcon).toHaveBeenCalledTimes(afterMount + 1);
+
+    const sizeAuthor = makeAuthorIcon({ iconColor: "blue" });
+    const sizeMarker = makeMountedMarker(sizeAuthor);
+    applyMarkerColorToLeaves(
+      makeMarkerGroup(sizeMarker),
+      "#ff9900",
+      "star",
+      undefined,
+      50,
+    );
+    const beforeSize = sizeMarker.setIcon.mock.calls.length;
+    // Same paint, new declared size: the mounted span cannot show the scale.
+    applyMarkerColorToLeaves(
+      makeMarkerGroup(sizeMarker),
+      "#ff9900",
+      "star",
+      undefined,
+      50,
+      48,
+    );
+    expect(sizeMarker.setIcon).toHaveBeenCalledTimes(beforeSize + 1);
+  });
+
+  it("re-paints a mounted span to a mask without leaving the sprite repeat behind", () => {
+    const author = makeAuthorIcon({ iconColor: "blue" });
+    const m = makeMountedMarker(author);
+    // A preset at alpha 50 mounts a span painting the sprite as a background.
+    applyMarkerColorToLeaves(makeMarkerGroup(m), "#38aadd", "star", undefined, 50);
+    const span = (m._icon as HTMLElement).querySelector(
+      ".foliplus-marker-chassis",
+    ) as HTMLElement;
+    expect(span).toBeTruthy();
+    expect(span.style.backgroundRepeat).toBe("no-repeat");
+    applyMarkerColorToLeaves(makeMarkerGroup(m), "#ff9900", "star", undefined, 50);
+    // The mask face must not tile: the build path always sets no-repeat.
+    expect(span.style.maskRepeat).toBe("no-repeat");
+    expect(span.style.backgroundRepeat).toBe("");
+  });
 });
 
 describe("applyIconToLeaves — url source", () => {

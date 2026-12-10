@@ -30,8 +30,11 @@ as the only paint: `color` becomes the stroke colour and `opacity` pairs with
 A tree with several faces reports `kind: "mixed"`; `color` is the first
 painted face's colour in document order.
 
-`core.layer.readLeafPaints(layer)` is the per-leaf form of the same read:
-a `Map` from leaf identity to `{ kind, color, border, opacity }`.
+The per-leaf breakdown behind that read is `readLeafPaints`: a `Map` from leaf
+identity to `{ kind, color, border, opacity }`. It is an internal `core/layer`
+helper, not a public API - it is not a `LayerAPI` member and carries no
+contract. A host page that needs one layer's effective style reads
+`LayerAPI.getStyle(id)` (see {doc}`layer-api`).
 
 ## Colour homes (single source)
 

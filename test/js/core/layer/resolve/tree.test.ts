@@ -147,6 +147,14 @@ describe("resolveView structural row truth", () => {
     expect(leaf.hiddenByAncestor).toBeUndefined();
   });
 
+  it("a hidden leaf row keeps its hidden flag", () => {
+    const d = doc({
+      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0", hidden: true },
+    });
+    const v = resolveView(d, () => true);
+    expect(v.rows).toEqual([expect.objectContaining({ key: "layer:a", hidden: true })]);
+  });
+
   it("a node whose kind is not a descriptor branch produces no row or branch", () => {
     const d = doc({
       "mystery:x": {
