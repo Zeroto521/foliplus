@@ -188,7 +188,7 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   /** Structural version: +1 only on an incompatible API shape change. It is
    *  NOT the library version (window.foliplus.version) and not a snapshot
    *  counter. */
-  version: 1,
+  version: 2,
   /** Registration capabilities: false = that entry point is not implemented
    *  yet, so a third party must feature-detect. */
   register: Object.freeze({

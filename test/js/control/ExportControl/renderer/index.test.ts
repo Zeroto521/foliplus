@@ -288,10 +288,14 @@ describe("resolveExportPanes", () => {
     ).toEqual(["layer-content", "layer-content-shadow"]);
   });
 
-  it("answers no panes when the map has no LayerAPI", () => {
+  it("discovers panes without a LayerAPI", () => {
+    // Pane discovery no longer depends on the public LayerAPI: the export
+    // renderer falls back to the layer tree when no registry is mounted.
     const fixture = makeFixture({ withoutLayerApi: true });
     install(fixture);
-    expect(fixture.renderer.resolveExportPanes(fixture.layer, new Set())).toEqual([]);
+    expect(fixture.renderer.resolveExportPanes(fixture.layer, new Set())).toEqual([
+      "layer-content",
+    ]);
   });
 });
 
@@ -545,7 +549,7 @@ describe("render — marker shadows", () => {
             { id: "b", visible: true, layer: layerB },
           ],
           intentVisible: () => true,
-          getLayerPanes: (l: any) => (l === layerA ? ["a", "shared-shadow"] : ["b"]),
+          getLayerPanes: (id: any) => (id === "a" ? ["a", "shared-shadow"] : ["b"]),
         },
       },
     };
@@ -689,11 +693,11 @@ describe("export panes over a real LayerController", () => {
       const api = map.foliplus!.LayerAPI!;
       expect(api).not.toBe(controller);
       expect(api.isLayerControl).toBe(true);
-      expect(api.getLayerPanes(group)).toEqual(controller.getLayerPanes(group));
+      expect(api.getLayerPanes("markers")).toEqual(controller.layerPanesOf(group));
 
       // Pane coverage is unchanged: the controller reports the whole surface,
       // shadow carrier included.
-      const raw = controller.getLayerPanes(group);
+      const raw = controller.layerPanesOf(group);
       expect(raw).toHaveLength(2);
       const shadowPane = `${raw[0]}-shadow`;
       expect(raw[1]).toBe(shadowPane);

@@ -52,7 +52,7 @@ async fixtures => {
   const out = [];
 
   for (const [id, name, layer] of probes) {
-    api.registerLayer({ id, name, layer });
+    window.__layerCtrl.mgr.registerLayer({ id, name, layer });
     // findLayer resolves a registered layer through the per-map window global
     // folium declares (Reflect.get(window, id)); declare it so the layeradd
     // replay (findLayer + L.stamp match) can resolve this probe.

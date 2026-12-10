@@ -74,7 +74,7 @@ export type { FolderView } from "./resolve/folderView.js";
 // from this barrel would need one of them renamed for no gain.
 export { LayerSurface } from "./runtime/layerSurface.js";
 export { PaneLedger } from "./runtime/paneLedger.js";
-export { PaneManager } from "./runtime/pane.js";
+export { PaneManager, layerPaneNamesOf } from "./runtime/pane.js";
 export { SurfaceIndex } from "./runtime/surfaceIndex.js";
 export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
 export { getGeometryType, countFeatureGeometry } from "./geometry.js";

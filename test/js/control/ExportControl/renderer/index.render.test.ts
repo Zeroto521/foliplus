@@ -307,7 +307,7 @@ describe("ExportRenderer — render passes", () => {
       expect(canvas).toHaveBeenCalledWith(expect.anything(), canvasLayer);
       expect(paneSVG).toHaveBeenCalledWith(expect.anything(), roots);
       expect(paneCanvas).toHaveBeenCalledWith(expect.anything(), roots);
-      expect(getLayerPanes).toHaveBeenCalledWith(vector);
+      expect(getLayerPanes).toHaveBeenCalledWith("vector");
       // The sweep runs over the resolved content panes, not the raw API list.
       expect(markers).toHaveBeenCalledWith(["vector-pane"]);
       expect(markerPasses).not.toHaveBeenCalled();

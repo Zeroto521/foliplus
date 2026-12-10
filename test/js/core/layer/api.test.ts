@@ -72,23 +72,10 @@ describe("ensureLayerAPI", () => {
     expect(api).toBeDefined();
     expect(typeof api.createLayers).toBe("function");
     expect(typeof api.createCanvas).toBe("function");
-    expect(typeof api.registerLayer).toBe("function");
     expect(api.layers).toEqual([]);
     expect(api.extractPoints("x")).toEqual([]);
-    expect(api.getLayersByType("x")).toEqual([]);
+    expect(api.getLayerPanes("x")).toEqual([]);
   });
-  it("ignores a declared folder on the lightweight stub", () => {
-    // A map without LayerControl has no FolderStore; the lightweight
-    // ensureLayerAPI stub must accept a folder-bearing registerLayer call
-    // silently (no throw, no warn) and keep its empty layer list.
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const api = ensureLayerAPI(map);
-    expect(() => api.registerLayer({ id: "third", folder: "Basemap" })).not.toThrow();
-    expect(api.layers).toEqual([]);
-    expect(warnSpy).not.toHaveBeenCalled();
-    warnSpy.mockRestore();
-  });
-
   it("returns existing LayerAPI when already present", () => {
     const existing = { layers: [{ id: "a" }] } as any;
     map.foliplus = { LayerAPI: existing };
@@ -138,26 +125,6 @@ describe("ensureLayerAPI", () => {
     expect(typeof canvas.register).toBe("function");
     expect(typeof canvas.unregister).toBe("function");
     expect(typeof canvas.destroy).toBe("function");
-  });
-
-  it("lightweight registerLayer is a no-op — never touches the map", () => {
-    const addLayer = vi.fn();
-    const fresh = {
-      foliplus: null as any,
-      getContainer: vi.fn(() => ({ clientWidth: 800, clientHeight: 600 })),
-      getPanes: vi.fn(() => ({ mapPane: document.createElement("div") })),
-      getPane: vi.fn(() => document.createElement("div")),
-      createPane: vi.fn(() => document.createElement("div")),
-      hasLayer: vi.fn(() => false),
-      addLayer,
-      on: vi.fn(),
-      off: vi.fn(),
-    };
-    const api = ensureLayerAPI(fresh);
-    // The lightweight stub does not register into the map — no-op by design.
-    expect(api.registerLayer({ id: "x", layer: { options: {} } } as any)).toBeNull();
-    expect(addLayer).not.toHaveBeenCalled();
-    expect(fresh.hasLayer).not.toHaveBeenCalled();
   });
 
   it("lightweight createLayers registers layers into the map via the factory", () => {
@@ -259,8 +226,6 @@ describe("ensureLayerAPI", () => {
     // reveal is UI-only; the lightweight stub has no panel to reveal into.
     expect(api.reveal("x")).toBe(false);
     expect(api.extractPoints("x")).toEqual([]);
-    expect(api.getLayerPanes({} as any)).toEqual([]);
-    expect(api.getLayersByType("point")).toEqual([]);
     // touchLayer returns false on the stub — no registry to mark as touched.
     expect(api.touchLayer!("x")).toBe(false);
   });
@@ -317,7 +282,7 @@ describe("ensureLayerAPI", () => {
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
     expect(Object.isFrozen(api.capabilities.filter)).toBe(true);
-    expect(api.capabilities.version).toBe(1);
+    expect(api.capabilities.version).toBe(2);
   });
 
   it("answers visibilityOf with null — no registry, no verdict", () => {

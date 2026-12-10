@@ -8,7 +8,6 @@ const source = {
   intentVisible: () => false,
   extractPoints: () => [],
   getLayerPanes: () => ["overlayPane"],
-  getLayersByType: () => [],
 } as never;
 
 describe("layerQueryOf", () => {
@@ -17,7 +16,7 @@ describe("layerQueryOf", () => {
     expect(q.view().version).toBe(7);
     expect(q.getLayer("a")).toEqual({ id: "a" });
     expect(q.intentVisible("a")).toBe(false);
-    expect(q.getLayerPanes({} as never)).toEqual(["overlayPane"]);
+    expect(q.getLayerPanes("a")).toEqual(["overlayPane"]);
   });
 
   it("keeps the lightweight stub's fallbacks for absent slots", () => {
@@ -26,8 +25,7 @@ describe("layerQueryOf", () => {
     expect(q.getLayer("x")).toBeNull();
     expect(q.intentVisible("x")).toBe(true);
     expect(q.extractPoints("x")).toEqual([]);
-    expect(q.getLayerPanes({} as never)).toEqual([]);
-    expect(q.getLayersByType("x")).toEqual([]);
+    expect(q.getLayerPanes("x")).toEqual([]);
     expect(q.getFeatureCount("x")).toBeUndefined();
     expect(q.getStyle("x")).toBeNull();
     expect(() => q.forEachPoint("x", () => {})).not.toThrow();

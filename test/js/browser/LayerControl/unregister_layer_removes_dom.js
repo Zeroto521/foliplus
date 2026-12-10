@@ -3,7 +3,11 @@
   if (!api) return null;
   // Register a layer
   const fg = L.featureGroup();
-  api.registerLayer({ id: "__test_unreg_dom__", name: "UnregDOM", layer: fg });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "__test_unreg_dom__",
+    name: "UnregDOM",
+    layer: fg,
+  });
   // Verify DOM item exists
   const item = document.querySelector('[data-layer-id="__test_unreg_dom__"]');
   const exists = !!item;

@@ -27,6 +27,10 @@
     "labelPaneNameOf": {
       "reason": "export renderer reads layer metadata and pane projection helpers; admitted until a public export snapshot exposes them tracked in #1776",
       "card": "#1776"
+    },
+    "layerPaneNamesOf": {
+      "reason": "G5 removed the DOM-typed LayerAPI.getLayerPanes; the export renderer now reads the same discovery through a non-DOM runtime helper, admitted under the same public-export-snapshot gap tracked in #1776",
+      "card": "#1776"
     }
   },
   "foliplus/js/control/ExportControl/renderer/markerSprite.ts": {

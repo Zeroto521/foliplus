@@ -13,7 +13,7 @@ fixtures => {
   }
   const orderBefore = api.layers.filter(l => ids.includes(l.id)).map(l => l.id);
   // Re-register the middle layer with same id (no layer, callback-only)
-  api.registerLayer({ id: "__idem_1__", name: "Idem1" });
+  window.__layerCtrl.mgr.registerLayer({ id: "__idem_1__", name: "Idem1" });
   const orderAfter = api.layers.filter(l => ids.includes(l.id)).map(l => l.id);
   return {
     orderBefore,

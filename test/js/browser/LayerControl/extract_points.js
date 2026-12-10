@@ -10,7 +10,7 @@
   m2.feature = { type: "Feature" };
   fg.addLayer(m1);
   fg.addLayer(m2);
-  api.registerLayer({ id: "__test_extract__", layer: fg });
+  window.__layerCtrl.mgr.registerLayer({ id: "__test_extract__", layer: fg });
   const pts = api.extractPoints("__test_extract__");
   api.unregisterLayer("__test_extract__");
   return {

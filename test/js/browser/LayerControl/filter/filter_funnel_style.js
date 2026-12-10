@@ -7,7 +7,7 @@
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   if (!api) return null;
   const ID = "__filter_funnel_probe__";
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: ID,
     name: "Filter Funnel Probe",
     layer: L.circleMarker([0, 0]),

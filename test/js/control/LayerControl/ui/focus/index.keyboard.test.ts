@@ -708,7 +708,7 @@ describe("LayerUI focus", () => {
     it("discovers and lifts non-default panes when the surface owns no pane", () => {
       const layerInfo = manager.layerRegistry.get("overlay1")!;
       paneLessSurface(layerInfo);
-      vi.spyOn(manager, "getLayerPanes").mockReturnValue(["overlayPane", "customPane"]);
+      vi.spyOn(manager, "layerPanesOf").mockReturnValue(["overlayPane", "customPane"]);
       const lifted: Record<string, HTMLElement> = {};
       const getPaneSpy = vi.spyOn(manager.map, "getPane").mockImplementation(((
         name: string,
@@ -732,7 +732,7 @@ describe("LayerUI focus", () => {
     it("falls back to an empty lift when pane discovery throws", () => {
       const layerInfo = manager.layerRegistry.get("overlay1")!;
       paneLessSurface(layerInfo);
-      vi.spyOn(manager, "getLayerPanes").mockImplementation(() => {
+      vi.spyOn(manager, "layerPanesOf").mockImplementation(() => {
         throw new Error("discovery failed");
       });
 
@@ -744,7 +744,7 @@ describe("LayerUI focus", () => {
       // best-effort discovery: skip the missing one without breaking the lift.
       const layerInfo = manager.layerRegistry.get("overlay1")!;
       paneLessSurface(layerInfo);
-      vi.spyOn(manager, "getLayerPanes").mockReturnValue([
+      vi.spyOn(manager, "layerPanesOf").mockReturnValue([
         "overlayPane",
         "phantom_pane",
       ]);
@@ -802,7 +802,7 @@ describe("LayerUI focus", () => {
         setZOverride: () => true,
         restoreZ: vi.fn(),
       } as never);
-      vi.spyOn(manager, "getLayerPanes").mockReturnValue([
+      vi.spyOn(manager, "layerPanesOf").mockReturnValue([
         "foliplus-pane-2",
         "grp_pane_b",
       ]);
@@ -851,7 +851,7 @@ describe("LayerUI focus", () => {
         setZOverride: () => true,
         restoreZ: vi.fn(),
       } as never);
-      vi.spyOn(manager, "getLayerPanes").mockReturnValue([
+      vi.spyOn(manager, "layerPanesOf").mockReturnValue([
         "grp_pane_b",
         "foliplus-pane-2",
       ]);
@@ -890,7 +890,7 @@ describe("LayerUI focus", () => {
         setZOverride: () => true,
         restoreZ: vi.fn(),
       } as never);
-      vi.spyOn(manager, "getLayerPanes").mockImplementation(() => {
+      vi.spyOn(manager, "layerPanesOf").mockImplementation(() => {
         throw new Error("pane discovery exploded");
       });
       const lifted: Record<string, HTMLElement> = {};
@@ -924,7 +924,7 @@ describe("LayerUI focus", () => {
         setZOverride: () => true,
         restoreZ: vi.fn(),
       } as never);
-      vi.spyOn(manager, "getLayerPanes").mockReturnValue(["overlayPane"]);
+      vi.spyOn(manager, "layerPanesOf").mockReturnValue(["overlayPane"]);
       const getPaneSpy = vi
         .spyOn(manager.map, "getPane")
         .mockImplementation((() => document.createElement("div")) as any);
@@ -956,7 +956,7 @@ describe("LayerUI focus", () => {
         setZOverride: () => true,
         restoreZ: vi.fn(),
       } as never);
-      vi.spyOn(manager, "getLayerPanes").mockReturnValue(["ghost_pane"]);
+      vi.spyOn(manager, "layerPanesOf").mockReturnValue(["ghost_pane"]);
       vi.spyOn(manager.map, "getPane").mockReturnValue(null as never);
 
       expect(() => bringFocusedLayerToFront(ui, layerInfo)).not.toThrow();

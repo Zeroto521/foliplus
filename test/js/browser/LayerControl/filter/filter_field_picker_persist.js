@@ -49,7 +49,7 @@ async () => {
     panel() && panel().querySelector('[data-filter-value="enum"]');
   const out = { ok: false };
   try {
-    api.registerLayer({
+    window.__layerCtrl.mgr.registerLayer({
       id: ID,
       name: "Field picker probe",
       layer: L.circleMarker([0, 0]),

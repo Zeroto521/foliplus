@@ -18,7 +18,7 @@ async fixtures => {
 
   const mkGroup = (name, markers) => {
     const layer = L.layerGroup(markers);
-    api.registerLayer({ id: `__${name}__`, name, layer });
+    window.__layerCtrl.mgr.registerLayer({ id: `__${name}__`, name, layer });
   };
 
   // Scenario 1: three markers, one with negative zIndexOffset (the regime
@@ -202,7 +202,11 @@ async fixtures => {
 
   // Polygon overlay scenarios.
   const polyOp08 = mkPolygon(0.8);
-  api.registerLayer({ id: "__poly_op08__", name: "PolyOp08", layer: polyOp08 });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "__poly_op08__",
+    name: "PolyOp08",
+    layer: polyOp08,
+  });
   ctrl.mgr.enforceOrder();
   await waitZoom();
   out.states.push(stateOf("poly-fillOpacity-0.8", "poly_op08", [m4]));
@@ -211,7 +215,11 @@ async fixtures => {
   await waitZoom();
 
   const polyOp02 = mkPolygon(0.2);
-  api.registerLayer({ id: "__poly_op02__", name: "PolyOp02", layer: polyOp02 });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "__poly_op02__",
+    name: "PolyOp02",
+    layer: polyOp02,
+  });
   ctrl.mgr.enforceOrder();
   await waitZoom();
   out.states.push(stateOf("poly-fillOpacity-0.2", "poly_op02", [m4]));

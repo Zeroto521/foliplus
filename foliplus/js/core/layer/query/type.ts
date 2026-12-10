@@ -9,7 +9,6 @@ import type {
   CreateCanvasOpts,
   CreateLayersAPI,
   CreateLayersOpts,
-  RegisterLayerOpts,
 } from "../runtime/type.js";
 import type { LayerSnapshot, SnapshotPoint } from "../snapshot.js";
 import type { VisibilityQuery, VisibilityReason } from "../visibility.js";
@@ -121,8 +120,6 @@ interface LayerAPI {
   visibilityOf: (id: string) => VisibilityVerdict | null;
   /** Ordered array of layers (frozen read-only snapshot of the registry). */
   layers: readonly LayerInfo[];
-  /** Register a layer; returns its row element (or null on failure). */
-  registerLayer: (opts: RegisterLayerOpts) => HTMLElement | null;
   /** Unregister and remove a layer; returns true if removed. */
   unregisterLayer: (id: string) => boolean;
   /** Delete a layer and drop every persisted value the user set for it — the
@@ -255,10 +252,9 @@ interface LayerAPI {
    *  independently), and the lightweight API stub may skip it. Callers fall
    *  back to `extractPoints` when it is absent. */
   forEachPoint?: (id: string, fn: (marker: L.Marker | L.CircleMarker) => void) => void;
-  getLayerPanes: (layer: L.Layer) => string[];
-  getLayersByType: (
-    type: string,
-  ) => Array<{ id: string; name: string; layer: L.Layer | null }>;
+  /** Pane names a registered layer's content lives in (the surface's
+   *  synthesized panes included). Unknown id → empty list. */
+  getLayerPanes: (id: string) => string[];
   /** Return the number of geometric features in a registered layer.
    *
    *  Boundary:

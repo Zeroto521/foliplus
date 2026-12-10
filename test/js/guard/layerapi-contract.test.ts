@@ -206,9 +206,9 @@ const structuralViolations = (src: string): string[] => {
     !version ||
     !ts.isPropertyAssignment(version) ||
     !ts.isNumericLiteral(version.initializer) ||
-    version.initializer.text !== "1"
+    version.initializer.text !== "2"
   ) {
-    hits.push(`${CONST}: capabilities.version must be the literal 1`);
+    hits.push(`${CONST}: capabilities.version must be the literal 2`);
   }
   // S3/S4 are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
@@ -307,11 +307,49 @@ const documentedSurfaceNames = (src: string): string[] => {
   }
   return rows.sort();
 };
+
+const isG5Token = (text: string): boolean =>
+  text.endsWith("Element") ||
+  (text.startsWith("L.") && text !== "L.Marker" && text !== "L.CircleMarker");
+
+type G5Hit = { context: string; text: string; token: string };
+
+/** Every DOM/Leaflet type token in the public type file, with the declaration
+ *  (and LayerAPI member) that owns it. AST-based, so comments cannot satisfy or
+ *  trip it. */
+const g5Hits = (src: string): G5Hit[] => {
+  const sf = parse(QTYPE, src);
+  const hits: G5Hit[] = [];
+  const collect = (node: ts.Node, context: string, text: string): void => {
+    if (ts.isTypeReferenceNode(node)) {
+      const token = node.typeName.getText(sf);
+      if (isG5Token(token)) hits.push({ context, text, token });
+    }
+    ts.forEachChild(node, child => collect(child, context, text));
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node)) {
+      for (const member of node.members) {
+        const memberName = member.name?.getText(sf) ?? "(anonymous)";
+        collect(member, `${node.name.text}.${memberName}`, member.getText(sf));
+      }
+      return;
+    }
+    if (ts.isTypeAliasDeclaration(node)) {
+      collect(node, node.name.text, node.getText(sf));
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
 
   it("publishes one frozen table whose advertised bits are implemented", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(1);
+    expect(LAYER_API_CAPABILITIES.version).toBe(2);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);
@@ -595,5 +633,28 @@ describe("LayerAPI mounted facade", () => {
     expect(publicInterfaceNames(read(QTYPE)).filter(key => !keys.has(key))).toEqual([
       "dataChanged",
     ]);
+  });
+});
+
+describe("G5 public DOM surface", () => {
+  it("keeps the public face free of DOM/Leaflet types", () => {
+    expect(g5Hits(read(QTYPE))).toEqual([]);
+  });
+
+  it("turns RED on a DOM or Leaflet token", () => {
+    const inject = (member: string) =>
+      read(QTYPE).replace("  view(): LayerView;", `  view(): LayerView;\n${member}`);
+    const contexts = (src: string) =>
+      g5Hits(src).map(hit => `${hit.context}:${hit.token}`);
+
+    const dom = inject("  probeDom(el: HTMLElement): void;");
+    expect(dom).not.toBe(read(QTYPE));
+    expect(contexts(dom)).toContain("LayerAPI.probeDom:HTMLElement");
+
+    const canvas = inject("  probeCanvas(el: HTMLCanvasElement): void;");
+    expect(contexts(canvas)).toContain("LayerAPI.probeCanvas:HTMLCanvasElement");
+
+    const leaflet = inject("  probeLayer(l: L.Layer): void;");
+    expect(contexts(leaflet)).toContain("LayerAPI.probeLayer:L.Layer");
   });
 });

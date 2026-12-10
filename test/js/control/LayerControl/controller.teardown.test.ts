@@ -162,10 +162,9 @@ describe("destroy finalization", () => {
     );
     // Last step, and the one consumers depend on: a half-destroyed manager
     // must not stay mounted as the map's LayerAPI. The identity check is the
-    // real invariant — a destroyed manager still answers null from
-    // registerLayer, so the call alone cannot tell the stub from the corpse.
+    // real invariant; the DOM-typed legacy members are absent from the stub.
     expect(map.foliplus.LayerAPI).not.toBe(manager);
-    expect(map.foliplus.LayerAPI.registerLayer({ id: "x" } as never)).toBeNull();
+    expect(map.foliplus.LayerAPI.registerLayer).toBeUndefined();
     expect(manager.isDestroyed).toBe(true);
     warn.mockRestore();
   });
