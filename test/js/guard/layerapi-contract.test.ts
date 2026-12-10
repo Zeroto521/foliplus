@@ -214,9 +214,7 @@ const structuralViolations = (src: string): string[] => {
         ts.isIdentifier(versionInit.arguments[0]) &&
         versionInit.arguments[0].text === "LAYER_API_VERSION"));
   if (!versionOk) {
-    hits.push(
-      `${PUBLIC}: capabilities.version must be 1 or Number(LAYER_API_VERSION)`,
-    );
+    hits.push(`${PUBLIC}: capabilities.version must be 1 or Number(LAYER_API_VERSION)`);
   }
   // S3/S4 are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
@@ -378,9 +376,7 @@ const staleG5 = (
   allowlist
     .filter(
       entry =>
-        !hits.some(
-          hit => hit.context === entry.context && hit.token === entry.token,
-        ),
+        !hits.some(hit => hit.context === entry.context && hit.token === entry.token),
     )
     .map(entry => `${entry.context}:${entry.token} (sunset ${entry.sunset})`);
 
@@ -677,10 +673,7 @@ describe("LayerAPI mounted facade", () => {
 
 describe("G5 public DOM surface", () => {
   it("keeps the public face to the sunset allowlist", () => {
-    const hits = [
-      ...g5Hits(read(QTYPE), QTYPE),
-      ...g5Hits(read(PUBLIC), PUBLIC),
-    ];
+    const hits = [...g5Hits(read(QTYPE), QTYPE), ...g5Hits(read(PUBLIC), PUBLIC)];
     // Prove the scan read real sources before trusting an empty result.
     expect(publicInterfaceNames(read(QTYPE)).length).toBeGreaterThan(20);
     expect(read(PUBLIC)).toContain("LAYER_API_CAPABILITIES");
