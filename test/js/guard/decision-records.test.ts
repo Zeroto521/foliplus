@@ -49,8 +49,9 @@ const coverageProblems = (records: readonly DecisionRecord[]): string[] => {
     const ids = new Set(rows.map(record => record.id));
     if (ids.size !== rows.length) problems.push(`section ${section}: duplicate id`);
     for (let n = 1; n <= count; n += 1) {
-      if (!ids.has(`${section}-${n}`))
+      if (!ids.has(`${section}-${n}`)) {
         problems.push(`section ${section}: missing row ${n}`);
+      }
     }
   }
   return problems;
@@ -81,8 +82,9 @@ const shapeProblems = (records: readonly DecisionRecord[]): string[] => {
       problems.push(`${record.id}: obsolete without a reason`);
     }
     if (record.card !== undefined) {
-      if (!CARD.test(record.card))
+      if (!CARD.test(record.card)) {
         problems.push(`${record.id}: card must be a GitHub id`);
+      }
       if ((record.cardScope ?? "").trim().length < MIN_REASON) {
         problems.push(`${record.id}: card without a cardScope`);
       }
@@ -108,9 +110,9 @@ const pointerProblems = (records: readonly DecisionRecord[]): string[] => {
     const fileLine = /^(.+):(\d+)$/.exec(pointer);
     if (!fileLine) continue;
     const lines = lineCountOf(fileLine[1]);
-    if (lines === null)
+    if (lines === null) {
       problems.push(`${record.id}: pointer file missing ${fileLine[1]}`);
-    else if (Number(fileLine[2]) > lines) {
+    } else if (Number(fileLine[2]) > lines) {
       problems.push(`${record.id}: pointer line ${fileLine[2]} past ${lines}`);
     }
   }
