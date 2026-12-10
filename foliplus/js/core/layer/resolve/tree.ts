@@ -138,11 +138,16 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
       const ancestorStems = ancestorStemsOf(doc, child);
       const isLastSibling = index === siblings.length - 1;
       const descriptor = ORDER_KIND_DESCRIPTOR[node.kind];
+      // An unchecked doc may carry a kind the table does not know: it projects
+      // no row and no branch, exactly as before the face wiring.
+      if (descriptor === undefined) continue;
       if (isBranchKind(node.kind)) {
         const blockLeaves = subtreeLeaves(doc, child).filter(
           k => orderDepth(doc, k) <= ORDER_MAX_DEPTH,
         );
-        const face = descriptor?.projectBranch(node, blockLeaves) ?? null;
+        // A branch kind always projects a branch face: canContain > 0 is the
+        // descriptor's own branch predicate (pinned by order-vocabulary).
+        const face = descriptor.projectBranch(node, blockLeaves)!;
         rows.push({
           kind: node.kind,
           key: child,
@@ -150,13 +155,11 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
           parentKey,
           ancestorStems,
           isLastSibling,
-          ...descriptor?.projectRow(node),
+          ...descriptor.projectRow(node),
         });
-        if (face !== null) {
-          branches.push({ kind: node.kind, key: child, depth, ...face });
-        }
+        branches.push({ kind: node.kind, key: child, depth, ...face });
         walk(child, depth + 1);
-      } else if (descriptor !== undefined && present(child)) {
+      } else if (present(child)) {
         rows.push({
           kind: node.kind,
           key: child,
