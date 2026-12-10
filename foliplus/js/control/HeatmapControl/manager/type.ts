@@ -138,7 +138,7 @@ interface HeatmapHost {
   scanMapLayers(): void;
   clearHeatmapCanvas(operation?: SettledOperation, keepBins?: boolean): void;
   renderHexagons(operation?: SettledOperation, contentChanged?: boolean): void;
-  resetState(config: ConfigHeatmap): void;
+  resetState(config: ConfigHeatmap, scope?: "source" | "layer"): void;
   syncSourceMeta(): void;
   effectiveField(): string;
   getSelectedPoints(): SelectedPoint[];

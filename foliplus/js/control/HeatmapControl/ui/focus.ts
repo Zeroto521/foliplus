@@ -29,8 +29,8 @@ const heatmapClearFocus = (
  *  defaults, canvas wiped, every dropdown on its placeholder. Shared by the
  *  panel's Clear button and the LAYER_DELETED path (LayerControl's more-menu
  *  clear) so clearing the heatmap reads the same way from either entry. */
-const resetPanel = (ctrl: HeatmapControlUI) => {
-  ctrl.mgr.resetState(ctrl.config);
+const resetPanel = (ctrl: HeatmapControlUI, scope: "source" | "layer" = "source") => {
+  ctrl.mgr.resetState(ctrl.config, scope);
   ctrl.mgr.clearHeatmapCanvas();
   // Read the reset values off the manager instead of recomputing the defaults —
   // resetState is the single source, and bindControls' initial clamp (see above)

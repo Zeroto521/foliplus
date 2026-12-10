@@ -12,20 +12,32 @@ import { type ConfigHeatmap } from "#foliplus/config-schema.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
-/** Reset selection + style state to the defaults declared in `config`. Both
- *  clear entries (the panel's Clear button and LayerControl's more-menu
- *  delete) go through here, so the two can never drift apart. */
-const resetState = (m: HeatmapManager, config: ConfigHeatmap) => {
-  // Was any source carrying a filter (owned or declared)? The whole-layer
-  // reset below drops the record without repainting; the notification
-  // fires only when there was something to clear.
-  const clearedFilter = m.filterStore
-    .sources(m.layerId)
-    .some(
-      src =>
-        m.filterStore.isOwned(m.layerId, src) ||
-        m.filterStore.getFilter(m.layerId, src) !== undefined,
-    );
+/** Which filter intents a reset clears: the selected source only (the panel's
+ *  Clear button) or every source on the layer (a layer delete). */
+type FilterResetScope = "source" | "layer";
+
+/** Reset selection + style state to the defaults declared in `config`. The
+ *  panel's Clear button resets the filter of the source it was showing; the
+ *  LAYER_DELETED path passes `"layer"` because the layer is gone. */
+const resetState = (
+  m: HeatmapManager,
+  config: ConfigHeatmap,
+  scope: FilterResetScope = "source",
+) => {
+  // Capture the source before the selection is dropped: Clear resets only the
+  // source it was showing, never a sibling surface's intent.
+  const sourceId = m.selectedLayerId;
+  // A whole-layer reset drops the record without repainting, so it owns the
+  // notification. A per-source reset is announced by the host's apply.
+  const clearedFilter =
+    scope === "layer" &&
+    m.filterStore
+      .sources(m.layerId)
+      .some(
+        src =>
+          m.filterStore.isOwned(m.layerId, src) ||
+          m.filterStore.getFilter(m.layerId, src) !== undefined,
+      );
   m.selectedLayerId = null;
   m.agg = config.agg;
   m.field = "";
@@ -37,19 +49,21 @@ const resetState = (m: HeatmapManager, config: ConfigHeatmap) => {
   m.numClasses = config.num_classes;
   m.method = resolveClassifyMethod(config.method);
   m.scheme = config.color_scheme;
-  // The clear wipes the row's data — every source's filter (and its
-  // declaration) is a statement about data that no longer exists. The
-  // store's whole-layer reset drops the record + declarations; the next
-  // seed re-establishes the declaration against the fresh snapshot.
-  m.filterStore.reset(m.layerId);
+  if (scope === "layer") {
+    // A layer delete: the whole layer's intents and declarations go.
+    m.filterStore.reset(m.layerId);
+  } else if (sourceId !== null) {
+    // Clear resets one source: its intent goes, its declaration survives, and
+    // sibling sources are other surfaces' intents and stay untouched.
+    m.filterStore.reset(m.layerId, sourceId);
+  }
   m.cachedSnapshot = null;
   m.cachedSnapshotLayerId = null;
   // Reset does NOT re-open the one-shot starting-selection guard. Clear is an
   // explicit user decision, and the rebuild that follows would otherwise
   // re-select the single (or declared) layer and redraw it, making Clear look
-  // dead. The record is deleted, so the next fresh session (a reload with no
-  // record) can apply the declaration again; this session stays cleared. The
-  // filter slot's ownership still goes with the reset.
+  // dead. The selected source's intent is gone (its declaration may re-seed);
+  // a layer delete drops the record entirely.
   if (clearedFilter) {
     publish(
       m.events,

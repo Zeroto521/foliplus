@@ -207,11 +207,12 @@ const bindMapEvents = (m: HeatmapHost) => {
     ({ id }) => {
       if (id !== m.layerId) return;
       if (m.ui) {
-        resetPanel(m.ui);
+        // A layer delete, not the panel's Clear: every source on it goes.
+        resetPanel(m.ui, "layer");
       } else {
         // No panel (control removed, or never built): reset state and wipe the
         // canvas directly so a re-add does not render the stale selection.
-        m.resetState(m.config);
+        m.resetState(m.config, "layer");
         m.clearHeatmapCanvas();
         m.syncSourceMeta();
       }
