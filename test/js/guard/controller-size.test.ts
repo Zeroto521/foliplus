@@ -26,7 +26,7 @@ const CONTROLLER = resolve(
  *  again. The repair port (#2083) raised it to 2023; #2080 added the id-based
  *  public getLayerPanes (+4 net lines: the member and its resolution, minus
  *  the facade lines it replaced) for 2027; the apply queue raises it to the
- *  measured 2060. */
+ *  measured 2060; the G2-A boundary JSDoc raises it to the measured 2073. */
 const BUDGET = 2073;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
