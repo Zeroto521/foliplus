@@ -677,7 +677,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
 
     // The manager publishes this event for its own row after every render;
     // consuming it would make each paint schedule another paint.
-    mgr.events.publish(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: mgr.layerId });
+    mgr.events.publish(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: mgr.layerId });
     flushScans();
 
     expect(renderSpy).not.toHaveBeenCalled();
@@ -691,7 +691,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // A content signal schedules the debounced repaint; the selection is
     // cleared before the timer fires, so the callback must bail out instead of
     // rendering an owner that no longer exists.
-    mgr.events.publish(EVENTS.LAYER_ITEM_COUNT_CHANGE, { id: "src" });
+    mgr.events.publish(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "src" });
     mgr.selectedLayerId = null;
     expect(() => flushScans()).not.toThrow();
     // The count signal already dropped the caches; the cleared selection then

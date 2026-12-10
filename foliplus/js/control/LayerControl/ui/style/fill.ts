@@ -22,6 +22,13 @@
 import { showSolidBasemap } from "../color.js";
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  getDimension,
+  resetIntentKeys,
+  resolveIntent,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
 import {
   VISIBLE_FILL_OPACITY,
@@ -61,13 +68,6 @@ import {
   buildPaintRow,
 } from "./paintDimension.js";
 import { pinStyleOnHighlight } from "./pin.js";
-import {
-  getDimension,
-  registerDimension,
-  resetIntentKeys,
-  resolveIntent,
-  writeIntentKeys,
-} from "./registry.js";
 import { createReplayGate, replayFace } from "./replay.js";
 import {
   FACE,
@@ -703,7 +703,7 @@ const replayFillState = (ui: LayerUI, id: string): void => {
  *  Registered ahead of `border` and `opacity` in `DIM_ORDER`
  *  (see `./registry.js`): fill comes first in the label panel's
  *  Layer section. */
-const FILL_DIMENSION = registerDimension<{
+const FILL_DIMENSION = defineDimension<{
   color: string;
   opacity: number | null;
   /** The active mode. "solid" is the derived default — it doubles as the

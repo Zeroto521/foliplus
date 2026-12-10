@@ -996,7 +996,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     );
     // Legacy count events are notification-only: they enter the same funnel
     // as every other content change, so the bump still lives in one place.
-    // The rename batch retires LAYER_ITEM_COUNT_CHANGE entirely.
+    // The rename batch retires LAYER_ITEM_CONTENT_CHANGE entirely.
     deps.countsOf().listen();
     // Ensure the lightweight LayerAPI exists (consumers always have a valid
     // LayerAPI even without LayerControl), then upgrade to the full version.

@@ -17,13 +17,13 @@ import {
 import { INTENT, getIntent } from "../intent.js";
 import { authorZoomRowRange } from "../projection.js";
 import type { LayerUI } from "../surface.js";
-import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import {
+  defineDimension,
   getDimension,
-  registerDimension,
   resetIntentKeys,
   writeIntentKeys,
-} from "./registry.js";
+} from "./dimensionRegistry.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { capabilityGate } from "./styleCapability.js";
 import { type AuthorZoomRange, DIM } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
@@ -278,7 +278,7 @@ const resetLayerZoomRange = (
 
 /** Register zoom range as a per-layer dimension. The descriptor owns the
  *  intent+persist slots. Live preview stays value-only until commit. */
-const ZOOM_RANGE_DIMENSION = registerDimension<{ min: number; max: number }>({
+const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
   key: DIM.ZOOM_RANGE,
   gate: layerCanZoomRange,
   value: (ui, layerId) => {

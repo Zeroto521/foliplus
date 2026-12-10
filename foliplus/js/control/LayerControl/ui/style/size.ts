@@ -37,7 +37,11 @@
 // keystroke, and a bulk add of leaves to one layer coalesces the same way.
 import { INTENT, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
-import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
+import {
+  defineDimension,
+  resetIntentKeys,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate, styleCapability } from "./styleCapability.js";
 import { DIM, findLeaf, walkLeaf } from "#core/layer/index.js";
@@ -210,7 +214,7 @@ const bindSizeRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
  *  reset footer, the content replay) keep one entry point.
  *
  *  Gate invariant: existence then `capabilities.size !== "none"`. */
-const SIZE_DIMENSION = registerDimension<number>({
+const SIZE_DIMENSION = defineDimension<number>({
   key: DIM.SIZE,
   gate: layerCanSize,
   value: (ui, layerId) =>

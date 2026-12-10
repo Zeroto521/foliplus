@@ -5,7 +5,6 @@ export {
   LABEL_PANE_PREFIX,
   CANVAS_PANE_PREFIX,
   CAP_TIER,
-  LAYER_API_CAPABILITIES,
   COLOR_PANE_PREFIX,
   DIM,
   FALLBACK_PANE_PREFIX,
@@ -351,6 +350,7 @@ export {
   dispatchCommand,
 } from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
+export { LAYER_API_CAPABILITIES, LAYER_API_VERSION } from "./query/public.js";
 export {
   SAVE_DEBOUNCE_MS,
   clearLayerDocDomain,

@@ -107,11 +107,11 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(canvas.style.opacity).toBe("");
   });
 
-  it("clearHeatmapCanvas emits LAYER_ITEM_COUNT_CHANGE so LayerControl refreshes count to 0", () => {
+  it("clearHeatmapCanvas emits LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes count to 0", () => {
     const m = makeManager();
     const bus = ensureEvents(m.map);
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
     m.clearHeatmapCanvas();
     expect(handler).toHaveBeenCalledWith(
       { id: m.layerId },
@@ -406,13 +406,13 @@ describe("renderFeatures", () => {
     expect(m.redrawHeatmap).toHaveBeenCalled();
   });
 
-  it("emits LAYER_ITEM_COUNT_CHANGE so LayerControl refreshes the count column", () => {
+  it("emits LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes the count column", () => {
     const m = makeManager();
     m.overlay.register = vi.fn();
     m.redrawHeatmap = vi.fn();
     const bus = ensureEvents(m.map);
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
     m.renderFeatures([{ type: "Feature" }] as any);
     expect(handler).toHaveBeenCalledWith(
       { id: m.layerId },
@@ -429,10 +429,10 @@ describe("renderFeatures", () => {
     m.redrawHeatmap = vi.fn();
     const bus = ensureEvents(m.map);
     const seen: string[] = [];
-    bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, () => {
+    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, () => {
       throw new Error("count boom");
     });
-    bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, payload => seen.push(payload.id));
+    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, payload => seen.push(payload.id));
 
     expect(() => m.renderFeatures([{ type: "Feature" }] as any)).toThrow("count boom");
 
@@ -753,7 +753,7 @@ describe("redrawHeatmap — preserveCss branch", () => {
 //
 //   LayerAPI.createLayers() handle addLayer / removeLayer / clearLayers
 //     → LayerFactory's patched group → controller.refreshCount
-//     → LAYER_ITEM_COUNT_CHANGE on the shared bus
+//     → LAYER_ITEM_CONTENT_CHANGE on the shared bus
 //     → HeatmapManager's source-content listener
 //     → cache invalidation + debounced renderHexagons
 //

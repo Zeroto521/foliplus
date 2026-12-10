@@ -27,7 +27,7 @@ vi.mock("#control/LayerControl/ui/intent.js", () => ({
 vi.mock("#control/LayerControl/ui/style/pin.js", () => ({
   pinStyleOnHighlight: vi.fn(),
 }));
-vi.mock("#control/LayerControl/ui/style/registry.js", () => ({
+vi.mock("#control/LayerControl/ui/style/dimensionRegistry.js", () => ({
   getDimension: () => ({
     write: (ui: unknown, id: unknown, patch: { opacity?: number }) => {
       if (patch.opacity !== undefined) intentValues.fillOpacity = patch.opacity;

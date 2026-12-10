@@ -15,9 +15,9 @@
 // hits, and `detectCapabilities` reads that spec back). A second probe in
 // the gate would be exactly the drift the gate invariant forbids.
 import type { LayerUI } from "../surface.js";
+import { defineDimension } from "./dimensionRegistry.js";
 import { layerFields, replayLabelState, syncFormatRow } from "./label.js";
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
-import { registerDimension } from "./registry.js";
 import { FACE } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
 import { resolveSelectedField } from "#core/label/index.js";
@@ -233,7 +233,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
 /** The Label section's registry entry. `value` hands back the snapshot's
  *  label block — the same read LayerAPI.getStyle publishes, resolved by the
  *  core label seam, so a consumer never re-derives the merge. */
-const LABEL_DIMENSION = registerDimension<Partial<LabelConfig>>({
+const LABEL_DIMENSION = defineDimension<Partial<LabelConfig>>({
   key: DIM.LABEL,
   gate: layerCanLabel,
   value: (ui, layerId) => ui.c.getStyle(layerId)?.label,

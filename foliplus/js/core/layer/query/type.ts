@@ -1,6 +1,6 @@
 // core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
-import type { LAYER_API_CAPABILITIES, StyleProvenance, UI_INTENT } from "../const.js";
+import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -12,6 +12,7 @@ import type {
 } from "../runtime/type.js";
 import type { LayerSnapshot, SnapshotPoint } from "../snapshot.js";
 import type { VisibilityQuery, VisibilityReason } from "../visibility.js";
+import type { LAYER_API_CAPABILITIES } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's
@@ -112,6 +113,8 @@ interface LayerAPI {
    *  The stub and LayerController hand out the SAME frozen object by reference,
    *  so feature detection cannot depend on which implementation is mounted. */
   readonly capabilities: LayerApiCapabilities;
+  /** Human-readable structural version: the same constant capabilities.version derives from. */
+  readonly version: string;
   /** One effective visibility verdict for `id`: null when the id is not
    *  registered (or no panel can answer). `reason` names the first failing
    *  factor in the fixed order declared -> container -> zoom -> opacity ->

@@ -43,7 +43,7 @@ const invalidateFieldCache = (ui: LayerUI, layerId: string): void => {
   // drop the Tier2 filterFeatures row and bump the dataRevision so the
   // Tier1 presence probe knows its cached answer is stale too. The two
   // invalidations live here because this is the single confluence point
-  // for membership/row view hints and LAYER_ITEM_COUNT_CHANGE.
+  // for membership/row view hints and LAYER_ITEM_CONTENT_CHANGE.
   invalidateFilterLeafSet(ui.runtimeStore.invalidateFilterSnapshot(layerId));
   ui.runtimeStore.deleteFilterFeatures(layerId);
 };

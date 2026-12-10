@@ -4,13 +4,7 @@
 // controller access is injected; dataChanged is the one count-invalidation
 // funnel. The derived-state barrier (invalidateDerived) stays in the
 // orchestrator, so the barrier guard keeps exactly one owning file (U2).
-import {
-  EVENTS,
-  type EventBus,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,
   type LayerInfo,
@@ -57,21 +51,12 @@ const createCounts = (deps: CountsDeps) => {
 
     /** Single source of count invalidation: content changes bump the layer's
      *  content version; style changes never do. */
-    dataChanged(id: string, cause: "count" | "direct" = "direct"): void {
-      // The registry is the per-map identity: one LayerControl owns one registry,
-      // so a layer id shared by two maps keeps one revision row per map.
-      revisionStore.bump(layerKeyOf(id), registryOf());
+    dataChanged(id: string): void {
       publish(
         eventsOf(),
         EVENTS.LAYER_ITEM_CONTENT_CHANGE,
         { id },
-        {
-          kind: ORIGIN_KIND.PROGRAMMATIC,
-          // via is origin metadata with no reader in the panel: "refresh"
-          // marks the legacy count-event bridge, "self" a direct content
-          // invalidation. The terminal event is what drives the row repaint.
-          via: cause === "count" ? PROGRAMMATIC_VIA.REFRESH : PROGRAMMATIC_VIA.SELF,
-        },
+        { kind: ORIGIN_KIND.PROGRAMMATIC },
       );
     },
 
@@ -156,12 +141,7 @@ const createCounts = (deps: CountsDeps) => {
     /** Emit-only provider notification; the one subscriber enters dataChanged. */
     refreshCount(id: string): void {
       if (registryOf().get(id)?.role === ROLE.BASE) return;
-      publish(
-        eventsOf(),
-        EVENTS.LAYER_ITEM_COUNT_CHANGE,
-        { id },
-        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-      );
+      this.dataChanged(id);
     },
 
     /** Wire the legacy count event into the single content funnel, at the same
@@ -169,8 +149,14 @@ const createCounts = (deps: CountsDeps) => {
     listen(): void {
       if (changeOff) return;
       changeOff = eventsOf().on(
-        EVENTS.LAYER_ITEM_COUNT_CHANGE,
-        ({ id }: { id: string }) => this.dataChanged(id, "count"),
+        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+        ({ id }: { id: string }) => {
+          // The terminal content event is the single revision write point: the
+          // registry is the per-map identity, so a layer id shared by two maps
+          // keeps one revision row per map, and both this control's facts and
+          // another control's flow through here.
+          revisionStore.bump(layerKeyOf(id), registryOf());
+        },
         "internal",
       );
     },

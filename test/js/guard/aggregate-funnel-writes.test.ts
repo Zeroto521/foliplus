@@ -205,14 +205,14 @@ const RULES: Rule[] = [
   },
   {
     key: "intentStore.setRaw",
-    file: "control/LayerControl/ui/style/registry.ts",
+    file: "control/LayerControl/ui/style/dimensionRegistry.ts",
     funnels: ["writeIntentKeys"],
     versioned: false,
     why: "descriptor style patch; visible is not a style dimension",
   },
   {
     key: "intentStore.clear",
-    file: "control/LayerControl/ui/style/registry.ts",
+    file: "control/LayerControl/ui/style/dimensionRegistry.ts",
     funnels: ["resetIntentKeys"],
     versioned: false,
     why: "descriptor style reset; visible is not a style dimension",

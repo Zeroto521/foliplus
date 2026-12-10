@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
 
 const ROOT = resolve(".");
-const CONST = "foliplus/js/core/layer/const.ts";
+const PUBLIC = "foliplus/js/core/layer/query/public.ts";
 const API = "foliplus/js/core/layer/api.ts";
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
 const QTYPE = "foliplus/js/core/layer/query/type.ts";
@@ -31,7 +31,7 @@ const VAR = "LAYER_API_CAPABILITIES";
 
 /** Files allowed to mention the table: declaration, barrel, derived type, and
  *  the two implementations. A new consumer must be added here deliberately. */
-const OWNER_FILES: readonly string[] = [CONST, BARREL, QTYPE, API, CONTROLLER].sort();
+const OWNER_FILES: readonly string[] = [PUBLIC, BARREL, QTYPE, API, CONTROLLER].sort();
 
 /** Bits the runtime can honour today. Every entry names the PR that landed the
  *  implementation; a listed bit that is false is stale and fails. Empty in S1:
@@ -190,10 +190,10 @@ const structuralViolations = (src: string): string[] => {
     }
     ts.forEachChild(node, visit);
   };
-  visit(parse(CONST, src));
+  visit(parse(PUBLIC, src));
   const payload = table && isFrozenCall(table) ? unwrap(table.arguments[0]) : undefined;
   if (!payload || !ts.isObjectLiteralExpression(payload)) {
-    return [`${CONST}: ${VAR} must be Object.freeze({...}) at the top level`];
+    return [`${PUBLIC}: ${VAR} must be Object.freeze({...}) at the top level`];
   }
   const props = new Map<string, ts.ObjectLiteralElementLike>();
   for (const prop of payload.properties) {
@@ -202,19 +202,25 @@ const structuralViolations = (src: string): string[] => {
     }
   }
   const version = props.get("version");
-  if (
-    !version ||
-    !ts.isPropertyAssignment(version) ||
-    !ts.isNumericLiteral(version.initializer) ||
-    version.initializer.text !== "2"
-  ) {
-    hits.push(`${CONST}: capabilities.version must be the literal 2`);
+  const versionInit =
+    version && ts.isPropertyAssignment(version) ? version.initializer : undefined;
+  const versionOk =
+    versionInit !== undefined &&
+    ((ts.isNumericLiteral(versionInit) && versionInit.text === "2") ||
+      (ts.isCallExpression(versionInit) &&
+        ts.isIdentifier(versionInit.expression) &&
+        versionInit.expression.text === "Number" &&
+        versionInit.arguments.length === 1 &&
+        ts.isIdentifier(versionInit.arguments[0]) &&
+        versionInit.arguments[0].text === "LAYER_API_VERSION"));
+  if (!versionOk) {
+    hits.push(`${PUBLIC}: capabilities.version must be 2 or Number(LAYER_API_VERSION)`);
   }
   // S3/S4 are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
   // not a null default that third parties can feature-detect forever.
   if (props.has("extensions")) {
-    hits.push(`${CONST}: capabilities must not expose extensions`);
+    hits.push(`${PUBLIC}: capabilities must not expose extensions`);
   }
   const frozenObject = (name: string): Map<string, ts.Node> | undefined => {
     const prop = props.get(name);
@@ -222,7 +228,7 @@ const structuralViolations = (src: string): string[] => {
     const init = prop.initializer;
     const inner = isFrozenCall(init) ? unwrap(init.arguments[0]) : undefined;
     if (!inner || !ts.isObjectLiteralExpression(inner)) {
-      hits.push(`${CONST}: capabilities.${name} must be Object.freeze({...})`);
+      hits.push(`${PUBLIC}: capabilities.${name} must be Object.freeze({...})`);
       return undefined;
     }
     const entries = new Map<string, ts.Node>();
@@ -242,7 +248,7 @@ const structuralViolations = (src: string): string[] => {
         (value.kind !== ts.SyntaxKind.FalseKeyword &&
           value.kind !== ts.SyntaxKind.TrueKeyword)
       ) {
-        hits.push(`${CONST}: register.${bit} must be a literal boolean`);
+        hits.push(`${PUBLIC}: register.${bit} must be a literal boolean`);
       }
     }
   }
@@ -250,7 +256,7 @@ const structuralViolations = (src: string): string[] => {
   if (filter) {
     const hosts = filter.get("hosts");
     if (!hosts || hosts.kind !== ts.SyntaxKind.TrueKeyword) {
-      hits.push(`${CONST}: filter.hosts must be true (the host is implemented)`);
+      hits.push(`${PUBLIC}: filter.hosts must be true (the host is implemented)`);
     }
   }
   return hits;
@@ -317,8 +323,8 @@ type G5Hit = { context: string; text: string; token: string };
 /** Every DOM/Leaflet type token in the public type file, with the declaration
  *  (and LayerAPI member) that owns it. AST-based, so comments cannot satisfy or
  *  trip it. */
-const g5Hits = (src: string): G5Hit[] => {
-  const sf = parse(QTYPE, src);
+const g5Hits = (src: string, file: string = QTYPE): G5Hit[] => {
+  const sf = parse(file, src);
   const hits: G5Hit[] = [];
   const collect = (node: ts.Node, context: string, text: string): void => {
     if (ts.isTypeReferenceNode(node)) {
@@ -345,6 +351,35 @@ const g5Hits = (src: string): G5Hit[] => {
   return hits;
 };
 
+/** The one sunset for every DOM exemption: the public face removes them at v1.1. */
+const G5_SUNSET = "v1.1";
+
+type G5Allowance = { context: string; token: string; sunset: string };
+
+/** Live exemptions. Empty at this head: the two historical entries
+ *  (`registerLayer` returned `HTMLElement`, `getLayerPanes` took `L.Layer`)
+ *  were removed by #2080, and a stale exemption is a guard failure. */
+const G5_ALLOWLIST: readonly G5Allowance[] = [];
+
+/** The two pre-#2080 entries, kept as retirement proof: re-adding either to the
+ *  live list must be rejected as stale. */
+const G5_RETIRED: readonly G5Allowance[] = [
+  { context: "LayerAPI.registerLayer", token: "HTMLElement", sunset: G5_SUNSET },
+  { context: "LayerAPI.getLayerPanes", token: "L.Layer", sunset: G5_SUNSET },
+];
+
+/** Exemptions that no longer match a token: pointing at a deleted line is RED. */
+const staleG5 = (
+  hits: readonly G5Hit[],
+  allowlist: readonly G5Allowance[] = G5_ALLOWLIST,
+): string[] =>
+  allowlist
+    .filter(
+      entry =>
+        !hits.some(hit => hit.context === entry.context && hit.token === entry.token),
+    )
+    .map(entry => `${entry.context}:${entry.token} (sunset ${entry.sunset})`);
+
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
 
@@ -368,8 +403,8 @@ describe("LayerAPI capability contract", () => {
     ).toEqual([]);
   });
 
-  it("declares the table exactly once, in const.ts", () => {
-    expect(declarationFiles(sources)).toEqual([CONST]);
+  it("declares the table exactly once, in query/public.ts", () => {
+    expect(declarationFiles(sources)).toEqual([PUBLIC]);
   });
 
   it("keeps the ownership set exact, so a new consumer is deliberate", () => {
@@ -383,7 +418,7 @@ describe("LayerAPI capability contract", () => {
   });
 
   it("freezes the declared shape at every level", () => {
-    expect(structuralViolations(read(CONST))).toEqual([]);
+    expect(structuralViolations(read(PUBLIC))).toEqual([]);
   });
 
   it("both implementations reference the shared binding", () => {
@@ -406,7 +441,7 @@ describe("LayerAPI capability contract", () => {
     expect(injected).not.toBe(read(API));
     expect(slotViolations(API, injected).length).toBeGreaterThan(0);
     expect(copyViolations(API, injected).length).toBeGreaterThan(0);
-    expect(read(CONST)).toBe(read(CONST));
+    expect(read(PUBLIC)).toBe(read(PUBLIC));
     expect(slotViolations(API, read(API))).toEqual([]);
   });
 
@@ -423,7 +458,7 @@ describe("LayerAPI capability contract", () => {
       "foliplus/js/core/layer/mention.ts",
       [`// const ${VAR} = {};`, `const note = "const ${VAR} =";`].join("\n"),
     );
-    expect(declarationFiles(mentioned)).toEqual([CONST]);
+    expect(declarationFiles(mentioned)).toEqual([PUBLIC]);
     mentioned.set("foliplus/js/core/layer/fake.ts", `const ${VAR} = {};`);
     expect(declarationFiles(mentioned)).toHaveLength(2);
   });
@@ -435,7 +470,7 @@ describe("LayerAPI capability contract", () => {
     expect(
       copyViolations("fake.ts", `const x = structuredClone(${VAR});`),
     ).toHaveLength(1);
-    expect(declarationFiles(sources)).toEqual([CONST]);
+    expect(declarationFiles(sources)).toEqual([PUBLIC]);
   });
 
   it("turns RED on an advertised bit without an implementation", () => {
@@ -501,17 +536,17 @@ describe("LayerAPI capability contract", () => {
   });
 
   it("rejects a mutable or hand-spelled table shape", () => {
-    const mutable = read(CONST).replace(
+    const mutable = read(PUBLIC).replace(
       `const ${VAR} = Object.freeze({`,
       `const ${VAR} = ({`,
     );
     expect(structuralViolations(mutable).length).toBeGreaterThan(0);
-    const unfrozenRegister = read(CONST).replace(
+    const unfrozenRegister = read(PUBLIC).replace(
       "register: Object.freeze({",
       "register: ({",
     );
     expect(structuralViolations(unfrozenRegister).length).toBeGreaterThan(0);
-    expect(structuralViolations(read(CONST))).toEqual([]);
+    expect(structuralViolations(read(PUBLIC))).toEqual([]);
   });
 });
 
@@ -637,8 +672,23 @@ describe("LayerAPI mounted facade", () => {
 });
 
 describe("G5 public DOM surface", () => {
-  it("keeps the public face free of DOM/Leaflet types", () => {
-    expect(g5Hits(read(QTYPE))).toEqual([]);
+  it("keeps the public face to the sunset allowlist", () => {
+    const hits = [...g5Hits(read(QTYPE), QTYPE), ...g5Hits(read(PUBLIC), PUBLIC)];
+    // Prove the scan read real sources before trusting an empty result.
+    expect(publicInterfaceNames(read(QTYPE)).length).toBeGreaterThan(20);
+    expect(read(PUBLIC)).toContain("LAYER_API_CAPABILITIES");
+    expect(hits.map(hit => `${hit.context}:${hit.token}`).sort()).toEqual(
+      G5_ALLOWLIST.map(entry => `${entry.context}:${entry.token}`).sort(),
+    );
+    for (const entry of G5_ALLOWLIST) expect(entry.sunset).toBe(G5_SUNSET);
+    expect(staleG5(hits)).toEqual([]);
+  });
+
+  it("turns RED on an allowlist entry whose token is gone", () => {
+    expect(staleG5([], G5_RETIRED)).toEqual([
+      "LayerAPI.registerLayer:HTMLElement (sunset v1.1)",
+      "LayerAPI.getLayerPanes:L.Layer (sunset v1.1)",
+    ]);
   });
 
   it("turns RED on a DOM or Leaflet token", () => {
