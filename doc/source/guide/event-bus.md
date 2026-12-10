@@ -62,13 +62,15 @@ that adds a listener from a page-level script should store it and call it when
 the listener is no longer needed.
 
 :::{note}
-The events a handler reads are the **stable API** — their names are part of
-the public contract and should not change between releases. The **payload
-fields are implementation details**: they are documented here for the
-current release, but a consumer should treat a payload it does not
-recognise as opaque and should not assume a field it does not see. If you
-need a value that is not in the payload, read it from `map.foliplus.LayerAPI`
-or the owning control rather than reconstructing it.
+The seven events in `map.foliplus.LayerAPI.capabilities.events` are the
+**stable public API** — their names are part of the public contract and only
+grow. The other events in the catalog are internal: they may be renamed,
+removed or change behavior without a version bump. The **payload fields are
+implementation details**: they are documented here for the current release,
+but a consumer should treat a payload it does not recognise as opaque and
+should not assume a field it does not see. If you need a value that is not
+in the payload, read it from `map.foliplus.LayerAPI` or the owning control
+rather than reconstructing it.
 :::
 
 ## Event catalog
@@ -169,10 +171,11 @@ instead and inject the same script into the map it returns.
 
 ## Contract boundary
 
-The **event names are the stable API.** foliplus treats them as a public
-contract: a consumer may subscribe to any name in the catalog above and rely
-on it firing with the documented payload shape. The **payload fields are
-implementation details** — they are typed and documented per release, but a
+The **public event names are the stable API.** The seven events listed in
+`map.foliplus.LayerAPI.capabilities.events` are a public contract: a consumer
+may subscribe to them and rely on them firing with the documented payload
+shape. The rest of the catalog is internal and may change without notice. The
+**payload fields are implementation details** — they are typed and documented per release, but a
 subscriber should not treat a field it has not seen as guaranteed, and should
 never reconstruct a value it can read from `LayerAPI` or the owning control.
 Void events (`foliplus:layer:overlay-clear`) carry no payload at all — their
