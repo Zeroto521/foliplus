@@ -133,7 +133,13 @@ const folderKeyByName = (
 
 /** Resolve a panel reference to a folder doc key. `ref` is either a stored key
  *  (what the panel hands back) or a display name: a stored key wins when it
- *  exists, because a key is an identity and is never reinterpreted as a name. */
+ *  exists, because a key is an identity and is never reinterpreted as a name.
+ *
+ *  The direct shortcut below is deliberately key-first: a display-name ref that
+ *  happens to equal ANOTHER branch's canonical key resolves to that branch, not
+ *  to the branch displaying the name. That ambiguity is intended (a key is an
+ *  identity), and it is why a caller holding a name must not assume it reaches
+ *  the branch that shows it. */
 const folderKeyOfRef = (doc: OrderDoc, role: LayerRole, ref: string): string | null => {
   if (ref.startsWith(NODE_KEY_PREFIX.FOLDER)) {
     return doc.nodes[ref] !== undefined ? ref : null;
