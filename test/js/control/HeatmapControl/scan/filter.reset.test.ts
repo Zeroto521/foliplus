@@ -46,7 +46,7 @@ describe("Heatmap filter reset scope", () => {
     m.filterStore.restore(m.layerId, "layer1", USER_RANGE);
     m.filterStore.restore(m.layerId, "sibling", USER_RANGE);
 
-    m.resetState({} as any, "layer");
+    m.resetState({} as any, "all");
 
     // A layer delete is the one path that drops every source and declaration.
     expect(m.filterStore.isOwned(m.layerId, "layer1")).toBe(false);

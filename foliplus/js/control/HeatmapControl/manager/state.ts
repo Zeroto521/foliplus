@@ -14,7 +14,7 @@ import { type ConfigHeatmap } from "#foliplus/config-schema.js";
 
 /** Which filter intents a reset clears: the selected source only (the panel's
  *  Clear button) or every source on the layer (a layer delete). */
-type FilterResetScope = "source" | "layer";
+type FilterResetScope = "source" | "all";
 
 /** Reset selection + style state to the defaults declared in `config`. The
  *  panel's Clear button resets the filter of the source it was showing; the
@@ -30,7 +30,7 @@ const resetState = (
   // A whole-layer reset drops the record without repainting, so it owns the
   // notification. A per-source reset is announced by the host's apply.
   const clearedFilter =
-    scope === "layer" &&
+    scope === "all" &&
     m.filterStore
       .sources(m.layerId)
       .some(
@@ -49,7 +49,7 @@ const resetState = (
   m.numClasses = config.num_classes;
   m.method = resolveClassifyMethod(config.method);
   m.scheme = config.color_scheme;
-  if (scope === "layer") {
+  if (scope === "all") {
     // A layer delete: the whole layer's intents and declarations go.
     m.filterStore.reset(m.layerId);
   } else if (sourceId !== null) {

@@ -103,7 +103,7 @@ const createHeatmapFilter = (host: HeatmapManager) => ({
 });
 
 const createHeatmapState = (host: HeatmapManager) => ({
-  resetState: (config: ConfigHeatmap, scope?: "source" | "layer") =>
+  resetState: (config: ConfigHeatmap, scope?: "source" | "all") =>
     stateMethods.resetState(host, config, scope),
   loadSavedConfig: () => stateMethods.loadSavedConfig(),
   saveConfig: () => stateMethods.saveConfig(host),

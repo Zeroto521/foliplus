@@ -343,7 +343,7 @@ class HeatmapManager {
   publishCount(operation?: SettledOperation): void {
     return this.parts.canvas.publishCount(operation);
   }
-  resetState(config: ConfigHeatmap, scope?: "source" | "layer"): void {
+  resetState(config: ConfigHeatmap, scope?: "source" | "all"): void {
     return this.parts.state.resetState(config, scope);
   }
   loadSavedConfig(): SavedConfig | null {
