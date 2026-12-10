@@ -1,4 +1,4 @@
-"""Tests for ``script/check/declaration_keys.py`` -- the generated declaration-key index.
+"""Tests for ``script/check/declaration_key_index.py`` -- the generated declaration-key index.
 
 The declaration guide's key table used to be hand-written, so a new ``*_KEY```
 in the Python vocabulary could ship without the guide noticing. The checker
@@ -185,7 +185,9 @@ def test_write_refuses_a_change_outside_the_block(
 ) -> None:
     guide = tmp_path / "declaration.md"
     guide.write_text(mod.START + "\n" + mod.END, encoding="utf-8")
-    monkeypatch.setattr(mod, "replace_block", lambda text, block: text + "x")
+    monkeypatch.setattr(
+        mod, "replace_block", lambda text, block, newline="\n": text + "x"
+    )
     with pytest.raises(RuntimeError):
         mod.write_index(guide, "block")
 
@@ -197,7 +199,7 @@ def test_write_refuses_a_non_idempotent_block(
     guide.write_text(mod.START + "\n" + mod.END, encoding="utf-8")
     calls = {"n": 0}
 
-    def fake(text: str, block: str) -> str:
+    def fake(text: str, block: str, newline: str = "\n") -> str:
         calls["n"] += 1
         return f"{mod.START}\nchanged-{calls['n']}\n{mod.END}"
 
@@ -274,3 +276,63 @@ def test_the_index_is_not_vacuous() -> None:
     block = mod.render_index(pairs, mod.DETAIL_ANCHOR)
     rows = [line for line in block.splitlines() if line.startswith("| `")]
     assert len(rows) == len(pairs)
+
+
+def _marker_window(raw: bytes) -> tuple[int, int]:
+    """The marked block's byte window; refuses a stray second marker."""
+    start, end = mod.START.encode(), mod.END.encode()
+    if raw.count(start) != 1 or raw.count(end) != 1:
+        raise ValueError("expected exactly one declaration-keys marker pair")
+    return raw.index(start) + len(start), raw.index(end)
+
+
+def test_marker_window_refuses_a_second_marker() -> None:
+    raw = (mod.START + "\n" + mod.END + "\nprose " + mod.START + "\n").encode()
+    with pytest.raises(ValueError):
+        _marker_window(raw)
+
+
+def test_write_refuses_a_mixed_newline_file(tmp_path: Path) -> None:
+    pairs, _ = _sources()
+    block = mod.render_index(pairs, mod.DETAIL_ANCHOR)
+    raw = mod.GUIDE.read_bytes().replace(b"\r\n", b"\n")
+    # One CRLF line among LF lines: there is no single convention to honour.
+    raw = raw.replace(b"\n", b"\r\n", 1)
+    guide = tmp_path / "declaration.md"
+    guide.write_bytes(raw)
+
+    with pytest.raises(RuntimeError, match="mixes CRLF and LF"):
+        mod.write_index(guide, block)
+    # A refused write must not touch the file.
+    assert guide.read_bytes() == raw
+
+
+@pytest.mark.parametrize("convention", ["\n", "\r\n"])
+def test_write_preserves_raw_bytes_outside_the_block(
+    tmp_path: Path, convention: str
+) -> None:
+    pairs, accepted = _sources()
+    block = mod.render_index(pairs, mod.DETAIL_ANCHOR)
+    raw = mod.GUIDE.read_bytes().replace(b"\r\n", b"\n")
+    if convention == "\r\n":
+        raw = raw.replace(b"\n", b"\r\n")
+    guide = tmp_path / "declaration.md"
+    guide.write_bytes(raw)
+
+    mod.write_index(guide, block)
+
+    after = guide.read_bytes()
+    start, end = _marker_window(raw)
+    # The block itself may change length; everything outside it must not.
+    assert after.startswith(raw[:start])
+    assert after.endswith(raw[end:])
+    # The block keeps the file's convention; os.linesep is irrelevant.
+    assert (b"\r\n" in after) == (convention == "\r\n")
+    # --check still reads the written file as current.
+    assert mod.index_problems(_read(guide), pairs, accepted, mod.DETAIL_ANCHOR) == []
+
+
+def test_the_docstring_names_the_module_under_test() -> None:
+    # The test module's own docstring names the module under test; a rename
+    # must update it, so the assertion reads __doc__ of this module.
+    assert SCRIPT.stem in (__doc__ or "")

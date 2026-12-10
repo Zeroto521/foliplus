@@ -74,7 +74,6 @@ The recognised keys are:
 | `opacity` | `OPACITY_KEY` | {ref}`opacity` |
 | `icon` | `ICON_KEY` | {ref}`icon_face` |
 | `marker` | `MARKER_KEY` | {ref}`icon_face` |
-
 <!-- declaration-keys-end -->
 
 An unknown key warns once and is ignored:

@@ -89,7 +89,7 @@ def render_index(pairs: list[tuple[str, str]], anchors: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def replace_block(text: str, block: str) -> str:
+def replace_block(text: str, block: str, newline: str = "\n") -> str:
     if text.count(START) != 1 or text.count(END) != 1:
         raise ValueError(
             "the guide must contain exactly one declaration-keys marker pair"
@@ -98,7 +98,7 @@ def replace_block(text: str, block: str) -> str:
     end = text.index(END)
     if end < start:
         raise ValueError("the declaration-keys markers are out of order")
-    return text[:start] + "\n" + block + "\n" + text[end:]
+    return text[:start] + newline + block + newline + text[end:]
 
 
 def source_problems(
@@ -174,16 +174,34 @@ def index_problems(
     )
 
 
+def _file_newline(original: str) -> str:
+    """The one line ending the file uses; mixed endings are refused."""
+    lf = original.count("\n")
+    crlf = original.count("\r\n")
+    if crlf not in (0, lf):
+        raise RuntimeError(
+            "refusing to write: the guide mixes CRLF and LF line endings"
+        )
+    return "\r\n" if crlf else "\n"
+
+
 def write_index(path: Path, block: str) -> None:
-    original = path.read_text(encoding="utf-8")
-    updated = replace_block(original, block)
+    # Raw line endings: text I/O would translate on read and write, so the
+    # "only the marked block changes" promise would silently fail whenever the
+    # file convention differs from os.linesep.
+    with path.open(encoding="utf-8", newline="") as handle:
+        original = handle.read()
+    newline = _file_newline(original)
+    block = block.replace("\n", newline)
+    updated = replace_block(original, block, newline)
     start = original.index(START) + len(START)
     end = original.index(END)
     if updated[:start] != original[:start] or not updated.endswith(original[end:]):
         raise RuntimeError("refusing to write: the change would leave the marked block")
-    path.write_text(updated, encoding="utf-8")
-    if replace_block(updated, block) != updated:
+    if replace_block(updated, block, newline) != updated:
         raise RuntimeError("refusing to write: the generated block is not idempotent")
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(updated)
 
 
 def main(argv: list[str] | None = None) -> int:
