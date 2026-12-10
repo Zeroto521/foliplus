@@ -59,19 +59,23 @@ The attribute channel wins when present; the options channel is the fallback.
 
 The recognised keys are:
 
-| Key            | Type  | Meaning                                                             |
-| -------------- | ----- | ------------------------------------------------------------------- |
-| `zoom_range`   | dict  | visible zoom window (see {ref}`zoom_range`).                        |
-| `folder`       | str   | layer folder (role) name (see {ref}`folder`).                       |
-| `fill`         | dict  | value-based or solid fill (see {ref}`fill`).                        |
-| `label`        | dict  | text labels (see {ref}`label`).                                     |
-| `filter`       | dict  | value filter (see {ref}`filter`).                                   |
-| `border`       | dict  | border default mode / colour / weight (see {ref}`border`).          |
-| `marker_color` | str   | marker chassis preset (see {ref}`marker_color`).                    |
-| `icon_size`    | int   | marker icon pixel size (see {ref}`icon_size`).                      |
-| `opacity`      | float | whole-layer opacity, the slider's reset point (see {ref}`opacity`). |
-| `icon`         | dict  | icon face: `glyph` / `color` / glyph alpha (see {ref}`icon_face`).  |
-| `marker`       | dict  | marker face: chassis alpha (see {ref}`icon_face`).                  |
+<!-- declaration-keys-start -->
+<!-- prettier-ignore -->
+| Key | Python constant | Detail |
+| --- | --- | --- |
+| `zoom_range` | `ZOOM_RANGE_KEY` | {ref}`zoom_range` |
+| `folder` | `FOLDER_KEY` | {ref}`folder` |
+| `fill` | `FILL_KEY` | {ref}`fill` |
+| `label` | `LABEL_KEY` | {ref}`label` |
+| `filter` | `FILTER_KEY` | {ref}`filter` |
+| `border` | `BORDER_KEY` | {ref}`border` |
+| `marker_color` | `MARKER_COLOR_KEY` | {ref}`marker_color` |
+| `icon_size` | `ICON_SIZE_KEY` | {ref}`icon_size` |
+| `opacity` | `OPACITY_KEY` | {ref}`opacity` |
+| `icon` | `ICON_KEY` | {ref}`icon_face` |
+| `marker` | `MARKER_KEY` | {ref}`icon_face` |
+
+<!-- declaration-keys-end -->
 
 An unknown key warns once and is ignored:
 
