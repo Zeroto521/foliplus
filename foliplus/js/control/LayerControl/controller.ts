@@ -1273,10 +1273,6 @@ class LayerController implements LayerAPI {
     return this.counts.getFeatureCount(id);
   }
 
-  /** The one composite content-change boundary, in this fixed order:
-   *  1. `filterHost.contentChanged` - the content fact: invalidate the derived
-   *     filter snapshot, replay the committed filter classes;
-  2. `counts.dataChanged` - the count fact, DERIVED from (1): bump the layer's
   /** Content half of the data-change boundary: invalidate the derived filter
    *  snapshot and replay the committed filter classes. Count is a separate
    *  fact and never flows back here. */

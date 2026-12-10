@@ -694,7 +694,7 @@ describe("LayerController", () => {
         "utf8",
       );
       expect(funnelRefs(countSrc)).toEqual([]);
-      expect(funnelRefs(countSrc + "\nthis.contentChanged(id);\n")).not.toEqual([]);
+      expect(funnelRefs(`${countSrc}\nthis.contentChanged(id);\n`)).not.toEqual([]);
       const controllerSrc = readFileSync(
         resolve(process.cwd(), "foliplus/js/control/LayerControl/controller.ts"),
         "utf8",
@@ -703,7 +703,7 @@ describe("LayerController", () => {
       expect(start).toBeGreaterThan(-1);
       const body = controllerSrc.slice(start, controllerSrc.indexOf("}", start));
       expect(funnelRefs(body)).toEqual([]);
-      expect(funnelRefs(body + "this.filterHost.contentChanged(id);")).not.toEqual([]);
+      expect(funnelRefs(`${body}this.filterHost.contentChanged(id);`)).not.toEqual([]);
     });
   });
 });
