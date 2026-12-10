@@ -22,7 +22,7 @@
 - `BaseControl` / `JS runtime`: each page carries `foliplus.schema_fingerprint` (a fingerprint of the CONFIG contract) in its shared header, and a page that executes two foliplus runtime builds warns once through the diagnostic hook instead of silently mixing them ([#1444](https://github.com/Zeroto521/foliplus/pull/1444), [#1452](https://github.com/Zeroto521/foliplus/pull/1452), [#1459](https://github.com/Zeroto521/foliplus/pull/1459))
 - `core/layer` / `LayerControl`: a view change publishes one versioned `LAYER_VIEW_CHANGED` event carrying its version and bounded hints instead of the old void channel ([#1691](https://github.com/Zeroto521/foliplus/pull/1691))
 - `BaseControl` / `LayerControl` / `HeatmapControl` / `SearchControl` / `MeasureControl`: a control declares its panel's initial open state with `panel_open` (default `False`) and the fold panels honor it; a stored user choice wins over it, so intent > declared > author ([#1704](https://github.com/Zeroto521/foliplus/pull/1704), [#1864](https://github.com/Zeroto521/foliplus/pull/1864), [#1908](https://github.com/Zeroto521/foliplus/pull/1908))
-- `LayerAPI`: the capability contract is one frozen table, so a consumer can ask what the read surface supports instead of guessing ([#1711](https://github.com/Zeroto521/foliplus/pull/1711))
+- `LayerAPI`: the capability contract is one frozen table, so a consumer can ask what the read surface supports instead of guessing ([#1711](https://github.com/Zeroto521/foliplus/pull/1711), [#2109](https://github.com/Zeroto521/foliplus/pull/2109))
 
 ### Changed
 
