@@ -65,7 +65,6 @@ interface EventPayloadMap {
   [EVENTS.MODE_CHANGE]: { component: string; mode: string | null };
   [EVENTS.BEFORE_EXPORT]: { component: string };
   [EVENTS.AFTER_EXPORT]: { component: string };
-  [EVENTS.LAYER_ITEM_COUNT_CHANGE]: { id: string };
   [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { id: string };
   [EVENTS.LAYER_STYLE_CHANGE]: { id: string };
   [EVENTS.CONTROL_ATTACHED]: { component: string };

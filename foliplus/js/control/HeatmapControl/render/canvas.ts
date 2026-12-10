@@ -226,14 +226,14 @@ const aggregateData = (
 const publishCount = (m: HeatmapManager, operation?: SettledOperation) => {
   if (operation) {
     operation.emit(
-      EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       { id: m.layerId },
       { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
     );
   } else {
     publish(
       m.events,
-      EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       { id: m.layerId },
       { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
     );

@@ -116,7 +116,7 @@ const bindMapEvents = (m: HeatmapHost) => {
     m.onLayerChange();
   });
   // Runtime content changes on a registered source (`createLayers`
-  // addLayer/removeLayer/clearLayers) publish LAYER_ITEM_COUNT_CHANGE, not
+  // addLayer/removeLayer/clearLayers) publish LAYER_ITEM_CONTENT_CHANGE, not
   // LAYER_CHANGE: membership is unchanged, only the data moved. The heatmap
   // draws that data, so the selected source's signal has to invalidate the
   // extraction/snapshot/bins pipeline — without it the next render keeps
@@ -144,7 +144,7 @@ const bindMapEvents = (m: HeatmapHost) => {
     operation.throwIfFailed();
   }, CONST.TIMING.LAYER_SCAN_DEBOUNCE);
   m.removeContentChangeListener = m.events.on(
-    EVENTS.LAYER_ITEM_COUNT_CHANGE,
+    EVENTS.LAYER_ITEM_CONTENT_CHANGE,
     payload => {
       const { id } = payload;
       if (!id || id === m.layerId) return;

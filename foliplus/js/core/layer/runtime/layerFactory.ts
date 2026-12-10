@@ -187,7 +187,7 @@ interface LayerFactoryDeps {
    * Lets LayerControl refresh a layer's feature count column live when a
    * third party mutates the layer tree through the createLayers API.
    * NOTE: if a featureCountProvider is supplied, this is skipped — the
-   * owning component manages its own counts via emit(LAYER_ITEM_COUNT_CHANGE).
+   * owning component manages its own counts via emit(LAYER_ITEM_CONTENT_CHANGE).
    * For them, onDataChange would over-fire on every addLayer (preview layers
    * in MeasureControl alone call addLayer 6-7 times per measurement),
    * causing redundant UI refreshes of an unchanged count. Skip it.

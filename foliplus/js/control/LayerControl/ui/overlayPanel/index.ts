@@ -106,7 +106,7 @@ class OverlayPanel {
    *  and a document-wide query would scope the press to the first one in DOM
    *  order. A resource handle, not the open/closed state (`surface.kind`). */
   stylePanelEl: HTMLElement | null = null;
-  /** Unsubscribe for LAYER_ITEM_COUNT_CHANGE while attrs panel is open. */
+  /** Unsubscribe for LAYER_ITEM_CONTENT_CHANGE while attrs panel is open. */
   attrsUnsubscribe: (() => void) | null = null;
   /** Unsubscribe for LAYER_REMOVED while attrs panel is open (external
    *  delete of the owned layer closes the panel). */

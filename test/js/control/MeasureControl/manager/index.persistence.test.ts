@@ -15,11 +15,11 @@ import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 afterEach(resetMeasureControlState);
 
 describe("MeasureManager — persistence", () => {
-  it("restoreMeasurements emits LAYER_ITEM_COUNT_CHANGE so LayerControl refreshes count on load", () => {
+  it("restoreMeasurements emits LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes count on load", () => {
     const { manager } = makeManager();
     const bus = ensureEvents(manager.map);
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
     // Direct call (after constructor already emitted once).
     manager.restoreMeasurements();
     expect(handler).toHaveBeenCalledWith(

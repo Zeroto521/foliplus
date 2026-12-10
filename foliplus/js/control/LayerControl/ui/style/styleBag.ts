@@ -436,7 +436,7 @@ const commitStyleDimMerged = (
 // a fresh box for the NEXT frame instead of mutating the one executing.
 //
 // The wrapper is the scheduler's async error boundary. The operation that
-// scheduled a walk (a panel write, or the terminal LAYER_ITEM_COUNT_CHANGE
+// scheduled a walk (a panel write, or the terminal LAYER_ITEM_CONTENT_CHANGE
 // whose replay this carries) has already returned by the time a trailing
 // frame runs, so a throw can no longer ride that operation's error
 // contract — it is recorded (diagnostic log + the map's onError hook, the
