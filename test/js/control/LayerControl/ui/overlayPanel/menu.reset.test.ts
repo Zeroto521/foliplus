@@ -110,7 +110,8 @@ describe("ui/list reset entries (menu)", () => {
     ]) {
       const mi = document.createElement("button");
       mi.setAttribute("data-action", action);
-      expect(() => runMenuAction(ui, mi)).not.toThrow();
+      runMenuAction(ui, mi);
+      expect(ui.overlayPanel.activeMenu).toBeNull();
     }
   });
 
