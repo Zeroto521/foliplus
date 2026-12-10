@@ -26,8 +26,10 @@ const CONTROLLER = resolve(
  *  again. The repair port (#2083) raised it to 2023; #2080 added the id-based
  *  public getLayerPanes (+4 net lines: the member and its resolution, minus
  *  the facade lines it replaced) for 2027; the apply queue raises it to the
- *  measured 2060; the G2-A boundary JSDoc raises it to the measured 2073. */
-const BUDGET = 2084;
+ *  measured 2060; the G2-A boundary JSDoc raises it to the measured 2073; the
+ *  content/count split raises it to the measured 2084; pointerizing the
+ *  boundary comment to the LayerAPI contract lowers it to the measured 2042. */
+const BUDGET = 2042;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
