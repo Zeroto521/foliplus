@@ -310,8 +310,21 @@ const classifyContentChangeRefs = (
   };
 };
 
-const CONTENT_EMITTERS = ["control/LayerControl/domain/count.ts"] as const;
-const CONTENT_SUBSCRIBERS = ["control/LayerControl/ui/lifecycle.ts"] as const;
+// G4: LAYER_ITEM_CONTENT_CHANGE is the one content terminal for all three
+// controls (the count event is retired). These are the registered sites; a new
+// emitter/subscriber outside these lists stays red (R7).
+const CONTENT_EMITTERS = [
+  "control/HeatmapControl/render/canvas.ts",
+  "control/LayerControl/domain/count.ts",
+  "control/MeasureControl/store.ts",
+] as const;
+const CONTENT_SUBSCRIBERS = [
+  "control/HeatmapControl/render/lifecycle.ts",
+  "control/LayerControl/domain/count.ts",
+  "control/LayerControl/ui/lifecycle.ts",
+  "control/LayerControl/ui/overlayPanel/attr.ts",
+  "control/LayerControl/ui/overlayPanel/filter.ts",
+] as const;
 // Every non-emit/non-subscribe reference, with its reason:
 //  - const/type.ts declare the event name and payload;
 //  - lifecycle passes it as the style scheduler's source tag;
@@ -419,7 +432,7 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
 describe("content-change boundary", () => {
   const real = realSources();
 
-  it("pins one CONTENT_CHANGE emitter, one subscriber and one revision chain", () => {
+  it("pins the registered CONTENT_CHANGE emitters/subscribers and one revision chain", () => {
     expect(contentBoundaryProblems(real)).toEqual([]);
   });
 

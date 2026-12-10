@@ -44,8 +44,6 @@ const createCounts = (deps: CountsDeps) => {
     { count: number | null | undefined; dataVersion: number }
   >();
   let changeOff: (() => void) | null = null;
-  /** True only while this funnel's own publish is on the stack. */
-  let publishing = false;
 
   return {
     /** Diagnostic view of the instance-owned cache; no second writer. */
@@ -54,20 +52,12 @@ const createCounts = (deps: CountsDeps) => {
     /** Single source of count invalidation: content changes bump the layer's
      *  content version; style changes never do. */
     dataChanged(id: string): void {
-      // The registry is the per-map identity: one LayerControl owns one registry,
-      // so a layer id shared by two maps keeps one revision row per map.
-      revisionStore.bump(layerKeyOf(id), registryOf());
-      publishing = true;
-      try {
-        publish(
-          eventsOf(),
-          EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-          { id },
-          { kind: ORIGIN_KIND.PROGRAMMATIC },
-        );
-      } finally {
-        publishing = false;
-      }
+      publish(
+        eventsOf(),
+        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+        { id },
+        { kind: ORIGIN_KIND.PROGRAMMATIC },
+      );
     },
 
     /** Geometry type is a snapshot of the surface probe; this is its single
@@ -161,9 +151,10 @@ const createCounts = (deps: CountsDeps) => {
       changeOff = eventsOf().on(
         EVENTS.LAYER_ITEM_CONTENT_CHANGE,
         ({ id }: { id: string }) => {
-          // A content fact published by another control: bump the version so
-          // the count cache re-walks. Our own publishes already bumped above.
-          if (publishing) return;
+          // The terminal content event is the single revision write point: the
+          // registry is the per-map identity, so a layer id shared by two maps
+          // keeps one revision row per map, and both this control's facts and
+          // another control's flow through here.
           revisionStore.bump(layerKeyOf(id), registryOf());
         },
         "internal",
