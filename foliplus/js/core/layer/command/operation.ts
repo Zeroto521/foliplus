@@ -130,7 +130,9 @@ const createBranch = (
   if (doc.nodes[key] !== undefined) return doc;
   // roleScoped branches own a role (their members'); groups derive it from the
   // container layer, so they never store one. The descriptor owns the split.
-  if (ORDER_KIND_DESCRIPTOR[kind].roleScoped !== (role !== undefined)) return doc;
+  if (ORDER_KIND_DESCRIPTOR[kind].validate({ kind, name, role }) !== null) {
+    return doc;
+  }
   const siblings = childrenOf(doc, null);
   const prev =
     siblings.length > 0 ? doc.nodes[siblings[siblings.length - 1]].rank : null;

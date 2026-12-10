@@ -762,6 +762,50 @@ describe("kind descriptor owns the kind faces", () => {
       ]),
     ).toEqual(["resolve/tree.ts:1"]);
   });
+
+  /** A kind special-case or a hand-rolled role split outside the descriptor
+   *  is a second implementation: resolve/tree must read only the faces, and
+   *  operation must ask validate instead of re-deriving roleScoped. */
+  const faceBypassViolations = (
+    sources: readonly { rel: string; src: string }[],
+  ): string[] => {
+    const violations: string[] = [];
+    for (const { rel, src } of sources) {
+      stripComments(src)
+        .split("\n")
+        .forEach((line, i) => {
+          if (rel === "resolve/tree.ts" && line.includes("ORDER_KIND.")) {
+            violations.push(`${rel}:${i + 1}`);
+          }
+          if (rel === "command/operation.ts" && line.includes("roleScoped !==")) {
+            violations.push(`${rel}:${i + 1}`);
+          }
+        });
+    }
+    return violations;
+  };
+
+  it("teeth: resolve and operation read the descriptor faces, never a kind branch", () => {
+    const base = join(process.cwd(), "foliplus/js/core/layer");
+    const sources = [...walkFiles(base, { extensions: [".ts"] })].map(file => ({
+      rel: relative(base, file).replace(/\\/g, "/"),
+      src: readFileSync(file, "utf8"),
+    }));
+    expect(sources.length).toBeGreaterThan(0);
+    expect(faceBypassViolations(sources)).toEqual([]);
+    expect(
+      faceBypassViolations([
+        {
+          rel: "resolve/tree.ts",
+          src: "if (node.kind === ORDER_KIND.LAYER) return [key];",
+        },
+        {
+          rel: "command/operation.ts",
+          src: "if (ORDER_KIND_DESCRIPTOR[kind].roleScoped !== (role !== undefined)) return doc;",
+        },
+      ]),
+    ).toEqual(["resolve/tree.ts:1", "command/operation.ts:1"]);
+  });
 });
 
 describe("descriptor faces agree with the resolve projection", () => {
