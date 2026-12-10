@@ -115,4 +115,29 @@ describe("LayerController tombstone contract", () => {
     expect(reloadedDoc.nodes["layer:B"].hidden).toBe(true);
     reloaded.destroy();
   });
+
+  it("keeps a renamed folder's key and display name across save -> load", () => {
+    manager.registerLayer({ id: "A", name: "A", layer: new window.L.TileLayer() });
+    // The canonical key stays taken by the renamed branch, so a new folder
+    // with the same display name must take the #2 suffix key.
+    expect(manager.createFolder("overlay", "ops")).toEqual({ ok: true, key: "ops" });
+    expect(manager.renameFolder("overlay", "ops", "Ops2")).toEqual({ ok: true });
+    expect(manager.createFolder("overlay", "ops")).toEqual({ ok: true, key: "ops#2" });
+    expect(manager.renameFolder("overlay", "ops#2", "Ops3")).toEqual({ ok: true });
+
+    const stored = readOrderTreeStorage(manager.map as any);
+    expect(stored).not.toBeNull();
+    expect(stored!.nodes["folder:overlay:ops"].name).toBe("Ops2");
+    expect(stored!.nodes["folder:overlay:ops#2"].name).toBe("Ops3");
+
+    // A fresh controller reading the saved doc keeps the same identity: the
+    // key did not follow the display name.
+    const reloaded = new LayerController(manager.map as any, [
+      { id: "A", name: "A", role: "overlay" },
+    ]);
+    const reloadedDoc: any = (reloaded as any).orderDoc;
+    expect(reloadedDoc.nodes["folder:overlay:ops"].name).toBe("Ops2");
+    expect(reloadedDoc.nodes["folder:overlay:ops#2"].name).toBe("Ops3");
+    reloaded.destroy();
+  });
 });

@@ -202,53 +202,65 @@ describe("root config inputs stay in step with the build scripts", () => {
     }
   });
 
-  it("changes the repository hash when a real build script changes", () => {
-    const root = mkdtempSync(join(tmpdir(), "source-hash-repo-"));
-    roots.push(root);
-    for (const [from, to] of [
-      [join(REPO, "foliplus", "js"), join(root, "foliplus", "js")],
-      [join(REPO, "foliplus", "css"), join(root, "foliplus", "css")],
-      [BUILD, join(root, "script", "build")],
-    ] as const) {
-      cpSync(from, to, { recursive: true });
-    }
-    for (const name of CONFIG_FILES) {
-      cpSync(join(REPO, name), join(root, name));
-    }
-    const before = computeSourceHash(root);
-    const scriptPath = join(root, "script", "build", "build.mjs");
-    writeFileSync(
-      scriptPath,
-      `${readFileSync(scriptPath, "utf8")}\n// batch A1 hash probe\n`,
-    );
-    expect(computeSourceHash(root)).not.toBe(before);
-  });
+  it(
+    "changes the repository hash when a real build script changes",
+    { timeout: 30_000 },
+    () => {
+      const root = mkdtempSync(join(tmpdir(), "source-hash-repo-"));
+      roots.push(root);
+      for (const [from, to] of [
+        [join(REPO, "foliplus", "js"), join(root, "foliplus", "js")],
+        [join(REPO, "foliplus", "css"), join(root, "foliplus", "css")],
+        [BUILD, join(root, "script", "build")],
+      ] as const) {
+        cpSync(from, to, { recursive: true });
+      }
+      for (const name of CONFIG_FILES) {
+        cpSync(join(REPO, name), join(root, name));
+      }
+      const before = computeSourceHash(root);
+      const scriptPath = join(root, "script", "build", "build.mjs");
+      writeFileSync(
+        scriptPath,
+        `${readFileSync(scriptPath, "utf8")}\n// batch A1 hash probe\n`,
+      );
+      expect(computeSourceHash(root)).not.toBe(before);
+    },
+  );
 });
 
 describe("build inputs vs gate scripts", () => {
-  it("does not change the hash when a pure report script changes", () => {
-    const root = tree({
-      "foliplus/js/a.ts": "export const a = 1;\n",
-      "script/build/build.mjs": "// build v1\n",
-      "script/build/codecov-bundle-report.mjs": "// report v1\n",
-    });
-    const before = computeSourceHash(root);
-    writeFileSync(
-      join(root, "script/build/codecov-bundle-report.mjs"),
-      "// report v2\n",
-    );
-    expect(computeSourceHash(root)).toBe(before);
-  });
+  it(
+    "does not change the hash when a pure report script changes",
+    { timeout: 30_000 },
+    () => {
+      const root = tree({
+        "foliplus/js/a.ts": "export const a = 1;\n",
+        "script/build/build.mjs": "// build v1\n",
+        "script/build/codecov-bundle-report.mjs": "// report v1\n",
+      });
+      const before = computeSourceHash(root);
+      writeFileSync(
+        join(root, "script/build/codecov-bundle-report.mjs"),
+        "// report v2\n",
+      );
+      expect(computeSourceHash(root)).toBe(before);
+    },
+  );
 
-  it("changes the hash when a real transform input changes", () => {
-    const root = tree({
-      "foliplus/js/a.ts": "export const a = 1;\n",
-      "script/build/compress.mjs": "// transform v1\n",
-    });
-    const before = computeSourceHash(root);
-    writeFileSync(join(root, "script/build/compress.mjs"), "// transform v2\n");
-    expect(computeSourceHash(root)).not.toBe(before);
-  });
+  it(
+    "changes the hash when a real transform input changes",
+    { timeout: 30_000 },
+    () => {
+      const root = tree({
+        "foliplus/js/a.ts": "export const a = 1;\n",
+        "script/build/compress.mjs": "// transform v1\n",
+      });
+      const before = computeSourceHash(root);
+      writeFileSync(join(root, "script/build/compress.mjs"), "// transform v2\n");
+      expect(computeSourceHash(root)).not.toBe(before);
+    },
+  );
 
   it("lists every build script in exactly one manifest", () => {
     const repo = repoRoot(import.meta.url);

@@ -177,21 +177,14 @@ const probeLayerCarrier = (node: unknown): LayerCarrierProbe => {
   let known = 0;
   let unknown = 0;
   walkLeaf(node, leaf => {
-    for (const [slot, probe] of LEAF_CAPABILITY_PROBES) {
-      if (!hits.has(slot) && probe(leaf)) hits.add(slot);
+    for (const slot of PROBE_SLOTS) {
+      if (!hits.has(slot) && LEAF_CAPABILITY_PROBES[slot](leaf)) hits.add(slot);
     }
     if (isMigratableLeaf(leaf)) known += 1;
     else unknown += 1;
   });
-  const tier = (slot: ProbeBackedSlot): LayerCarrierProbe[ProbeBackedSlot] =>
-    hits.has(slot) ? "native" : "none";
   return {
-    stroke: tier("stroke"),
-    fill: tier("fill"),
-    size: tier("size"),
-    icon: tier("icon"),
-    iconColor: tier("iconColor"),
-    markerColor: tier("markerColor"),
+    ...probeTiers(hits),
     migratable: unknown > 0 ? "mixed" : known > 0 ? "ok" : "empty",
   };
 };
@@ -244,17 +237,27 @@ type ProbeBackedSlot = Exclude<keyof LayerCarrierProbe, "migratable">;
  *  must not make that init read a binding the mock does not define. */
 const hasPixelRadius = (leaf: L.Layer): boolean => isPixelRadiusLeaf(leaf);
 
-const LEAF_CAPABILITY_PROBES = [
-  ["stroke", hasSetStyle],
-  ["fill", isArealStyleLeaf],
-  ["size", hasPixelRadius],
-  ["icon", hasSetIcon],
-  ["iconColor", hasIconColorLeaf],
-  ["markerColor", hasMarkerColorLeaf],
-] as const satisfies readonly (readonly [
-  ProbeBackedSlot,
-  (leaf: L.Layer) => boolean,
-])[];
+const LEAF_CAPABILITY_PROBES = {
+  stroke: hasSetStyle,
+  fill: isArealStyleLeaf,
+  size: hasPixelRadius,
+  icon: hasSetIcon,
+  iconColor: hasIconColorLeaf,
+  markerColor: hasMarkerColorLeaf,
+} as const satisfies Record<ProbeBackedSlot, (leaf: L.Layer) => boolean>;
+
+/** The table's keys as the slot union: `satisfies Record<ProbeBackedSlot, ...>`
+ *  already proved the set total and closed, so the cast adds no assumption. */
+const PROBE_SLOTS = Object.keys(LEAF_CAPABILITY_PROBES) as readonly ProbeBackedSlot[];
+
+/** The tier half of the probe answer, one row per table entry: the projection
+ *  cannot list a slot the walk never fills. */
+const probeTiers = (
+  hits: ReadonlySet<ProbeBackedSlot>,
+): Record<ProbeBackedSlot, LayerCarrierProbe[ProbeBackedSlot]> =>
+  Object.fromEntries(
+    PROBE_SLOTS.map(slot => [slot, hits.has(slot) ? "native" : "none"]),
+  ) as Record<ProbeBackedSlot, LayerCarrierProbe[ProbeBackedSlot]>;
 
 /** Honest capability profile for `kind: "cluster"`. Named so the UI and the
  *  regression suite share one answer: cluster icons live in the shared

@@ -125,7 +125,9 @@ const INTENT_SPECS: readonly IntentSpec[] = DIMENSION_REGISTRY.flatMap(
 /** The override keys one dimension owns, derived from the core table: only
  *  provenance-marked intents are LayerIntentStore keys. A descriptor never
  *  hand-copies them (registerDimension reads this); content dimensions such
- *  as label/name have no provenance intents and therefore no override slots. */
+ *  as label/name have no provenance intents and therefore no override slots.
+ *  An unknown key returns [] rather than throwing (runtime extensions may
+ *  probe first), so a misspelled DIM key is silent: call sites stay literal. */
 const intentKeysOf = (dimKey: string): readonly IntentKey[] =>
   (DIMENSION_REGISTRY.find(dimension => dimension.key === dimKey)?.intent ?? [])
     .filter(intent => intent.provenance)

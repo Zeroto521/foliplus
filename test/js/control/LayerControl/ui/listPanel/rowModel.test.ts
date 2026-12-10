@@ -8,10 +8,9 @@ import {
   type ProjectedEntry,
   ROLE,
 } from "#core/layer/index.js";
-import {
-  type RowsModelInput,
-  buildRowsModel,
-} from "#control/LayerControl/ui/listPanel/rowModel.js";
+import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
+
+type RowsModelInput = Parameters<typeof buildRowsModel>[0];
 
 // The fallback role order must come from ROLE_ORDER (core's single source), not
 // a local copy. Reversing the table makes a hardcoded [OVERLAY, BASE] fail.

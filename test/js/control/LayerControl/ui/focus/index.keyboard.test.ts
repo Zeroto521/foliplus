@@ -11,8 +11,8 @@ import {
   computeLayerBounds,
   drawFocusMask,
   drawFocusRect,
-  focusDisabledLocaleKey,
   focusDisabledReason,
+  focusDisabledText,
   highlightFocusedRow,
   registerAutoCancel,
   showFocusDisabledHint,
@@ -434,10 +434,13 @@ describe("LayerUI focus", () => {
       expect(focusDisabledReason(ui, item)).toBeUndefined();
     });
 
-    it("maps each reason to the locale key its tooltip and hint read", () => {
-      expect(focusDisabledLocaleKey("base")).toBe("focus_base");
-      expect(focusDisabledLocaleKey("hidden")).toBe("focus_hidden");
-      expect(focusDisabledLocaleKey("no_bounds")).toBe("focus_no_bounds");
+    it("maps each reason to the locale sentence its tooltip and hint read", () => {
+      for (const reason of ["base", "hidden", "no_bounds"] as const) {
+        const text = focusDisabledText(ui, reason);
+        expect(text.length).toBeGreaterThan(0);
+        expect(text).not.toMatch(/^focus_/); // a raw locale key means the mapping is missing
+        expect(text).not.toContain("{noun}");
+      }
     });
 
     it("shows the localized hint for each disabled reason", () => {

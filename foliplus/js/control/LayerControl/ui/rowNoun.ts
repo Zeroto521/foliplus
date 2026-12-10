@@ -46,5 +46,5 @@ const nounKey = (noun: RowNoun): string => `noun_${noun}`;
 const withNoun = (ui: LayerUI, key: string, noun: RowNoun): string =>
   ui.T(key).replace("{noun}", ui.T(nounKey(noun)));
 
-export { ROW_NOUN, nounKey, withNoun };
+export { ROW_NOUN, withNoun };
 export type { RowNoun };

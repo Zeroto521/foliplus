@@ -6,7 +6,9 @@
 // script/build/emit-whitespace.mjs renders the JS table from it. This guard
 // fails when either derived side drifts from the source, and its teeth show a
 // changed source or a hand-edited generated file turning it red.
-import { readFileSync } from "fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
 import { describe, expect, it } from "vitest";
 import { SHARED_WHITESPACE_CODEPOINTS } from "#platform/whitespaceTable.js";
 import {
@@ -54,6 +56,20 @@ describe("the shared whitespace table", () => {
 
   it("is committed as the generator's current output", () => {
     expect(read(GENERATED)).toBe(renderWhitespaceTable(source));
+  });
+
+  it("reads a CRLF checkout as the same table", () => {
+    const dir = mkdtempSync(join(tmpdir(), "whitespace-crlf-"));
+    try {
+      const file = join(dir, "table.json");
+      const lf = read(SOURCE);
+      expect(lf.length).toBeGreaterThan(0);
+      writeFileSync(file, lf.replace(/\n/g, "\r\n"));
+      expect(read(file)).toBe(lf);
+      expect(read(file)).not.toContain("\r");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("is labelled as generated, naming its source and generator", () => {

@@ -5,6 +5,16 @@
 // validates shared/invariantRegistry.ts against the guard directory, requires
 // every declared probe to report, and derives the missing #5 priority-chain
 // scan from the same table (no second guard file).
+//
+// Batch-K mutation map (R ids from the batch note; the review that proposed
+// them is not in the repo, so the mapping lives here):
+//   R1 delete one owner-guard row      -> "rejects a guarded row with no owner guard"
+//                                        + "rejects an owner guard that is not on disk"
+//   R2 a probe reports nothing        -> "declares only probes that are registered and report"
+//   R3 duplicate probe registration   -> shared/guardHygiene.test.ts "rejects a duplicate probe name"
+//   R4 mutate the returned probe list -> shared/guardHygiene.test.ts "hands out a frozen copy"
+//   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
+//   R6 delete a guard's RED self-test  -> NOT covered; no assertion owns this yet.
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
 import {
@@ -73,6 +83,31 @@ describe("section 8 invariant registry", () => {
     expect(
       probeProblems(broken, ["author-name-single-write:second-write"]),
     ).not.toEqual([]);
+  });
+
+  it("rejects a guarded row with neither a probe nor a waiver (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, probe: undefined, probeWaived: undefined }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${first.id}: guarded without a probe or a probe waiver`,
+    );
+  });
+
+  it("rejects a probe and a waiver on the same row (negative fixture)", () => {
+    const withProbe = INVARIANTS.find(entry => entry.probe !== undefined);
+    if (!withProbe) throw new Error("no probed invariant to corrupt");
+    const broken = [{ ...withProbe, probeWaived: "both" }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${withProbe.id}: probe and probeWaived are mutually exclusive`,
+    );
+  });
+
+  it("rejects an empty probe waiver (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const broken = [{ ...first, probeWaived: "  " }];
+    expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
+      `#${first.id}: probeWaived needs a reason`,
+    );
   });
 });
 

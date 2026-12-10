@@ -223,6 +223,18 @@ const findEventCatalogDrift = (entries, catalog, policies) => {
       });
     }
   }
+  // The policy parser is a single-line regex: a reflowed entry would be
+  // silently skipped and the policy loop below would just not compare it.
+  // Count first, so a formatting change is loud instead of under-scanning.
+  if (policies.size !== entries.length) {
+    violations.push({
+      value: "(policies)",
+      line: 0,
+      file: "const",
+      reason: `parsed ${policies.size} EVENT_POLICY entries for ${entries.length} EVENTS entries`,
+      fix: "keep one [EVENTS.X]: { kind: EVENT_POLICY_KIND.Y } per event on one line",
+    });
+  }
   for (const row of catalog) {
     const policy = policies.get(row.value);
     if (!row.policy) {
