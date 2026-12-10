@@ -3,8 +3,9 @@
 //
 // The per-layer `foliplus={"filter": ...}` declaration is normalised ONCE in
 // Python (`normalise_layer_filter`) into CONF `data[].filter`, carried on the
-// layer record's `filter` slot — the same slot the controller keeps in sync as
-// the committed filter, so the declared value IS the initial committed value.
+// layer record's read-only `declaredFilter` slot. The committed filter lives in
+// filterStore, which falls back to this declaration when the user has no
+// intent; this module never sees the committed value.
 // The trust boundary is CONF: the Python normaliser (not the JS reader) is the
 // one shape judgement, so this module only reads that AST and never
 // re-validates the shape — a second shape judgment here would be a second
@@ -17,7 +18,7 @@
 import type { LayerFilter } from "#core/layer/index.js";
 
 const readDeclaredFilter = (layer: {
-  readonly filter?: LayerFilter | null;
-}): LayerFilter | undefined => layer.filter ?? undefined;
+  readonly declaredFilter?: LayerFilter | null;
+}): LayerFilter | undefined => layer.declaredFilter ?? undefined;
 
 export { readDeclaredFilter };

@@ -263,10 +263,10 @@ class LayerInfoRegistry {
       zoomRange: opts.zoomRange ?? existingLi?.zoomRange ?? null,
       // The per-layer declared filter (CONF `data[].filter`, or a third-party
       // registerLayer call), carried the same way `zoomRange` is: it is the
-      // declared default that becomes the layer's initial committed filter
-      // (seeded by the controller at init). A re-registration that omits it
-      // keeps the previous committed filter (`existingLi.filter`).
-      filter: opts.filter ?? existingLi?.filter,
+      // read-only declaration the controller seeds into the filter store's
+      // declaration channel at init. A re-registration that omits it keeps the
+      // previous declaration (`existingLi.declaredFilter`).
+      declaredFilter: opts.filter ?? existingLi?.declaredFilter,
       // Declared folder (CONF `data[].folder`, or a third-party JS
       // registerLayer call). Python's normalise_folder already validated the
       // CONF value, so this guards the direct-JS path: a non-string or blank

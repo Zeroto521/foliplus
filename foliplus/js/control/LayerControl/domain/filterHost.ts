@@ -224,12 +224,10 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     });
   };
 
-  /** The registry-row mirror half of the write funnel: the store owns
-   *  normalize/persist/invalidate/apply/publish, and this keeps the committed
-   *  value on the row until A2-2 removes the mirror. Reset deletes intent. */
-  // Named declaration, not an arrow: the derived-write guard pins the funnel
-  // by the enclosing function name, so an anonymous site can never masquerade
-  // as the one mirror write point.
+  /** The committed write funnel: the store owns normalize/persist/invalidate/
+   *  apply/publish, and reset deletes intent. The registry row is deliberately
+   *  not written: the committed value lives in the store (which falls back to
+   *  the declared channel), never as a second copy on LayerInfo. */
   const commit = function commit(id: string, filter: LayerFilter | undefined): void {
     ensureHost(id);
     if (filter === undefined) {
@@ -237,8 +235,6 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     } else {
       deps.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
     }
-    const li = deps.layerRegistry.get(id);
-    if (li) li.filter = deps.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
   };
 
   /** Re-apply after DOM elements were recreated; an unfiltered layer is

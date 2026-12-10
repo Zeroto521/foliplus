@@ -27,6 +27,10 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { commitGlyph } from "#control/LayerControl/ui/style/icon.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
+/** The committed filter's one source: the shared store, never the registry row. */
+const committedFilterOf = (manager: unknown, id: string) =>
+  (manager as any).filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+
 it("routes the injected generic filterSetter through setLayerFilter", () => {
   const { manager } = initFixture({
     data: [
@@ -80,12 +84,9 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
     op: "between",
     range: [2, 8],
   });
-  expect(info.filter).toEqual({
-    kind: "atom",
-    field: "mag",
-    op: "between",
-    range: [2, 8],
-  });
+  // The row carries only the author declaration (none here): the committed
+  // value lives in the store, asserted below.
+  expect(info.declaredFilter).toBeUndefined();
   expect(
     (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
   ).toEqual({
@@ -685,7 +686,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       // Calling the injected setter runs the write-through closure and, with
       // no feature snapshot yet, the empty-features branch of applyFilterClass.
       info?.filterSetter?.(filter);
-      expect(manager.layerRegistry.get("flt1")?.filter).toEqual(filter);
+      expect(committedFilterOf(manager, "flt1")).toEqual(filter);
       // With no feature snapshot the empty-features branch installs an empty
       // hidden set; a WeakSet has no .size here, so assert by identity.
       expect(manager.hiddenFilterQuery.filterSetOf("flt1")).toBeInstanceOf(Set);
@@ -779,14 +780,12 @@ describe("generic data-layer filter (controller wiring)", () => {
       const features = makeFeatures();
       manager.registerLayer({ id: "flt1", name: "Flt", role: "overlay" });
       ui.runtimeStore.setFilterFeatures("flt1", features);
-      // No filter yet: the slot starts empty.
-      expect(manager.layerRegistry.get("flt1")?.filter).toBeUndefined();
+      // No filter yet: the store has no committed value.
+      expect(committedFilterOf(manager, "flt1")).toBeUndefined();
       manager.setLayerFilter("flt1", between("value", [2, 5]));
-      expect(manager.layerRegistry.get("flt1")?.filter).toEqual(
-        between("value", [2, 5]),
-      );
+      expect(committedFilterOf(manager, "flt1")).toEqual(between("value", [2, 5]));
       manager.setLayerFilter("flt1", undefined);
-      expect(manager.layerRegistry.get("flt1")?.filter).toBeUndefined();
+      expect(committedFilterOf(manager, "flt1")).toBeUndefined();
     });
 
     it("replayFilter is a no-op for a layer with no committed filter", () => {
@@ -1082,10 +1081,8 @@ describe("generic data-layer filter (controller wiring)", () => {
           { id: "plain", name: "Plain", role: "overlay", layer: polygonLayer() },
         ],
       });
-      expect(manager.layerRegistry.get("flt1")?.filter).toEqual(
-        between("value", [2, 8]),
-      );
-      expect(manager.layerRegistry.get("plain")?.filter).toBeUndefined();
+      expect(committedFilterOf(manager, "flt1")).toEqual(between("value", [2, 8]));
+      expect(committedFilterOf(manager, "plain")).toBeUndefined();
     });
   });
 });
@@ -1188,7 +1185,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     u.runtimeStore.setFilterFeatures("flt1", featuresOf(marker));
-    expect(m.layerRegistry.get("flt1")?.filter).toBeUndefined();
+    expect(committedFilterOf(m, "flt1")).toBeUndefined();
     expect(hasHiddenClass(marker.getElement())).toBe(false);
     commitGlyph(u, "flt1", "star");
     flushStyleDimApply(FACE.ICON, "flt1");
