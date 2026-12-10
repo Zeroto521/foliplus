@@ -10,7 +10,7 @@
 import { ORDER_MAX_DEPTH, type OrderDoc, orderDepth } from "../model/doc.js";
 import {
   type BranchKind,
-  ORDER_KIND,
+  ORDER_KIND_DESCRIPTOR,
   type OrderKind,
   isBranchKind,
 } from "../model/kind.js";
@@ -22,7 +22,7 @@ interface BranchRow {
   name: string;
   depth: number;
   /** Subtree leaf keys in DFS order (nested groups included). */
-  children: string[];
+  children: readonly string[];
 }
 
 /** One panel row: a branch header or a leaf (layer) row. */
@@ -102,7 +102,7 @@ type Present = (key: string) => boolean;
 const subtreeLeaves = (doc: OrderDoc, key: string): string[] => {
   const node = doc.nodes[key];
   if (node === undefined) return [];
-  if (node.kind === ORDER_KIND.LAYER) return [key];
+  if (!isBranchKind(node.kind)) return [key];
   const out: string[] = [];
   for (const child of childrenOf(doc, key)) {
     out.push(...subtreeLeaves(doc, child));
@@ -137,23 +137,12 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
       const parentKey = parent;
       const ancestorStems = ancestorStemsOf(doc, child);
       const isLastSibling = index === siblings.length - 1;
-      if (node.kind === ORDER_KIND.LAYER) {
-        if (present(child)) {
-          rows.push({
-            kind: ORDER_KIND.LAYER,
-            key: child,
-            depth,
-            parentKey,
-            ancestorStems,
-            isLastSibling,
-            hidden: node.hidden,
-          });
-          leaves.push(child);
-        }
-      } else if (isBranchKind(node.kind)) {
+      const descriptor = ORDER_KIND_DESCRIPTOR[node.kind];
+      if (isBranchKind(node.kind)) {
         const blockLeaves = subtreeLeaves(doc, child).filter(
           k => orderDepth(doc, k) <= ORDER_MAX_DEPTH,
         );
+        const face = descriptor?.projectBranch(node, blockLeaves) ?? null;
         rows.push({
           kind: node.kind,
           key: child,
@@ -161,16 +150,23 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
           parentKey,
           ancestorStems,
           isLastSibling,
-          name: node.name,
+          ...descriptor?.projectRow(node),
         });
-        branches.push({
+        if (face !== null) {
+          branches.push({ kind: node.kind, key: child, depth, ...face });
+        }
+        walk(child, depth + 1);
+      } else if (descriptor !== undefined && present(child)) {
+        rows.push({
           kind: node.kind,
           key: child,
-          name: node.name ?? "",
           depth,
-          children: blockLeaves,
+          parentKey,
+          ancestorStems,
+          isLastSibling,
+          ...descriptor.projectRow(node),
         });
-        walk(child, depth + 1);
+        leaves.push(child);
       }
     }
   };
