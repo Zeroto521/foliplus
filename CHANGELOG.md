@@ -118,6 +118,7 @@
 - `core/layer`: an invalid command is rejected with a closed reason code before any port runs, instead of being validated and then applied ([#2043](https://github.com/Zeroto521/foliplus/pull/2043))
 - `LayerControl` / `core/layer`: persisted state has one typed owner and readback surface — storage suffixes are classified, DOM intent is not read back, and folder-fold keys are normalised before pruning ([#2057](https://github.com/Zeroto521/foliplus/pull/2057))
 - `core/layer` / `LayerControl`: a throwing order effect no longer aborts the rest of the apply tail — the first failure repairs the committed view once (idempotent, no extra version or event) and the remaining effects still run ([#2083](https://github.com/Zeroto521/foliplus/pull/2083))
+- / : a reentrant apply is queued instead of nesting - a dispatch from a view-change handler or a persistence write during an apply is answered with a rejected () and runs exactly once in FIFO order, each with its own view version ([#2093](https://github.com/Zeroto521/foliplus/pull/2093))
 
 ## [v0.4.1] (2026-10-18)
 

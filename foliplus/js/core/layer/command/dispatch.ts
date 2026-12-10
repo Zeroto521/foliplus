@@ -34,6 +34,10 @@ const COMMAND_REJECTION = {
   UNKNOWN_TYPE: "unknown-type",
   INVALID_DOC: "invalid-doc",
   INVALID_PERSIST: "invalid-persist",
+  /** A reentrant dispatch: the command was queued behind the apply that is
+   *  still running, so no synchronous outcome exists yet. The command still
+   *  runs exactly once when the outer apply drains; callers must not retry. */
+  REENTRANT: "reentrant",
 } as const;
 
 type CommandRejection = (typeof COMMAND_REJECTION)[keyof typeof COMMAND_REJECTION];
@@ -130,4 +134,4 @@ const dispatchCommand = (cmd: Command, ports: ApplyPorts): CommandOutcome => {
 };
 
 export type { Command, CommandOutcome };
-export { COMMAND_TYPES, dispatchCommand };
+export { COMMAND_REJECTION, COMMAND_TYPES, dispatchCommand };
