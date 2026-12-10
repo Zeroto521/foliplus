@@ -58,6 +58,45 @@ else — `window.foliplus.core.*`, the tier barrels, panel DOM and the internal
 command/doc types — is non-contract implementation detail and may disappear
 without a version bump.
 
+## Events
+
+`map.foliplus.events` is the per-map semantic event bus: `on(name, handler)`
+returns an unsubscribe function. First-party code can coalesce deliveries into
+one animation frame with `subscribe(map, selector, handler, opts)` from
+`core/event`; it is a view over the same bus, not a second subscription
+mechanism.
+
+The event names are single-sourced in `core/event/const.ts` (`EVENTS`) and their
+payloads in `core/event/type.ts` (`EventPayloadMap`). This section is a contract
+summary, not a second copy. Handlers receive `(payload, meta)`: `meta.origin`
+says who initiated the change and `meta.revision` is the bus delivery stamp.
+
+`api.capabilities.events` lists the seven public events:
+
+| Event | Payload | Meaning |
+|---|---|---|
+| `foliplus:layer:view-changed` | `{ version, changes[] }` | The public layer view moved. `version` is allocated once at the resolve exit and `changes` carries bounded category+key hints. Drop stale batches by version, then read authoritative rows from `view()`. |
+| `foliplus:layer:intent-change` | `{ id, kind, intent: { visible } }` | The user's own visibility choice changed, independent of effective map membership. |
+| `foliplus:layer:filter-change` | `{ id }` | A layer's filter was applied by its owner. Id-only signal: pull the model through the same `filterProvider`. |
+| `foliplus:layer:style-change` | `{ id }` | A layer's style value changed. Pull the fresh value from the layer's style provider. |
+| `foliplus:layer:item-content-change` | `{ id }` | A layer's content changed (features, fields, geometry); the single data-change funnel invalidates derived caches. |
+| `foliplus:control:attached` | `{ component }` | A control finished attaching to the map. |
+| `foliplus:layer:change` | `{ id, kind }` | Registry or map membership changed for one layer: registered, unregistered, reordered, toggled on/off or re-attached. This is effective visibility, not user intent. |
+
+Six further events stay internal and are not part of the public whitelist:
+`foliplus:layer:removed`, `foliplus:layer:deleted`, `foliplus:mode:change`,
+`foliplus:export:before`, `foliplus:export:after` and
+`foliplus:layer:overlay-clear`. They may change or disappear without a version
+bump.
+
+Rules:
+
+- A payload carries only *what changed* (ids and dimensions), never the new
+  value's details; re-read state through the API.
+- Events are emitted in the `apply` effects phase, after state is committed.
+- The event set only grows: adding an event is a minor change; removing one or
+  changing its meaning needs a major version.
+
 ## Accessor helpers
 
 `map.foliplus.LayerAPI` is the public handle. Two module functions wrap it for
