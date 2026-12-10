@@ -1,11 +1,49 @@
 import type { Map as LeafletMap } from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocationMarker } from "#core/leaflet/index.js";
-import { reverseGeocode } from "#core/geocode/index.js";
 
-vi.mock("#core/geocode/geocoder.js", () => ({
-  reverseGeocode: vi.fn(),
-}));
+/** Injected reverse-geocode dependency: the test owns the async provider. */
+const reverse = vi.fn();
+
+/** Call createLocationMarker with the injected fake, keeping each call's own
+ *  argument list (the optional slots stay undefined and take their defaults). */
+const create = (
+  ...args: Parameters<typeof createLocationMarker>
+): ReturnType<typeof createLocationMarker> => {
+  const [
+    map,
+    lng,
+    lat,
+    addr,
+    titleText,
+    loadingText,
+    locLabelText,
+    addrLabelText,
+    closeLabelText,
+    code,
+    existing,
+    layerGroup,
+    onAddress,
+    openPopup,
+  ] = args;
+  return createLocationMarker(
+    map,
+    lng,
+    lat,
+    addr,
+    titleText,
+    loadingText,
+    locLabelText,
+    addrLabelText,
+    closeLabelText,
+    code,
+    existing,
+    layerGroup,
+    onAddress,
+    openPopup,
+    reverse,
+  );
+};
 
 describe("createLocationMarker", () => {
   let map: LeafletMap;
@@ -23,7 +61,7 @@ describe("createLocationMarker", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.mocked(reverseGeocode).mockReset();
+    reverse.mockReset();
     map = {
       removeLayer: vi.fn(),
       addLayer: vi.fn(),
@@ -44,7 +82,7 @@ describe("createLocationMarker", () => {
   });
 
   it("creates a marker with popup", () => {
-    const marker = createLocationMarker(
+    const marker = create(
       map,
       120,
       30,
@@ -78,7 +116,7 @@ describe("createLocationMarker", () => {
     };
     window.L.marker = vi.fn(() => marker);
 
-    createLocationMarker(
+    create(
       map,
       120,
       30,
@@ -107,7 +145,7 @@ describe("createLocationMarker", () => {
     };
     window.L.marker = vi.fn(() => marker);
 
-    createLocationMarker(
+    create(
       map,
       120,
       30,
@@ -124,7 +162,7 @@ describe("createLocationMarker", () => {
 
   it("removes existing marker", () => {
     const existing = { _map: map };
-    createLocationMarker(
+    create(
       map,
       120,
       30,
@@ -142,7 +180,7 @@ describe("createLocationMarker", () => {
 
   it("adds marker to layerGroup instead of map", () => {
     const layerGroup = { addLayer: vi.fn() };
-    createLocationMarker(
+    create(
       map,
       120,
       30,
@@ -161,7 +199,7 @@ describe("createLocationMarker", () => {
   });
 
   it("does not open popup when openPopup is false", () => {
-    const marker = createLocationMarker(
+    const marker = create(
       map,
       120,
       30,
@@ -191,10 +229,10 @@ describe("createLocationMarker", () => {
       }),
     };
     window.L.marker = vi.fn(() => marker);
-    vi.mocked(reverseGeocode).mockReturnValue(Promise.resolve("Resolved Address"));
+    reverse.mockReturnValue(Promise.resolve("Resolved Address"));
     const onAddress = vi.fn();
 
-    createLocationMarker(
+    create(
       map,
       120,
       30,
@@ -217,9 +255,9 @@ describe("createLocationMarker", () => {
   });
 
   it("does nothing when reverseGeocode is unavailable", () => {
-    vi.mocked(reverseGeocode).mockReturnValue(Promise.reject(new Error("offline")));
+    reverse.mockReturnValue(Promise.reject(new Error("offline")));
     expect(() =>
-      createLocationMarker(
+      create(
         map,
         120,
         30,
@@ -254,19 +292,9 @@ describe("createLocationMarker", () => {
       open = false;
       setTimeout(() => resolve("Resolved Address"), 0);
     });
-    vi.mocked(reverseGeocode).mockReturnValue(deferred);
+    reverse.mockReturnValue(deferred);
 
-    createLocationMarker(
-      map,
-      120,
-      30,
-      null,
-      "Title",
-      "Loading...",
-      "Lng,Lat:",
-      "Address:",
-      "Close",
-    );
+    create(map, 120, 30, null, "Title", "Loading...", "Lng,Lat:", "Address:", "Close");
 
     await new Promise(r => setTimeout(r, 10));
     expect(setPopupContent).not.toHaveBeenCalled();
@@ -284,9 +312,9 @@ describe("createLocationMarker", () => {
       }),
     };
     window.L.marker = vi.fn(() => marker);
-    vi.mocked(reverseGeocode).mockReturnValue(Promise.reject(new Error("network")));
+    reverse.mockReturnValue(Promise.reject(new Error("network")));
 
-    const result = createLocationMarker(
+    const result = create(
       map,
       120,
       30,
@@ -301,7 +329,7 @@ describe("createLocationMarker", () => {
 
     await Promise.resolve();
     await Promise.resolve();
-    expect(reverseGeocode).toHaveBeenCalled();
+    expect(reverse).toHaveBeenCalled();
     expect(marker.setPopupContent).not.toHaveBeenCalled();
   });
 
@@ -316,7 +344,7 @@ describe("createLocationMarker", () => {
     };
     window.L.marker = vi.fn(() => marker);
     let release: (addr: string) => void = () => {};
-    vi.mocked(reverseGeocode).mockReturnValue(
+    reverse.mockReturnValue(
       new Promise<string>(resolve => {
         release = resolve;
       }),
@@ -350,7 +378,7 @@ describe("createLocationMarker", () => {
     const { marker, release, detach } = pendingAddress();
     const onAddress = vi.fn();
 
-    createLocationMarker(
+    create(
       map,
       120,
       30,
@@ -383,7 +411,7 @@ describe("createLocationMarker", () => {
     const { marker, release } = pendingAddress();
     const onAddress = vi.fn();
 
-    createLocationMarker(
+    create(
       map,
       120,
       30,

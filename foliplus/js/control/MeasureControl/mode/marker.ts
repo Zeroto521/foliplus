@@ -14,8 +14,12 @@ import {
   mountMeasureDelIcon,
   wireFinalized,
 } from "./base.js";
-import { createLocationMarker, isLiveMarker } from "#core/leaflet/index.js";
-import { DEL_ICON_MARKER_ANCHOR, toggleDelIcon } from "#core/leaflet/index.js";
+import {
+  DEL_ICON_MARKER_ANCHOR,
+  createLocationMarker,
+  isLiveMarker,
+  toggleDelIcon,
+} from "#core/leaflet/index.js";
 import { type ControlEnv } from "#core/lifecycle/index.js";
 import { throttleRaf } from "#platform/throttle.js";
 

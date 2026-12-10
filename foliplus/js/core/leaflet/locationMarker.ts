@@ -51,6 +51,9 @@ const createLocationMarker = (
   layerGroup?: L.LayerGroup | L.Map,
   onAddress?: (addr: string) => void,
   openPopup = true,
+  // The reverse-geocode dependency is injected so a caller (and a test) owns
+  // the async provider; the default is the shared geocoder.
+  reverse: typeof reverseGeocode = reverseGeocode,
 ): L.Marker => {
   if (existing) map.removeLayer(existing);
   const target = (layerGroup ?? map) as L.Map | L.LayerGroup;
@@ -81,7 +84,7 @@ const createLocationMarker = (
     // pin's own liveness before writing anything: a pin removed while the
     // lookup was in flight (control destroy -> removeMarker(), a replacement
     // pin, an explicit close) has no owner left to repaint.
-    void reverseGeocode(map, lng, lat, code)
+    void reverse(map, lng, lat, code)
       .then((resolved: string) => {
         // Liveness guard: one predicate for every async geocode continuation
         // (see `isLiveMarker`); a removed pin has no owner left to write to.
