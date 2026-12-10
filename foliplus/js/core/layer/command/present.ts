@@ -14,7 +14,7 @@ import {
   folderDocKey,
   folderKeyByName,
 } from "../model/doc.js";
-import { ORDER_KIND, isBranchKind } from "../model/kind.js";
+import { ORDER_KIND } from "../model/kind.js";
 import { rankBetween, rankStart } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
@@ -37,7 +37,7 @@ const declaredRoleOf = (
 ): LayerRole | null => {
   const node = doc.nodes[key];
   if (node === undefined) return null;
-  if (!isBranchKind(node.kind)) return registryRole;
+  if (node.kind === ORDER_KIND.LAYER) return registryRole;
   // The key is the identity: a branch node's key already names it, so never
   // rebuild a key from the node's display name (a rename would miss).
   return node.role ?? null;

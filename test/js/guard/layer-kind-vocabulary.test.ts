@@ -106,6 +106,11 @@ describe("layer kind vocabulary", () => {
       reason:
         "role table separates layer rows from branch members; K1 remainder outside this batch",
     },
+    "foliplus/js/core/layer/command/present.ts": {
+      count: 1,
+      reason:
+        "leaf role comes from the registry; the branch arm has its own stored role",
+    },
     "foliplus/js/core/layer/model/doc.ts": {
       count: 1,
       reason: "sanitize reparents an over-depth leaf while a branch keeps its children",
