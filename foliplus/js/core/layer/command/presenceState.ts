@@ -43,7 +43,10 @@ const PRESENCE_TRANSITIONS = {
     restore: { reject: "not_a_row" },
   },
   tombstone: {
-    present: { to: "present" },
+    // A tombstone is a no-op for present and absent: a late declaration never
+    // overrides a user deletion (command/present.ts:164-170). Only the planned
+    // doc-only restore moves it.
+    present: { to: "tombstone" },
     absent: { to: "tombstone" },
     requestDelete: { to: "tombstone" },
     restore: { to: "dormant" },

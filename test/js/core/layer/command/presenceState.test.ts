@@ -44,7 +44,9 @@ describe("presenceState", () => {
   });
 
   it("looks a transition up without hand-indexing the table", () => {
-    expect(transitionOf("tombstone", "present")).toEqual({ to: "present" });
+    expect(transitionOf("dormant", "present")).toEqual({ to: "present" });
+    expect(transitionOf("tombstone", "present")).toEqual({ to: "tombstone" });
+    expect(transitionOf("tombstone", "absent")).toEqual({ to: "tombstone" });
     expect(transitionOf("present", "restore")).toEqual({ reject: "not_a_row" });
   });
 
