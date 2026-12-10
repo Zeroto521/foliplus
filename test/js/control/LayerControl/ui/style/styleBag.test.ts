@@ -537,10 +537,10 @@ describe("apply scheduler lifecycle", () => {
         () => {
           throw new Error("boom");
         },
-        "foliplus:layer:item-count-change",
+        "foliplus:layer:item-content-change",
       );
       flushStyleDimApply(FACE.FILL, "lc5");
-      expect(failures[0]?.source).toBe("foliplus:layer:item-count-change");
+      expect(failures[0]?.source).toBe("foliplus:layer:item-content-change");
     } finally {
       setStyleApplyFailureReporter(null);
     }

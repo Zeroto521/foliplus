@@ -57,6 +57,7 @@ import {
   HIDDEN_BIT,
   type HiddenBit,
   LAYER_API_CAPABILITIES,
+  LAYER_API_VERSION,
   type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
@@ -132,7 +133,7 @@ import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 //      `onLayerAdd`, `debouncedEnforce`) are read by the sibling ui/*
 //      modules and by LayerUI directly; they are not part of LayerAPI.
 //   3. **UI delegation hub** — the handful of `ui.*` calls sprinkled
-//      through the registration and ordering passes (insertLayerItem,
+//      through the registration and ordering passes (insertLateRow,
 //      initLayerItem, invalidateFields, applyIntentState, syncToggleAll,
 //      initTypesAndVisibility, renderInitialList). These are coordinator
 //      calls, not public API: they exist so the controller can drive the
@@ -207,6 +208,9 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get capabilities() {
     return ctrl.capabilities;
   },
+  get version() {
+    return ctrl.version;
+  },
   get layers() {
     return ctrl.layers;
   },
@@ -248,6 +252,8 @@ class LayerController implements LayerAPI {
    *  stub hands out, by reference, so feature detection is implementation-
    *  independent. */
   readonly capabilities: LayerApiCapabilities = LAYER_API_CAPABILITIES;
+  /** Human-readable structural version: one constant, no second literal. */
+  readonly version: string = LAYER_API_VERSION;
   /** The narrow facade mounted on the map (see narrowLayerApi). */
   private layerApi: LayerAPI | null = null;
   map: L.Map;
@@ -1278,7 +1284,7 @@ class LayerController implements LayerAPI {
    *  Public API for third-party providers (e.g. Canvas layers whose data
    *  updates independently of LayerController) to trigger an incremental
    *  panel refresh without a full re-render.  Publishes
-   *  EVENTS.LAYER_ITEM_COUNT_CHANGE; LayerControl subscribes to it and
+   *  EVENTS.LAYER_ITEM_CONTENT_CHANGE; LayerControl subscribes to it and
    *  refreshes the single affected row via onLayerItemCountChange.
    *  Base layers are suppressed (their counts are null anyway). Unknown ids
    *  are emitted defensively so the bus contract stays uniform; the

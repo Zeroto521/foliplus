@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change.",
-    "mainBlob": "0889c34835c45d55232497291b986b628d9393bf"
+    "mainBlob": "1d6455ab156a932a5c58fdcdb3043aff2263c8de"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -246,8 +246,8 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "mainBlob": "692026be1544ac08797065cde118a2fc9c147a3f",
-    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. This PR serializes reentrant applies and raises it to the measured 2060 after merging main. Main's pin is intentionally superseded, not reverted."
+    "mainBlob": "992435c38c00badbd7694c476c23533dc2704e0f",
+    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. #2093 serializes reentrant applies and raised it to main's measured 2060. S1 adds the public version getter and field (+6 net), so after merging main the measured value is 2066. Main's pin is intentionally superseded, not reverted."
   },
   {
     "file": "test/js/guard/data-attribute-contract.test.ts",

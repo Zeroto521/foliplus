@@ -1,7 +1,7 @@
 // test/js/guard/style-provenance-literal — StyleProvenance is one vocabulary in STYLE_PROVENANCE.
 //
-// Three value emit sites speak this vocabulary: registry.ts is where a
-// dimension source is DECIDED (none / intent / author), styleQuery.ts prov()
+// Three value emit sites speak this vocabulary: dimensionRegistry.ts is where
+// a dimension source is DECIDED (none / intent / author), styleQuery.ts prov()
 // maps that source onto the host-facing snapshot (adding declared), and
 // paintObservation.ts supplies the fallback when a channel is absent. Both
 // types derive from the constant: StyleProvenance in const.ts (re-exported by
@@ -26,7 +26,7 @@ const ROOT = resolve(".");
 const CONST = "foliplus/js/core/layer/const.ts";
 const STYLE_QUERY = "foliplus/js/control/LayerControl/domain/styleQuery.ts";
 const PAINT = "foliplus/js/core/layer/paintObservation.ts";
-const REGISTRY = "foliplus/js/control/LayerControl/ui/style/registry.ts";
+const REGISTRY = "foliplus/js/control/LayerControl/ui/style/dimensionRegistry.ts";
 const CONTROL_TYPE = "foliplus/js/control/LayerControl/type.ts";
 
 const read = (rel: string): string =>
@@ -46,7 +46,7 @@ const emitText = (): string =>
     between(
       read(REGISTRY),
       "valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {",
-      "          },",
+      "        },\n      }\n    : base;",
     ),
     between(
       read(STYLE_QUERY),

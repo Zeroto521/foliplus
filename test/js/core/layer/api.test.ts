@@ -346,7 +346,7 @@ describe("LayerAPI documentation pins", () => {
     // commit.
     const row = docSource
       .split(/\r?\n/)
-      .find(line => line.startsWith("| `capabilities` |"));
+      .find(line => /^\|\s*`capabilities`\s*\|/.test(line));
     expect(row).toBeDefined();
     const advertised = [...row!.matchAll(/`([^`]+)`/g)]
       .map(match => match[1])

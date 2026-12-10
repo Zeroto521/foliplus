@@ -36,7 +36,7 @@ import {
 } from "./listPanel/drag.js";
 import { handleDblClick } from "./listPanel/keyboard.js";
 import {
-  insertLayerItem,
+  insertLateRow,
   markSettled,
   renderInitialList,
   repaintRowContent,
@@ -108,7 +108,7 @@ import { type Logger } from "#platform/type.js";
 
 /**
  * The teardown step name for one bus event: strip the bus prefix, then flatten
- * the remaining separators ("foliplus:layer:item-count-change" →
+ * the remaining separators ("foliplus:layer:item-content-change" →
  * "layer-item-count-change"). A failed unsubscribe then reports a name a reader
  * can grep instead of a queue index.
  *
@@ -149,7 +149,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
 
   while (ui.c.pendingRegistrations.length) {
     const layerInfo = ui.c.pendingRegistrations.shift();
-    if (layerInfo) insertLayerItem(ui, layerInfo);
+    if (layerInfo) insertLateRow(ui, layerInfo);
   }
   // Last in the attach sequence: the single replay entry replays every
   // stored dimension for every registered layer — the A path for layers
@@ -157,7 +157,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // layeradd (the B path). One call site per path (replay convergence); a new dimension
   // is added to replayStoredState once and reaches both.
   const moved = ui.c.replayStoredStateAll();
-  // Re-apply ARIA/roving after insertLayerItem / applyIntentState may have
+  // Re-apply ARIA/roving after insertLateRow / applyIntentState may have
   // rebuilt rows.
   syncListCursor(ui);
 
@@ -482,7 +482,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
     );
     const inserted = !item;
     if (!item) {
-      insertLayerItem(ui, layerInfo);
+      insertLateRow(ui, layerInfo);
       item = ui.uiContainer?.querySelector<HTMLElement>(
         `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
       );
@@ -490,7 +490,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
     // Membership and row hints share one content repaint: the keyed commit
     // narrows it to this row, so label, box, count and title move together and
     // the filter cache is invalidated once. A row that was just inserted is
-    // already painted by insertLayerItem.
+    // already painted by insertLateRow.
     if ((membershipHint || rowHint) && item && !inserted) {
       repaintRowContent(ui, new Set([id]));
       if (membershipHint) invalidateFields(ui, id);
@@ -996,7 +996,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     );
     // Legacy count events are notification-only: they enter the same funnel
     // as every other content change, so the bump still lives in one place.
-    // The rename batch retires LAYER_ITEM_COUNT_CHANGE entirely.
+    // The rename batch retires LAYER_ITEM_CONTENT_CHANGE entirely.
     deps.countsOf().listen();
     // Ensure the lightweight LayerAPI exists (consumers always have a valid
     // LayerAPI even without LayerControl), then upgrade to the full version.

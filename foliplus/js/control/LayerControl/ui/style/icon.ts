@@ -20,8 +20,12 @@ import {
   getIntent,
 } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  resetIntentKeys,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
-import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate, styleCapability } from "./styleCapability.js";
 import { DIM } from "#core/layer/index.js";
@@ -535,7 +539,7 @@ const buildGlyphGrid = (
 /** Register icon as a per-layer dimension. The descriptor owns the
  *  intent+persist slot; `commitGlyph` / `resetLayerIcon` stay as thin
  *  delegates so the direct callers keep one entry point. */
-const ICON_DIMENSION = registerDimension<IconIntent>({
+const ICON_DIMENSION = defineDimension<IconIntent>({
   key: DIM.ICON,
   gate: layerCanIcon,
   value: (ui, layerId) => getIntent(ui, layerId, INTENT.ICON),
