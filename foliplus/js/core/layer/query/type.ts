@@ -82,8 +82,7 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
  *
  * The members declared below are the surface - there is no second list here.
  * test/js/guard/layerapi-contract pins the interface, the tracked guide table
- * (doc/source/guide/layer-api.md) and the mounted facade keys to each other;
- * the v1 contract copy is test/js/guard/layerapi-surface.json.
+ * (doc/source/guide/layer-api.md) and the mounted facade keys to each other.
  *
  * **Read-only contract.** LayerAPI is the public surface other controls and
  * third-party code interact with. It deliberately does not expose any UI
