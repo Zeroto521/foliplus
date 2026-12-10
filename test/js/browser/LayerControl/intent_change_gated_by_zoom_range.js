@@ -21,7 +21,7 @@ data => {
 
   const geo = L.geoJson(data);
   const id = "__test_intent_gated__";
-  api.registerLayer({ id, name: "IntentGated", layer: geo });
+  window.__layerCtrl.mgr.registerLayer({ id, name: "IntentGated", layer: geo });
   ctrl.mgr.enforceOrder();
 
   const layerObj = ctrl.mgr.findLayer(id);

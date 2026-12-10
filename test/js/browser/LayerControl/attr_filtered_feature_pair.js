@@ -6,7 +6,7 @@
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   if (!api) return null;
   const ID = "__attr_pair_probe__";
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: ID,
     name: "Attr Pair Probe",
     layer: L.circleMarker([0, 0]),

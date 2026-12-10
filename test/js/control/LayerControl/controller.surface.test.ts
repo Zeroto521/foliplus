@@ -75,7 +75,7 @@ describe("LayerController", () => {
     expect(map._panes[paneA]).toBeUndefined();
     // B is still registered, so its pane survives.
     expect(map._panes[paneB]).toBeDefined();
-    expect(manager.getLayerPanes(layerB)).toEqual([paneB]);
+    expect(manager.layerPanesOf(layerB)).toEqual([paneB]);
 
     delete (window as any)["fb_a"];
     delete (window as any)["fb_b"];

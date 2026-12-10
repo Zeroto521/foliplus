@@ -90,7 +90,7 @@ async () => {
   };
   const out = { ok: false };
   try {
-    api.registerLayer({
+    window.__layerCtrl.mgr.registerLayer({
       id: ID,
       name: "Enum probe",
       layer: L.circleMarker([0, 0]),

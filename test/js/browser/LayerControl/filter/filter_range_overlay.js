@@ -62,7 +62,7 @@ async () => {
     !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
   const out = { ok: false };
   try {
-    api.registerLayer({
+    window.__layerCtrl.mgr.registerLayer({
       id: ID,
       name: "Range overlay probe",
       layer: L.circleMarker([0, 0]),

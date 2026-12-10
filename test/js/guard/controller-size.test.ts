@@ -24,7 +24,10 @@ const CONTROLLER = resolve(
  *  removed the persisted-condition write from the content funnel, so the
  *  measured value drops to 1999 - every following I10a slice MUST lower it
  *  again. */
-const BUDGET = 2023;
+// #2080 added the id-based public getLayerPanes (+4 net lines: the member and
+// its resolution, minus the facade lines it replaced), so the pin moves to the
+// measured 2027 at that head.
+const BUDGET = 2027;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

@@ -3,7 +3,7 @@
   if (!api) return null;
 
   const fg = L.featureGroup();
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: "__keep__",
     name: "Keep Me",
     role: "base",
@@ -21,7 +21,7 @@
   };
 
   // Re-register with only the id — nothing else should change.
-  api.registerLayer({ id: "__keep__" });
+  window.__layerCtrl.mgr.registerLayer({ id: "__keep__" });
   const after = api.layers.find(l => l.id === "__keep__");
   const afterCb = {
     name: after.name,

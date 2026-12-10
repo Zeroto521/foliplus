@@ -34,7 +34,12 @@
     const id = "bench_" + i;
     const g = mkGroup();
     window[id] = g; // findLayer resolves registered layers through window globals
-    api.registerLayer({ id, name: "Bench " + i, layer: g, folder: "Bench" });
+    window.__layerCtrl.mgr.registerLayer({
+      id,
+      name: "Bench " + i,
+      layer: g,
+      folder: "Bench",
+    });
     ids.push(id);
   }
   const time = fn => {

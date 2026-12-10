@@ -276,12 +276,12 @@ describe("LayerController", () => {
     expect(manager.unregisterLayer("nonexistent")).toBe(false);
   });
 
-  it("getLayerPanes falls back to the layer tree when nobody registered it", () => {
+  it("layerPanesOf falls back to the layer tree when nobody registered it", () => {
     // A layer that never went through registerLayer has no surface in the
     // stamp index, so resolveLayerPanes must read the pane names from the
     // layer's own tree (PaneManager discovery) instead of the surface.
     const orphan = { options: { pane: "customPane" } };
-    expect(manager.getLayerPanes(orphan)).toEqual(["customPane"]);
+    expect(manager.layerPanesOf(orphan)).toEqual(["customPane"]);
   });
 
   it("clearAllLayers is safe for null", () => {
@@ -427,7 +427,7 @@ describe("LayerController", () => {
     const api = map.foliplus.LayerAPI;
     const tile = new window.L.TileLayer();
     const id = "facade_probe";
-    api.registerLayer({ id, name: "Facade", layer: tile });
+    manager.registerLayer({ id, name: "Facade", layer: tile });
     // Getters and reads.
     expect(api.isLayerControl).toBe(true);
     expect(api.capabilities).toBe(manager.capabilities);
@@ -438,10 +438,14 @@ describe("LayerController", () => {
     expect(api.intentVisible(id)).toBe(manager.intentVisible(id));
     expect(api.extractPoints(id)).toEqual(manager.extractPoints(id));
     api.forEachPoint(id, () => {});
-    expect(api.getLayersByType("tile")).toEqual(manager.getLayersByType("tile"));
     expect(api.getFeatureCount(id)).toBe(manager.getFeatureCount(id));
     expect(api.getStyle(id)).toEqual(manager.getStyle(id));
-    expect(api.getLayerPanes(tile)).toEqual(manager.getLayerPanes(tile));
+    expect(api.getLayerPanes(id)).toEqual(manager.getLayerPanes(id));
+    expect(api.getLayerPanes("missing")).toEqual([]);
+    // A registered row can carry no Leaflet layer (canvas/custom carriers):
+    // the optional read must short-circuit instead of walking undefined.
+    manager.registerLayer({ id: "facade_null", name: "Null", layer: null } as any);
+    expect(api.getLayerPanes("facade_null")).toEqual([]);
     // Writes and lifecycle.
     expect(typeof api.setVisible(id, false)).toBe("boolean");
     expect(typeof api.setLabel(id, {})).toBe("boolean");
@@ -465,10 +469,10 @@ describe("LayerController", () => {
     expect(map.foliplus.LayerAPI.layers.length).toBe(2);
     manager.destroy();
     // After destroy, LayerAPI is still valid (lightweight default) but
-    // layers is empty and registerLayer is a no-op.
+    // layers is empty and the DOM-typed legacy members are gone.
     expect(map.foliplus.LayerAPI).toBeDefined();
     expect(map.foliplus.LayerAPI.layers).toEqual([]);
-    expect(map.foliplus.LayerAPI.registerLayer({ id: "x" })).toBeNull();
+    expect(map.foliplus.LayerAPI.registerLayer).toBeUndefined();
   });
 
   it("normalizes initial data into the full layerInfo field set", () => {

@@ -12,7 +12,7 @@ async data => {
   }
 
   const geo = L.geoJson(data);
-  api.registerLayer({ id: "zr_close", name: "ZRClose", layer: geo });
+  window.__layerCtrl.mgr.registerLayer({ id: "zr_close", name: "ZRClose", layer: geo });
   ctrl.mgr.enforceOrder();
   // The order pass is debounced; wait for the row before opening its panel,
   // otherwise the panel is built before it has an anchor to lay out in.

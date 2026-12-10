@@ -10,7 +10,7 @@ fixtures => {
     leaf.feature = { properties: { value: 1 } };
   });
   window[ID] = layer;
-  api.registerLayer({ id: ID, name: "Agg Filter", layer });
+  window.__layerCtrl.mgr.registerLayer({ id: ID, name: "Agg Filter", layer });
   const read = () => {
     const item = ui.uiContainer.querySelector('[data-layer-id="' + ID + '"]');
     const col = item && item.querySelector(".foliplus-layer-count");

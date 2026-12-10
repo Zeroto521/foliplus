@@ -21,14 +21,18 @@
   // back through `innerHTML`, which turns `class` into an SVG-namespace attr no
   // selector can match. jsdom writes both shapes identically, so only this
   // test can see it.
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id: "__xss_spin__",
     name: "Spin",
     iconSvg:
       '<svg xmlns="http://www.w3.org/2000/svg" class="foliplus-spin" viewBox="0 0 4 4"><rect width="2" height="2"/></svg>',
   });
-  api.registerLayer({ id: "__xss_probe__", name: "Probe", iconSvg: POISON });
-  api.registerLayer({ id: "__xss_clean__", name: "Clean" });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "__xss_probe__",
+    name: "Probe",
+    iconSvg: POISON,
+  });
+  window.__layerCtrl.mgr.registerLayer({ id: "__xss_clean__", name: "Clean" });
 
   // Force a full re-render so both rows reach the innerHTML sinks.
   const ctrl = document.querySelector(".foliplus-layer-ctrl");

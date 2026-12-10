@@ -13,7 +13,11 @@ fixtures => {
   const marker = L.marker(fixtures.marker);
   const poly = L.polyline(fixtures.line);
   const fg = L.featureGroup([marker, poly]);
-  api.registerLayer({ id: "__immediate_pane__", name: "Immediate", layer: fg });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "__immediate_pane__",
+    name: "Immediate",
+    layer: fg,
+  });
 
   const paneNameOf = el => {
     let n = el;
@@ -26,7 +30,7 @@ fixtures => {
     }
     return null;
   };
-  const declared = api.getLayerPanes(fg);
+  const declared = window.__layerCtrl.mgr.layerPanesOf(fg);
   const declaredPane = declared[0];
   return {
     declared,
