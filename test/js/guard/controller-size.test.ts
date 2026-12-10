@@ -26,8 +26,10 @@ const CONTROLLER = resolve(
  *  again. The repair port (#2083) raised it to 2023; #2080 added the id-based
  *  public getLayerPanes (+4 net lines: the member and its resolution, minus
  *  the facade lines it replaced) for 2027; the apply queue raises it to the
- *  measured 2060; the G2-A boundary JSDoc raises it to the measured 2073. */
-const BUDGET = 2084;
+ *  measured 2060; the G2-A boundary JSDoc raises it to the measured 2073.
+ *  The single-LayerControl owner guard adds the ownership predicate to the
+ *  teardown (+2 net lines), raising it to the measured 2086. */
+const BUDGET = 2086;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
