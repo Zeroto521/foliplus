@@ -226,11 +226,11 @@ describe("LayerUI menu", () => {
       ui.closeMoreMenu(false);
     });
 
-    it("leads with Filter (generic capability), then style, focus, rename, attributes", () => {
+    it("leads with Filter (generic capability), then style, focus, reset visibility, rename, attributes", () => {
       // Deliberate ordering, not append order: the primary configure action
-      // leads, then the reversible view action, the one entry that writes to
-      // the layer, the display-only attributes entry, and finally the
-      // destructive one behind its own separator. A constructor-registered
+      // leads, then the reversible view actions (focus, reset visibility), the
+      // one entry that writes to the layer, the display-only attributes entry,
+      // and finally the destructive one behind its own separator. A constructor-registered
       // ordinary layer is injected with the generic filter capability, so it
       // leads with Filter (the same gate registerLayer uses).
       const item = findItem(ui, "overlay1");
@@ -244,12 +244,13 @@ describe("LayerUI menu", () => {
         CONST.ACTION.FILTER_LAYER,
         CONST.ACTION.STYLE_LAYER,
         CONST.ACTION.FOCUS_LAYER,
+        CONST.ACTION.RESET_VISIBLE,
         CONST.ACTION.RENAME_LAYER,
         CONST.ACTION.ATTRS_LAYER,
         CONST.ACTION.DELETE_LAYER,
       ]);
     });
-    it("leads with Filter on a capability row, then style, focus, rename, attributes", () => {
+    it("leads with Filter on a capability row, then style, focus, reset visibility, rename, attributes", () => {
       manager.registerLayer({
         id: "filterable",
         name: "Filterable",
@@ -265,10 +266,11 @@ describe("LayerUI menu", () => {
       const actions = Array.from(
         item.querySelectorAll(".foliplus-layer-more-menu button"),
       ).map(li => (li as HTMLElement).dataset.action);
-      expect(actions.slice(0, 5)).toEqual([
+      expect(actions.slice(0, 6)).toEqual([
         CONST.ACTION.FILTER_LAYER,
         CONST.ACTION.STYLE_LAYER,
         CONST.ACTION.FOCUS_LAYER,
+        CONST.ACTION.RESET_VISIBLE,
         CONST.ACTION.RENAME_LAYER,
         CONST.ACTION.ATTRS_LAYER,
       ]);

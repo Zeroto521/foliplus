@@ -9,9 +9,16 @@ import {
 } from "../apply.js";
 import { paintsNow } from "../paintAdapter.js";
 import { saveState, setVisibleIntent } from "../state.js";
+import { resetIntentKeys } from "../style/dimensionRegistry.js";
 import type { LayerUI } from "../surface.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
-import { ROLE, type RoleAggregates, folderOf } from "#core/layer/index.js";
+import {
+  INTENT,
+  type LayerInfo,
+  ROLE,
+  type RoleAggregates,
+  folderOf,
+} from "#core/layer/index.js";
 import { setCheckboxState, triStateOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
@@ -252,16 +259,16 @@ const writeToggleAllCheckbox = (
  *
  * @returns true if the layer id resolved to a registry entry.
  */
-const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => {
-  const layerInfo = ui.c.layerRegistry.get(id);
-  if (!layerInfo) return false;
-  const item = ui.uiContainer?.querySelector(
-    `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
-  ) as HTMLElement | null;
-
-  setVisibleIntent(ui, id, visible);
-  const ownDelta = applyProjection(ui, id);
-
+/** The shared tail of one visibility transition: paint the row from the
+ *  intent that was just written, reconcile the role aggregates, settle the
+ *  base-only side effects and announce the deltas. Callers own the intent
+ *  write that precedes it, so a toggle and a Reset cannot drift apart. */
+const finishVisibility = (
+  ui: LayerUI,
+  layerInfo: LayerInfo,
+  item: HTMLElement | null,
+  ownDelta: ProjectionDelta,
+): boolean => {
   // Paint after the projection lands: the cell reads the intent this
   // transition just recorded.
   if (item) applyRowView(ui, item, buildRowCell(ui, layerInfo));
@@ -308,6 +315,31 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
   notifyDeltas(ui, [{ id: layerInfo.id, delta: ownDelta, entry: layerInfo }, ...swept]);
 
   return true;
+};
+
+const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => {
+  const layerInfo = ui.c.layerRegistry.get(id);
+  if (!layerInfo) return false;
+  const item = ui.uiContainer?.querySelector(
+    `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
+  ) as HTMLElement | null;
+
+  setVisibleIntent(ui, id, visible);
+  return finishVisibility(ui, layerInfo, item, applyProjection(ui, id));
+};
+
+/** Restore a layer's visibility to the author default: drop the user intent
+ *  (value + provenance) and run the same transition tail as a toggle. Returns
+ *  false for an unknown layer or when no intent is set (a no-op Reset). */
+const resetVisibleIntent = (ui: LayerUI, id: string): boolean => {
+  const layerInfo = ui.c.layerRegistry.get(id);
+  if (!layerInfo) return false;
+  if (!ui.intentStore.isIntentSet(id, INTENT.VISIBLE)) return false;
+  if (!resetIntentKeys(ui, id, [INTENT.VISIBLE])) return false;
+  const item = ui.uiContainer?.querySelector(
+    `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
+  ) as HTMLElement | null;
+  return finishVisibility(ui, layerInfo, item, applyProjection(ui, id));
 };
 
 /** RoleAggregates is owned by the resolved View. The resolve module fills the
@@ -388,5 +420,6 @@ export {
   basePaints,
   syncNoBasemap,
   applyVisibility,
+  resetVisibleIntent,
   handleChange,
 };

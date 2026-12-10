@@ -15,6 +15,8 @@ import {
 } from "#control/LayerControl/ui/listPanel/cursor.js";
 import {
   isFolderFolded,
+  resetFolderFold,
+  resetRoleFold,
   toggleFold,
   toggleFolderFold,
 } from "#control/LayerControl/ui/listPanel/drag.js";
@@ -634,5 +636,53 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
     const before = row.className;
     handleDragOver(ui, dragEvent(row));
     expect(row.className).toBe(before);
+  });
+
+  it("resetFolderFold drops the user opinion and falls back to the author default", () => {
+    const { ui } = initFixture({
+      seedLayout: {
+        version: 2,
+        folders: [{ key: "roads", name: "roads" }],
+        order: { overlay: ["roads"] },
+        members: {},
+      },
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: { options: {}, eachLayer: vi.fn() },
+        },
+      ],
+    });
+    // Author default = folded; the user expands, then Reset restores it.
+    ui.listPanel.authorFoldedFolders = new Set(["folder:overlay:roads"]);
+    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
+    toggleFolderFold(ui, "overlay", "roads");
+    expect(isFolderFolded(ui, "overlay", "roads")).toBe(false);
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(false);
+
+    expect(resetFolderFold(ui, "overlay", "roads")).toBe(true);
+
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBeUndefined();
+    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
+  });
+
+  it("resetRoleFold drops the user opinion and falls back to the author default", () => {
+    const { ui } = initFixture({});
+    ui.listPanel.authorDefaultFoldedRoles = { overlay: true };
+    toggleFold(ui, "overlay"); // explicit expand over an author fold
+    expect(ui.listPanel.foldedRoles.overlay).toBe(false);
+
+    expect(resetRoleFold(ui, "overlay")).toBe(true);
+
+    expect(ui.listPanel.foldedRoles.overlay).toBeUndefined();
+  });
+
+  it("reset is a no-op when the user holds no opinion", () => {
+    const { ui } = initFixture({});
+    expect(resetFolderFold(ui, "overlay", "roads")).toBe(false);
+    expect(resetRoleFold(ui, "overlay")).toBe(false);
   });
 });

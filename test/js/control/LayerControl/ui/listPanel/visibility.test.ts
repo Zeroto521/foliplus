@@ -6,7 +6,7 @@ import {
   polygonLayer,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HIDDEN, LayerRuntimeStore, ROLE } from "#core/layer/index.js";
+import { HIDDEN, INTENT, LayerRuntimeStore, ROLE } from "#core/layer/index.js";
 import { EVENTS } from "#foliplus/core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -16,6 +16,7 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   applyVisibility,
   getLayerItems,
+  resetVisibleIntent,
   syncNoBasemap,
   syncToggleAll,
   toggleAll,
@@ -1715,5 +1716,62 @@ describe("visibility coverage edges (group rows)", () => {
       ],
     });
     expect(() => syncToggleAll(ui, ROLE.OVERLAY)).not.toThrow();
+  });
+});
+
+describe("resetVisibleIntent", () => {
+  let manager: LayerController;
+  let ui: LayerUI;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    installLeafletGlobals();
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    ({ manager, ui } = fixture());
+    document.body.innerHTML = "";
+  });
+
+  afterEach(() => {
+    manager.ui = null;
+    manager.destroy();
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  const registerOverlay = (): void => {
+    manager.registerLayer({
+      id: "ov",
+      name: "Overlay",
+      role: "overlay",
+      layer: layerFixture(),
+    });
+  };
+
+  it("restores the author default and drops the intent with its provenance", () => {
+    registerOverlay();
+    applyVisibility(ui, "ov", false);
+    expect(getIntent(ui, "ov", INTENT.VISIBLE)).toBe(false);
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(true);
+
+    expect(resetVisibleIntent(ui, "ov")).toBe(true);
+
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(false);
+    expect(intentVisibleOf(ui, "ov")).toBe(true);
+    const checkbox = attachedPanel(ui).querySelector(
+      '[data-layer-id="ov"] input[type="checkbox"]',
+    ) as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+  });
+
+  it("is a no-op when no visible intent is set", () => {
+    registerOverlay();
+    expect(resetVisibleIntent(ui, "ov")).toBe(false);
+    expect(resetVisibleIntent(ui, "missing")).toBe(false);
+  });
+
+  it("keeps an explicit intent equal to the author default (no implicit clear)", () => {
+    registerOverlay();
+    applyVisibility(ui, "ov", true); // equals the author default
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(true);
   });
 });

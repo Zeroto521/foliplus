@@ -14,6 +14,10 @@ export {
 } from "./folder.js";
 export { authorDefaultRoleFolds, effectiveRoleFolded } from "./role.js";
 export {
+  clearFolderFold,
+  clearRoleFold,
+  hasFolderFoldOpinion,
+  hasRoleFoldOpinion,
   readFolderFold,
   readFoldFacts,
   readRoleFold,

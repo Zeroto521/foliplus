@@ -1,6 +1,8 @@
 // LayerControl UI — Overflow (⋮) menu.
 import { focusDisabledReason, focusDisabledText } from "../focus/index.js";
+import { resetFolderFold, resetRoleFold } from "../listPanel/drag.js";
 import { emptyFolderKeys, rebuildList } from "../listPanel/list.js";
+import { resetVisibleIntent } from "../listPanel/visibility.js";
 import { ROW_NOUN, type RowNoun, withNoun } from "../rowNoun.js";
 import { saveState } from "../state.js";
 import { styleCapability } from "../style/index.js";
@@ -11,6 +13,7 @@ import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.
 import { finishRename } from "./rename.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
+  INTENT,
   type LayerRole,
   folderKeysOfRole,
   isGroupRow,
@@ -22,7 +25,12 @@ import * as Icons from "#platform/icon.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { FORM_CLASS, PANEL_CLASS, placeSurface } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { readFolderFold, writeFolderFold } from "#control/LayerControl/fold/index.js";
+import {
+  hasFolderFoldOpinion,
+  hasRoleFoldOpinion,
+  readFolderFold,
+  writeFolderFold,
+} from "#control/LayerControl/fold/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import {
   type Dismiss,
@@ -43,11 +51,14 @@ import {
  *                   one): a control that can never run is noise.
  *   2. Style      — opens the layer's style panel.
  *   3. Focus      — a view action on the map: nothing written.
- *   4. Rename     — writes to the layer itself; the only entry that hands focus
+ *   4. Reset visibility — a view action: drops the user intent so the row
+ *                   returns to the author default. Disabled when there is
+ *                   nothing to restore.
+ *   5. Rename     — writes to the layer itself; the only entry that hands focus
  *                   to a long-lived inline editor.
- *   5. Attributes — opens the read-only detail panel. Display-only, never
+ *   6. Attributes — opens the read-only detail panel. Display-only, never
  *                   disabled, so it closes the quiet part of the list.
- *   6. Delete     — behind a divider, the one destructive entry. Pending in
+ *   7. Delete     — behind a divider, the one destructive entry. Pending in
  *                   place on the first click and executed on the second; it is
  *                   rendered for every layer. The label varies by semantics:
  *                   "Delete Layer" for user-owned data layers, "Clear Data"
@@ -386,6 +397,28 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
 
   menu.appendChild(
     dom.el("button", itemAttrs, { html: SVGs.ICON_FOCUS }, menuLabel(ui.T("focus"))),
+  );
+
+  // Reset visibility is the view-action mirror of the row checkbox: it drops
+  // the user's intent (value + provenance) and repaints from the author
+  // default. Disabled exactly when there is nothing to restore - the same
+  // contract as the style Reset and the filter Clear.
+  const visibleResetDisabled = !ui.intentStore.isIntentSet(layerId, INTENT.VISIBLE);
+  menu.appendChild(
+    dom.el(
+      "button",
+      {
+        type: "button",
+        [CONST.DATA.ACTION]: CONST.ACTION.RESET_VISIBLE,
+        role: "menuitem",
+        title: visibleResetDisabled
+          ? ui.T("reset_visible_none")
+          : ui.T("reset_visible_tooltip"),
+        "aria-disabled": visibleResetDisabled ? "true" : "false",
+      },
+      { html: SVGs.ICON_RESET },
+      menuLabel(ui.T("reset_visible")),
+    ),
   );
 
   // Rename writes to the layer itself, so it sits above the display-only
@@ -842,6 +875,24 @@ const MENU_ACTIONS: Record<
     if (role) setAllFoldersFolded(ui, role, true);
     return { closeMenu: true, restoreRowFocus: true };
   },
+  [CONST.ACTION.RESET_VISIBLE]: ui => {
+    const id = menuLayerId(ui);
+    if (id) resetVisibleIntent(ui, id);
+    return { closeMenu: true, restoreRowFocus: true };
+  },
+  [CONST.ACTION.RESET_FOLDER_FOLD]: ui => {
+    const menu = ui.overlayPanel.activeMenu;
+    const role = menu?.role ?? menu?.item.getAttribute(CONST.DATA.ROLE) ?? "";
+    const folderKey =
+      menu?.folderKey ?? menu?.item.getAttribute(CONST.DATA.FOLDER_KEY) ?? "";
+    if (role && folderKey) resetFolderFold(ui, role, folderKey);
+    return { closeMenu: true, restoreRowFocus: true };
+  },
+  [CONST.ACTION.RESET_ROLE_FOLD]: ui => {
+    const role = ui.overlayPanel.activeMenu?.role ?? "";
+    if (role) resetRoleFold(ui, role);
+    return { closeMenu: true, restoreRowFocus: true };
+  },
 };
 
 /**
@@ -899,6 +950,7 @@ const attachRowMenu = (
 const openFolderMenu = (ui: LayerUI, item: HTMLElement) => {
   closeOverlays(ui);
   const folderKey = item.getAttribute(CONST.DATA.FOLDER_KEY) ?? "";
+  const role = item.getAttribute(CONST.DATA.ROLE) ?? "";
   const menu = dom.el("ul", {
     class: `${CONST.CLASSES.MORE_MENU} ${CONST.CLASSES.MORE_MENU_OPEN}`,
     role: "menu",
@@ -914,6 +966,25 @@ const openFolderMenu = (ui: LayerUI, item: HTMLElement) => {
       },
       { html: Icons.ICON_EDIT },
       menuLabel(ui.T("rename")),
+    ),
+  );
+  // Reset fold drops only the user's opinion; the author default below it
+  // stays, so the row returns to what the Python declaration asked for.
+  const folderResetDisabled = !hasFolderFoldOpinion(ui.listPanel, role, folderKey);
+  menu.appendChild(
+    dom.el(
+      "button",
+      {
+        type: "button",
+        [CONST.DATA.ACTION]: CONST.ACTION.RESET_FOLDER_FOLD,
+        role: "menuitem",
+        title: folderResetDisabled
+          ? ui.T("reset_fold_none")
+          : ui.T("reset_fold_tooltip"),
+        "aria-disabled": folderResetDisabled ? "true" : "false",
+      },
+      { html: SVGs.ICON_RESET },
+      menuLabel(ui.T("reset_fold")),
     ),
   );
   menu.appendChild(
@@ -997,6 +1068,23 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
       },
       { html: SVGs.ICON_COLLAPSE_ALL },
       menuLabel(ui.T("collapse_all")),
+    ),
+  );
+  // Same Reset contract for the role header: drop the user opinion, keep the
+  // author default. Disabled when the role carries no opinion of its own.
+  const roleResetDisabled = !hasRoleFoldOpinion(ui.listPanel, role);
+  menu.appendChild(
+    dom.el(
+      "button",
+      {
+        type: "button",
+        [CONST.DATA.ACTION]: CONST.ACTION.RESET_ROLE_FOLD,
+        role: "menuitem",
+        title: roleResetDisabled ? ui.T("reset_fold_none") : ui.T("reset_fold_tooltip"),
+        "aria-disabled": roleResetDisabled ? "true" : "false",
+      },
+      { html: SVGs.ICON_RESET },
+      menuLabel(ui.T("reset_fold")),
     ),
   );
   menu.appendChild(
