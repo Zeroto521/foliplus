@@ -36,6 +36,13 @@
 .foliplus-popup-content {
   font-size: var(--foliplus-font-size-md);
   line-height: var(--foliplus-line-height-popup);
+  /* A reverse-geocoded address can arrive as one comma-joined token with no
+     spaces: break it anywhere so it cannot paint outside the popup, and
+     scroll the content instead of growing the popup without bound. */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-height: 40vh;
+  overflow-y: auto;
 }
 
 /* ── Shared text input base (used by SearchControl + LayerControl rename) ──
