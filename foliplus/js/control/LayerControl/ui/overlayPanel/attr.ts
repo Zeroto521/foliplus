@@ -206,11 +206,11 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   const dlEl = renderList([...rows, ...metaRows]);
   content.appendChild(dlEl);
 
-  // Live update: subscribe to LAYER_ITEM_COUNT_CHANGE (filtered by layerId)
+  // Live update: subscribe to LAYER_ITEM_CONTENT_CHANGE (filtered by layerId)
   // so meta rows refresh in place when the store mutates.
   if (!isColor && layerId && layerInfo?.metaProvider) {
     ui.overlayPanel.attrsUnsubscribe = ui.events.on(
-      EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       ({ id }) => {
         if (id !== layerId) return;
         dlEl.replaceWith(renderList([...rows, ...buildMetaRows()]));

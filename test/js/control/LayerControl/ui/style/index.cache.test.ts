@@ -122,7 +122,7 @@ describe("LayerUI style panel", () => {
     expect(ui.runtimeStore.getFields("overlay1")).toEqual([]);
   });
 
-  it("drops a stale cached empty field list on LAYER_ITEM_COUNT_CHANGE", () => {
+  it("drops a stale cached empty field list on LAYER_ITEM_CONTENT_CHANGE", () => {
     // A layer registered with no labelable fields caches an empty list; a
     // runtime createLayers may later add features carrying properties, which
     // must un-stick the ⋮ menu's Style item.

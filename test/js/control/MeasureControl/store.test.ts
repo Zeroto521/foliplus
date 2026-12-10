@@ -31,7 +31,7 @@ vi.mock("#platform/storage.js", async importOriginal => ({
 
 vi.mock("#core/event/index.js", async importOriginal => ({
   ...(await importOriginal<typeof import("#core/event/index.js")>()),
-  EVENTS: { LAYER_ITEM_COUNT_CHANGE: "foliplus:layer:item-count:change" },
+  EVENTS: { LAYER_ITEM_CONTENT_CHANGE: "foliplus:layer:item-count:change" },
   ensureEvents: () => ({}),
   // The store publishes through the settled facade; the test still observes
   // the same event/payload on the hoisted spy. Keep the origin constants from

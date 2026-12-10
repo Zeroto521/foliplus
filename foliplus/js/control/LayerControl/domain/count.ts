@@ -4,13 +4,7 @@
 // controller access is injected; dataChanged is the one count-invalidation
 // funnel. The derived-state barrier (invalidateDerived) stays in the
 // orchestrator, so the barrier guard keeps exactly one owning file (U2).
-import {
-  EVENTS,
-  type EventBus,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,
   type LayerInfo,
@@ -50,6 +44,8 @@ const createCounts = (deps: CountsDeps) => {
     { count: number | null | undefined; dataVersion: number }
   >();
   let changeOff: (() => void) | null = null;
+  /** True only while this funnel's own publish is on the stack. */
+  let publishing = false;
 
   return {
     /** Diagnostic view of the instance-owned cache; no second writer. */
@@ -57,22 +53,21 @@ const createCounts = (deps: CountsDeps) => {
 
     /** Single source of count invalidation: content changes bump the layer's
      *  content version; style changes never do. */
-    dataChanged(id: string, cause: "count" | "direct" = "direct"): void {
+    dataChanged(id: string): void {
       // The registry is the per-map identity: one LayerControl owns one registry,
       // so a layer id shared by two maps keeps one revision row per map.
       revisionStore.bump(layerKeyOf(id), registryOf());
-      publish(
-        eventsOf(),
-        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-        { id },
-        {
-          kind: ORIGIN_KIND.PROGRAMMATIC,
-          // via is origin metadata with no reader in the panel: "refresh"
-          // marks the legacy count-event bridge, "self" a direct content
-          // invalidation. The terminal event is what drives the row repaint.
-          via: cause === "count" ? PROGRAMMATIC_VIA.REFRESH : PROGRAMMATIC_VIA.SELF,
-        },
-      );
+      publishing = true;
+      try {
+        publish(
+          eventsOf(),
+          EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+          { id },
+          { kind: ORIGIN_KIND.PROGRAMMATIC },
+        );
+      } finally {
+        publishing = false;
+      }
     },
 
     /** Geometry type is a snapshot of the surface probe; this is its single
@@ -156,12 +151,7 @@ const createCounts = (deps: CountsDeps) => {
     /** Emit-only provider notification; the one subscriber enters dataChanged. */
     refreshCount(id: string): void {
       if (registryOf().get(id)?.role === ROLE.BASE) return;
-      publish(
-        eventsOf(),
-        EVENTS.LAYER_ITEM_COUNT_CHANGE,
-        { id },
-        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-      );
+      this.dataChanged(id);
     },
 
     /** Wire the legacy count event into the single content funnel, at the same
@@ -169,8 +159,13 @@ const createCounts = (deps: CountsDeps) => {
     listen(): void {
       if (changeOff) return;
       changeOff = eventsOf().on(
-        EVENTS.LAYER_ITEM_COUNT_CHANGE,
-        ({ id }: { id: string }) => this.dataChanged(id, "count"),
+        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+        ({ id }: { id: string }) => {
+          // A content fact published by another control: bump the version so
+          // the count cache re-walks. Our own publishes already bumped above.
+          if (publishing) return;
+          revisionStore.bump(layerKeyOf(id), registryOf());
+        },
         "internal",
       );
     },

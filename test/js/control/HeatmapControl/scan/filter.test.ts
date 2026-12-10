@@ -1082,8 +1082,8 @@ describe("HeatmapControl filter owner", () => {
       throw new Error("count boom");
     });
     const after = vi.fn();
-    events.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, boom);
-    events.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, after);
+    events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, boom);
+    events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, after);
     const spy = watchFilterEvents(m, events);
 
     expect(() =>

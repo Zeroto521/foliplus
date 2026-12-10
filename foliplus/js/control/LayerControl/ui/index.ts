@@ -179,7 +179,7 @@ class LayerUI implements LayerUISurface {
    *  (and vice versa). Writes through the single pipeline, never touches
    *  intents.visible / overrides. */
   onZoomEnd: (() => void) | null;
-  /** Unsubscribe function for LAYER_ITEM_COUNT_CHANGE. */
+  /** Unsubscribe function for LAYER_ITEM_CONTENT_CHANGE. */
   unsubscribeCountChange: (() => void) | null;
   /** Unsubscribe for the control-attached ready signal. */
   unsubscribeControlAttached: (() => void) | null;

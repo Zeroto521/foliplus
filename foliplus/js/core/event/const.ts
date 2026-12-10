@@ -54,8 +54,6 @@ const EVENTS = {
   BEFORE_EXPORT: "foliplus:export:before",
   /** Export completed (success / failure / abort). */
   AFTER_EXPORT: "foliplus:export:after",
-  /** A layer's feature count changed (data update / feature add/remove). */
-  LAYER_ITEM_COUNT_CHANGE: "foliplus:layer:item-count-change",
   /** A layer's content changed (features/fields/geometry); all layer-scope
    *  derived caches are invalidated by the single dataChanged funnel. */
   LAYER_ITEM_CONTENT_CHANGE: "foliplus:layer:item-content-change",
@@ -135,7 +133,6 @@ const EVENT_POLICY: Record<EventName, EventPolicy> = {
   [EVENTS.LAYER_REMOVED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_DELETED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.AFTER_EXPORT]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_ITEM_COUNT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_STYLE_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_VIEW_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },

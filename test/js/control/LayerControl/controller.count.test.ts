@@ -391,7 +391,7 @@ describe("LayerController", () => {
 
     it("style event (LAYER_STYLE_CHANGE) does not invalidate the cache", () => {
       // A style event must NOT bump the count version — only content
-      // changes (LAYER_ITEM_COUNT_CHANGE) do. If someone rewires the
+      // changes (LAYER_ITEM_CONTENT_CHANGE) do. If someone rewires the
       // invalidation to LAYER_CHANGE/LAYER_STYLE_CHANGE, this goes red.
       const layer = wrap(makeLeaf(window.L.Polygon));
       manager.registerLayer({ id: "c5", name: "C", layer });
@@ -483,17 +483,17 @@ describe("LayerController", () => {
   });
 
   describe("refreshCount", () => {
-    it("emits LAYER_ITEM_COUNT_CHANGE for a registered overlay layer", () => {
+    it("emits LAYER_ITEM_CONTENT_CHANGE for a registered overlay layer", () => {
       manager.map.hasLayer.mockReturnValue(false);
       manager.registerLayer({ id: "rc1", name: "RC", layer: { options: {} } });
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
       manager.refreshCount("rc1");
       expect(handler).toHaveBeenCalledWith(
         { id: "rc1" },
         {
-          origin: { kind: "programmatic", via: "refresh" },
+          origin: { kind: "programmatic" },
           revision: expect.any(Number),
         },
       );
@@ -509,7 +509,7 @@ describe("LayerController", () => {
       });
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
       manager.refreshCount("b1");
       expect(handler).not.toHaveBeenCalled();
     });
@@ -533,12 +533,12 @@ describe("LayerController", () => {
       expect(layerInfo?.type).toBe(GEOM_TYPE.POLYGON);
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
       manager.refreshCount("rt");
       expect(handler).toHaveBeenCalledWith(
         { id: "rt" },
         {
-          origin: { kind: "programmatic", via: "refresh" },
+          origin: { kind: "programmatic" },
           revision: expect.any(Number),
         },
       );
@@ -549,12 +549,12 @@ describe("LayerController", () => {
     it("emits for an unknown layer id (no-op subscriber; defensive)", () => {
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
       manager.refreshCount("ghost");
       expect(handler).toHaveBeenCalledWith(
         { id: "ghost" },
         {
-          origin: { kind: "programmatic", via: "refresh" },
+          origin: { kind: "programmatic" },
           revision: expect.any(Number),
         },
       );
@@ -571,7 +571,7 @@ describe("LayerController", () => {
       expect(handler).toHaveBeenCalledWith(
         { id: "alpha" },
         {
-          origin: { kind: "programmatic", via: "self" },
+          origin: { kind: "programmatic" },
           revision: expect.any(Number),
         },
       );
@@ -596,18 +596,18 @@ describe("LayerController", () => {
       expect((manager as any).countDataVersion).toBeUndefined();
     });
 
-    it("refreshCount is one bump and one count event via the legacy subscriber", () => {
+    it("refreshCount is one bump and one content event", () => {
       layerMod.revisionStore.clear();
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
       manager.refreshCount("once");
       expect(layerMod.revisionStore.get("layer:once", manager.layerRegistry)).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
         { id: "once" },
         {
-          origin: { kind: "programmatic", via: "refresh" },
+          origin: { kind: "programmatic" },
           revision: expect.any(Number),
         },
       );
@@ -634,13 +634,13 @@ describe("LayerController", () => {
       const origins: Array<string | undefined> = [];
       m.events.on(
         EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-        (_p: unknown, meta?: { origin?: { via?: string } }) =>
-          origins.push(meta?.origin?.via),
+        (_p: unknown, meta?: { origin?: { kind?: string } }) =>
+          origins.push(meta?.origin?.kind),
       );
       count.mockClear();
       m.dataChanged("dyn");
       expect(count).toHaveBeenCalledTimes(1);
-      expect(origins).toEqual(["self"]);
+      expect(origins).toEqual(["programmatic"]);
     });
 
     it("dataChanged bumps the content revision and replays the filter", () => {

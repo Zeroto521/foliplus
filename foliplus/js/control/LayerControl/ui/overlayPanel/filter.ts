@@ -398,7 +398,7 @@ const subscribeFilterSignals = (
     // (only the measurement types that exist are offered), so an item count
     // change re-reads the owner model and rebuilds the body when the options
     // changed.
-    ui.events.on(EVENTS.LAYER_ITEM_COUNT_CHANGE, ({ id }) => {
+    ui.events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, ({ id }) => {
       if (id === state.layerId) refresh();
     }),
     (() => {

@@ -1,7 +1,7 @@
 // MeasureControl store — single entry point for measurement data lifecycle.
 //
 // Encapsulates the measurements array, id counter, persistence (localStorage),
-// and LAYER_ITEM_COUNT_CHANGE emission. Call sites (modes, ui, export) go
+// and LAYER_ITEM_CONTENT_CHANGE emission. Call sites (modes, ui, export) go
 // through this store, mirroring LayerControl's persistence.ts convention: one store
 // class, keys in const.ts STORAGE, no direct Storage access outside.
 import * as CONST from "./const.js";
@@ -23,7 +23,7 @@ import {
 } from "#platform/storage.js";
 
 /** Central store for all measurements. Owns the array, the id counter, the
- * persist-failure notification, and LAYER_ITEM_COUNT_CHANGE emission. Callers
+ * persist-failure notification, and LAYER_ITEM_CONTENT_CHANGE emission. Callers
  * use the typed API (add/remove/update/all/clear) — no direct Storage access. */
 class MeasureStore {
   private list: MeasureData[] = [];
@@ -93,7 +93,7 @@ class MeasureStore {
     this.list.splice(0, this.list.length, ...data);
   }
 
-  /** Persist current list to localStorage and emit LAYER_ITEM_COUNT_CHANGE so
+  /** Persist current list to localStorage and emit LAYER_ITEM_CONTENT_CHANGE so
    *  LayerControl refreshes its count column.
    *
    *  A rejected write is surfaced, because this list is unbounded — unlike the
@@ -110,13 +110,13 @@ class MeasureStore {
     this.emitCount();
   }
 
-  /** Emit LAYER_ITEM_COUNT_CHANGE so LayerControl refreshes the count column
+  /** Emit LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes the count column
    *  without a write (e.g. after restore). */
   emitCount(): void {
     const events = ensureEvents(this.map);
     publish(
       events,
-      EVENTS.LAYER_ITEM_COUNT_CHANGE,
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       {
         id: this.layerId,
       },
