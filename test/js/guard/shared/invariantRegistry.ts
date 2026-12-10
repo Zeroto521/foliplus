@@ -28,6 +28,11 @@ type InvariantEntry = {
   readonly probeWaived?: string;
   /** Why an invariant is test-only or waived; required for both. */
   readonly reason?: string;
+  /** Milestone by which a waiver or non-guarded row must be re-reviewed. A
+   *  milestone label, never a date: the guard reads no clock. */
+  readonly reviewUntil?: string;
+  /** Real GitHub card tracking that re-review. */
+  readonly reviewCard?: string;
 };
 
 /** The one table. Keep it in section 8 order. */
@@ -39,6 +44,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     guards: ["storage-key-vocabulary", "layerdoc-single-record"],
     probeWaived:
       "the owner guards carry their own negative controls; a probe would duplicate their injection",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 2,
@@ -53,6 +60,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     ],
     probeWaived:
       "order-source, row-order-invariance and state-class-vocabulary carry their own negative controls; drag-row-source and panel-row-sequence have none yet, so this row is only partially covered",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 3,
@@ -62,6 +71,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     guards: ["resolve-once", "dimension-registry", "effect-handler-table"],
     probeWaived:
       "resolve-once and dimension-registry already turn RED on a second resolve or a ghost seam",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 4,
@@ -75,6 +86,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
       "aggregate-funnel-writes",
     ],
     probeWaived: "the write-funnel guards already inject second write points",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 5,
@@ -90,6 +103,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     guards: ["order-vocabulary", "layer-kind-vocabulary"],
     probeWaived:
       "order-vocabulary and layer-kind-vocabulary already turn RED on injected drift",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 7,
@@ -98,6 +113,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     guards: [],
     reason:
       "asserted by the apply-pipeline unit test (same doc reference returns null, ports are never called); no repo-wide guard can observe a no-op",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 8,
@@ -108,6 +125,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
       "A1 landed in #2043: dispatch returns a COMMAND_REJECTION member and the three rejection tests assert no port ran. the retired A1 card was deleted, not pending; the guard owns the vocabulary, the no-side-effect half is pinned by command/dispatch.test.ts",
     probeWaived:
       "command-type-vocabulary turns RED on raw rejection vocabulary; the no-port half is a unit-test assertion a guard probe cannot observe",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 9,
@@ -116,6 +135,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     guards: ["row-identity"],
     probeWaived:
       "row-identity has no injected or negative control; a probe is genuinely missing",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 10,
@@ -131,6 +152,8 @@ const INVARIANTS: readonly InvariantEntry[] = [
     status: "guarded",
     guards: ["row-order-invariance", "panel-row-sequence"],
     probeWaived: "row-order-invariance already injects a mismatched row order",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
   {
     id: 12,
@@ -151,8 +174,22 @@ const INVARIANTS: readonly InvariantEntry[] = [
     status: "guarded",
     guards: ["assignment-schema", "order-write-funnel"],
     probeWaived: "assignment-schema and order-write-funnel already inject drift",
+    reviewUntil: "v1.1",
+    reviewCard: "#1776",
   },
 ];
+
+/** The milestone this checkout is on. Bumping it expires every waiver pinned
+ *  to the new value; there is no clock in the guard. */
+const CURRENT_MILESTONE = "v0.5";
+
+/** Probes that are deliberately not referenced by a section 8 row. A probe
+ *  here must still be registered (stale entries fail inside probeProblems)
+ *  and needs a reason; a row that starts referencing one must remove it. */
+const SHARED_PROBES: Readonly<Record<string, string>> = {
+  "author-name-single-write:second-write":
+    "owned by the author-name guard's own hygiene; no section 8 row names it",
+};
 
 /** section 8 has 13 rows; the registry may not drop or invent one. */
 const INVARIANT_IDS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
@@ -214,6 +251,21 @@ const validateInvariantRegistry = (
     ) {
       problems.push(`#${entry.id}: guarded without a probe or a probe waiver`);
     }
+    // Debt rows (waived or not guarded) carry a milestone and a real card:
+    // a reason alone lets the waiver live forever.
+    if (entry.probeWaived !== undefined || entry.status !== "guarded") {
+      if ((entry.reviewUntil ?? "").trim().length === 0) {
+        problems.push(`#${entry.id}: waiver without a review milestone`);
+      }
+      if (!/^#\d+$/.test(entry.reviewCard ?? "")) {
+        problems.push(`#${entry.id}: review card must be a real GitHub id`);
+      }
+    }
+    if (entry.reviewUntil !== undefined && entry.reviewUntil === CURRENT_MILESTONE) {
+      problems.push(
+        `#${entry.id}: review milestone ${entry.reviewUntil} is current; re-review the waiver`,
+      );
+    }
   }
   return problems;
 };
@@ -222,15 +274,42 @@ const validateInvariantRegistry = (
 const probeProblems = (
   entries: readonly InvariantEntry[],
   registered: readonly string[],
+  shared: Readonly<Record<string, string>> = SHARED_PROBES,
 ): string[] => {
   const problems: string[] = [];
+  const referenced = new Set<string>();
   for (const entry of entries) {
     if (entry.probe === undefined) continue;
+    referenced.add(entry.probe);
     const seen = registered.filter(name => name === entry.probe).length;
     if (seen !== 1) {
       problems.push(
         `#${entry.id}: probe ${entry.probe} registered ${seen} times, expected 1`,
       );
+    }
+  }
+  // Reverse direction: a registered probe no row names is dead weight, or a
+  // shared probe that must say why. A row that adopts a shared probe retires
+  // the shared entry, so the two lists cannot disagree.
+  for (const name of registered) {
+    const reason = shared[name];
+    if (referenced.has(name)) {
+      if (reason !== undefined) {
+        problems.push(
+          `shared probe ${name} is referenced by a row; remove the shared entry`,
+        );
+      }
+      continue;
+    }
+    if (reason === undefined) {
+      problems.push(`probe ${name} is registered but no invariant row references it`);
+    } else if (reason.trim().length === 0) {
+      problems.push(`shared probe ${name} needs a reason`);
+    }
+  }
+  for (const name of Object.keys(shared)) {
+    if (!registered.includes(name)) {
+      problems.push(`shared probe ${name} is stale: not registered`);
     }
   }
   return problems;
@@ -321,8 +400,11 @@ const priorityChainViolations = (source: string, relPath: string): string[] => {
 };
 
 export {
+  CURRENT_MILESTONE,
   INVARIANTS,
+  SHARED_PROBES,
   priorityChainViolations,
   probeProblems,
   validateInvariantRegistry,
 };
+export type { InvariantEntry };

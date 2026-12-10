@@ -18,7 +18,9 @@
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
 import {
+  CURRENT_MILESTONE,
   INVARIANTS,
+  type InvariantEntry,
   priorityChainViolations,
   probeProblems,
   validateInvariantRegistry,
@@ -85,6 +87,34 @@ describe("section 8 invariant registry", () => {
     ).not.toEqual([]);
   });
 
+  it("rejects a registered probe that no row references (negative fixture)", () => {
+    expect(probeProblems(INVARIANTS, ["ghost:probe"], {})).toContain(
+      "probe ghost:probe is registered but no invariant row references it",
+    );
+  });
+
+  it("rejects a shared probe entry that is stale (negative fixture)", () => {
+    expect(probeProblems(INVARIANTS, [], { "gone:probe": "old reason" })).toContain(
+      "shared probe gone:probe is stale: not registered",
+    );
+  });
+
+  it("rejects a shared probe without a reason (negative fixture)", () => {
+    expect(
+      probeProblems(INVARIANTS, ["shared:probe"], { "shared:probe": "  " }),
+    ).toContain("shared probe shared:probe needs a reason");
+  });
+
+  it("rejects a shared probe that a row now references (negative fixture)", () => {
+    const probed = INVARIANTS.find(entry => entry.probe !== undefined);
+    if (!probed?.probe) throw new Error("no probed invariant to corrupt");
+    expect(
+      probeProblems(INVARIANTS, [probed.probe], { [probed.probe]: "shared" }),
+    ).toContain(
+      `shared probe ${probed.probe} is referenced by a row; remove the shared entry`,
+    );
+  });
+
   it("rejects a guarded row with neither a probe nor a waiver (negative fixture)", () => {
     const [first] = INVARIANTS;
     const broken = [{ ...first, probe: undefined, probeWaived: undefined }];
@@ -108,6 +138,44 @@ describe("section 8 invariant registry", () => {
     expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
       `#${first.id}: probeWaived needs a reason`,
     );
+  });
+
+  /** Replace one row while keeping the full 13-row table, so a review-field
+   *  fixture fails only on the rule under test. */
+  const withRow = (id: number, patch: Partial<InvariantEntry>): InvariantEntry[] =>
+    INVARIANTS.map(entry => (entry.id === id ? { ...entry, ...patch } : entry));
+
+  it("rejects a waiver without a review milestone (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    expect(
+      validateInvariantRegistry(withRow(waived.id, { reviewUntil: undefined }), stem =>
+        guardStems.has(stem),
+      ),
+    ).toContain(`#${waived.id}: waiver without a review milestone`);
+  });
+
+  it("rejects a review milestone that has arrived (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    expect(
+      validateInvariantRegistry(
+        withRow(waived.id, { reviewUntil: CURRENT_MILESTONE }),
+        stem => guardStems.has(stem),
+      ),
+    ).toContain(
+      `#${waived.id}: review milestone ${CURRENT_MILESTONE} is current; re-review the waiver`,
+    );
+  });
+
+  it("rejects an internal card id as a review card (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    expect(
+      validateInvariantRegistry(withRow(waived.id, { reviewCard: "task-106" }), stem =>
+        guardStems.has(stem),
+      ),
+    ).toContain(`#${waived.id}: review card must be a real GitHub id`);
   });
 });
 
