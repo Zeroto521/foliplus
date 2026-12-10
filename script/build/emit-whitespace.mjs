@@ -9,7 +9,7 @@
  * table in one file means a code point cannot be added on one side only; a
  * hand-edited generated file is caught by
  * test/js/guard/whitespace-table.test.ts, which re-renders this module and
- * compares the committed bytes.
+ * compares the committed content after normalising line endings.
  *
  * Usage:
  *   node script/build/emit-whitespace.mjs           # write the generated file

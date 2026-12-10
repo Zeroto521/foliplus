@@ -98,6 +98,8 @@ describe("event-name guard", () => {
   });
 
   it("passes on the real EVENTS dictionary", () => {
+    // Non-empty first: a guard over an empty dictionary would pass vacuously.
+    expect(realEntries().length).toBeGreaterThan(0);
     expect(findEventNameDrift(realEntries(), knownDomains())).toEqual([]);
   });
 
@@ -220,6 +222,20 @@ describe("event catalog guard", () => {
     expect(
       violations.find(v => v.value === "foliplus:layer:ghost-event")?.reason,
     ).toMatch(/not in EVENTS/);
+  });
+
+  it("turns RED when a policy entry is hidden by formatting", () => {
+    const source = readFileSync(CONST_PATH, "utf8");
+    const mutated = source.replace(
+      "[EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION }",
+      "[EVENTS.MODE_CHANGE]: { kind: NOTIFICATION }",
+    );
+    expect(mutated).not.toBe(source);
+    expect(realPolicies().size).toBeGreaterThan(0);
+    const policies = parseEventPolicies(mutated);
+    expect(policies.size).toBe(realPolicies().size - 1);
+    const violations = findEventCatalogDrift(realEntries(), realCatalog(), policies);
+    expect(violations.some(v => /EVENT_POLICY entries/.test(v.reason))).toBe(true);
   });
 
   it("turns RED on a duplicated catalog row", () => {

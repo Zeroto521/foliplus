@@ -12,10 +12,11 @@ import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import {
   type Dismiss,
   type PanelController,
-  type PanelSpec,
   attachPanel,
   createPanel,
 } from "#control/LayerControl/ui/panelController.js";
+
+type PanelSpec = Parameters<typeof createPanel>[0];
 
 /** A live fixture panel: a dialog root with a close button and a plain inside
  *  element, plus a record of every open/close call the spec makes. The root

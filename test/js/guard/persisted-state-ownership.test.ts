@@ -3,7 +3,7 @@
 // set closed; this guard answers WHAT each key may hold (UI preference,
 // component-private state, user content), so a new key cannot land without an
 // ownership decision and a row cannot outlive its key.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { stripComments, walkProductionTs } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -50,14 +50,31 @@ const OWNERSHIP: Record<string, { owner: string; kind: StateClass; reason: strin
 };
 
 /** suffix -> foliplus/js-relative file that declares it. */
-const suffixDeclarations = (root: string): Map<string, string> => {
+const suffixDeclarations = (sources: Map<string, string>): Map<string, string> => {
   const out = new Map<string, string>();
-  for (const file of walkProductionTs(root)) {
-    const rel = relative(root, file).split("\\").join("/");
-    const code = codeOnly(readFileSync(file, "utf8"));
-    const re = /const STORAGE_SUFFIX\s*=\s*"([^"]+)"/g;
+  for (const [rel, src] of sources) {
+    const code = codeOnly(src);
+    const re = /const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g;
     let match: RegExpExecArray | null;
-    while ((match = re.exec(code)) !== null) out.set(match[1], rel);
+    while ((match = re.exec(code)) !== null) out.set(match[2], rel);
+  }
+  return out;
+};
+
+/** STORAGE_SUFFIX assignments the literal scan above cannot read: a dynamic
+ *  value would silently escape the ownership table. */
+const unreadableDeclarations = (sources: Map<string, string>): string[] => {
+  const out: string[] = [];
+  for (const [rel, src] of sources) {
+    const code = stripComments(src);
+    const assignments = [...code.matchAll(/STORAGE_SUFFIX\s*=\s*/g)].length;
+    const literals = [...code.matchAll(/const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g)]
+      .length;
+    if (assignments > literals) {
+      out.push(
+        `${rel}: ${assignments - literals} STORAGE_SUFFIX assignment(s) are not string literals`,
+      );
+    }
   }
   return out;
 };
@@ -80,6 +97,23 @@ const staleRows = (
     .filter(suffix => !declared.has(suffix))
     .map(suffix => `${suffix}: stale ownership row`);
 
+/** Rows whose owner file is not the file that declares the suffix. */
+const componentRoot = (rel: string): string => rel.split("/").slice(0, 2).join("/");
+
+/** Rows whose owner lives outside the subtree that declares the suffix: a
+ *  row may name a consumer, but it must stay in the same component. */
+const misplacedOwners = (
+  declared: Map<string, string>,
+  table: Record<string, { owner: string; kind: StateClass; reason: string }>,
+): string[] =>
+  Object.entries(table).flatMap(([suffix, row]) => {
+    const decl = declared.get(suffix);
+    if (decl === undefined) return [];
+    return componentRoot(decl) === componentRoot(row.owner)
+      ? []
+      : [`${suffix}: owner ${row.owner} is outside ${componentRoot(decl)}`];
+  });
+
 /** Rows whose owner file is not on disk. */
 const missingOwners = (
   table: Record<string, { owner: string; kind: StateClass; reason: string }>,
@@ -90,11 +124,18 @@ const missingOwners = (
     .map(([suffix, row]) => `${suffix}: owner ${row.owner} missing`);
 
 describe("persisted state ownership", () => {
-  const declared = suffixDeclarations(JS_ROOT);
+  const sources = new Map(
+    [...walkProductionTs(JS_ROOT)].map(file => [
+      relative(JS_ROOT, file).split("\\").join("/"),
+      readFileSync(file, "utf8"),
+    ]),
+  );
+  const declared = suffixDeclarations(sources);
   const files = new Set([...declared.values()].map(rel => rel));
 
   it("scans the real tree and finds the five suffixes", () => {
     expect(declared.size).toBeGreaterThanOrEqual(5);
+    expect(unreadableDeclarations(sources)).toEqual([]);
     expect([...declared.keys()].sort()).toEqual([
       "export_rect",
       "heatmap",
@@ -122,6 +163,7 @@ describe("persisted state ownership", () => {
       }
     };
     expect(missingOwners(OWNERSHIP, exists)).toEqual([]);
+    expect(misplacedOwners(declared, OWNERSHIP)).toEqual([]);
     for (const row of Object.values(OWNERSHIP)) {
       expect(row.reason.length).toBeGreaterThanOrEqual(MIN_REASON_LENGTH);
     }
@@ -138,5 +180,28 @@ describe("persisted state ownership", () => {
     const injected = new Map(declared);
     injected.delete("heatmap");
     expect(staleRows(injected, OWNERSHIP)).toContain("heatmap: stale ownership row");
+  });
+
+  it("turns RED on a dynamic suffix declaration", () => {
+    const injected = new Map([
+      ["control/X/const.ts", "const STORAGE_SUFFIX = `cursor_row`;"],
+    ]);
+    expect(unreadableDeclarations(injected)).toEqual([
+      "control/X/const.ts: 1 STORAGE_SUFFIX assignment(s) are not string literals",
+    ]);
+  });
+
+  it("turns RED on an owner outside the declaring subtree", () => {
+    const injected = new Map([["layer_doc", "core/layer/model/layerDoc.ts"]]);
+    const table = {
+      layer_doc: {
+        owner: "control/LayerControl/ui/surface.ts",
+        kind: "MIXED" as const,
+        reason: "the injected row points at another component",
+      },
+    };
+    expect(misplacedOwners(injected, table)).toEqual([
+      "layer_doc: owner control/LayerControl/ui/surface.ts is outside core/layer",
+    ]);
   });
 });

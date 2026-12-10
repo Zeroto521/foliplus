@@ -74,9 +74,4 @@ const showFocusDisabledHint = (
   });
 };
 
-export {
-  focusDisabledLocaleKey,
-  focusDisabledReason,
-  focusDisabledText,
-  showFocusDisabledHint,
-};
+export { focusDisabledReason, focusDisabledText, showFocusDisabledHint };

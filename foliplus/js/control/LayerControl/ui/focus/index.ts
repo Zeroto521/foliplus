@@ -394,7 +394,6 @@ export {
   toggleFocusedLayer,
 };
 export {
-  focusDisabledLocaleKey,
   focusDisabledReason,
   focusDisabledText,
   showFocusDisabledHint,

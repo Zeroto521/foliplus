@@ -24,7 +24,7 @@ import {
   resetIntentKeys,
   writeIntentKeys,
 } from "./registry.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate } from "./styleCapability.js";
 import { type AuthorZoomRange, DIM } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
@@ -40,8 +40,7 @@ import * as CONST from "#control/LayerControl/const.js";
  *  basemap declares "pane" (the executor's visible op is the
  *  carrier, same as every other surface). No isColorBasemap
  *  special-case, no group exemption: capability alone decides. */
-const layerCanZoomRange = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.zoomRange;
+const layerCanZoomRange = capabilityGate(DIM.ZOOM_RANGE);
 
 /** The current level's label is hidden when it would sit closer than this
  *  (percentage points) to either end, where the limit's own number already

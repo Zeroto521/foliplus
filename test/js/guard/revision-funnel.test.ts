@@ -2,6 +2,7 @@ import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/revision-funnel — only declared write channels may bump a revision scope.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const JS_ROOT = join(process.cwd(), "foliplus", "js");
@@ -244,5 +245,234 @@ describe("revision funnel", () => {
     const keys = LEGACY.map(site => `${site.file}:${site.key}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(LEGACY.every(site => site.count > 0 && site.why.length > 20)).toBe(true);
+  });
+});
+
+type ContentChangeRefs = {
+  emits: string[];
+  subscribes: string[];
+  other: string[];
+};
+
+/** Classify every EVENTS.LAYER_ITEM_CONTENT_CHANGE reference by its nearest
+ *  enclosing call: publish/emit = emitter, on/subscribe = subscriber, anything
+ *  else (a source comparison) is reported separately so it cannot hide. */
+const classifyContentChangeRefs = (
+  sources: Record<string, string>,
+): ContentChangeRefs => {
+  const emits = new Set<string>();
+  const subscribes = new Set<string>();
+  const other = new Set<string>();
+  for (const [rel, src] of Object.entries(sources)) {
+    const sf = ts.createSourceFile(
+      rel,
+      src,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "EVENTS" &&
+        node.name.text === "LAYER_ITEM_CONTENT_CHANGE"
+      ) {
+        let ancestor: ts.Node | undefined = node.parent;
+        let call: ts.CallExpression | undefined;
+        for (let depth = 0; ancestor && depth < 4; depth += 1) {
+          if (ts.isCallExpression(ancestor)) {
+            call = ancestor;
+            break;
+          }
+          if (ts.isStatement(ancestor)) break;
+          ancestor = ancestor.parent;
+        }
+        const callee = call?.expression;
+        const name =
+          callee && ts.isPropertyAccessExpression(callee)
+            ? callee.name.text
+            : callee && ts.isIdentifier(callee)
+              ? callee.text
+              : "";
+        if (name === "publish" || name === "emit") emits.add(rel);
+        else if (name === "on" || name === "subscribe") subscribes.add(rel);
+        else other.add(`${rel}:${name || "non-call"}`);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return {
+    emits: [...emits].sort(),
+    subscribes: [...subscribes].sort(),
+    other: [...other].sort(),
+  };
+};
+
+const CONTENT_EMITTERS = ["control/LayerControl/domain/count.ts"] as const;
+const CONTENT_SUBSCRIBERS = ["control/LayerControl/ui/lifecycle.ts"] as const;
+// Every non-emit/non-subscribe reference, with its reason:
+//  - const/type.ts declare the event name and payload;
+//  - lifecycle passes it as the style scheduler's source tag;
+//  - styleBag compares the scheduler box's source.
+const CONTENT_OTHER_REFS = [
+  "control/LayerControl/ui/lifecycle.ts:scheduleStyleDimApply",
+  "control/LayerControl/ui/style/styleBag.ts:non-call",
+  "core/event/const.ts:non-call",
+  "core/event/type.ts:non-call",
+] as const;
+const INVALIDATION_CALLERS = [
+  "control/LayerControl/domain/filterHost.ts",
+  "control/LayerControl/domain/presence/register.ts",
+  "control/LayerControl/ui/style/label.ts",
+  "core/layer/runtime/presence.ts",
+] as const;
+
+/** Bidirectional set check: both sides must be non-empty, and both the missing
+ *  and the extra side are reported (a one-way check is the classic stale pin). */
+const setDiff = (
+  label: string,
+  actual: readonly string[],
+  expected: readonly string[],
+): string[] => {
+  if (actual.length === 0 || expected.length === 0) {
+    return [
+      `${label}: vacuous scan (actual=${actual.length}, expected=${expected.length})`,
+    ];
+  }
+  return [
+    ...expected
+      .filter(item => !actual.includes(item))
+      .map(item => `${label}: missing ${item}`),
+    ...actual
+      .filter(item => !expected.includes(item))
+      .map(item => `${label}: unexpected ${item}`),
+  ];
+};
+
+const codeOf = (sources: Record<string, string>, rel: string): string =>
+  strip((sources[rel] ?? "").replace(/\r\n/g, "\n"));
+
+/** The content-change boundary as one checker: the narrow terminal event, its
+ *  only subscriber, and the dataChanged -> filterHost -> presence chain. */
+const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
+  const { emits, subscribes, other } = classifyContentChangeRefs(sources);
+  const problems = [
+    ...setDiff("CONTENT_CHANGE emitter", emits, CONTENT_EMITTERS),
+    ...setDiff("CONTENT_CHANGE subscriber", subscribes, CONTENT_SUBSCRIBERS),
+    ...setDiff("CONTENT_CHANGE other ref", other, CONTENT_OTHER_REFS),
+  ];
+
+  const controller = codeOf(sources, "control/LayerControl/controller.ts");
+  if (
+    !/dataChanged\(id: string\): void \{\s*this\.filterHost\.contentChanged\(id\);\s*this\.counts\.dataChanged\(id\);\s*\}/.test(
+      controller,
+    )
+  ) {
+    problems.push("dataChanged is not the ordered filterHost -> counts boundary");
+  }
+
+  const host = codeOf(sources, "control/LayerControl/domain/filterHost.ts");
+  if (
+    !/const contentChanged = \(id: string\): void => \{\s*const runtime = deps\.getUI\(\)\?\.runtimeStore;\s*invalidateFilterLeafSet\(runtime\?\.invalidateFilterSnapshot\(id\)\);\s*replay\(id\);\s*\};/.test(
+      host,
+    )
+  ) {
+    problems.push(
+      "filterHost.contentChanged is not the single snapshot invalidation + replay",
+    );
+  }
+
+  // Raw text: strip() removes the string literal in `["features"]`.
+  const presence = (sources["core/layer/runtime/presence.ts"] ?? "").replace(
+    /\r\n/g,
+    "\n",
+  );
+  if (
+    !/invalidateFilterSnapshot\(id: string\): LayerFilterFeatures\["features"\] \| undefined \{/.test(
+      presence,
+    )
+  ) {
+    problems.push("presence.invalidateFilterSnapshot definition missing");
+  }
+  const revisionWriters = Object.keys(sources)
+    .filter(rel => /\bdataRevision\s*=/.test(codeOf(sources, rel)))
+    .sort();
+  problems.push(
+    ...setDiff("dataRevision writer", revisionWriters, [
+      "core/layer/runtime/presence.ts",
+    ]),
+  );
+
+  const callers = Object.keys(sources)
+    .filter(rel =>
+      /invalidateFilterSnapshot\s*(?:\?\.)?\s*\(/.test(codeOf(sources, rel)),
+    )
+    .sort();
+  problems.push(
+    ...setDiff("invalidateFilterSnapshot caller", callers, INVALIDATION_CALLERS),
+  );
+  return problems;
+};
+
+describe("content-change boundary", () => {
+  const real = realSources();
+
+  it("pins one CONTENT_CHANGE emitter, one subscriber and one revision chain", () => {
+    expect(contentBoundaryProblems(real)).toEqual([]);
+  });
+
+  it("kills a second CONTENT_CHANGE emitter (the old guard stays green)", () => {
+    const sources = {
+      ...real,
+      "control/ScaleControl/const.ts":
+        "const probe = () => publish(events, EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id });\n",
+    };
+    expect(findBumps(sources, false)).toEqual([]);
+    expect(contentBoundaryProblems(sources)).toContain(
+      "CONTENT_CHANGE emitter: unexpected control/ScaleControl/const.ts",
+    );
+  });
+
+  it("kills a second CONTENT_CHANGE subscriber (the old guard stays green)", () => {
+    const sources = {
+      ...real,
+      "control/ScaleControl/const.ts":
+        "const probe = () => events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, () => {});\n",
+    };
+    expect(findBumps(sources, false)).toEqual([]);
+    expect(contentBoundaryProblems(sources)).toContain(
+      "CONTENT_CHANGE subscriber: unexpected control/ScaleControl/const.ts",
+    );
+  });
+
+  it("kills a revision write outside the chain (the old guard stays green)", () => {
+    const sources = {
+      ...real,
+      "control/ScaleControl/const.ts":
+        "const probe = () => runtimeStore.invalidateFilterSnapshot(id);\n",
+    };
+    expect(findBumps(sources, false)).toEqual([]);
+    expect(contentBoundaryProblems(sources)).toContain(
+      "invalidateFilterSnapshot caller: unexpected control/ScaleControl/const.ts",
+    );
+  });
+
+  it("rejects a reordered dataChanged boundary", () => {
+    const controller = real["control/LayerControl/controller.ts"].replace(
+      /\r\n/g,
+      "\n",
+    );
+    const sources = {
+      ...real,
+      "control/LayerControl/controller.ts": controller.replace(
+        "this.filterHost.contentChanged(id);\n    this.counts.dataChanged(id);",
+        "this.counts.dataChanged(id);\n    this.filterHost.contentChanged(id);",
+      ),
+    };
+    expect(contentBoundaryProblems(sources)).toContain(
+      "dataChanged is not the ordered filterHost -> counts boundary",
+    );
   });
 });

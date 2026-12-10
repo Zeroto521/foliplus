@@ -23,7 +23,7 @@ import type { LayerUI } from "../surface.js";
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate, styleCapability } from "./styleCapability.js";
 import { DIM } from "#core/layer/index.js";
 import {
   type AuthorGlyph,
@@ -79,8 +79,7 @@ const GLYPH_GRID_COLS = 8;
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the icon capability (a marker icon is not a `setStyle` face, so
  *  the capability slot is the one honest answer). */
-const layerCanIcon = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.icon;
+const layerCanIcon = capabilityGate(DIM.ICON);
 
 /** Apply the layer's stored glyph to every marker leaf, capturing each
  *  leaf's author icon on first write. A missing intent is a no-op — a layer
