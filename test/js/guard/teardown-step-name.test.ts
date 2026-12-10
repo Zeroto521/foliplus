@@ -1,7 +1,7 @@
 // Guard test: one unique, greppable teardown step name per semantic event.
 //
 // LayerControl names each teardown step after the bus event it unsubscribes,
-// so a failure report can say "layer-item-count-change" instead of a queue
+// so a failure report can say "layer-item-content-change" instead of a queue
 // index. The derivation flattens both the ":" separators and the "-" inside a
 // segment into one character, which is only injective while no event mixes the
 // two: "foliplus:foo-bar:baz" and "foliplus:foo:bar-baz" both derive

@@ -109,7 +109,7 @@ import { type Logger } from "#platform/type.js";
 /**
  * The teardown step name for one bus event: strip the bus prefix, then flatten
  * the remaining separators ("foliplus:layer:item-content-change" →
- * "layer-item-count-change"). A failed unsubscribe then reports a name a reader
+ * "layer-item-content-change"). A failed unsubscribe then reports a name a reader
  * can grep instead of a queue index.
  *
  * The mapping is injective only while no event name mixes a hyphenated segment

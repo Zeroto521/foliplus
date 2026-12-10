@@ -29,7 +29,7 @@ async () => {
     });
     const notify = () => {
       bus.publish("foliplus:layer:filter-change", { id });
-      bus.publish("foliplus:layer:item-count-change", { id });
+      bus.publish("foliplus:layer:item-content-change", { id });
     };
     const row = () =>
       document.querySelector('.foliplus-layer-item[data-layer-id="' + id + '"]');
