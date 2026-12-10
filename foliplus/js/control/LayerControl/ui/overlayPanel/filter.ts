@@ -34,15 +34,12 @@ import {
   type FilterBody,
   type FilterBodyDeps,
   conditionTreeShapeKey,
-  dimensionShapeKey,
-  renderBody,
   renderConditionTree,
 } from "./filterBody.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
   FILTER_KIND,
-  type FilterDimension,
   type LayerFilter,
   type LayerFilterModel,
   type LayerInfo,
