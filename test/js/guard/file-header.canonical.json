@@ -70,7 +70,7 @@
   "core/exportContract",
   "core/geo/coord",
   "core/geo/geodesic",
-  "core/geo/locationMarker",
+  "core/leaflet/locationMarker",
   "core/geo/type",
   "core/geocode/geocoder",
   "core/geocode/kind",

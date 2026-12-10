@@ -72,3 +72,4 @@ export {
   unreachableZoomRange,
   unusableZoomRange,
 } from "./zoomRange.js";
+export { createLocationMarker, isLiveMarker } from "./locationMarker.js";

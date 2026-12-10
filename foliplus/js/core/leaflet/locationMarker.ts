@@ -1,11 +1,11 @@
-// core/geo/locationMarker — a popup-attached pin for a single lng/lat.
+// core/leaflet/locationMarker — a popup-attached pin for a single lng/lat.
 //
 // Lives in core/ (not platform/) because it reaches Leaflet's private
 // `_closeButton` field to title the popup close button. That reach goes
 // through #core/leafletAdapter.setPopupCloseTitle; the guard test enforces
 // that platform/ never imports from #core/, and adapter is the one module
 // allowed to hold private-field reaches. Callers in LocateControl,
-// MeasureControl and SearchControl import this from #core/geo/locationMarker.js.
+// MeasureControl and SearchControl reach this through #core/leaflet/index.js.
 import { reverseGeocode } from "#core/geocode/geocoder.js";
 import { setPopupCloseTitle } from "#core/leafletAdapter.js";
 import { buildPopupEl } from "#platform/dom.js";

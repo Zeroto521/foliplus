@@ -12,7 +12,7 @@ import {
 } from "./panel.js";
 import { beginRequest, requestCurrent } from "./request.js";
 import { type SearchControlCtx, parseCoord } from "./util.js";
-import { createLocationMarker, fromWgs84, toWgs84 } from "#core/geo/index.js";
+import { fromWgs84, toWgs84 } from "#core/geo/index.js";
 import {
   type GeocodeProvider,
   type SuggestItem,
@@ -21,6 +21,7 @@ import {
   markRequest,
   resolveProvider,
 } from "#core/geocode/index.js";
+import { createLocationMarker } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigSearch, ProviderConfig } from "#foliplus/config-schema.js";
