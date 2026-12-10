@@ -350,13 +350,15 @@ const boundaryProblems = (
     for (const [label, value] of fields) {
       if (value.trim().length === 0) problems.push(`#${entry.id}: empty ${label}`);
     }
-    if (!OWNERS.includes(entry.owner))
+    if (!OWNERS.includes(entry.owner)) {
       problems.push(`#${entry.id}: unknown owner ${entry.owner}`);
+    }
     if (entry.enforcement.kind === "rules") {
       const named = entry.enforcement.rules;
       if (named.length === 0) problems.push(`#${entry.id}: rules without a rule`);
-      if (new Set(named).size !== named.length)
+      if (new Set(named).size !== named.length) {
         problems.push(`#${entry.id}: duplicate rule`);
+      }
       for (const rule of named) {
         if (!ruleIds.has(rule)) problems.push(`#${entry.id}: unknown rule ${rule}`);
         referenced.add(rule);
@@ -372,14 +374,17 @@ const boundaryProblems = (
   }
   for (const rule of rules) {
     if (!referenced.has(rule.id)) problems.push(`${rule.id}: rule has no owning row`);
-    if (rule.statement.trim().length === 0)
+    if (rule.statement.trim().length === 0) {
       problems.push(`${rule.id}: empty statement`);
+    }
     const files = rule.allow.map(allow => allow.file);
-    if (new Set(files).size !== files.length)
+    if (new Set(files).size !== files.length) {
       problems.push(`${rule.id}: duplicate allow entry`);
+    }
     for (const allow of rule.allow) {
-      if (allow.count < 1)
+      if (allow.count < 1) {
         problems.push(`${rule.id}: ${allow.file} count must be positive`);
+      }
       if (allow.reason.trim().length < 20) {
         problems.push(`${rule.id}: ${allow.file} reason too short`);
       }
