@@ -101,6 +101,19 @@ describe("ui/list reset entries (menu)", () => {
     expect(ui.listPanel.foldedRoles.overlay).toBeUndefined();
   });
 
+  it("is a no-op when the menu context is gone", () => {
+    const { ui } = initFixture({});
+    for (const action of [
+      CONST.ACTION.RESET_VISIBLE,
+      CONST.ACTION.RESET_FOLDER_FOLD,
+      CONST.ACTION.RESET_ROLE_FOLD,
+    ]) {
+      const mi = document.createElement("button");
+      mi.setAttribute("data-action", action);
+      expect(() => runMenuAction(ui, mi)).not.toThrow();
+    }
+  });
+
   it("disables every reset entry while the user holds no opinion", () => {
     const { ui } = folderFixture();
     const item = findItem(ui, "rd1");

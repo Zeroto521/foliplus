@@ -1769,6 +1769,24 @@ describe("resetVisibleIntent", () => {
     expect(resetVisibleIntent(ui, "missing")).toBe(false);
   });
 
+  it("resets when the controller has no hidden-fact writer (thin stub)", () => {
+    registerOverlay();
+    applyVisibility(ui, "ov", false);
+    // Thin UI stubs carry no controller side channel; the optional call must
+    // not strand the reset.
+    (ui.c as unknown as { setHiddenFact?: unknown }).setHiddenFact = undefined;
+    expect(resetVisibleIntent(ui, "ov")).toBe(true);
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(false);
+  });
+
+  it("treats an unseeded author default as visible when resetting", () => {
+    registerOverlay();
+    applyVisibility(ui, "ov", false);
+    vi.spyOn(ui.runtimeStore, "getAuthorVisible").mockReturnValue(undefined);
+    expect(resetVisibleIntent(ui, "ov")).toBe(true);
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(false);
+  });
+
   it("keeps an explicit intent equal to the author default (no implicit clear)", () => {
     registerOverlay();
     applyVisibility(ui, "ov", true); // equals the author default
