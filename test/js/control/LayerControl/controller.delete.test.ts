@@ -38,7 +38,7 @@ describe("LayerController", () => {
   it("attachUI skips a null entry in pending registrations", () => {
     // attachUI drains pendingRegistrations in a loop and guards each shift()
     // result; a null entry must be skipped rather than reaching
-    // registerLateRow. A null cannot arise from registerLayer, so this is
+    // insertLateRow. A null cannot arise from registerLayer, so this is
     // defensive — and it must stay that way.
     const ui = new LayerUI(manager, TEST_ENV);
     manager.pendingRegistrations.push(null as any);

@@ -13,11 +13,11 @@ import {
   displayName,
   initTypesAndVisibility,
   rebuildList,
-  registerLateRow,
   renderInitialList,
   repaintRowContent,
   syncRowOrder,
 } from "#control/LayerControl/ui/listPanel/index.js";
+import { insertLateRow } from "#control/LayerControl/ui/listPanel/list.js";
 import * as visibility from "#control/LayerControl/ui/listPanel/visibility.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
@@ -173,7 +173,7 @@ describe("ui/list row placement", () => {
 
     expect(() => renderInitialList(ui)).not.toThrow();
     expect(() => rebuildList(ui)).not.toThrow();
-    expect(registerLateRow(ui, layer)).toBeUndefined();
+    expect(insertLateRow(ui, layer)).toBeUndefined();
     expect(() => repaintRowContent(ui, new Set(["A"]))).not.toThrow();
   });
 
@@ -227,7 +227,7 @@ describe("ui/list row placement", () => {
     expect(ids).toContain(CONST.SOLID_BASEMAP_ID);
   });
 
-  it("registerLateRow declines an id the registry does not know", () => {
+  it("insertLateRow declines an id the registry does not know", () => {
     // A late callback for a layer that was never registered (or was removed)
     // carries no row: the guard bails before any DOM write instead of inserting
     // a row the registry cannot find.
@@ -236,7 +236,7 @@ describe("ui/list row placement", () => {
     });
     const rowsBefore = attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM);
 
-    expect(() => registerLateRow(ui, { id: "ghost" } as LayerInfo)).not.toThrow();
+    expect(() => insertLateRow(ui, { id: "ghost" } as LayerInfo)).not.toThrow();
     expect(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM)).toHaveLength(
       rowsBefore.length,
     );
@@ -311,7 +311,7 @@ describe("ui/list row placement", () => {
     // A third-party control (HeatmapControl/MeasureControl) registers a layer
     // AFTER the initial render with an author-declared folder (CONFIG.folder,
     // forwarded through createCanvas/createLayers). The declaration seeds the
-    // layout (registerLayer → folderView.seed), and registerLateRow must
+    // layout (registerLayer → folderView.seed), and insertLateRow must
     // place the row inside the folder branch, not at registry depth.
     const { manager, ui } = initFixture({
       seed: { order: ["A", "B", "H"] },
@@ -354,7 +354,7 @@ describe("ui/list row placement", () => {
   });
 
   it("a declared folder member sits at the same panel position whether it pre-registers or registers late (late ≡ pre-registered)", () => {
-    // P3 follow-up: the folder placement branch in registerLateRow (folderOf →
+    // P3 follow-up: the folder placement branch in insertLateRow (folderOf →
     // folderRow → branch.members rank → anchor.after) must place a late-registered
     // member exactly where the initial render puts a pre-registered one. The
     // invariant is the full row sequence, not just "the row exists": a member
@@ -420,7 +420,7 @@ describe("ui/list row placement", () => {
     // P3 coverage: when a late registration declares a folder that owns no order
     // key and no live member, mergeDeclaredFolders seeds the member assignment
     // and the directory entry but NOT the branch order — so the folder has no
-    // row on the panel when registerLateRow runs. folderOf returns the key, the
+    // row on the panel when insertLateRow runs. folderOf returns the key, the
     // folderRow lookup misses, and the insert falls through to the registry-depth
     // anchor (else if !firstOfGroup / else). This is a REACHABLE branch, not a
     // defensive dead end: it must not crash and the row must land on the panel.
@@ -620,7 +620,7 @@ describe("ui/list row placement", () => {
     // Re-insert B directly: the loop walks A (row gone → miss → anchor stays
     // the folder row), so B lands right after the folder row.
     const bInfo = manager.layerRegistry.get("B")!;
-    registerLateRow(ui, bInfo);
+    insertLateRow(ui, bInfo);
 
     const after = Array.from(panel.children);
     const bIdx = after.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "B");
@@ -654,7 +654,7 @@ describe("ui/list row placement", () => {
       rows: { ...realView.rows, overlay: [rowFor("A"), rowFor("C"), rowFor("B")] },
     });
 
-    registerLateRow(ui, manager.layerRegistry.get("B")!);
+    insertLateRow(ui, manager.layerRegistry.get("B")!);
 
     const children = Array.from(panel.children);
     const aIdx = children.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === "A");
@@ -711,7 +711,7 @@ describe("ui/list row placement", () => {
       ...realView,
       rows: { ...realView.rows, overlay: [folderRow] },
     } as never);
-    registerLateRow(ui, manager.layerRegistry.get("A")!);
+    insertLateRow(ui, manager.layerRegistry.get("A")!);
     const folder = attachedPanel(ui).querySelector<HTMLElement>(
       `[${CONST.DATA.FOLDER_KEY}="roads"]`,
     );

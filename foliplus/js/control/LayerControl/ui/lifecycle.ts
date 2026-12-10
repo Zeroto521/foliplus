@@ -36,8 +36,8 @@ import {
 } from "./listPanel/drag.js";
 import { handleDblClick } from "./listPanel/keyboard.js";
 import {
+  insertLateRow,
   markSettled,
-  registerLateRow,
   renderInitialList,
   repaintRowContent,
   syncRowOrder,
@@ -149,7 +149,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
 
   while (ui.c.pendingRegistrations.length) {
     const layerInfo = ui.c.pendingRegistrations.shift();
-    if (layerInfo) registerLateRow(ui, layerInfo);
+    if (layerInfo) insertLateRow(ui, layerInfo);
   }
   // Last in the attach sequence: the single replay entry replays every
   // stored dimension for every registered layer — the A path for layers
@@ -157,7 +157,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // layeradd (the B path). One call site per path (replay convergence); a new dimension
   // is added to replayStoredState once and reaches both.
   const moved = ui.c.replayStoredStateAll();
-  // Re-apply ARIA/roving after registerLateRow / applyIntentState may have
+  // Re-apply ARIA/roving after insertLateRow / applyIntentState may have
   // rebuilt rows.
   syncListCursor(ui);
 
@@ -482,7 +482,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
     );
     const inserted = !item;
     if (!item) {
-      registerLateRow(ui, layerInfo);
+      insertLateRow(ui, layerInfo);
       item = ui.uiContainer?.querySelector<HTMLElement>(
         `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
       );
@@ -490,7 +490,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
     // Membership and row hints share one content repaint: the keyed commit
     // narrows it to this row, so label, box, count and title move together and
     // the filter cache is invalidated once. A row that was just inserted is
-    // already painted by registerLateRow.
+    // already painted by insertLateRow.
     if ((membershipHint || rowHint) && item && !inserted) {
       repaintRowContent(ui, new Set([id]));
       if (membershipHint) invalidateFields(ui, id);

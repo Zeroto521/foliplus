@@ -31,7 +31,6 @@ import {
   initTypesAndVisibility,
   rebuildList,
   refreshTreeConnectors,
-  registerLateRow,
   renderInitialList,
   repaintRowContent,
 } from "./listPanel/list.js";
@@ -85,7 +84,6 @@ import type { LayerUI as LayerUISurface } from "./surface.js";
 import { type EventBus, ensureEvents } from "#core/event/index.js";
 import {
   type CreateColorAPI,
-  type LayerInfo,
   LayerRuntimeStore,
 } from "#core/layer/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
@@ -224,7 +222,7 @@ class LayerUI implements LayerUISurface {
     // Seed the author's declared default off the registry, which carries
     // `show` from the Python config (data[].show), before any policy moves
     // layers. Late registrations (Heatmap / Measure) have no data[] entry and
-    // get the same seed in `registerLateRow`.
+    // get the same seed in `insertLateRow`.
     for (const layerInfo of this.c.layers) {
       seedAuthorVisible(this, layerInfo);
     }
@@ -382,9 +380,6 @@ class LayerUI implements LayerUISurface {
   }
   renderInitialList() {
     return renderInitialList(this);
-  }
-  registerLateRow(layerInfo: LayerInfo) {
-    return registerLateRow(this, layerInfo);
   }
   colorLayerName() {
     return colorLayerName(this);

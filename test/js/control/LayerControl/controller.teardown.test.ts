@@ -251,7 +251,6 @@ describe("LayerController", () => {
       updateLayerItemLabel: vi.fn(),
       initLayerItem: vi.fn(),
       syncToggleAll: vi.fn(),
-      registerLateRow: vi.fn(),
       invalidateFields: vi.fn(),
       applyIntentState: (id: string) =>
         applyIntentState(
