@@ -206,7 +206,7 @@ const structuralViolations = (src: string): string[] => {
     version && ts.isPropertyAssignment(version) ? version.initializer : undefined;
   const versionOk =
     versionInit !== undefined &&
-    ((ts.isNumericLiteral(versionInit) && versionInit.text === "1") ||
+    ((ts.isNumericLiteral(versionInit) && versionInit.text === "2") ||
       (ts.isCallExpression(versionInit) &&
         ts.isIdentifier(versionInit.expression) &&
         versionInit.expression.text === "Number" &&
@@ -214,7 +214,7 @@ const structuralViolations = (src: string): string[] => {
         ts.isIdentifier(versionInit.arguments[0]) &&
         versionInit.arguments[0].text === "LAYER_API_VERSION"));
   if (!versionOk) {
-    hits.push(`${PUBLIC}: capabilities.version must be 1 or Number(LAYER_API_VERSION)`);
+    hits.push(`${PUBLIC}: capabilities.version must be 2 or Number(LAYER_API_VERSION)`);
   }
   // S3/S4 are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
@@ -384,7 +384,7 @@ describe("LayerAPI capability contract", () => {
   const sources = productionSources();
 
   it("publishes one frozen table whose advertised bits are implemented", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(1);
+    expect(LAYER_API_CAPABILITIES.version).toBe(2);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);

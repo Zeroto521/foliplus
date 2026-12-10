@@ -8,7 +8,7 @@ import { DIM, LAYER_KIND } from "../const.js";
 import { EVENTS } from "#core/event/index.js";
 
 /** Human-readable structural version; the numeric capability version derives. */
-const LAYER_API_VERSION = "1" as const;
+const LAYER_API_VERSION = "2" as const;
 
 /** Command kinds a caller may dispatch through the public surface. */
 const LAYER_COMMAND_KINDS = Object.freeze(["visibility"] as const);
