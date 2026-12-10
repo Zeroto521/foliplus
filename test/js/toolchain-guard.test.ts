@@ -487,6 +487,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
   viewChangeHint:
     "LAYER_VIEW_CHANGED hints come from the one hint-kind table, and internal event names never reach public docs or snippets",
+  "event-payload-contract":
+    "the event dictionary, the typed payload map and the policy table name exactly the same events; an event added to one without the others is RED",
   "skip-todo-allowlist":
     "every skipped or todo test is a reviewed baseline entry; a new skip or a removed one must update the baseline",
   "presence-command":
