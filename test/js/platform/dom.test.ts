@@ -1,3 +1,5 @@
+import { repoPath } from "#test/path.js";
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildPopupEl,
@@ -99,6 +101,14 @@ describe("dom.el", () => {
     expect(el.getAttribute("title")).toBe("hello");
   });
 });
+
+/** The .foliplus-popup-content declaration block from the real stylesheet. */
+const popupContentDeclarations = (): string => {
+  const css = readFileSync(repoPath("foliplus/css/common/input.css"), "utf8");
+  const match = css.match(/\.foliplus-popup-content\s*\{([^}]*)\}/);
+  if (!match) throw new Error(".foliplus-popup-content rule not found");
+  return match[1];
+};
 
 describe("buildPopupEl", () => {
   it("builds a popup element with all fields", () => {
@@ -668,5 +678,13 @@ describe("createInlineEditInput — first open on a fresh label (#1282)", () => 
     expect(label.textContent).toBe("");
     removeInlineEditInput(label as HTMLLabelElement);
     expect(label.textContent).toBe("First");
+  });
+
+  it("keeps the popup-content overflow rule in the stylesheet source", () => {
+    const declarations = popupContentDeclarations();
+    expect(declarations).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(declarations).toMatch(/word-break:\s*break-word/);
+    expect(declarations).toMatch(/max-height:/);
+    expect(declarations).toMatch(/overflow-y:\s*auto/);
   });
 });

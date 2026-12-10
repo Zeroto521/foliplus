@@ -191,6 +191,30 @@ class TestLocateControlBrowser:
             )
             assert not errors, f"JS errors: {errors}"
 
+    def test_popup_long_address_wraps_instead_of_overflowing(self, browser, tmp_path):
+        """A long unspaced address wraps inside the popup and scrolls, not grows.
+
+        The user screenshot (542x142) showed "Road,Chenxiang,..." painting
+        outside the popup: the address is one comma-joined token with no spaces,
+        so there is no break opportunity. jsdom cannot compute the cascade, so
+        the layout contract is measured here in a real browser: the shared
+        .foliplus-popup-content rule must break anywhere and cap the height.
+        """
+        with use_page(self._make_page, browser, tmp_path) as (page, errors):
+            page.evaluate(_js("LocateControl/click_success"))
+            page.wait_for_selector(".foliplus-pin", state="attached", timeout=5000)
+            metrics = page.evaluate(_js("LocateControl/measure_popup_overflow"))
+            assert metrics, "no popup content to measure"
+            assert metrics["overflowWrap"] == "anywhere", metrics
+            assert metrics["overflowY"] == "auto", metrics
+            assert metrics["scrollWidth"] <= metrics["clientWidth"] + 1, metrics
+            assert metrics["popupWidth"] <= 302, metrics
+            assert metrics["clientHeight"] <= metrics["viewportHeight"] * 0.4 + 1, (
+                metrics
+            )
+            assert metrics["scrollHeight"] > metrics["clientHeight"], metrics
+            assert not errors, f"JS errors: {errors}"
+
     def test_popup_spinner_stays_bounded(self, browser, tmp_path):
         """The reverse-geocode loading spinner renders at icon size, not full width.
 
