@@ -3,7 +3,9 @@ import { findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { INTENT } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { readRoleFold } from "#control/LayerControl/fold/index.js";
 import {
+  isFolderFolded,
   toggleFold,
   toggleFolderFold,
 } from "#control/LayerControl/ui/listPanel/drag.js";
@@ -75,8 +77,10 @@ describe("ui/list reset entries (menu)", () => {
 
   it("folder menu resets the fold opinion to the author default", () => {
     const { ui } = folderFixture();
-    toggleFolderFold(ui, "overlay", "roads");
-    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(true);
+    ui.listPanel.authorFoldedFolders = new Set(["folder:overlay:roads"]);
+    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
+    toggleFolderFold(ui, "overlay", "roads"); // explicit expand over the author fold
+    expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBe(false);
     const row = folderRowOf(ui);
 
     ui.openMoreMenu(row);
@@ -85,12 +89,15 @@ describe("ui/list reset entries (menu)", () => {
     expect(entry.getAttribute("aria-disabled")).not.toBe("true");
     runMenuAction(ui, entry);
     expect(ui.listPanel.foldedFolders["folder:overlay:roads"]).toBeUndefined();
+    // The effective state, not just the map key, is back on the author default.
+    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
   });
 
   it("role menu resets the fold opinion to the author default", () => {
     const { ui } = initFixture({});
-    toggleFold(ui, "overlay");
-    expect(ui.listPanel.foldedRoles.overlay).toBe(true);
+    ui.listPanel.authorDefaultFoldedRoles = { overlay: true };
+    toggleFold(ui, "overlay"); // explicit expand over the author fold
+    expect(ui.listPanel.foldedRoles.overlay).toBe(false);
     const row = roleRowOf(ui);
 
     ui.openRoleMenu(row);
@@ -99,6 +106,7 @@ describe("ui/list reset entries (menu)", () => {
     expect(entry.getAttribute("aria-disabled")).not.toBe("true");
     runMenuAction(ui, entry);
     expect(ui.listPanel.foldedRoles.overlay).toBeUndefined();
+    expect(readRoleFold(ui.listPanel, "overlay")).toBe(true);
   });
 
   it("is a no-op when the menu context is gone", () => {

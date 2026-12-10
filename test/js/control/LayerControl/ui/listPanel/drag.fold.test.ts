@@ -9,6 +9,7 @@ import {
 } from "./drag.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
+import { readRoleFold } from "#control/LayerControl/fold/index.js";
 import {
   getNavigableItems,
   setActiveItem,
@@ -671,13 +672,30 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
 
   it("resetRoleFold drops the user opinion and falls back to the author default", () => {
     const { ui } = initFixture({});
-    ui.listPanel.authorDefaultFoldedRoles = { overlay: true };
+    ui.listPanel.authorDefaultFoldedRoles = { overlay: true, base: false };
     toggleFold(ui, "overlay"); // explicit expand over an author fold
     expect(ui.listPanel.foldedRoles.overlay).toBe(false);
+    expect(readRoleFold(ui.listPanel, "overlay")).toBe(false);
 
     expect(resetRoleFold(ui, "overlay")).toBe(true);
 
     expect(ui.listPanel.foldedRoles.overlay).toBeUndefined();
+    // The effective state, not just the map key, is back on the author default.
+    expect(readRoleFold(ui.listPanel, "overlay")).toBe(true);
+    // Identity: the other role keeps its own (absent) opinion.
+    expect(ui.listPanel.foldedRoles.base).toBeUndefined();
+    expect(readRoleFold(ui.listPanel, "base")).toBe(false);
+  });
+
+  it("resetRoleFold restores an explicit expand in the other direction", () => {
+    const { ui } = initFixture({});
+    ui.listPanel.authorDefaultFoldedRoles = { overlay: false };
+    toggleFold(ui, "overlay"); // user folds over an expanded author default
+    expect(readRoleFold(ui.listPanel, "overlay")).toBe(true);
+
+    expect(resetRoleFold(ui, "overlay")).toBe(true);
+
+    expect(readRoleFold(ui.listPanel, "overlay")).toBe(false);
   });
 
   it("reset is a no-op when the user holds no opinion", () => {
