@@ -226,7 +226,11 @@ const isOrderDoc = (value: unknown): value is OrderDoc => {
   }
   for (const k of keys) {
     const node = nodes[k] as OrderNode;
-    if (node.parent !== null && !(node.parent in nodes)) return false;
+    // Own keys only: Object.prototype members (constructor, __proto__,
+    // toString) are not nodes, and the descriptor lookup below would throw on
+    // the undefined kind they answer. A corrupt record must be rejected, not
+    // crash the load that was supposed to fall back to the default document.
+    if (node.parent !== null && !Object.hasOwn(nodes, node.parent)) return false;
     if (node.parent !== null) {
       const parentKind = (nodes[node.parent] as OrderNode).kind;
       // A folder under a non-root parent is repairable (lifted to the root by
