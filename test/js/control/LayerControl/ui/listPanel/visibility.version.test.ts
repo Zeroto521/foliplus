@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/listPanel/visibility.version.test.ts - the View's role
 // tables refresh at the one version writer (bumpPanelVersion) and never on a fold.
 import { initFixture } from "../fixture.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { INTENT, ROLE } from "#core/layer/index.js";
 import { roleAggregates } from "#control/LayerControl/ui/listPanel/visibility.js";
 
@@ -61,6 +61,28 @@ describe("role aggregate version refresh", () => {
     const after = roleAggregates(ui, ROLE.OVERLAY);
     expect(after).not.toBe(before);
     expect(after.on).toBe(initialOn - 1);
+  });
+
+  // The version writer must also survive a bump before the first order apply:
+  // the View does not exist yet, so there is no table to refresh, but the
+  // version still advances and the next bump fills the table from scratch.
+  it("advances the version without a View, then fills the table on the next bump", () => {
+    const { ui } = fixture();
+    const baseline = roleAggregates(ui, ROLE.OVERLAY);
+    const orderView = vi.spyOn(ui.c, "orderView").mockReturnValue(undefined as never);
+    const before = ui.panelVersion;
+
+    ui.bumpPanelVersion();
+
+    expect(ui.panelVersion).toBe(before + 1);
+    expect(orderView).toHaveBeenCalledTimes(1);
+    expect(roleAggregates(ui, ROLE.OVERLAY).total).toBe(0);
+
+    orderView.mockRestore();
+    ui.bumpPanelVersion();
+    const after = roleAggregates(ui, ROLE.OVERLAY);
+    expect(after).not.toBe(baseline);
+    expect(after.total).toBe(baseline.total);
   });
 
   it("gives a thinned stub without an order view a stable empty table", () => {

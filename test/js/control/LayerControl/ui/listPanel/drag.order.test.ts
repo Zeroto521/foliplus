@@ -962,7 +962,10 @@ describe("row order projection cost", () => {
       // each of the two panelVersion bumps reads the View once to refresh and
       // once to publish; all are O(entries), not per row.
       expect(viewSpy.mock.calls.length).toBeGreaterThan(0);
-      expect(viewSpy.mock.calls.length).toBeLessThanOrEqual(16);
+      expect(
+        viewSpy.mock.calls.length,
+        "16 = the measured 12 fixed passes + 4 aggregate reads (2 bumps x refresh/publish reads)",
+      ).toBeLessThanOrEqual(16);
       expect(
         scans.find + scans.filter,
         "one branchKey -> entry Map per pass, not a per-row filter/find",

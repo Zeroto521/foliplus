@@ -74,7 +74,9 @@ interface OrderView {
    *  injects a second, possibly divergent presence set. */
   present: Present;
   /** Role tables filled by withAggregates from one visibility predicate. The
-   *  control reads them; it never builds or caches them itself. */
+   *  control reads them; it never builds or caches them itself. The Map
+   *  instance is replaced on every refresh, so it is not a stable identity:
+   *  a reader must read it per use instead of holding the old Map. */
   aggregates: Map<string, RoleAggregates>;
 }
 
