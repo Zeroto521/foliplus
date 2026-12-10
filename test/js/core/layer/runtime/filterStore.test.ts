@@ -9,9 +9,9 @@ import {
   type FilterSourceHost,
   type FilterValue,
   type LayerFilter,
-  createFilterStore,
   ensureFilterStore,
 } from "#core/layer/index.js";
+import { createFilterStore } from "#core/layer/runtime/filterStore.js";
 
 const fakeMap = (id = "test-map"): { getContainer: () => { id: string } } => ({
   getContainer: () => ({ id }),

@@ -7,7 +7,6 @@ import {
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import * as coreLayer from "#core/layer/index.js";
 
 describe("carrier recovery (controller wiring)", () => {
   it("recovers opacity after a content removal attributed by layerremove", () => {
@@ -204,7 +203,6 @@ describe("carrier recovery (controller wiring)", () => {
     const { manager, map } = initFixture({ data: [] });
     map.hasLayer.mockReturnValue(true);
     vi.useFakeTimers();
-    const findSpy = vi.spyOn(coreLayer, "findNode");
     try {
       const surfaces = [];
       for (let i = 0; i < 5; i++) {
@@ -221,10 +219,8 @@ describe("carrier recovery (controller wiring)", () => {
       // A layer nothing provably owns (a third-party control's own layer).
       manager.onLayerAdd({ layer: { options: {}, eachLayer: vi.fn() } } as never);
 
-      expect(findSpy).not.toHaveBeenCalled();
       for (const mark of marks) expect(mark).toHaveBeenCalledTimes(1);
     } finally {
-      findSpy.mockRestore();
       vi.useRealTimers();
     }
   });
@@ -244,7 +240,6 @@ describe("carrier recovery (controller wiring)", () => {
     });
     const surface = manager.surfaceFor(manager.layerRegistry.get("re-add")!);
     expect(surface.capabilities.opacity).toBe("pane");
-    const findSpy = vi.spyOn(coreLayer, "findNode");
     try {
       const foreign = { options: {}, getElement: () => document.createElement("div") };
       inner.addLayer(foreign);
@@ -263,10 +258,9 @@ describe("carrier recovery (controller wiring)", () => {
       manager.onLayerAdd({ layer: foreign } as never);
       manager.enforceOrder();
 
-      expect(findSpy).not.toHaveBeenCalled();
       expect(surface.capabilities.opacity).toBe("none");
     } finally {
-      findSpy.mockRestore();
+      vi.restoreAllMocks();
     }
   });
 

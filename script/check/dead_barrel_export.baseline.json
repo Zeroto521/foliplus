@@ -728,7 +728,6 @@
       "card": 62,
       "reason": "move to live root"
     },
-
     {
       "path": "foliplus/js/core/layer/canvasAlpha.ts",
       "symbol": "withLayerAlpha",
@@ -755,32 +754,8 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "LABEL_Z_OFFSET",
-      "line": 43,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "folderDisplayName",
       "line": 60,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "withLayerAlpha",
-      "line": 85,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "findNode",
-      "line": 92,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"
@@ -827,14 +802,6 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "presentOf",
-      "line": 149,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "clearOrderDoc",
       "line": 160,
       "kind": "re-export",
@@ -859,32 +826,8 @@
     },
     {
       "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "parseChildLayerKey",
-      "line": 190,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
       "symbol": "ChildLayerKey",
       "line": 191,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "ALPHABET",
-      "line": 192,
-      "kind": "re-export",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/index.ts",
-      "symbol": "createFilterStore",
-      "line": 261,
       "kind": "re-export",
       "card": 36,
       "reason": "move to live root"

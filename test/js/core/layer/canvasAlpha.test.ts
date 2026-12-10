@@ -1,11 +1,11 @@
 // canvasAlpha — shared layer-alpha bake helpers (R11).
 import { describe, expect, it } from "vitest";
+import { withLayerAlpha } from "#core/layer/canvasAlpha.js";
 import {
   drawAlpha,
   getLayerAlpha,
   setLayerAlpha,
   withCanvasLayerAlpha,
-  withLayerAlpha,
 } from "#core/layer/index.js";
 
 const makeCanvas = (): HTMLCanvasElement => document.createElement("canvas");

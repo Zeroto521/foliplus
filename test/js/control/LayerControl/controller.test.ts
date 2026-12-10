@@ -8,7 +8,7 @@ import {
 import { makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, Z_INDEX } from "#core/layer/index.js";
-import * as coreLayer from "#core/layer/index.js";
+import { LABEL_Z_OFFSET } from "#core/layer/runtime/z.js";
 import {
   uninstallBringToFrontPatch,
   withBringToFrontPatch,
@@ -150,9 +150,7 @@ describe("LayerController", () => {
       .paneNames.find(name => name.startsWith(CONST.LABEL_PANE_PREFIX));
     expect(annName).toBeDefined();
     const slotZ = manager.computeZIndex(manager.layers.indexOf(li), li.role);
-    expect(panes.get(annName!)!.style.zIndex).toBe(
-      String(slotZ + coreLayer.LABEL_Z_OFFSET),
-    );
+    expect(panes.get(annName!)!.style.zIndex).toBe(String(slotZ + LABEL_Z_OFFSET));
   });
 
   it("unregisterLayer keeps the label config so a later flush cannot erase it", () => {

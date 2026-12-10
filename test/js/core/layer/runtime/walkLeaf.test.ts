@@ -3,14 +3,16 @@ import {
   countChildLayers,
   countChildLayersOf,
   findLeaf,
-  findNode,
   isGroupNode,
   someLeaf,
   walkLeaf,
   walkTree,
 } from "#core/layer/index.js";
 import * as CONST from "#core/layer/index.js";
-import { childrenOf as childrenOfTree } from "#core/layer/runtime/walkLeaf.js";
+import {
+  childrenOf as childrenOfTree,
+  findNode,
+} from "#core/layer/runtime/walkLeaf.js";
 
 // A minimal Leaflet-style container: eachLayer callback style.
 const group = (...children: unknown[]) => ({

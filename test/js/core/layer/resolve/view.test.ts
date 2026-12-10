@@ -15,11 +15,11 @@ import {
   mergeOrderDocs,
   orderKeyOf,
   parsePersistedFilter,
-  presentOf,
   resolveOrderView,
   resolveView,
   saveOrderDoc,
 } from "#core/layer/index.js";
+import { presentOf } from "#core/layer/runtime/presence.js";
 
 const mapLike = () => ({ getContainer: () => ({ id: "map-x" }) });
 

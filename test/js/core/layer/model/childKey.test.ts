@@ -1,10 +1,7 @@
 // test/js/core/layer/model/childKey.test.ts — pure child-layer key encoding and strict parsing.
 import { describe, expect, it } from "vitest";
-import {
-  type ChildLayerKey,
-  childLayerKey,
-  parseChildLayerKey,
-} from "#core/layer/index.js";
+import { type ChildLayerKey, childLayerKey } from "#core/layer/index.js";
+import { parseChildLayerKey } from "#core/layer/model/childKey.js";
 
 describe("childLayerKey", () => {
   it("uses the slot fallback when no author id is declared", () => {

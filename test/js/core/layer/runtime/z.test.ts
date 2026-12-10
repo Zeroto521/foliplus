@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  FOCUS_Z,
-  LABEL_Z_OFFSET,
-  Z_INDEX,
-  focusLayerZ,
-  topSlotZ,
-  zFor,
-} from "#core/layer/index.js";
+import { FOCUS_Z, Z_INDEX, focusLayerZ, topSlotZ, zFor } from "#core/layer/index.js";
+import { LABEL_Z_OFFSET } from "#core/layer/runtime/z.js";
 
 describe("zFor slots", () => {
   it("prices a layer's slot from its index: index 0 is topmost", () => {
