@@ -25,7 +25,6 @@ import {
   type DropdownSurface,
   PANEL_CLASS,
   Slider,
-  buttonRow,
   createDropdown,
   panelButton,
   selectInput,
@@ -438,7 +437,8 @@ const defaultLeafFor = (dim: FilterDimension): FilterLeaf =>
     : {
         kind: "enum",
         field: dim.field,
-        values: dim.options.length > 0 ? [dim.options[0].value] : [],
+        // Nothing selected reads as "all", matching the single-body panel.
+        values: [],
       };
 
 /** Write a leaf set back through the AST rules above. */
@@ -580,6 +580,12 @@ const renderConditionTree = (
             }
           },
           selectField: field => {
+            // One condition: keep the single-body semantics (the owner clears
+            // and the panel rebuilds on the chosen field).
+            if (leaves.length === 1) {
+              deps.selectField(field);
+              return;
+            }
             const d = model.dimensions.find(dd => dd.field === field);
             if (!d) return;
             const arr = leaves.slice();
@@ -603,7 +609,8 @@ const renderConditionTree = (
       className: CONST.CLASSES.FILTER_ADD,
     });
     add.onclick = () => commit([...leaves, defaultLeafFor(model.dimensions[0])]);
-    root.append(buttonRow(add));
+    // Not a buttonRow: the panel's footer owns the only .foliplus-btn-row action.
+    root.append(add);
   };
 
   const sync = (next: LayerFilterModel): void => {

@@ -40,6 +40,7 @@ import {
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
+  FILTER_KIND,
   type LayerFilter,
   type LayerFilterModel,
   type LayerInfo,
@@ -142,6 +143,11 @@ interface FilterPanelState {
   writing: boolean;
   /** A synthetic owner may report several dimensions. The panel renders the
    *  first one; warn once per open panel instead of throwing. */
+  warnedMulti: boolean;
+  /** The field owned while no filter is committed (the field picker's choice);
+   *  once the owner commits, the leaf's field is the source. One owner per
+   *  phase, never two. */
+  pendingField: string | null;
 }
 
 interface FilterViewHooks {
@@ -201,14 +207,27 @@ const syncReadout = (
 /** The model the tree body renders: an unset filter still shows the first
  *  dimension's editor, display-only until an edit commits it. The readout and
  *  the Clear state keep reading the owner's raw model. */
-const seedModel = (model: LayerFilterModel): LayerFilterModel =>
+const seedModel = (
+  model: LayerFilterModel,
+  field: string | null,
+): LayerFilterModel =>
   model.filter === undefined && model.dimensions[0]
-    ? { ...model, filter: defaultLeafFor(model.dimensions[0]) }
+    ? {
+        ...model,
+        filter: defaultLeafFor(
+          model.dimensions.find(d => d.field === field) ?? model.dimensions[0],
+        ),
+      }
     : model;
 
-const syncView = (ui: LayerUI, view: FilterRowsView, model: LayerFilterModel): void => {
+const syncView = (
+  ui: LayerUI,
+  view: FilterRowsView,
+  model: LayerFilterModel,
+  field: string | null,
+): void => {
   view.model = model;
-  view.body.sync(seedModel(model));
+  view.body.sync(seedModel(model, field));
   syncReadout(ui, view, model);
 };
 
@@ -286,7 +305,13 @@ const mountView = (
     state.content.replaceChildren(state.view.root);
     return;
   }
-  const seeded = seedModel(model);
+  if (model.dimensions.length > 1 && !state.warnedMulti) {
+    state.warnedMulti = true;
+    ui.log.warn(
+      `filter panel ${state.layerId}: ${model.dimensions.length} dimensions; rendering the first`,
+    );
+  }
+  const seeded = seedModel(model, state.pendingField);
   const body = renderConditionTree(seeded, bodyDeps(ui, hooks));
   const resultRow = buildResultRow(ui);
   const { footer, clear } = buildFooter(ui, hooks, () => closeFilterPanel(ui, true));
@@ -302,7 +327,7 @@ const mountView = (
   };
   state.view = view;
   state.content.replaceChildren(root);
-  syncView(ui, view, model);
+  syncView(ui, view, model, state.pendingField);
 };
 
 /** Re-read the panel's model from the owner and reconcile the view. The
@@ -320,11 +345,25 @@ const reconcile = (
     if (state.view.kind !== "empty") mountView(ui, state, hooks, null);
     return;
   }
+  const committed =
+    model?.filter &&
+    (model.filter.kind === FILTER_KIND.ATOM || model.filter.kind === FILTER_KIND.ENUM)
+      ? model.filter
+      : null;
+  const committedField = committed?.field ?? null;
+  if (committedField) state.pendingField = committedField;
+  else if (
+    !state.pendingField ||
+    !model?.dimensions.some(d => d.field === state.pendingField)
+  ) {
+    state.pendingField = model?.dimensions[0]?.field ?? null;
+  }
   if (
     state.view.kind === "rows" &&
-    state.view.shapeKey === conditionTreeShapeKey(seedModel(model))
+    state.view.shapeKey ===
+      conditionTreeShapeKey(seedModel(model, state.pendingField))
   ) {
-    syncView(ui, state.view, model);
+    syncView(ui, state.view, model, state.pendingField);
     return;
   }
   mountView(ui, state, hooks, model);
@@ -435,6 +474,8 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
     entry: layerInfo,
     content,
     view: buildEmptyState(ui),
+    pendingField: null,
+    warnedMulti: false,
     writing: false,
   };
   content.appendChild(state.view.root);
@@ -470,6 +511,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
         return;
       }
 
+      state.pendingField = field;
       state.writing = true;
       try {
         live.filterProvider()?.onField?.(field);
