@@ -110,7 +110,6 @@ export { opacityOf } from "./resolve/dimension/opacity.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
 export {
   labelOf,
-  labelFromProvider,
   labelPatch,
   labelPatchFromProvider,
 } from "./resolve/dimension/label.js";
