@@ -1114,4 +1114,20 @@ describe("claimLayerControlEntry — one full owner per map", () => {
     expect(map.foliplus!.LayerAPI).toBe(recorded);
     expect(recorded.isLayerControl).toBe(true);
   });
+
+  it("remove-then-add: a destroyed owner leaves the slot claimable", () => {
+    const { manager, map } = initFixture({});
+    expect((map as any).foliplus.LayerAPI.isLayerControl).toBe(true);
+    manager.destroy();
+    expect((map as any).foliplus.LayerAPI?.isLayerControl).not.toBe(true);
+    expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(true);
+  });
+
+  it("destroy never downgrades another owner's LayerAPI", () => {
+    const { manager, map } = initFixture({});
+    const otherOwner = { isLayerControl: true };
+    (map as any).foliplus.LayerAPI = otherOwner;
+    manager.destroy();
+    expect((map as any).foliplus.LayerAPI).toBe(otherOwner);
+  });
 });

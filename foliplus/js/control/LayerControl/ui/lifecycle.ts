@@ -833,6 +833,9 @@ interface PanelHostDeps {
   eventsOf: () => EventBus;
   logOf: () => Logger;
   layerApiOf: () => LayerAPI;
+  /** Whether this control still owns the map's LayerAPI slot. Teardown must
+   *  never replace another owner's API with the lightweight stub. */
+  isLayerApiOwnerOf: () => boolean;
   onIconReplayOf: () => (leaf: L.Layer) => void;
   markOwningSurfaceDirty: (layer: L.Layer, opts?: { includeSelf?: boolean }) => boolean;
   hasUnresolvedLayers: () => boolean;
@@ -1059,7 +1062,14 @@ const createPanelHost = (deps: PanelHostDeps) => {
         // above failed, or consumers keep holding this destroyed manager.
         // `force` is required: without it the existing (destroyed) manager
         // would short-circuit the stub replacement and stay live on the map.
-        ["install-stub-api", () => ensureLayerAPI(deps.mapOf(), true)],
+        [
+          "install-stub-api",
+          () => {
+            // Only the current owner may clean the slot: a control that was
+            // already replaced must not downgrade the live owner to the stub.
+            if (deps.isLayerApiOwnerOf()) ensureLayerAPI(deps.mapOf(), true);
+          },
+        ],
       ],
       failure =>
         deps.logOf().warn(`destroy step "${failure.name}" threw`, failure.error),
