@@ -21,10 +21,12 @@ const rowSequenceProblems = (panelCode: string, visibilityCode: string): string[
   if (!panelCode.includes("ui.c.orderView()")) {
     problems.push("panel row target is not the resolved View");
   }
-  if (!visibilityCode.includes("buildRoleAggregates")) {
-    problems.push("role aggregates not reconciled");
+  // The resolved View is the only aggregate producer: the reader must not
+  // rebuild a table, and it must read the View.
+  if (/buildRoleAggregates\s*\(/.test(visibilityCode)) {
+    problems.push("control rebuilds role aggregates");
   }
-  if (!visibilityCode.includes("ui.c.orderView()")) {
+  if (!/orderView\?\.\(\)/.test(visibilityCode)) {
     problems.push("visibility does not read the View");
   }
   return problems;
@@ -35,15 +37,24 @@ describe("panel row sequence single source", () => {
     expect(rowSequenceProblems(code(PANEL_FILE), code(VIS_FILE))).toEqual([]);
   });
 
-  it("flags a registry-backed row sequence (RED)", () => {
+  it("flags a registry-backed row sequence and a rebuilt table (RED)", () => {
     expect(
       rowSequenceProblems(
         "ui.registry.rows()",
-        "buildRoleAggregates(); ui.c.orderView();",
+        "buildRoleAggregates(); ui.c?.orderView?.();",
       ),
-    ).toEqual(["panel row target is not the resolved View"]);
-    expect(rowSequenceProblems("ui.c.orderView()", "ui.c.orderView();")).toEqual([
-      "role aggregates not reconciled",
+    ).toEqual([
+      "panel row target is not the resolved View",
+      "control rebuilds role aggregates",
     ]);
+    expect(rowSequenceProblems("ui.c.orderView()", "ui.registry.rows();")).toEqual([
+      "visibility does not read the View",
+    ]);
+    expect(
+      rowSequenceProblems(
+        "ui.c.orderView()",
+        "const t = buildRoleAggregates(ui.c?.orderView?.(), f);",
+      ),
+    ).toEqual(["control rebuilds role aggregates"]);
   });
 });

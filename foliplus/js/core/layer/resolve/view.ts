@@ -15,6 +15,7 @@ import {
 import type { LayerInfo } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 import { derivePresenceIndex } from "../runtime/presence.js";
+import { type RoleAggregates, buildRoleAggregates } from "./aggregate.js";
 import type { FolderView } from "./folderView.js";
 import {
   type BranchRow,
@@ -72,6 +73,11 @@ interface OrderView {
    *  reader (rows/z/entries/folder mirror) uses this one projection; no caller
    *  injects a second, possibly divergent presence set. */
   present: Present;
+  /** Role tables filled by withAggregates from one visibility predicate. The
+   *  control reads them; it never builds or caches them itself. The Map
+   *  instance is replaced on every refresh, so it is not a stable identity:
+   *  a reader must read it per use instead of holding the old Map. */
+  aggregates: Map<string, RoleAggregates>;
 }
 
 const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderView => {
@@ -165,7 +171,23 @@ const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderV
     resolved,
     folderView: projectFolderViewFrom(resolved, doc, byId),
     present,
+    // Filled by withAggregates: the commit resolve has no visibility
+    // predicate (intent lives in the control), so the table starts empty.
+    aggregates: new Map(),
   };
+};
+
+/** Refresh the View's role tables in place from one visibility predicate.
+ *
+ *  The View object identity is the panel's cache key, so a refresh must not
+ *  fork it. resolve stays the only producer of the table; the caller only
+ *  supplies the predicate and the moment (a panelVersion bump). */
+const withAggregates = (
+  view: OrderView,
+  isVisible: (id: string) => boolean,
+): OrderView => {
+  view.aggregates = buildRoleAggregates(view, isVisible);
+  return view;
 };
 
 /** Derive the folder-view mirror (FolderView) (folders + branch order + member assignment)
@@ -242,4 +264,4 @@ export type {
   OrderView,
 };
 
-export { ROLE_ORDER, resolveOrderView };
+export { ROLE_ORDER, resolveOrderView, withAggregates };
