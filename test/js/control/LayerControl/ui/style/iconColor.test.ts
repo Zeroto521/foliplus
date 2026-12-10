@@ -131,7 +131,7 @@ describe("layerCanIconColor", () => {
     expect(layerCanIconColor(ui, "overlay1")).toBe(true);
   });
 
-  it("authorIconColor short-circuits after the first painted leaf", () => {
+  it("declaredOrAuthorIconColor short-circuits after the first painted leaf", () => {
     const a = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "#3366ff" }));
     const b = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "#ff0000" }));
     const { ui: u2 } = fixtureWithMarkers([a, b]);
@@ -174,7 +174,7 @@ describe("layerCanIconColor", () => {
     expect(layerCanIconColor(ui, "nope")).toBe(false);
   });
 
-  it("authorIconColor walks past a layer that left the map", () => {
+  it("declaredOrAuthorIconColor walks past a layer that left the map", () => {
     vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
     const row = buildIconColorRow(ui, "overlay1");
     expect(row).not.toBeNull();

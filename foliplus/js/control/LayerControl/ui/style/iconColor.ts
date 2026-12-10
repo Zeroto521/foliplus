@@ -83,7 +83,7 @@ const declaredIconOf = (
  *  divIcon / iconUrl has no glyph-color face to write). */
 const layerCanIconColor = capabilityGate(DIM.ICON_COLOR);
 
-/** The author's own glyph paint for the layer, read with the SAME walk the
+/** The declared glyph colour, else the author's own glyph paint, read with the SAME walk the
  *  capability gate uses (walkLeaf — a nested group is descended, not read one
  *  level) and the SAME read the derive uses (authorGlyphColorOf: the inner
  *  <i> inline color first, then the declared iconColor option). The row and
@@ -92,7 +92,7 @@ const layerCanIconColor = capabilityGate(DIM.ICON_COLOR);
  *  a nested group, showing a default while the map drew the author's paint.
  *  First painted leaf wins (informational — the row shows one value for the
  *  whole layer, the same first-hit the write path uses). */
-const authorIconColor = (ui: LayerUI, layerId: string): string | null => {
+const declaredOrAuthorIconColor = (ui: LayerUI, layerId: string): string | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
   // The declared glyph colour is the read-time default the row shows and
@@ -140,7 +140,7 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
   // The color: the user's, else the author's own paint (an opacity-only
   // write must keep the author's color and only change the alpha), else
   // white — the same default the derive path uses.
-  const authorColor = authorIconColor(ui, layerId);
+  const authorColor = declaredOrAuthorIconColor(ui, layerId);
   const color = hasColor ? colorIntent : (authorColor ?? "#ffffff");
   applyIconColorToLeaves(
     layer,
@@ -214,7 +214,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
     declared?.glyph ??
     authorGlyphNameOnLayer(layer)?.name ??
     null;
-  const authorColor = authorIconColor(ui, layerId);
+  const authorColor = declaredOrAuthorIconColor(ui, layerId);
   if (declared !== undefined) {
     applyIconColorToLeaves(
       layer,
@@ -260,7 +260,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
 const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
   if (!layerCanIconColor(ui, layerId)) return null;
   const current = getIntent(ui, layerId, INTENT.ICON_COLOR);
-  const authorColor = authorIconColor(ui, layerId);
+  const authorColor = declaredOrAuthorIconColor(ui, layerId);
   // The author's paint can be an rgb() string (a browser normalizes
   // an inline style.color to rgb form); an <input type=color> only holds
   // a #rrggbb, so normalise the author paint to hex before it reaches the
@@ -366,7 +366,7 @@ const ICON_COLOR_DIMENSION = defineDimension<{
 export {
   ICON_COLOR_DIMENSION,
   applyIconColorToLayer,
-  authorIconColor,
+  declaredOrAuthorIconColor,
   buildIconColorRow,
   commitIconColor,
   commitIconColorOpacity,
