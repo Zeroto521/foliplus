@@ -58,9 +58,15 @@ const stateWritesInCountHandler = (src: string): string[] => {
 /** The composite boundary runs the content fact before the count fact. */
 const contentBeforeCount = (src: string): boolean => {
   const body = bodyAfter(src, "dataChanged(id: string): void {");
-  const content = body.indexOf("filterHost.contentChanged");
-  const count = body.indexOf("counts.dataChanged");
-  return content >= 0 && count >= 0 && content < count;
+  const content = body.indexOf("this.contentChanged");
+  const count = body.indexOf("this.countChanged");
+  if (!(content >= 0 && count >= 0 && content < count)) return false;
+  const contentHalf = bodyAfter(src, "contentChanged(id: string): void {");
+  const countHalf = bodyAfter(src, "countChanged(id: string): void {");
+  return (
+    contentHalf.includes("this.filterHost.contentChanged") &&
+    countHalf.includes("this.counts.dataChanged")
+  );
 };
 
 describe("content-change subscription", () => {

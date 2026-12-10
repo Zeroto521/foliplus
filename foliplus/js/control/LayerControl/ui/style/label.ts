@@ -36,15 +36,24 @@ const layerHasLabelFields = (ui: LayerUI, layerId: string): boolean =>
  *  recomputed on the next read, so this is the right call for any path that
  *  merely *might* have changed the features (a layer being removed, a count
  *  change whose replay has not run yet). */
-const invalidateFieldCache = (ui: LayerUI, layerId: string): void => {
+const invalidateFieldCache = (
+  ui: LayerUI,
+  layerId: string,
+  { bumpRevision = true }: { bumpRevision?: boolean } = {},
+): void => {
   ui.runtimeStore.deleteFields(layerId);
   ui.c.label.invalidateResolvedField(layerId);
   // The generic filter field model is a cache over the same feature set:
-  // drop the Tier2 filterFeatures row and bump the dataRevision so the
-  // Tier1 presence probe knows its cached answer is stale too. The two
-  // invalidations live here because this is the single confluence point
-  // for membership/row view hints and LAYER_ITEM_CONTENT_CHANGE.
-  invalidateFilterLeafSet(ui.runtimeStore.invalidateFilterSnapshot(layerId));
+  // drop the Tier2 filterFeatures row and, on a content path, bump the
+  // dataRevision so the Tier1 presence probe knows its cached answer is stale
+  // too. The two invalidations live here because this is the single confluence
+  // point for membership/row view hints and LAYER_ITEM_CONTENT_CHANGE.
+  // A count-only path passes bumpRevision=false: the content funnel
+  // (filterHost.contentChanged) owns that revision, and moving it out of the
+  // count half is the G2 split's contract.
+  if (bumpRevision) {
+    invalidateFilterLeafSet(ui.runtimeStore.invalidateFilterSnapshot(layerId));
+  }
   ui.runtimeStore.deleteFilterFeatures(layerId);
 };
 
