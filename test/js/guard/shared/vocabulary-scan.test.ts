@@ -7,7 +7,7 @@ import {
 } from "./vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const ROOT = process.cwd();
 
@@ -94,6 +94,14 @@ describe("staleLineAllowlist", () => {
     expect(staleLineAllowlist({ "no separator": "why" }, read)).toEqual([
       "no separator",
     ]);
+  });
+
+  it("does not touch the filesystem for a malformed key", () => {
+    const readSpy = vi.fn(() => "anything");
+    expect(staleLineAllowlist({ "no separator": "why" }, readSpy)).toEqual([
+      "no separator",
+    ]);
+    expect(readSpy).not.toHaveBeenCalled();
   });
 });
 

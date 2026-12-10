@@ -49,6 +49,12 @@ const readbackSites = (sources: Map<string, string>): Map<string, string[]> => {
         () => "classList[contains]",
       ),
       ...[...raw.matchAll(/className\b(?!\s*=)/g)].map(() => "className"),
+      ...[...raw.matchAll(/\.dataset\.([A-Za-z0-9_]+)/g)].map(
+        match => `dataset.${match[1]}`,
+      ),
+      ...[...raw.matchAll(/\.getAttribute\(\s*["']([^"']+)["']/g)].map(
+        match => `getAttribute(${match[1]})`,
+      ),
     ];
     if (hits.length > 0) out.set(file, hits);
   }
@@ -113,6 +119,8 @@ describe("DOM state readback stays at physical facts", () => {
       'const folded = el.classList.contains("folded");',
       'const folded = el.classList["contains"](FOLDED);',
       "const folded = el.className.includes('folded');",
+      "const folded = el.dataset.folded;",
+      'const folded = el.getAttribute("class");',
     ]) {
       const injected = new Map(sources);
       injected.set(file, source);
