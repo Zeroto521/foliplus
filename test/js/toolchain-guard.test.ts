@@ -467,6 +467,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the geocode extension surface executes no strings: eval/new Function/string timers are banned with one reviewed legacy exception and a stale check",
   "whitespace-table":
     "the host-union whitespace table has one JSON source; the generated JS table and both readers stay in step with it",
+  "content-change-subscription":
+    "the content funnel has one terminal event, one narrow View-reading subscriber, and no count -> content edge",
   "filter-write-frame":
     "panel filter writes are coalesced per source per frame; public setFilter and teardown flush, dispose drops",
   "filter-predicate-cache":

@@ -1273,8 +1273,15 @@ class LayerController implements LayerAPI {
     return this.counts.getFeatureCount(id);
   }
 
-  /** The one content-change funnel: derived snapshot, filter classes and the
-   *  count cache all follow before the terminal event; style changes never do. */
+  /** The one composite content-change boundary, in this fixed order:
+   *  1. `filterHost.contentChanged` - the content fact: invalidate the derived
+   *     filter snapshot, replay the committed filter classes;
+  2. `counts.dataChanged` - the count fact, DERIVED from (1): bump the layer's
+   *     content revision and publish the terminal `LAYER_ITEM_CONTENT_CHANGE`.
+   *  The direction is one-way: a count change never re-enters the content
+   *  funnel (no COUNT_CHANGE -> contentChanged edge). Style changes never call
+   *  this. LayerAPI.dataChanged stays the public composite; there is no second
+   *  public write point for either half. */
   dataChanged(id: string): void {
     this.filterHost.contentChanged(id);
     this.counts.dataChanged(id);

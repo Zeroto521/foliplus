@@ -50,7 +50,10 @@ const createCounts = (deps: CountsDeps) => {
     countCache,
 
     /** Single source of count invalidation: content changes bump the layer's
-     *  content version; style changes never do. */
+     *  content version; style changes never do. The terminal event is consumed
+     *  by the one narrow row repaint in ui/lifecycle.ts, which reads the View and
+     *  writes no state. count is DERIVED from content: this handler must never
+     *  call back into the content funnel (guarded by content-change-subscription). */
     dataChanged(id: string): void {
       publish(
         eventsOf(),
