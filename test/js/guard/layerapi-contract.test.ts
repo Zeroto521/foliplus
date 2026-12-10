@@ -325,8 +325,8 @@ type G5Hit = { context: string; text: string; token: string };
 /** Every DOM/Leaflet type token in the public type file, with the declaration
  *  (and LayerAPI member) that owns it. AST-based, so comments cannot satisfy or
  *  trip it. */
-const g5Hits = (src: string): G5Hit[] => {
-  const sf = parse(QTYPE, src);
+const g5Hits = (src: string, file: string = QTYPE): G5Hit[] => {
+  const sf = parse(file, src);
   const hits: G5Hit[] = [];
   const collect = (node: ts.Node, context: string, text: string): void => {
     if (ts.isTypeReferenceNode(node)) {
@@ -352,6 +352,37 @@ const g5Hits = (src: string): G5Hit[] => {
   visit(sf);
   return hits;
 };
+
+/** The one sunset for every DOM exemption: the public face removes them at v1.1. */
+const G5_SUNSET = "v1.1";
+
+type G5Allowance = { context: string; token: string; sunset: string };
+
+/** Live exemptions. Empty at this head: the two historical entries
+ *  (`registerLayer` returned `HTMLElement`, `getLayerPanes` took `L.Layer`)
+ *  were removed by #2080, and a stale exemption is a guard failure. */
+const G5_ALLOWLIST: readonly G5Allowance[] = [];
+
+/** The two pre-#2080 entries, kept as retirement proof: re-adding either to the
+ *  live list must be rejected as stale. */
+const G5_RETIRED: readonly G5Allowance[] = [
+  { context: "LayerAPI.registerLayer", token: "HTMLElement", sunset: G5_SUNSET },
+  { context: "LayerAPI.getLayerPanes", token: "L.Layer", sunset: G5_SUNSET },
+];
+
+/** Exemptions that no longer match a token: pointing at a deleted line is RED. */
+const staleG5 = (
+  hits: readonly G5Hit[],
+  allowlist: readonly G5Allowance[] = G5_ALLOWLIST,
+): string[] =>
+  allowlist
+    .filter(
+      entry =>
+        !hits.some(
+          hit => hit.context === entry.context && hit.token === entry.token,
+        ),
+    )
+    .map(entry => `${entry.context}:${entry.token} (sunset ${entry.sunset})`);
 
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
@@ -645,8 +676,26 @@ describe("LayerAPI mounted facade", () => {
 });
 
 describe("G5 public DOM surface", () => {
-  it("keeps the public face free of DOM/Leaflet types", () => {
-    expect(g5Hits(read(QTYPE))).toEqual([]);
+  it("keeps the public face to the sunset allowlist", () => {
+    const hits = [
+      ...g5Hits(read(QTYPE), QTYPE),
+      ...g5Hits(read(PUBLIC), PUBLIC),
+    ];
+    // Prove the scan read real sources before trusting an empty result.
+    expect(publicInterfaceNames(read(QTYPE)).length).toBeGreaterThan(20);
+    expect(read(PUBLIC)).toContain("LAYER_API_CAPABILITIES");
+    expect(hits.map(hit => `${hit.context}:${hit.token}`).sort()).toEqual(
+      G5_ALLOWLIST.map(entry => `${entry.context}:${entry.token}`).sort(),
+    );
+    for (const entry of G5_ALLOWLIST) expect(entry.sunset).toBe(G5_SUNSET);
+    expect(staleG5(hits)).toEqual([]);
+  });
+
+  it("turns RED on an allowlist entry whose token is gone", () => {
+    expect(staleG5([], G5_RETIRED)).toEqual([
+      "LayerAPI.registerLayer:HTMLElement (sunset v1.1)",
+      "LayerAPI.getLayerPanes:L.Layer (sunset v1.1)",
+    ]);
   });
 
   it("turns RED on a DOM or Leaflet token", () => {
