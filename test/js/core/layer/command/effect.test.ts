@@ -284,3 +284,40 @@ describe("runEffects repair under two failures", () => {
     expect(repair.mock.calls[0][0].effect).toBe("commit");
   });
 });
+
+/** One failing rebuild, with the caller-supplied repair body, reduced to the
+ *  two idempotency observables: versions allocated and publishes emitted. */
+const repairRun = (repair: (p: ApplyPorts) => void) => {
+  const { p, calls } = ports();
+  p.repair = () => repair(p);
+  p.rebuild = () => {
+    throw new Error("boom");
+  };
+  runEffects({
+    next: doc(),
+    opts: { persist: false },
+    ports: p,
+    resolve: () => view(),
+  });
+  return {
+    versions: calls.filter(c => c === "version").length,
+    publishes: calls.filter(c => c.startsWith("publish")).length,
+  };
+};
+
+describe("runEffects repair idempotency", () => {
+  it("allocates no version and emits no event of its own", () => {
+    expect(repairRun(() => {})).toEqual({ versions: 1, publishes: 1 });
+  });
+
+  it("the idempotency assertion has teeth (RED control)", () => {
+    // A repair that allocated a version or emitted an event would move the
+    // same counts, so the assertion above is not vacuous.
+    expect(
+      repairRun(p => {
+        p.nextViewVersion();
+        p.publish(7, []);
+      }),
+    ).toEqual({ versions: 2, publishes: 2 });
+  });
+});
