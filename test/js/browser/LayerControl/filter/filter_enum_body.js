@@ -30,7 +30,7 @@ async () => {
   };
   const notify = () => {
     bus.publish("foliplus:layer:filter-change", { id: ID });
-    bus.publish("foliplus:layer:item-count-change", { id: ID });
+    bus.publish("foliplus:layer:item-content-change", { id: ID });
   };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const row = () =>
