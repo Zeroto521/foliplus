@@ -587,6 +587,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "rail pointer wakeups use the one delegated container listener; a row-bound listener becomes a second wake path",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
+  "derived-caches":
+    "the six declared derived caches keep every write in its declared funnel and exactly one invalidation source; a terminal event channel keeps a consumer",
   "derived-field-write-points":
     "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
