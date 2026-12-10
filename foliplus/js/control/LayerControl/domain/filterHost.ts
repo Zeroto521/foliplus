@@ -58,6 +58,7 @@ type FilterHostPorts = {
   /** Panel class token, injected: core never learns chrome vocabulary. */
   readonly filterClass: string;
   readonly probeK: number;
+  readonly enumOptionLimit: number;
 };
 
 /** The composition root's full injection is exactly the two halves: every
