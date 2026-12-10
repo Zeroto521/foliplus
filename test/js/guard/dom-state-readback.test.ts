@@ -6,7 +6,7 @@
 // says otherwise. Physical facts (HIDDEN = "not rendered") stay allowed with a
 // reason. Scope: the domain layer is the boundary that must not read intent
 // back; widget-transient reads stay inside ui/.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { stripComments, walkProductionTs } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -29,14 +29,27 @@ const ALLOWED: Record<string, { reads: readonly string[]; reason: string }> = {
   },
 };
 
-/** file -> the class expressions read through classList.contains in the domain. */
+/** file -> the class expressions read back from the DOM in the domain.
+ *  Every spelling a future author could reach for is a read: the dotted call
+ *  with an identifier or a string literal, the bracket form, and className. */
 const readbackSites = (sources: Map<string, string>): Map<string, string[]> => {
   const out = new Map<string, string[]>();
   for (const [file, src] of sources) {
     if (!file.startsWith(DOMAIN)) continue;
+    const code = codeOnly(src);
+    const raw = stripComments(src);
     const hits = [
-      ...codeOnly(src).matchAll(/classList\.contains\(\s*([A-Za-z0-9_.]+)/g),
-    ].map(match => match[1]);
+      ...[...code.matchAll(/classList\.contains\(\s*([A-Za-z0-9_.$]+)/g)].map(
+        match => match[1],
+      ),
+      ...[...raw.matchAll(/classList\.contains\(\s*["'`]([^"'`]+)["'`]/g)].map(
+        match => match[1],
+      ),
+      ...[...raw.matchAll(/classList\[\s*["']contains["']\s*\]\(/g)].map(
+        () => "classList[contains]",
+      ),
+      ...[...raw.matchAll(/className\b(?!\s*=)/g)].map(() => "className"),
+    ];
     if (hits.length > 0) out.set(file, hits);
   }
   return out;
@@ -91,6 +104,21 @@ describe("DOM state readback stays at physical facts", () => {
     expect(staleEntries(sites, ALLOWED)).toEqual([]);
     for (const row of Object.values(ALLOWED)) {
       expect(row.reason.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("turns RED on every other readback spelling", () => {
+    const file = "control/LayerControl/domain/fake.ts";
+    for (const source of [
+      'const folded = el.classList.contains("folded");',
+      'const folded = el.classList["contains"](FOLDED);',
+      "const folded = el.className.includes('folded');",
+    ]) {
+      const injected = new Map(sources);
+      injected.set(file, source);
+      expect(unallowedReads(readbackSites(injected), ALLOWED).length).toBeGreaterThan(
+        0,
+      );
     }
   });
 
