@@ -1,6 +1,6 @@
 // test/js/guard/shared/coreControlBoundary — the tracked core/control boundary manifest.
 //
-// The design note (§13.1-1) asks for one table: which of eight concerns core owns,
+// The design note asks for one table: which of eight concerns core owns,
 // which control owns, and how each boundary is read and written. That table lived
 // only in prose, so any row could drift silently. This module is the tracked copy:
 // core-control-boundary.test.ts validates it and scans the production sources for
@@ -44,7 +44,7 @@ const OWNERS: readonly BoundaryOwner[] = ["core", "control", "split"];
 /** B1 is this guard; later batches are the only legal deferrals. */
 const PLANNED_BATCHES = ["B2", "B3", "B4", "B5", "B6", "B7"] as const;
 
-/** §13.1-1's eight rows, in the note's order. */
+/** The eight rows, in the note's order. */
 const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
   {
     id: 1,
