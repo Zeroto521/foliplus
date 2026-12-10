@@ -1,7 +1,6 @@
 // core/layer/query/type — transient query type landing spot.
 // Final ownership follows query/api; do not anchor new logic here.
 import type { StyleProvenance, UI_INTENT } from "../const.js";
-import type { LAYER_API_CAPABILITIES } from "./public.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -13,6 +12,7 @@ import type {
 } from "../runtime/type.js";
 import type { LayerSnapshot, SnapshotPoint } from "../snapshot.js";
 import type { VisibilityQuery, VisibilityReason } from "../visibility.js";
+import type { LAYER_API_CAPABILITIES } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's

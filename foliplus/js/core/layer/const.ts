@@ -173,7 +173,6 @@ const CAP_TIER = {
   NONE: "none",
 } as const;
 
-
 /** Pane-role names — the `PaneSpec.role` vocabulary
  *  ("base" | "sub" | "shadow" | "label" | "preview"). Owned by core so z
  *  arithmetic, `PaneManager`'s spec gate, and `LayerControl`'s label /
