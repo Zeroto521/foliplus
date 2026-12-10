@@ -26,7 +26,7 @@
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "task-53 B4 retires seven test-only core/layer barrel re-exports, so the reviewed baseline cap moves from main's 144 to 137; main's cap history is preserved above and only the final constant changes. No other guard logic changed.",
+    "reason": "Seven test-only core/layer barrel re-exports retire, so the reviewed baseline cap moves from main's 144 to 137; main's cap history is preserved above and only the final constant changes. No other guard logic changed.",
     "mainBlob": "c9db8e988eb5341b5a3c3dfd2861b7ac0098ebdc"
   },
   {

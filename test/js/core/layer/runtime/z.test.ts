@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { FOCUS_Z, Z_INDEX, focusLayerZ, topSlotZ, zFor } from "#core/layer/index.js";
-import { LABEL_Z_OFFSET } from "#core/layer/runtime/z.js";
 
 describe("zFor slots", () => {
   it("prices a layer's slot from its index: index 0 is topmost", () => {
@@ -33,7 +32,6 @@ describe("zFor slots", () => {
   });
 
   it("prices an label pane one step above its layer, not at its own order", () => {
-    expect(LABEL_Z_OFFSET).toBe(1);
     const slot = zFor({ index: 1, count: 3 });
     expect(zFor({ index: 1, count: 3, paneRole: "label" })).toBe(slot + 1);
     expect(zFor({ index: 1, count: 3, paneRole: "label", order: 4 })).toBe(slot + 1);

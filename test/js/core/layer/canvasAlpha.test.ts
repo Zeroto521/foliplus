@@ -1,6 +1,5 @@
 // canvasAlpha — shared layer-alpha bake helpers (R11).
 import { describe, expect, it } from "vitest";
-import { withLayerAlpha } from "#core/layer/canvasAlpha.js";
 import {
   drawAlpha,
   getLayerAlpha,
@@ -59,31 +58,6 @@ describe("drawAlpha", () => {
     // declared path; drawAlpha must be a no-op multiplier at layerAlpha=1.
     expect(drawAlpha(0.25, 1)).toBeCloseTo(0.25);
     expect(drawAlpha(0, 1)).toBe(0);
-  });
-});
-
-describe("withLayerAlpha", () => {
-  it("runs draw under multiplied globalAlpha and restores the previous value", () => {
-    const ctx = {
-      globalAlpha: 0.8,
-      // minimal stub — only globalAlpha is touched
-    } as CanvasRenderingContext2D;
-    const seen: number[] = [];
-    withLayerAlpha(ctx, 0.5, () => {
-      seen.push(ctx.globalAlpha);
-    });
-    expect(seen).toEqual([0.4]);
-    expect(ctx.globalAlpha).toBe(0.8);
-  });
-
-  it("restores globalAlpha even when draw throws", () => {
-    const ctx = { globalAlpha: 1 } as CanvasRenderingContext2D;
-    expect(() =>
-      withLayerAlpha(ctx, 0.5, () => {
-        throw new Error("boom");
-      }),
-    ).toThrow("boom");
-    expect(ctx.globalAlpha).toBe(1);
   });
 });
 

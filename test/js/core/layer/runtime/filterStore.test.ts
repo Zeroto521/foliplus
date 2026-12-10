@@ -11,7 +11,6 @@ import {
   type LayerFilter,
   ensureFilterStore,
 } from "#core/layer/index.js";
-import { createFilterStore } from "#core/layer/runtime/filterStore.js";
 
 const fakeMap = (id = "test-map"): { getContainer: () => { id: string } } => ({
   getContainer: () => ({ id }),
@@ -22,7 +21,7 @@ const fakeMap = (id = "test-map"): { getContainer: () => { id: string } } => ({
 const createMemoryStore = () => {
   let filters: FilterRecord | undefined;
   const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
-  const store = createFilterStore(fakeMap(), {
+  const store = ensureFilterStore(fakeMap(), {
     read: () => filters,
     write: (next, layerId) => {
       filters = next;
@@ -455,7 +454,7 @@ describe("filterStore — invariants", () => {
     let reads = 0;
     const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
     const host = makeEnumHost(["marker"]);
-    const store = createFilterStore(fakeMap(), {
+    const store = ensureFilterStore(fakeMap(), {
       read: () => (reads++ === 0 ? owned : {}),
       write: (filters, layerId) => writes.push({ filters, layerId }),
     });
