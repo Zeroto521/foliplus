@@ -829,6 +829,20 @@ const noteContractNames = (src: string): string[] => {
   return [...names].sort();
 };
 
+/** Names in the design note that disagree with the machine copy. */
+const noteParityViolations = (note: string, contract: readonly string[]): string[] => {
+  const noteNames = noteContractNames(note);
+  const machine = [...contract].sort();
+  return [
+    ...machine
+      .filter(name => !noteNames.includes(name))
+      .map(name => `note is missing ${name}`),
+    ...noteNames
+      .filter(name => !machine.includes(name))
+      .map(name => `note has retired ${name}`),
+  ];
+};
+
 /** The aligned note, or null when this checkout has no note or the note has not
  *  declared alignment yet. R8 never fails on pre-alignment drift. */
 const alignedNote = ((): string | null => {
@@ -972,12 +986,36 @@ describe("LayerAPI v1 contract copy", () => {
     ).toBe(true);
   });
 
+  it("parses only the slot column of the design note table", () => {
+    const note = [
+      "### 3.2 `LayerAPI` v1 whitelist",
+      "| 组 | 槽 | 处置 |",
+      "|---|---|---|",
+      "| 读 | `view()`、`getLayer(id)` | keep |",
+      "| 契约 | `capabilities: LayerApiCapabilities` | keep |",
+      "| 扩展 | `setExtension/clearExtension` | deferred |",
+      "### 3.3 next",
+      "| 组 | 槽 | 处置 |",
+      "| 写 | `ghostAfterSection()` | ignore |",
+    ].join("\n");
+    expect(noteContractNames(note)).toEqual([
+      "capabilities",
+      "clearExtension",
+      "getLayer",
+      "setExtension",
+      "view",
+    ]);
+    expect(noteParityViolations(note, ["capabilities", "view"])).toEqual([
+      "note has retired clearExtension",
+      "note has retired getLayer",
+      "note has retired setExtension",
+    ]);
+  });
+
   it.skipIf(alignedNote === null)(
     "matches the local design note once it is marked aligned (skipped on CI: .foliplus is untracked)",
     () => {
-      expect(noteContractNames(alignedNote!)).toEqual(
-        readSurface().contract.slice().sort(),
-      );
+      expect(noteParityViolations(alignedNote!, readSurface().contract)).toEqual([]);
     },
   );
 });
