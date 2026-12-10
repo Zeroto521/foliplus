@@ -127,6 +127,7 @@
 - `LayerControl` / `core/layer`: persisted state has one typed owner and readback surface — storage suffixes are classified, DOM intent is not read back, and folder-fold keys are normalised before pruning ([#2057](https://github.com/Zeroto521/foliplus/pull/2057))
 - `core/layer` / `LayerControl`: a throwing order effect no longer aborts the rest of the apply tail — the first failure repairs the committed view once (idempotent, no extra version or event) and the remaining effects still run ([#2083](https://github.com/Zeroto521/foliplus/pull/2083))
 - / : a reentrant apply is queued instead of nesting - a dispatch from a view-change handler or a persistence write during an apply is answered with a rejected () and runs exactly once in FIFO order, each with its own view version ([#2093](https://github.com/Zeroto521/foliplus/pull/2093))
+- `LayerControl`: a second full LayerControl on the same map is refused with a hint instead of mounting a second `LayerAPI` over the owner and rebinding the shared filter store ([#2146](https://github.com/Zeroto521/foliplus/pull/2146))
 
 ## [v0.4.1] (2026-10-18)
 
