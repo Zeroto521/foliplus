@@ -277,7 +277,11 @@ class BaseControl(JSCSSMixin, MacroElement):
             while name in figure.header._children:
                 name = f"{_SHARED_ASSETS_NAME}_{index}"
                 index += 1
-            shared = Element(_build_shared_header(self._figure_components(figure)))
+            shared = Element(
+                _build_shared_header(
+                    self._figure_components(figure), self._locale_code or None
+                )
+            )
             setattr(shared, _SHARED_ASSETS_MARKER, True)
             figure.header.add_child(shared, name=name)
         html: str = super().render(**kwargs)

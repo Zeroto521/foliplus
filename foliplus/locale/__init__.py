@@ -101,13 +101,43 @@ def _load_component_tables_cached(
     return result
 
 
-def _load_component_tables() -> dict[str, dict[str, dict[str, str]]]:
+def _trim_langs(
+    langs: dict[str, dict[str, str]], locale_code: str
+) -> dict[str, dict[str, str]]:
+    """Keep one language: the explicit code, else en, else the whole table.
+
+    The last fallback matters: a component without the requested language and
+    without en must not silently disappear from the page.
+    """
+    if locale_code in langs:
+        return {locale_code: langs[locale_code]}
+    if "en" in langs:
+        return {"en": langs["en"]}
+    return langs
+
+
+def _load_component_tables(
+    locale_code: str | None = None,
+) -> dict[str, dict[str, dict[str, str]]]:
     """Load per-component tables, grouped by component and language.
 
-    Injected once per map as ``window.foliplus._COMPONENT_TABLES`` so the
+    Injected once per map as ``window.foliplus.componentTables`` so the
     browser can pick a language at runtime regardless of the Python locale.
+
+    ``locale_code`` is an explicit opt-in filter for a caller that already
+    decided the language: only that table is kept, and a component without it
+    falls back to en. ``None`` (the default) keeps every language, so the
+    injected payload is unchanged.
     """
-    return _load_component_tables_cached(_locale_signature())
+    tables = _load_component_tables_cached(_locale_signature())
+    if locale_code is None:
+        return tables
+    filtered: dict[str, dict[str, dict[str, str]]] = {}
+    for name, langs in tables.items():
+        trimmed = _trim_langs(langs, locale_code)
+        if trimmed:
+            filtered[name] = trimmed
+    return filtered
 
 
 def resolve_locale(locale: str | LocaleConfig | None, component: str) -> LocaleConfig:
