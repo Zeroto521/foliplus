@@ -281,7 +281,9 @@ const mountView = (
     state.content.replaceChildren(state.view.root);
     return;
   }
-  const body = renderConditionTree(model, bodyDeps(ui, hooks));
+  const body = renderConditionTree(model, bodyDeps(ui, hooks), {
+    seedDefault: true,
+  });
   const resultRow = buildResultRow(ui);
   const { footer, clear } = buildFooter(ui, hooks, () => closeFilterPanel(ui, true));
   const root = dom.el("div", {}, body.root, resultRow.row, footer);

@@ -527,8 +527,15 @@ const buildConditionRow = (
 const renderConditionTree = (
   model: LayerFilterModel,
   deps: FilterBodyDeps,
+  options?: { seedDefault?: boolean },
 ): FilterBody => {
   let leaves = leafAtoms(model.filter);
+  // Parity with the single-body panel: an unset filter still shows the first
+  // dimension's editor. The seeded leaf is only rendered; it is committed when
+  // the user edits it (the same moment the old body wrote).
+  if (options?.seedDefault && leaves.length === 0 && model.dimensions[0]) {
+    leaves = [defaultLeafFor(model.dimensions[0])];
+  }
   let kind = connectorOf(model.filter);
   const subs: FilterBody[] = [];
   const root = dom.el("div", {});
