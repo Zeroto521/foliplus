@@ -445,7 +445,7 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/core/geo/locationMarker.test.ts",
+    "file": "test/js/core/leaflet/locationMarker.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },

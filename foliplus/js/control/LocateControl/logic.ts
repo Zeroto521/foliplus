@@ -1,7 +1,11 @@
 // LocateControl locate logic — locate me via the browser geolocation API.
 import { CLASSES } from "./const.js";
-import { createLocationMarker, fromWgs84 } from "#core/geo/index.js";
-import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
+import { fromWgs84 } from "#core/geo/index.js";
+import {
+  DEL_ICON_MARKER_ANCHOR,
+  createLocationMarker,
+  mountDelIcon,
+} from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigLocate } from "#foliplus/config-schema.js";

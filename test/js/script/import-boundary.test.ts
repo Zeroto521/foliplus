@@ -11,6 +11,7 @@ import {
 } from "./import-boundary.scan.js";
 import { existsSync } from "fs";
 import { dirname, join, relative, resolve } from "path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 // The bottom tier's directory is not re-spelled here: it must equal the
 // shared-module prefixes build-path derives from ALIAS_TO_REL, so a tier
@@ -667,6 +668,221 @@ describe("JS import boundaries", () => {
 // The test/js barrel rule must be live in BOTH directions: the positive scan
 // proves the tree is clean today; the acceptance cases pin the teeth so a
 // future violation turns red, not pass.
+// ── Core cluster graph: no dependency cycle ──────────────────
+/** Value-only module specifiers: a type-only import/export is erased at
+ *  compile time, so it cannot close a runtime module cycle. */
+const valueImportsOf = (fileName: string, src: string): string[] => {
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    src,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node)) {
+      const clause = node.importClause;
+      const spec = node.moduleSpecifier;
+      if (!ts.isStringLiteral(spec)) return;
+      if (clause === undefined) {
+        out.push(spec.text); // side-effect import is a runtime edge
+        return;
+      }
+      if (clause.isTypeOnly) return;
+      const bindings = clause.namedBindings;
+      const hasValueBinding =
+        clause.name !== undefined ||
+        (bindings !== undefined &&
+          (ts.isNamespaceImport(bindings) ||
+            (ts.isNamedImports(bindings) &&
+              bindings.elements.some(element => !element.isTypeOnly))));
+      if (hasValueBinding) out.push(spec.text);
+      return;
+    }
+    if (ts.isExportDeclaration(node) && !node.isTypeOnly) {
+      const spec = node.moduleSpecifier;
+      if (spec && ts.isStringLiteral(spec)) out.push(spec.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return out;
+};
+
+// The per-import rules judge one edge at a time, so two clusters can depend
+// on each other forever without a single violation. This graph includes
+// barrel re-export edges (a re-export is a real module dependency).
+type CoreClusterGraph = {
+  files: number;
+  nodes: string[];
+  edges: Array<[string, string]>;
+  cycles: string[][];
+};
+
+const coreClusterGraph = (sources: Record<string, string>): CoreClusterGraph => {
+  let files = 0;
+  const nodes = new Set<string>();
+  const edges = new Set<string>();
+  for (const [rel, src] of Object.entries(sources)) {
+    const from = /^foliplus\/js\/core\/([A-Za-z0-9_]+)\//.exec(rel);
+    if (!from) continue;
+    files += 1;
+    nodes.add(from[1]);
+    for (const spec of valueImportsOf(rel, src)) {
+      const target = spec.startsWith("#")
+        ? resolveTarget(rel, spec)
+        : resolveRelative(rel, spec);
+      if (!target) continue;
+      const to = /^foliplus\/js\/core\/([A-Za-z0-9_]+)\//.exec(target);
+      if (!to || to[1] === from[1]) continue;
+      nodes.add(to[1]);
+      edges.add(`${from[1]}->${to[1]}`);
+    }
+  }
+  const adjacency = new Map<string, string[]>();
+  for (const edge of edges) {
+    const [a, b] = edge.split("->");
+    adjacency.set(a, [...(adjacency.get(a) ?? []), b]);
+  }
+  const cycles: string[][] = [];
+  const state = new Map<string, "open" | "done">();
+  const visit = (node: string, path: string[]): void => {
+    if (state.get(node) === "open") {
+      cycles.push([...path.slice(path.indexOf(node)), node]);
+      return;
+    }
+    if (state.get(node) === "done") return;
+    state.set(node, "open");
+    for (const next of adjacency.get(node) ?? []) visit(next, [...path, node]);
+    state.set(node, "done");
+  };
+  for (const node of [...nodes].sort()) visit(node, []);
+  return {
+    files,
+    nodes: [...nodes].sort(),
+    edges: [...edges].sort().map(e => e.split("->") as [string, string]),
+    cycles,
+  };
+};
+
+/** Pre-existing core cycles outside this slice. Key = sorted unique clusters.
+ *  Both close through the documented zero-dep walkLeaf leaf exception; a
+ *  cycle that disappears makes its entry stale, and a NEW cycle is a problem.
+ *  geo <-> geocode is deliberately absent: S4 exists to remove it. */
+const CORE_CLUSTER_CYCLE_ALLOWLIST: ReadonlyMap<string, string> = new Map([
+  [
+    "layer<->leaflet",
+    "closes through the zero-dep walkLeaf leaf exception (leaflet -> layer) and the layer -> leaflet paint read; a separate slice owns it",
+  ],
+  [
+    "layer<->value",
+    "closes through the zero-dep walkLeaf leaf exception (value -> layer) and the layer -> value helpers; a separate slice owns it",
+  ],
+]);
+
+const cycleKey = (cycle: string[]): string => [...new Set(cycle)].sort().join("<->");
+
+/** Non-vacuity: an empty or tiny graph must not pass as "no cycle". */
+const coreGraphProblems = (graph: CoreClusterGraph): string[] => {
+  const problems: string[] = [];
+  if (graph.files < 100) problems.push(`only ${graph.files} core files scanned`);
+  if (graph.nodes.length < 5) problems.push(`only ${graph.nodes.length} core clusters`);
+  if (graph.edges.length < 5) problems.push(`only ${graph.edges.length} cluster edges`);
+  const found = new Set(graph.cycles.map(cycleKey));
+  for (const cycle of graph.cycles) {
+    if (!CORE_CLUSTER_CYCLE_ALLOWLIST.has(cycleKey(cycle))) {
+      problems.push(`core cluster cycle: ${cycle.join(" -> ")}`);
+    }
+  }
+  for (const key of CORE_CLUSTER_CYCLE_ALLOWLIST.keys()) {
+    if (!found.has(key)) problems.push(`stale cycle allowlist entry: ${key}`);
+  }
+  return problems;
+};
+
+/** Cycle-leaf exceptions that no import exercises any more. */
+const staleCycleExceptions = (
+  exceptions: ReadonlySet<string>,
+  importedSpecs: ReadonlySet<string>,
+): string[] => [...exceptions].filter(spec => !importedSpecs.has(spec)).sort();
+
+/** Every import spec resolved to its canonical alias (the exception spelling). */
+const importedCanonicalSpecs = (sources: Record<string, string>): Set<string> => {
+  const out = new Set<string>();
+  for (const [rel, src] of Object.entries(sources)) {
+    for (const spec of readImports(src)) {
+      if (spec.startsWith("#")) {
+        out.add(canonical(spec));
+        continue;
+      }
+      const target = resolveRelative(rel, spec);
+      const alias = target ? aliasForTarget(target) : null;
+      if (alias) out.add(canonical(alias));
+    }
+  }
+  return out;
+};
+
+const productionSourceMap = (): Record<string, string> =>
+  Object.fromEntries(
+    walkOnce(JS_ROOT).map(file => {
+      const rel = file
+        .slice(REPO_ROOT.length + 1)
+        .split("\\")
+        .join("/");
+      return [rel, sourceOf(file)];
+    }),
+  );
+
+describe("core cluster dependency graph has no cycle", () => {
+  const sources = productionSourceMap();
+  const graph = coreClusterGraph(sources);
+
+  it("scans the real graph non-vacuously and finds no cycle", () => {
+    expect(coreGraphProblems(graph)).toEqual([]);
+  });
+
+  it("keeps every cycle-leaf exception live (no stale exception)", () => {
+    expect(
+      staleCycleExceptions(CORE_CYCLE_LEAF_EXCEPTIONS, importedCanonicalSpecs(sources)),
+    ).toEqual([]);
+  });
+
+  it("turns RED on the geo <-> geocode cycle (injected)", () => {
+    const injected = {
+      "foliplus/js/core/geo/index.ts":
+        'export { pin } from "./pin.js"; import "#core/geocode/index.js";',
+      "foliplus/js/core/geo/pin.ts":
+        'import { reverseGeocode } from "#core/geocode/geocoder.js";',
+      "foliplus/js/core/geocode/nominatim.ts":
+        'import { toWgs84 } from "#core/geo/coord.js";',
+    };
+    expect(coreGraphProblems(coreClusterGraph(injected))).toContain(
+      "core cluster cycle: geo -> geocode -> geo",
+    );
+  });
+
+  it("turns RED on a renamed carrier, not only locationMarker (injected)", () => {
+    const injected = {
+      "foliplus/js/core/geo/index.ts": 'export { pin } from "./pin.js";',
+      "foliplus/js/core/geo/pin.ts": 'import "#core/geocode/index.js";',
+      "foliplus/js/core/geocode/index.ts": 'import "#core/geo/index.js";',
+    };
+    expect(coreClusterGraph(injected).cycles.length).toBeGreaterThan(0);
+  });
+
+  it("turns RED on an emptied graph (non-vacuity)", () => {
+    expect(coreGraphProblems(coreClusterGraph({}))).not.toEqual([]);
+  });
+
+  it("turns RED on a stale exception (injected)", () => {
+    expect(
+      staleCycleExceptions(new Set(["#core/gone.js"]), new Set(["#core/kept.js"])),
+    ).toEqual(["#core/gone.js"]);
+  });
+});
+
 describe("test/js barrel rule", () => {
   it("scans a non-trivial test tree", () => {
     expect(walkOnce(TEST_JS_ROOT).length).toBeGreaterThanOrEqual(80);

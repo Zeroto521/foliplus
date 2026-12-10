@@ -31,7 +31,7 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = resolve(".");
 const JS_ROOT = resolve(REPO_ROOT, "foliplus/js");
 const CONTROL_ROOT = resolve(JS_ROOT, "control");
-const MARKER_MODULE = resolve(JS_ROOT, "core/geo/locationMarker.ts");
+const MARKER_MODULE = resolve(JS_ROOT, "core/leaflet/locationMarker.ts");
 
 /** Requests whose continuation can outlive the control that asked for it. */
 const INITIATOR_RE =
