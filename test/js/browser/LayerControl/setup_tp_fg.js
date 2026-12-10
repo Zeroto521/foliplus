@@ -4,6 +4,6 @@ fixtures => {
   const api = window.map.foliplus.LayerAPI;
   const fg = L.featureGroup([L.polygon(fixtures.polygon), L.marker(fixtures.marker)]);
   fg.addTo(window.map);
-  api.registerLayer({ id: "__tp_fg__", name: "TP FG", layer: fg });
+  window.__layerCtrl.mgr.registerLayer({ id: "__tp_fg__", name: "TP FG", layer: fg });
   return true;
 };

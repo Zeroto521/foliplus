@@ -27,7 +27,7 @@ async () => {
     `.foliplus-layer-item[data-layer-id="${ID}"]`,
   );
   if (!existing) {
-    api.registerLayer({
+    window.__layerCtrl.mgr.registerLayer({
       id: ID,
       name: "Enum scroll",
       layer: L.circleMarker([0, 0]),

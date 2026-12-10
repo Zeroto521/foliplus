@@ -66,6 +66,7 @@
 - `Package`: the internal annotation aliases `ControlPosition`/`Fraction`/`PositiveInt`/`Zoom` are no longer importable from `foliplus` (**Breaking**) ([#787](https://github.com/Zeroto521/foliplus/pull/787))
 - Package: folium 0.14 is no longer supported (**Breaking**) — the `foliplus={...}` layer declaration needs folium >= 0.15, the first release whose `GeoJson` forwards an unknown keyword into `options` instead of raising `TypeError` ([#790](https://github.com/Zeroto521/foliplus/pull/790), [#792](https://github.com/Zeroto521/foliplus/pull/792))
 - `HeatmapControl` / `MeasureControl` / `SearchControl` / `LayerControl` / `ExportControl` / `core/event`: the backward-compat layer is gone and old saved records are dropped on load, not migrated (**Breaking**) — including the `fillMode` → `fillStyleMode` key remap, the void `LAYER_VIEW_CHANGE` event channel, the Heatmap `bareFieldName`/`properties.` read, and the `migrate` paths for Layer/Heatmap/Export records ([#945](https://github.com/Zeroto521/foliplus/pull/945), [#1736](https://github.com/Zeroto521/foliplus/pull/1736))
+- `LayerAPI`: the DOM-typed `registerLayer` and `getLayersByType` members are removed and `getLayerPanes` now takes a layer id instead of a Leaflet layer, so no public member exposes a DOM/Leaflet type (**Breaking**); internal callers use the controller/runtime primitives ([#2080](https://github.com/Zeroto521/foliplus/pull/2080)).
 
 ### Fixed
 
@@ -116,6 +117,8 @@
 - `LayerControl`: folder names normalise the same whitespace set on both stacks so BOM/C0-C1 separators do not split a folder ([#2041](https://github.com/Zeroto521/foliplus/pull/2041))
 - `core/layer`: an invalid command is rejected with a closed reason code before any port runs, instead of being validated and then applied ([#2043](https://github.com/Zeroto521/foliplus/pull/2043))
 - `LayerControl` / `core/layer`: persisted state has one typed owner and readback surface — storage suffixes are classified, DOM intent is not read back, and folder-fold keys are normalised before pruning ([#2057](https://github.com/Zeroto521/foliplus/pull/2057))
+- `core/layer` / `LayerControl`: a throwing order effect no longer aborts the rest of the apply tail — the first failure repairs the committed view once (idempotent, no extra version or event) and the remaining effects still run ([#2083](https://github.com/Zeroto521/foliplus/pull/2083))
+- / : a reentrant apply is queued instead of nesting - a dispatch from a view-change handler or a persistence write during an apply is answered with a rejected () and runs exactly once in FIFO order, each with its own view version ([#2093](https://github.com/Zeroto521/foliplus/pull/2093))
 
 ## [v0.4.1] (2026-10-18)
 

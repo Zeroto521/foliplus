@@ -5,7 +5,7 @@ data => {
   const api = map.foliplus.LayerAPI;
 
   const geo = L.geoJson(data);
-  api.registerLayer({ id: "zr_oor", name: "ZROOR", layer: geo });
+  window.__layerCtrl.mgr.registerLayer({ id: "zr_oor", name: "ZROOR", layer: geo });
   ctrl.mgr.enforceOrder();
 
   const current = map.getZoom();

@@ -34,7 +34,7 @@ async () => {
     const row = () =>
       document.querySelector('.foliplus-layer-item[data-layer-id="' + id + '"]');
     const panel = () => row() && row().querySelector(".foliplus-layer-filter-panel");
-    api.registerLayer({
+    window.__layerCtrl.mgr.registerLayer({
       id,
       name,
       layer: L.circleMarker([0, 0]),

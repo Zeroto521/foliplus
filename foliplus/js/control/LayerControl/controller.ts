@@ -211,7 +211,6 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
     return ctrl.layers;
   },
   visibilityOf: id => ctrl.visibilityOf(id),
-  registerLayer: opts => ctrl.registerLayer(opts),
   unregisterLayer: id => ctrl.unregisterLayer(id),
   deleteLayer: id => ctrl.deleteLayer(id),
   forgetSavedOrder: id => ctrl.forgetSavedOrder(id),
@@ -229,8 +228,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   createLayers: opts => ctrl.createLayers(opts),
   extractPoints: id => ctrl.extractPoints(id),
   forEachPoint: (id, fn) => ctrl.forEachPoint(id, fn),
-  getLayerPanes: layer => ctrl.getLayerPanes(layer),
-  getLayersByType: type => ctrl.getLayersByType(type),
+  getLayerPanes: id => ctrl.getLayerPanes(id),
   getFeatureCount: id => ctrl.getFeatureCount(id),
   touchLayer: id => ctrl.touchLayer(id),
   moveLayerUp: id => ctrl.moveLayerUp(id),
@@ -432,7 +430,13 @@ class LayerController implements LayerAPI {
 
   declare onLayerAdd: (event: L.LeafletEvent) => void;
   declare onLayerRemove: (event: L.LeafletEvent) => void;
-  declare getLayerPanes: (layer: L.Layer) => string[];
+  declare layerPanesOf: (layer: L.Layer) => string[];
+
+  /** Pane names a registered layer's content lives in (public, id-based). */
+  getLayerPanes(id: string): string[] {
+    const layer = this.layers.find(info => info.id === id)?.layer;
+    return layer ? this.layerPanesOf(layer) : [];
+  }
   private readonly T: (key: string) => string;
   private readonly log: Logger;
   /** Component config from the control env — injected into domain managers.
@@ -571,7 +575,7 @@ class LayerController implements LayerAPI {
         this.emitLayerChange(id, kind, operation),
       replayStoredState: id => this.replayStoredState(id),
       installGetLayerPanes: () => {
-        this.getLayerPanes = layer => this.domain.resolveLayerPanes(layer);
+        this.layerPanesOf = layer => this.domain.resolveLayerPanes(layer);
       },
       loadSavedOrder: () => this.loadSavedOrder(),
       applyCommand: cmd => this.applyCommand(cmd),
@@ -650,7 +654,7 @@ class LayerController implements LayerAPI {
 
     // Bind method context: every layer-scoped method a component or the
     // factory may call detached. Collapse the repeated .bind(this) lines
-    // into one loop (same effect); getLayerPanes = resolveLayerPanes.bind
+    // into one loop (same effect); layerPanesOf = resolveLayerPanes.bind
     // below is a renamed binding, not part of this list.
     const boundMethods = [
       "registerLayer",

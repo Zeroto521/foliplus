@@ -170,7 +170,7 @@ const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerInfo): void => {
         const covered = new Set(surface.paneNames);
         let childPanes: string[] = [];
         try {
-          childPanes = ui.c.getLayerPanes(layer);
+          childPanes = ui.c.layerPanesOf(layer);
         } catch {
           childPanes = [];
         }
@@ -184,11 +184,11 @@ const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerInfo): void => {
     } else {
       // A surface with no pane of its own: fall back to pane discovery.
       // Best-effort — some third-party layers expose children without a pane,
-      // and getLayerPanes walks options.pane, so skip the lift if discovery
+      // and layerPanesOf walks options.pane, so skip the lift if discovery
       // throws (the hide + glow still work without it).
       let names: string[] = [];
       try {
-        names = ui.c.getLayerPanes(layer);
+        names = ui.c.layerPanesOf(layer);
       } catch {
         names = [];
       }

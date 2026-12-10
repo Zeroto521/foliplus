@@ -15,7 +15,7 @@ async data => {
   // direction from the same row would start on an already-merged range.
   const register = id => {
     const geo = L.geoJson(data);
-    api.registerLayer({ id, name: id.toUpperCase(), layer: geo });
+    window.__layerCtrl.mgr.registerLayer({ id, name: id.toUpperCase(), layer: geo });
     return geo;
   };
   register("zr_clamp_f");

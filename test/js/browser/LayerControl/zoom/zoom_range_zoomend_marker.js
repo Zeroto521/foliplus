@@ -5,7 +5,11 @@ async data => {
   const api = map.foliplus.LayerAPI;
 
   const geo = L.geoJson(data);
-  api.registerLayer({ id: "zr_zoomend", name: "ZRZoomEnd", layer: geo });
+  window.__layerCtrl.mgr.registerLayer({
+    id: "zr_zoomend",
+    name: "ZRZoomEnd",
+    layer: geo,
+  });
   ctrl.mgr.enforceOrder();
 
   ui.openStylePanel("zr_zoomend");

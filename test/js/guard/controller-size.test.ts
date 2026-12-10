@@ -23,9 +23,11 @@ const CONTROLLER = resolve(
  *  The A1 slice then moved attribution out and lowered it to 2001. #1997
  *  removed the persisted-condition write from the content funnel, so the
  *  measured value drops to 1999 - every following I10a slice MUST lower it
- *  again. The repair port (#2083) raised it to 2023, and the apply queue
- *  raises it to the measured 2056. */
-const BUDGET = 2056;
+ *  again. The repair port (#2083) raised it to 2023; #2080 added the id-based
+ *  public getLayerPanes (+4 net lines: the member and its resolution, minus
+ *  the facade lines it replaced) for 2027; the apply queue raises it to the
+ *  measured 2060. */
+const BUDGET = 2060;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

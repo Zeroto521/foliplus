@@ -2,7 +2,7 @@
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   if (!api) return null;
   const id = "__seed_empty_folder__";
-  api.registerLayer({
+  window.__layerCtrl.mgr.registerLayer({
     id,
     name: "Seed Folder Layer",
     role: "overlay",
