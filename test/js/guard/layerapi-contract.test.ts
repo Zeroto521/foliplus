@@ -752,21 +752,25 @@ const contractViolations = (
     }
   }
   for (const name of interfaceNames) {
-    if (!slots.has(name))
+    if (!slots.has(name)) {
       hits.push(`R2 ${name}: interface slot missing from the contract`);
+    }
   }
   for (const name of Object.keys(deferred)) {
-    if (implemented.has(name))
+    if (implemented.has(name)) {
       hits.push(`R3 ${name}: deferred but already implemented`);
+    }
   }
   for (const name of Object.keys(deferred)) {
-    if (!slots.has(name))
+    if (!slots.has(name)) {
       hits.push(`R4 ${name}: deferred entry is not a contract slot`);
+    }
   }
   for (const [name, entry] of Object.entries(deferred)) {
     if (entry.reason.trim() === "") hits.push(`R5 ${name}: empty reason`);
-    if (!/^#\d+$/.test(entry.card))
+    if (!/^#\d+$/.test(entry.card)) {
       hits.push(`R5 ${name}: card must be a real GitHub id`);
+    }
   }
   if (contract.length <= 20 || interfaceNames.length <= 20) {
     hits.push(
@@ -800,8 +804,9 @@ const capabilityViolations = (
     hits.push("R6 register.rowAction");
   }
   if ("extensions" in capabilities !== extensionSlots) hits.push("R6 extensions");
-  if (capabilities.commands.join(",") !== pinned.commands.join(","))
+  if (capabilities.commands.join(",") !== pinned.commands.join(",")) {
     hits.push("R6 commands");
+  }
   if (capabilities.events.join(",") !== pinned.events.join(",")) hits.push("R6 events");
   return hits;
 };
@@ -813,9 +818,9 @@ const noteContractNames = (src: string): string[] => {
   const start = src.indexOf("### 3.2");
   const end = src.indexOf("### 3.3", start);
   if (start < 0) return [];
-  const section = src.slice(start, end < 0 ? undefined : end);
+  const block = src.slice(start, end < 0 ? undefined : end);
   const names = new Set<string>();
-  for (const line of section.split(/\r?\n/)) {
+  for (const line of block.split(/\r?\n/)) {
     const cells = line.split("|");
     if (!line.trim().startsWith("|") || cells.length < 3) continue;
     const ticked = (cells[2] ?? "").split("`").filter((_, index) => index % 2 === 1);
@@ -950,7 +955,7 @@ describe("LayerAPI v1 contract copy", () => {
     ).toBe(true);
     const internal = {
       ...surface.deferred,
-      registerLayerType: { reason: "deferred", card: "task-23" },
+      registerLayerType: { reason: "deferred", card: "internal-card" },
     };
     expect(
       has(
@@ -1012,10 +1017,13 @@ describe("LayerAPI v1 contract copy", () => {
     ]);
   });
 
-  it.skipIf(alignedNote === null)(
-    "matches the local design note once it is marked aligned (skipped on CI: .foliplus is untracked)",
-    () => {
-      expect(noteParityViolations(alignedNote!, readSurface().contract)).toEqual([]);
-    },
-  );
+  it("matches the local design note when it is present (no-op on CI)", () => {
+    if (alignedNote === null) {
+      // .foliplus is untracked, so CI has no design note: the machine copy is
+      // authoritative there. The parser test above keeps this path honest.
+      expect(readSurface().contract.length).toBeGreaterThan(20);
+      return;
+    }
+    expect(noteParityViolations(alignedNote, readSurface().contract)).toEqual([]);
+  });
 });
