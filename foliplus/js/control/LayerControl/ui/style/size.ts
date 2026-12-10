@@ -39,7 +39,7 @@ import { INTENT, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
 import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate, styleCapability } from "./styleCapability.js";
 import { DIM, findLeaf, walkLeaf } from "#core/layer/index.js";
 import { type PixelRadiusLeaf, isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 import { withUnit } from "#platform/format.js";
@@ -55,8 +55,7 @@ const authorRadius = new WeakMap<PixelRadiusLeaf, number>();
 /** Whether the layer's surface can honestly carry a radius write. The same
  *  two-layer gate every other dimension uses: the layer must be in the
  *  registry, then `capabilities.size === "native"`. */
-const layerCanSize = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.size;
+const layerCanSize = capabilityGate(DIM.SIZE);
 
 /** Apply the layer's stored size to every pixel-radius leaf, capturing each
  *  leaf's authored radius on first write. A missing intent is a no-op — a

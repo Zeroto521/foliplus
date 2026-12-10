@@ -70,6 +70,24 @@ describe("STYLE_DIM_TABLE structural facts", () => {
     expect(dimsInRole("label")).toEqual(LABEL_DIM_ORDER);
   });
 
+  it("keeps the #458 panel order literally (order is a UX contract)", () => {
+    // DIM_ORDER is derived from this table, so without a literal pin a row
+    // swap in PANEL_FACT silently reorders the panel and every derived
+    // comparison stays green (verified: swapping icon/iconColor rows leaves
+    // the whole style suite green before this pin existed).
+    expect(dimsInRole("layer")).toEqual([
+      DIM.ICON,
+      DIM.ICON_COLOR,
+      DIM.MARKER_COLOR,
+      DIM.FILL,
+      DIM.SIZE,
+      DIM.BORDER,
+      DIM.OPACITY,
+      DIM.ZOOM_RANGE,
+    ]);
+    expect(dimsInRole("label")).toEqual([DIM.LABEL]);
+  });
+
   it("delegated drawer order matches the table's LayerControl-owned rows", () => {
     const expected = dimsInRole("layer").filter(
       key => !STYLE_DIM_TABLE.find(d => d.key === key)?.delegatedOwned,

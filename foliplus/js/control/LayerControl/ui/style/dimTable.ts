@@ -175,4 +175,4 @@ export {
   dimsInRole,
   projectDims,
 };
-export type { StyleDims };
+export type { StyleDimKey, StyleDims };
