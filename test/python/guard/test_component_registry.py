@@ -10,7 +10,6 @@ this test fails with an explicit checklist instead.
 
 from __future__ import annotations
 
-import fnmatch
 import json
 import re
 from collections.abc import Iterable
@@ -127,16 +126,45 @@ def _locale_table_rows(stems: Iterable[str]) -> list[str]:
     return sorted({stem.split(".")[0] for stem in stems} - _NON_LOCALE_TABLES)
 
 
+def _glob_matches(path: str, pattern: str) -> bool:
+    """Match a repo path against a glob where a single star stays in one segment.
+
+    fnmatch lets a single star cross a slash, so control/*/index.ts also
+    matches a nested control/a/b/index.ts. A segment-aware translation keeps
+    a single star to one path segment and lets only a double star cross
+    separators.
+    """
+    parts = pattern.split("/")
+    segments: list[str] = []
+    for index, part in enumerate(parts):
+        last = index == len(parts) - 1
+        if part == "**":
+            # A double star matches zero or more whole segments: a/**/b must
+            # also match a/b, so the separator is part of the optional group.
+            segments.append(".*" if last else "(?:[^/]+/)*")
+        elif part == "*":
+            segments.append("[^/]*")
+        else:
+            segments.append(re.escape(part))
+        if not last and part != "**":
+            segments.append("/")
+    return re.fullmatch("".join(segments), path) is not None
+
+
 def _vitest_index_problems(text: str, controls: set[str]) -> list[str]:
     """Problems with the coverage-exclude entry for control index modules.
 
-    The glob string is pinned (a loose early return let it drift), it must
-    cover every control with fnmatch, and a per-control listing is diffed both
-    ways. An empty exclude block is reported, not treated as covered.
+    The exclude block is located inside the coverage object (a decoy exclude
+    earlier in the file must not be read), the glob string is pinned (a loose
+    early return let it drift), it must cover every control with a
+    segment-aware match, and a per-control listing is diffed both ways. An
+    empty exclude block is reported, not treated as covered.
     """
     problems: list[str] = []
     assert controls, "control set is empty"
-    block = re.search(r"exclude:\s*\[(.*?)\]", text, re.S)
+    coverage = text.find("coverage:")
+    scope = text[coverage:] if coverage != -1 else text
+    block = re.search(r"exclude:\s*\[(.*?)\]", scope, re.S)
     if not block:
         return ["vitest.config.mjs has no coverage exclude block"]
     exclude = block.group(1)
@@ -149,7 +177,7 @@ def _vitest_index_problems(text: str, controls: set[str]) -> list[str]:
         uncovered = [
             name
             for name in sorted(controls)
-            if not fnmatch.fnmatch(f"foliplus/js/control/{name}/index.ts", glob)
+            if not _glob_matches(f"foliplus/js/control/{name}/index.ts", glob)
         ]
         problems.extend(f"glob {glob} does not cover {name}" for name in uncovered)
     elif listing:
@@ -365,6 +393,24 @@ class TestRedTeeth:
         assert _vitest_index_problems("coverage: { exclude: [] }", _CONTROL_PROBE) == [
             "no control index.ts entry is excluded"
         ]
+
+    def test_vitest_exclude_block_is_located_inside_coverage(self):
+        decoy = (
+            'const other = { exclude: ["decoy"] };\n'
+            'coverage: { exclude: ["foliplus/js/control/*/index.ts"] }'
+        )
+        assert _vitest_index_problems(decoy, _CONTROL_PROBE) == []
+
+    def test_index_glob_star_stays_in_one_path_segment(self):
+        one = "foliplus/js/control/*/index.ts"
+        deep = "foliplus/js/control/**/index.ts"
+        assert _glob_matches("foliplus/js/control/LayerControl/index.ts", one)
+        assert not _glob_matches(
+            "foliplus/js/control/LayerControl/nested/index.ts", one
+        )
+        assert _glob_matches("foliplus/js/control/LayerControl/nested/index.ts", deep)
+        assert _glob_matches("a/x/b", "a/**/b")
+        assert _glob_matches("a/b", "a/**/b")
 
 
 class TestScaffoldWiring:
