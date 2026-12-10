@@ -463,6 +463,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "geocode-no-dynamic-code":
+    "the geocode extension surface executes no strings: eval/new Function/string timers are banned with one reviewed legacy exception and a stale check",
   "whitespace-table":
     "the host-union whitespace table has one JSON source; the generated JS table and both readers stay in step with it",
   "filter-write-frame":
