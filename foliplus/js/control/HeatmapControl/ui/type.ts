@@ -28,7 +28,6 @@ interface HeatmapControlUI {
   ctrl: HTMLElement;
   /** Shared scheme picker instance. */
   schemePicker: SchemePicker | null;
-  expandHookDone: boolean;
   /** Destroy the scheme picker (called by HeatmapControl.destroy()). */
   schemePickerCleanup: (() => void) | null;
   toggleDropdown: (() => void) | null;

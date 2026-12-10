@@ -232,7 +232,6 @@ function makeCtrl(
     _: createTranslator(config),
     ctrl: document.createElement("div"),
     schemePicker: null,
-    expandHookDone: false,
     schemePickerCleanup: null,
     toggleDropdown: null,
     selectScheme: null,

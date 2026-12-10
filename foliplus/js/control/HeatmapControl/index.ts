@@ -24,7 +24,6 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   /** Backing store for the lazy `mgr` accessor. */
   private manager: HeatmapManager | null = null;
   schemePicker: import("#ui/index.js").SchemePicker | null;
-  expandHookDone: boolean;
   declare ctrl: HTMLElement;
   declare layerSelect: HTMLSelectElement;
   declare extraBody: HTMLElement;
@@ -49,7 +48,6 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   constructor(options?: L.ControlOptions) {
     super(options);
     this.schemePicker = null;
-    this.expandHookDone = false;
     this.schemePickerCleanup = null;
     this.toggleDropdown = null;
     this.selectScheme = null;
@@ -213,7 +211,6 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
     this.schemePickerCleanup = null;
     // Drop UI references to the removed DOM so a re-add starts clean.
     this.schemePicker = null;
-    this.expandHookDone = false;
   }
 }
 

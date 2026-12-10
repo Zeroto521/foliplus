@@ -939,15 +939,12 @@ describe("panel state hooks", () => {
     document.body.appendChild(ctrl.ctrl);
 
     onPanelExpand(ctrl);
-    expect(ctrl.expandHookDone).toBe(true);
     // The placeholder option is the only entry with no point layers.
     expect(ctrl.layerSelect.querySelectorAll("option").length).toBe(1);
 
     onPanelCollapse(ctrl);
-    expect(ctrl.expandHookDone).toBe(false);
-
-    onPanelExpand(ctrl);
-    expect(ctrl.expandHookDone).toBe(true);
+    // Collapse only drops the picker; the dropdown is rebuilt on the next open.
+    expect(ctrl.layerSelect.querySelectorAll("option").length).toBe(1);
   });
 });
 
