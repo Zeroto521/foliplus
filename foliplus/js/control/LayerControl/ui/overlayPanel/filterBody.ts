@@ -403,7 +403,10 @@ const dimensionShapeKey = (dimension: FilterDimension): string =>
  *  N>=2 -> { kind: and|or, children }.
  */
 
-type FilterLeaf = Extract<LayerFilter, { kind: "atom" | "enum" }>;
+type FilterLeaf = Extract<
+  LayerFilter,
+  { kind: typeof FILTER_KIND.ATOM | typeof FILTER_KIND.ENUM }
+>;
 type ConnectorKind = "and" | "or";
 
 /** The top-level connector of a committed tree, defaulting to AND. */
@@ -432,10 +435,15 @@ const dimensionOfLeaf = (
 /** The default condition for a dimension: full extent for a range, the
  *  first option for an enum. */
 const defaultLeafFor = (dim: FilterDimension): FilterLeaf =>
-  dim.kind === "range"
-    ? { kind: "atom", field: dim.field, op: "between", range: [dim.range[0], dim.range[1]] }
+  dim.kind === FILTER_KIND.RANGE
+    ? {
+        kind: FILTER_KIND.ATOM,
+        field: dim.field,
+        op: FILTER_OP.BETWEEN,
+        range: [dim.range[0], dim.range[1]],
+      }
     : {
-        kind: "enum",
+        kind: FILTER_KIND.ENUM,
         field: dim.field,
         // Nothing selected reads as "all", matching the single-body panel.
         values: [],
@@ -626,12 +634,6 @@ const renderConditionTree = (
     destroy: () => subs.forEach(s => s.destroy()),
   };
 };
-export {
-  conditionTreeShapeKey,
-  defaultLeafFor,
-  dimensionShapeKey,
-  renderBody,
-  renderConditionTree,
-};
+export { conditionTreeShapeKey, defaultLeafFor, renderConditionTree };
 
 export type { FilterBody, FilterBodyDeps };
