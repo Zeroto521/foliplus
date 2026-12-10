@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { GEOM_TYPE } from "#core/layer/index.js";
 import * as layerMod from "#core/layer/index.js";
+import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController", () => {
@@ -660,6 +661,37 @@ describe("LayerController", () => {
       expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revision);
       expect(cascade).toHaveBeenCalledWith("dyn");
     });
+    it("countChanged re-derives the row count DOM without a full-panel invalidation", () => {
+      // The count column is a pure derivation of getFeatureCount through the
+      // terminal event's narrow row repaint. A full invalidateDerived would add
+      // a whole-panel walk for no count-column gain.
+      let count = 1;
+      const { manager: m, ui } = initFixture({
+        data: [
+          {
+            id: "dyn",
+            name: "Dyn",
+            role: "overlay",
+            featureCountProvider: () => count,
+          },
+        ],
+      });
+      const rowCount = (): string =>
+        (
+          ui.uiContainer!.querySelector(
+            `[${CONST.DATA.LAYER_ID}="dyn"] .${CONST.CLASSES.COUNT_COL}`,
+          ) as HTMLElement
+        ).textContent?.trim() ?? "";
+      const derived = vi.spyOn(m, "invalidateDerived");
+      expect(rowCount()).toBe("1");
+
+      count = 5;
+      m.countChanged("dyn");
+
+      expect(rowCount()).toBe("5");
+      expect(derived).not.toHaveBeenCalled();
+    });
+
     it("countChanged bumps the count revision but not the content revision", () => {
       const { manager: m, ui } = initFixture({
         data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
