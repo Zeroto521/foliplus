@@ -7,18 +7,15 @@ import {
   loadSavedConfig,
   resolveClassifyMethod,
 } from "./persistence.js";
+import type { FilterResetScope } from "./type.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 import { type ConfigHeatmap } from "#foliplus/config-schema.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
-/** Which filter intents a reset clears: the selected source only (the panel's
- *  Clear button) or every source on the layer (a layer delete). */
-type FilterResetScope = "source" | "all";
-
 /** Reset selection + style state to the defaults declared in `config`. The
  *  panel's Clear button resets the filter of the source it was showing; the
- *  LAYER_DELETED path passes `"layer"` because the layer is gone. */
+ *  LAYER_DELETED path passes `"all"` because the layer is gone. */
 const resetState = (
   m: HeatmapManager,
   config: ConfigHeatmap,

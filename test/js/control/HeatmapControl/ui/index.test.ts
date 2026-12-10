@@ -558,6 +558,18 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
     expect(ctrl.extraBody.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
   });
 
+  it("clears the selected source through the per-source reset", () => {
+    const { ctrl, m } = setup();
+    m.selectedLayerId = "p1";
+    const reset = vi.spyOn(m.filterStore, "reset");
+
+    resetPanel(ctrl);
+
+    // Clear names its source; a whole-layer reset would wipe sibling surfaces.
+    expect(reset).toHaveBeenCalledTimes(1);
+    expect(reset).toHaveBeenCalledWith(m.layerId, "p1");
+  });
+
   it("keeps the CONFIG aggregation through a reset with no numeric field", () => {
     // The reset restores the author's default. With no layer selected there is
     // nothing to prove the default unusable, so it is kept (and nothing is
