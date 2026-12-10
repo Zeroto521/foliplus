@@ -73,10 +73,11 @@ const declaredFolderOf = (
   // The author's spelling is returned untouched: the cap above is judged on
   // the normalised length, but this reader never rewrites the string. That
   // is a pre-existing asymmetry with Python - normalise_folder returns the
-  // normalised name, so a CONF arriving from Python is already trimmed and
-  // the raw spelling survives only when an author calls the JS API directly.
-  // Display converges either way: folderDisplayName trims, and
-  // normalizeFolderName owns the identity key.
+  // folded+trimmed name, so a CONF arriving from Python is already normalised
+  // and the raw spelling survives only when an author calls the JS API
+  // directly. Display is trim-only on the JS side (folderDisplayName), so an
+  // internal whitespace run can render differently from Python; identity does
+  // not depend on display - normalizeFolderName owns the shared-fold key.
   return opts.folder;
 };
 
