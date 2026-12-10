@@ -4,6 +4,8 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { initFixture } from "./ui/fixture.js";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { GEOM_TYPE } from "#core/layer/index.js";
@@ -657,6 +659,51 @@ describe("LayerController", () => {
       // event.
       expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revision);
       expect(cascade).toHaveBeenCalledWith("dyn");
+    });
+    it("countChanged bumps the count revision but not the content revision", () => {
+      const { manager: m, ui } = initFixture({
+        data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
+      });
+      const dataRevision = ui.runtimeStore.getDataRevision("dyn");
+      const countRevision = layerMod.revisionStore.get("layer:dyn", m.layerRegistry);
+
+      m.countChanged("dyn");
+
+      // R1: the count-only entry never touches the content revision the filter
+      // snapshot is keyed by, and it does move the count revision.
+      expect(ui.runtimeStore.getDataRevision("dyn")).toBe(dataRevision);
+      expect(layerMod.revisionStore.get("layer:dyn", m.layerRegistry)).toBeGreaterThan(
+        countRevision,
+      );
+    });
+
+    it("keeps the count handler out of the content funnel (injected RED)", () => {
+      // R3: the count half may only reach counts.dataChanged. A re-entry into
+      // filterHost/contentChanged would double-project, so the scan forbids it
+      // in both the count module and the controller's countChanged body.
+      const funnelRefs = (src: string): string[] =>
+        src
+          .split(/\r?\n/)
+          .filter(
+            line =>
+              !line.trim().startsWith("//") &&
+              /\b(contentChanged|filterHost)\b/.test(line),
+          );
+      const countSrc = readFileSync(
+        resolve(process.cwd(), "foliplus/js/control/LayerControl/domain/count.ts"),
+        "utf8",
+      );
+      expect(funnelRefs(countSrc)).toEqual([]);
+      expect(funnelRefs(countSrc + "\nthis.contentChanged(id);\n")).not.toEqual([]);
+      const controllerSrc = readFileSync(
+        resolve(process.cwd(), "foliplus/js/control/LayerControl/controller.ts"),
+        "utf8",
+      );
+      const start = controllerSrc.indexOf("countChanged(id: string): void {");
+      expect(start).toBeGreaterThan(-1);
+      const body = controllerSrc.slice(start, controllerSrc.indexOf("}", start));
+      expect(funnelRefs(body)).toEqual([]);
+      expect(funnelRefs(body + "this.filterHost.contentChanged(id);")).not.toEqual([]);
     });
   });
 });

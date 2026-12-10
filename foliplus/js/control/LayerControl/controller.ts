@@ -1277,14 +1277,29 @@ class LayerController implements LayerAPI {
    *  1. `filterHost.contentChanged` - the content fact: invalidate the derived
    *     filter snapshot, replay the committed filter classes;
   2. `counts.dataChanged` - the count fact, DERIVED from (1): bump the layer's
-   *     content revision and publish the terminal `LAYER_ITEM_CONTENT_CHANGE`.
+  /** Content half of the data-change boundary: invalidate the derived filter
+   *  snapshot and replay the committed filter classes. Count is a separate
+   *  fact and never flows back here. */
+  contentChanged(id: string): void {
+    this.filterHost.contentChanged(id);
+  }
+
+  /** Count half: bump the layer's content revision and publish the terminal
+   *  `LAYER_ITEM_CONTENT_CHANGE`. Never re-enters the content funnel. */
+  countChanged(id: string): void {
+    this.counts.dataChanged(id);
+  }
+
+  /** The one composite content-change boundary, in this fixed order:
+   *  1. `contentChanged` - the content fact (filter snapshot + replay);
+   *  2. `countChanged` - the count fact, derived from (1).
    *  The direction is one-way: a count change never re-enters the content
    *  funnel (no COUNT_CHANGE -> contentChanged edge). Style changes never call
    *  this. LayerAPI.dataChanged stays the public composite; there is no second
    *  public write point for either half. */
   dataChanged(id: string): void {
-    this.filterHost.contentChanged(id);
-    this.counts.dataChanged(id);
+    this.contentChanged(id);
+    this.countChanged(id);
   }
 
   /** Notify subscribers that a layer's feature count may have changed.
