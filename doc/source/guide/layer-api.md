@@ -22,6 +22,7 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 | --- | --- | --- |
 | `isLayerControl` | read | Diagnostic marker only. `true` for LayerController, `false` for the lightweight stub; dependency checks use `isRealLayerControl`, never this flag. |
 | `capabilities` | read | Frozen API-shape descriptor (`version`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents. |
+| `version` | `string` | Human-readable structural version, the same constant `capabilities.version` derives from. |
 | `visibilityOf` | read | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor. |
 | `layers` | read | Frozen snapshot of registered layers, not a live reference. Re-read it; do not hold it across registrations. |
 | `unregisterLayer` | write | Remove a layer from the registry without erasing its stored user state. |

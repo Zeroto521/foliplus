@@ -173,32 +173,6 @@ const CAP_TIER = {
   NONE: "none",
 } as const;
 
-/** LayerAPI shape capabilities - what the PUBLIC API CONTRACT offers, not what
- *  a layer can do (LayerCapabilities answers "what can this layer write";
- *  this answers "what does this API offer"). Third parties feature-detect
- *  against these bits instead of sniffing the mounted implementation.
- *
- *  v1 advertises only bits the code can mechanically guarantee: the
- *  command/event/dimension whitelists derive in S2, and register.transient
- *  flips to true only in the slice that implements transient registration.
- *  The table is frozen at every level, shared BY REFERENCE between the stub
- *  and LayerController (never a same-value copy), and must not be mutated at
- *  runtime - a per-map variant would be a new field, not a rewrite here. */
-const LAYER_API_CAPABILITIES = Object.freeze({
-  /** Structural version: +1 only on an incompatible API shape change. It is
-   *  NOT the library version (window.foliplus.version) and not a snapshot
-   *  counter. */
-  version: 2,
-  /** Registration capabilities: false = that entry point is not implemented
-   *  yet, so a third party must feature-detect. */
-  register: Object.freeze({
-    transient: false,
-    layerType: false,
-    rowAction: false,
-  }),
-  /** filter sub-contract (the filterStore host) is available. */
-  filter: Object.freeze({ hosts: true }),
-} as const);
 
 /** Pane-role names — the `PaneSpec.role` vocabulary
  *  ("base" | "sub" | "shadow" | "label" | "preview"). Owned by core so z
@@ -259,7 +233,6 @@ const CONTENT_KIND = {
 
 export {
   LABEL_PANE_PREFIX,
-  LAYER_API_CAPABILITIES,
   LAYER_PANE_CLASS,
   CACHE,
   CANVAS_PANE_PREFIX,

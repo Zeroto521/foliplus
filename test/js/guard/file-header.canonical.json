@@ -164,6 +164,7 @@
   "core/layer/model/filterSource",
   "core/layer/model/folderName",
   "core/layer/model/layer",
+  "core/layer/query/public",
   "core/layer/query/api",
   "core/layer/query/hidden",
   "core/layer/query/type",
