@@ -26,10 +26,12 @@ const STYLE_DIR = resolve(
 /** Cycle-forming fill -> border imports in one fill.ts source. */
 const cycleProblems = (fillSrc: string): string[] => {
   const problems: string[] = [];
-  if (/from "\.\/border\.js"/.test(fillSrc))
-    {problems.push("fill imports border (static)");}
-  if (/import\(".*\/border\.js"\)/.test(fillSrc))
-    {problems.push("fill imports border (dynamic)");}
+  if (/from "\.\/border\.js"/.test(fillSrc)) {
+    problems.push("fill imports border (static)");
+  }
+  if (/import\(".*\/border\.js"\)/.test(fillSrc)) {
+    problems.push("fill imports border (dynamic)");
+  }
   return problems;
 };
 

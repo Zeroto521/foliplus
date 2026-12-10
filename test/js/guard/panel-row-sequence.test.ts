@@ -18,12 +18,15 @@ const code = (rel: string): string => codeOnlyLiterals(read(rel));
 /** Row-sequence problems for one pair of panel sources. */
 const rowSequenceProblems = (panelCode: string, visibilityCode: string): string[] => {
   const problems: string[] = [];
-  if (!panelCode.includes("ui.c.orderView()"))
-    {problems.push("panel row target is not the resolved View");}
-  if (!visibilityCode.includes("buildRoleAggregates"))
-    {problems.push("role aggregates not reconciled");}
-  if (!visibilityCode.includes("ui.c.orderView()"))
-    {problems.push("visibility does not read the View");}
+  if (!panelCode.includes("ui.c.orderView()")) {
+    problems.push("panel row target is not the resolved View");
+  }
+  if (!visibilityCode.includes("buildRoleAggregates")) {
+    problems.push("role aggregates not reconciled");
+  }
+  if (!visibilityCode.includes("ui.c.orderView()")) {
+    problems.push("visibility does not read the View");
+  }
   return problems;
 };
 
