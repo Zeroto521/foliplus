@@ -162,6 +162,13 @@ const RULES: Rule[] = [
     why: "user visibility (visible) must bump",
   },
   {
+    key: "intentStore.clear",
+    file: "control/LayerControl/ui/state.ts",
+    funnels: ["clearVisibleIntent"],
+    versioned: true,
+    why: "visibility reset is the mirror of setVisibleIntent and must bump",
+  },
+  {
     key: "intentStore.mark",
     file: "control/LayerControl/ui/state.ts",
     funnels: ["markOverride"],

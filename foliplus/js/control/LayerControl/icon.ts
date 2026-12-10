@@ -74,6 +74,14 @@ const ICON_FOLD = `
     <polyline points="9 6 15 12 9 18"/>
   </svg>`;
 
+/** "Restore the author default" glyph - a counter-clockwise arrow. Shared by
+ *  every Reset entry so the action reads the same in all three menus. */
+const ICON_RESET = `
+  <svg viewBox="0 0 24 24">
+    <polyline points="1 4 1 10 7 10"/>
+    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+  </svg>`;
+
 /** "Expand all" glyph — two chevrons pointing down: the tree opens downward.
  *  Distinct from ICON_FOLD (the single row chevron) so the two role-menu
  *  entries cannot read as the same action. */
@@ -146,6 +154,7 @@ export {
   ICON_LINE,
   ICON_MORE,
   ICON_POINT,
+  ICON_RESET,
   ICON_POLYGON,
   ICON_STYLE,
   ICON_UNKNOWN,

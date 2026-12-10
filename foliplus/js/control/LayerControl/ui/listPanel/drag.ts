@@ -20,6 +20,8 @@ import {
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
+  clearFolderFold,
+  clearRoleFold,
   readFolderFold,
   readRoleFold,
   writeFolderFold,
@@ -668,9 +670,35 @@ const handleDragEnd = (ui: LayerUI) => {
   clearDragState(ui);
 };
 
+/** Restore a role's fold to the author default by dropping the user opinion.
+ *  The mirror of toggleFold: one write path, one reset path, same repaint and
+ *  save. Returns whether an opinion existed (false = the entry is a no-op). */
+const resetRoleFold = (ui: LayerUI, role: string): boolean => {
+  if (!clearRoleFold(ui.listPanel, role)) return false;
+  ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, readRoleFold(ui.listPanel, role));
+  refreshFoldRows(ui);
+  saveFoldState(ui);
+  return true;
+};
+
+/** Restore a folder's fold to the author default by dropping the user opinion. */
+const resetFolderFold = (ui: LayerUI, role: string, name: string): boolean => {
+  if (!clearFolderFold(ui.listPanel, role, name)) return false;
+  ui.c.setScopeHiddenFact?.(
+    HIDDEN_BIT.Fold,
+    role,
+    readFolderFold(ui.listPanel, role, name),
+  );
+  refreshFoldRows(ui);
+  saveFoldState(ui);
+  return true;
+};
+
 export {
   toggleFold,
   toggleFolderFold,
+  resetRoleFold,
+  resetFolderFold,
   isFolderFolded,
   handleDragStart,
   showReorderBlockedHint,

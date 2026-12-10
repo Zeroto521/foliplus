@@ -64,6 +64,7 @@ import {
   applyVisibility,
   getLayerItems,
   handleChange,
+  resetVisibleIntent,
   syncNoBasemap,
   syncToggleAll,
   toggleAll,
@@ -190,5 +191,6 @@ export {
   syncToggleAll,
   syncNoBasemap,
   applyVisibility,
+  resetVisibleIntent,
   handleChange,
 };

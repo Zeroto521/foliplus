@@ -405,6 +405,12 @@ const ACTION = {
   RENAME_FOLDER: "rename-folder",
   /** Role menu: delete every empty folder in this role. */
   CLEAN_EMPTY_FOLDERS: "clean-empty-folders",
+  /** Layer menu: restore the layer's visibility to the author default. */
+  RESET_VISIBLE: "reset-visible",
+  /** Folder menu: restore the folder's fold to the author default. */
+  RESET_FOLDER_FOLD: "reset-folder-fold",
+  /** Role menu: restore the role's fold to the author default. */
+  RESET_ROLE_FOLD: "reset-role-fold",
 };
 
 /** The `data-role` value the toggle-all checkbox writes on itself. A

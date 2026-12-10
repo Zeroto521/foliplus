@@ -74,4 +74,44 @@ const writeFolderFold = (
   store.foldedFolders[folderFoldKey(role, name)] = folded;
 };
 
-export { readFolderFold, readFoldFacts, readRoleFold, writeFolderFold, writeRoleFold };
+/** Whether the user holds an explicit role fold opinion (drives Reset). */
+const hasRoleFoldOpinion = (store: FoldStore, role: string): boolean =>
+  store.foldedRoles?.[role] !== undefined;
+
+/** Whether the user holds an explicit folder fold opinion (drives Reset). */
+const hasFolderFoldOpinion = (store: FoldStore, role: string, name: string): boolean =>
+  store.foldedFolders?.[folderFoldKey(role, name)] !== undefined;
+
+/** Drop the user's role fold opinion (Reset). Returns whether one existed. */
+const clearRoleFold = (
+  store: { foldedRoles: Record<string, boolean> },
+  role: string,
+): boolean => {
+  if (store.foldedRoles[role] === undefined) return false;
+  delete store.foldedRoles[role];
+  return true;
+};
+
+/** Drop the user's folder fold opinion (Reset). Returns whether one existed. */
+const clearFolderFold = (
+  store: { foldedFolders: Record<string, boolean> },
+  role: string,
+  name: string,
+): boolean => {
+  const key = folderFoldKey(role, name);
+  if (store.foldedFolders[key] === undefined) return false;
+  delete store.foldedFolders[key];
+  return true;
+};
+
+export {
+  clearFolderFold,
+  clearRoleFold,
+  hasFolderFoldOpinion,
+  hasRoleFoldOpinion,
+  readFolderFold,
+  readFoldFacts,
+  readRoleFold,
+  writeFolderFold,
+  writeRoleFold,
+};

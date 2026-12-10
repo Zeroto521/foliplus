@@ -6,7 +6,15 @@ import {
   polygonLayer,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HIDDEN, LayerRuntimeStore, ROLE } from "#core/layer/index.js";
+import {
+  FILTER_SOURCE,
+  HIDDEN,
+  INTENT,
+  type LayerFilter,
+  LayerRuntimeStore,
+  ROLE,
+  ensureFilterStore,
+} from "#core/layer/index.js";
 import { EVENTS } from "#foliplus/core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -16,6 +24,7 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   applyVisibility,
   getLayerItems,
+  resetVisibleIntent,
   syncNoBasemap,
   syncToggleAll,
   toggleAll,
@@ -1715,5 +1724,132 @@ describe("visibility coverage edges (group rows)", () => {
       ],
     });
     expect(() => syncToggleAll(ui, ROLE.OVERLAY)).not.toThrow();
+  });
+});
+
+describe("resetVisibleIntent", () => {
+  let map: FixtureMap;
+  let manager: LayerController;
+  let ui: LayerUI;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    installLeafletGlobals();
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    ({ map, manager, ui } = fixture());
+    document.body.innerHTML = "";
+  });
+
+  afterEach(() => {
+    manager.ui = null;
+    manager.destroy();
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  const registerOverlay = (): void => {
+    manager.registerLayer({
+      id: "ov",
+      name: "Overlay",
+      role: "overlay",
+      layer: layerFixture(),
+    });
+  };
+
+  it("restores the author default and drops the intent with its provenance", () => {
+    registerOverlay();
+    applyVisibility(ui, "ov", false);
+    expect(getIntent(ui, "ov", INTENT.VISIBLE)).toBe(false);
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(true);
+
+    expect(resetVisibleIntent(ui, "ov")).toBe(true);
+
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(false);
+    expect(intentVisibleOf(ui, "ov")).toBe(true);
+    const checkbox = attachedPanel(ui).querySelector(
+      '[data-layer-id="ov"] input[type="checkbox"]',
+    ) as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+  });
+
+  it("is a no-op when no visible intent is set", () => {
+    registerOverlay();
+    expect(resetVisibleIntent(ui, "ov")).toBe(false);
+    expect(resetVisibleIntent(ui, "missing")).toBe(false);
+  });
+
+  it("resets when the controller has no hidden-fact writer (thin stub)", () => {
+    registerOverlay();
+    applyVisibility(ui, "ov", false);
+    // Thin UI stubs carry no controller side channel; the optional call must
+    // not strand the reset.
+    (ui.c as unknown as { setHiddenFact?: unknown }).setHiddenFact = undefined;
+    expect(resetVisibleIntent(ui, "ov")).toBe(true);
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(false);
+  });
+
+  it("treats an unseeded author default as visible when resetting", () => {
+    registerOverlay();
+    applyVisibility(ui, "ov", false);
+    vi.spyOn(ui.runtimeStore, "getAuthorVisible").mockReturnValue(undefined);
+    expect(resetVisibleIntent(ui, "ov")).toBe(true);
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(false);
+  });
+
+  it("keeps an explicit intent equal to the author default across an intent replay", () => {
+    registerOverlay();
+    applyVisibility(ui, "ov", true); // equals the author default
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(true);
+
+    // The replay path is a real chance to drop an opinion that equals the
+    // default; the intent must survive it unchanged.
+    ui.applyIntentState("ov");
+
+    expect(ui.intentStore.isIntentSet("ov", INTENT.VISIBLE)).toBe(true);
+    expect(getIntent(ui, "ov", INTENT.VISIBLE)).toBe(true);
+  });
+
+  it("keeps the filter declaration when visibility resets", () => {
+    registerOverlay();
+    const store = ensureFilterStore(map as never);
+    store.registerHost("ov", FILTER_SOURCE.GENERIC, {
+      normalize: filter => filter,
+      invalidate: () => {},
+      apply: () => {},
+      publish: () => {},
+    });
+    const declared = {
+      kind: "enum",
+      field: "kind",
+      values: ["a"],
+    } as unknown as LayerFilter;
+    store.setDeclaration("ov", FILTER_SOURCE.GENERIC, declared);
+    applyVisibility(ui, "ov", false);
+
+    expect(resetVisibleIntent(ui, "ov")).toBe(true);
+
+    // Reset owns the visibility intent only: the declared filter survives and
+    // the slot is still the author's, not the user's.
+    expect(store.getFilter("ov", FILTER_SOURCE.GENERIC)).toEqual(declared);
+    expect(store.isOwned("ov", FILTER_SOURCE.GENERIC)).toBe(false);
+  });
+
+  it("repaints the role tri-state after a visible Reset", () => {
+    const all = allToggle(ui);
+    applyVisibility(ui, "overlay1", false);
+    expect(all.indeterminate).toBe(true);
+    expect(all.getAttribute("aria-checked")).toBe("mixed");
+
+    expect(resetVisibleIntent(ui, "overlay1")).toBe(true);
+
+    expect(all.checked).toBe(true);
+    expect(all.indeterminate).toBe(false);
+    expect(all.getAttribute("aria-checked")).toBe("true");
+
+    applyVisibility(ui, "overlay1", false);
+    applyVisibility(ui, "overlay2", false);
+    expect(all.checked).toBe(false);
+    expect(all.indeterminate).toBe(false);
+    expect(all.getAttribute("aria-checked")).toBe("false");
   });
 });
